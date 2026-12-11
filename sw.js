@@ -1,6 +1,6 @@
 // Living World Atlas — Build-Hashed Offline-Ready Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-8b085b03';
+const CACHE_NAME = 'lwa-cache-9b09f7f1';
 
 const PRECACHE_URLS = [
   './',
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   './assets/textures/earth_night.jpg',
   './assets/textures/earth_normal.jpg',
   './assets/textures/earth_specular.jpg',
-  './assets/textures/earth_clouds.png'
+  './assets/textures/earth_clouds.jpg'
 ];
 
 self.addEventListener('install', (event) => {
