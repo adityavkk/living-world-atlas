@@ -1,5 +1,6 @@
-// Living World Atlas — Offline-Ready Service Worker
-const CACHE_NAME = 'lwa-v1-cache';
+// Living World Atlas — Build-Hashed Offline-Ready Service Worker
+const CACHE_PREFIX = 'lwa-';
+const CACHE_NAME = 'lwa-cache-__BUILD_HASH__';
 
 const PRECACHE_URLS = [
   './',
@@ -7,6 +8,9 @@ const PRECACHE_URLS = [
   './atlas.bundle.js',
   './atlas.css',
   './manifest.json',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-512.png',
   './icon-192.svg',
   './icon-512.svg',
   './data/countries.json',
@@ -44,7 +48,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
@@ -57,6 +61,14 @@ function isNavigationOrHtml(request, url) {
   if (url.pathname.endsWith('/') || url.pathname.endsWith('.html')) return true;
   const accept = request.headers.get('accept') || '';
   return accept.includes('text/html');
+}
+
+function isStaleWhileRevalidateAsset(url) {
+  return /\.(?:js|mjs|css|json)$/i.test(url.pathname);
+}
+
+function isImmutableMedia(url) {
+  return /\.(?:jpe?g|png|webp|svg|m4a|mp3|ogg|opus|wav)$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -73,7 +85,7 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.origin !== self.location.origin) return;
 
-  // Network-first strategy for HTML documents (keeps shell fresh when online)
+  // 1. Network-first for HTML / document navigations (always fresh shell online)
   if (isNavigationOrHtml(request, url)) {
     event.respondWith(
       fetch(request)
@@ -93,11 +105,56 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first strategy for JS, CSS, JSON data, textures, SVG icons, and country photos
+  // 2. Stale-while-revalidate for JS, CSS, and JSON datasets (instant load + automatic fresh redeploy)
+  if (isStaleWhileRevalidateAsset(url)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkPromise = fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                cache.put(request, response.clone()).catch(() => {});
+              }
+              return response;
+            })
+            .catch(() => null);
+
+          if (cached) {
+            event.waitUntil(networkPromise);
+            return cached;
+          }
+          return networkPromise.then(
+            (res) => res || new Response('', { status: 503, statusText: 'Offline' })
+          );
+        })
+      )
+    );
+    return;
+  }
+
+  // 3. Cache-first for immutable media (textures, photos, audio recordings, icons)
+  if (isImmutableMedia(url)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+      })
+    );
+    return;
+  }
+
+  // Fallback: stale-while-revalidate for any other same-origin GET asset
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
+      const networkPromise = fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -105,7 +162,14 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+        .catch(() => null);
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+      return networkPromise.then(
+        (res) => res || new Response('', { status: 503, statusText: 'Offline' })
+      );
     })
   );
 });

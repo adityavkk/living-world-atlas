@@ -148,6 +148,31 @@ function createEthnoAudioBridge(ethnoAudio) {
 
     setMuted: (m) => ethnoAudio.setMuted(m),
     isMuted: () => ethnoAudio.isMuted(),
+    getTrackInfo: (country, instSpec = null) =>
+      typeof ethnoAudio.getTrackInfo === 'function'
+        ? ethnoAudio.getTrackInfo(country, instSpec)
+        : (country?.musicTrack || null),
+    getMusicTrack: (country) =>
+      typeof ethnoAudio.getTrackInfo === 'function'
+        ? ethnoAudio.getTrackInfo(country)
+        : (typeof ethnoAudio.getMusicTrack === 'function'
+          ? ethnoAudio.getMusicTrack(country)
+          : (country?.musicTrack || null)),
+    getTrackForCountry: (country) =>
+      typeof ethnoAudio.getTrackInfo === 'function'
+        ? ethnoAudio.getTrackInfo(country)
+        : (typeof ethnoAudio.getTrackForCountry === 'function'
+          ? ethnoAudio.getTrackForCountry(country)
+          : (country?.musicTrack || null)),
+    getInstrumentMeta: (id) =>
+      typeof ethnoAudio.getInstrumentMeta === 'function'
+        ? ethnoAudio.getInstrumentMeta(id)
+        : null,
+    getCountryInstruments: (country) =>
+      typeof ethnoAudio.getCountryInstruments === 'function'
+        ? ethnoAudio.getCountryInstruments(country)
+        : null,
+    setInstrument: (id) => ethnoAudio.setInstrument?.(id),
 
     getAnalyserData: () => ethnoAudio.getAnalyserData(),
     getFrequencyData: (targetBuf) => {
@@ -201,6 +226,35 @@ async function fetchJson(url) {
   return res.json();
 }
 
+async function fetchJsonOptional(url) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+function indexManifestByIso2(manifest) {
+  const map = new Map();
+  if (!manifest || typeof manifest !== 'object') return map;
+  const source = manifest.byIso2 || manifest.countries || manifest.tracks || manifest.greetings || manifest;
+  if (Array.isArray(source)) {
+    for (const item of source) {
+      const code = String(item?.iso2 || item?.code || '').toUpperCase();
+      if (code) map.set(code, item);
+    }
+  } else if (source && typeof source === 'object') {
+    for (const [key, val] of Object.entries(source)) {
+      if (!val || typeof val !== 'object') continue;
+      const code = String(val.iso2 || key).toUpperCase();
+      if (code.length === 2) map.set(code, val);
+    }
+  }
+  return map;
+}
+
 async function bootAtlas() {
   const globeContainer = document.getElementById('globe-container');
   const labelCanvas = document.getElementById('label-canvas');
@@ -209,12 +263,21 @@ async function bootAtlas() {
   const dossierRoot = document.getElementById('dossier-root');
   const modalRoot = document.getElementById('modal-root');
 
-  // 1. Fetch bundled atlas datasets in parallel while sleek loader displays
-  const [countriesRaw, geoData, flagsMap] = await Promise.all([
+  // 1. Fetch bundled atlas datasets + optional authentic audio manifests in parallel
+  const [countriesRaw, geoData, flagsMap, musicDataJson, musicAssetJson, greetingsDataJson, greetingsAssetJson] = await Promise.all([
     fetchJson('./data/countries.json'),
     fetchJson('./data/world-geo.json'),
-    fetchJson('./data/flags.json')
+    fetchJson('./data/flags.json'),
+    fetchJsonOptional('./data/audio-music.json'),
+    fetchJsonOptional('./assets/audio/music/manifest.json'),
+    fetchJsonOptional('./data/audio-greetings.json'),
+    fetchJsonOptional('./assets/audio/greetings/manifest.json')
   ]);
+
+  const musicManifest = musicDataJson || musicAssetJson || null;
+  const greetingsManifest = greetingsDataJson || greetingsAssetJson || null;
+  const musicByIso2 = indexManifestByIso2(musicManifest);
+  const greetingsByIso2 = indexManifestByIso2(greetingsManifest);
 
   const countries = normalizeCountryList(countriesRaw);
   const countryByIso2 = new Map();
@@ -222,7 +285,14 @@ async function bootAtlas() {
     if (!c) continue;
     const iso2 = String(c.iso2 || c.code || c.cca2 || '').toUpperCase();
     if (!iso2) continue;
-    countryByIso2.set(iso2, { ...c, iso2 });
+    const merged = { ...c, iso2 };
+    if (!merged.musicTrack && musicByIso2.has(iso2)) {
+      merged.musicTrack = musicByIso2.get(iso2);
+    }
+    if (!merged.greetingAudio && greetingsByIso2.has(iso2)) {
+      merged.greetingAudio = greetingsByIso2.get(iso2);
+    }
+    countryByIso2.set(iso2, merged);
   }
   const normalizedCountries = [...countryByIso2.values()];
 
@@ -238,10 +308,31 @@ async function bootAtlas() {
   let lastRadioIso2 = null;
   let muted = false;
 
+  // Admin-1 subdivisions cache & active country detail (Admin-1 + Landmarks Spotlight)
+  const admin1Cache = new Map();
+  let detailRequestSeq = 0;
+  let currentCountryDetail = {
+    iso2: null,
+    admin1: null,
+    landmarks: [],
+    activeLandmarkIndex: -1,
+    activeLandmark: null
+  };
+
   // 3. Initialize Audio & Speech Engines
   const ethnoAudio = new EthnoAudioEngine();
+  if (musicManifest) {
+    try {
+      ethnoAudio.loadManifests?.(musicManifest);
+    } catch {}
+  }
   const audioBridge = createEthnoAudioBridge(ethnoAudio);
   const speechEngine = new LanguageSpeechEngine(ethnoAudio);
+  if (greetingsManifest) {
+    try {
+      speechEngine.setManifest?.(greetingsManifest);
+    } catch {}
+  }
 
   // Unlock Web Audio cleanly on first user interaction anywhere in the page (crucial for iPadOS Safari)
   const unlockOnce = () => {
@@ -266,8 +357,141 @@ async function bootAtlas() {
     globe.setViewportOffset(dxPx, dyPx);
   }
 
+  async function loadAdmin1ForIso2(iso2) {
+    const code = String(iso2 || '').trim().toUpperCase();
+    if (!code) return null;
+    if (admin1Cache.has(code)) {
+      return admin1Cache.get(code);
+    }
+    const promise = fetchJsonOptional(`./data/admin1/${code}.json`).then((data) => {
+      admin1Cache.set(code, data || null);
+      return data || null;
+    });
+    admin1Cache.set(code, promise);
+    return promise;
+  }
+
+  function clearCountryDetailState() {
+    detailRequestSeq += 1;
+    currentCountryDetail = {
+      iso2: null,
+      admin1: null,
+      landmarks: [],
+      activeLandmarkIndex: -1,
+      activeLandmark: null
+    };
+    atlasUI?.hideLandmarkSpotlight?.();
+    if (typeof globe?.clearCountryDetail === 'function') {
+      globe.clearCountryDetail();
+    } else {
+      globe?.setCountryDetail?.(null, null);
+    }
+    if (typeof labelEngine?.clearCountryDetail === 'function') {
+      labelEngine.clearCountryDetail();
+    } else {
+      labelEngine?.setCountryDetail?.(null, null);
+    }
+  }
+
+  function openLandmarkSpotlight(landmarkOrIdx, countryOverride = null) {
+    const country = countryOverride || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+    if (!country) return null;
+    const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
+
+    let idx = -1;
+    let landmark = null;
+    if (typeof landmarkOrIdx === 'number' && Number.isFinite(landmarkOrIdx)) {
+      idx = Math.floor(landmarkOrIdx);
+      landmark = landmarks[idx] || null;
+    } else if (landmarkOrIdx && typeof landmarkOrIdx === 'object') {
+      const candidate = landmarkOrIdx.landmark || landmarkOrIdx;
+      landmark = candidate;
+      if (typeof landmarkOrIdx.index === 'number' && landmarkOrIdx.index >= 0) {
+        idx = landmarkOrIdx.index;
+      } else {
+        idx = landmarks.findIndex(
+          (l) => l === candidate || (l?.name && candidate?.name && l.name === candidate.name)
+        );
+      }
+      if (idx < 0) idx = 0;
+    }
+    if (!landmark) return null;
+
+    currentCountryDetail.activeLandmarkIndex = idx;
+    currentCountryDetail.activeLandmark = landmark;
+
+    ethnoAudio.unlock();
+    ethnoAudio.playSelectionChime(country);
+
+    if (typeof globe?.focusLandmark === 'function') {
+      globe.focusLandmark(landmark, { fly: true, notify: false });
+    } else if (Number.isFinite(Number(landmark.lat)) && Number.isFinite(Number(landmark.lon ?? landmark.lng))) {
+      globe?.flyToLatLon?.(Number(landmark.lat), Number(landmark.lon ?? landmark.lng), 13.8, { durationMs: 750 });
+    }
+
+    dossierUI?.setActiveLandmark?.(idx);
+    atlasUI?.showLandmarkSpotlight?.(landmark, country, {
+      index: idx,
+      total: Math.max(1, landmarks.length),
+      onPrev: () => {
+        if (landmarks.length > 1) {
+          openLandmarkSpotlight((idx - 1 + landmarks.length) % landmarks.length, country);
+        }
+      },
+      onNext: () => {
+        if (landmarks.length > 1) {
+          openLandmarkSpotlight((idx + 1) % landmarks.length, country);
+        }
+      },
+      onClose: () => {
+        currentCountryDetail.activeLandmarkIndex = -1;
+        currentCountryDetail.activeLandmark = null;
+        dossierUI?.setActiveLandmark?.(-1);
+      }
+    });
+
+    return landmark;
+  }
+
+  function applyCountryDetailAsync(country) {
+    if (!country) return;
+    const code = country.iso2;
+    const reqId = ++detailRequestSeq;
+    const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
+    const cached = admin1Cache.get(code);
+    const immediateAdmin1 = cached && typeof cached.then !== 'function' ? cached : null;
+
+    currentCountryDetail = {
+      iso2: code,
+      admin1: immediateAdmin1,
+      landmarks,
+      activeLandmarkIndex: -1,
+      activeLandmark: null
+    };
+
+    // Push landmarks & any cached admin1 immediately (non-blocking)
+    globe?.setCountryDetail?.(code, { admin1: immediateAdmin1, landmarks });
+    labelEngine?.setCountryDetail?.(code, { admin1: immediateAdmin1, landmarks });
+    if (immediateAdmin1) {
+      dossierUI?.setAdmin1Data?.(code, immediateAdmin1);
+    }
+
+    if (!immediateAdmin1) {
+      loadAdmin1ForIso2(code).then((admin1) => {
+        if (reqId !== detailRequestSeq || selectedIso2 !== code) return;
+        currentCountryDetail.admin1 = admin1;
+        globe?.setCountryDetail?.(code, { admin1, landmarks });
+        labelEngine?.setCountryDetail?.(code, { admin1, landmarks });
+        dossierUI?.setAdmin1Data?.(code, admin1);
+      }).catch(() => {
+        // Gracefully ignore missing admin1 subdivision files
+      });
+    }
+  }
+
   function handleDossierClosed() {
     selectedIso2 = null;
+    clearCountryDetailState();
     if (globe) {
       globe.setViewportOffset(0, 0);
       globe.clearSelection();
@@ -290,7 +514,8 @@ async function bootAtlas() {
       openDossier = true,
       silent = false,
       recordStamp = true,
-      source = null
+      source = null,
+      landmarkIndex = -1
     } = opts || {};
 
     const code = String(iso2 || '').trim().toUpperCase();
@@ -317,6 +542,7 @@ async function bootAtlas() {
     lastSelectedCountry = country;
 
     atlasUI?.updateHover(null, null, null);
+    atlasUI?.hideLandmarkSpotlight?.();
 
     if (openDossier) {
       const visited = passportQuests ? passportQuests.getVisitedSet().has(code) : false;
@@ -337,6 +563,17 @@ async function bootAtlas() {
       prevIso2: prevCountry ? prevCountry.iso2 : null
     });
     labelEngine?.setSelected?.(code);
+
+    // Load Admin-1 subdivisions + activate 3D Landmark pins & labels
+    applyCountryDetailAsync(country);
+
+    if (Number.isFinite(landmarkIndex) && landmarkIndex >= 0 && Array.isArray(country.landmarks) && country.landmarks[landmarkIndex]) {
+      setTimeout(() => {
+        if (selectedIso2 === code) {
+          openLandmarkSpotlight(landmarkIndex, country);
+        }
+      }, 360);
+    }
 
     if (passportQuests) {
       atlasUI?.setTourUI(passportQuests.isTourActive());
@@ -463,6 +700,10 @@ async function bootAtlas() {
       atlasUI?.updateHover(country, clientX, clientY);
       labelEngine?.setHovered?.(country ? country.iso2 : null);
     },
+    onSelectLandmark: (landmark, country) => {
+      const resolvedCountry = country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+      openLandmarkSpotlight(landmark, resolvedCountry);
+    },
     onReticleCountry: (country) => {
       if (!radioSpin) return;
       atlasUI?.setRadioUI(true, country || null);
@@ -491,6 +732,10 @@ async function bootAtlas() {
       ethnoAudio.unlock();
       selectCountryByIso2(iso2, { fly: true });
     },
+    onSelectLandmark: (landmark, index) => {
+      const country = selectedIso2 ? countryByIso2.get(selectedIso2) : null;
+      openLandmarkSpotlight(Number.isFinite(index) ? index : landmark, country);
+    },
     onClose: () => {
       handleDossierClosed();
     },
@@ -507,9 +752,12 @@ async function bootAtlas() {
     countries: normalizedCountries,
     flagsMap,
     lensConfigs: LENS_CONFIGS,
-    onSelectCountry: (iso2) => {
+    onSelectCountry: (iso2, meta = {}) => {
       ethnoAudio.unlock();
-      selectCountryByIso2(iso2, { fly: true });
+      selectCountryByIso2(iso2, {
+        fly: true,
+        landmarkIndex: Number.isFinite(meta?.landmarkIndex) ? meta.landmarkIndex : -1
+      });
     },
     onSetLens: (lensId) => setLens(lensId),
     onSetDepth: (tier) => setDepth(tier),
@@ -606,6 +854,24 @@ async function bootAtlas() {
     },
     onTap: (clientX, clientY) => {
       ethnoAudio.unlock();
+
+      // 1. Check 2D landmark pill badge hit first (tapping label opens Landmark Spotlight)
+      const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY);
+      if (labelHit) {
+        const hitCountry = labelHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+        openLandmarkSpotlight(labelHit, hitCountry);
+        return;
+      }
+
+      // 2. Check 3D landmark pin raycast hit before country polygon picking
+      const pinHit = globe?.pickLandmarkAtScreen?.(clientX, clientY);
+      if (pinHit) {
+        const hitCountry = pinHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+        openLandmarkSpotlight(pinHit, hitCountry);
+        return;
+      }
+
+      // 3. Standard country polygon picking
       const iso2 = globe.pickAtScreen(clientX, clientY);
       if (!iso2) return;
       const country = countryByIso2.get(iso2);
@@ -643,6 +909,10 @@ async function bootAtlas() {
       if (action.type === 'escape') {
         if (passportQuests.isModalOpen()) {
           passportQuests.closeModal();
+          return true;
+        }
+        if (atlasUI?.isLandmarkSpotlightOpen?.()) {
+          atlasUI.hideLandmarkSpotlight(true);
           return true;
         }
         if (dossierUI.isOpen()) {
@@ -716,6 +986,19 @@ async function bootAtlas() {
     },
     selectCountry: (iso2, opts) => selectCountryByIso2(iso2, opts),
     closeDossier: () => closeDossier(),
+    getCountryDetailState: () => ({
+      iso2: currentCountryDetail.iso2,
+      admin1Loaded: Boolean(currentCountryDetail.admin1),
+      admin1Count: currentCountryDetail.admin1?.count ?? currentCountryDetail.admin1?.states?.length ?? 0,
+      admin1: currentCountryDetail.admin1,
+      landmarks: currentCountryDetail.landmarks,
+      landmarkCount: currentCountryDetail.landmarks.length,
+      activeLandmarkIndex: currentCountryDetail.activeLandmarkIndex,
+      activeLandmark: currentCountryDetail.activeLandmark,
+      spotlightOpen: Boolean(atlasUI?.isLandmarkSpotlightOpen?.())
+    }),
+    selectLandmark: (index) => openLandmarkSpotlight(index),
+    closeLandmarkSpotlight: () => atlasUI?.hideLandmarkSpotlight?.(true),
     setLens: (lensId) => setLens(lensId),
     setDepth: (tier) => setDepth(tier),
     setSunMode: (mode) => setSunMode(mode),

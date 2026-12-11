@@ -14,6 +14,37 @@ const NUMBER_FMT = typeof Intl !== 'undefined' ? new Intl.NumberFormat('en-US') 
 
 const DEFAULT_SCALE_NOTES = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
 
+const MUSIC_REGION_DISPLAY = {
+  south_asian_raga: 'South Asian Raga',
+  middle_east_maqam: 'Middle Eastern & Maghreb Maqam',
+  east_asian_pentatonic: 'East Asian Pentatonic',
+  southeast_asian_gamelan: 'Southeast Asian Gamelan & Gong',
+  west_african_polyrhythm: 'West African Polyrhythm & Griot',
+  east_south_african: 'East & Southern African Harmony',
+  celtic_western_europe: 'Celtic & Western European Folk',
+  mediterranean_iberian: 'Mediterranean & Iberian Modal',
+  nordic_alpine: 'Nordic & Alpine Folk',
+  slavic_balkan: 'Slavic & Balkan Aksak',
+  andean_south_america: 'Andean & South American Folk',
+  latin_caribbean: 'Latin & Caribbean Rhythm',
+  north_american_roots: 'North American Roots & Folk',
+  oceanic_polynesian: 'Oceanic & Polynesian Tradition'
+};
+
+function humanizeMusicRegion(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return 'World Music';
+  const key = s.toLowerCase();
+  if (MUSIC_REGION_DISPLAY[key]) return MUSIC_REGION_DISPLAY[key];
+  if (/^[a-z0-9_-]+$/i.test(s) && (s.includes('_') || s.includes('-'))) {
+    return s
+      .toLowerCase()
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  return s;
+}
+
 function fmtNumber(val) {
   const n = Number(val);
   if (!Number.isFinite(n)) return '—';
@@ -33,7 +64,179 @@ function fmtArea(area) {
   const n = Number(area);
   if (!Number.isFinite(n) || n <= 0) return '—';
   if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M km²`;
+  if (n < 0.05) return `${n.toFixed(2)} km²`;
+  if (n < 10) return `${n.toFixed(1)} km²`;
   return `${fmtNumber(n)} km²`;
+}
+
+function fmtDensity(pop, area) {
+  const p = Number(pop);
+  const a = Number(area);
+  if (!Number.isFinite(p) || !Number.isFinite(a) || p <= 0 || a <= 0) return '—';
+  const d = p / a;
+  if (d < 10) return `${d.toFixed(1)} / km²`;
+  return `${fmtNumber(d)} / km²`;
+}
+
+function fmtCoordPair(lat, lon, decimals = 2) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return '—';
+  return `${Math.abs(la).toFixed(decimals)}°${la >= 0 ? 'N' : 'S'}, ${Math.abs(lo).toFixed(decimals)}°${lo >= 0 ? 'E' : 'W'}`;
+}
+
+function pluralizeAdminType(rawType, count) {
+  const t = String(rawType || 'Region').trim();
+  if (!t) return count === 1 ? 'Region' : 'Regions';
+  if (count === 1) return t;
+  const lower = t.toLowerCase();
+  if (lower.endsWith('s') || lower.endsWith('ch') || lower.endsWith('sh') || lower.endsWith('x')) {
+    return lower.endsWith('s') && !lower.endsWith('is') ? t : `${t}es`;
+  }
+  if (lower.endsWith('y') && !/[aeiou]y$/i.test(lower)) {
+    return `${t.slice(0, -1)}ies`;
+  }
+  return `${t}s`;
+}
+
+function getAdmin1Summary(country, admin1) {
+  const states = Array.isArray(admin1?.states) ? admin1.states : [];
+  const count = Number(admin1?.count ?? states.length ?? country?.admin1Count ?? 0);
+  if (!Number.isFinite(count) || count <= 0) {
+    return { count: 0, label: '', unit: 'Regions', states: [] };
+  }
+  let dominantType = country?.admin1Type || '';
+  if (!dominantType && states.length) {
+    const counts = new Map();
+    for (const st of states) {
+      const tp = String(st?.type || '').trim();
+      if (!tp) continue;
+      counts.set(tp, (counts.get(tp) || 0) + 1);
+    }
+    let best = '';
+    let bestN = 0;
+    for (const [tp, n] of counts.entries()) {
+      if (n > bestN) {
+        best = tp;
+        bestN = n;
+      }
+    }
+    dominantType = best || 'Region';
+  }
+  if (!dominantType) dominantType = 'Region';
+  const unit = pluralizeAdminType(dominantType, count);
+  return { count, label: `${count} ${unit}`, unit, states };
+}
+
+function getLandmarkCategoryIcon(cat) {
+  const c = String(cat || '').toLowerCase();
+  if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
+  if (c.includes('sacred') || c.includes('temple') || c.includes('shrine') || c.includes('mosque') || c.includes('church')) return '🕌';
+  if (c.includes('ancient') || c.includes('ruin') || c.includes('archaeo') || c.includes('pyramid')) return '🏺';
+  if (c.includes('modern') || c.includes('bridge') || c.includes('tower') || c.includes('engineer')) return '🌉';
+  if (c.includes('palace') || c.includes('castle') || c.includes('fort')) return '🏰';
+  return '🏛';
+}
+
+function resolveHornbostelSachs(inst) {
+  if (inst?.hornbostelSachs) return String(inst.hornbostelSachs);
+  const key = `${inst?.id || ''} ${inst?.name || ''} ${inst?.family || ''}`.toLowerCase();
+  if (/(koto|guzheng|gayageum|zither|kantele|cimbalom|santoor|santur|qanun|dan tranh|yangqin)/.test(key)) {
+    return '312.22 · Box / Half-Tube Zither (Chordophone)';
+  }
+  if (/(erhu|morin|nyckelharpa|hardanger|fiddle|violin|sarangi|kemenche|rebab|gusle|gadulka|bowed|cello|viola)/.test(key)) {
+    return '321.322-71 · Bowed Lute (Chordophone)';
+  }
+  if (/(kora|harp|lyre|nyatiti|krar|begena|valiha)/.test(key)) {
+    return '322.1 · Bridge / Frame Harp & Lyre (Chordophone)';
+  }
+  if (/(sitar|oud|pipa|bouzouki|balalaika|charango|banjo|guitar|ukulele|saz|baglama|dombra|shamisen|lute|mandolin|tres|cuatro|rubab|rabab|dotara|berimbau|plucked)/.test(key)) {
+    return '321.32 · Plucked Necked Lute (Chordophone)';
+  }
+  if (/(bandoneon|accordion|concertina|harmonium|sheng|khaen|free.?reed)/.test(key)) {
+    return '412.132 · Free-Reed Aerophone';
+  }
+  if (/(duduk|bagpipe|zurna|shehnai|suona|oboe|shawm|double.?reed|reed)/.test(key)) {
+    return '422.1 · Reedpipe Aerophone';
+  }
+  if (/(didgeridoo|alphorn|horn|trumpet|shofar|conch|brass|vuvuzela)/.test(key)) {
+    return '423.1 · Lip-Vibrated Trumpet (Aerophone)';
+  }
+  if (/(shakuhachi|ney|quena|dizi|bansuri|whistle|flute|panpipe|zampona|siku|ocarina|kaval|aerophone|wind)/.test(key)) {
+    return '421.11 · Edge-Blown Flute (Aerophone)';
+  }
+  if (/(mbira|kalimba|sansa|lamellophone)/.test(key)) {
+    return '122.12 · Plucked Lamellophone (Idiophone)';
+  }
+  if (/(gamelan|metallophone|marimba|balafon|xylophone|steelpan|gong|bell|singing bowl|idiophone)/.test(key)) {
+    return '111.22 · Struck Metallophone / Plaque (Idiophone)';
+  }
+  if (/(taiko|tabla|djembe|darbuka|bodhran|talking drum|dhol|mridangam|conga|bongo|cajon|drum|membranophone|percussion)/.test(key)) {
+    return '211.2 · Tubular / Kettle Drum (Membranophone)';
+  }
+  if (key.includes('chordophone')) return '32 · Composite Chordophone';
+  if (key.includes('aerophone')) return '42 · Wind Aerophone';
+  if (key.includes('membranophone')) return '21 · Struck Membranophone';
+  if (key.includes('idiophone')) return '111 · Struck Idiophone';
+  return '32 / 42 · Traditional Acoustic Ensemble';
+}
+
+function friendlyInstrumentFamily(family) {
+  const f = String(family || '').toLowerCase();
+  if (f.includes('bowed') || f.includes('fiddle') || f.includes('violin')) return 'Bowed Strings';
+  if (f.includes('zither') || f.includes('lute') || f.includes('harp') || f.includes('plucked') || f.includes('chordophone') || f.includes('string')) return 'Plucked Strings';
+  if (f.includes('free-reed') || f.includes('accordion')) return 'Keys & Reeds';
+  if (f.includes('flute') || f.includes('reed') || f.includes('wind') || f.includes('horn') || f.includes('aerophone') || f.includes('pipe')) return 'Winds & Flutes';
+  if (f.includes('drum') || f.includes('membranophone')) return 'Drums & Beats';
+  if (f.includes('idiophone') || f.includes('gong') || f.includes('bell') || f.includes('metallophone') || f.includes('marimba') || f.includes('lamellophone')) return 'Bells & Gongs';
+  return String(family || 'Traditional').replace(/\s*\([^)]*\)/g, '').trim() || 'Traditional';
+}
+
+function resolveGreetingProvenance(country, greeting, speechEngine) {
+  const fromEngine = typeof speechEngine?.getGreetingInfo === 'function'
+    ? speechEngine.getGreetingInfo(country)
+    : (typeof speechEngine?.getGreetingMeta === 'function' ? speechEngine.getGreetingMeta(country) : null);
+  const ga = country?.greetingAudio || fromEngine || null;
+  const hasRecording = Boolean(ga?.file || ga?.url || ga?.src || fromEngine?.file);
+  const voiceSource = ga?.voiceSource
+    || fromEngine?.voiceSource
+    || (hasRecording ? 'Recorded Voice' : 'Studio Voice');
+  const voiceLabel = ga?.voiceLabel
+    || fromEngine?.voiceLabel
+    || ga?.speaker
+    || ga?.voiceName
+    || greeting?.language
+    || 'Native Guide';
+  return { voiceSource, voiceLabel, hasRecording, raw: ga };
+}
+
+function resolveMusicTrack(country, ethnoAudio) {
+  const fromEngine = typeof ethnoAudio?.getTrackInfo === 'function'
+    ? ethnoAudio.getTrackInfo(country)
+    : (typeof ethnoAudio?.getMusicTrack === 'function'
+      ? ethnoAudio.getMusicTrack(country)
+      : (typeof ethnoAudio?.getTrackForCountry === 'function' ? ethnoAudio.getTrackForCountry(country) : null));
+  const track = country?.musicTrack || fromEngine || null;
+  if (!track || typeof track !== 'object') return null;
+  const title = track.title || track.name || '';
+  const file = track.file || track.url || track.src || '';
+  if (!title && !file) return null;
+  return {
+    title: title || `${country?.name || 'Regional'} Traditional Performance`,
+    performer: track.performer || track.artist || track.author || track.creator || 'Traditional Ensemble',
+    source: track.source || track.archive || 'Wikimedia Commons',
+    license: track.license || 'CC BY-SA / Public Domain',
+    file,
+    pageUrl: track.pageUrl || track.wikiUrl || '',
+    notes: track.notes || track.description || (track.sourceFile ? `Archive: ${track.sourceFile}` : '')
+  };
+}
+
+function shortCardSnippet(str, maxLen = 42) {
+  const clean = String(str || '').split(/[;—–(]/)[0].trim();
+  if (!clean) return '—';
+  if (clean.length <= maxLen) return clean;
+  return clean.slice(0, maxLen - 1).trimEnd() + '…';
 }
 
 function parseUtcOffsetHours(utcOffset, lon = 0) {
@@ -175,7 +378,8 @@ function normalizeInstruments(country, ethnoAudio) {
         id: meta?.id || item.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
         name: meta?.name || item,
         family: meta?.family || (idx === 0 ? 'Chordophone' : idx === 1 ? 'Aerophone' : 'Percussion'),
-        description: meta?.shortDesc || meta?.description || `Traditional ${country?.music?.region || country?.subregion || 'regional'} instrument.`,
+        hornbostelSachs: meta?.hornbostelSachs || '',
+        description: meta?.shortDesc || meta?.description || `Traditional ${humanizeMusicRegion(country?.musicRegionLabel || country?.music?.region || country?.subregion || 'regional')} instrument.`,
         scholarNote: meta?.scholarNote || meta?.acoustics || `Integral voice in the ${country?.music?.scaleName || 'regional modal'} ensemble tradition.`
       };
     }
@@ -188,6 +392,7 @@ function normalizeInstruments(country, ethnoAudio) {
       id,
       name: item.name || meta?.name || id,
       family: item.family || item.category || meta?.family || 'Traditional',
+      hornbostelSachs: item.hornbostelSachs || meta?.hornbostelSachs || '',
       description: item.shortDesc || item.description || item.summary || meta?.shortDesc || meta?.description || `Characteristic sound of ${country?.name || 'the region'}.`,
       scholarNote: item.scholarNote || item.ethnomusicology || item.acoustics || meta?.scholarNote || ''
     };
@@ -263,9 +468,24 @@ function normalizeScale(country, ethnoAudio) {
     || country?.scholar?.music
     || (intervals ? `Tuning intervals: ${intervals}${scaleDef?.origin ? ` (${scaleDef.origin})` : ''}.` : `Modal organization draws from historic ${country?.music?.region || country?.continent || 'regional'} tonal systems.`);
 
-  const region = country?.music?.region || country?.musicRegion || scaleDef?.origin || country?.subregion || country?.continent || 'World Music';
+  const region = humanizeMusicRegion(
+    country?.musicRegionLabel
+      || country?.music?.regionLabel
+      || country?.music?.region
+      || country?.musicRegion
+      || scaleDef?.origin
+      || country?.subregion
+      || country?.continent
+      || 'World Music'
+  );
 
-  return { scaleId, name, notes, intervals, description, scholarNote, region };
+  const rootHz = scaleDef?.rootHz ? `${scaleDef.rootHz.toFixed(1)} Hz` : '';
+  const stepFormula = Array.isArray(scaleDef?.cents) && scaleDef.cents.length > 1
+    ? scaleDef.cents.slice(1, 8).map((c, idx) => `${c - scaleDef.cents[idx]}¢`).join(' – ')
+    : '';
+  const friendlyMood = `Tap any glowing pad below to play notes from ${country?.name || 'this nation'}'s ${region.toLowerCase()} soundscape — every note blends together in harmony!`;
+
+  return { scaleId, name, notes, intervals, stepFormula, rootHz, origin: scaleDef?.origin || region, description, friendlyMood, scholarNote, region };
 }
 
 function extractText(val) {
@@ -418,6 +638,7 @@ export class DossierUI {
     speechEngine = null,
     countries = null,
     onSelectNeighbor = null,
+    onSelectLandmark = null,
     onClose = null,
     onStampClick = null,
     onExpandedChange = null
@@ -428,13 +649,21 @@ export class DossierUI {
     this.ethnoAudio = ethnoAudio;
     this.speechEngine = speechEngine;
     this.onSelectNeighbor = onSelectNeighbor;
+    this.onSelectLandmark = onSelectLandmark;
     this.onClose = onClose;
     this.onStampClick = onStampClick;
     this.onExpandedChange = onExpandedChange;
 
-    this.mediaTheater = new MediaTheater({ ethnoAudio });
+    this.mediaTheater = new MediaTheater({
+      ethnoAudio,
+      onSelectLandmark: (lm, idx) => {
+        this.onSelectLandmark?.(lm, idx);
+      }
+    });
 
     this._country = null;
+    this._admin1Data = null;
+    this._activeLandmarkIndex = -1;
     this._depthTier = 'navigator';
     this._activeTab = 'overview';
     this._prevCountry = null;
@@ -585,14 +814,52 @@ export class DossierUI {
 
     if (isNewCountry) {
       this._selectedInstrumentId = null;
+      this._admin1Data = null;
+      this._activeLandmarkIndex = -1;
     }
 
     this._renderAll();
+    this.rootEl.dataset.tier = this._depthTier;
     this.rootEl.classList.add('is-open');
     this.rootEl.classList.toggle('is-expanded', this._expanded);
     this.rootEl.setAttribute('aria-hidden', 'false');
     document.body.classList.add('dossier-open');
     document.body.classList.toggle('dossier-expanded', this._expanded);
+  }
+
+  setAdmin1Data(iso2, admin1Data) {
+    const code = String(iso2 || '').toUpperCase();
+    if (!this._country || String(this._country.iso2 || '').toUpperCase() !== code) return;
+    this._admin1Data = admin1Data || null;
+    const summary = getAdmin1Summary(this._country, this._admin1Data);
+
+    const badge = this.rootEl?.querySelector('[data-role="admin1-count-badge"]');
+    if (badge) {
+      if (summary.count > 0) {
+        badge.textContent = summary.label;
+        badge.hidden = false;
+      } else {
+        badge.hidden = true;
+      }
+    }
+    this.rootEl?.querySelectorAll('[data-role="scholar-admin1-value"]').forEach((el) => {
+      el.textContent = summary.count > 0 ? summary.label : 'Unitary / City-State';
+    });
+    const statesPreview = this.rootEl?.querySelector('[data-role="admin1-states-preview"]');
+    if (statesPreview && summary.states.length > 0) {
+      const sampleNames = summary.states.slice(0, 6).map((s) => s.name).filter(Boolean);
+      const more = summary.count > sampleNames.length ? ` +${summary.count - sampleNames.length} more` : '';
+      statesPreview.textContent = `${sampleNames.join(' · ')}${more}`;
+      statesPreview.hidden = false;
+    }
+  }
+
+  setActiveLandmark(index) {
+    this._activeLandmarkIndex = Number.isFinite(Number(index)) ? Number(index) : -1;
+    this.rootEl?.querySelectorAll('[data-landmark-index]').forEach((btn) => {
+      const idx = Number(btn.dataset.landmarkIndex);
+      btn.classList.toggle('is-active', idx === this._activeLandmarkIndex);
+    });
   }
 
   setVisited(isVisited) {
@@ -609,6 +876,9 @@ export class DossierUI {
   setDepthTier(tier) {
     if (!tier || tier === this._depthTier) return;
     this._depthTier = tier;
+    if (this.rootEl) {
+      this.rootEl.dataset.tier = this._depthTier;
+    }
     if (this._open && this._country) {
       const prevTab = this._activeTab;
       this._renderAll();
@@ -720,6 +990,9 @@ export class DossierUI {
       : '';
 
     const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);
+    const musicTrack = resolveMusicTrack(country, this.ethnoAudio);
+    const tierAttr = this._escapeHtml(this._depthTier);
+    this.rootEl.dataset.tier = this._depthTier;
 
     this.rootEl.innerHTML = `
       <div class="dossier-sheet-handle" aria-hidden="true"><span></span></div>
@@ -777,7 +1050,7 @@ export class DossierUI {
             <span class="action-icon" aria-hidden="true">🎵</span>
             <span class="action-text">
               <span class="action-title" data-role="melody-btn-label">Play Music</span>
-              <span class="action-sub">${this._escapeHtml(instruments[0]?.name || scaleInfo.name)}</span>
+              <span class="action-sub">${this._escapeHtml(musicTrack?.title || instruments[0]?.name || scaleInfo.name)}</span>
             </span>
             <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
@@ -792,10 +1065,10 @@ export class DossierUI {
       </header>
 
       <div class="dossier-scroll-body">
-        <section class="dossier-panel" data-dossier-panel="overview"></section>
-        <section class="dossier-panel" data-dossier-panel="music" hidden></section>
-        <section class="dossier-panel" data-dossier-panel="media" hidden></section>
-        <section class="dossier-panel" data-dossier-panel="wonders" hidden></section>
+        <section class="dossier-panel" data-dossier-panel="overview" data-tier="${tierAttr}"></section>
+        <section class="dossier-panel" data-dossier-panel="music" data-tier="${tierAttr}" hidden></section>
+        <section class="dossier-panel" data-dossier-panel="media" data-tier="${tierAttr}" hidden></section>
+        <section class="dossier-panel" data-dossier-panel="wonders" data-tier="${tierAttr}" hidden></section>
       </div>
     `;
 
@@ -809,13 +1082,15 @@ export class DossierUI {
       this.rootEl.querySelector('[data-dossier-panel="music"]'),
       country,
       instruments,
-      scaleInfo
+      scaleInfo,
+      musicTrack
     );
     this.mediaTheater.renderInto(
       this.rootEl.querySelector('[data-dossier-panel="media"]'),
       country,
       geoEntry,
-      this._depthTier
+      this._depthTier,
+      { onSelectLandmark: (lm, idx) => this.onSelectLandmark?.(lm, idx) }
     );
     this._renderWondersPanel(
       this.rootEl.querySelector('[data-dossier-panel="wonders"]'),
@@ -830,13 +1105,18 @@ export class DossierUI {
 
   _renderOverviewPanel(panel, country, greeting, clock) {
     if (!panel) return;
+    const tier = this._depthTier;
+    const w = country?.wonder || country?.wonders || {};
 
     const words = String(greeting.native || '').split(/\s+/).filter(Boolean);
     const karaokeHtml = words.length > 0
-      ? words.map((w, i) => `<span class="karaoke-word" data-word-idx="${i}">${this._escapeHtml(w)}</span>`).join(' ')
+      ? words.map((wToken, i) => `<span class="karaoke-word" data-word-idx="${i}">${this._escapeHtml(wToken)}</span>`).join(' ')
       : `<span class="karaoke-word" data-word-idx="0">${this._escapeHtml(greeting.native)}</span>`;
 
-    const narrative = buildNarrativeSections(country, this._depthTier);
+    const voiceProv = resolveGreetingProvenance(country, greeting, this.speechEngine);
+    const narrative = buildNarrativeSections(country, tier);
+    const admin1Summary = getAdmin1Summary(country, this._admin1Data);
+    const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
 
     const rawBorders = Array.isArray(country.borders) ? country.borders : [];
     const neighbors = rawBorders
@@ -875,12 +1155,246 @@ export class DossierUI {
         ` : ''}
       `;
 
+    // Interactive Landmarks & Admin-1 States Map Strip
+    const landmarksChipsHtml = landmarks.length > 0
+      ? `
+        <div class="landmarks-chip-strip">
+          ${landmarks.map((lm, idx) => {
+            const icon = lm.icon || getLandmarkCategoryIcon(lm.category || lm.type);
+            const active = idx === this._activeLandmarkIndex ? 'is-active' : '';
+            return `
+              <button type="button" class="landmark-chip ${active}" data-landmark-index="${idx}" title="Fly to ${this._escapeHtml(lm.name || 'landmark')} on 3D globe">
+                <span class="landmark-chip-icon" aria-hidden="true">${icon}</span>
+                <span class="landmark-chip-text">
+                  <span class="landmark-chip-name">${this._escapeHtml(lm.name || `Sight ${idx + 1}`)}</span>
+                  ${tier === 'explorer' && (lm.tagline || lm.explorerFact)
+                    ? `<span class="landmark-chip-teaser">${this._escapeHtml(shortCardSnippet(lm.tagline || lm.explorerFact, 38))}</span>`
+                    : (lm.region ? `<span class="landmark-chip-teaser">${this._escapeHtml(lm.region)}</span>` : '')}
+                </span>
+                ${lm.unesco ? '<span class="landmark-unesco-star" title="UNESCO World Heritage">★</span>' : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `
+      : (w.landmark
+        ? `<div class="landmark-fallback-note">🏛 ${this._escapeHtml(extractText(w.landmark))}</div>`
+        : '');
+
+    const adminPreviewNames = admin1Summary.states.slice(0, 6).map((s) => s.name).filter(Boolean);
+    const adminPreviewMore = admin1Summary.count > adminPreviewNames.length ? ` +${admin1Summary.count - adminPreviewNames.length} more` : '';
+    const landmarksCardHtml = (landmarks.length > 0 || admin1Summary.count > 0 || w.landmark)
+      ? `
+        <article class="dossier-card landmarks-map-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">${tier === 'explorer' ? 'PLACES TO EXPLORE ON MAP' : 'LANDMARKS & STATES ON MAP'}</span>
+            <span class="family-pill is-gold" data-role="admin1-count-badge" ${admin1Summary.count > 0 ? '' : 'hidden'}>${this._escapeHtml(admin1Summary.label)}</span>
+          </div>
+          ${landmarksChipsHtml}
+          <div class="admin1-states-preview" data-role="admin1-states-preview" ${adminPreviewNames.length ? '' : 'hidden'}>
+            ${adminPreviewNames.length ? this._escapeHtml(`${adminPreviewNames.join(' · ')}${adminPreviewMore}`) : ''}
+          </div>
+        </article>
+      `
+      : '';
+
+    // Tier-differentiated Stats & Narrative Section
+    let tierMainHtml = '';
+
+    if (tier === 'explorer') {
+      const funFact = extractText(w.explorerFact || country?.didYouKnow || country?.funFact)
+        || `Welcome to ${country.name}! Its capital city is ${getCapitalName(country)}, and its skies, wildlife, and music are waiting to be explored!`;
+      const flagStory = extractText(w.flagStory || country?.flagStory)
+        || `Every stripe, star, and color on ${country.name}'s flag celebrates its people, nature, and history!`;
+
+      tierMainHtml = `
+        <!-- Explorer: Compact 3-Card Visual Fun Stats (No dense area/density numbers!) -->
+        <div class="explorer-fun-stats" role="list" aria-label="Fun country facts">
+          <div class="explorer-stat-card is-gold" role="listitem">
+            <span class="explorer-stat-emoji" aria-hidden="true">🏛</span>
+            <span class="explorer-stat-label">Capital City</span>
+            <span class="explorer-stat-val">${this._escapeHtml(getCapitalName(country))}</span>
+          </div>
+          <div class="explorer-stat-card is-teal" role="listitem">
+            <span class="explorer-stat-emoji" aria-hidden="true">🐾</span>
+            <span class="explorer-stat-label">Famous Animal</span>
+            <span class="explorer-stat-val">${this._escapeHtml(shortCardSnippet(w.animal || country.nationalAnimal || formatBiomeLabel(country), 36))}</span>
+          </div>
+          <div class="explorer-stat-card is-coral" role="listitem">
+            <span class="explorer-stat-emoji" aria-hidden="true">🍲</span>
+            <span class="explorer-stat-label">Yummy Dish</span>
+            <span class="explorer-stat-val">${this._escapeHtml(shortCardSnippet(w.dish || country.cuisine || `${country.name} Treats`, 36))}</span>
+          </div>
+        </div>
+
+        <!-- Explorer: Vibrant Illustrated "Did You Know?" & "Flag Story" Highlight Boxes -->
+        <article class="dossier-card explorer-highlight-box is-funfact">
+          <div class="card-header-row">
+            <span class="card-eyebrow">💡 DID YOU KNOW?</span>
+            <span class="tier-badge tier-explorer">Explorer Edition</span>
+          </div>
+          <p class="explorer-story-text">${this._escapeHtml(funFact)}</p>
+        </article>
+
+        <article class="dossier-card explorer-highlight-box is-flagstory">
+          <div class="card-header-row">
+            <span class="card-eyebrow">⚑ FLAG STORY</span>
+            <span class="explorer-mini-flag">${getFlagMarkup(this.flagsMap, country.iso2, country.name)}</span>
+          </div>
+          <p class="explorer-story-text">${this._escapeHtml(flagStory)}</p>
+        </article>
+
+        ${landmarksCardHtml}
+      `;
+    } else if (tier === 'scholar') {
+      const langs = Array.isArray(country.languages)
+        ? country.languages.map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+        : [];
+      const officialLang = country.officialLanguage || langs[0] || greeting.language || '—';
+      const indigenousLang = country.indigenousLanguage
+        || (Array.isArray(country.indigenousLanguages) ? country.indigenousLanguages.join(', ') : '')
+        || (langs.length > 1 ? langs.slice(1).join(', ') : `${greeting.family} regional dialects`);
+      const centroidCoords = fmtCoordPair(country.lat, country.lon ?? country.lng, 3);
+      const capitalCoords = fmtCoordPair(country.capitalLat ?? country.lat, country.capitalLon ?? country.lon ?? country.lng, 3);
+      const densityStr = fmtDensity(country.population, country.area);
+      const unescoCitation = extractText(w.unesco || country.unesco || country.scholar?.unesco) || 'Listed sites under UNESCO World Heritage Convention';
+
+      tierMainHtml = `
+        <!-- Scholar: Analytical Cartographic & Linguistic Monograph -->
+        <article class="dossier-card scholar-monograph-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">CARTOGRAPHIC &amp; LINGUISTIC MONOGRAPH</span>
+            <span class="tier-badge tier-scholar">Scholar · ${this._escapeHtml(country.iso2 || '—')}/${this._escapeHtml(country.iso3 || '—')}</span>
+          </div>
+          <dl class="scholar-mono-grid">
+            <div class="mono-cell">
+              <dt>Population &amp; Density</dt>
+              <dd>${this._escapeHtml(fmtPopulation(country.population))} · <strong>${this._escapeHtml(densityStr)}</strong></dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Land Area &amp; Biome</dt>
+              <dd>${this._escapeHtml(fmtArea(country.area))} · ${this._escapeHtml(formatBiomeLabel(country))}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Centroid Coordinates</dt>
+              <dd class="is-mono">${this._escapeHtml(centroidCoords)}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Capital (${this._escapeHtml(getCapitalName(country))})</dt>
+              <dd class="is-mono">${this._escapeHtml(capitalCoords)}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Official Language</dt>
+              <dd>${this._escapeHtml(officialLang)}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Indigenous / Heritage</dt>
+              <dd>${this._escapeHtml(indigenousLang)}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Linguistic Phylogeny</dt>
+              <dd>${this._escapeHtml(country.languageFamily || greeting.family)}</dd>
+            </div>
+            <div class="mono-cell">
+              <dt>Admin-1 Subdivisions</dt>
+              <dd data-role="scholar-admin1-value">${this._escapeHtml(admin1Summary.count > 0 ? admin1Summary.label : (country.admin1Count ? `${country.admin1Count} Subdivisions` : 'Unitary / City-State'))}</dd>
+            </div>
+          </dl>
+          <div class="scholar-unesco-citation">
+            <span class="scholar-note-tag">UNESCO World Heritage Citation</span>
+            <p>${this._escapeHtml(unescoCitation)}</p>
+          </div>
+        </article>
+
+        <!-- Scholar Monograph Narrative -->
+        <article class="dossier-card narrative-card is-scholar-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">GEOGRAPHIC &amp; HISTORICAL ANALYSIS</span>
+            <span class="tier-badge tier-scholar">${this._escapeHtml(narrative.editionLabel)}</span>
+          </div>
+          <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
+          ${narrative.highlights.length ? `
+            <div class="narrative-highlights">
+              ${narrative.highlights.map((h) => `
+                <div class="narrative-highlight-item">
+                  <div class="highlight-label">${this._escapeHtml(h.label)}</div>
+                  <p class="highlight-text">${this._escapeHtml(h.text)}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </article>
+
+        ${landmarksCardHtml}
+      `;
+    } else {
+      // Navigator (balanced 6-tile Geography & Culture Stats + Narrative + Landmarks)
+      tierMainHtml = `
+        <!-- Key Atlas Stats Grid -->
+        <div class="atlas-stats-grid">
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Capital</span>
+            <span class="stat-value">${this._escapeHtml(getCapitalName(country))}</span>
+          </div>
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Population</span>
+            <span class="stat-value">${this._escapeHtml(fmtPopulation(country.population))}</span>
+          </div>
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Area</span>
+            <span class="stat-value">${this._escapeHtml(fmtArea(country.area))}</span>
+          </div>
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Currency</span>
+            <span class="stat-value">${this._escapeHtml(formatCurrency(country.currency || country.currencies))}</span>
+          </div>
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Biome</span>
+            <span class="stat-value">${this._escapeHtml(formatBiomeLabel(country))}</span>
+          </div>
+          <div class="atlas-stat-tile">
+            <span class="stat-label">Local Time</span>
+            <span class="stat-value" data-role="stat-local-time">${clock.shortStr} ${clock.utcLabel}</span>
+          </div>
+        </div>
+
+        ${landmarksCardHtml}
+
+        <!-- Depth-Adapted Narrative Card -->
+        <article class="dossier-card narrative-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow">ATLAS FIELD NOTES</span>
+            <span class="tier-badge tier-${this._escapeHtml(tier)}">${this._escapeHtml(narrative.editionLabel)}</span>
+          </div>
+          <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
+          ${narrative.highlights.length ? `
+            <div class="narrative-highlights">
+              ${narrative.highlights.map((h) => `
+                <div class="narrative-highlight-item">
+                  <div class="highlight-label">${this._escapeHtml(h.label)}</div>
+                  <p class="highlight-text">${this._escapeHtml(h.text)}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </article>
+      `;
+    }
+
     panel.innerHTML = `
-      <!-- Spoken Greeting Card -->
+      <!-- Spoken Greeting Card with Transparent Voice Provenance -->
       <article class="dossier-card greeting-card">
         <div class="card-header-row">
           <span class="card-eyebrow">SPOKEN GREETING · ${this._escapeHtml(greeting.language.toUpperCase())}</span>
           <span class="family-pill">${this._escapeHtml(greeting.family)}</span>
+        </div>
+        <div class="greeting-provenance-row">
+          <span class="audio-provenance-pill ${voiceProv.hasRecording ? 'is-recorded' : 'is-studio'}" data-role="voice-provenance-badge">
+            <span aria-hidden="true">${voiceProv.hasRecording ? '🎙' : '✦'}</span>
+            <span>${this._escapeHtml(voiceProv.voiceSource)}</span>
+            <span class="prov-sep">·</span>
+            <span>${this._escapeHtml(voiceProv.voiceLabel)}</span>
+          </span>
         </div>
         <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
         ${greeting.romanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
@@ -900,52 +1414,7 @@ export class DossierUI {
         </div>
       </article>
 
-      <!-- Key Atlas Stats Grid -->
-      <div class="atlas-stats-grid">
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Capital</span>
-          <span class="stat-value">${this._escapeHtml(getCapitalName(country))}</span>
-        </div>
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Population</span>
-          <span class="stat-value">${this._escapeHtml(fmtPopulation(country.population))}</span>
-        </div>
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Area</span>
-          <span class="stat-value">${this._escapeHtml(fmtArea(country.area))}</span>
-        </div>
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Currency</span>
-          <span class="stat-value">${this._escapeHtml(formatCurrency(country.currency || country.currencies))}</span>
-        </div>
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Biome</span>
-          <span class="stat-value">${this._escapeHtml(formatBiomeLabel(country))}</span>
-        </div>
-        <div class="atlas-stat-tile">
-          <span class="stat-label">Local Time</span>
-          <span class="stat-value" data-role="stat-local-time">${clock.shortStr} ${clock.utcLabel}</span>
-        </div>
-      </div>
-
-      <!-- Depth-Adapted Narrative Card -->
-      <article class="dossier-card narrative-card">
-        <div class="card-header-row">
-          <span class="card-eyebrow">ATLAS FIELD NOTES</span>
-          <span class="tier-badge tier-${this._escapeHtml(this._depthTier)}">${this._escapeHtml(narrative.editionLabel)}</span>
-        </div>
-        <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
-        ${narrative.highlights.length ? `
-          <div class="narrative-highlights">
-            ${narrative.highlights.map((h) => `
-              <div class="narrative-highlight-item">
-                <div class="highlight-label">${this._escapeHtml(h.label)}</div>
-                <p class="highlight-text">${this._escapeHtml(h.text)}</p>
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-      </article>
+      ${tierMainHtml}
 
       <!-- Bordering Neighbors -->
       <article class="dossier-card neighbors-card">
@@ -969,46 +1438,115 @@ export class DossierUI {
         if (targetIso) this.onSelectNeighbor?.(targetIso);
       });
     });
+    panel.querySelectorAll('[data-landmark-index]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.landmarkIndex);
+        const lm = landmarks[idx];
+        if (lm) {
+          this.setActiveLandmark(idx);
+          this.onSelectLandmark?.(lm, idx);
+        }
+      });
+    });
   }
 
-  _renderMusicPanel(panel, country, instruments, scaleInfo) {
+  _renderMusicPanel(panel, country, instruments, scaleInfo, musicTrack = null) {
     if (!panel) return;
-
+    const tier = this._depthTier;
     const activeInst = instruments.find((i) => i.id === this._selectedInstrumentId) || instruments[0];
+    const track = musicTrack || resolveMusicTrack(country, this.ethnoAudio);
+
+    const recordingCardHtml = track
+      ? `
+        <article class="dossier-card recording-card ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow" data-role="recording-eyebrow">${this._melodyPlaying ? 'NOW PLAYING — AUTHENTIC RECORDING' : 'AUTHENTIC RECORDING'}</span>
+            <span class="audio-provenance-pill is-recorded">🎧 ${this._escapeHtml(track.license)}</span>
+          </div>
+          <div class="recording-main">
+            <div class="recording-info">
+              <div class="recording-title">${this._escapeHtml(track.title)}</div>
+              <div class="recording-credit">${this._escapeHtml(track.performer)} · ${this._escapeHtml(track.source)}</div>
+              ${tier === 'scholar' && track.notes ? `<div class="recording-scholar-note">${this._escapeHtml(track.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop authentic recording' : 'Play authentic recording'}">
+              <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
+              <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
+            </button>
+          </div>
+        </article>
+      `
+      : `
+        <article class="dossier-card recording-card is-synth ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
+          <div class="card-header-row">
+            <span class="card-eyebrow" data-role="recording-eyebrow">${this._melodyPlaying ? 'NOW PLAYING — STUDIO ENSEMBLE' : 'AUTHENTIC SCALE PERFORMANCE'}</span>
+            <span class="audio-provenance-pill is-studio">🎛 Acoustic Model</span>
+          </div>
+          <div class="recording-main">
+            <div class="recording-info">
+              <div class="recording-title">${this._escapeHtml(scaleInfo.name)}</div>
+              <div class="recording-credit">${this._escapeHtml(activeInst?.name || 'Traditional Ensemble')} · ${this._escapeHtml(scaleInfo.region)}</div>
+            </div>
+            <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop music' : 'Play music'}">
+              <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
+              <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
+            </button>
+          </div>
+        </article>
+      `;
+
+    const scaleCardBodyHtml = tier === 'explorer'
+      ? `<p class="music-desc is-explorer-mood">${this._escapeHtml(scaleInfo.friendlyMood)}</p>`
+      : tier === 'scholar'
+        ? `
+          <p class="music-desc">${this._escapeHtml(scaleInfo.description)}</p>
+          <div class="scholar-music-note">
+            <span class="scholar-note-tag">Modal Structure &amp; Exact Cents</span>
+            <div class="scholar-cents-line">${this._escapeHtml(scaleInfo.intervals || scaleInfo.scholarNote)}</div>
+            ${scaleInfo.stepFormula ? `<div class="scholar-steps-line">Step intervals: ${this._escapeHtml(scaleInfo.stepFormula)}${scaleInfo.rootHz ? ` · Reference tonic ${this._escapeHtml(scaleInfo.rootHz)}` : ''}</div>` : ''}
+            <div class="scholar-origin-line">${this._escapeHtml(scaleInfo.scholarNote)}</div>
+          </div>
+        `
+        : `
+          <p class="music-desc">${this._escapeHtml(scaleInfo.description)}</p>
+        `;
 
     panel.innerHTML = `
+      ${recordingCardHtml}
+
       <!-- Scale & Ethnomusicology Card -->
       <article class="dossier-card music-scale-card">
         <div class="card-header-row">
-          <span class="card-eyebrow">ETHNOMUSICOLOGY · ${this._escapeHtml(scaleInfo.region.toUpperCase())}</span>
+          <span class="card-eyebrow">${tier === 'explorer' ? 'MUSICAL SOUND' : 'ETHNOMUSICOLOGY'} · ${this._escapeHtml(scaleInfo.region.toUpperCase())}</span>
           <span class="family-pill is-gold">${this._escapeHtml(scaleInfo.name)}</span>
         </div>
-        <p class="music-desc">${this._escapeHtml(scaleInfo.description)}</p>
-        ${this._depthTier === 'scholar' || scaleInfo.intervals ? `
-          <div class="scholar-music-note">
-            <span class="scholar-note-tag">Tuning &amp; Form</span>
-            <span>${this._escapeHtml(scaleInfo.scholarNote)}</span>
-          </div>
-        ` : ''}
+        ${scaleCardBodyHtml}
       </article>
 
       <!-- Traditional Instruments Selector -->
       <article class="dossier-card instruments-card">
         <div class="card-header-row">
-          <span class="card-eyebrow">TRADITIONAL INSTRUMENTS</span>
+          <span class="card-eyebrow">${tier === 'explorer' ? 'COOL INSTRUMENTS' : 'TRADITIONAL INSTRUMENTS'}</span>
           <span class="card-hint-text">Tap to switch voice</span>
         </div>
         <div class="instrument-grid">
-          ${instruments.map((inst) => `
-            <button type="button" class="instrument-card ${inst.id === activeInst?.id ? 'is-selected' : ''}" data-instrument-id="${this._escapeHtml(inst.id)}">
-              <div class="instrument-card-top">
-                <span class="instrument-name">${this._escapeHtml(inst.name)}</span>
-                <span class="instrument-family">${this._escapeHtml(inst.family)}</span>
-              </div>
-              <p class="instrument-desc">${this._escapeHtml(inst.description)}</p>
-              ${this._depthTier === 'scholar' && inst.scholarNote ? `<p class="instrument-scholar">${this._escapeHtml(inst.scholarNote)}</p>` : ''}
-            </button>
-          `).join('')}
+          ${instruments.map((inst) => {
+            const familyDisplay = tier === 'explorer'
+              ? friendlyInstrumentFamily(inst.family)
+              : inst.family;
+            const hsClass = tier === 'scholar' ? resolveHornbostelSachs(inst) : '';
+            return `
+              <button type="button" class="instrument-card ${inst.id === activeInst?.id ? 'is-selected' : ''}" data-instrument-id="${this._escapeHtml(inst.id)}">
+                <div class="instrument-card-top">
+                  <span class="instrument-name">${this._escapeHtml(inst.name)}</span>
+                  <span class="instrument-family">${this._escapeHtml(familyDisplay)}</span>
+                </div>
+                ${hsClass ? `<div class="instrument-hs-badge">Hornbostel–Sachs: ${this._escapeHtml(hsClass)}</div>` : ''}
+                <p class="instrument-desc">${this._escapeHtml(inst.description)}</p>
+                ${tier === 'scholar' && inst.scholarNote ? `<p class="instrument-scholar">${this._escapeHtml(inst.scholarNote)}</p>` : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
       </article>
 
@@ -1026,7 +1564,7 @@ export class DossierUI {
         <div class="studio-transport">
           <button type="button" class="studio-melody-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="studio-play-melody">
             <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
-            <span data-role="studio-melody-label">${this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody'}</span>
+            <span data-role="studio-melody-label">${this._melodyPlaying ? (track ? 'Stop Authentic Music' : 'Stop Traditional Melody') : (track ? 'Play Authentic Music' : 'Play Traditional Melody')}</span>
           </button>
         </div>
 
@@ -1040,7 +1578,7 @@ export class DossierUI {
             <button type="button" class="scale-pad-btn" data-pad-index="${idx}" aria-label="Play note ${idx + 1}: ${this._escapeHtml(note.label)}">
               <span class="pad-key">${idx + 1}</span>
               <span class="pad-note">${this._escapeHtml(note.label)}</span>
-              <span class="pad-degree">${this._escapeHtml(note.degree)}</span>
+              <span class="pad-degree">${this._escapeHtml(tier === 'scholar' && Number.isFinite(Number(note.cents)) ? `${note.cents}¢` : note.degree)}</span>
             </button>
           `).join('')}
         </div>
@@ -1068,8 +1606,11 @@ export class DossierUI {
       });
     });
 
-    // Studio play/stop button
+    // Studio & Recording play/stop buttons
     panel.querySelector('[data-action="studio-play-melody"]')?.addEventListener('click', () => {
+      this._toggleMelody();
+    });
+    panel.querySelector('[data-action="recording-play-melody"]')?.addEventListener('click', () => {
       this._toggleMelody();
     });
 
@@ -1088,18 +1629,28 @@ export class DossierUI {
 
   _renderWondersPanel(panel, country, greeting) {
     if (!panel) return;
-    const cards = buildWonderCards(country, this._depthTier);
-    const area = Number(country.area || 0);
-    const pop = Number(country.population || 0);
-    const density = area > 0 && pop > 0 ? `${fmtNumber(pop / area)} / km²` : '—';
+    const tier = this._depthTier;
+    const allCards = buildWonderCards(country, tier);
+    const cards = tier === 'explorer'
+      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Cultural Gift')
+      : allCards;
+
+    const density = fmtDensity(country.population, country.area);
     const lat = Number(country.lat);
     const lon = Number(country.lon ?? country.lng);
-    const coordText = Number.isFinite(lat) && Number.isFinite(lon)
-      ? `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? 'E' : 'W'}`
-      : '—';
+    const coordText = fmtCoordPair(lat, lon, 3);
+    const capCoordText = fmtCoordPair(country.capitalLat ?? lat, country.capitalLon ?? lon, 3);
+    const admin1Summary = getAdmin1Summary(country, this._admin1Data);
+    const langs = Array.isArray(country.languages)
+      ? country.languages.map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+      : [];
+    const officialLang = country.officialLanguage || langs[0] || greeting.language || '—';
+    const indigenousLang = country.indigenousLanguage
+      || (Array.isArray(country.indigenousLanguages) ? country.indigenousLanguages.join(', ') : '')
+      || (langs.length > 1 ? langs.slice(1).join(', ') : `${greeting.family} vernaculars`);
 
     panel.innerHTML = `
-      <div class="wonders-grid tier-${this._escapeHtml(this._depthTier)}">
+      <div class="wonders-grid tier-${this._escapeHtml(tier)}">
         ${cards.map((card) => `
           <article class="wonder-card accent-${card.accent}">
             <div class="wonder-card-head">
@@ -1111,7 +1662,7 @@ export class DossierUI {
         `).join('')}
       </div>
 
-      ${this._depthTier === 'scholar' ? `
+      ${tier === 'scholar' ? `
         <article class="dossier-card scholar-datasheet">
           <div class="card-header-row">
             <span class="card-eyebrow">SCHOLAR CARTOGRAPHIC DATA SHEET</span>
@@ -1119,9 +1670,13 @@ export class DossierUI {
           </div>
           <dl class="datasheet-grid">
             <div><dt>Official Name</dt><dd>${this._escapeHtml(country.officialName || country.name)}</dd></div>
-            <div><dt>Coordinates</dt><dd>${this._escapeHtml(coordText)}</dd></div>
+            <div><dt>Centroid Coordinates</dt><dd class="is-mono">${this._escapeHtml(coordText)}</dd></div>
+            <div><dt>Capital Coordinates</dt><dd class="is-mono">${this._escapeHtml(capCoordText)}</dd></div>
             <div><dt>Population Density</dt><dd>${this._escapeHtml(density)}</dd></div>
-            <div><dt>Language Family</dt><dd>${this._escapeHtml(greeting.family)}</dd></div>
+            <div><dt>Official Language</dt><dd>${this._escapeHtml(officialLang)}</dd></div>
+            <div><dt>Indigenous / Heritage</dt><dd>${this._escapeHtml(indigenousLang)}</dd></div>
+            <div><dt>Language Phylogeny</dt><dd>${this._escapeHtml(country.languageFamily || greeting.family)}</dd></div>
+            <div><dt>Admin-1 Subdivisions</dt><dd data-role="scholar-admin1-value">${this._escapeHtml(admin1Summary.count > 0 ? admin1Summary.label : (country.admin1Count ? `${country.admin1Count} Subdivisions` : 'Unitary / City-State'))}</dd></div>
             <div><dt>Subregion</dt><dd>${this._escapeHtml(country.subregion || country.continent || '—')}</dd></div>
             <div><dt>Time Zone</dt><dd>${this._escapeHtml(formatUtcLabel(parseUtcOffsetHours(country.utcOffset, lon)))}</dd></div>
           </dl>
@@ -1308,17 +1863,36 @@ export class DossierUI {
 
   _syncMelodyButtons() {
     if (!this.rootEl) return;
+    const track = resolveMusicTrack(this._country, this.ethnoAudio);
     const quickBtn = this.rootEl.querySelector('[data-action="play-melody"]');
     const quickLbl = this.rootEl.querySelector('[data-role="melody-btn-label"]');
     const studioBtn = this.rootEl.querySelector('[data-action="studio-play-melody"]');
     const studioLbl = this.rootEl.querySelector('[data-role="studio-melody-label"]');
     const transportIcon = studioBtn?.querySelector('.transport-icon');
+    const recCard = this.rootEl.querySelector('[data-role="recording-card"]');
+    const recEyebrow = this.rootEl.querySelector('[data-role="recording-eyebrow"]');
+    const recBtn = this.rootEl.querySelector('[data-action="recording-play-melody"]');
+    const recLbl = this.rootEl.querySelector('[data-role="recording-btn-label"]');
+    const recIcon = recBtn?.querySelector('.transport-icon');
 
     quickBtn?.classList.toggle('is-active', this._melodyPlaying);
     if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop Music' : 'Play Music';
     studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
-    if (studioLbl) studioLbl.textContent = this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody';
+    if (studioLbl) {
+      studioLbl.textContent = this._melodyPlaying
+        ? (track ? 'Stop Authentic Music' : 'Stop Traditional Melody')
+        : (track ? 'Play Authentic Music' : 'Play Traditional Melody');
+    }
     if (transportIcon) transportIcon.textContent = this._melodyPlaying ? '⏹' : '▶';
+    recCard?.classList.toggle('is-playing', this._melodyPlaying);
+    if (recEyebrow) {
+      recEyebrow.textContent = this._melodyPlaying
+        ? (track ? 'NOW PLAYING — AUTHENTIC RECORDING' : 'NOW PLAYING — STUDIO ENSEMBLE')
+        : (track ? 'AUTHENTIC RECORDING' : 'AUTHENTIC SCALE PERFORMANCE');
+    }
+    recBtn?.classList.toggle('is-playing', this._melodyPlaying);
+    if (recLbl) recLbl.textContent = this._melodyPlaying ? 'Stop' : 'Play';
+    if (recIcon) recIcon.textContent = this._melodyPlaying ? '⏹' : '▶';
   }
 
   _flashPad(index, btnEl = null) {
@@ -1357,7 +1931,11 @@ export class DossierUI {
     if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
 
     if (e.key === 'Escape') {
-      if (!document.querySelector('.atlas-lightbox-backdrop') && !document.querySelector('.atlas-modal-backdrop')) {
+      if (
+        !document.querySelector('.atlas-lightbox-backdrop') &&
+        !document.querySelector('.atlas-modal-backdrop') &&
+        !document.body.classList.contains('spotlight-open')
+      ) {
         this._closeInternal(true);
       }
       return;

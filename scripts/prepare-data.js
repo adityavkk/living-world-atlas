@@ -23,6 +23,17 @@ import {
   COUNTRY_CULTURE_OVERRIDES,
   COUNTRY_GEMS
 } from '../src/data/cultural-db.js';
+import { ASIA_DATA } from '../src/data/regions/asia.js';
+import { EUROPE_DATA } from '../src/data/regions/europe.js';
+import { AFRICA_DATA } from '../src/data/regions/africa.js';
+import { AMERICAS_OCEANIA_DATA } from '../src/data/regions/americas-oceania.js';
+
+const REGIONAL_DATA = {
+  ...ASIA_DATA,
+  ...EUROPE_DATA,
+  ...AFRICA_DATA,
+  ...AMERICAS_OCEANIA_DATA
+};
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -623,6 +634,14 @@ function main() {
   const photoManifest = JSON.parse(
     fs.readFileSync(path.join(rootDir, 'assets', 'photos', 'manifest.json'), 'utf8')
   );
+  const musicManifestPath = path.join(rootDir, 'assets', 'audio', 'music', 'manifest.json');
+  const musicManifest = fs.existsSync(musicManifestPath)
+    ? JSON.parse(fs.readFileSync(musicManifestPath, 'utf8'))
+    : {};
+  const greetingsManifestPath = path.join(rootDir, 'assets', 'audio', 'greetings', 'manifest.json');
+  const greetingsManifest = fs.existsSync(greetingsManifestPath)
+    ? JSON.parse(fs.readFileSync(greetingsManifestPath, 'utf8'))
+    : {};
 
   // 1. Filter sovereign nations (~197)
   const rawSovereign = worldCountries
@@ -756,34 +775,100 @@ function main() {
     const utcOffset = Number.isFinite(utcOffsetBase) ? utcOffsetBase : Math.max(-12, Math.min(14, Math.round(lon / 15)));
     const tzLabel = formatTzLabel(utcOffset);
 
+    const reg = REGIONAL_DATA[iso2] || null;
+
     // Biome
-    const biome = override?.biome || baselineBiome || subProfile.biome;
-    const biomeLabel = override?.biomeLabel || BIOME_META[biome].label;
+    const biome = (reg?.biome && VALID_BIOMES.has(reg.biome)) ? reg.biome : (override?.biome || baselineBiome || subProfile.biome);
+    const biomeLabel = reg?.biomeLabel || override?.biomeLabel || BIOME_META[biome].label;
 
     // Language & Greeting
     const langSel = chooseLanguageProfile(raw, override);
     const langProf = langSel.profile;
     const languages = langSel.languages.length > 0 ? langSel.languages : [langProf.languageName];
-    const languageFamily = langProf.languageFamily;
-    const greeting = override?.greeting
-      ? { ...override.greeting }
-      : {
-          native: langProf.native,
-          phraseNative: fillCountryTemplate(langProf.phraseNative, name),
-          romanized: fillCountryTemplate(langProf.romanized, name),
-          english: fillCountryTemplate(langProf.english, name),
-          langTag: langProf.langTag,
-          languageName: langProf.languageName
-        };
+    const languageFamily = reg?.languageFamily || langProf.languageFamily;
+    const officialLanguage = reg?.officialLanguage || languages[0] || langProf.languageName;
+    const indigenousLanguage = reg?.indigenousLanguage || languages.join(', ');
+    const greeting = reg?.greeting
+      ? { ...reg.greeting }
+      : override?.greeting
+        ? { ...override.greeting }
+        : {
+            native: langProf.native,
+            phraseNative: fillCountryTemplate(langProf.phraseNative, name),
+            romanized: fillCountryTemplate(langProf.romanized, name),
+            english: fillCountryTemplate(langProf.english, name),
+            langTag: langProf.langTag,
+            languageName: langProf.languageName
+          };
 
     // Music Region, Scale & Instruments
-    const musicRegion = override?.musicRegion || subProfile.musicRegion;
+    const musicRegion = (reg?.musicRegion && VALID_MUSIC_REGIONS.has(reg.musicRegion))
+      ? reg.musicRegion
+      : (override?.musicRegion || subProfile.musicRegion);
     const musicRegionLabel = MUSIC_REGION_META[musicRegion].label;
-    const scaleId = override?.scaleId || subProfile.scaleId;
-    const instIds = (override?.instruments && override.instruments.length >= 2)
-      ? override.instruments
-      : subProfile.instruments;
-    const instruments = instIds.map(id => ({ ...INSTRUMENT_CATALOG[id] }));
+    const scaleId = (reg?.scaleId && VALID_SCALES.has(reg.scaleId))
+      ? reg.scaleId
+      : (override?.scaleId || subProfile.scaleId);
+
+    let instruments;
+    if (Array.isArray(reg?.instruments) && reg.instruments.length >= 2) {
+      instruments = reg.instruments.map(inst => ({
+        id: inst.id,
+        name: inst.name,
+        family: inst.family,
+        shortDesc: inst.shortDesc,
+        scholarNote: inst.scholarNote,
+        voiceType: VALID_VOICES.has(inst.voiceType) ? inst.voiceType : 'oud'
+      }));
+    } else {
+      const instIds = (override?.instruments && override.instruments.length >= 2)
+        ? override.instruments
+        : subProfile.instruments;
+      instruments = instIds.map(id => ({ ...INSTRUMENT_CATALOG[id] }));
+    }
+
+    // Real Recorded Music Track & Greeting Audio Manifest Links
+    const musicTrackId = reg?.musicTrackId || null;
+    const musicTrackEntry = (musicTrackId && musicManifest[musicTrackId])
+      ? musicManifest[musicTrackId]
+      : Object.values(musicManifest)[0] || null;
+    const musicTrack = musicTrackEntry ? {
+      id: musicTrackId || musicTrackEntry.id,
+      file: musicTrackEntry.file,
+      title: musicTrackEntry.title,
+      instrument: musicTrackEntry.instrument,
+      performer: musicTrackEntry.performer,
+      sourceFile: musicTrackEntry.sourceFile,
+      license: musicTrackEntry.license,
+      durationSec: musicTrackEntry.durationSec || 12
+    } : null;
+
+    const greetingAudioEntry = greetingsManifest[iso2] || null;
+    const greetingAudio = greetingAudioEntry ? {
+      file: greetingAudioEntry.file,
+      voiceLabel: greetingAudioEntry.voiceLabel,
+      voiceSource: greetingAudioEntry.voiceSource,
+      langTag: greetingAudioEntry.langTag || greeting.langTag
+    } : null;
+
+    // Landmarks & Admin-1 Count
+    const landmarks = Array.isArray(reg?.landmarks) ? reg.landmarks.map(lm => ({
+      name: lm.name,
+      lat: round2(Number(lm.lat)),
+      lon: round2(Number(lm.lon)),
+      kind: lm.kind || 'heritage',
+      state: lm.state || '',
+      tagline: lm.tagline || '',
+      detail: lm.detail || ''
+    })) : [];
+    const admin1Path = path.join(rootDir, 'assets', 'admin1', `${iso2}.json`);
+    let admin1Count = 0;
+    if (fs.existsSync(admin1Path)) {
+      try {
+        const a1 = JSON.parse(fs.readFileSync(admin1Path, 'utf8'));
+        admin1Count = Number(a1.count || a1.states?.length || 0);
+      } catch {}
+    }
 
     const borders = [...borderSets.get(iso2)].sort();
     const neighborNames = borders.map(code => iso2ToName.get(code)).filter(Boolean);
@@ -794,8 +879,8 @@ function main() {
       isoNum,
       name,
       officialName,
-      endonym: endonymBase || name,
-      romanizedEndonym: romanizedBase || name,
+      endonym: reg?.endonym || endonymBase || name,
+      romanizedEndonym: reg?.romanizedEndonym || romanizedBase || name,
       capital,
       capitalLat,
       capitalLon,
@@ -815,24 +900,33 @@ function main() {
       biome,
       biomeLabel,
       languageFamily,
+      officialLanguage,
+      indigenousLanguage,
       languages,
       greeting,
+      greetingAudio,
       musicRegion,
       musicRegionLabel,
       scaleId,
-      instruments
+      musicTrackId,
+      musicTrack,
+      instruments,
+      landmarks,
+      admin1Count
     };
 
-    countryDraft.wonder = buildWonder(
-      countryDraft,
-      override,
-      gem,
-      subProfile,
-      neighborNames,
-      biomeLabel,
-      instruments,
-      greeting.languageName
-    );
+    countryDraft.wonder = reg?.wonder
+      ? { ...reg.wonder }
+      : buildWonder(
+          countryDraft,
+          override,
+          gem,
+          subProfile,
+          neighborNames,
+          biomeLabel,
+          instruments,
+          greeting.languageName
+        );
 
     countryDraft.media = buildMedia(
       iso2,
@@ -978,6 +1072,27 @@ function main() {
     }
     if (!flagsMap[c.iso2] || !flagsMap[c.iso2].startsWith('<svg')) {
       errors.push(`Invalid flag SVG for ${c.iso2}`);
+    }
+    if (!Array.isArray(c.landmarks) || c.landmarks.length < 3) {
+      errors.push(`Expected >= 3 landmarks on ${c.iso2}, got ${c.landmarks?.length || 0}`);
+    }
+    if (c.iso2 !== 'JP' && c.instruments.some(i => /\b(koto|taiko|shakuhachi)\b/i.test(i.name))) {
+      errors.push(`Cultural mismatch: Japanese instrument on non-JP ${c.iso2}`);
+    }
+    if (c.continent !== 'Africa' && c.instruments.some(i => /\bdjembe\b/i.test(i.name))) {
+      errors.push(`Cultural mismatch: African djembe on non-Africa ${c.iso2}`);
+    }
+    if (c.continent === 'Africa' && c.languageFamily === 'Indo-European') {
+      errors.push(`Colonial languageFamily mismatch on Africa ${c.iso2}`);
+    }
+    if (/serves as a proud emblem of sovereignty/i.test(c.wonder.flagStory)) {
+      errors.push(`Boilerplate flagStory on ${c.iso2}`);
+    }
+    if (/Harvest Masquerade & Griot Storytelling Nights/i.test(c.wonder.festival)) {
+      errors.push(`Boilerplate festival on ${c.iso2}`);
+    }
+    if (c.musicTrack?.file && !fs.existsSync(path.join(rootDir, c.musicTrack.file))) {
+      errors.push(`Missing musicTrack file on disk for ${c.iso2}: ${c.musicTrack.file}`);
     }
 
     // Check graph coloring

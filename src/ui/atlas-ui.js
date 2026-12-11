@@ -98,6 +98,146 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function normalizeSearchText(str) {
+  return String(str ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+const SEARCH_ALIASES = {
+  burma: ['MM'],
+  holland: ['NL'],
+  swaziland: ['SZ'],
+  persia: ['IR'],
+  siam: ['TH'],
+  ceylon: ['LK'],
+  zaire: ['CD'],
+  cote: ['CI'],
+  "cote d'ivoire": ['CI'],
+  'cote divoire': ['CI'],
+  ivory: ['CI'],
+  'ivory coast': ['CI'],
+  turkiye: ['TR'],
+  turkey: ['TR'],
+  uk: ['GB'],
+  'u.k.': ['GB'],
+  britain: ['GB'],
+  'great britain': ['GB'],
+  england: ['GB'],
+  scotland: ['GB'],
+  wales: ['GB'],
+  'northern ireland': ['GB'],
+  usa: ['US'],
+  'u.s.a.': ['US'],
+  'u.s.': ['US'],
+  america: ['US'],
+  'united states': ['US'],
+  uae: ['AE'],
+  dubai: ['AE'],
+  'abu dhabi': ['AE'],
+  emirates: ['AE'],
+  'czech republic': ['CZ'],
+  czechia: ['CZ'],
+  'cape verde': ['CV'],
+  'cabo verde': ['CV'],
+  'east timor': ['TL'],
+  'timor leste': ['TL'],
+  'timor-leste': ['TL'],
+  macedonia: ['MK'],
+  'north macedonia': ['MK'],
+  congo: ['CD', 'CG'],
+  'dr congo': ['CD'],
+  drc: ['CD'],
+  korea: ['KR', 'KP'],
+  'south korea': ['KR'],
+  'north korea': ['KP'],
+  vatican: ['VA'],
+  'holy see': ['VA'],
+  nippon: ['JP'],
+  nihon: ['JP'],
+  deutschland: ['DE'],
+  espana: ['ES'],
+  brasil: ['BR'],
+  hellas: ['GR'],
+  bharat: ['IN'],
+  hindustan: ['IN'],
+  misr: ['EG'],
+  zhongguo: ['CN'],
+  rossiya: ['RU'],
+  suomi: ['FI'],
+  sverige: ['SE'],
+  norge: ['NO'],
+  danmark: ['DK'],
+  schweiz: ['CH'],
+  osterreich: ['AT'],
+  polska: ['PL'],
+  formosa: ['TW'],
+  abyssinia: ['ET'],
+  rhodesia: ['ZW'],
+  eswatini: ['SZ'],
+  myanmar: ['MM']
+};
+
+function getLandmarkIcon(cat) {
+  const c = String(cat || '').toLowerCase();
+  if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
+  if (c.includes('sacred') || c.includes('temple') || c.includes('shrine') || c.includes('mosque') || c.includes('church')) return '🕌';
+  if (c.includes('ancient') || c.includes('ruin') || c.includes('archaeo') || c.includes('pyramid')) return '🏺';
+  if (c.includes('modern') || c.includes('bridge') || c.includes('tower') || c.includes('engineer')) return '🌉';
+  if (c.includes('palace') || c.includes('castle') || c.includes('fort')) return '🏰';
+  return '🏛';
+}
+
+function formatLandmarkCoords(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return '';
+  return `${Math.abs(la).toFixed(2)}°${la >= 0 ? 'N' : 'S'}, ${Math.abs(lo).toFixed(2)}°${lo >= 0 ? 'E' : 'W'}`;
+}
+
+function extractCountryLandmarksForSearch(country) {
+  const entries = [];
+  const seen = new Set();
+  const addEntry = (label, landmarkIndex = -1) => {
+    const clean = String(label || '').trim();
+    if (!clean) return;
+    const norm = normalizeSearchText(clean);
+    if (!norm || seen.has(norm)) return;
+    seen.add(norm);
+    entries.push({ label: clean, norm, landmarkIndex });
+  };
+
+  if (Array.isArray(country?.landmarks)) {
+    country.landmarks.forEach((lm, idx) => {
+      if (lm && typeof lm === 'object') {
+        addEntry(lm.name, idx);
+        if (lm.altName) addEntry(lm.altName, idx);
+      } else if (typeof lm === 'string') {
+        addEntry(lm, idx);
+      }
+    });
+  }
+
+  const wonderLandmark = country?.wonder?.landmark || country?.wonders?.landmark;
+  if (typeof wonderLandmark === 'string' && wonderLandmark.trim()) {
+    addEntry(wonderLandmark, -1);
+    for (const part of wonderLandmark.split(/[&,;/]/)) {
+      if (part.trim().length >= 3) addEntry(part.trim(), -1);
+    }
+  }
+  const photoTitle = country?.media?.photoTitle;
+  if (typeof photoTitle === 'string' && photoTitle.trim()) {
+    addEntry(photoTitle, -1);
+  }
+  const unesco = country?.wonder?.unesco;
+  if (typeof unesco === 'string' && unesco.trim()) {
+    addEntry(unesco, -1);
+  }
+  return entries;
+}
+
 function getFlagMarkup(flagsMap, iso2) {
   const code = String(iso2 || '').toUpperCase();
   const entry = flagsMap?.[code] || flagsMap?.[code.toLowerCase()];
@@ -222,26 +362,45 @@ export class AtlasUI {
     this._searchActiveIdx = -1;
     this._lensesOpen = false;
     this._toolsOpen = false;
+    this._spotlightState = null;
+
+    // Reverse lookup of search aliases per ISO2
+    this._aliasesByIso2 = new Map();
+    for (const [alias, codes] of Object.entries(SEARCH_ALIASES)) {
+      const list = Array.isArray(codes) ? codes : [codes];
+      for (const code of list) {
+        const iso = String(code).toUpperCase();
+        if (!this._aliasesByIso2.has(iso)) this._aliasesByIso2.set(iso, []);
+        this._aliasesByIso2.get(iso).push(alias);
+      }
+    }
 
     this._searchIndex = this.countries.map((c) => {
+      const iso2 = String(c.iso2 || '').toUpperCase();
       const cap = getCountryCapital(c);
       const lang = getCountryLanguage(c);
       const insts = getCountryInstrumentsText(c);
       const endonym = c.nativeName || c.endonym || '';
+      const romEndonym = c.romanizedEndonym || '';
+      const aliases = this._aliasesByIso2.get(iso2) || [];
+      const landmarks = extractCountryLandmarksForSearch(c);
       return {
         country: c,
-        iso2: String(c.iso2 || '').toUpperCase(),
+        iso2,
         name: String(c.name || ''),
-        nameLower: String(c.name || '').toLowerCase(),
-        officialLower: String(c.officialName || '').toLowerCase(),
+        nameNorm: normalizeSearchText(c.name || ''),
+        officialNorm: normalizeSearchText(c.officialName || ''),
         endonym,
-        endonymLower: String(endonym).toLowerCase(),
+        endonymNorm: normalizeSearchText(endonym),
+        romEndonymNorm: normalizeSearchText(romEndonym),
         capital: cap,
-        capitalLower: cap.toLowerCase(),
+        capitalNorm: normalizeSearchText(cap),
         lang,
-        langLower: lang.toLowerCase(),
+        langNorm: normalizeSearchText(lang),
         instruments: insts,
-        instrumentsLower: insts.join(' ').toLowerCase()
+        instrumentsNorm: normalizeSearchText(insts.join(' ')),
+        aliases,
+        landmarks
       };
     });
 
@@ -281,10 +440,10 @@ export class AtlasUI {
             id="atlas-search"
             type="search"
             class="atlas-search-input"
-            placeholder="Search nation, capital, instrument…"
+            placeholder="Search nation, capital, landmark, instrument…"
             autocomplete="off"
             spellcheck="false"
-            aria-label="Search countries, capitals, languages, or instruments"
+            aria-label="Search countries, capitals, landmarks, languages, or instruments"
           />
           <button type="button" class="search-clear-btn" data-action="clear-search" aria-label="Clear search" hidden>×</button>
           <div class="atlas-search-results" data-role="search-results" role="listbox" hidden></div>
@@ -413,6 +572,9 @@ export class AtlasUI {
       <!-- Bottom-Left Active Lens Legend -->
       <aside class="atlas-lens-legend" data-role="lens-legend" hidden aria-label="Active data lens legend"></aside>
 
+      <!-- Floating Interactive Landmark Spotlight Card -->
+      <aside class="landmark-spotlight" data-role="landmark-spotlight" hidden role="dialog" aria-label="Landmark Spotlight"></aside>
+
       <!-- Bottom-Right Globe Navigation Controls -->
       <div class="atlas-nav-controls" role="group" aria-label="Globe zoom and orientation">
         <button type="button" class="nav-ctrl-btn" data-action="zoom-in" aria-label="Zoom in" title="Zoom In">+</button>
@@ -458,7 +620,7 @@ export class AtlasUI {
         if (this._searchMatches.length) {
           e.preventDefault();
           const chosen = this._searchMatches[Math.max(0, this._searchActiveIdx)];
-          if (chosen) this._pickSearchCountry(chosen.country);
+          if (chosen) this._pickSearchCountry(chosen.country, chosen.matchedLandmarkIndex);
         }
       } else if (e.key === 'Escape') {
         this._hideSearchResults();
@@ -602,42 +764,84 @@ export class AtlasUI {
   _updateSearch(rawQuery) {
     const resultsEl = this.rootEl?.querySelector('[data-role="search-results"]');
     if (!resultsEl) return;
-    const q = String(rawQuery || '').trim().toLowerCase();
+    const q = normalizeSearchText(rawQuery);
     if (!q) {
       this._hideSearchResults();
       return;
     }
 
+    const exactAliasIsoSet = new Set(SEARCH_ALIASES[q] || []);
     const scored = [];
+
     for (const item of this._searchIndex) {
       let score = 0;
       let matchTag = '';
+      let matchedLandmarkIndex = -1;
+
+      // Check landmark match
+      let lmHit = null;
+      for (const lm of item.landmarks) {
+        if (lm.norm === q || lm.norm.startsWith(q)) {
+          lmHit = { ...lm, exact: true };
+          break;
+        }
+        if (!lmHit && lm.norm.includes(q)) {
+          lmHit = { ...lm, exact: false };
+        }
+      }
+
+      // Check alias prefix/contains match
+      let aliasHit = '';
+      if (exactAliasIsoSet.has(item.iso2)) {
+        aliasHit = rawQuery.trim();
+      } else if (q.length >= 3 && item.aliases.length) {
+        aliasHit = item.aliases.find((al) => al.startsWith(q) || (q.length >= 4 && al.includes(q))) || '';
+      }
+
       if (item.iso2.toLowerCase() === q) {
-        score = 120;
-      } else if (item.nameLower.startsWith(q)) {
-        score = 100;
-      } else if (item.endonymLower && item.endonymLower.includes(q)) {
+        score = 125;
+      } else if (exactAliasIsoSet.has(item.iso2)) {
+        score = 112;
+        if (!item.nameNorm.includes(q)) {
+          matchTag = `Also known as: ${rawQuery.trim()}`;
+        }
+      } else if (item.nameNorm.startsWith(q)) {
+        score = 104;
+      } else if (item.endonymNorm && item.endonymNorm.includes(q)) {
+        score = 96;
+      } else if (item.romEndonymNorm && item.romEndonymNorm.includes(q)) {
+        score = 94;
+      } else if (aliasHit) {
         score = 92;
-      } else if (item.capitalLower.startsWith(q)) {
+        matchTag = `Alias: ${aliasHit.replace(/\b\w/g, (ch) => ch.toUpperCase())}`;
+      } else if (lmHit && lmHit.exact) {
+        score = 90;
+        matchTag = `Landmark: ${lmHit.label}`;
+        matchedLandmarkIndex = lmHit.landmarkIndex;
+      } else if (item.capitalNorm.startsWith(q)) {
         score = 86;
         matchTag = `Capital: ${item.capital}`;
-      } else if (item.nameLower.includes(q)) {
-        score = 78;
-      } else if (item.capitalLower.includes(q)) {
+      } else if (item.nameNorm.includes(q)) {
+        score = 80;
+      } else if (lmHit) {
+        score = 76;
+        matchTag = `Landmark: ${lmHit.label}`;
+        matchedLandmarkIndex = lmHit.landmarkIndex;
+      } else if (item.capitalNorm.includes(q)) {
         score = 66;
         matchTag = `Capital: ${item.capital}`;
-      } else if (item.instrumentsLower.includes(q)) {
+      } else if (item.instrumentsNorm.includes(q)) {
         score = 62;
         matchTag = `Instrument: ${item.instruments.slice(0, 2).join(', ')}`;
-      } else if (item.langLower.includes(q)) {
+      } else if (item.langNorm.includes(q)) {
         score = 55;
         matchTag = `Language: ${item.lang}`;
-      } else if (item.officialLower.includes(q)) {
-        score = 45;
+      } else if (item.officialNorm.includes(q)) {
+        score = 48;
       }
 
       if (score > 0) {
-        scored.push({ ...item, score, matchTag });
+        scored.push({ ...item, score, matchTag, matchedLandmarkIndex });
       }
     }
 
@@ -646,7 +850,7 @@ export class AtlasUI {
     this._searchActiveIdx = this._searchMatches.length ? 0 : -1;
 
     if (!this._searchMatches.length) {
-      resultsEl.innerHTML = `<div class="search-empty">No countries or instruments matched “${escapeHtml(rawQuery)}”</div>`;
+      resultsEl.innerHTML = `<div class="search-empty">No countries, landmarks, or instruments matched “${escapeHtml(rawQuery)}”</div>`;
       resultsEl.hidden = false;
       return;
     }
@@ -674,7 +878,7 @@ export class AtlasUI {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.searchIdx || 0);
         const match = this._searchMatches[idx];
-        if (match) this._pickSearchCountry(match.country);
+        if (match) this._pickSearchCountry(match.country, match.matchedLandmarkIndex);
       });
     });
 
@@ -688,7 +892,7 @@ export class AtlasUI {
     });
   }
 
-  _pickSearchCountry(country) {
+  _pickSearchCountry(country, matchedLandmarkIndex = -1) {
     const searchInput = this.rootEl?.querySelector('#atlas-search');
     const clearBtn = this.rootEl?.querySelector('[data-action="clear-search"]');
     if (searchInput) {
@@ -698,7 +902,9 @@ export class AtlasUI {
     if (clearBtn) clearBtn.hidden = true;
     this._hideSearchResults();
     if (country?.iso2) {
-      this.callbacks.onSelectCountry?.(country.iso2);
+      this.callbacks.onSelectCountry?.(country.iso2, {
+        landmarkIndex: Number.isFinite(matchedLandmarkIndex) ? matchedLandmarkIndex : -1
+      });
     }
   }
 
@@ -721,6 +927,10 @@ export class AtlasUI {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    if (this._spotlightState) {
+      const { landmark, country, opts } = this._spotlightState;
+      this.showLandmarkSpotlight(landmark, country, opts);
+    }
   }
 
   setLensUI(lensId) {
@@ -939,5 +1149,116 @@ export class AtlasUI {
       toast.classList.add('is-leaving');
       setTimeout(() => toast.remove(), 320);
     }, 4200);
+  }
+
+  // -------------------------------------------------------------------------
+  // Interactive 3D Landmark Spotlight Card
+  // -------------------------------------------------------------------------
+
+  showLandmarkSpotlight(landmark, country, opts = {}) {
+    const el = this.rootEl?.querySelector('[data-role="landmark-spotlight"]');
+    if (!el || !landmark) return;
+
+    const {
+      index = 0,
+      total = 1,
+      onPrev = null,
+      onNext = null,
+      onClose = null
+    } = opts || {};
+
+    this._spotlightState = { landmark, country, opts };
+
+    const tier = this._state.depth || 'navigator';
+    const rawKind = landmark.kind || landmark.category || landmark.type || 'landmark';
+    const icon = landmark.icon || getLandmarkIcon(rawKind);
+    const categoryLabel = String(rawKind)
+      .replace(/[_-]+/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const coords = formatLandmarkCoords(landmark.lat, landmark.lon ?? landmark.lng);
+
+    const tagline = landmark.tagline || '';
+    const detail = landmark.detail || landmark.description || landmark.summary || '';
+    const bodyText = tier === 'explorer'
+      ? (landmark.explorerFact || tagline || detail || `An unforgettable wonder in ${country?.name || 'this nation'}!`)
+      : tier === 'scholar'
+        ? (landmark.scholarNote || (tagline && detail ? `${tagline}. ${detail}` : (detail || tagline)) || `Notable geographic and cultural site in ${country?.name || 'this nation'}.`)
+        : (detail || tagline || `Iconic landmark located in ${country?.name || 'this nation'}.`);
+
+    const metaBits = [
+      landmark.state || landmark.region || landmark.city || '',
+      landmark.era || landmark.year || '',
+      landmark.elevation || landmark.height || '',
+      coords
+    ].filter(Boolean);
+
+    el.dataset.tier = tier;
+    el.innerHTML = `
+      <div class="spotlight-header">
+        <div class="spotlight-badges">
+          <span class="spotlight-cat-pill">
+            <span aria-hidden="true">${escapeHtml(icon)}</span>
+            <span>${escapeHtml(categoryLabel)}</span>
+          </span>
+          ${landmark.unesco ? '<span class="spotlight-unesco-pill">★ UNESCO</span>' : ''}
+        </div>
+        <button type="button" class="spotlight-close-btn" data-action="close-spotlight" aria-label="Close landmark spotlight" title="Close">×</button>
+      </div>
+
+      <div class="spotlight-title-row">
+        ${country?.iso2 ? `<span class="spotlight-flag">${getFlagMarkup(this.flagsMap, country.iso2)}</span>` : ''}
+        <div class="spotlight-titles">
+          <h3 class="spotlight-title">${escapeHtml(landmark.name || 'Landmark')}</h3>
+          <div class="spotlight-country">${escapeHtml(country?.name || '')}${landmark.region ? ` · ${escapeHtml(landmark.region)}` : ''}</div>
+        </div>
+      </div>
+
+      <p class="spotlight-desc">${escapeHtml(bodyText)}</p>
+
+      ${metaBits.length ? `
+        <div class="spotlight-meta-row">
+          ${metaBits.map((bit) => `<span class="spotlight-meta-chip">${escapeHtml(bit)}</span>`).join('')}
+        </div>
+      ` : ''}
+
+      ${total > 1 ? `
+        <div class="spotlight-nav-row">
+          <button type="button" class="spotlight-nav-btn" data-action="spotlight-prev" aria-label="Previous landmark">‹ Prev</button>
+          <span class="spotlight-counter">${index + 1} / ${total}</span>
+          <button type="button" class="spotlight-nav-btn" data-action="spotlight-next" aria-label="Next landmark">Next ›</button>
+        </div>
+      ` : ''}
+    `;
+
+    el.querySelector('[data-action="close-spotlight"]')?.addEventListener('click', () => {
+      this.hideLandmarkSpotlight(true);
+    });
+    el.querySelector('[data-action="spotlight-prev"]')?.addEventListener('click', () => {
+      onPrev?.();
+    });
+    el.querySelector('[data-action="spotlight-next"]')?.addEventListener('click', () => {
+      onNext?.();
+    });
+
+    el.hidden = false;
+    document.body.classList.add('spotlight-open');
+  }
+
+  hideLandmarkSpotlight(invokeCallback = false) {
+    const el = this.rootEl?.querySelector('[data-role="landmark-spotlight"]');
+    const prevState = this._spotlightState;
+    this._spotlightState = null;
+    if (el) {
+      el.hidden = true;
+      el.innerHTML = '';
+    }
+    document.body.classList.remove('spotlight-open');
+    if (invokeCallback && prevState?.opts?.onClose) {
+      prevState.opts.onClose();
+    }
+  }
+
+  isLandmarkSpotlightOpen() {
+    return Boolean(this._spotlightState);
   }
 }

@@ -1,0 +1,1578 @@
+{
+  "AD": {
+    "file": "assets/audio/greetings/ad.m4a",
+    "voiceLabel": "Catalan · Montse",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ca-ES",
+    "spokenText": "Hola! Benvinguts a Andorra!",
+    "durationSec": 2.03
+  },
+  "AE": {
+    "file": "assets/audio/greetings/ae.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-AE",
+    "spokenText": "مرحباً! يا هلا!",
+    "durationSec": 2.02
+  },
+  "AF": {
+    "file": "assets/audio/greetings/af.m4a",
+    "voiceLabel": "Spanish Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fa-AF",
+    "spokenText": "Salam! Khosh amadid!",
+    "durationSec": 1.42
+  },
+  "AG": {
+    "file": "assets/audio/greetings/ag.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Wha'ppen! Welcome to Antigua and Barbuda!",
+    "durationSec": 2.62
+  },
+  "AL": {
+    "file": "assets/audio/greetings/al.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "sq-AL",
+    "spokenText": "Pershendetje! Mire se vini!",
+    "durationSec": 2
+  },
+  "AM": {
+    "file": "assets/audio/greetings/am.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "hy-AM",
+    "spokenText": "Barev Dzez!",
+    "durationSec": 0.84
+  },
+  "AO": {
+    "file": "assets/audio/greetings/ao.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-AO",
+    "spokenText": "Kiwá! Olá! Mbote!",
+    "durationSec": 2.32
+  },
+  "AR": {
+    "file": "assets/audio/greetings/ar.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! ¡Bienvenidos a la Argentina!",
+    "durationSec": 2.42
+  },
+  "AT": {
+    "file": "assets/audio/greetings/at.m4a",
+    "voiceLabel": "German · Anna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "de-AT",
+    "spokenText": "Grüß Gott! Servus!",
+    "durationSec": 1.58
+  },
+  "AU": {
+    "file": "assets/audio/greetings/au.m4a",
+    "voiceLabel": "English (Australia) · Karen",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "G'day! Welcome to Australia!",
+    "durationSec": 2.13
+  },
+  "AZ": {
+    "file": "assets/audio/greetings/az.m4a",
+    "voiceLabel": "Turkic Phonetic · Yelda",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "az-AZ",
+    "spokenText": "Salam!",
+    "durationSec": 0.7
+  },
+  "BA": {
+    "file": "assets/audio/greetings/ba.m4a",
+    "voiceLabel": "Bosnian · Lana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "bs-BA",
+    "spokenText": "Zdravo! Dobro došli!",
+    "durationSec": 1.77
+  },
+  "BB": {
+    "file": "assets/audio/greetings/bb.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Wha' gwaan! Welcome to Barbados!",
+    "durationSec": 2.38
+  },
+  "BD": {
+    "file": "assets/audio/greetings/bd.m4a",
+    "voiceLabel": "Bengali · Piya",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "bn-BD",
+    "spokenText": "নমস্কার / আসসালামু আলাইকুম!",
+    "durationSec": 2.28
+  },
+  "BE": {
+    "file": "assets/audio/greetings/be.m4a",
+    "voiceLabel": "Dutch (Belgium) · Ellen",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "nl-BE",
+    "spokenText": "Hallo! Bonjour! Welkom!",
+    "durationSec": 2.15
+  },
+  "BF": {
+    "file": "assets/audio/greetings/bf.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-BF",
+    "spokenText": "Ne y yibeogo! I ni sɔgɔma!",
+    "durationSec": 2.08
+  },
+  "BG": {
+    "file": "assets/audio/greetings/bg.m4a",
+    "voiceLabel": "Bulgarian · Daria",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "bg-BG",
+    "spokenText": "Здравейте! Добре дошли!",
+    "durationSec": 1.85
+  },
+  "BH": {
+    "file": "assets/audio/greetings/bh.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-BH",
+    "spokenText": "أهلاً وسهلاً!",
+    "durationSec": 1.51
+  },
+  "BI": {
+    "file": "assets/audio/greetings/bi.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "rn-BI",
+    "spokenText": "Amahoro! Bwakeye!",
+    "durationSec": 1.47
+  },
+  "BJ": {
+    "file": "assets/audio/greetings/bj.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-BJ",
+    "spokenText": "Kwabɔ! Kú àbọ̀!",
+    "durationSec": 2.26
+  },
+  "BN": {
+    "file": "assets/audio/greetings/bn.m4a",
+    "voiceLabel": "Malay · Amira",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ms-BN",
+    "spokenText": "Selamat datang!",
+    "durationSec": 1.32
+  },
+  "BO": {
+    "file": "assets/audio/greetings/bo.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "Kamisaraki! ¡Bienvenidos a Bolivia!",
+    "durationSec": 2.73
+  },
+  "BR": {
+    "file": "assets/audio/greetings/br.m4a",
+    "voiceLabel": "Portuguese (Brazil) · Luciana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-BR",
+    "spokenText": "Olá! Bem-vindos ao Brasil!",
+    "durationSec": 2.17
+  },
+  "BS": {
+    "file": "assets/audio/greetings/bs.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Welcome to The Bahamas!",
+    "durationSec": 1.44
+  },
+  "BT": {
+    "file": "assets/audio/greetings/bt.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "dz-BT",
+    "spokenText": "Kuzuzangpo la!",
+    "durationSec": 1
+  },
+  "BW": {
+    "file": "assets/audio/greetings/bw.m4a",
+    "voiceLabel": "English (South Africa) · Tessa",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-BW",
+    "spokenText": "Dumela! Pula!",
+    "durationSec": 1.45
+  },
+  "BY": {
+    "file": "assets/audio/greetings/by.m4a",
+    "voiceLabel": "East Slavic Voice · Milena",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "be-BY",
+    "spokenText": "Прывитанне! Витаем!",
+    "durationSec": 1.8
+  },
+  "BZ": {
+    "file": "assets/audio/greetings/bz.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Weh di go aan! Welcome to Belize!",
+    "durationSec": 2.73
+  },
+  "CA": {
+    "file": "assets/audio/greetings/ca.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Hello & Bonjour! Welcome to Canada!",
+    "durationSec": 2.54
+  },
+  "CD": {
+    "file": "assets/audio/greetings/cd.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-CD",
+    "spokenText": "Mbote! Jambo! Moyo!",
+    "durationSec": 2.15
+  },
+  "CF": {
+    "file": "assets/audio/greetings/cf.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-CF",
+    "spokenText": "Bara ala! Singila!",
+    "durationSec": 1.68
+  },
+  "CG": {
+    "file": "assets/audio/greetings/cg.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-CG",
+    "spokenText": "Mbote! Kiambote!",
+    "durationSec": 1.62
+  },
+  "CH": {
+    "file": "assets/audio/greetings/ch.m4a",
+    "voiceLabel": "German · Anna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "de-CH",
+    "spokenText": "Grüezi! Bonjour! Ciao! Allegra!",
+    "durationSec": 2.85
+  },
+  "CI": {
+    "file": "assets/audio/greetings/ci.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-CI",
+    "spokenText": "Akwaba! I ni ce!",
+    "durationSec": 1.5
+  },
+  "CL": {
+    "file": "assets/audio/greetings/cl.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! ¡Bienvenidos a Chile!",
+    "durationSec": 2.09
+  },
+  "CM": {
+    "file": "assets/audio/greetings/cm.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-CM",
+    "spokenText": "Mbolo! Bonjour!",
+    "durationSec": 1.64
+  },
+  "CN": {
+    "file": "assets/audio/greetings/cn.m4a",
+    "voiceLabel": "Mandarin · Tingting",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "zh-CN",
+    "spokenText": "你好！",
+    "durationSec": 0.72
+  },
+  "CO": {
+    "file": "assets/audio/greetings/co.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! ¡Bienvenidos a Colombia!",
+    "durationSec": 2.28
+  },
+  "CR": {
+    "file": "assets/audio/greetings/cr.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Pura Vida! ¡Bienvenidos a Costa Rica!",
+    "durationSec": 2.75
+  },
+  "CU": {
+    "file": "assets/audio/greetings/cu.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a Cuba!",
+    "durationSec": 2.04
+  },
+  "CV": {
+    "file": "assets/audio/greetings/cv.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-CV",
+    "spokenText": "Módi ki bu sta? Benvindu!",
+    "durationSec": 2.3
+  },
+  "CY": {
+    "file": "assets/audio/greetings/cy.m4a",
+    "voiceLabel": "Greek · Melina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "el-CY",
+    "spokenText": "Γεια σας! Καλώς ήρθατε! Hoş geldiniz!",
+    "durationSec": 3.1
+  },
+  "CZ": {
+    "file": "assets/audio/greetings/cz.m4a",
+    "voiceLabel": "Czech · Zuzana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "cs-CZ",
+    "spokenText": "Ahoj! Dobrý den!",
+    "durationSec": 1.51
+  },
+  "DE": {
+    "file": "assets/audio/greetings/de.m4a",
+    "voiceLabel": "German · Anna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "de-DE",
+    "spokenText": "Hallo! Guten Tag!",
+    "durationSec": 1.55
+  },
+  "DJ": {
+    "file": "assets/audio/greetings/dj.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "so-DJ",
+    "spokenText": "Salaam! Ma nabad baa? Nagaa!",
+    "durationSec": 2.56
+  },
+  "DK": {
+    "file": "assets/audio/greetings/dk.m4a",
+    "voiceLabel": "Danish · Sara",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "da-DK",
+    "spokenText": "Hej! Velkommen!",
+    "durationSec": 1.19
+  },
+  "DM": {
+    "file": "assets/audio/greetings/dm.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Bonjou! Welcome to Waitukubuli — Dominica!",
+    "durationSec": 3.3
+  },
+  "DO": {
+    "file": "assets/audio/greetings/do.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a República Dominicana!",
+    "durationSec": 3.2
+  },
+  "DZ": {
+    "file": "assets/audio/greetings/dz.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-DZ",
+    "spokenText": "مرحباً! Azul!",
+    "durationSec": 1.71
+  },
+  "EC": {
+    "file": "assets/audio/greetings/ec.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! Alli shamushka Ecuador!",
+    "durationSec": 2.21
+  },
+  "EE": {
+    "file": "assets/audio/greetings/ee.m4a",
+    "voiceLabel": "Finnic Phonetic · Satu",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "et-EE",
+    "spokenText": "Tere! Tere tulemast!",
+    "durationSec": 1.65
+  },
+  "EG": {
+    "file": "assets/audio/greetings/eg.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-EG",
+    "spokenText": "مرحباً! أهلاً بكم في مصر!",
+    "durationSec": 2.92
+  },
+  "ER": {
+    "file": "assets/audio/greetings/er.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "ti-ER",
+    "spokenText": "Sehlahm!",
+    "durationSec": 0.69
+  },
+  "ES": {
+    "file": "assets/audio/greetings/es.m4a",
+    "voiceLabel": "Spanish · Mónica",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-ES",
+    "spokenText": "¡Hola! ¡Bienvenidos a España!",
+    "durationSec": 1.87
+  },
+  "ET": {
+    "file": "assets/audio/greetings/et.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "am-ET",
+    "spokenText": "Selam!",
+    "durationSec": 0.69
+  },
+  "FI": {
+    "file": "assets/audio/greetings/fi.m4a",
+    "voiceLabel": "Finnish · Satu",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fi-FI",
+    "spokenText": "Hei! Tervetuloa Suomeen!",
+    "durationSec": 1.98
+  },
+  "FJ": {
+    "file": "assets/audio/greetings/fj.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Bula vinaka! Mai sarava na vanua ko Viti!",
+    "durationSec": 3.1
+  },
+  "FM": {
+    "file": "assets/audio/greetings/fm.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Kaselehlie!",
+    "durationSec": 0.88
+  },
+  "FR": {
+    "file": "assets/audio/greetings/fr.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-FR",
+    "spokenText": "Bonjour ! Bienvenue en France !",
+    "durationSec": 2.49
+  },
+  "GA": {
+    "file": "assets/audio/greetings/cm.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-GA",
+    "spokenText": "Mbolo! Bonjour!",
+    "durationSec": 1.64
+  },
+  "GB": {
+    "file": "assets/audio/greetings/gb.m4a",
+    "voiceLabel": "English (UK) · Daniel",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-GB",
+    "spokenText": "Hello there! Lovely to meet you!",
+    "durationSec": 2.26
+  },
+  "GD": {
+    "file": "assets/audio/greetings/gd.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Welcome to Grenada, the Spice Isle!",
+    "durationSec": 2.39
+  },
+  "GE": {
+    "file": "assets/audio/greetings/ge.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "ka-GE",
+    "spokenText": "Gamarjoba!",
+    "durationSec": 0.86
+  },
+  "GH": {
+    "file": "assets/audio/greetings/gh.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "en-GH",
+    "spokenText": "Akwaaba! Woezɔ!",
+    "durationSec": 1.54
+  },
+  "GM": {
+    "file": "assets/audio/greetings/gm.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-GM",
+    "spokenText": "I be ɲaa dii! Nanga def!",
+    "durationSec": 2.14
+  },
+  "GN": {
+    "file": "assets/audio/greetings/gn.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-GN",
+    "spokenText": "I ni ce! On jaaraama!",
+    "durationSec": 1.9
+  },
+  "GQ": {
+    "file": "assets/audio/greetings/gq.m4a",
+    "voiceLabel": "Spanish · Mónica",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-GQ",
+    "spokenText": "Mbolo! ¡Hola! Bote!",
+    "durationSec": 1.73
+  },
+  "GR": {
+    "file": "assets/audio/greetings/gr.m4a",
+    "voiceLabel": "Greek · Melina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "el-GR",
+    "spokenText": "Γεια σας! Καλώς ήρθατε!",
+    "durationSec": 1.91
+  },
+  "GT": {
+    "file": "assets/audio/greetings/gt.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! Saqarik — ¡Bienvenidos a Guatemala!",
+    "durationSec": 3.3
+  },
+  "GW": {
+    "file": "assets/audio/greetings/gw.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-GW",
+    "spokenText": "Kuma ku bu sta? Suma!",
+    "durationSec": 2.07
+  },
+  "GY": {
+    "file": "assets/audio/greetings/gy.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Good day! Welcome to Guyana!",
+    "durationSec": 2.1
+  },
+  "HN": {
+    "file": "assets/audio/greetings/hn.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a Honduras!",
+    "durationSec": 2.3
+  },
+  "HR": {
+    "file": "assets/audio/greetings/hr.m4a",
+    "voiceLabel": "Croatian · Lana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "hr-HR",
+    "spokenText": "Bok! Dobro došli!",
+    "durationSec": 1.61
+  },
+  "HT": {
+    "file": "assets/audio/greetings/ht.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-FR",
+    "spokenText": "Bonjou! Byenvini ann Ayiti!",
+    "durationSec": 2.17
+  },
+  "HU": {
+    "file": "assets/audio/greetings/hu.m4a",
+    "voiceLabel": "Hungarian · Tünde",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "hu-HU",
+    "spokenText": "Szia! Üdvözöljük Magyarországon!",
+    "durationSec": 2.78
+  },
+  "ID": {
+    "file": "assets/audio/greetings/id.m4a",
+    "voiceLabel": "Indonesian · Damayanti",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "id-ID",
+    "spokenText": "Selamat datang!",
+    "durationSec": 1.29
+  },
+  "IE": {
+    "file": "assets/audio/greetings/ie.m4a",
+    "voiceLabel": "English (Ireland) · Moira",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-IE",
+    "spokenText": "Dia dhuit! Fáilte go hÉirinn!",
+    "durationSec": 2.56
+  },
+  "IL": {
+    "file": "assets/audio/greetings/il.m4a",
+    "voiceLabel": "Hebrew · Carmit",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "he-IL",
+    "spokenText": "שלום!",
+    "durationSec": 0.65
+  },
+  "IN": {
+    "file": "assets/audio/greetings/in.m4a",
+    "voiceLabel": "Hindi · Lekha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "hi-IN",
+    "spokenText": "नमस्ते!",
+    "durationSec": 0.79
+  },
+  "IQ": {
+    "file": "assets/audio/greetings/iq.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-IQ",
+    "spokenText": "مرحباً! شلونك؟",
+    "durationSec": 1.93
+  },
+  "IR": {
+    "file": "assets/audio/greetings/af.m4a",
+    "voiceLabel": "Spanish Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fa-IR",
+    "spokenText": "Salam! Khosh amadid!",
+    "durationSec": 1.42
+  },
+  "IS": {
+    "file": "assets/audio/greetings/is.m4a",
+    "voiceLabel": "Nordic Phonetic · Nora",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "is-IS",
+    "spokenText": "Halló! Góðan daginn! Velkomin til Íslands!",
+    "durationSec": 3.9
+  },
+  "IT": {
+    "file": "assets/audio/greetings/it.m4a",
+    "voiceLabel": "Italian · Alice",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "it-IT",
+    "spokenText": "Ciao! Benvenuto!",
+    "durationSec": 1.38
+  },
+  "JM": {
+    "file": "assets/audio/greetings/jm.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Wah gwaan! Welcome to Jamaica!",
+    "durationSec": 2.2
+  },
+  "JO": {
+    "file": "assets/audio/greetings/bh.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-JO",
+    "spokenText": "أهلاً وسهلاً!",
+    "durationSec": 1.51
+  },
+  "JP": {
+    "file": "assets/audio/greetings/jp.m4a",
+    "voiceLabel": "Japanese · Kyoko",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ja-JP",
+    "spokenText": "こんにちは！",
+    "durationSec": 0.91
+  },
+  "KE": {
+    "file": "assets/audio/greetings/ke.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "sw-KE",
+    "spokenText": "Jambo! Habari! Karibu Kenya!",
+    "durationSec": 2.42
+  },
+  "KG": {
+    "file": "assets/audio/greetings/kg.m4a",
+    "voiceLabel": "Kazakh-Kyrgyz Voice · Aru",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "ky-KG",
+    "spokenText": "Саламатсызбы!",
+    "durationSec": 0.96
+  },
+  "KH": {
+    "file": "assets/audio/greetings/kh.m4a",
+    "voiceLabel": "Spanish Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "km-KH",
+    "spokenText": "Choum reap sour!",
+    "durationSec": 1.22
+  },
+  "KI": {
+    "file": "assets/audio/greetings/ki.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Mauri!",
+    "durationSec": 0.57
+  },
+  "KM": {
+    "file": "assets/audio/greetings/km.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-KM",
+    "spokenText": "Bariza! Karibu Komori!",
+    "durationSec": 1.97
+  },
+  "KN": {
+    "file": "assets/audio/greetings/kn.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Welcome to Saint Kitts and Nevis!",
+    "durationSec": 1.94
+  },
+  "KP": {
+    "file": "assets/audio/greetings/kp.m4a",
+    "voiceLabel": "Korean · Yuna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ko-KP",
+    "spokenText": "안녕하십니까!",
+    "durationSec": 1.23
+  },
+  "KR": {
+    "file": "assets/audio/greetings/kr.m4a",
+    "voiceLabel": "Korean · Yuna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ko-KR",
+    "spokenText": "안녕하세요!",
+    "durationSec": 1.05
+  },
+  "KW": {
+    "file": "assets/audio/greetings/kw.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-KW",
+    "spokenText": "هلا والله! شلونك؟",
+    "durationSec": 2.13
+  },
+  "KZ": {
+    "file": "assets/audio/greetings/kz.m4a",
+    "voiceLabel": "Kazakh · Aru",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "kk-KZ",
+    "spokenText": "Сәлеметсіз бе!",
+    "durationSec": 0.88
+  },
+  "LA": {
+    "file": "assets/audio/greetings/la.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "lo-LA",
+    "spokenText": "Sabaidee!",
+    "durationSec": 0.83
+  },
+  "LB": {
+    "file": "assets/audio/greetings/lb.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-LB",
+    "spokenText": "مرحباً! أهلاً وسهلاً!",
+    "durationSec": 2.57
+  },
+  "LC": {
+    "file": "assets/audio/greetings/lc.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Bonjou! Welcome to Saint Lucia!",
+    "durationSec": 2.28
+  },
+  "LI": {
+    "file": "assets/audio/greetings/li.m4a",
+    "voiceLabel": "German · Anna",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "de-LI",
+    "spokenText": "Hoi! Grüezi in Liechtenstein!",
+    "durationSec": 2.24
+  },
+  "LK": {
+    "file": "assets/audio/greetings/lk.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "si-LK",
+    "spokenText": "Ayubowan!",
+    "durationSec": 0.99
+  },
+  "LR": {
+    "file": "assets/audio/greetings/lr.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-LR",
+    "spokenText": "I ya! How de body?",
+    "durationSec": 1.78
+  },
+  "LS": {
+    "file": "assets/audio/greetings/ls.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-LS",
+    "spokenText": "Lumela! Khotso, Pula, Nala!",
+    "durationSec": 2.84
+  },
+  "LT": {
+    "file": "assets/audio/greetings/lt.m4a",
+    "voiceLabel": "Lithuanian · Ona",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "lt-LT",
+    "spokenText": "Labas! Sveiki atvykę į Lietuvą!",
+    "durationSec": 3.1
+  },
+  "LU": {
+    "file": "assets/audio/greetings/lu.m4a",
+    "voiceLabel": "Germanic Phonetic · Anna",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "lb-LU",
+    "spokenText": "Moien! Wëllkomm zu Lëtzebuerg!",
+    "durationSec": 2.36
+  },
+  "LV": {
+    "file": "assets/audio/greetings/lv.m4a",
+    "voiceLabel": "Baltic Phonetic · Ona",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "lv-LV",
+    "spokenText": "Sveiki! Laipni lūdzam Latvijā!",
+    "durationSec": 2.55
+  },
+  "LY": {
+    "file": "assets/audio/greetings/ly.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-LY",
+    "spokenText": "مرحباً! أهلاً بكم في ليبيا!",
+    "durationSec": 3.1
+  },
+  "MA": {
+    "file": "assets/audio/greetings/ma.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-MA",
+    "spokenText": "السلام عليكم! Azul!",
+    "durationSec": 2.41
+  },
+  "MC": {
+    "file": "assets/audio/greetings/mc.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-MC",
+    "spokenText": "Bonjour ! Daghe Múnegu !",
+    "durationSec": 1.94
+  },
+  "MD": {
+    "file": "assets/audio/greetings/md.m4a",
+    "voiceLabel": "Romanian · Ioana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ro-MD",
+    "spokenText": "Bună ziua! Bine ați venit în Moldova!",
+    "durationSec": 2.8
+  },
+  "ME": {
+    "file": "assets/audio/greetings/me.m4a",
+    "voiceLabel": "Serbian · Lana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "sr-ME",
+    "spokenText": "Zdravo! Dobro došli u Crnu Goru!",
+    "durationSec": 2.67
+  },
+  "MG": {
+    "file": "assets/audio/greetings/mg.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "mg-MG",
+    "spokenText": "Salama! Manao ahoana!",
+    "durationSec": 1.71
+  },
+  "MH": {
+    "file": "assets/audio/greetings/mh.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Yokwe!",
+    "durationSec": 0.94
+  },
+  "MK": {
+    "file": "assets/audio/greetings/mk.m4a",
+    "voiceLabel": "South Slavic Voice · Daria",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "mk-MK",
+    "spokenText": "Здраво! Добредойдовте!",
+    "durationSec": 1.86
+  },
+  "ML": {
+    "file": "assets/audio/greetings/ml.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fr-ML",
+    "spokenText": "I ni ce! Aw ni tile!",
+    "durationSec": 1.64
+  },
+  "MM": {
+    "file": "assets/audio/greetings/mm.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "my-MM",
+    "spokenText": "Mingalaba!",
+    "durationSec": 0.86
+  },
+  "MN": {
+    "file": "assets/audio/greetings/mn.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "mn-MN",
+    "spokenText": "Sain bainuu!",
+    "durationSec": 0.92
+  },
+  "MR": {
+    "file": "assets/audio/greetings/mr.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-MR",
+    "spokenText": "السلام عليكم! مرحباً بكم في موريتانيا!",
+    "durationSec": 4.5
+  },
+  "MT": {
+    "file": "assets/audio/greetings/mt.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "mt-MT",
+    "spokenText": "Bongiu! Merhba f'Malta!",
+    "durationSec": 1.99
+  },
+  "MU": {
+    "file": "assets/audio/greetings/mu.m4a",
+    "voiceLabel": "Creole Phonetic · Thomas",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fr-MU",
+    "spokenText": "Bonzour! Ki manier!",
+    "durationSec": 1.71
+  },
+  "MV": {
+    "file": "assets/audio/greetings/mv.m4a",
+    "voiceLabel": "Italian Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "dv-MV",
+    "spokenText": "Assalaamu alaikum!",
+    "durationSec": 1.39
+  },
+  "MW": {
+    "file": "assets/audio/greetings/mw.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-MW",
+    "spokenText": "Moni! Muli bwanji!",
+    "durationSec": 1.76
+  },
+  "MX": {
+    "file": "assets/audio/greetings/mx.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a México!",
+    "durationSec": 2.21
+  },
+  "MY": {
+    "file": "assets/audio/greetings/bn.m4a",
+    "voiceLabel": "Malay · Amira",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ms-MY",
+    "spokenText": "Selamat datang!",
+    "durationSec": 1.32
+  },
+  "MZ": {
+    "file": "assets/audio/greetings/mz.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-MZ",
+    "spokenText": "Xeweni! Olá! Kanimambo!",
+    "durationSec": 2.64
+  },
+  "NA": {
+    "file": "assets/audio/greetings/na.m4a",
+    "voiceLabel": "English (South Africa) · Tessa",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-NA",
+    "spokenText": "Wa uhala po! !Gâi tsēs!",
+    "durationSec": 3.8
+  },
+  "NE": {
+    "file": "assets/audio/greetings/ne.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-NE",
+    "spokenText": "Sannu! Fofo! Oyoyoo!",
+    "durationSec": 3.1
+  },
+  "NG": {
+    "file": "assets/audio/greetings/ng.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "en-NG",
+    "spokenText": "E ku abo! Sannu! Ndewo!",
+    "durationSec": 2.24
+  },
+  "NI": {
+    "file": "assets/audio/greetings/ni.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a Nicaragua!",
+    "durationSec": 2.28
+  },
+  "NL": {
+    "file": "assets/audio/greetings/nl.m4a",
+    "voiceLabel": "Dutch · Xander",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "nl-NL",
+    "spokenText": "Hallo! Welkom in Nederland!",
+    "durationSec": 1.85
+  },
+  "NO": {
+    "file": "assets/audio/greetings/no.m4a",
+    "voiceLabel": "Norwegian · Nora",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "nb-NO",
+    "spokenText": "Hei! Velkommen til Norge!",
+    "durationSec": 2.02
+  },
+  "NP": {
+    "file": "assets/audio/greetings/in.m4a",
+    "voiceLabel": "Devanagari Voice · Lekha",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "ne-NP",
+    "spokenText": "नमस्ते!",
+    "durationSec": 0.79
+  },
+  "NR": {
+    "file": "assets/audio/greetings/nr.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Ekamowir omo!",
+    "durationSec": 1.25
+  },
+  "NZ": {
+    "file": "assets/audio/greetings/nz.m4a",
+    "voiceLabel": "English (Australia) · Karen",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-NZ",
+    "spokenText": "Kia ora! Nau mai ki Aotearoa!",
+    "durationSec": 2.54
+  },
+  "OM": {
+    "file": "assets/audio/greetings/om.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-OM",
+    "spokenText": "أهلاً وسهلاً! السلام عليكم!",
+    "durationSec": 3.3
+  },
+  "PA": {
+    "file": "assets/audio/greetings/pa.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a Panamá!",
+    "durationSec": 2.16
+  },
+  "PE": {
+    "file": "assets/audio/greetings/pe.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! Allillanchu — ¡Bienvenidos al Perú!",
+    "durationSec": 3.1
+  },
+  "PG": {
+    "file": "assets/audio/greetings/pg.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Gude! Welkam long Papua Niugini!",
+    "durationSec": 2.52
+  },
+  "PH": {
+    "file": "assets/audio/greetings/ph.m4a",
+    "voiceLabel": "Spanish 5-Vowel Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fil-PH",
+    "spokenText": "Mabuhay!",
+    "durationSec": 0.65
+  },
+  "PK": {
+    "file": "assets/audio/greetings/pk.m4a",
+    "voiceLabel": "Arabic-Script Voice · Majed",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "ur-PK",
+    "spokenText": "السلام عليكم!",
+    "durationSec": 1.72
+  },
+  "PL": {
+    "file": "assets/audio/greetings/pl.m4a",
+    "voiceLabel": "Polish · Zosia",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pl-PL",
+    "spokenText": "Cześć! Dzień dobry! Witamy w Polsce!",
+    "durationSec": 3.2
+  },
+  "PS": {
+    "file": "assets/audio/greetings/bh.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-PS",
+    "spokenText": "أهلاً وسهلاً!",
+    "durationSec": 1.51
+  },
+  "PT": {
+    "file": "assets/audio/greetings/pt.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-PT",
+    "spokenText": "Olá! Bem-vindo a Portugal!",
+    "durationSec": 2.32
+  },
+  "PW": {
+    "file": "assets/audio/greetings/pw.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Alii!",
+    "durationSec": 0.52
+  },
+  "PY": {
+    "file": "assets/audio/greetings/py.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "Mba'éichapa! ¡Bienvenidos a Paraguay!",
+    "durationSec": 2.71
+  },
+  "QA": {
+    "file": "assets/audio/greetings/qa.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-QA",
+    "spokenText": "يا هلا! مرحباً!",
+    "durationSec": 2.03
+  },
+  "RO": {
+    "file": "assets/audio/greetings/ro.m4a",
+    "voiceLabel": "Romanian · Ioana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ro-RO",
+    "spokenText": "Bună ziua! Bine ați venit în România!",
+    "durationSec": 2.76
+  },
+  "RS": {
+    "file": "assets/audio/greetings/rs.m4a",
+    "voiceLabel": "Serbian · Lana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "sr-RS",
+    "spokenText": "Zdravo! Dobro došli u Srbiju!",
+    "durationSec": 2.48
+  },
+  "RU": {
+    "file": "assets/audio/greetings/ru.m4a",
+    "voiceLabel": "Russian · Milena",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ru-RU",
+    "spokenText": "Здравствуйте! Добро пожаловать!",
+    "durationSec": 2.4
+  },
+  "RW": {
+    "file": "assets/audio/greetings/rw.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "rw-RW",
+    "spokenText": "Muraho! Murakaza neza!",
+    "durationSec": 1.82
+  },
+  "SA": {
+    "file": "assets/audio/greetings/sa.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-SA",
+    "spokenText": "السلام عليكم! أهلاً وسهلاً!",
+    "durationSec": 3.3
+  },
+  "SB": {
+    "file": "assets/audio/greetings/sb.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Halo! Welkam long Solomon Aelan!",
+    "durationSec": 2.5
+  },
+  "SC": {
+    "file": "assets/audio/greetings/sc.m4a",
+    "voiceLabel": "Creole Phonetic · Thomas",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fr-SC",
+    "spokenText": "Bonzour! Ki mannyer!",
+    "durationSec": 1.72
+  },
+  "SD": {
+    "file": "assets/audio/greetings/sd.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-SD",
+    "spokenText": "سلام! حبابكم في السودان!",
+    "durationSec": 2.84
+  },
+  "SE": {
+    "file": "assets/audio/greetings/se.m4a",
+    "voiceLabel": "Swedish · Alva",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "sv-SE",
+    "spokenText": "Hej! Välkommen till Sverige!",
+    "durationSec": 2.49
+  },
+  "SG": {
+    "file": "assets/audio/greetings/sg.m4a",
+    "voiceLabel": "Mandarin · Tingting",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "zh-SG",
+    "spokenText": "Selamat datang! 你好!",
+    "durationSec": 2.04
+  },
+  "SI": {
+    "file": "assets/audio/greetings/si.m4a",
+    "voiceLabel": "Slovenian · Tina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "sl-SI",
+    "spokenText": "Živjo! Dober dan! Dobrodošli v Sloveniji!",
+    "durationSec": 3.2
+  },
+  "SK": {
+    "file": "assets/audio/greetings/sk.m4a",
+    "voiceLabel": "Slovak · Laura",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "sk-SK",
+    "spokenText": "Ahoj! Dobrý deň! Vitajte na Slovensku!",
+    "durationSec": 3.4
+  },
+  "SL": {
+    "file": "assets/audio/greetings/sl.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-SL",
+    "spokenText": "Kushe! Bua! Seke!",
+    "durationSec": 1.84
+  },
+  "SM": {
+    "file": "assets/audio/greetings/sm.m4a",
+    "voiceLabel": "Italian · Alice",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "it-SM",
+    "spokenText": "Ciao! Benvenuti a San Marino!",
+    "durationSec": 2.02
+  },
+  "SN": {
+    "file": "assets/audio/greetings/sn.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "fr-SN",
+    "spokenText": "Nanga def! Teranga!",
+    "durationSec": 1.73
+  },
+  "SO": {
+    "file": "assets/audio/greetings/so.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "so-SO",
+    "spokenText": "Salaam! Iska warran!",
+    "durationSec": 1.89
+  },
+  "SR": {
+    "file": "assets/audio/greetings/sr.m4a",
+    "voiceLabel": "Dutch · Xander",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "nl-NL",
+    "spokenText": "Odi! Welkom in Suriname!",
+    "durationSec": 1.82
+  },
+  "SS": {
+    "file": "assets/audio/greetings/ss.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-SS",
+    "spokenText": "Salam! Male!",
+    "durationSec": 1.32
+  },
+  "ST": {
+    "file": "assets/audio/greetings/st.m4a",
+    "voiceLabel": "Portuguese · Joana",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "pt-ST",
+    "spokenText": "Kuma ku bô sê? Olá!",
+    "durationSec": 1.97
+  },
+  "SV": {
+    "file": "assets/audio/greetings/sv.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-MX",
+    "spokenText": "¡Hola! ¡Bienvenidos a El Salvador!",
+    "durationSec": 2.44
+  },
+  "SY": {
+    "file": "assets/audio/greetings/bh.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-SY",
+    "spokenText": "أهلاً وسهلاً!",
+    "durationSec": 1.51
+  },
+  "SZ": {
+    "file": "assets/audio/greetings/sz.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-SZ",
+    "spokenText": "Sawubona! Unjani!",
+    "durationSec": 1.73
+  },
+  "TD": {
+    "file": "assets/audio/greetings/td.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-TD",
+    "spokenText": "Lalé! السلام عليكم!",
+    "durationSec": 2.52
+  },
+  "TG": {
+    "file": "assets/audio/greetings/tg.m4a",
+    "voiceLabel": "French · Thomas",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "fr-TG",
+    "spokenText": "Woezɔ! Nyaa yɛ!",
+    "durationSec": 1.28
+  },
+  "TH": {
+    "file": "assets/audio/greetings/th.m4a",
+    "voiceLabel": "Thai · Kanya",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "th-TH",
+    "spokenText": "สวัสดีครับ, ค่ะ!",
+    "durationSec": 1.79
+  },
+  "TJ": {
+    "file": "assets/audio/greetings/tj.m4a",
+    "voiceLabel": "Spanish Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "tg-TJ",
+    "spokenText": "Salom! Khush omaded!",
+    "durationSec": 1.43
+  },
+  "TL": {
+    "file": "assets/audio/greetings/tl.m4a",
+    "voiceLabel": "Spanish 5-Vowel Phonetic · Mónica",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "tet-TL",
+    "spokenText": "Bondia! Di'ak ka lae?",
+    "durationSec": 1.6
+  },
+  "TM": {
+    "file": "assets/audio/greetings/tm.m4a",
+    "voiceLabel": "Turkic Phonetic · Yelda",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "tk-TM",
+    "spokenText": "Salam! Hosh geldiniz!",
+    "durationSec": 2.07
+  },
+  "TN": {
+    "file": "assets/audio/greetings/tn.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-TN",
+    "spokenText": "عسلامة! مرحباً بكم في تونس!",
+    "durationSec": 3.4
+  },
+  "TO": {
+    "file": "assets/audio/greetings/to.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-NZ",
+    "spokenText": "Mālō e lelei!",
+    "durationSec": 1.22
+  },
+  "TR": {
+    "file": "assets/audio/greetings/tr.m4a",
+    "voiceLabel": "Turkish · Yelda",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "tr-TR",
+    "spokenText": "Merhaba! Hoş geldiniz!",
+    "durationSec": 2.11
+  },
+  "TT": {
+    "file": "assets/audio/greetings/tt.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Welcome to Trinidad and Tobago!",
+    "durationSec": 1.98
+  },
+  "TV": {
+    "file": "assets/audio/greetings/tv.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-NZ",
+    "spokenText": "Talofa!",
+    "durationSec": 0.84
+  },
+  "TW": {
+    "file": "assets/audio/greetings/tw.m4a",
+    "voiceLabel": "Mandarin (Taiwan) · Meijia",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "zh-TW",
+    "spokenText": "你好！台灣歡迎你！",
+    "durationSec": 1.99
+  },
+  "TZ": {
+    "file": "assets/audio/greetings/tz.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "sw-TZ",
+    "spokenText": "Habari! Karibu Tanzania!",
+    "durationSec": 1.91
+  },
+  "UA": {
+    "file": "assets/audio/greetings/ua.m4a",
+    "voiceLabel": "Ukrainian · Lesya",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "uk-UA",
+    "spokenText": "Привіт! Вітаємо в Україні!",
+    "durationSec": 2.21
+  },
+  "UG": {
+    "file": "assets/audio/greetings/ug.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-UG",
+    "spokenText": "Oli otya! Gyebale ko!",
+    "durationSec": 2.24
+  },
+  "US": {
+    "file": "assets/audio/greetings/us.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Hello! Welcome to the United States!",
+    "durationSec": 2.66
+  },
+  "UY": {
+    "file": "assets/audio/greetings/uy.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! ¡Bienvenidos al Uruguay!",
+    "durationSec": 2.21
+  },
+  "UZ": {
+    "file": "assets/audio/greetings/uz.m4a",
+    "voiceLabel": "Turkic Phonetic · Yelda",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "uz-UZ",
+    "spokenText": "Assalomu alaykum!",
+    "durationSec": 1.62
+  },
+  "VA": {
+    "file": "assets/audio/greetings/va.m4a",
+    "voiceLabel": "Italian · Alice",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "it-IT",
+    "spokenText": "Salve! Benvenuti in Città del Vaticano!",
+    "durationSec": 2.7
+  },
+  "VC": {
+    "file": "assets/audio/greetings/vc.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-US",
+    "spokenText": "Welcome to Saint Vincent and the Grenadines!",
+    "durationSec": 2.41
+  },
+  "VE": {
+    "file": "assets/audio/greetings/ve.m4a",
+    "voiceLabel": "Spanish (Americas) · Paulina",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "es-419",
+    "spokenText": "¡Hola! ¡Bienvenidos a Venezuela!",
+    "durationSec": 2.36
+  },
+  "VN": {
+    "file": "assets/audio/greetings/vn.m4a",
+    "voiceLabel": "Vietnamese · Linh",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "vi-VN",
+    "spokenText": "Xin chào!",
+    "durationSec": 0.95
+  },
+  "VU": {
+    "file": "assets/audio/greetings/vu.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-AU",
+    "spokenText": "Halo! Welkam long Vanuatu!",
+    "durationSec": 2.31
+  },
+  "WS": {
+    "file": "assets/audio/greetings/ws.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-NZ",
+    "spokenText": "Talofa lava!",
+    "durationSec": 1.1
+  },
+  "XK": {
+    "file": "assets/audio/greetings/xk.m4a",
+    "voiceLabel": "Pure-Vowel Phonetic · Alice",
+    "voiceSource": "Phonetic Voice Guide",
+    "langTag": "sq-XK",
+    "spokenText": "Pershendetje! Mire se vini ne Kosove!",
+    "durationSec": 2.53
+  },
+  "YE": {
+    "file": "assets/audio/greetings/ye.m4a",
+    "voiceLabel": "Arabic · Majed",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "ar-YE",
+    "spokenText": "أهلاً وسهلاً! حياك الله!",
+    "durationSec": 3.2
+  },
+  "ZA": {
+    "file": "assets/audio/greetings/za.m4a",
+    "voiceLabel": "English (South Africa) · Tessa",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-ZA",
+    "spokenText": "Sawubona! Hello!",
+    "durationSec": 1.86
+  },
+  "ZM": {
+    "file": "assets/audio/greetings/zm.m4a",
+    "voiceLabel": "English · Samantha",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-ZM",
+    "spokenText": "Muli shani!",
+    "durationSec": 1
+  },
+  "ZW": {
+    "file": "assets/audio/greetings/zw.m4a",
+    "voiceLabel": "English (South Africa) · Tessa",
+    "voiceSource": "Native Studio Voice",
+    "langTag": "en-ZW",
+    "spokenText": "Mhoro! Salibonani!",
+    "durationSec": 1.99
+  }
+}

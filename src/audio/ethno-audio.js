@@ -1001,6 +1001,232 @@ function findCountryPercussionVoice(country, scaleId) {
 }
 
 // ============================================================================
+// Canonical 40 Real World Music Tracks — Resolution & Metadata Defaults
+// ============================================================================
+
+const TRACK_DEFAULTS = {
+  sitar_raga: { title: 'Raga Yaman — Classical Hindustani Sitar', region: 'South Asia' },
+  tabla_rhythm: { title: 'Hindustani Tabla — Classical Percussion', region: 'South Asia' },
+  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia' },
+  shakuhachi_japan: { title: 'Shika no Tone — Bamboo Shakuhachi Flute', region: 'East Asia' },
+  guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Zither', region: 'East Asia' },
+  erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia' },
+  gayageum_korea: { title: 'Gayageum — Traditional Korean 12-String Zither', region: 'East Asia' },
+  morin_khuur_mongolia: { title: 'Steppe Overtone & Khoomei — Mongolia & Tuva', region: 'Inner Asia' },
+  oud_arabic: { title: 'Maqam Taqsim — Classical Arabic Oud', region: 'Middle East & North Africa' },
+  darbuka_middle_east: { title: 'Darbuka — Middle Eastern Goblet Drum Rhythms', region: 'Middle East & North Africa' },
+  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia' },
+  duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Soul Melody', region: 'Caucasus' },
+  saz_turkey: { title: 'Bağlama Saz — Anatolian Long-Necked Lute', region: 'Anatolia' },
+  komuz_central_asia: { title: 'Silk Road Ensemble — Central Asian Lutes & Percussion', region: 'Central Asia' },
+  gamelan_indonesia: { title: 'Balinese Gamelan — Shimmering Bronze Metallophones', region: 'Southeast Asia' },
+  khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Mainland Southeast Asia', region: 'Southeast Asia' },
+  dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia' },
+  kora_west_africa: { title: 'Mandé Griot Instrumental — West African Balafon & Strings', region: 'West Africa' },
+  djembe_balafon_africa: { title: 'Sénoufo Djembe & Balafon — West African Polyrhythm', region: 'West & Central Africa' },
+  mbira_southern_africa: { title: 'Shona Mbira (Saungweme & Nyamaropa Tuning)', region: 'Southern & East Africa' },
+  krar_ethiopia: { title: 'East African Acoustic Pluck & Groove', region: 'Horn & East Africa' },
+  valiha_madagascar: { title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha', region: 'Madagascar & Indian Ocean' },
+  bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles' },
+  celtic_harp: { title: 'Achaidh Cheide — Traditional Irish Acoustic Air', region: 'Ireland & Atlantic Europe' },
+  flamenco_guitar: { title: 'Tango de Triana — Andalusian Flamenco Guitar', region: 'Iberia & Mediterranean' },
+  nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle', region: 'Nordic & Baltic Europe' },
+  alphorn_alpine: { title: 'Mountain Tulnic & Alpine Wooden Horn', region: 'Alpine Europe' },
+  accordion_musette: { title: 'Parisian — French Solo Accordion Musette', region: 'Western Europe' },
+  balalaika_slavic: { title: 'Korobeiniki — Eastern European Folk Ensemble', region: 'Slavic & Eastern Europe' },
+  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean' },
+  balkan_folk: { title: 'Oj Javore i Kolo — Traditional Balkan Dance', region: 'Balkans & Southeastern Europe' },
+  bandoneon_tango: { title: 'Solo Bandoneón — Rioplatense Tango Bellows', region: 'Southern Cone' },
+  zampona_andean: { title: 'Sikus Malta — Andean Zampoña Panpipe Ensemble', region: 'Central Andes' },
+  charango_andean: { title: 'Peras Peras — Cusco Andean Folk Strings', region: 'Andean Highlands' },
+  samba_brazil: { title: 'Choro Carioca — Brazilian Acoustic Strings & Rhythm', region: 'Brazil' },
+  marimba_latin: { title: 'Las Chiapanecas — Latin American Wooden Marimba', region: 'Mesoamerica & Central America' },
+  steelpan_caribbean: { title: 'Calypso Rhythm — Caribbean Island Groove', region: 'Caribbean' },
+  banjo_north_america: { title: 'Appalachian Old-Time Banjo', region: 'North America' },
+  didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Australian Circular Drone', region: 'Australia' },
+  polynesian_pacific: { title: 'Pacific Island Ukulele — Sunlit Oceanic Melody', region: 'Polynesia & Pacific Islands' }
+};
+
+const ISO2_TO_TRACK = {
+  // South Asia
+  IN: 'sitar_raga', BD: 'sitar_raga', PK: 'sitar_raga', AF: 'sitar_raga', NP: 'sitar_raga', BT: 'sitar_raga',
+  LK: 'tabla_rhythm', MV: 'tabla_rhythm',
+  // East & Inner Asia
+  JP: 'koto_japan', CN: 'guzheng_china', TW: 'guzheng_china', SG: 'guzheng_china',
+  KR: 'gayageum_korea', KP: 'gayageum_korea', MN: 'morin_khuur_mongolia',
+  // Middle East, Persia, Caucasus, Central Asia
+  IR: 'santoor_persia', AM: 'duduk_armenia', TR: 'saz_turkey', AZ: 'saz_turkey',
+  KZ: 'komuz_central_asia', KG: 'komuz_central_asia', UZ: 'komuz_central_asia', TJ: 'komuz_central_asia', TM: 'komuz_central_asia',
+  EG: 'oud_arabic', SA: 'oud_arabic', MA: 'oud_arabic', DZ: 'oud_arabic', TN: 'oud_arabic',
+  LY: 'oud_arabic', JO: 'oud_arabic', LB: 'oud_arabic', SY: 'oud_arabic', IQ: 'oud_arabic',
+  KW: 'oud_arabic', BH: 'oud_arabic', QA: 'oud_arabic', AE: 'oud_arabic', OM: 'oud_arabic',
+  YE: 'oud_arabic', PS: 'oud_arabic', IL: 'oud_arabic', SD: 'oud_arabic', SS: 'oud_arabic',
+  // Southeast Asia
+  ID: 'gamelan_indonesia', MY: 'gamelan_indonesia', BN: 'gamelan_indonesia', TL: 'gamelan_indonesia', PH: 'gamelan_indonesia',
+  TH: 'khaen_southeast_asia', LA: 'khaen_southeast_asia', KH: 'khaen_southeast_asia', MM: 'khaen_southeast_asia',
+  VN: 'dan_bau_vietnam',
+  // Africa
+  ML: 'kora_west_africa', SN: 'kora_west_africa', GM: 'kora_west_africa', GN: 'kora_west_africa',
+  GW: 'kora_west_africa', SL: 'kora_west_africa', LR: 'kora_west_africa', CI: 'kora_west_africa',
+  BF: 'kora_west_africa', BJ: 'kora_west_africa', CV: 'kora_west_africa', MR: 'kora_west_africa', NE: 'kora_west_africa',
+  GH: 'djembe_balafon_africa', NG: 'djembe_balafon_africa', CM: 'djembe_balafon_africa', TG: 'djembe_balafon_africa',
+  GA: 'djembe_balafon_africa', CG: 'djembe_balafon_africa', CD: 'djembe_balafon_africa', CF: 'djembe_balafon_africa',
+  TD: 'djembe_balafon_africa', GQ: 'djembe_balafon_africa', ST: 'djembe_balafon_africa', AO: 'djembe_balafon_africa',
+  ET: 'krar_ethiopia', ER: 'krar_ethiopia', SO: 'krar_ethiopia', DJ: 'krar_ethiopia', KE: 'krar_ethiopia', TZ: 'krar_ethiopia', UG: 'krar_ethiopia',
+  MG: 'valiha_madagascar', KM: 'valiha_madagascar', MU: 'valiha_madagascar', SC: 'valiha_madagascar',
+  ZW: 'mbira_southern_africa', ZA: 'mbira_southern_africa', BW: 'mbira_southern_africa', NA: 'mbira_southern_africa',
+  ZM: 'mbira_southern_africa', MW: 'mbira_southern_africa', MZ: 'mbira_southern_africa', SZ: 'mbira_southern_africa',
+  LS: 'mbira_southern_africa', RW: 'mbira_southern_africa', BI: 'mbira_southern_africa',
+  // Europe
+  GB: 'bagpipes_celtic', IE: 'celtic_harp',
+  ES: 'flamenco_guitar', PT: 'flamenco_guitar', IT: 'flamenco_guitar', MT: 'flamenco_guitar', CY: 'flamenco_guitar',
+  SE: 'nyckelharpa_nordic', NO: 'nyckelharpa_nordic', FI: 'nyckelharpa_nordic', IS: 'nyckelharpa_nordic',
+  DK: 'nyckelharpa_nordic', EE: 'nyckelharpa_nordic', LV: 'nyckelharpa_nordic', LT: 'nyckelharpa_nordic',
+  CH: 'alphorn_alpine', AT: 'alphorn_alpine', LI: 'alphorn_alpine',
+  FR: 'accordion_musette', BE: 'accordion_musette', NL: 'accordion_musette', LU: 'accordion_musette',
+  MC: 'accordion_musette', DE: 'accordion_musette', SM: 'accordion_musette', VA: 'accordion_musette', AD: 'accordion_musette',
+  RU: 'balalaika_slavic', BY: 'balalaika_slavic', UA: 'balalaika_slavic', MD: 'balalaika_slavic',
+  PL: 'balalaika_slavic', CZ: 'balalaika_slavic', SK: 'balalaika_slavic',
+  GR: 'bouzouki_greek',
+  RS: 'balkan_folk', HR: 'balkan_folk', BA: 'balkan_folk', ME: 'balkan_folk', MK: 'balkan_folk',
+  AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', HU: 'balkan_folk', SI: 'balkan_folk',
+  XK: 'balkan_folk', GE: 'balkan_folk',
+  // Americas
+  AR: 'bandoneon_tango', UY: 'bandoneon_tango',
+  PE: 'zampona_andean', EC: 'zampona_andean',
+  BO: 'charango_andean', CL: 'charango_andean', PY: 'charango_andean', VE: 'charango_andean',
+  BR: 'samba_brazil',
+  MX: 'marimba_latin', GT: 'marimba_latin', BZ: 'marimba_latin', HN: 'marimba_latin',
+  SV: 'marimba_latin', NI: 'marimba_latin', CR: 'marimba_latin', PA: 'marimba_latin', CO: 'marimba_latin',
+  CU: 'steelpan_caribbean', DO: 'steelpan_caribbean', HT: 'steelpan_caribbean', JM: 'steelpan_caribbean',
+  TT: 'steelpan_caribbean', BB: 'steelpan_caribbean', BS: 'steelpan_caribbean', AG: 'steelpan_caribbean',
+  DM: 'steelpan_caribbean', GD: 'steelpan_caribbean', KN: 'steelpan_caribbean', LC: 'steelpan_caribbean',
+  VC: 'steelpan_caribbean', GY: 'steelpan_caribbean', SR: 'steelpan_caribbean',
+  US: 'banjo_north_america', CA: 'banjo_north_america',
+  // Oceania
+  AU: 'didgeridoo_australia',
+  NZ: 'polynesian_pacific', FJ: 'polynesian_pacific', WS: 'polynesian_pacific', TO: 'polynesian_pacific',
+  PG: 'polynesian_pacific', VU: 'polynesian_pacific', SB: 'polynesian_pacific', KI: 'polynesian_pacific',
+  MH: 'polynesian_pacific', FM: 'polynesian_pacific', NR: 'polynesian_pacific', PW: 'polynesian_pacific', TV: 'polynesian_pacific'
+};
+
+const VOICE_TO_TRACK = {
+  sitar: 'sitar_raga',
+  tabla: 'tabla_rhythm',
+  koto: 'koto_japan',
+  shakuhachi: 'shakuhachi_japan',
+  guzheng: 'guzheng_china',
+  erhu: 'erhu_china',
+  gayageum: 'gayageum_korea',
+  morin_khuur: 'morin_khuur_mongolia',
+  oud: 'oud_arabic',
+  darbuka: 'darbuka_middle_east',
+  santoor: 'santoor_persia',
+  duduk: 'duduk_armenia',
+  saz: 'saz_turkey',
+  komuz: 'komuz_central_asia',
+  gamelan: 'gamelan_indonesia',
+  khaen: 'khaen_southeast_asia',
+  kora: 'kora_west_africa',
+  djembe: 'djembe_balafon_africa',
+  mbira: 'mbira_southern_africa',
+  bagpipes: 'bagpipes_celtic',
+  harp: 'celtic_harp',
+  guitar: 'flamenco_guitar',
+  nyckelharpa: 'nyckelharpa_nordic',
+  kantele: 'nyckelharpa_nordic',
+  alphorn: 'alphorn_alpine',
+  accordion: 'accordion_musette',
+  balalaika: 'balalaika_slavic',
+  bouzouki: 'bouzouki_greek',
+  bandoneon: 'bandoneon_tango',
+  zampona: 'zampona_andean',
+  charango: 'charango_andean',
+  berimbau: 'samba_brazil',
+  marimba: 'marimba_latin',
+  steelpan: 'steelpan_caribbean',
+  banjo: 'banjo_north_america',
+  didgeridoo: 'didgeridoo_australia'
+};
+
+const SCALE_TO_TRACK = {
+  raga_yaman: 'sitar_raga',
+  raga_bhairav: 'sitar_raga',
+  maqam_hijaz: 'oud_arabic',
+  maqam_bayati: 'oud_arabic',
+  yo_pentatonic: 'koto_japan',
+  in_pentatonic: 'shakuhachi_japan',
+  chinese_pentatonic: 'guzheng_china',
+  pelog: 'gamelan_indonesia',
+  slendro: 'gamelan_indonesia',
+  west_african_penta: 'kora_west_africa',
+  mbira_hexatonic: 'mbira_southern_africa',
+  celtic_dorian: 'celtic_harp',
+  iberian_phrygian: 'flamenco_guitar',
+  nordic_lydian: 'nyckelharpa_nordic',
+  balkan_aksak: 'balkan_folk',
+  andean_minor: 'zampona_andean',
+  tango_harmonic: 'bandoneon_tango',
+  caribbean_major: 'steelpan_caribbean',
+  appalachian_mixolydian: 'banjo_north_america',
+  polynesian_major: 'polynesian_pacific'
+};
+
+function normalizeAssetUrl(file) {
+  if (!file || typeof file !== 'string') return '';
+  const trimmed = file.trim();
+  if (/^(https?:|data:|blob:|\/|\.\.?\/)/i.test(trimmed)) return trimmed;
+  return `./${trimmed}`;
+}
+
+export function resolveCountryTrackId(country, instrumentSpec = null) {
+  if (!country) return 'koto_japan';
+  if (typeof country === 'string') {
+    if (TRACK_DEFAULTS[country]) return country;
+    const up = country.trim().toUpperCase();
+    if (ISO2_TO_TRACK[up]) return ISO2_TO_TRACK[up];
+    return 'koto_japan';
+  }
+
+  // If the user explicitly picked a non-default instrument in the studio (e.g. Shakuhachi on JP,
+  // Erhu on CN, Tabla on IN, Charango on PE, Darbuka on EG), switch to its matching real track!
+  const list = country.instruments || country.music?.instruments || [];
+  if (instrumentSpec !== null && instrumentSpec !== undefined && instrumentSpec !== 0) {
+    let chosenKey = null;
+    if (typeof instrumentSpec === 'number' && Array.isArray(list) && list[instrumentSpec]) {
+      const entry = list[instrumentSpec];
+      chosenKey = typeof entry === 'string' ? entry : (entry.voiceType || entry.id || entry.name);
+    } else if (typeof instrumentSpec === 'string' && instrumentSpec.trim()) {
+      chosenKey = instrumentSpec.trim();
+    }
+    if (chosenKey) {
+      const slug = chosenKey.toLowerCase().replace(/[\s-]+/g, '_');
+      if (TRACK_DEFAULTS[slug]) return slug;
+      if (VOICE_TO_TRACK[slug]) return VOICE_TO_TRACK[slug];
+      const resolved = resolveVoiceType(slug, '');
+      if (resolved && VOICE_TO_TRACK[resolved]) return VOICE_TO_TRACK[resolved];
+    }
+  }
+
+  const explicitId = country.musicTrackId || country.musicTrack?.trackId || country.music?.trackId;
+  if (explicitId && TRACK_DEFAULTS[explicitId]) return explicitId;
+
+  const iso2 = String(country.iso2 || country.cca2 || country.code || '').toUpperCase();
+  if (iso2 && ISO2_TO_TRACK[iso2]) return ISO2_TO_TRACK[iso2];
+
+  const firstInst = Array.isArray(list) && list[0]
+    ? (typeof list[0] === 'string' ? list[0] : (list[0].voiceType || list[0].id || list[0].name))
+    : null;
+  if (firstInst) {
+    const resolved = resolveVoiceType(firstInst, '');
+    if (resolved && VOICE_TO_TRACK[resolved]) return VOICE_TO_TRACK[resolved];
+  }
+
+  const scaleId = resolveScaleId(country);
+  return SCALE_TO_TRACK[scaleId] || 'sitar_raga';
+}
+
+// ============================================================================
 // EthnoAudioEngine
 // ============================================================================
 
@@ -1008,6 +1234,7 @@ export class EthnoAudioEngine {
   constructor() {
     this.ctx = null;
     this.melodicBus = null;
+    this.directBus = null;
     this.percBus = null;
     this.reverbNode = null;
     this.compressor = null;
@@ -1019,6 +1246,12 @@ export class EthnoAudioEngine {
     this._jawariCurve = null;
     this._ksCache = new Map();
 
+    // Real recorded world music manifest & decoded AudioBuffer LRU cache
+    this._musicManifest = {};
+    this._manifestPromise = null;
+    this._audioBufCache = new Map();
+    this._audioFetchPromises = new Map();
+
     this._unlocked = false;
     this._muted = false;
     this._notesPlayed = 0;
@@ -1028,20 +1261,157 @@ export class EthnoAudioEngine {
     this._lastFreqHz = 330;
     this._activeEnergy = 0;
 
-    // Melody sequencer state
+    // Recorded playback telemetry
+    this._audioSource = 'idle';
+    this._currentTrackId = null;
+    this._currentTrackTitle = null;
+    this._currentTrackPerformer = null;
+    this._currentTrackLicense = null;
+
+    // Melody / real-track playback state
     this._melodyToken = 0;
     this._melodyTimers = [];
     this._melodyPlaying = false;
     this._melodyOnEnd = null;
     this._activeDroneStop = null;
+    this._activeTrackSource = null;
+    this._activeTrackGain = null;
+    this._activeHtmlAudio = null;
+    this._padPulseInterval = null;
 
-    // Radio Spin whisper throttling
+    // Radio Spin real-excerpt whisper state
     this._lastRadioTime = 0;
     this._lastRadioIso = null;
+    this._radioToken = 0;
     this._radioTimers = [];
+    this._radioSource = null;
+    this._radioGain = null;
+    this._radioHtmlAudio = null;
 
     // Analyser output buffer (length 64, matching fftSize = 128)
     this._analyserBuf = new Uint8Array(64);
+    this._padAnalysisBuf = new Uint8Array(64);
+  }
+
+  // --------------------------------------------------------------------------
+  // Real Recorded Music Manifest Loading & Track Lookup
+  // --------------------------------------------------------------------------
+
+  async loadManifests(musicManifest = './assets/audio/music/manifest.json') {
+    if (musicManifest && typeof musicManifest === 'object') {
+      this._musicManifest = { ...this._musicManifest, ...musicManifest };
+      return this._musicManifest;
+    }
+    if (typeof musicManifest === 'string' && typeof fetch === 'function') {
+      if (!this._manifestPromise) {
+        this._manifestPromise = fetch(musicManifest)
+          .then((res) => (res.ok ? res.json() : {}))
+          .then((data) => {
+            if (data && typeof data === 'object') {
+              this._musicManifest = { ...this._musicManifest, ...data };
+            }
+            return this._musicManifest;
+          })
+          .catch(() => this._musicManifest);
+      }
+      return this._manifestPromise;
+    }
+    return this._musicManifest;
+  }
+
+  _ensureManifestLazy() {
+    if (
+      Object.keys(this._musicManifest).length === 0 &&
+      !this._manifestPromise &&
+      typeof window !== 'undefined' &&
+      typeof fetch === 'function'
+    ) {
+      this.loadManifests('./assets/audio/music/manifest.json');
+    }
+  }
+
+  getTrackInfo(country, instrumentSpec = null) {
+    this._ensureManifestLazy();
+
+    // Direct embedded musicTrack on country (when default primary instrument selected)
+    if (
+      country &&
+      typeof country === 'object' &&
+      country.musicTrack &&
+      country.musicTrack.file &&
+      (instrumentSpec === null || instrumentSpec === undefined || instrumentSpec === 0)
+    ) {
+      const mt = country.musicTrack;
+      const trackId = mt.trackId || country.musicTrackId || resolveCountryTrackId(country);
+      const manifestHit = this._musicManifest[trackId] || {};
+      const defaults = TRACK_DEFAULTS[trackId] || {};
+      return {
+        trackId,
+        file: mt.file,
+        url: normalizeAssetUrl(mt.file),
+        title: mt.title || manifestHit.title || defaults.title || 'Traditional World Music',
+        performer: mt.performer || manifestHit.performer || 'Traditional Ensemble',
+        sourceFile: mt.sourceFile || manifestHit.sourceFile || '',
+        license: mt.license || manifestHit.license || 'Open License',
+        region: mt.region || manifestHit.region || defaults.region || country.musicRegionLabel || '',
+        durationSec: mt.durationSec || manifestHit.durationSec || 12
+      };
+    }
+
+    const trackId = resolveCountryTrackId(country, instrumentSpec);
+    const manifestHit = this._musicManifest[trackId] || {};
+    const defaults = TRACK_DEFAULTS[trackId] || {};
+    const file = manifestHit.file || `assets/audio/music/${trackId}.m4a`;
+
+    return {
+      trackId,
+      file,
+      url: normalizeAssetUrl(file),
+      title: manifestHit.title || defaults.title || 'Traditional World Music',
+      performer: manifestHit.performer || 'Wikimedia Commons Recording',
+      sourceFile: manifestHit.sourceFile || '',
+      license: manifestHit.license || 'CC BY-SA / Public Domain',
+      region: manifestHit.region || defaults.region || country?.musicRegionLabel || '',
+      durationSec: manifestHit.durationSec || 12
+    };
+  }
+
+  async _loadAudioBuffer(url) {
+    if (!url || !this.ctx || typeof fetch !== 'function') return null;
+    if (this._audioBufCache.has(url)) {
+      return this._audioBufCache.get(url);
+    }
+    if (this._audioFetchPromises.has(url)) {
+      return this._audioFetchPromises.get(url);
+    }
+
+    const p = fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+        return res.arrayBuffer();
+      })
+      .then((arrBuf) => {
+        if (!this.ctx) return null;
+        return this.ctx.decodeAudioData(arrBuf.slice(0));
+      })
+      .then((decoded) => {
+        this._audioFetchPromises.delete(url);
+        if (decoded) {
+          if (this._audioBufCache.size >= 28) {
+            const oldest = this._audioBufCache.keys().next().value;
+            this._audioBufCache.delete(oldest);
+          }
+          this._audioBufCache.set(url, decoded);
+        }
+        return decoded;
+      })
+      .catch((err) => {
+        this._audioFetchPromises.delete(url);
+        throw err;
+      });
+
+    this._audioFetchPromises.set(url, p);
+    return p;
   }
 
   // --------------------------------------------------------------------------
@@ -1081,17 +1451,22 @@ export class EthnoAudioEngine {
     const ctx = this.ctx;
 
     this.melodicBus = ctx.createGain();
-    this.melodicBus.gain.value = 0.92;
+    this.melodicBus.gain.value = 0.9;
+
+    // Clean dry studio bus for real recorded music & real human voice clips
+    // (bypasses extra synthetic reverb so authentic acoustics stay crystal clear!)
+    this.directBus = ctx.createGain();
+    this.directBus.gain.value = 0.96;
 
     this.percBus = ctx.createGain();
-    this.percBus.gain.value = 0.88;
+    this.percBus.gain.value = 0.86;
 
-    // Warm Concert-Hall / Plate Convolution Reverb
+    // Warm Wooden Concert-Hall Convolution Reverb (for interactive 8-pad studio)
     const reverbSendMelodic = ctx.createGain();
-    reverbSendMelodic.gain.value = 0.28;
+    reverbSendMelodic.gain.value = 0.34;
 
     const reverbSendPerc = ctx.createGain();
-    reverbSendPerc.gain.value = 0.13;
+    reverbSendPerc.gain.value = 0.14;
 
     this.reverbNode = ctx.createConvolver();
     this.reverbNode.buffer = this._createWarmHallImpulse(ctx);
@@ -1102,13 +1477,13 @@ export class EthnoAudioEngine {
 
     const reverbLP = ctx.createBiquadFilter();
     reverbLP.type = 'lowpass';
-    reverbLP.frequency.value = 4400;
+    reverbLP.frequency.value = 3900;
 
     // Master Studio Dynamics Compressor (prevents any clipping)
     this.compressor = ctx.createDynamicsCompressor();
     this.compressor.threshold.value = -14;
     this.compressor.knee.value = 18;
-    this.compressor.ratio.value = 4.2;
+    this.compressor.ratio.value = 3.8;
     this.compressor.attack.value = 0.004;
     this.compressor.release.value = 0.16;
 
@@ -1121,13 +1496,14 @@ export class EthnoAudioEngine {
 
     // Master Output Gain
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = this._muted ? 0 : 0.86;
+    this.masterGain.gain.value = this._muted ? 0 : 0.88;
 
     // Dry routing
     this.melodicBus.connect(this.compressor);
+    this.directBus.connect(this.compressor);
     this.percBus.connect(this.compressor);
 
-    // Wet reverb send routing
+    // Wet reverb send routing (interactive instruments only)
     this.melodicBus.connect(reverbSendMelodic);
     this.percBus.connect(reverbSendPerc);
     reverbSendMelodic.connect(this.reverbNode);
@@ -1240,6 +1616,11 @@ export class EthnoAudioEngine {
   getMelodicBus() {
     this.unlock();
     return this.melodicBus || this.masterGain || null;
+  }
+
+  getDirectBus() {
+    this.unlock();
+    return this.directBus || this.melodicBus || this.masterGain || null;
   }
 
   notifyExternalAudioActivity(durationMs = 600, centerFreqHz = 240) {
@@ -1432,13 +1813,13 @@ export class EthnoAudioEngine {
       if (absY > peak) peak = absY;
     }
 
-    // Normalize + micro fade-in (0.4ms) + smooth tail fade-out (30ms)
-    const norm = 0.88 / peak;
-    const fadeIn = Math.min(Math.floor(sr * 0.0005), totalSamples);
-    const fadeOut = Math.min(Math.floor(sr * 0.032), totalSamples);
+    // Normalize + soft musical pluck onset (2.5ms) + smooth tail fade-out (35ms)
+    const norm = 0.86 / peak;
+    const fadeIn = Math.min(Math.floor(sr * 0.0025), totalSamples);
+    const fadeOut = Math.min(Math.floor(sr * 0.035), totalSamples);
     for (let i = 0; i < totalSamples; i++) {
       let s = out[i] * norm;
-      if (i < fadeIn) s *= i / fadeIn;
+      if (i < fadeIn) s *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fadeIn);
       const rem = totalSamples - 1 - i;
       if (rem < fadeOut) s *= 0.5 - 0.5 * Math.cos((Math.PI * rem) / fadeOut);
       out[i] = s;
@@ -2375,6 +2756,7 @@ export class EthnoAudioEngine {
   playTraditionalMelody(country, optionsOrInstrument = {}) {
     this.unlock();
     this.stopMelody();
+    this._stopRadioWhisper(true);
 
     let instrumentSpec = 0;
     let onNote = null;
@@ -2399,18 +2781,262 @@ export class EthnoAudioEngine {
     }
 
     const scaleId = resolveScaleId(country);
+    const notes = this.getScaleNotes(scaleId);
+    const trackInfo = this.getTrackInfo(country, instrumentSpec);
+
+    this._lastScale = scaleId;
+    this._notesPlayed += 1;
+    this._melodyToken += 1;
+    const token = this._melodyToken;
+    this._melodyPlaying = true;
+    this._melodyOnEnd = typeof onEnd === 'function' ? onEnd : null;
+
+    this._audioSource = 'recorded';
+    this._currentTrackId = trackInfo.trackId;
+    this._currentTrackTitle = trackInfo.title;
+    this._currentTrackPerformer = trackInfo.performer;
+    this._currentTrackLicense = trackInfo.license;
+    this._lastVoice = trackInfo.trackId;
+    this.notifyExternalAudioActivity((trackInfo.durationSec || 12) * 1000, 380);
+
+    // Kick off real recorded .m4a playback (Web Audio decoded AudioBuffer -> HTML5 <audio> fallback -> synth fallback)
+    this._startRecordedPlayback({
+      token,
+      country,
+      trackInfo,
+      notes,
+      scaleId,
+      instrumentSpec,
+      volumeScale,
+      onNote
+    });
+  }
+
+  _finishMelodySession(token) {
+    if (token !== this._melodyToken) return;
+    if (this._padPulseInterval) {
+      clearInterval(this._padPulseInterval);
+      this._padPulseInterval = null;
+    }
+    for (const t of this._melodyTimers) clearTimeout(t);
+    this._melodyTimers = [];
+    this._activeTrackSource = null;
+    this._activeTrackGain = null;
+    this._activeHtmlAudio = null;
+    this._melodyPlaying = false;
+    const cb = this._melodyOnEnd;
+    this._melodyOnEnd = null;
+    if (typeof cb === 'function') {
+      try { cb(); } catch {}
+    }
+  }
+
+  _startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote) {
+    if (this._padPulseInterval) {
+      clearInterval(this._padPulseInterval);
+      this._padPulseInterval = null;
+    }
+    if (typeof onNote !== 'function' || !notes || !notes.length) return;
+
+    let prevRms = 0;
+    let lastEmitAt = 0;
+    let fallbackStep = 0;
+    const motifOrder = [0, 2, 4, 3, 5, 4, 2, 1];
+
+    this._padPulseInterval = setInterval(() => {
+      if (token !== this._melodyToken || !this._melodyPlaying) {
+        clearInterval(this._padPulseInterval);
+        this._padPulseInterval = null;
+        return;
+      }
+
+      const now = performance.now();
+      let rms = 0;
+      let weightedBinSum = 0;
+      let magSum = 0;
+
+      if (this.analyser) {
+        this.analyser.getByteFrequencyData(this._padAnalysisBuf);
+        for (let i = 1; i < 42; i++) {
+          const v = this._padAnalysisBuf[i];
+          rms += v * v;
+          weightedBinSum += i * v;
+          magSum += v;
+        }
+        rms = Math.sqrt(rms / 41);
+      }
+
+      // Emit a live pad pulse on musical RMS transients, or gentle rhythmic cadence when analyser is silent
+      const isTransient = rms > 22 && (rms - prevRms > 5.5 || now - lastEmitAt > 460);
+      const isHeadlessPulse = rms <= 4 && now - lastEmitAt > 440;
+      prevRms = rms * 0.72 + prevRms * 0.28;
+
+      if ((isTransient || isHeadlessPulse) && now - lastEmitAt > 240) {
+        lastEmitAt = now;
+        let padIdx;
+        if (magSum > 60) {
+          const centroid = weightedBinSum / magSum; // ~3..26
+          padIdx = clamp(Math.round(((centroid - 3) / 18) * (notes.length - 1)), 0, notes.length - 1);
+        } else {
+          padIdx = motifOrder[fallbackStep % motifOrder.length] % notes.length;
+          fallbackStep += 1;
+        }
+        const note = notes[padIdx] || notes[0];
+        this._lastFreqHz = note.freqHz || 330;
+        this._activeEnergy = clamp(rms > 4 ? rms / 130 : 0.78, 0.35, 1.0);
+        try {
+          onNote(padIdx, {
+            ...note,
+            scaleId,
+            audioSource: this._audioSource,
+            trackId: trackInfo.trackId,
+            trackTitle: trackInfo.title,
+            trackPerformer: trackInfo.performer
+          });
+        } catch {}
+      }
+    }, 110);
+  }
+
+  async _startRecordedPlayback({ token, country, trackInfo, notes, scaleId, instrumentSpec, volumeScale, onNote }) {
+    const url = trackInfo.url;
+
+    // Tier 1: Fetch & decode .m4a into Web Audio AudioBuffer routed through directBus -> analyser -> masterGain
+    if (url && this.ctx && this.directBus) {
+      try {
+        const buffer = await this._loadAudioBuffer(url);
+        if (token !== this._melodyToken) return;
+        if (buffer) {
+          const ctx = this.ctx;
+          if (ctx.state === 'suspended') {
+            try { await ctx.resume(); } catch {}
+          }
+          if (token !== this._melodyToken) return;
+
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const gain = ctx.createGain();
+          const now = ctx.currentTime + 0.005;
+          const targetVol = clamp(volumeScale * 0.94, 0.08, 1.0);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(targetVol, now + 0.15);
+
+          src.connect(gain);
+          gain.connect(this.directBus);
+
+          this._activeTrackSource = src;
+          this._activeTrackGain = gain;
+          this._audioSource = 'recorded';
+
+          const durMs = Math.round(buffer.duration * 1000);
+          this.notifyExternalAudioActivity(durMs + 250, 380);
+          this._startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote);
+
+          src.onended = () => {
+            this._finishMelodySession(token);
+          };
+
+          // Safety timer in case onended never fires on a suspended tab
+          const safety = setTimeout(() => {
+            this._finishMelodySession(token);
+          }, durMs + 650);
+          this._melodyTimers.push(safety);
+
+          src.start(now);
+          return;
+        }
+      } catch {
+        // Fall through cleanly to HTML5 <audio> fallback
+      }
+    }
+
+    if (token !== this._melodyToken) return;
+
+    // Tier 2: HTML5 <audio> element fallback if decodeAudioData rejected
+    if (url && typeof Audio !== 'undefined') {
+      try {
+        const played = await this._playTrackViaHtmlAudio(token, url, volumeScale, notes, scaleId, trackInfo, onNote);
+        if (played || token !== this._melodyToken) return;
+      } catch {
+        // Fall through to physical-modeling phrase only if offline & uncached
+      }
+    }
+
+    if (token !== this._melodyToken) return;
+
+    // Tier 3: Last-resort physical-modeling phrase sequencer (only if .m4a completely unreachable)
+    this._playSynthMelodyFallback(token, country, instrumentSpec, scaleId, volumeScale, onNote);
+  }
+
+  _playTrackViaHtmlAudio(token, url, volumeScale, notes, scaleId, trackInfo, onNote) {
+    return new Promise((resolve) => {
+      if (token !== this._melodyToken) {
+        resolve(false);
+        return;
+      }
+      const el = new Audio();
+      el.preload = 'auto';
+      el.crossOrigin = 'anonymous';
+      el.src = url;
+      el.muted = this._muted;
+      el.volume = clamp(volumeScale * 0.86, 0.05, 1.0);
+
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        resolve(ok);
+      };
+
+      el.onended = () => {
+        this._finishMelodySession(token);
+      };
+      el.onerror = () => {
+        if (this._activeHtmlAudio === el) this._activeHtmlAudio = null;
+        done(false);
+      };
+
+      this._activeHtmlAudio = el;
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            if (token !== this._melodyToken) {
+              try { el.pause(); } catch {}
+              done(false);
+              return;
+            }
+            this._audioSource = 'recorded-html5';
+            const estMs = Math.round(((Number.isFinite(el.duration) && el.duration > 1 ? el.duration : trackInfo.durationSec) || 12) * 1000);
+            this.notifyExternalAudioActivity(estMs + 250, 380);
+            this._startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote);
+            const safety = setTimeout(() => this._finishMelodySession(token), estMs + 800);
+            this._melodyTimers.push(safety);
+            done(true);
+          })
+          .catch(() => {
+            if (this._activeHtmlAudio === el) this._activeHtmlAudio = null;
+            done(false);
+          });
+      } else {
+        this._audioSource = 'recorded-html5';
+        this.notifyExternalAudioActivity(12500, 380);
+        this._startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote);
+        done(true);
+      }
+    });
+  }
+
+  _playSynthMelodyFallback(token, country, instrumentSpec, scaleId, volumeScale, onNote) {
+    if (token !== this._melodyToken) return;
+    this._audioSource = 'synth-fallback';
     const scale = SCALES[scaleId] || SCALES.chinese_pentatonic;
     const notes = this.getScaleNotes(scaleId);
     const voiceType = resolveCountryInstrumentVoice(country, instrumentSpec, scaleId);
     const percVoice = !PERCUSSION_VOICES.has(voiceType)
       ? findCountryPercussionVoice(country, scaleId)
       : null;
-
-    this._lastScale = scaleId;
-    this._melodyToken += 1;
-    const token = this._melodyToken;
-    this._melodyPlaying = true;
-    this._melodyOnEnd = typeof onEnd === 'function' ? onEnd : null;
 
     const beatMs = 60000 / (scale.tempoBpm || 100);
     const phrase = scale.phrase || [];
@@ -2419,7 +3045,6 @@ export class EthnoAudioEngine {
     phrase.forEach((step, stepIndex) => {
       const padIdx = clamp(step.pad, 0, notes.length - 1);
       const note = notes[padIdx];
-      // Subtle organic humanization (±5ms after first note)
       const jitterMs = stepIndex === 0 ? 0 : Math.round((Math.random() - 0.5) * 10);
       const fireAt = Math.max(0, Math.round(offsetMs + jitterMs));
 
@@ -2431,7 +3056,6 @@ export class EthnoAudioEngine {
           duration: step.dur ?? 1.35
         });
 
-        // Complementary subtle percussion pulse for regional authenticity
         if (percVoice && step.perc) {
           const percFreq =
             step.perc === 'bass'
@@ -2452,7 +3076,8 @@ export class EthnoAudioEngine {
               voiceType,
               scaleId,
               stepIndex,
-              totalSteps: phrase.length
+              totalSteps: phrase.length,
+              audioSource: 'synth-fallback'
             });
           } catch {}
         }
@@ -2463,14 +3088,7 @@ export class EthnoAudioEngine {
     });
 
     const endTimer = setTimeout(() => {
-      if (token !== this._melodyToken) return;
-      this._melodyPlaying = false;
-      this._melodyTimers = [];
-      const cb = this._melodyOnEnd;
-      this._melodyOnEnd = null;
-      if (typeof cb === 'function') {
-        try { cb(); } catch {}
-      }
+      this._finishMelodySession(token);
     }, Math.round(offsetMs + 420));
 
     this._melodyTimers.push(endTimer);
@@ -2478,6 +3096,7 @@ export class EthnoAudioEngine {
 
   stop() {
     this.stopMelody();
+    this._stopRadioWhisper(true);
   }
 
   isPlaying() {
@@ -2486,12 +3105,48 @@ export class EthnoAudioEngine {
 
   stopMelody() {
     this._melodyToken += 1;
+    if (this._padPulseInterval) {
+      clearInterval(this._padPulseInterval);
+      this._padPulseInterval = null;
+    }
     for (const t of this._melodyTimers) clearTimeout(t);
     this._melodyTimers = [];
+
+    if (this._activeTrackSource) {
+      const src = this._activeTrackSource;
+      const gain = this._activeTrackGain;
+      this._activeTrackSource = null;
+      this._activeTrackGain = null;
+      src.onended = null;
+      try {
+        if (this.ctx && gain) {
+          const now = this.ctx.currentTime;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+          gain.gain.linearRampToValueAtTime(0.0001, now + 0.06);
+          src.stop(now + 0.07);
+        } else {
+          src.stop();
+        }
+      } catch {}
+    }
+
+    if (this._activeHtmlAudio) {
+      const el = this._activeHtmlAudio;
+      this._activeHtmlAudio = null;
+      el.onended = null;
+      el.onerror = null;
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch {}
+    }
+
     if (this._activeDroneStop) {
       try { this._activeDroneStop(); } catch {}
       this._activeDroneStop = null;
     }
+
     const wasPlaying = this._melodyPlaying;
     this._melodyPlaying = false;
     const cb = this._melodyOnEnd;
@@ -2501,24 +3156,57 @@ export class EthnoAudioEngine {
     }
   }
 
+  _stopRadioWhisper(fast = false) {
+    this._radioToken += 1;
+    for (const t of this._radioTimers) clearTimeout(t);
+    this._radioTimers = [];
+
+    if (this._radioSource) {
+      const src = this._radioSource;
+      const gain = this._radioGain;
+      this._radioSource = null;
+      this._radioGain = null;
+      try {
+        if (this.ctx && gain) {
+          const now = this.ctx.currentTime;
+          const fadeSec = fast ? 0.08 : 0.35;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+          gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+          src.stop(now + fadeSec + 0.02);
+        } else {
+          src.stop();
+        }
+      } catch {}
+    }
+
+    if (this._radioHtmlAudio) {
+      const el = this._radioHtmlAudio;
+      this._radioHtmlAudio = null;
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch {}
+    }
+  }
+
   // --------------------------------------------------------------------------
-  // UI Feedback, Passport Stamps, Quests & Radio Spin Whispers
+  // UI Feedback, Passport Stamps, Quests & Radio Garden Real Music Whispers
   // --------------------------------------------------------------------------
 
   playSelectionChime(country) {
     this.unlock();
     const scaleId = resolveScaleId(country);
     const notes = this.getScaleNotes(scaleId);
-    const voice = resolveCountryInstrumentVoice(country, 0, scaleId);
-    // Use warm melodic instrument if primary is percussion
-    const chimeVoice = PERCUSSION_VOICES.has(voice) ? 'harp' : voice;
     this._lastScale = scaleId;
 
-    this.playNote(chimeVoice, notes[0].freqHz, { velocity: 0.36, duration: 1.05 });
+    // Tasteful, subtle 2-note warm acoustic harp/bell chime tuned to the nation's scale
+    this.playNote('harp', notes[0].freqHz, { velocity: 0.24, duration: 0.95 });
     const intervalNote = notes[4] || notes[2] || notes[1];
     setTimeout(() => {
-      this.playNote(chimeVoice, intervalNote.freqHz, { velocity: 0.32, duration: 1.25 });
-    }, 85);
+      if (this._muted) return;
+      this.playNote('kantele', intervalNote.freqHz, { velocity: 0.18, duration: 1.1 });
+    }, 90);
   }
 
   playStampSound() {
@@ -2597,34 +3285,95 @@ export class EthnoAudioEngine {
     const nowMs = performance.now();
     const iso = country.iso2 || country.cca2 || country.code || country.name || '';
 
-    // Auto-throttle so fast globe spinning glides smoothly without cacophony
+    // Auto-throttle so fast globe spinning glides smoothly like Radio Garden without cacophony
     if (nowMs - this._lastRadioTime < 950) return;
-    if (iso && iso === this._lastRadioIso && nowMs - this._lastRadioTime < 2600) return;
+    if (iso && iso === this._lastRadioIso && nowMs - this._lastRadioTime < 3000) return;
 
     this._lastRadioTime = nowMs;
     this._lastRadioIso = iso;
     this.unlock();
 
-    for (const t of this._radioTimers) clearTimeout(t);
-    this._radioTimers = [];
+    // Crossfade out previous station smoothly
+    this._stopRadioWhisper(false);
+    const token = this._radioToken;
 
     const scaleId = resolveScaleId(country);
-    const notes = this.getScaleNotes(scaleId);
-    const rawVoice = resolveCountryInstrumentVoice(country, 0, scaleId);
-    const voice = PERCUSSION_VOICES.has(rawVoice) ? (SCALES[scaleId]?.defaultVoice || 'harp') : rawVoice;
-    const motifPads = [0, 2, 4];
-
+    const trackInfo = this.getTrackInfo(country);
     this._lastScale = scaleId;
-    motifPads.forEach((padIdx, i) => {
-      const note = notes[padIdx] || notes[0];
-      const timer = setTimeout(() => {
-        if (this._muted) return;
-        this.playNote(voice, note.freqHz, {
-          velocity: 0.24 + (i === 1 ? 0.04 : 0),
-          duration: 1.05
-        });
-      }, i * 165);
-      this._radioTimers.push(timer);
+    this._currentTrackId = trackInfo.trackId;
+    this._currentTrackTitle = trackInfo.title;
+    this._currentTrackPerformer = trackInfo.performer;
+    this._currentTrackLicense = trackInfo.license;
+    this._audioSource = 'recorded';
+
+    const playRealExcerpt = async () => {
+      if (!trackInfo.url || !this.ctx || !this.directBus) return false;
+      try {
+        const buffer = await this._loadAudioBuffer(trackInfo.url);
+        if (token !== this._radioToken || this._muted || !buffer || !this.ctx) return true;
+
+        const ctx = this.ctx;
+        if (ctx.state === 'suspended') {
+          try { await ctx.resume(); } catch {}
+        }
+        if (token !== this._radioToken || this._muted) return true;
+
+        const excerptDur = Math.min(5.0, Math.max(2.5, buffer.duration));
+        const maxOffset = Math.max(0, buffer.duration - excerptDur - 0.4);
+        const startOffset = maxOffset > 0.8 ? Math.min(3.0, maxOffset * 0.55) : 0;
+
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+
+        const gain = ctx.createGain();
+        const now = ctx.currentTime + 0.008;
+        const level = 0.28;
+        const fadeIn = 0.45;
+        const fadeOut = 1.0;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(level, now + fadeIn);
+        gain.gain.setValueAtTime(level, Math.max(now + fadeIn + 0.1, now + excerptDur - fadeOut));
+        gain.gain.linearRampToValueAtTime(0.0001, now + excerptDur);
+
+        src.connect(gain);
+        gain.connect(this.directBus);
+
+        this._radioSource = src;
+        this._radioGain = gain;
+        this.notifyExternalAudioActivity(excerptDur * 1000, 360);
+
+        src.onended = () => {
+          if (this._radioSource === src) {
+            this._radioSource = null;
+            this._radioGain = null;
+          }
+        };
+
+        src.start(now, startOffset, excerptDur + 0.05);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    playRealExcerpt().then((ok) => {
+      if (ok || token !== this._radioToken || this._muted) return;
+      // Graceful HTML5 <audio> whisper fallback if decodeAudioData failed
+      if (trackInfo.url && typeof Audio !== 'undefined') {
+        const el = new Audio(trackInfo.url);
+        el.volume = 0.26;
+        el.muted = this._muted;
+        this._radioHtmlAudio = el;
+        el.play().catch(() => {});
+        const stopT = setTimeout(() => {
+          if (this._radioHtmlAudio === el) {
+            try { el.pause(); } catch {}
+            this._radioHtmlAudio = null;
+          }
+        }, 5000);
+        this._radioTimers.push(stopT);
+      }
     });
   }
 
@@ -2637,7 +3386,16 @@ export class EthnoAudioEngine {
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(this._muted ? 0 : 0.86, now, 0.02);
+      this.masterGain.gain.setTargetAtTime(this._muted ? 0 : 0.88, now, 0.02);
+    }
+    if (this._activeHtmlAudio) {
+      this._activeHtmlAudio.muted = this._muted;
+    }
+    if (this._radioHtmlAudio) {
+      this._radioHtmlAudio.muted = this._muted;
+    }
+    if (this._muted) {
+      this._stopRadioWhisper(true);
     }
   }
 
@@ -2705,9 +3463,17 @@ export class EthnoAudioEngine {
       contextState: this.ctx ? this.ctx.state : 'uninitialized',
       muted: this._muted,
       isPlaying,
+      playingMelody: this._melodyPlaying,
       notesPlayed: this._notesPlayed,
       lastVoice: this._lastVoice,
-      lastScale: this._lastScale
+      lastScale: this._lastScale,
+      audioSource: this._audioSource,
+      currentTrackId: this._currentTrackId,
+      currentTrackTitle: this._currentTrackTitle,
+      currentTrackPerformer: this._currentTrackPerformer,
+      currentTrackLicense: this._currentTrackLicense,
+      manifestLoaded: Object.keys(this._musicManifest).length > 0,
+      trackCount: Object.keys(this._musicManifest).length
     };
   }
 }

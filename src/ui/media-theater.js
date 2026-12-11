@@ -1,6 +1,8 @@
 // Media Theater & Cartographic Travel Postcard Generator for Living World Atlas.
 // Renders curated Wikimedia/NASA photography, procedural Natural Earth SVG travel
-// postcards, zoom lightbox, and an offline-safe 18s Ken Burns Cultural Showcase.
+// postcards, zoom lightbox, interactive landmark pins, and an offline-safe 18s Ken Burns Cultural Showcase.
+
+import { SCALES } from '../audio/ethno-audio.js';
 
 const BIOME_PALETTES = {
   tropical: {
@@ -403,12 +405,12 @@ export function generateTravelPostcardDataUrl(country, geoEntry) {
   const subregion = country?.subregion || country?.continent || country?.region || 'World Heritage';
   const capital = getCountryField(country, ['capital'], 'Capital');
   const wildlife = getCountryField(country, [
-    'wildlife.name', 'wildlife', 'nationalAnimal', 'animal',
-    'wonders.wildlife', 'explorer.wildlife', 'navigator.wildlife'
+    'wonder.animal', 'wonders.animal', 'wildlife.name', 'wildlife',
+    'nationalAnimal', 'animal', 'wonders.wildlife', 'explorer.wildlife', 'navigator.wildlife'
   ], palette.label);
   const landmark = getCountryField(country, [
-    'media.photoTitle', 'landmark.name', 'landmark', 'wonders.landmark',
-    'unesco.name', 'unesco', 'navigator.landmark'
+    'wonder.landmark', 'media.photoTitle', 'landmark.name', 'landmark', 'wonders.landmark',
+    'wonder.unesco', 'unesco.name', 'unesco', 'navigator.landmark'
   ], subregion);
 
   const titleFontSize = name.length > 22 ? 30 : name.length > 15 ? 36 : 44;
@@ -507,38 +509,88 @@ export function generateTravelPostcardDataUrl(country, geoEntry) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+function resolveReadableScaleName(country) {
+  const direct = country?.music?.scaleName || country?.scaleName;
+  if (direct && typeof direct === 'string' && !direct.includes('_')) return direct.trim();
+  const scaleId = country?.scaleId || country?.scale || country?.music?.scaleId || country?.music?.scale;
+  if (scaleId && SCALES?.[scaleId]?.name) {
+    return SCALES[scaleId].name;
+  }
+  const regionLabel = country?.musicRegionLabel || country?.music?.regionLabel;
+  if (regionLabel) return `${regionLabel} modes`;
+  return 'traditional modal scales';
+}
+
+function getLandmarkCategoryIcon(cat) {
+  const c = String(cat || '').toLowerCase();
+  if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
+  if (c.includes('sacred') || c.includes('temple') || c.includes('shrine') || c.includes('mosque') || c.includes('church')) return '🕌';
+  if (c.includes('ancient') || c.includes('ruin') || c.includes('archaeo') || c.includes('pyramid')) return '🏺';
+  if (c.includes('modern') || c.includes('bridge') || c.includes('tower') || c.includes('engineer')) return '🌉';
+  if (c.includes('palace') || c.includes('castle') || c.includes('fort')) return '🏰';
+  return '🏛';
+}
+
 function buildDocumentaryChapters(country, slides, depthTier) {
   const name = country?.name || 'this nation';
   const capital = getCountryField(country, ['capital'], 'its capital');
   const region = country?.subregion || country?.continent || 'this region';
   const biomeKey = normalizeBiomeKey(country);
-  const biomeLabel = BIOME_PALETTES[biomeKey]?.label || 'distinctive landscapes';
-  const wildlife = getCountryField(country, ['wildlife.name', 'wildlife', 'nationalAnimal', 'animal'], 'native wildlife');
-  const cuisine = getCountryField(country, ['cuisine.name', 'cuisine', 'dish', 'food'], 'regional cuisine');
-  const landmark = slides[0]?.title || getCountryField(country, ['landmark.name', 'landmark'], name);
-  const scaleName = country?.music?.scaleName || country?.scaleName || 'traditional melodies';
-  const instruments = Array.isArray(country?.music?.instruments)
-    ? country.music.instruments
-    : Array.isArray(country?.instruments)
-      ? country.instruments
+  const biomeLabel = country?.biomeLabel || BIOME_PALETTES[biomeKey]?.label || 'distinctive landscapes';
+
+  const w = country?.wonder || country?.wonders || {};
+  const wildlife = getCountryField(country, [
+    'wonder.animal', 'wonders.animal', 'wildlife.name', 'wildlife', 'nationalAnimal', 'animal'
+  ], `${biomeLabel.toLowerCase()} fauna`);
+  const cuisine = getCountryField(country, [
+    'wonder.dish', 'wonders.dish', 'cuisine.name', 'cuisine', 'dish', 'food'
+  ], `${name} culinary heritage`);
+  const landmark = getCountryField(country, [
+    'wonder.landmark', 'wonders.landmark', 'media.photoTitle', 'landmark.name', 'landmark'
+  ], slides[0]?.title || name);
+  const festival = getCountryField(country, [
+    'wonder.festival', 'wonders.festival', 'festival'
+  ], '');
+  const explorerFact = getCountryField(country, [
+    'wonder.explorerFact', 'wonders.explorerFact', 'didYouKnow', 'funFact'
+  ], '');
+  const navigatorSummary = getCountryField(country, [
+    'wonder.navigatorSummary', 'wonders.navigatorSummary', 'summary'
+  ], '');
+  const scholarNote = getCountryField(country, [
+    'wonder.scholarNote', 'wonders.scholarNote', 'scholar.summary'
+  ], '');
+  const unesco = getCountryField(country, [
+    'wonder.unesco', 'wonders.unesco', 'unesco'
+  ], '');
+
+  const scaleName = resolveReadableScaleName(country);
+  const instruments = Array.isArray(country?.instruments) && country.instruments.length
+    ? country.instruments
+    : Array.isArray(country?.music?.instruments)
+      ? country.music.instruments
       : [];
   const leadInstrument = typeof instruments[0] === 'string'
     ? instruments[0]
-    : (instruments[0]?.name || 'regional instruments');
+    : (instruments[0]?.name || 'traditional acoustic ensembles');
 
   if (depthTier === 'explorer') {
     return [
       {
         label: 'I. Wonder',
-        caption: `Welcome to ${name}! Look closely at ${landmark} — one of the most unforgettable sights in ${region}.`
+        caption: explorerFact
+          ? `${truncateText(explorerFact, 165)}`
+          : `Welcome to ${name}! Explore ${landmark} — one of the most unforgettable sights in ${region}.`
       },
       {
-        label: 'II. Nature',
-        caption: `Across ${name}'s ${biomeLabel.toLowerCase()}, keep watch for ${wildlife} and savor flavors like ${cuisine}!`
+        label: 'II. Wildlife & Taste',
+        caption: `Across ${name}'s ${biomeLabel.toLowerCase()}, watch for ${wildlife} and taste favorites like ${cuisine}!`
       },
       {
-        label: 'III. Atlas Map',
-        caption: `From the capital of ${capital}, listen as ${leadInstrument} brings ${name}'s story to life.`
+        label: 'III. Music & Map',
+        caption: festival
+          ? `From ${capital} to ${festival}, hear the ${leadInstrument} carry ${name}'s joyful sound.`
+          : `From the capital of ${capital}, listen as the ${leadInstrument} brings ${name}'s story to life.`
       }
     ];
   }
@@ -547,19 +599,22 @@ function buildDocumentaryChapters(country, slides, depthTier) {
     const areaNum = Number(country?.area || 0);
     const popNum = Number(country?.population || 0);
     const density = areaNum > 0 && popNum > 0 ? Math.round(popNum / areaNum) : null;
-    const densityNote = density ? ` with a population density of ~${density.toLocaleString()} people/km²` : '';
+    const densityNote = density ? ` (${density.toLocaleString()} inhabitants/km²)` : '';
+    const langFamily = country?.languageFamily ? ` within the ${country.languageFamily} linguistic sphere` : '';
     return [
       {
-        label: 'I. Heritage',
-        caption: `${landmark} anchors the architectural and cultural landscape of ${name} within ${region}.`
+        label: 'I. Monograph',
+        caption: scholarNote
+          ? truncateText(scholarNote, 185)
+          : `${landmark} anchors the architectural and cultural landscape of ${name} in ${region}${unesco ? `, recognized via ${unesco}` : ''}.`
       },
       {
-        label: 'II. Ecology',
-        caption: `Biogeographically characterized by ${biomeLabel.toLowerCase()}, ${name} sustains ${wildlife} alongside enduring traditions such as ${cuisine}.`
+        label: 'II. Biogeography',
+        caption: `Shaped by ${biomeLabel.toLowerCase()}, ${name} sustains ${wildlife} alongside gastronomic lineages exemplified by ${cuisine}${festival ? ` and seasonal rites such as ${festival}` : ''}.`
       },
       {
-        label: 'III. Cartography',
-        caption: `Administered from ${capital}${densityNote}, its musical heritage centers on ${scaleName} performed on ${leadInstrument}.`
+        label: 'III. Ethnomusicology',
+        caption: `Administered from ${capital}${densityNote}${langFamily}, its sonic tradition revolves around ${scaleName} voiced on ${leadInstrument}.`
       }
     ];
   }
@@ -568,22 +623,27 @@ function buildDocumentaryChapters(country, slides, depthTier) {
   return [
     {
       label: 'I. Landmark',
-      caption: `Journey into ${name}: ${slides[0]?.caption || `${landmark} stands as a defining emblem of ${region}.`}`
+      caption: navigatorSummary
+        ? truncateText(navigatorSummary, 175)
+        : `Journey into ${name}: ${landmark} stands as a defining landmark across ${region}.`
     },
     {
-      label: 'II. Landscape',
-      caption: `Shaped by ${biomeLabel.toLowerCase()}, the nation is home to ${wildlife} and celebrated culinary traditions like ${cuisine}.`
+      label: 'II. Culture & Nature',
+      caption: festival
+        ? `Home to ${wildlife}, celebrated dishes like ${cuisine}, and vibrant traditions such as ${festival}.`
+        : `Shaped by ${biomeLabel.toLowerCase()}, ${name} is celebrated for ${wildlife} and iconic flavors like ${cuisine}.`
     },
     {
-      label: 'III. Cartography',
-      caption: `Centered on ${capital}, ${name}'s musical spirit resonates through ${leadInstrument} and ${scaleName}.`
+      label: 'III. Soundscape',
+      caption: `Centered on ${capital}, ${name}'s musical heritage resonates through ${leadInstrument} tuned in ${scaleName}.`
     }
   ];
 }
 
 export class MediaTheater {
-  constructor({ ethnoAudio = null } = {}) {
+  constructor({ ethnoAudio = null, onSelectLandmark = null } = {}) {
     this.ethnoAudio = ethnoAudio;
+    this.onSelectLandmark = onSelectLandmark;
     this._timerId = null;
     this._rafId = null;
     this._playing = false;
@@ -613,9 +673,11 @@ export class MediaTheater {
     this._closeLightbox();
   }
 
-  renderInto(containerEl, country, geoEntry, depthTier = 'navigator') {
+  renderInto(containerEl, country, geoEntry, depthTier = 'navigator', opts = {}) {
     this.stop();
     if (!containerEl || !country) return;
+
+    const selectLandmarkCb = opts.onSelectLandmark || this.onSelectLandmark;
 
     this._container = containerEl;
     this._country = country;
@@ -628,7 +690,7 @@ export class MediaTheater {
     this._postcardUrl = postcardUrl;
 
     const heroSrc = country.media?.photoFile || country.media?.photo?.file || biomeMeta.photo || postcardUrl;
-    const heroTitle = country.media?.photoTitle || country.media?.photo?.title || getCountryField(country, ['landmark.name', 'landmark'], country.name);
+    const heroTitle = country.media?.photoTitle || country.media?.photo?.title || getCountryField(country, ['wonder.landmark', 'landmark.name', 'landmark'], country.name);
     const heroCaption = country.media?.photoCaption || country.media?.photo?.caption || `Iconic cultural and natural landmark of ${country.name}`;
     const heroArtist = country.media?.photoArtist || country.media?.photoCredit || country.media?.photo?.artist || 'Wikimedia Commons / NASA';
     const heroLicense = country.media?.photoLicense || country.media?.photo?.license || 'Open License';
@@ -824,6 +886,50 @@ export class MediaTheater {
     filmstrip.append(filmHead, progressWrap);
 
     wrap.append(stage, captionBar, thumbsRow, filmstrip);
+
+    // 4. Interactive Country Landmarks Pin Strip (fly straight to 3D pins from Gallery)
+    const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
+    if (landmarks.length > 0 && typeof selectLandmarkCb === 'function') {
+      const lmSection = document.createElement('div');
+      lmSection.className = 'media-landmarks-card';
+
+      const lmHead = document.createElement('div');
+      lmHead.className = 'card-header-row';
+      lmHead.innerHTML = `
+        <span class="card-eyebrow">3D GLOBE LANDMARK PINS</span>
+        <span class="card-count-badge">${landmarks.length} sight${landmarks.length === 1 ? '' : 's'}</span>
+      `;
+
+      const lmList = document.createElement('div');
+      lmList.className = 'media-landmarks-list';
+
+      landmarks.forEach((lm, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'media-landmark-btn';
+        btn.dataset.landmarkIndex = String(idx);
+        const icon = lm.icon || getLandmarkCategoryIcon(lm.category || lm.type);
+        const subtitle = depthTier === 'explorer'
+          ? (lm.explorerFact || lm.tagline || lm.region || lm.category || 'Tap to fly here on the 3D globe')
+          : (lm.region || lm.era || lm.category || (lm.unesco ? 'UNESCO World Heritage' : 'Tap to fly to 3D pin'));
+        btn.innerHTML = `
+          <span class="media-lm-icon" aria-hidden="true">${icon}</span>
+          <span class="media-lm-body">
+            <span class="media-lm-name">${escapeXml(lm.name || `Landmark ${idx + 1}`)}${lm.unesco ? ' <span class="lm-unesco-dot" title="UNESCO Heritage">★</span>' : ''}</span>
+            <span class="media-lm-sub">${escapeXml(truncateText(subtitle, 64))}</span>
+          </span>
+          <span class="media-lm-go" aria-hidden="true">↗</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectLandmarkCb(lm, idx);
+        });
+        lmList.appendChild(btn);
+      });
+
+      lmSection.append(lmHead, lmList);
+      wrap.appendChild(lmSection);
+    }
+
     containerEl.appendChild(wrap);
 
     this._els = {

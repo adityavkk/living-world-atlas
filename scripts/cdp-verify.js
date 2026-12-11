@@ -276,12 +276,31 @@ async function main() {
       requestAnimationFrame(step);
     })`);
 
-    // 2. Real drag spin test
+    // 2. Real drag spin test (verify 1:1 trackball feel, NOT 244 deg wild spin!)
     const beforeCam = await cdp.eval(`window.__ATLAS__.getState().camera`);
     await cdp.drag(540, 450, 740, 410, 14);
     await sleep(600);
     const afterCam = await cdp.eval(`window.__ATLAS__.getState().camera`);
-    report.checks.dragMovedGlobe = Math.abs((afterCam?.lon ?? 0) - (beforeCam?.lon ?? 0)) > 2;
+    const dragDeltaLon = Math.abs((afterCam?.lon ?? 0) - (beforeCam?.lon ?? 0));
+    report.checks.dragMovedGlobe = dragDeltaLon > 3 && dragDeltaLon < 70;
+    report.checks.dragDeltaLon = Math.round(dragDeltaLon * 10) / 10;
+
+    // 2b. Verify surrounding-country picking (Rome->IT, Nice->FR, Johor Bahru->MY)
+    const surroundTests = [
+      { label: 'Rome', lat: 41.89, lon: 12.49, expect: 'IT' },
+      { label: 'Nice', lat: 43.71, lon: 7.26, expect: 'FR' },
+      { label: 'JohorBahru', lat: 1.49, lon: 103.74, expect: 'MY' }
+    ];
+    report.checks.surroundingPicks = [];
+    for (const s of surroundTests) {
+      const picked = await cdp.eval(`(async () => {
+        window.__ATLAS__.focusLatLonImmediate(${s.lat}, ${s.lon}, 15);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const pt = window.__ATLAS__.projectLatLon(${s.lat}, ${s.lon});
+        return pt?.visible ? window.__ATLAS__.pickAtScreen(pt.x, pt.y) : null;
+      })()`);
+      report.checks.surroundingPicks.push({ ...s, picked, ok: picked === s.expect });
+    }
 
     // 3. Real click picking test across diverse continents + microstate!
     const pickTargets = [
@@ -312,22 +331,33 @@ async function main() {
       }
     }
 
-    // 4. Open Japan Dossier -> test Audio, Instruments, Media, Depth Tiers
+    // 4. Open Japan Dossier -> verify Admin-1 Prefectures, 3D Landmark Pins, Spotlight Card, Dossier overflow & Real Audio
     await cdp.eval(`window.__ATLAS__.selectCountry('JP')`);
-    await sleep(1100);
+    await sleep(1400);
+    report.checks.japanDetail = await cdp.eval(`window.__ATLAS__.getCountryDetailState()`);
+    report.checks.dossierOverflowX = await cdp.eval(`(() => {
+      const p = document.querySelector('.dossier-panel') || document.querySelector('#dossier-root');
+      return p ? (p.scrollWidth > p.clientWidth + 1) : false;
+    })()`);
     shots.push(await cdp.screenshot('02-desktop-japan-dossier'));
 
-    // Click Hear Language + Play Melody + Instrument pad
+    // Click Landmark #0 (Mount Fuji!) to test Landmark Spotlight Card on the 3D globe!
+    await cdp.eval(`window.__ATLAS__.selectLandmark(0)`);
+    await sleep(900);
+    shots.push(await cdp.screenshot('02b-desktop-japan-landmark-spotlight'));
+    await cdp.eval(`window.__ATLAS__.closeLandmarkSpotlight?.()`);
+
+    // Click Hear Language + Play Melody + Instrument pad (wait slightly for .m4a decode!)
     report.checks.audio = await cdp.eval(`(async () => {
       const hearBtn = document.querySelector('[data-action="hear-language"]');
       if (hearBtn) hearBtn.click();
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 600));
       const playBtn = document.querySelector('[data-action="play-melody"]');
       if (playBtn) playBtn.click();
-      await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 700));
       const pad = document.querySelector('.scale-pad-btn');
       if (pad) pad.click();
-      await new Promise(r => setTimeout(r, 200));
+      await new Promise(r => setTimeout(r, 250));
       return window.__ATLAS__.getAudioStatus();
     })()`);
 

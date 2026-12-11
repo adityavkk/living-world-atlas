@@ -30,6 +30,14 @@ const ICONIC_BOOST = new Set([
 const FONT_SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif';
 const FONT_SERIF = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif';
 
+const LANDMARK_BADGE_STYLE = {
+  natural:  { icon: '🏔️', border: '#34d399', rgb: '52, 211, 153' },
+  heritage: { icon: '🏛️', border: '#f5be58', rgb: '245, 190, 88' },
+  city:     { icon: '🏙️', border: '#38bdf8', rgb: '56, 189, 248' },
+  culture:  { icon: '🎵', border: '#fb7185', rgb: '251, 113, 133' },
+  wildlife: { icon: '🦁', border: '#fb923c', rgb: '251, 146, 60' }
+};
+
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
@@ -37,6 +45,53 @@ function clamp(v, min, max) {
 function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
+}
+
+function computeStateProminence(st) {
+  const rings = st?.rings;
+  if (!Array.isArray(rings) || rings.length === 0) return 1;
+  let minLat = 90;
+  let maxLat = -90;
+  let minLon = 180;
+  let maxLon = -180;
+  let verts = 0;
+  for (const ring of rings) {
+    if (!Array.isArray(ring)) continue;
+    verts += ring.length;
+    for (let i = 0; i < ring.length; i++) {
+      const pt = ring[i];
+      if (!pt) continue;
+      if (pt[0] < minLon) minLon = pt[0];
+      if (pt[0] > maxLon) maxLon = pt[0];
+      if (pt[1] < minLat) minLat = pt[1];
+      if (pt[1] > maxLat) maxLat = pt[1];
+    }
+  }
+  const latSpan = Math.max(0.05, maxLat - minLat);
+  const lonSpan = Math.min(90, Math.max(0.05, maxLon - minLon));
+  const cosLat = Math.max(0.25, Math.cos(((minLat + maxLat) * 0.5) * (Math.PI / 180)));
+  return latSpan * lonSpan * cosLat * 10 + Math.sqrt(verts);
+}
+
+function truncateText(text, maxChars) {
+  const s = String(text || '').trim();
+  if (s.length <= maxChars) return s;
+  return `${s.slice(0, maxChars - 1).trimEnd()}…`;
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w * 0.5, h * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
 }
 
 /**
@@ -70,6 +125,17 @@ export class LabelEngine {
     this._explicitSelectedIso2 = undefined;
     this._explicitHoveredIso2 = undefined;
     this._lastRenderedFrameId = -1;
+
+    // Country Detail state (Admin-1 States/Provinces + Clickable Landmark Pill Badges)
+    this._detailIso2 = null;
+    this._detailStates = [];
+    this._detailLandmarks = [];
+    this._explicitSelectedLandmark = undefined;
+    this._syncedGlobeDetailVersion = -1;
+    this._drawnLandmarkBoxes = [];
+
+    // Cached open-ocean UTC slots for the Time Zones lens (computed lazily once)
+    this._tzOceanSlots = null;
 
     // Cache text measurements to keep frame times < 0.4ms
     this._measureCache = new Map();
@@ -154,11 +220,191 @@ export class LabelEngine {
   }
 
   setSelected(iso2) {
-    this._explicitSelectedIso2 = iso2 ? String(iso2).toUpperCase() : null;
+    const code = iso2 ? String(iso2).toUpperCase() : null;
+    this._explicitSelectedIso2 = code;
+    if (!code || (this._detailIso2 && this._detailIso2 !== code)) {
+      this._detailIso2 = null;
+      this._detailStates = [];
+      this._detailLandmarks = [];
+      this._explicitSelectedLandmark = undefined;
+      this._drawnLandmarkBoxes = [];
+    }
   }
 
   setHovered(iso2) {
     this._explicitHoveredIso2 = iso2 ? String(iso2).toUpperCase() : null;
+  }
+
+  /**
+   * Populate Admin-1 states/provinces & interactive landmark pill badges for the active country.
+   * @param {string|null} iso2
+   * @param {{ admin1?: object|null, landmarks?: Array<object>, selectedLandmark?: object|null }} [detail]
+   */
+  setCountryDetail(iso2, detail = {}) {
+    const code = iso2 ? String(iso2).toUpperCase() : null;
+    if (!code || !detail) {
+      this._detailIso2 = null;
+      this._detailStates = [];
+      this._detailLandmarks = [];
+      this._explicitSelectedLandmark = undefined;
+      this._drawnLandmarkBoxes = [];
+      return;
+    }
+
+    const { admin1 = null, landmarks = [], selectedLandmark = undefined } = detail;
+    this._detailIso2 = code;
+
+    const rawStates = Array.isArray(admin1?.states)
+      ? admin1.states
+      : Array.isArray(admin1)
+      ? admin1
+      : [];
+
+    this._detailStates = rawStates
+      .filter((st) => st && st.name && Number.isFinite(Number(st.lat)) && Number.isFinite(Number(st.lon)))
+      .map((st) => {
+        const lat = Number(st.lat);
+        const lon = Number(st.lon);
+        return {
+          name: String(st.name).trim(),
+          type: st.type || 'Region',
+          lat,
+          lon,
+          prominence: computeStateProminence(st),
+          unit: latLonToVec3(lat, lon, 1)
+        };
+      })
+      .sort((a, b) => b.prominence - a.prominence);
+
+    this._detailLandmarks = Array.isArray(landmarks)
+      ? landmarks
+          .filter((lm) => lm && lm.name && Number.isFinite(Number(lm.lat)) && Number.isFinite(Number(lm.lon)))
+          .map((lm, idx) => {
+            const lat = Number(lm.lat);
+            const lon = Number(lm.lon);
+            return {
+              ...lm,
+              id: lm.id || `${code}_lm_${idx}`,
+              lat,
+              lon,
+              kind: String(lm.kind || 'heritage').toLowerCase(),
+              unit: latLonToVec3(lat, lon, 1)
+            };
+          })
+      : [];
+
+    if (selectedLandmark !== undefined) {
+      this._explicitSelectedLandmark = selectedLandmark || null;
+    } else {
+      this._explicitSelectedLandmark = undefined;
+    }
+
+    if (typeof this.globe?._detailVersion === 'number') {
+      this._syncedGlobeDetailVersion = this.globe._detailVersion;
+    }
+  }
+
+  setSelectedLandmark(landmark) {
+    this._explicitSelectedLandmark = landmark || null;
+  }
+
+  clearCountryDetail() {
+    this.setCountryDetail(null, null);
+  }
+
+  /**
+   * Hit-test the exact drawn floating Landmark Pill Badges on the globe overlay canvas.
+   * Accepts viewport (clientX, clientY) or canvas-local (x, y) coordinates.
+   * @param {number} x
+   * @param {number} y
+   * @returns {object|null}
+   */
+  pickLandmarkLabelAtScreen(x, y) {
+    if (!this._drawnLandmarkBoxes.length || !Number.isFinite(x) || !Number.isFinite(y)) {
+      return null;
+    }
+    const rect = this.canvas?.getBoundingClientRect?.() || { left: 0, top: 0 };
+    const lx = x - rect.left;
+    const ly = y - rect.top;
+    const pad = 4;
+
+    for (let i = this._drawnLandmarkBoxes.length - 1; i >= 0; i--) {
+      const box = this._drawnLandmarkBoxes[i];
+      if (lx >= box.x1 - pad && lx <= box.x2 + pad && ly >= box.y1 - pad && ly <= box.y2 + pad) {
+        return box.landmark;
+      }
+    }
+    return null;
+  }
+
+  _syncDetailFromGlobeIfNeeded() {
+    if (!this.globe || typeof this.globe.getCountryDetail !== 'function') return;
+    const gv = this.globe._detailVersion;
+    if (typeof gv !== 'number' || gv === this._syncedGlobeDetailVersion) return;
+    this._syncedGlobeDetailVersion = gv;
+
+    const gd = this.globe.getCountryDetail();
+    if (!gd || !gd.iso2) {
+      if (this._detailIso2 !== null) {
+        this.setCountryDetail(null);
+      }
+      return;
+    }
+
+    // Only rebuild normalized arrays if country or counts changed; always sync selectedLandmark cleanly
+    const needsRebuild =
+      gd.iso2 !== this._detailIso2 ||
+      (gd.landmarks?.length || 0) !== this._detailLandmarks.length ||
+      ((gd.admin1?.states?.length || 0) !== this._detailStates.length);
+
+    if (needsRebuild) {
+      this.setCountryDetail(gd.iso2, {
+        admin1: gd.admin1,
+        landmarks: gd.landmarks,
+        selectedLandmark: gd.selectedLandmark
+      });
+    } else {
+      this._explicitSelectedLandmark = gd.selectedLandmark || null;
+    }
+  }
+
+  _ensureTimezoneOceanSlots() {
+    if (this._tzOceanSlots) return this._tzOceanSlots;
+    const slots = [];
+    const isOcean = (lat, lon) => {
+      if (typeof this.globe?.isOceanAtLatLon !== 'function') return true;
+      // Require clean open-ocean clearance (center + ±2.4° around point) so UTC tags never hug coastlines
+      return (
+        this.globe.isOceanAtLatLon(lat, lon) &&
+        this.globe.isOceanAtLatLon(lat + 2.4, lon) &&
+        this.globe.isOceanAtLatLon(lat - 2.4, lon) &&
+        this.globe.isOceanAtLatLon(lat, lon + 2.4) &&
+        this.globe.isOceanAtLatLon(lat, lon - 2.4)
+      );
+    };
+
+    const candidateLats = [-26, 24, 0, -44, 42, -14, 14, -54];
+    for (let offset = -11; offset <= 12; offset++) {
+      const lon = offset === 12 ? 179.5 : offset * 15;
+      const label = offset === 0 ? 'UTC 0' : offset > 0 ? `UTC+${offset}` : `UTC−${Math.abs(offset)}`;
+      const chosen = [];
+      for (const lat of candidateLats) {
+        if (chosen.some((prevLat) => Math.abs(prevLat - lat) < 34)) continue;
+        if (isOcean(lat, lon)) {
+          chosen.push(lat);
+          slots.push({
+            offset,
+            label,
+            lat,
+            lon,
+            unit: latLonToVec3(lat, lon, 1)
+          });
+          if (chosen.length >= 2) break;
+        }
+      }
+    }
+    this._tzOceanSlots = slots;
+    return slots;
   }
 
   setVisible(visible) {
@@ -316,7 +562,11 @@ export class LabelEngine {
 
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this._width, this._height);
+    this._drawnLandmarkBoxes = [];
     if (!this._visible) return;
+
+    // Auto-sync Admin-1 / Landmarks if updated directly on GlobeEngine
+    this._syncDetailFromGlobeIfNeeded();
 
     const camState = this.globe.getCameraState();
     const dist = camState.distance || 24;
@@ -353,6 +603,23 @@ export class LabelEngine {
     }
 
     // -------------------------------------------------------------------------
+    // PRIORITY 1b: Clickable Landmark Pill Badges for Active Zoomed-In Country
+    // (Highest priority right after the Selected Country title!)
+    // -------------------------------------------------------------------------
+    const detailActive =
+      Boolean(this._detailIso2) &&
+      selectedIso === this._detailIso2 &&
+      dist < 20.5;
+
+    if (detailActive && this._detailLandmarks.length > 0) {
+      this._renderLandmarkBadges({
+        dist,
+        camera,
+        boxes: placedBoxes
+      });
+    }
+
+    // -------------------------------------------------------------------------
     // PRIORITY 2: Hovered Country
     // -------------------------------------------------------------------------
     if (hoveredIso && hoveredIso !== selectedIso) {
@@ -367,6 +634,18 @@ export class LabelEngine {
           dimmed: false
         });
       }
+    }
+
+    // -------------------------------------------------------------------------
+    // PRIORITY 2b: Real Natural Earth Admin-1 State / Province / Prefecture Names
+    // (Delicate italic tracked warm ivory #e9dfd0 at 0.78 opacity, zero overlap!)
+    // -------------------------------------------------------------------------
+    if (detailActive && this._detailStates.length > 0) {
+      this._renderAdmin1StateLabels({
+        dist,
+        camera,
+        boxes: placedBoxes
+      });
     }
 
     // -------------------------------------------------------------------------
@@ -508,6 +787,242 @@ export class LabelEngine {
       });
       if (placed) drawn += 1;
     }
+
+    // -------------------------------------------------------------------------
+    // LAYER D: Subtle Open-Ocean UTC Time Zone Markers (strictly AABB collision-checked!)
+    // -------------------------------------------------------------------------
+    if (this.globe.lens === 'timezones') {
+      this._renderTimezoneOceanMarkers({ dist, camera, boxes: placedBoxes });
+    }
+  }
+
+  _renderLandmarkBadges({ dist, camera, boxes }) {
+    const zoomAlpha = smoothstep(20.5, 18.0, dist);
+    if (zoomAlpha < 0.05) return;
+
+    const ctx = this.ctx;
+    const activeSelected =
+      this._explicitSelectedLandmark !== undefined
+        ? this._explicitSelectedLandmark
+        : this.globe?.selectedLandmark || null;
+    const activeHovered = this.globe?.hoveredLandmark || null;
+
+    const isSameLandmark = (a, b) =>
+      Boolean(a && b) &&
+      (a === b || (a.id && a.id === b.id) || (a.name === b.name && Math.abs(a.lat - b.lat) < 0.02));
+
+    // Order so selected landmark claims first, then hovered, then remaining landmarks
+    const ordered = [...this._detailLandmarks].sort((a, b) => {
+      const sa = isSameLandmark(a, activeSelected) ? 2 : isSameLandmark(a, activeHovered) ? 1 : 0;
+      const sb = isSameLandmark(b, activeSelected) ? 2 : isSameLandmark(b, activeHovered) ? 1 : 0;
+      return sb - sa;
+    });
+
+    for (const lm of ordered) {
+      const pt = this.globe.projectLatLon(lm.lat, lm.lon);
+      if (!pt.visible) continue;
+
+      const hDot = computeHorizonDot(lm.unit, camera);
+      const alpha = zoomAlpha * smoothstep(0.06, 0.25, hDot);
+      if (alpha < 0.08) continue;
+
+      const isSel = isSameLandmark(lm, activeSelected);
+      const isHov = isSameLandmark(lm, activeHovered);
+      const style = LANDMARK_BADGE_STYLE[lm.kind] || LANDMARK_BADGE_STYLE.heritage;
+
+      const fontSize = isSel ? 11.0 : 10.2;
+      const font = `600 ${fontSize}px ${FONT_SANS}`;
+      const shortName = truncateText(lm.name, 22);
+      const labelText = `${style.icon} ${shortName}`;
+      const textW = this._measureTracked(font, labelText, 0);
+
+      const padX = isSel ? 9 : 7.5;
+      const pillW = Math.ceil(textW + padX * 2);
+      const pillH = isSel ? 23 : 21;
+
+      // Try clean multi-anchor offsets around the 3D glowing pin so nearby landmarks never collide
+      const candidates = [
+        { cx: pt.x + pillW * 0.5 + 11, cy: pt.y - 18 },
+        { cx: pt.x, cy: pt.y - 26 },
+        { cx: pt.x - pillW * 0.5 - 11, cy: pt.y - 18 },
+        { cx: pt.x + pillW * 0.5 + 13, cy: pt.y + 4 },
+        { cx: pt.x - pillW * 0.5 - 13, cy: pt.y + 4 },
+        { cx: pt.x, cy: pt.y + 23 }
+      ];
+
+      let placedRect = null;
+      for (const cand of candidates) {
+        const x1 = cand.cx - pillW * 0.5;
+        const y1 = cand.cy - pillH * 0.5;
+        const x2 = cand.cx + pillW * 0.5;
+        const y2 = cand.cy + pillH * 0.5;
+        if (this._tryReserveBox(boxes, x1, y1, x2, y2, 4, 12)) {
+          placedRect = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy };
+          break;
+        }
+      }
+      if (!placedRect) continue;
+
+      const { x1, y1, x2, y2, cx, cy } = placedRect;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Delicate glowing hairline tether from pin base to nearest pill edge
+      const tetherX = clamp(pt.x, x1 + 6, x2 - 6);
+      const tetherY = clamp(pt.y, y1 + 4, y2 - 4);
+      ctx.strokeStyle = isSel ? 'rgba(253, 224, 71, 0.85)' : `rgba(${style.rgb}, 0.65)`;
+      ctx.lineWidth = isSel ? 1.5 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.lineTo(tetherX, tetherY);
+      ctx.stroke();
+
+      // Subtle outer glow for selected/hovered pill
+      if (isSel || isHov) {
+        ctx.shadowColor = isSel ? 'rgba(253, 224, 71, 0.55)' : `rgba(${style.rgb}, 0.48)`;
+        ctx.shadowBlur = isSel ? 12 : 8;
+      }
+
+      // Refined dark glass pill body
+      drawRoundedRectPath(ctx, x1, y1, pillW, pillH, pillH * 0.5);
+      ctx.fillStyle = isSel
+        ? 'rgba(24, 19, 10, 0.92)'
+        : isHov
+        ? 'rgba(13, 23, 42, 0.92)'
+        : 'rgba(8, 15, 30, 0.84)';
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = isSel ? 1.75 : isHov ? 1.5 : 1.15;
+      ctx.strokeStyle = isSel ? '#fde047' : style.border;
+      ctx.stroke();
+
+      // Crisp category icon + short landmark name
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = isSel ? '#fef9c3' : '#f8fafc';
+      ctx.fillText(labelText, cx, cy + 0.5);
+
+      ctx.restore();
+
+      this._drawnLandmarkBoxes.push({
+        landmark: lm,
+        x1,
+        y1,
+        x2,
+        y2
+      });
+    }
+  }
+
+  _renderAdmin1StateLabels({ dist, camera, boxes }) {
+    const zoomAlpha = smoothstep(20.5, 17.5, dist) * 0.78;
+    if (zoomAlpha < 0.05) return;
+
+    const fontSize = dist < 14.5 ? 9.8 : dist < 16.8 ? 9.2 : 8.6;
+    const font = `italic 500 ${fontSize}px ${FONT_SANS}`;
+    const tracking = dist < 15.0 ? 1.25 : 0.95;
+    const maxStates = dist < 14.5 ? 38 : dist < 17.0 ? 26 : 16;
+
+    let drawn = 0;
+    for (let i = 0; i < this._detailStates.length && drawn < maxStates; i++) {
+      const st = this._detailStates[i];
+      const pt = this.globe.projectLatLon(st.lat, st.lon);
+      if (!pt.visible) continue;
+
+      const hDot = computeHorizonDot(st.unit, camera);
+      const alpha = zoomAlpha * smoothstep(0.08, 0.30, hDot);
+      if (alpha < 0.07) continue;
+
+      const display = truncateText(st.name, 20).toUpperCase();
+      const w = this._measureTracked(font, display, tracking);
+      const h = fontSize + 3;
+
+      if (
+        !this._tryReserveBox(
+          boxes,
+          pt.x - w * 0.5,
+          pt.y - h * 0.5,
+          pt.x + w * 0.5,
+          pt.y + h * 0.5,
+          5,
+          14
+        )
+      ) {
+        continue;
+      }
+
+      // Soft warm ivory (#e9dfd0) at up to 0.78 opacity with crisp subtle cartographic shadow
+      this._drawTrackedText(
+        display,
+        pt.x,
+        pt.y,
+        font,
+        tracking,
+        `rgba(233, 223, 208, ${alpha.toFixed(3)})`,
+        `rgba(5, 10, 22, ${(alpha * 0.94).toFixed(3)})`,
+        2.6
+      );
+      drawn += 1;
+    }
+  }
+
+  _renderTimezoneOceanMarkers({ dist, camera, boxes }) {
+    const slots = this._ensureTimezoneOceanSlots();
+    if (!slots.length) return;
+
+    const zoomAlpha = smoothstep(13.0, 17.0, dist);
+    if (zoomAlpha < 0.05) return;
+
+    const font = `600 9.5px ${FONT_SANS}`;
+    const ctx = this.ctx;
+
+    for (const slot of slots) {
+      const pt = this.globe.projectLatLon(slot.lat, slot.lon);
+      if (!pt.visible) continue;
+
+      const hDot = computeHorizonDot(slot.unit, camera);
+      const alpha = zoomAlpha * smoothstep(0.18, 0.48, hDot) * 0.74;
+      if (alpha < 0.08) continue;
+
+      const textW = this._measureTracked(font, slot.label, 0.5);
+      const pillW = textW + 10;
+      const pillH = 16;
+      const x1 = pt.x - pillW * 0.5;
+      const y1 = pt.y - pillH * 0.5;
+      const x2 = pt.x + pillW * 0.5;
+      const y2 = pt.y + pillH * 0.5;
+
+      if (!this._tryReserveBox(boxes, x1, y1, x2, y2, 10, 18)) {
+        continue;
+      }
+
+      const isPrime = slot.offset === 0;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      drawRoundedRectPath(ctx, x1, y1, pillW, pillH, 8);
+      ctx.fillStyle = isPrime ? 'rgba(34, 27, 10, 0.72)' : 'rgba(6, 15, 32, 0.62)';
+      ctx.fill();
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = isPrime ? 'rgba(253, 224, 71, 0.65)' : 'rgba(186, 230, 253, 0.34)';
+      ctx.stroke();
+      ctx.restore();
+
+      this._drawTrackedText(
+        slot.label,
+        pt.x,
+        pt.y + 0.5,
+        font,
+        0.5,
+        isPrime
+          ? `rgba(254, 243, 199, ${alpha.toFixed(3)})`
+          : `rgba(224, 242, 254, ${alpha.toFixed(3)})`,
+        `rgba(4, 10, 22, ${(alpha * 0.9).toFixed(3)})`,
+        2.0
+      );
+    }
   }
 
   _renderCountryLabel(c, { priority, dist, camera, boxes, showCapital, dimmed }) {
@@ -557,17 +1072,79 @@ export class LabelEngine {
     const labelText = c.name;
     const textW = this._measureTracked(font, labelText, 0);
     const textH = fontSize + 3;
-    const x1 = pt.x - textW * 0.5;
-    const y1 = pt.y - textH * 0.5;
-    const x2 = pt.x + textW * 0.5;
-    const y2 = pt.y + textH * 0.5;
 
-    if (!this._tryReserveBox(boxes, x1, y1, x2, y2, pad, 10)) {
-      return false;
+    // Multi-anchor placement for microstates when zoomed in (e.g., Vatican City beside Rome,
+    // San Marino beside Rimini, Monaco beside Nice) so microstates are never buried under capitals!
+    let drawX = pt.x;
+    let drawY = pt.y;
+    let usedOffset = false;
+
+    const primaryPlaced = this._tryReserveBox(
+      boxes,
+      drawX - textW * 0.5,
+      drawY - textH * 0.5,
+      drawX + textW * 0.5,
+      drawY + textH * 0.5,
+      pad,
+      10
+    );
+
+    if (!primaryPlaced) {
+      if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
+        const offsets = [
+          { cx: pt.x - textW * 0.5 - 10, cy: pt.y - 3 },
+          { cx: pt.x - textW * 0.5 - 8, cy: pt.y - 14 },
+          { cx: pt.x - textW * 0.5 - 8, cy: pt.y + 13 },
+          { cx: pt.x + textW * 0.5 + 10, cy: pt.y - 12 },
+          { cx: pt.x, cy: pt.y - 16 },
+          { cx: pt.x, cy: pt.y + 16 }
+        ];
+        let found = false;
+        for (const off of offsets) {
+          if (
+            this._tryReserveBox(
+              boxes,
+              off.cx - textW * 0.5,
+              off.cy - textH * 0.5,
+              off.cx + textW * 0.5,
+              off.cy + textH * 0.5,
+              3,
+              10
+            )
+          ) {
+            drawX = off.cx;
+            drawY = off.cy;
+            usedOffset = true;
+            found = true;
+            break;
+          }
+        }
+        if (!found) return false;
+      } else {
+        return false;
+      }
+    }
+
+    const x1 = drawX - textW * 0.5;
+    const y2 = drawY + textH * 0.5;
+
+    // Delicate 1px leader tick when a microstate label cleanly shifts away from an adjacent capital
+    if (usedOffset) {
+      const ctx = this.ctx;
+      const edgeX = clamp(pt.x, x1, drawX + textW * 0.5);
+      const edgeY = clamp(pt.y, drawY - textH * 0.5, y2);
+      ctx.save();
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(horizonAlpha * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.lineTo(edgeX, edgeY);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Draw country label with crisp dark cartographic halo
-    this._drawTrackedText(labelText, pt.x, pt.y, font, 0, fillColor, strokeColor, strokeWidth);
+    this._drawTrackedText(labelText, drawX, drawY, font, 0, fillColor, strokeColor, strokeWidth);
 
     // Subtle brass-gold cartographic underline accent for the active selected country
     if (priority === 'selected') {
@@ -577,15 +1154,18 @@ export class LabelEngine {
       ctx.strokeStyle = `rgba(251, 191, 36, ${(horizonAlpha * 0.82).toFixed(3)})`;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(pt.x - lineHalf, y2 + 1.5);
-      ctx.lineTo(pt.x + lineHalf, y2 + 1.5);
+      ctx.moveTo(drawX - lineHalf, y2 + 1.5);
+      ctx.lineTo(drawX + lineHalf, y2 + 1.5);
       ctx.stroke();
       ctx.restore();
     }
 
     // Optional Capital Diamond Star & Label (when zoomed in < 19 or selected)
-    if (showCapital && c.capital) {
-      this._renderCapitalLabel(c, pt, y2, { priority, camera, boxes, horizonAlpha });
+    // Skip duplicate identical capital text for city-states (e.g., Vatican City / Monaco / Singapore)
+    const isSameAsCountry =
+      c.capital && c.capital.trim().toLowerCase() === c.name.trim().toLowerCase();
+    if (showCapital && c.capital && !isSameAsCountry) {
+      this._renderCapitalLabel(c, { x: drawX, y: drawY }, y2, { priority, camera, boxes, horizonAlpha });
     }
 
     return true;
@@ -606,7 +1186,7 @@ export class LabelEngine {
     const capText = c.capital;
     const capW = this._measureTracked(capFont, capText, 0);
 
-    // If capital sits right on top of country centroid (e.g., microstates or compact nations),
+    // If capital sits right on top of country centroid (e.g., compact nations),
     // tuck the diamond + capital cleanly beneath the country name so they never collide!
     const closeToCentroid =
       Math.hypot(capPt.x - countryScreenPt.x, capPt.y - countryScreenPt.y) < 18;
@@ -645,18 +1225,54 @@ export class LabelEngine {
         3.0
       );
     } else {
-      // Draw tiny diamond at true geographic capital position + label beside it
-      const labelX = capPt.x + diamondSize + 5 + capW * 0.5;
-      const cy = capPt.y;
-      const bx1 = capPt.x - diamondSize - 1;
-      const by1 = cy - capFontSize * 0.55;
-      const bx2 = capPt.x + diamondSize + 5 + capW;
-      const by2 = cy + capFontSize * 0.55;
+      // Multi-anchor placement around true geographic capital diamond (Right -> Left -> Above -> Below)
+      const halfH = capFontSize * 0.55;
+      const anchors = [
+        // Right of diamond
+        {
+          labelX: capPt.x + diamondSize + 5 + capW * 0.5,
+          labelY: capPt.y,
+          bx1: capPt.x - diamondSize - 1,
+          by1: capPt.y - halfH,
+          bx2: capPt.x + diamondSize + 5 + capW,
+          by2: capPt.y + halfH
+        },
+        // Left of diamond
+        {
+          labelX: capPt.x - diamondSize - 5 - capW * 0.5,
+          labelY: capPt.y,
+          bx1: capPt.x - diamondSize - 5 - capW,
+          by1: capPt.y - halfH,
+          bx2: capPt.x + diamondSize + 1,
+          by2: capPt.y + halfH
+        },
+        // Below diamond
+        {
+          labelX: capPt.x,
+          labelY: capPt.y + diamondSize + halfH + 3,
+          bx1: capPt.x - capW * 0.5,
+          by1: capPt.y - diamondSize,
+          bx2: capPt.x + capW * 0.5,
+          by2: capPt.y + diamondSize + capFontSize + 4
+        },
+        // Above diamond
+        {
+          labelX: capPt.x,
+          labelY: capPt.y - diamondSize - halfH - 3,
+          bx1: capPt.x - capW * 0.5,
+          by1: capPt.y - diamondSize - capFontSize - 4,
+          bx2: capPt.x + capW * 0.5,
+          by2: capPt.y + diamondSize
+        }
+      ];
 
-      if (!this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) return;
-
-      this._drawCapitalDiamond(capPt.x, cy, diamondSize, diamondFill, strokeStyle);
-      this._drawTrackedText(capText, labelX, cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+      for (const a of anchors) {
+        if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 3, 10)) {
+          this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
+          this._drawTrackedText(capText, a.labelX, a.labelY, capFont, 0, fillStyle, strokeStyle, 3.0);
+          return;
+        }
+      }
     }
   }
 
@@ -677,5 +1293,9 @@ export class LabelEngine {
       this.ctx.clearRect(0, 0, this._width, this._height);
     }
     this._measureCache.clear();
+    this._drawnLandmarkBoxes = [];
+    this._detailStates = [];
+    this._detailLandmarks = [];
+    this._tzOceanSlots = null;
   }
 }

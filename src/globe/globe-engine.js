@@ -15,19 +15,58 @@ const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 const EARTH_MEAN_RADIUS_KM = 6371;
 
-const MIN_CAM_DIST = 12.4;
-const MAX_CAM_DIST = 34.0;
+const MIN_CAM_DIST = 11.8;
+const MAX_CAM_DIST = 42.0;
 const DEFAULT_CAM_LAT = 20;
 const DEFAULT_CAM_LON = 18;
 const DEFAULT_CAM_DIST = 24.2;
 
+const MAX_FLING_VEL_DEG_PER_SEC = 115;
+const DRAG_VELOCITY_WINDOW_MS = 75;
+const MICROSTATE_HIT_PX_DESKTOP = 15;
+const MICROSTATE_HIT_PX_TOUCH = 19;
+const LANDMARK_HIT_PX_DESKTOP = 22;
+const LANDMARK_HIT_PX_TOUCH = 26;
+
 const BORDER_RADIUS = GLOBE_RADIUS + 0.016;
+const ADMIN1_BORDER_RADIUS = GLOBE_RADIUS + 0.020;
 const HOVER_BORDER_RADIUS = GLOBE_RADIUS + 0.032;
 const SELECT_INNER_RADIUS = GLOBE_RADIUS + 0.036;
 const SELECT_OUTER_RADIUS = GLOBE_RADIUS + 0.058;
 const MICROSTATE_PIN_RADIUS = GLOBE_RADIUS + 0.034;
+const LANDMARK_PIN_BASE_RADIUS = GLOBE_RADIUS + 0.045;
 const CLOUD_RADIUS = GLOBE_RADIUS + 0.08;
 const ATMO_RADIUS = GLOBE_RADIUS + 0.65;
+
+const LANDMARK_KIND_COLORS = {
+  natural: 0x34d399,  // Emerald
+  heritage: 0xf5be58, // Antique Gold
+  city: 0x38bdf8,     // Ocean Cyan
+  culture: 0xfb7185,  // Warm Coral
+  wildlife: 0xfb923c  // Amber
+};
+
+const TIMEZONE_CYCLE_PALETTE = [
+  '#5c8fb8', // Cerulean
+  '#5ba89e', // Aegean Teal
+  '#7ba87a', // Sage Meadow
+  '#c9a75c', // Warm Ochre
+  '#d4885c', // Terracotta Amber
+  '#c47888', // Dusty Rose
+  '#947eb8', // Soft Amethyst
+  '#6b9fd4'  // Sky Cobalt
+];
+
+const TIMEZONE_HALF_HOUR_PALETTE = [
+  '#72a5cf',
+  '#70bdb3',
+  '#90bd8f',
+  '#ddbc71',
+  '#e49d72',
+  '#d78e9e',
+  '#ac95cf',
+  '#82b4e5'
+];
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 
@@ -250,11 +289,11 @@ export const LENS_CONFIGS = {
     label: 'Time Zones',
     shortLabel: 'Time Zones',
     icon: '🕒',
-    description: 'Twenty-four 15° longitudinal UTC bands with Prime Meridian & International Date Line.',
+    description: 'Real political country UTC offsets shaded across 15° ocean meridian bands.',
     legend: [
-      { id: 'utc-west', label: 'Western Hemisphere (UTC−12 to −1)', name: 'Western Hemisphere (UTC−12 to −1)', color: '#5c8fb8' },
-      { id: 'utc-zero', label: 'Prime Meridian (UTC 0)', name: 'Prime Meridian (UTC 0)', color: '#e0b354' },
-      { id: 'utc-east', label: 'Eastern Hemisphere (UTC+1 to +12)', name: 'Eastern Hemisphere (UTC+1 to +12)', color: '#5ba89e' },
+      { id: 'utc-zero', label: 'Prime Meridian (UTC 0)', name: 'Prime Meridian (UTC 0)', color: '#dfb357' },
+      { id: 'utc-odd', label: 'Political UTC Bands (Cyclic)', name: 'Political UTC Bands (Cyclic)', color: '#5ba89e' },
+      { id: 'utc-alt', label: 'Adjacent UTC Zones', name: 'Adjacent UTC Zones', color: '#947eb8' },
       { id: 'idl', label: 'International Date Line (±180°)', name: 'International Date Line (±180°)', color: '#d47c6a' }
     ]
   }
@@ -290,6 +329,41 @@ function angularDistanceDeg(lat1, lon1, lat2, lon2) {
     Math.sin(dLat * 0.5) ** 2 +
     Math.cos(p1) * Math.cos(p2) * Math.sin(dLon * 0.5) ** 2;
   return 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a))) * RAD2DEG;
+}
+
+/**
+ * Shortest angular distance in degrees from query (qLat, qLon) to coastline segment (lat1, lon1)-(lat2, lon2).
+ */
+function pointToSegmentDistDeg(qLat, qLon, lat1, lon1, lat2, lon2) {
+  const cosLat = Math.max(0.2, Math.cos(qLat * DEG2RAD));
+  const x1 = wrapDeltaLon(lon1, qLon) * cosLat;
+  const y1 = lat1 - qLat;
+  const x2 = wrapDeltaLon(lon2, qLon) * cosLat;
+  const y2 = lat2 - qLat;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  // Ignore antimeridian-crossing wrap edges
+  if (Math.abs(dx) > 120) return Math.min(Math.hypot(x1, y1), Math.hypot(x2, y2));
+
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-10) return Math.hypot(x1, y1);
+  const t = clamp(-(x1 * dx + y1 * dy) / lenSq, 0, 1);
+  const px = x1 + t * dx;
+  const py = y1 + t * dy;
+  return Math.hypot(px, py);
+}
+
+/**
+ * Shortest 2D Euclidean distance from point (px, py) to segment (ax, ay)-(bx, by).
+ */
+function pointToSegmentDist2D(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
 function hashString(str) {
@@ -543,6 +617,46 @@ function appendPolygonsToSegments(polygons, radius, outCoords) {
 }
 
 /**
+ * Pack Natural Earth Admin-1 state/province rings into a single LineSegments vertex array
+ * hugging the sphere at `radius`, subdividing long segments so borders never dip beneath terrain.
+ */
+function appendAdmin1StatesToSegments(states, radius, outCoords) {
+  const MAX_STEP_DEG = 1.4;
+  for (const st of states) {
+    const rings = st?.rings;
+    if (!Array.isArray(rings)) continue;
+    for (const ring of rings) {
+      if (!Array.isArray(ring) || ring.length < 2) continue;
+      const n = ring.length;
+      for (let i = 0; i < n - 1; i++) {
+        const p1 = ring[i];
+        const p2 = ring[i + 1];
+        if (!p1 || !p2) continue;
+        const lon1 = p1[0];
+        const lat1 = p1[1];
+        const lon2 = p2[0];
+        const lat2 = p2[1];
+
+        const dLon = lon2 - lon1;
+        if (Math.abs(dLon) > 120) continue; // Guard against antimeridian seam jumps
+        const dLat = lat2 - lat1;
+        const span = Math.hypot(dLon, dLat);
+        if (span < 1e-5) continue;
+
+        const steps = span > MAX_STEP_DEG ? Math.min(36, Math.ceil(span / MAX_STEP_DEG)) : 1;
+        let prev = latLonToVec3(lat1, lon1, radius);
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          const cur = latLonToVec3(lat1 + dLat * t, wrapLon(lon1 + dLon * t), radius);
+          outCoords.push(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z);
+          prev = cur;
+        }
+      }
+    }
+  }
+}
+
+/**
  * Draw an analyzed polygon (outer ring + holes) onto an equirectangular Canvas2D
  * with zero antimeridian streaking across ±180°!
  */
@@ -626,9 +740,10 @@ const STAR_FRAG = /* glsl */ `
 
 const PEARL_VERT = /* glsl */ `
   varying vec2 vUv;
+  uniform float uPinScale;
   void main() {
     vUv = uv;
-    vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    vec4 worldPos = modelMatrix * instanceMatrix * vec4(position * uPinScale, 1.0);
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
@@ -689,6 +804,8 @@ export class GlobeEngine {
    *   geoData?: object,
    *   onSelectCountry?: (country: object|null) => void,
    *   onHoverCountry?: (country: object|null, clientX: number|null, clientY: number|null) => void,
+   *   onSelectLandmark?: (landmark: object|null, country: object|null, screenPos: {x:number,y:number,visible:boolean}|null) => void,
+   *   onHoverLandmark?: (landmark: object|null, clientX: number|null, clientY: number|null) => void,
    *   onReticleCountry?: (country: object|null) => void,
    *   onCameraChange?: (state: object) => void
    * }} [options]
@@ -697,6 +814,8 @@ export class GlobeEngine {
     this.containerEl = containerEl;
     this.onSelectCountry = options.onSelectCountry || null;
     this.onHoverCountry = options.onHoverCountry || null;
+    this.onSelectLandmark = options.onSelectLandmark || null;
+    this.onHoverLandmark = options.onHoverLandmark || null;
     this.onReticleCountry = options.onReticleCountry || null;
     this.onCameraChange = options.onCameraChange || null;
 
@@ -733,6 +852,9 @@ export class GlobeEngine {
         colorIndex: Number.isFinite(Number(raw.colorIndex))
           ? Math.abs(Math.floor(Number(raw.colorIndex))) % POLITICAL_PALETTE.length
           : hashString(iso2) % POLITICAL_PALETTE.length,
+        utcOffset: Number.isFinite(Number(raw.utcOffset))
+          ? Number(raw.utcOffset)
+          : Math.round((Number.isFinite(lon) ? lon : 0) / 15),
         biome: String(raw.biome || raw.primaryBiome || 'temperate').toLowerCase(),
         languageFamily: raw.languageFamily || raw.langFamily || raw.language?.family || 'Other',
         musicRegion: raw.musicRegion || raw.music?.region || 'celtic_western_europe'
@@ -756,6 +878,17 @@ export class GlobeEngine {
     this.camDist = DEFAULT_CAM_DIST;
     this.velLat = 0;
     this.velLon = 0;
+
+    // Timestamped framerate-independent trackball drag velocity buffer
+    this._dragSamples = [];
+    this._activePointerIds = new Set();
+    this._didDragInGesture = false;
+    this._wasMultiTouch = false;
+    this._lastDragMs = 0;
+    this._lastPointerType = 'mouse';
+    this._onCanvasPointerDown = null;
+    this._onWindowPointerUp = null;
+    this._onWindowPointerCancel = null;
 
     // Drawer / bottom-sheet smooth viewport offset
     this._viewOffsetX = 0;
@@ -782,10 +915,23 @@ export class GlobeEngine {
     this._fogStrengthTarget = 0;
     this.visitedSet = new Set();
 
-    // Selection & hover state
+    // Selection, hover & deep country detail state (Admin-1 + 3D Landmarks)
     this.selectedIso2 = null;
     this.hoveredIso2 = null;
+    this._hoverActive = false;
     this._countryBorderGeoCache = new Map();
+    this._detailIso2 = null;
+    this._activeAdmin1 = null;
+    this._activeLandmarks = [];
+    this.selectedLandmark = null;
+    this.hoveredLandmark = null;
+    this._admin1LinesMesh = null;
+    this._admin1FadeStartMs = 0;
+    this._landmarkPinItems = [];
+    this._detailSharedGeos = [];
+    this._detailVersion = 0;
+    this._currentLandmarkPinScale = 1.0;
+    this._currentPearlScale = 1.0;
 
     // Radio Spin reticle tracking
     this.radioSpinEnabled = false;
@@ -818,6 +964,8 @@ export class GlobeEngine {
     this.scene = null;
     this.camera = null;
     this.raycaster = new THREE.Raycaster();
+    this._mathPickSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), GLOBE_RADIUS);
+    this._tempHitVec = new THREE.Vector3();
     this._pickSphere = null;
     this._earthMesh = null;
     this._earthUniforms = null;
@@ -830,6 +978,7 @@ export class GlobeEngine {
     this._bordersMesh = null;
     this._microstatePinsMesh = null;
     this._pearlUniforms = null;
+    this._countryDetailGroup = null;
     this._hoverGroup = null;
     this._selectGroup = null;
     this._beaconGroup = null;
@@ -948,10 +1097,24 @@ export class GlobeEngine {
         }
       }
 
+      // Capture main landmass bounding-box span from Natural Earth metadata when available
+      let mainSpanDeg = null;
+      const mb = raw.properties?.mainBbox || raw.mainBbox;
+      if (Array.isArray(mb) && mb.length === 4) {
+        const mbLatSpan = Math.abs(mb[3] - mb[1]);
+        const mbLonSpan = Math.abs(mb[2] - mb[0]);
+        const midLat = (mb[1] + mb[3]) * 0.5;
+        mainSpanDeg = Math.max(
+          mbLatSpan,
+          Math.min(72, mbLonSpan * Math.max(0.28, Math.cos(midLat * DEG2RAD)))
+        );
+      }
+
       const geoRecord = {
         iso2,
         polygons: analyzedPolys,
         primaryPoly,
+        mainSpanDeg,
         area: countryMeta?.area ?? primaryPoly.approxAreaDeg2 * 10000
       };
 
@@ -1043,10 +1206,48 @@ export class GlobeEngine {
       this.containerEl.appendChild(dom);
     }
 
-    // Scene & Camera
+    // Scene & Camera (with portrait-aware initial framing so entire Earth sits gracefully inside iPad Portrait)
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, this._width / this._height, 0.25, 420);
+    this.camDist = this.getDefaultDistance();
     this._applyCameraTransform();
+
+    // Passive pointer lifecycle hooks for crisp 1:1 trackball inertia release & touch radius detection
+    this._onCanvasPointerDown = (e) => {
+      if (this._disposed) return;
+      this._lastPointerType = e.pointerType || 'mouse';
+      this._activePointerIds.add(e.pointerId);
+      if (this._activePointerIds.size >= 2) {
+        this._wasMultiTouch = true;
+      }
+      // Catching the spinning globe stops inertial coast immediately
+      this.velLat = 0;
+      this.velLon = 0;
+      this._dragSamples.length = 0;
+      this._didDragInGesture = false;
+    };
+    const finishPointerGesture = (e, isCancel) => {
+      if (this._disposed) return;
+      if (!this._activePointerIds.delete(e.pointerId)) return;
+      if (this._activePointerIds.size > 0) return;
+
+      const shouldFling = !isCancel && this._didDragInGesture && !this._wasMultiTouch;
+      this._didDragInGesture = false;
+      this._wasMultiTouch = false;
+
+      if (shouldFling) {
+        this._commitReleaseFlingVelocity(performance.now());
+      } else {
+        this.velLon = 0;
+        this.velLat = 0;
+      }
+      this._dragSamples.length = 0;
+    };
+    this._onWindowPointerUp = (e) => finishPointerGesture(e, false);
+    this._onWindowPointerCancel = (e) => finishPointerGesture(e, true);
+    dom.addEventListener('pointerdown', this._onCanvasPointerDown, { passive: true });
+    window.addEventListener('pointerup', this._onWindowPointerUp, { passive: true });
+    window.addEventListener('pointercancel', this._onWindowPointerCancel, { passive: true });
 
     // Dynamic Canvas Textures for Data Lenses (2048x1024) & Fog-of-War (1024x512)
     this._initDynamicCanvases();
@@ -1278,6 +1479,9 @@ export class GlobeEngine {
       tex.colorSpace = isSRGB ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true;
       tex.anisotropy = maxAniso;
       tex.needsUpdate = true;
       this._loadedTextures.push(tex);
@@ -1314,7 +1518,7 @@ export class GlobeEngine {
     loadSafe('assets/textures/earth_normal.jpg', false, (tex) => {
       this._earthUniforms.uNormalMap.value = tex;
     });
-    loadSafe('assets/textures/earth_clouds.png', false, (tex) => {
+    loadSafe('assets/textures/earth_clouds.jpg', false, (tex) => {
       this._cloudUniforms.uCloudMap.value = tex;
       this._hasCloudsTarget = 1;
     });
@@ -1346,7 +1550,8 @@ export class GlobeEngine {
     const pinGeo = new THREE.PlaneGeometry(0.24, 0.24);
     this._pearlUniforms = {
       uTime: { value: 0 },
-      uOpacity: { value: 0.92 }
+      uOpacity: { value: 0.92 },
+      uPinScale: { value: 1.0 }
     };
     const pinMat = new THREE.ShaderMaterial({
       vertexShader: PEARL_VERT,
@@ -1379,6 +1584,10 @@ export class GlobeEngine {
   }
 
   _buildDynamicOverlayGroups() {
+    this._countryDetailGroup = new THREE.Group();
+    this._countryDetailGroup.renderOrder = 4;
+    this.scene.add(this._countryDetailGroup);
+
     this._hoverGroup = new THREE.Group();
     this._hoverGroup.renderOrder = 4;
     this.scene.add(this._hoverGroup);
@@ -1495,7 +1704,10 @@ export class GlobeEngine {
     while (group.children.length > 0) {
       const child = group.children[0];
       group.remove(child);
-      if (child.geometry && !preserveCachedGeos) {
+      if (child.children && child.children.length > 0) {
+        this._clearGroup(child, preserveCachedGeos);
+      }
+      if (child.geometry && (!preserveCachedGeos || child.userData?.ownGeo)) {
         child.geometry.dispose();
       }
       if (child.material) {
@@ -1533,16 +1745,14 @@ export class GlobeEngine {
         HOVER_BORDER_RADIUS + 0.01
       );
       ring.userData.ownGeo = true;
+      ring.userData.adaptiveRing = true;
+      ring.scale.setScalar(this._currentPearlScale);
       this._hoverGroup.add(ring);
     }
   }
 
   _updateSelectVisual(iso2) {
     if (!this._selectGroup) return;
-    // Dispose any non-cached rings before clearing
-    for (const child of this._selectGroup.children) {
-      if (child.userData?.ownGeo && child.geometry) child.geometry.dispose();
-    }
     this._clearGroup(this._selectGroup, true);
 
     if (!iso2) {
@@ -1586,6 +1796,8 @@ export class GlobeEngine {
           SELECT_OUTER_RADIUS + 0.006
         );
         ring.userData.ownGeo = true;
+        ring.userData.adaptiveRing = true;
+        ring.scale.setScalar(this._currentPearlScale);
         this._selectGroup.add(ring);
       }
 
@@ -1721,62 +1933,516 @@ export class GlobeEngine {
   }
 
   // ---------------------------------------------------------------------------
+  // Deep Country Detail: Admin-1 State/Province Borders & 3D Landmark Pins
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Populate Real Natural Earth Admin-1 state/province borders and clickable glowing
+   * 3D Landmark Pins for the active selected country.
+   * Disposes all prior detail geometries/materials cleanly with zero WebGL leaks.
+   *
+   * @param {string|null} iso2
+   * @param {{ admin1?: object|null, landmarks?: Array<object> }} [detail]
+   */
+  setCountryDetail(iso2, detail = {}) {
+    const code = iso2 ? String(iso2).toUpperCase() : null;
+    const prevSelected =
+      code && this._detailIso2 === code ? this.selectedLandmark : null;
+
+    this.clearCountryDetail();
+    if (!code || !this._countryDetailGroup) return;
+
+    const { admin1 = null, landmarks = [] } = detail || {};
+    this._detailIso2 = code;
+    this._activeAdmin1 = admin1;
+    this._detailVersion += 1;
+
+    // 1. Single-draw-call Natural Earth Admin-1 state/province/prefecture borders at R = 10.020
+    const states = Array.isArray(admin1?.states)
+      ? admin1.states
+      : Array.isArray(admin1)
+      ? admin1
+      : [];
+    if (states.length > 0) {
+      const coords = [];
+      appendAdmin1StatesToSegments(states, ADMIN1_BORDER_RADIUS, coords);
+      if (coords.length > 0) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+        const mat = new THREE.LineBasicMaterial({
+          color: 0xf5e6c8,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false
+        });
+        const lines = new THREE.LineSegments(geo, mat);
+        lines.renderOrder = 3;
+        lines.userData.ownGeo = true;
+        this._admin1LinesMesh = lines;
+        this._admin1FadeStartMs = performance.now();
+        this._countryDetailGroup.add(lines);
+      }
+    }
+
+    // 2. Clickable glowing 3D Landmark Pins at R = 10.045
+    const normalizedLandmarks = Array.isArray(landmarks)
+      ? landmarks
+          .filter((lm) => lm && Number.isFinite(Number(lm.lat)) && Number.isFinite(Number(lm.lon)))
+          .map((lm, idx) => ({
+            ...lm,
+            id: lm.id || `${code}_lm_${idx}`,
+            name: String(lm.name || 'Landmark'),
+            lat: Number(lm.lat),
+            lon: Number(lm.lon),
+            kind: String(lm.kind || 'heritage').toLowerCase()
+          }))
+      : [];
+
+    this._activeLandmarks = normalizedLandmarks;
+    if (normalizedLandmarks.length === 0) return;
+
+    // Create shared lightweight pin geometries owned by this detail session (disposed in clearCountryDetail)
+    const stemHeight = 0.22;
+    const stemGeo = new THREE.CylinderGeometry(0.0045, 0.012, stemHeight, 8, 1, true);
+    stemGeo.translate(0, stemHeight * 0.5, 0);
+
+    const orbGeo = new THREE.SphereGeometry(0.042, 14, 12);
+    const coreGeo = new THREE.SphereGeometry(0.019, 10, 8);
+    const haloGeo = new THREE.SphereGeometry(0.072, 12, 10);
+
+    const pulseRingGeo = new THREE.RingGeometry(0.052, 0.078, 28);
+    pulseRingGeo.rotateX(-Math.PI / 2);
+
+    const selRingGeo = new THREE.RingGeometry(0.088, 0.128, 36);
+    selRingGeo.rotateX(-Math.PI / 2);
+
+    this._detailSharedGeos.push(stemGeo, orbGeo, coreGeo, haloGeo, pulseRingGeo, selRingGeo);
+
+    const pinScale = this._computeLandmarkPinScale();
+    this._currentLandmarkPinScale = pinScale;
+    const nowMs = performance.now();
+    if (!this._admin1FadeStartMs) this._admin1FadeStartMs = nowMs;
+
+    for (let i = 0; i < normalizedLandmarks.length; i++) {
+      const lm = normalizedLandmarks[i];
+      const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
+
+      const pinGroup = new THREE.Group();
+      const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+      const normal = basePos.clone().normalize();
+      pinGroup.position.copy(basePos);
+      pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+      pinGroup.scale.setScalar(pinScale);
+      pinGroup.renderOrder = 6;
+
+      // Delicate glowing vertical light stem
+      const stemMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+      pinGroup.add(stemMesh);
+
+      // Glowing jewel orb
+      const orbMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.96,
+        depthWrite: false
+      });
+      const orbMesh = new THREE.Mesh(orbGeo, orbMat);
+      orbMesh.position.y = stemHeight + 0.018;
+      pinGroup.add(orbMesh);
+
+      // Luminous warm-white specular jewel core
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: 0xfffbeb,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      coreMesh.position.y = stemHeight + 0.018;
+      pinGroup.add(coreMesh);
+
+      // Soft outer additive glow halo around the jewel orb
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
+      haloMesh.position.y = stemHeight + 0.018;
+      pinGroup.add(haloMesh);
+
+      // Subtle animated pulsing surface ring
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const ringMesh = new THREE.Mesh(pulseRingGeo, ringMat);
+      ringMesh.position.y = 0.004;
+      pinGroup.add(ringMesh);
+
+      // Enlarged golden pulse ring when this landmark is selected
+      const selRingMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.94,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const selectedRingMesh = new THREE.Mesh(selRingGeo, selRingMat);
+      selectedRingMesh.position.y = 0.008;
+      selectedRingMesh.visible = false;
+      pinGroup.add(selectedRingMesh);
+
+      this._countryDetailGroup.add(pinGroup);
+      this._landmarkPinItems.push({
+        landmark: lm,
+        group: pinGroup,
+        stemMat,
+        orbMat,
+        coreMat,
+        haloMat,
+        ringMesh,
+        ringMat,
+        selectedRingMesh,
+        selRingMat,
+        phaseOffset: (i * 0.27) % 1,
+        currentBoost: 1.0,
+        stemTopLocalY: stemHeight + 0.018
+      });
+    }
+
+    // Restore active landmark selection cleanly if Admin-1 finishes async loading after a landmark was picked
+    if (prevSelected) {
+      const restored = this._activeLandmarks.find(
+        (lm) =>
+          (lm.id && lm.id === prevSelected.id) ||
+          (lm.name === prevSelected.name &&
+            Math.abs(lm.lat - prevSelected.lat) < 0.01 &&
+            Math.abs(lm.lon - prevSelected.lon) < 0.01)
+      );
+      if (restored) {
+        this.selectedLandmark = restored;
+        for (const item of this._landmarkPinItems) {
+          item.selectedRingMesh.visible = item.landmark === restored;
+        }
+      }
+    }
+  }
+
+  /**
+   * Dispose all Admin-1 border & 3D Landmark Pin geometries and materials cleanly.
+   */
+  clearCountryDetail() {
+    if (this._countryDetailGroup) {
+      // Preserve shared geos during tree removal, then dispose every shared geo explicitly once
+      this._clearGroup(this._countryDetailGroup, true);
+    }
+    for (const geo of this._detailSharedGeos) {
+      geo.dispose();
+    }
+    this._detailSharedGeos = [];
+    this._admin1LinesMesh = null;
+    this._admin1FadeStartMs = 0;
+    this._landmarkPinItems = [];
+    this._activeAdmin1 = null;
+    this._activeLandmarks = [];
+    this._detailIso2 = null;
+    this.selectedLandmark = null;
+    if (this.hoveredLandmark !== null) {
+      this.hoveredLandmark = null;
+      this.onHoverLandmark?.(null, null, null);
+    }
+    this._detailVersion += 1;
+  }
+
+  getActiveLandmarks() {
+    return this._activeLandmarks.slice();
+  }
+
+  getCountryDetail() {
+    return {
+      iso2: this._detailIso2,
+      admin1: this._activeAdmin1,
+      landmarks: this._activeLandmarks,
+      selectedLandmark: this.selectedLandmark,
+      hoveredLandmark: this.hoveredLandmark,
+      version: this._detailVersion
+    };
+  }
+
+  clearSelectedLandmark() {
+    if (!this.selectedLandmark) return;
+    this.selectedLandmark = null;
+    for (const item of this._landmarkPinItems) {
+      item.selectedRingMesh.visible = false;
+    }
+    this._detailVersion += 1;
+  }
+
+  /**
+   * Select a 3D landmark pin, highlight its enlarged golden pulse ring, smoothly glide camera closer,
+   * and notify `onSelectLandmark(landmark, activeCountry, screenPos)`.
+   */
+  focusLandmark(landmarkOrName, { fly = true, notify = true } = {}) {
+    if (!landmarkOrName) return null;
+
+    let target = null;
+    if (typeof landmarkOrName === 'string') {
+      const q = landmarkOrName.toLowerCase();
+      target =
+        this._activeLandmarks.find(
+          (lm) => lm.id?.toLowerCase() === q || lm.name?.toLowerCase() === q
+        ) || null;
+    } else {
+      target =
+        this._activeLandmarks.find(
+          (lm) =>
+            lm === landmarkOrName ||
+            (lm.id && lm.id === landmarkOrName.id) ||
+            (lm.name === landmarkOrName.name &&
+              Math.abs(lm.lat - Number(landmarkOrName.lat)) < 0.01 &&
+              Math.abs(lm.lon - Number(landmarkOrName.lon)) < 0.01)
+        ) || landmarkOrName;
+    }
+
+    if (!target || !Number.isFinite(Number(target.lat)) || !Number.isFinite(Number(target.lon))) {
+      return null;
+    }
+
+    this.selectedLandmark = target;
+    this._detailVersion += 1;
+
+    for (const item of this._landmarkPinItems) {
+      const isSel =
+        item.landmark === target ||
+        (item.landmark.id && item.landmark.id === target.id) ||
+        item.landmark.name === target.name;
+      item.selectedRingMesh.visible = isSel;
+    }
+
+    if (fly) {
+      const targetDist = clamp(Math.min(this.camDist * 0.88, 13.4), MIN_CAM_DIST + 0.4, 14.8);
+      this.flyToLatLon(target.lat, target.lon, targetDist, { durationMs: 720 });
+    }
+
+    if (notify) {
+      const activeCountry = this._detailIso2
+        ? this.countryByIso.get(this._detailIso2) || null
+        : this.selectedIso2
+        ? this.countryByIso.get(this.selectedIso2) || null
+        : null;
+      const screenPos = this.projectLatLon(target.lat, target.lon);
+      this.onSelectLandmark?.(target, activeCountry, screenPos);
+    }
+
+    return target;
+  }
+
+  selectLandmark(landmarkOrName, opts = {}) {
+    return this.focusLandmark(landmarkOrName, opts);
+  }
+
+  _computeLandmarkPinScale() {
+    return clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.42, 1.45);
+  }
+
+  _computeAdaptivePearlScale() {
+    // Keep microstate pearl halos a refined 15–19.5 CSS px across ALL zoom distances (never 90–130px!)
+    const halfFovRad = ((this.camera?.fov || 42) * 0.5) * DEG2RAD;
+    const worldHalfH = Math.max(0.35, (this.camDist - GLOBE_RADIUS) * Math.tan(halfFovRad));
+    const worldPerPx = (2 * worldHalfH) / Math.max(this._height, 1);
+    const zoomT = clamp((24 - this.camDist) / 11, 0, 1);
+    const targetPx = 15.0 + zoomT * 4.5; // strictly 15..19.5 px
+    return clamp((targetPx * worldPerPx) / 0.24, 0.14, 1.35);
+  }
+
+  // ---------------------------------------------------------------------------
   // Public Interaction & Selection API
   // ---------------------------------------------------------------------------
 
   /**
-   * Accurate spherical raycast picking with microstate pin priority & archipelago tolerance.
+   * Project a 3D world point to container-relative CSS pixel coordinates.
+   */
+  _projectWorldPoint(worldPt) {
+    if (!this.camera) return { x: 0, y: 0, visible: false };
+    const normal = this._tempVec.copy(worldPt).normalize();
+    const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
+    const visible = normal.dot(toCam) > 0.05;
+    const projected = worldPt.clone().project(this.camera);
+    const x = (projected.x * 0.5 + 0.5) * this._width;
+    const y = (-projected.y * 0.5 + 0.5) * this._height;
+    return { x, y, visible: visible && projected.z <= 1.0 };
+  }
+
+  /**
+   * Test projected screen distance to every visible 3D Landmark Pin (22px desktop / 26px touch).
    * @param {number} clientX
    * @param {number} clientY
-   * @returns {string|null} ISO-2 code or null
+   * @returns {object|null}
    */
-  pickAtScreen(clientX, clientY) {
-    if (!this.camera || !this._pickSphere || !this.containerEl) return null;
+  pickLandmarkAtScreen(clientX, clientY) {
+    if (!this._activeLandmarks.length || !this.camera || !this.containerEl) return null;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
 
     const rect = this.containerEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
-    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
-    const ndcY = -((clientY - rect.top) / rect.height) * 2 + 1;
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    const hitRadiusPx =
+      this._lastPointerType === 'touch' ? LANDMARK_HIT_PX_TOUCH : LANDMARK_HIT_PX_DESKTOP;
+
+    this.camera.updateMatrixWorld();
+
+    const pinScale = this._currentLandmarkPinScale || this._computeLandmarkPinScale();
+    const orbLift = 0.238 * pinScale;
+
+    let bestLandmark = null;
+    let bestDistPx = hitRadiusPx;
+
+    for (const lm of this._activeLandmarks) {
+      const basePt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+      const baseScreen = this._projectWorldPoint(basePt);
+      if (!baseScreen.visible) continue;
+
+      const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + orbLift);
+      const topScreen = this._projectWorldPoint(topPt);
+
+      const dPx = topScreen.visible
+        ? pointToSegmentDist2D(localX, localY, baseScreen.x, baseScreen.y, topScreen.x, topScreen.y)
+        : Math.hypot(localX - baseScreen.x, localY - baseScreen.y);
+
+      if (dPx <= bestDistPx) {
+        bestDistPx = dPx;
+        bestLandmark = lm;
+      }
+    }
+
+    return bestLandmark;
+  }
+
+  /**
+   * Find nearest visible microstate pearl pin in screen CSS pixels within `maxDistPx`.
+   */
+  _pickMicrostatePinAtLocalPx(localX, localY, maxDistPx, maxArea = Infinity) {
+    if (!this.microstates.length || !this.camera) return null;
+    let bestIso = null;
+    let bestDistPx = maxDistPx;
+
+    for (const m of this.microstates) {
+      if (m.area > maxArea) continue;
+      const worldPt = latLonToVec3(m.lat, m.lon, MICROSTATE_PIN_RADIUS);
+      const sp = this._projectWorldPoint(worldPt);
+      if (!sp.visible) continue;
+      const dPx = Math.hypot(localX - sp.x, localY - sp.y);
+      if (dPx <= bestDistPx) {
+        bestDistPx = dPx;
+        bestIso = m.iso2;
+      }
+    }
+    return bestIso;
+  }
+
+  /**
+   * Exact analytical spherical picking with landmark pin awareness, screen-space microstate
+   * pearl hit testing (15px desktop / 19px touch), Brunei/coastal capital snapping, and archipelago fallback.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickAtScreen(clientX, clientY) {
+    if (!this.camera || !this.containerEl) return null;
+    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
+
+    const rect = this.containerEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    const ndcX = (localX / rect.width) * 2 - 1;
+    const ndcY = -(localY / rect.height) * 2 + 1;
     if (ndcX < -1.02 || ndcX > 1.02 || ndcY < -1.02 || ndcY > 1.02) return null;
 
     // Ensure camera world/projection matrices reflect current state (including setViewOffset)
     this.camera.updateMatrixWorld();
+
+    // 1. Analytical exact sphere ray intersection (zero faceted mesh error!)
     this.raycaster.setFromCamera({ x: ndcX, y: ndcY }, this.camera);
+    const hitPt = this._tempHitVec;
+    if (!this.raycaster.ray.intersectSphere(this._mathPickSphere, hitPt)) {
+      return null;
+    }
 
-    const hits = this.raycaster.intersectObject(this._pickSphere, false);
-    if (!hits || hits.length === 0) return null;
+    const { lat, lon } = vec3ToLatLon(hitPt);
+    const microPinRadiusPx =
+      this._lastPointerType === 'touch' ? MICROSTATE_HIT_PX_TOUCH : MICROSTATE_HIT_PX_DESKTOP;
 
-    const { lat, lon } = vec3ToLatLon(hits[0].point);
-    return this._pickCountryAtLatLon(lat, lon);
-  }
+    // 2. Exact spherical point-in-polygon first (smallest-area polygon wins: enclaves VA/SM/LS & MC/SG/LI/LU beat neighbors!)
+    const matchedIso = this._pickPolygonAtLatLon(lat, lon);
+    if (matchedIso) {
+      const matchedCountry = this.countryByIso.get(matchedIso);
+      if (matchedCountry?.isMicrostate) {
+        return matchedIso;
+      }
+      // Sub-pixel rounding catch ONLY for ultra-tiny enclave polygons (VA 0.44km² / MC 2.02km²):
+      // catches integer-rounded clicks directly on the pearl pixel without ever stealing Rome, Nice,
+      // Johor Bahru, Rimini, Feldkirch, or Arlon from their enclosing nations!
+      const subPxCatch = this.camDist < 18 ? 0.85 : 0.45;
+      const directTinyMicro = this._pickMicrostatePinAtLocalPx(localX, localY, subPxCatch, 5);
+      if (directTinyMicro) {
+        return directTinyMicro;
+      }
+      return matchedIso;
+    }
 
-  _pickCountryAtLatLon(lat, lon) {
-    // 1. Evaluate microstate pin hit zone (altitude-adaptive)
-    const microThreshDeg = Math.max(1.2, (this.camDist - GLOBE_RADIUS) * 0.14);
-    // Tight pearl-pin radius when overriding an enclosing/adjacent landmass (e.g. Vatican/San Marino inside Italy, Singapore beside Malaysia)
-    const directPinThreshDeg = Math.min(
-      0.65,
-      Math.max(0.38, (this.camDist - GLOBE_RADIUS) * 0.045)
-    );
+    // 3. Offshore 3D Landmark Pin fallback (e.g., Great Barrier Reef, Galapagos, Ha Long Bay)
+    if (this._activeLandmarks.length > 0 && this._detailIso2) {
+      const lm = this.pickLandmarkAtScreen(clientX, clientY);
+      if (lm) return this._detailIso2;
+    }
 
-    let nearestMicro = null;
-    let nearestMicroDist = Infinity;
-    for (const m of this.microstates) {
-      const d = angularDistanceDeg(lat, lon, m.lat, m.lon);
-      if (d < nearestMicroDist) {
-        nearestMicroDist = d;
-        nearestMicro = m;
+    // 4. Outside all land polygons (ocean / coast): screen-space microstate pearl pin hit circle (15px desktop / 19px touch)
+    const oceanMicroIso = this._pickMicrostatePinAtLocalPx(localX, localY, microPinRadiusPx);
+    if (oceanMicroIso) {
+      return oceanMicroIso;
+    }
+
+    // 5. Coastal capital snap within 0.45° (guarantees Bandar Seri Begawan -> BN & coastal capitals!)
+    let bestCapIso = null;
+    let bestCapDist = 0.45;
+    let bestCapArea = Infinity;
+    for (const c of this.countries) {
+      const d = angularDistanceDeg(lat, lon, c.capitalLat, c.capitalLon);
+      if (d < bestCapDist - 0.02 || (Math.abs(d - bestCapDist) <= 0.02 && c.area < bestCapArea)) {
+        if (d <= 0.45) {
+          bestCapDist = d;
+          bestCapArea = c.area;
+          bestCapIso = c.iso2;
+        }
       }
     }
-
-    // Direct tap on or immediately adjacent to a microstate pearl always wins (e.g. Singapore, Vatican, Monaco)
-    if (nearestMicro && nearestMicroDist <= directPinThreshDeg) {
-      return nearestMicro.iso2;
+    if (bestCapIso) {
+      return bestCapIso;
     }
 
-    // 2. BBox-filtered spherical point-in-polygon against Natural Earth polygons
+    // 6. Coastline / Archipelago boundary snap fallback (within 1.6°) using true edge distance + smaller-area tie-breaker
+    return this._snapNearestCoastline(lat, lon, 1.6);
+  }
+
+  _pickPolygonAtLatLon(lat, lon) {
     let matchedIso = null;
     let matchedArea = Infinity;
 
@@ -1792,37 +2458,40 @@ export class GlobeEngine {
         }
       }
     }
+    return matchedIso;
+  }
 
-    if (matchedIso) return matchedIso;
-
-    // 3. Not inside any large landmass polygon: broader microstate hit zone (ideal for Maldives, Malta, Fiji, Seychelles)
-    if (nearestMicro && nearestMicroDist <= microThreshDeg) {
-      return nearestMicro.iso2;
-    }
-
-    // 4. Coastline / Archipelago snap fallback (within 1.6°) so island nations (JP, PH, GR, ID, IS) never feel finicky
-    const SNAP_DEG = 1.6;
+  _snapNearestCoastline(lat, lon, snapDeg = 1.6) {
     let bestSnapIso = null;
-    let bestSnapDist = SNAP_DEG;
+    let bestSnapDist = snapDeg;
+    let bestSnapArea = Infinity;
 
     for (const geoRec of this.geoList) {
       let inExpandedBBox = false;
       for (const poly of geoRec.polygons) {
-        if (lat < poly.minLat - SNAP_DEG || lat > poly.maxLat + SNAP_DEG) continue;
+        if (lat < poly.minLat - snapDeg || lat > poly.maxLat + snapDeg) continue;
         if (!poly.isPolarCap && poly.lonSpan < 340) {
           const dLon = Math.abs(wrapDeltaLon(lon, poly.centerLon));
-          if (dLon > poly.lonSpan * 0.5 + SNAP_DEG + 1.0) continue;
+          if (dLon > poly.lonSpan * 0.5 + snapDeg + 1.0) continue;
         }
         inExpandedBBox = true;
 
-        // Fast vertex distance check along outer ring
         const pts = poly.rings[0].pts;
-        const step = pts.length > 180 ? 2 : 1;
-        for (let i = 0; i < pts.length; i += step) {
-          const d = angularDistanceDeg(lat, lon, pts[i][1], pts[i][0]);
-          if (d < bestSnapDist) {
-            bestSnapDist = d;
-            bestSnapIso = geoRec.iso2;
+        const n = pts.length;
+        const step = n > 240 ? 2 : 1;
+        for (let i = 0; i < n; i += step) {
+          const p1 = pts[i];
+          const p2 = pts[(i + step) % n];
+          const d = pointToSegmentDistDeg(lat, lon, p1[1], p1[0], p2[1], p2[0]);
+          if (
+            d < bestSnapDist - 0.025 ||
+            (Math.abs(d - bestSnapDist) <= 0.025 && geoRec.area < bestSnapArea)
+          ) {
+            if (d <= snapDeg) {
+              bestSnapDist = d;
+              bestSnapArea = geoRec.area;
+              bestSnapIso = geoRec.iso2;
+            }
           }
         }
       }
@@ -1830,10 +2499,19 @@ export class GlobeEngine {
       if (inExpandedBBox) {
         const c = this.countryByIso.get(geoRec.iso2);
         if (c) {
-          const cd = angularDistanceDeg(lat, lon, c.lat, c.lon);
-          if (cd < bestSnapDist) {
-            bestSnapDist = cd;
-            bestSnapIso = geoRec.iso2;
+          const cd = Math.min(
+            angularDistanceDeg(lat, lon, c.lat, c.lon),
+            angularDistanceDeg(lat, lon, c.capitalLat, c.capitalLon)
+          );
+          if (
+            cd < bestSnapDist - 0.025 ||
+            (Math.abs(cd - bestSnapDist) <= 0.025 && geoRec.area < bestSnapArea)
+          ) {
+            if (cd <= snapDeg) {
+              bestSnapDist = cd;
+              bestSnapArea = geoRec.area;
+              bestSnapIso = geoRec.iso2;
+            }
           }
         }
       }
@@ -1842,22 +2520,69 @@ export class GlobeEngine {
     return bestSnapIso;
   }
 
-  hoverAtScreen(clientX, clientY) {
-    if (clientX == null || clientY == null) {
-      if (this.hoveredIso2 !== null) {
-        this.hoveredIso2 = null;
-        this._updateHoverVisual(null);
+  _pickCountryAtLatLon(lat, lon) {
+    const polyHit = this._pickPolygonAtLatLon(lat, lon);
+    if (polyHit) return polyHit;
+    return this._snapNearestCoastline(lat, lon, 1.6);
+  }
+
+  /**
+   * Fast boolean check: true if (lat, lon) lies in open ocean outside all Natural Earth polygons.
+   */
+  isOceanAtLatLon(lat, lon) {
+    return this._pickPolygonAtLatLon(lat, lon) === null;
+  }
+
+  /**
+   * Clear any stale hover highlight & tooltip (invoked automatically whenever the camera moves).
+   */
+  clearHover() {
+    const hadCountry = this.hoveredIso2 !== null;
+    const hadLandmark = this.hoveredLandmark !== null;
+
+    if (hadCountry) {
+      this.hoveredIso2 = null;
+      this._updateHoverVisual(null);
+    }
+    if (hadLandmark) {
+      this.hoveredLandmark = null;
+      this.onHoverLandmark?.(null, null, null);
+    }
+    if (hadCountry || hadLandmark || this._hoverActive) {
+      this._hoverActive = false;
+      if (this.renderer?.domElement) {
+        this.renderer.domElement.style.cursor = '';
       }
       this.onHoverCountry?.(null, null, null);
+    }
+  }
+
+  hoverAtScreen(clientX, clientY) {
+    if (clientX == null || clientY == null) {
+      this.clearHover();
       return null;
     }
 
-    const iso2 = this.pickAtScreen(clientX, clientY);
+    // Check active 3D landmark pin hover first
+    const lm = this.pickLandmarkAtScreen(clientX, clientY);
+    if (lm !== this.hoveredLandmark) {
+      this.hoveredLandmark = lm;
+      this.onHoverLandmark?.(lm, lm ? clientX : null, lm ? clientY : null);
+    } else if (lm) {
+      this.onHoverLandmark?.(lm, clientX, clientY);
+    }
+
+    const iso2 = lm && this._detailIso2 ? this._detailIso2 : this.pickAtScreen(clientX, clientY);
     if (iso2 !== this.hoveredIso2) {
       this.hoveredIso2 = iso2;
       this._updateHoverVisual(iso2);
     }
+
     const country = iso2 ? this.countryByIso.get(iso2) || null : null;
+    this._hoverActive = Boolean(country || lm);
+    if (this.renderer?.domElement) {
+      this.renderer.domElement.style.cursor = lm || country ? 'pointer' : '';
+    }
     this.onHoverCountry?.(country, clientX, clientY);
     return country;
   }
@@ -1869,11 +2594,15 @@ export class GlobeEngine {
       return;
     }
 
+    this.clearHover();
+
     const previous = prevIso2 ? String(prevIso2).toUpperCase() : this.selectedIso2;
-    this.selectedIso2 = code;
-    if (this.hoveredIso2 === code) {
-      this._updateHoverVisual(null);
+    // Clear stale Admin-1 / Landmark pins if switching to a different country
+    if (this._detailIso2 && this._detailIso2 !== code) {
+      this.clearCountryDetail();
     }
+
+    this.selectedIso2 = code;
     this._updateSelectVisual(code);
 
     if (previous && previous !== code) {
@@ -1890,31 +2619,66 @@ export class GlobeEngine {
   clearSelection() {
     this.selectedIso2 = null;
     this._updateSelectVisual(null);
+    this.clearCountryDetail();
     this._clearGroup(this._travelArcGroup);
     this._travelArcState = null;
   }
 
   _computeSmartFramingDist(iso2, country) {
     const geoRec = this.geoByIso.get(iso2);
+    const aspect = this._width / Math.max(this._height, 1);
+    const portraitBoost = aspect < 1 ? 1 / Math.max(aspect, 0.78) : 1;
+
     if (country?.isMicrostate || (country?.area && country.area < 4500)) {
-      return 14.3;
+      return 12.9;
     }
-    if (geoRec?.primaryPoly) {
+
+    let effSpan = null;
+    if (geoRec?.mainSpanDeg != null && Number.isFinite(geoRec.mainSpanDeg)) {
+      effSpan = geoRec.mainSpanDeg;
+    } else if (geoRec?.primaryPoly) {
       const p = geoRec.primaryPoly;
-      const cosLat = Math.max(0.25, Math.cos(p.centerLat * DEG2RAD));
-      const effSpan = Math.max(p.latSpan, Math.min(90, p.lonSpan * cosLat));
-      // Smoothly map angular span (1° -> 14.4, 10° -> 17.8, 35° -> 23.0, 60°+ -> 25.0)
-      return clamp(13.8 + Math.pow(effSpan, 0.72) * 0.62, 14.2, 25.2);
+      const cosLat = Math.max(0.28, Math.cos(p.centerLat * DEG2RAD));
+      effSpan = Math.max(p.latSpan, Math.min(72, p.lonSpan * cosLat));
     }
+
+    if (effSpan !== null) {
+      // Deep, engaging country framing: microstates ~12.9, Japan ~13.9, Italy ~13.9,
+      // Egypt ~14.2, Peru ~15.0, India ~16.1, USA ~18.2, capped cleanly at 19.2 (21.0 portrait)
+      const base = clamp(12.8 + Math.min(55, effSpan) * 0.12, 12.9, 19.2);
+      if (aspect < 1) {
+        return clamp(12.8 + (base - 12.8) * portraitBoost, 12.9, 21.2);
+      }
+      return base;
+    }
+
     const area = country?.area || 100000;
-    return clamp(13.6 + Math.log10(Math.max(100, area)) * 1.65, 14.4, 24.5);
+    return clamp(12.8 + Math.log10(Math.max(100, area)) * 0.92, 12.9, 19.2);
   }
 
   // ---------------------------------------------------------------------------
   // Camera Movement, Cinematic Parabolic Fly-To & Projection
   // ---------------------------------------------------------------------------
 
+  getDefaultDistance() {
+    const aspect = this._width / Math.max(this._height, 1);
+    if (aspect < 1) {
+      // Fit the entire Earth + atmospheric rim gracefully inside portrait viewports (e.g., iPad 768x1024)
+      const halfFovRad = ((this.camera?.fov || 42) * 0.5) * DEG2RAD;
+      const tanH = Math.tan(halfFovRad) * Math.max(aspect, 0.55);
+      const fitSin = Math.sin(Math.atan(tanH * 0.93));
+      const fitDist = GLOBE_RADIUS / Math.max(fitSin, 0.22);
+      return clamp(
+        Math.max(fitDist, DEFAULT_CAM_DIST / Math.max(aspect, 0.72)),
+        DEFAULT_CAM_DIST,
+        MAX_CAM_DIST
+      );
+    }
+    return DEFAULT_CAM_DIST;
+  }
+
   flyToLatLon(lat, lon, targetDist = 19, { durationMs = 1150 } = {}) {
+    this.clearHover();
     const safeLat = clamp(Number(lat) || 0, -82, 82);
     const safeLon = wrapLon(Number(lon) || 0);
     const safeDist = clamp(Number(targetDist) || this.camDist, MIN_CAM_DIST, MAX_CAM_DIST);
@@ -1934,6 +2698,7 @@ export class GlobeEngine {
 
     this.velLat = 0;
     this.velLon = 0;
+    this._dragSamples.length = 0;
     this._flyAnim = {
       startVec,
       endVec,
@@ -1963,9 +2728,11 @@ export class GlobeEngine {
   }
 
   focusLatLonImmediate(lat, lon, targetDist = 22) {
+    this.clearHover();
     this._flyAnim = null;
     this.velLat = 0;
     this.velLon = 0;
+    this._dragSamples.length = 0;
     this.camLat = clamp(Number(lat) || 0, -82, 82);
     this.camLon = wrapLon(Number(lon) || 0);
     this.camDist = clamp(Number(targetDist) || 22, MIN_CAM_DIST, MAX_CAM_DIST);
@@ -2030,34 +2797,115 @@ export class GlobeEngine {
     this.camera.updateMatrixWorld(true);
   }
 
+  _commitReleaseFlingVelocity(nowMs) {
+    const cutoff = nowMs - DRAG_VELOCITY_WINDOW_MS;
+    const recent = [];
+    for (let i = 0; i < this._dragSamples.length; i++) {
+      if (this._dragSamples[i].t >= cutoff) {
+        recent.push(this._dragSamples[i]);
+      }
+    }
+
+    if (recent.length === 0) {
+      this.velLon = 0;
+      this.velLat = 0;
+      return;
+    }
+
+    let vLon = 0;
+    let vLat = 0;
+    if (recent.length >= 2) {
+      let totalDLon = 0;
+      let totalDLat = 0;
+      for (const s of recent) {
+        totalDLon += s.dLon;
+        totalDLat += s.dLat;
+      }
+      const spanMs = recent[recent.length - 1].t - recent[0].t;
+      const avgStepMs = spanMs / (recent.length - 1);
+      const windowSec = Math.max(0.032, (spanMs + Math.min(20, avgStepMs)) / 1000);
+      vLon = totalDLon / windowSec;
+      vLat = totalDLat / windowSec;
+    } else if (nowMs - recent[0].t <= 42) {
+      vLon = recent[0].dLon / 0.035;
+      vLat = recent[0].dLat / 0.035;
+    }
+
+    const speed = Math.hypot(vLon, vLat);
+    if (speed > MAX_FLING_VEL_DEG_PER_SEC) {
+      const scale = MAX_FLING_VEL_DEG_PER_SEC / speed;
+      vLon *= scale;
+      vLat *= scale;
+    }
+    this.velLon = vLon;
+    this.velLat = vLat;
+  }
+
   applyDragDelta(dx, dy) {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
     this._flyAnim = null;
+    this.clearHover();
 
-    // Altitude-scaled rotation sensitivity: silky precision when close, breezy spin when global
-    const altFactor = Math.max(0.16, (this.camDist - GLOBE_RADIUS) / 14);
-    const degPerPx = 0.24 * altFactor;
+    // Exact 1:1 projection-derived surface trackball degrees per CSS pixel
+    const halfFovRad = ((this.camera?.fov || 42) * 0.5) * DEG2RAD;
+    const worldHalfH = Math.max(0.5, (this.camDist - GLOBE_RADIUS) * Math.tan(halfFovRad));
+    const pxPerRad = (Math.max(this._height, 1) * 0.5) * (GLOBE_RADIUS / worldHalfH);
+    const degPerPx = RAD2DEG / Math.max(pxPerRad, 60);
+    const cosLat = Math.max(0.45, Math.cos(this.camLat * DEG2RAD));
 
-    const dLon = -dx * degPerPx;
+    const dLon = (-dx * degPerPx) / cosLat;
     const dLat = dy * degPerPx;
 
     this.camLon = wrapLon(this.camLon + dLon);
     this.camLat = clamp(this.camLat + dLat, -82, 82);
 
-    // Smooth inertial velocity tracking (degrees per second)
-    this.velLon = this.velLon * 0.45 + dLon * 34;
-    this.velLat = this.velLat * 0.45 + dLat * 34;
+    const now = performance.now();
+    this._lastDragMs = now;
+    if (this._dragSamples.length > 0 && now - this._dragSamples[this._dragSamples.length - 1].t > 120) {
+      this._dragSamples.length = 0;
+    }
+    this._dragSamples.push({ t: now, dLon, dLat });
+
+    const cutoff = now - DRAG_VELOCITY_WINDOW_MS;
+    while (this._dragSamples.length > 1 && this._dragSamples[0].t < cutoff) {
+      this._dragSamples.shift();
+    }
+
+    if (this._activePointerIds.size > 0) {
+      // Active pointer drag: defer inertia until pointerup so drag movement is NEVER double-applied!
+      this._didDragInGesture = true;
+      this.velLon = 0;
+      this.velLat = 0;
+    } else {
+      // Keyboard arrow spin or programmatic drag call without pointerdown
+      if (this._dragSamples.length >= 2) {
+        this._commitReleaseFlingVelocity(now);
+      } else {
+        let vLon = dLon * 3.5;
+        let vLat = dLat * 3.5;
+        const speed = Math.hypot(vLon, vLat);
+        if (speed > MAX_FLING_VEL_DEG_PER_SEC) {
+          const scale = MAX_FLING_VEL_DEG_PER_SEC / speed;
+          vLon *= scale;
+          vLat *= scale;
+        }
+        this.velLon = vLon;
+        this.velLat = vLat;
+      }
+    }
   }
 
   applyPinchScale(ratio) {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
     this._flyAnim = null;
+    this.clearHover();
     this.camDist = clamp(this.camDist * ratio, MIN_CAM_DIST, MAX_CAM_DIST);
   }
 
   applyWheelDelta(dy) {
     if (!Number.isFinite(dy) || dy === 0) return;
     this._flyAnim = null;
+    this.clearHover();
     const clamped = clamp(dy, -180, 180);
     const factor = Math.exp(clamped * 0.00145);
     this.camDist = clamp(this.camDist * factor, MIN_CAM_DIST, MAX_CAM_DIST);
@@ -2070,7 +2918,7 @@ export class GlobeEngine {
   }
 
   resetNorth() {
-    this.flyToLatLon(DEFAULT_CAM_LAT, DEFAULT_CAM_LON, DEFAULT_CAM_DIST, { durationMs: 900 });
+    this.flyToLatLon(DEFAULT_CAM_LAT, DEFAULT_CAM_LON, this.getDefaultDistance(), { durationMs: 900 });
   }
 
   // ---------------------------------------------------------------------------
@@ -2157,7 +3005,7 @@ export class GlobeEngine {
   }
 
   _drawTimeZoneLens(ctx, W, H) {
-    // 24 longitudinal 15° UTC bands centered on multiples of 15° (-180..+180)
+    // 1. Delicate 15° ocean meridian bands across the globe (-180..+180)
     const bandW = W / 24;
     const halfBand = bandW * 0.5;
 
@@ -2168,57 +3016,68 @@ export class GlobeEngine {
 
       let fill;
       if (offset === 0) {
-        fill = 'rgba(224, 179, 84, 0.42)'; // Prime Meridian warm gold highlight
+        fill = 'rgba(223, 179, 87, 0.24)'; // Prime Meridian subtle gold band
       } else if (offset === -12 || offset === 12) {
-        fill = 'rgba(212, 124, 106, 0.36)'; // International Date Line coral tint
-      } else if (offset < 0) {
-        fill = Math.abs(offset) % 2 === 0
-          ? 'rgba(72, 128, 178, 0.38)'
-          : 'rgba(102, 152, 198, 0.24)';
+        fill = 'rgba(212, 124, 106, 0.24)'; // International Date Line coral tint
       } else {
-        fill = offset % 2 === 0
-          ? 'rgba(68, 154, 146, 0.38)'
-          : 'rgba(104, 180, 168, 0.24)';
+        fill = Math.abs(offset) % 2 === 0
+          ? 'rgba(72, 128, 178, 0.18)'
+          : 'rgba(102, 152, 198, 0.10)';
       }
 
       ctx.fillStyle = fill;
       ctx.fillRect(xStart, 0, bandW, H);
 
-      // Subtle meridian divider line at zone boundaries
+      // Subtle meridian divider line at 15° boundaries
       ctx.strokeStyle =
         offset === 0
-          ? 'rgba(254, 240, 138, 0.65)'
-          : 'rgba(226, 232, 240, 0.24)';
-      ctx.lineWidth = offset === 0 ? 2 : 1;
+          ? 'rgba(254, 240, 138, 0.58)'
+          : offset === -12 || offset === 12
+          ? 'rgba(248, 154, 134, 0.50)'
+          : 'rgba(226, 232, 240, 0.18)';
+      ctx.lineWidth = offset === 0 ? 1.8 : 0.9;
       ctx.beginPath();
       ctx.moveTo(xStart, 0);
       ctx.lineTo(xStart, H);
       ctx.stroke();
-
-      // Paint crisp UTC band labels at three latitude rows (Equator & ±40°)
-      if (offset > -12 && offset <= 12) {
-        const label = offset === 0 ? 'UTC 0' : offset > 0 ? `UTC+${offset}` : `UTC${offset}`;
-        ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = offset === 0 ? 'rgba(254, 243, 199, 0.92)' : 'rgba(241, 245, 249, 0.78)';
-        const rows = [0.28 * H, 0.5 * H, 0.72 * H];
-        for (const ry of rows) {
-          ctx.fillText(label, xCenter, ry);
-        }
-      }
     }
 
-    // Subtle Equatorial & Tropical dashed reference parallels
+    // Subtle Equatorial dashed reference parallel
     ctx.save();
-    ctx.strokeStyle = 'rgba(248, 250, 252, 0.26)';
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.22)';
     ctx.setLineDash([6, 8]);
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(0, H * 0.5);
     ctx.lineTo(W, H * 0.5);
     ctx.stroke();
     ctx.restore();
+
+    // 2. Fill every country polygon with a harmonious cyclic color indexed by its
+    // ACTUAL political Math.round(country.utcOffset) (Spain = UTC+1, China = UTC+8, India = UTC+5.5)
+    const cycleLen = TIMEZONE_CYCLE_PALETTE.length;
+    for (const geoRec of this.geoList) {
+      const country = this.countryByIso.get(geoRec.iso2);
+      const rawUtc = Number(country?.utcOffset);
+      const utc = Number.isFinite(rawUtc) ? rawUtc : Math.round((country?.lon || 0) / 15);
+      const roundedUtc = Math.round(utc);
+      const isHalfHour = Math.abs(utc - roundedUtc) > 0.12;
+      const idx = ((roundedUtc % cycleLen) + cycleLen) % cycleLen;
+
+      let fill;
+      if (roundedUtc === 0 && !isHalfHour) {
+        fill = '#dfb357'; // Warm gold for Prime Meridian nations (UK, Portugal, Ghana, Iceland)
+      } else {
+        fill = isHalfHour ? TIMEZONE_HALF_HOUR_PALETTE[idx] : TIMEZONE_CYCLE_PALETTE[idx];
+      }
+
+      const stroke = isHalfHour ? 'rgba(254, 243, 199, 0.52)' : 'rgba(10, 18, 34, 0.30)';
+      const lineW = isHalfHour ? 1.1 : 0.75;
+
+      for (const poly of geoRec.polygons) {
+        drawPolygonOnEquirectCanvas(ctx, poly, W, H, fill, stroke, lineW);
+      }
+    }
   }
 
   setSunMode(mode) {
@@ -2438,6 +3297,7 @@ export class GlobeEngine {
     if (!this.radioSpinEnabled) {
       this._lastReticleIso2 = null;
     } else {
+      this.clearHover();
       this._lastReticleCheckMs = 0;
       this._sampleReticleCountry(performance.now());
     }
@@ -2584,8 +3444,12 @@ export class GlobeEngine {
         this.camDist = f.targetDist;
         this._flyAnim = null;
       }
-    } else if (Math.abs(this.velLon) > 0.02 || Math.abs(this.velLat) > 0.02) {
-      // 2. Smooth inertial glide after drag release
+    } else if (
+      this._activePointerIds.size === 0 &&
+      nowMs - this._lastDragMs >= 20 &&
+      (Math.abs(this.velLon) > 0.02 || Math.abs(this.velLat) > 0.02)
+    ) {
+      // 2. Smooth framerate-independent inertial glide after drag release
       this.camLon = wrapLon(this.camLon + this.velLon * dt);
       this.camLat = clamp(this.camLat + this.velLat * dt, -82, 82);
       const decay = Math.pow(0.015, dt);
@@ -2616,6 +3480,11 @@ export class GlobeEngine {
       cameraMoved = true;
     }
 
+    // Auto-clear any stale hover highlight & tooltip whenever camera moves without mousemove
+    if (cameraMoved) {
+      this.clearHover();
+    }
+
     this._applyCameraTransform();
 
     // 4. Smooth Shader Uniform Transitions (Textures, Lenses, Fog, Sun, Clouds)
@@ -2634,17 +3503,81 @@ export class GlobeEngine {
     if (this._cloudUniforms) {
       this._cloudUniforms.uTime.value = this._elapsedSec;
       this._cloudUniforms.uHasClouds.value = this._hasCloudsCurrent;
-      // Subtle 0.34 clouds in Satellite mode, fading cleanly down to 0.10 in Data Lens modes
+      // Smoothly fade clouds out below camDist 15.5 -> 0.0 by 13.0 so zoomed-in terrain & states stay razor-sharp!
+      const zoomCloudT = clamp((this.camDist - 13.0) / (15.5 - 13.0), 0, 1);
+      const cloudZoomFade = zoomCloudT * zoomCloudT * (3 - 2 * zoomCloudT);
       const cloudTargetOpacity = 0.34 * (1 - this._lensOpacityCurrent) + 0.10 * this._lensOpacityCurrent;
-      this._cloudUniforms.uOpacity.value = cloudTargetOpacity * (1 - this._fogStrengthCurrent * 0.45);
+      this._cloudUniforms.uOpacity.value =
+        cloudTargetOpacity * (1 - this._fogStrengthCurrent * 0.45) * cloudZoomFade;
     }
 
     if (this._starUniforms) {
       this._starUniforms.uTime.value = this._elapsedSec;
     }
 
+    // Adaptive screen-space sizing for microstate pearl pins & rings (always crisp 15–19.5px!)
+    this._currentPearlScale = this._computeAdaptivePearlScale();
     if (this._pearlUniforms) {
       this._pearlUniforms.uTime.value = this._elapsedSec;
+      this._pearlUniforms.uPinScale.value = this._currentPearlScale;
+    }
+    if (this._hoverGroup) {
+      for (const child of this._hoverGroup.children) {
+        if (child.userData?.adaptiveRing) child.scale.setScalar(this._currentPearlScale);
+      }
+    }
+    if (this._selectGroup) {
+      for (const child of this._selectGroup.children) {
+        if (child.userData?.adaptiveRing) child.scale.setScalar(this._currentPearlScale);
+      }
+    }
+
+    // 4b. Animate Admin-1 State Borders fade-in (350ms) & Glowing 3D Landmark Pins
+    if (this._admin1LinesMesh?.material) {
+      const fadeT = clamp((nowMs - this._admin1FadeStartMs) / 350, 0, 1);
+      const fadeEase = 1 - Math.pow(1 - fadeT, 3);
+      const zoomVis = clamp((23.5 - this.camDist) / 3.5, 0.25, 1);
+      this._admin1LinesMesh.material.opacity = 0.48 * fadeEase * zoomVis;
+    }
+    if (this._landmarkPinItems.length > 0) {
+      const basePinScale = this._computeLandmarkPinScale();
+      this._currentLandmarkPinScale = basePinScale;
+      const pinFadeT = clamp((nowMs - this._admin1FadeStartMs) / 380, 0, 1);
+      const pinFade = 1 - Math.pow(1 - pinFadeT, 3);
+      const boostLerp = 1 - Math.exp(-12 * dt);
+
+      for (const item of this._landmarkPinItems) {
+        const isSel =
+          this.selectedLandmark !== null &&
+          (item.landmark === this.selectedLandmark ||
+            (item.landmark.id && item.landmark.id === this.selectedLandmark.id));
+        const isHov =
+          this.hoveredLandmark !== null &&
+          (item.landmark === this.hoveredLandmark ||
+            (item.landmark.id && item.landmark.id === this.hoveredLandmark.id));
+
+        const targetBoost = isSel ? 1.32 : isHov ? 1.20 : 1.0;
+        item.currentBoost += (targetBoost - item.currentBoost) * boostLerp;
+        item.group.scale.setScalar(basePinScale * item.currentBoost * (0.4 + 0.6 * pinFade));
+
+        item.stemMat.opacity = (isSel ? 0.92 : 0.72) * pinFade;
+        item.orbMat.opacity = 0.96 * pinFade;
+        item.coreMat.opacity = 0.95 * pinFade;
+        item.haloMat.opacity = (isSel ? 0.52 : isHov ? 0.44 : 0.32) * pinFade;
+
+        const cycle = (this._elapsedSec * 0.58 + item.phaseOffset) % 1;
+        const ringS = 0.72 + cycle * 1.45;
+        item.ringMesh.scale.set(ringS, ringS, ringS);
+        item.ringMat.opacity = (1 - cycle) * 0.76 * pinFade;
+
+        item.selectedRingMesh.visible = isSel;
+        if (isSel) {
+          const selCycle = (this._elapsedSec * 0.82) % 1;
+          const selS = 0.85 + selCycle * 1.35;
+          item.selectedRingMesh.scale.set(selS, selS, selS);
+          item.selRingMat.opacity = (1 - selCycle * 0.85) * 0.96 * pinFade;
+        }
+      }
     }
 
     this._updateSunUniforms(1 - Math.exp(-4.5 * dt));
@@ -2710,6 +3643,7 @@ export class GlobeEngine {
     const h = Math.max(1, Math.round(rect?.height || window.innerHeight || 800));
     if (w === this._width && h === this._height) return;
 
+    const prevDefaultDist = this.getDefaultDistance();
     this._width = w;
     this._height = h;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2718,6 +3652,12 @@ export class GlobeEngine {
     this.camera.aspect = w / h;
     this._applyViewOffset();
     this.camera.updateProjectionMatrix();
+
+    // Auto-refit idle global view seamlessly when rotating between landscape & portrait (e.g., iPad)
+    if (!this.selectedIso2 && !this._flyAnim && Math.abs(this.camDist - prevDefaultDist) < 1.5) {
+      this.camDist = this.getDefaultDistance();
+      this._applyCameraTransform();
+    }
 
     if (this._starUniforms) {
       this._starUniforms.uPixelRatio.value = dpr;
@@ -2736,12 +3676,25 @@ export class GlobeEngine {
       window.removeEventListener('resize', this._onWindowResize);
       this._onWindowResize = null;
     }
+    if (this._onCanvasPointerDown && this.renderer?.domElement) {
+      this.renderer.domElement.removeEventListener('pointerdown', this._onCanvasPointerDown);
+      this._onCanvasPointerDown = null;
+    }
+    if (this._onWindowPointerUp) {
+      window.removeEventListener('pointerup', this._onWindowPointerUp);
+      this._onWindowPointerUp = null;
+    }
+    if (this._onWindowPointerCancel) {
+      window.removeEventListener('pointercancel', this._onWindowPointerCancel);
+      this._onWindowPointerCancel = null;
+    }
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
       this._resizeObserver = null;
     }
 
     this._frameListeners.clear();
+    this.clearCountryDetail();
 
     // Dispose cached per-country border geometries
     for (const geo of this._countryBorderGeoCache.values()) {

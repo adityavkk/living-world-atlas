@@ -78,6 +78,7 @@ const ICONIC_MYSTERY_POOL = [
 ];
 
 const BORDER_HOP_CANDIDATES = [
+  // Europe (3–6 hops)
   {
     id: 'pt-it',
     start: 'PT',
@@ -85,6 +86,28 @@ const BORDER_HOP_CANDIDATES = [
     title: 'Mediterranean Crossing',
     subtitle: 'Atlantic cliffs of Portugal to the Roman hills of Italy'
   },
+  {
+    id: 'pt-pl',
+    start: 'PT',
+    end: 'PL',
+    title: 'Atlantic to Central Europe',
+    subtitle: 'Cross Western and Central Europe from Iberia to the Vistula'
+  },
+  {
+    id: 'de-gr',
+    start: 'DE',
+    end: 'GR',
+    title: 'Danube to the Aegean',
+    subtitle: 'Journey from Central Europe down to the Greek seas'
+  },
+  {
+    id: 'pt-ro',
+    start: 'PT',
+    end: 'RO',
+    title: 'Iberia to the Black Sea',
+    subtitle: 'Epic six-border crossing from Atlantic Lisbon to the Carpathians'
+  },
+  // Africa (3–4 hops)
   {
     id: 'ma-eg',
     start: 'MA',
@@ -107,12 +130,42 @@ const BORDER_HOP_CANDIDATES = [
     subtitle: 'Travel south across eastern savannas to the Cape'
   },
   {
+    id: 'et-za',
+    start: 'ET',
+    end: 'ZA',
+    title: 'Highlands to Southern Cape',
+    subtitle: 'Follow the African Rift southward across four borders'
+  },
+  // Asia (3–5 hops)
+  {
     id: 'tr-in',
     start: 'TR',
     end: 'IN',
     title: 'Caravan to the Ganges',
     subtitle: 'Cross Anatolia, Persia, and the Indus by land'
   },
+  {
+    id: 'in-kh',
+    start: 'IN',
+    end: 'KH',
+    title: 'Monsoon Temple Trail',
+    subtitle: 'Traverse great Asian river valleys toward Angkor'
+  },
+  {
+    id: 'jo-in',
+    start: 'JO',
+    end: 'IN',
+    title: 'Petra to the Ganges',
+    subtitle: 'Follow ancient spice caravans from the Levant to South Asia'
+  },
+  {
+    id: 'om-in',
+    start: 'OM',
+    end: 'IN',
+    title: 'Frankincense & Indus Overland',
+    subtitle: 'Five-border desert-to-monsoon trek from Arabia to India'
+  },
+  // South America (3 hops)
   {
     id: 'ar-ec',
     start: 'AR',
@@ -121,18 +174,19 @@ const BORDER_HOP_CANDIDATES = [
     subtitle: 'Follow high Andean passes northward to the Equator'
   },
   {
-    id: 'in-kh',
-    start: 'IN',
-    end: 'KH',
-    title: 'Monsoon Temple Trail',
-    subtitle: 'Traverse great river valleys toward Angkor'
+    id: 'uy-ec',
+    start: 'UY',
+    end: 'EC',
+    title: 'Rio de la Plata to the Equator',
+    subtitle: 'Cross South America from Uruguay through Amazonia to the Andes'
   },
+  // North & Central America (4–5 hops)
   {
-    id: 'es-pl',
-    start: 'ES',
-    end: 'PL',
-    title: 'Pyrenees to the Vistula',
-    subtitle: 'Span Western and Central Europe across historic borders'
+    id: 'ca-hn',
+    start: 'CA',
+    end: 'HN',
+    title: 'Northern Border to Maya Coast',
+    subtitle: 'Span North America southward into Central America'
   },
   {
     id: 'mx-pa',
@@ -140,27 +194,6 @@ const BORDER_HOP_CANDIDATES = [
     end: 'PA',
     title: 'Mesoamerican Isthmus',
     subtitle: 'Thread the volcanic bridge linking two great oceans'
-  },
-  {
-    id: 'de-gr',
-    start: 'DE',
-    end: 'GR',
-    title: 'Danube to the Aegean',
-    subtitle: 'Journey from Central Europe down to the Greek seas'
-  },
-  {
-    id: 'pt-pl',
-    start: 'PT',
-    end: 'PL',
-    title: 'Atlantic to Central Europe',
-    subtitle: 'Four iconic border crossings from Iberia to Poland'
-  },
-  {
-    id: 'et-za',
-    start: 'ET',
-    end: 'ZA',
-    title: 'Highlands to Southern Cape',
-    subtitle: 'Follow the African Rift southward across four borders'
   }
 ];
 
@@ -283,12 +316,30 @@ function humanizeToken(val) {
     .replace(/\b\w/g, ch => ch.toUpperCase());
 }
 
-function sanitizeMysteryClue(text, countryName) {
+function sanitizeMysteryClue(text, countryOrName) {
   let out = String(text ?? '').trim();
-  const name = String(countryName ?? '').trim();
-  if (!out || !name || name.length < 3) return out;
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), 'this nation');
+  if (!out) return out;
+  const forbidden = [];
+  if (typeof countryOrName === 'string') {
+    forbidden.push(countryOrName);
+  } else if (countryOrName && typeof countryOrName === 'object') {
+    forbidden.push(
+      countryOrName.name,
+      countryOrName.officialName,
+      countryOrName.endonym,
+      countryOrName.nativeName,
+      countryOrName.romanizedEndonym,
+      Array.isArray(countryOrName.capital) ? countryOrName.capital[0] : countryOrName.capital
+    );
+  }
+  for (const rawTerm of forbidden) {
+    const term = String(rawTerm || '').trim();
+    if (!term || term.length < 3) continue;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(`\\b${escaped}(?:ese|ian|ish|an|ic|i)?\\b`, 'gi'), (m) =>
+      m.toLowerCase() === term.toLowerCase() ? 'this nation' : 'Native'
+    );
+  }
   return out;
 }
 
@@ -348,16 +399,14 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
 export function compassBearing8(lat1, lon1, lat2, lon2) {
   const toRad = d => (d * Math.PI) / 180;
   const toDeg = r => (r * 180) / Math.PI;
-  const p1 = toRad(Math.max(-89.5, Math.min(89.5, lat1)));
-  const p2 = toRad(Math.max(-89.5, Math.min(89.5, lat2)));
-  let dLon = toRad(lon2 - lon1);
-  if (Math.abs(dLon) > Math.PI) {
-    dLon = dLon > 0 ? -(2 * Math.PI - dLon) : (2 * Math.PI + dLon);
-  }
-  const dPhi = Math.log(
-    Math.tan(p2 / 2 + Math.PI / 4) / Math.tan(p1 / 2 + Math.PI / 4)
-  );
-  const deg = (toDeg(Math.atan2(dLon, dPhi)) + 360) % 360;
+  const p1 = toRad(lat1);
+  const p2 = toRad(lat2);
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(p2);
+  const x =
+    Math.cos(p1) * Math.sin(p2) -
+    Math.sin(p1) * Math.cos(p2) * Math.cos(dLon);
+  const deg = (toDeg(Math.atan2(y, x)) + 360) % 360;
   const dirs = [
     { name: 'North', arrow: '↑' },
     { name: 'Northeast', arrow: '↗' },
@@ -435,41 +484,54 @@ function getCountryLatLon(country) {
   };
 }
 
+function classifyInstrumentFamilyForClue(inst) {
+  const text = typeof inst === 'string'
+    ? inst.toLowerCase()
+    : `${inst?.family || ''} ${inst?.category || ''} ${inst?.id || ''} ${inst?.name || ''}`.toLowerCase();
+  if (/(bowed|fiddle|violin|viola|cello|erhu|nyckelharpa|hardanger|morin|sarangi|kemenche|rebab|gusle)/.test(text)) {
+    return 'Bowed Strings';
+  }
+  if (/(free.?reed|accordion|bandoneon|concertina|harmonium|sheng|khaen)/.test(text)) {
+    return 'Free-Reed Winds';
+  }
+  if (/(flute|reed|pipe|horn|whistle|bagpipe|wind|duduk|shakuhachi|ney|dizi|didgeridoo|panpipe|zampona|quena|aerophone)/.test(text)) {
+    return 'Woodwinds';
+  }
+  if (/(metallophone|gamelan|marimba|xylophone|balafon|mbira|kalimba|steelpan|gong|bell|idiophone|lamellophone)/.test(text)) {
+    return 'Tuned Percussion';
+  }
+  if (/(drum|tabla|taiko|djembe|darbuka|bodhran|cajon|dhol|membranophone|percussion)/.test(text)) {
+    return 'Hand Drums';
+  }
+  if (/(plucked|lute|zither|harp|lyre|guitar|sitar|oud|koto|kora|banjo|balalaika|bouzouki|charango|ukulele|pipa|guzheng|chordophone|string)/.test(text)) {
+    return 'Plucked Strings';
+  }
+  return 'Traditional Ensemble';
+}
+
 function extractMusicClue(country) {
-  const countryName = getCountryName(country);
-  const instruments = [];
   const rawInst = Array.isArray(country?.instruments) && country.instruments.length
     ? country.instruments
     : (Array.isArray(country?.music?.instruments) ? country.music.instruments : []);
-  for (const inst of rawInst) {
-    if (typeof inst === 'string') instruments.push(humanizeToken(inst));
-    else if (inst?.name) instruments.push(String(inst.name).trim());
-  }
 
-  const rawTradition =
-    country?.music?.tradition ||
-    country?.music?.style ||
-    country?.music?.scaleName ||
+  const leadFamily = rawInst.length
+    ? classifyInstrumentFamilyForClue(rawInst[0])
+    : 'Traditional Ensemble';
+
+  const rawRegion =
     country?.musicRegionLabel ||
     country?.music?.regionLabel ||
-    country?.musicTradition ||
-    country?.scaleName ||
     country?.musicRegion ||
     country?.music?.region ||
-    country?.scaleId ||
+    country?.music?.tradition ||
     '';
-  const tradition = humanizeToken(rawTradition);
+  const regionLabel = humanizeToken(rawRegion) || 'Regional Folk Tradition';
 
-  const instStr = instruments.filter(Boolean).slice(0, 2).join(' & ');
-  let res = 'Regional folk ensemble';
-  if (instStr && tradition) res = `${instStr} · ${tradition}`;
-  else if (instStr) res = `Traditional ${instStr}`;
-  else if (tradition) res = `${tradition} musical heritage`;
-  return sanitizeMysteryClue(res, countryName);
+  const res = `${regionLabel} · ${leadFamily}`;
+  return sanitizeMysteryClue(res, country);
 }
 
 function extractGreetingClue(country) {
-  const countryName = getCountryName(country);
   const g = country?.greeting;
   if (!g) {
     const lang = Array.isArray(country?.languages)
@@ -478,23 +540,63 @@ function extractGreetingClue(country) {
     const langName = typeof lang === 'string' ? lang : (lang?.name || '');
     return langName ? `Spoken language: ${langName}` : 'Listen to the regional voice';
   }
-  if (typeof g === 'string') return sanitizeMysteryClue(`"${g}"`, countryName);
+  if (typeof g === 'string') return sanitizeMysteryClue(`"${g}"`, country);
   const script = String(g.native || g.script || g.text || '').trim();
-  const roman = String(g.romanized || g.romanization || g.pronunciation || '').trim();
+  let roman = String(g.romanized || g.romanization || g.pronunciation || '').trim();
+
+  // Keep Clue 2 crisp and spoiler-free: strip trailing clauses referencing the nation name/endonym.
+  if (roman) {
+    const forbiddenTerms = [
+      country?.name,
+      country?.officialName,
+      country?.endonym,
+      country?.romanizedEndonym
+    ]
+      .filter((t) => typeof t === 'string' && t.trim().length >= 3)
+      .map((t) => t.trim().toLowerCase());
+    const hasSpoiler = (s) => {
+      const low = s.toLowerCase();
+      return forbiddenTerms.some((term) => low.includes(term));
+    };
+
+    const sentences = roman.split(/(?<=[!?\.])\s+/).filter(Boolean);
+    if (sentences.length > 1 && sentences.some(hasSpoiler)) {
+      const cleaned = [];
+      for (const s of sentences) {
+        if (!hasSpoiler(s)) {
+          cleaned.push(s);
+        } else {
+          // Preserve a greeting opener before prepositions like "till Sweden!" -> "VEL-kom-men!"
+          const beforePrep = s.split(/\s+(?:till|to|of|in|de|von|wa|i|fī|ke|no)\s+/i)[0].trim();
+          if (beforePrep && !hasSpoiler(beforePrep) && beforePrep.length >= 3 && beforePrep.length <= 24 && cleaned.length < 2) {
+            cleaned.push(beforePrep.endsWith('!') ? beforePrep : `${beforePrep}!`);
+          }
+          break;
+        }
+      }
+      roman = cleaned.length ? cleaned.slice(0, 2).join(' ') : sentences[0];
+    } else if (sentences.length > 1 && roman.length > 36) {
+      roman = sentences[0];
+    }
+    if (hasSpoiler(roman)) {
+      roman = roman.split(/\s+(?:till|to|of|in|de|von|wa|i|fī|ke|no)\s+/i)[0].trim();
+    }
+  }
+
   const parts = [];
   if (script) parts.push(script);
   if (roman && roman.toLowerCase() !== script.toLowerCase()) {
-    parts.push(`"${truncateText(roman, 34)}"`);
+    parts.push(`"${truncateText(roman, 36)}"`);
   }
   const combined = parts.join(' · ') || 'Listen to the native greeting';
-  return sanitizeMysteryClue(combined, countryName);
+  return sanitizeMysteryClue(combined, country);
 }
 
 function extractNatureCultureClue(country) {
-  const countryName = getCountryName(country);
   const continent = normalizeContinent(country);
   let animal = '';
   const animalCand =
+    country?.wonder?.animal ||
     country?.nationalAnimal ||
     country?.animal ||
     country?.wonders?.animal ||
@@ -510,6 +612,7 @@ function extractNatureCultureClue(country) {
 
   let dish = '';
   const dishCand =
+    country?.wonder?.dish ||
     country?.nationalDish ||
     country?.dish ||
     country?.wonders?.dish ||
@@ -526,12 +629,12 @@ function extractNatureCultureClue(country) {
   }
 
   // Keep animal & dish concise for compact clue chip readability
-  const shortAnimal = animal ? truncateText(animal.split(',')[0].trim(), 32) : '';
-  const shortDish = dish ? truncateText(dish.split(',')[0].trim(), 34) : '';
+  const shortAnimal = animal ? truncateText(animal.split(/[,&(]/)[0].trim(), 32) : '';
+  const shortDish = dish ? truncateText(dish.split(/[,&(]/)[0].trim(), 34) : '';
 
   const bits = [continent];
-  if (shortAnimal) bits.push(sanitizeMysteryClue(shortAnimal, countryName));
-  if (shortDish) bits.push(sanitizeMysteryClue(shortDish, countryName));
+  if (shortAnimal) bits.push(sanitizeMysteryClue(shortAnimal, country));
+  if (shortDish) bits.push(sanitizeMysteryClue(shortDish, country));
   return bits.join(' · ');
 }
 
@@ -690,21 +793,34 @@ export function renderStampSvg(country, visitInfo = {}) {
     `;
   }
 
+  const isDiamond = meta.shape === 'diamond';
+  const dateY = isDiamond ? '35.5' : '34';
+  const dateSize = isDiamond ? '6.4' : '7.2';
+  const capY = isDiamond ? '43' : '42.5';
+  const capLabel = isDiamond ? truncateText(capital, 14) : capital;
+  const capSize = isDiamond ? '6.2' : capitalFontSize;
+  const nativeY = isDiamond ? '88.5' : '91.5';
+  const nativeLabel = isDiamond && showNative ? truncateText(showNative, 13) : showNative;
+  const nativeFontSize = isDiamond ? (nativeLabel ? '7.0' : '6.4') : (showNative ? '8.2' : '7.2');
+  const entryY = isDiamond ? '96.5' : '100.5';
+  const entryFontSize = isDiamond ? '5.6' : (visits > 1 ? '6.4' : '6.2');
+  const entrySpacing = isDiamond ? '0.8' : (visits > 1 ? '1' : '1.2');
+
   return `
     <svg class="pq-stamp-svg" viewBox="0 0 184 128" role="img" aria-label="Passport stamp for ${escapeHtml(name)}">
       <g transform="rotate(${tilt} 92 64)" opacity="0.94">
         ${silhouetteMarkup}
-        <text x="92" y="34" fill="${ink}" font-family="'Georgia', 'Times New Roman', serif" font-size="7.2" font-weight="700" letter-spacing="1.8" text-anchor="middle" opacity="0.88">${escapeHtml(dateLabel)}</text>
-        <text x="92" y="42.5" fill="${ink}" font-family="system-ui, -apple-system, sans-serif" font-size="${capitalFontSize}" font-weight="600" letter-spacing="1.1" text-anchor="middle" opacity="0.82">${escapeHtml(capital)}</text>
+        <text x="92" y="${dateY}" fill="${ink}" font-family="'Georgia', 'Times New Roman', serif" font-size="${dateSize}" font-weight="700" letter-spacing="1.5" text-anchor="middle" opacity="0.88">${escapeHtml(dateLabel)}</text>
+        <text x="92" y="${capY}" fill="${ink}" font-family="system-ui, -apple-system, sans-serif" font-size="${capSize}" font-weight="600" letter-spacing="1.0" text-anchor="middle" opacity="0.82">${escapeHtml(capLabel)}</text>
         <text x="92" y="64" fill="${ink}" font-family="'Georgia', 'Times New Roman', serif" font-size="22" font-weight="800" letter-spacing="3.2" text-anchor="middle">${escapeHtml(iso3)}</text>
         <text x="92" y="76.5" fill="${ink}" font-family="system-ui, -apple-system, sans-serif" font-size="${nameFontSize}" font-weight="700" letter-spacing="1.1" text-anchor="middle">${escapeHtml(nameUpper)}</text>
-        ${showNative
-          ? `<text x="92" y="91.5" fill="${ink}" font-family="system-ui, -apple-system, sans-serif" font-size="8.2" font-weight="600" text-anchor="middle" opacity="0.88">${escapeHtml(showNative)}</text>`
-          : `<text x="92" y="91.5" fill="${ink}" font-family="'Georgia', serif" font-size="7.2" font-weight="600" letter-spacing="1.4" text-anchor="middle" opacity="0.76">${escapeHtml(meta.short.toUpperCase())}</text>`
+        ${nativeLabel
+          ? `<text x="92" y="${nativeY}" fill="${ink}" font-family="system-ui, -apple-system, sans-serif" font-size="${nativeFontSize}" font-weight="600" text-anchor="middle" opacity="0.88">${escapeHtml(nativeLabel)}</text>`
+          : `<text x="92" y="${nativeY}" fill="${ink}" font-family="'Georgia', serif" font-size="${nativeFontSize}" font-weight="600" letter-spacing="1.2" text-anchor="middle" opacity="0.76">${escapeHtml(meta.short.toUpperCase())}</text>`
         }
         ${visits > 1
-          ? `<text x="92" y="100.5" fill="${ink}" font-family="system-ui, sans-serif" font-size="6.4" font-weight="700" letter-spacing="1" text-anchor="middle" opacity="0.72">★ ${visits} VISITS</text>`
-          : `<text x="92" y="100.5" fill="${ink}" font-family="system-ui, sans-serif" font-size="6.2" font-weight="600" letter-spacing="1.2" text-anchor="middle" opacity="0.65">ATLAS ENTRY</text>`
+          ? `<text x="92" y="${entryY}" fill="${ink}" font-family="system-ui, sans-serif" font-size="${entryFontSize}" font-weight="700" letter-spacing="${entrySpacing}" text-anchor="middle" opacity="0.72">★ ${visits} VISITS</text>`
+          : `<text x="92" y="${entryY}" fill="${ink}" font-family="system-ui, sans-serif" font-size="${entryFontSize}" font-weight="600" letter-spacing="${entrySpacing}" text-anchor="middle" opacity="0.65">ATLAS ENTRY</text>`
         }
       </g>
     </svg>
@@ -1657,10 +1773,63 @@ export class PassportQuestsController {
         parHops: hops,
         samplePath: path
       };
-      if (hops >= 3 && hops <= 5) ideal.push(route);
+      if (hops >= 3 && hops <= 6) ideal.push(route);
       else if (hops >= 2) fallback.push(route);
     }
     return ideal.length ? ideal : fallback;
+  }
+
+  _generateRandomBorderRoute() {
+    const eligible = this.countries.filter((c) => {
+      const iso2 = getCountryIso2(c);
+      const area = Number(c?.area || 0);
+      const neighbors = this.borderGraph.get(iso2);
+      return iso2 && neighbors && neighbors.size >= 1 && (area === 0 || area >= 8000);
+    });
+    if (eligible.length < 2) return null;
+
+    // Try up to 40 random starts to find a crisp 3–5 hop overland pair
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const startCountry = eligible[Math.floor(Math.random() * eligible.length)];
+      const startIso = getCountryIso2(startCountry);
+      const distMap = new Map([[startIso, [startIso]]]);
+      const queue = [startIso];
+      const targets = [];
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const path = distMap.get(cur);
+        const depth = path.length - 1;
+        if (depth >= 5) continue;
+        for (const nxt of (this.borderGraph.get(cur) || [])) {
+          if (distMap.has(nxt)) continue;
+          const nextPath = [...path, nxt];
+          distMap.set(nxt, nextPath);
+          queue.push(nxt);
+          const nextDepth = nextPath.length - 1;
+          const nxtCountry = this.byIso2.get(nxt);
+          const nxtArea = Number(nxtCountry?.area || 0);
+          if (nextDepth >= 3 && nextDepth <= 5 && (nxtArea === 0 || nxtArea >= 8000)) {
+            targets.push({ end: nxt, path: nextPath, parHops: nextDepth });
+          }
+        }
+      }
+
+      if (targets.length > 0) {
+        const pick = targets[Math.floor(Math.random() * targets.length)];
+        const endCountry = this.byIso2.get(pick.end);
+        return {
+          id: `rand-${startIso.toLowerCase()}-${pick.end.toLowerCase()}`,
+          start: startIso,
+          end: pick.end,
+          title: 'Random Overland Journey',
+          subtitle: `Chart a ${pick.parHops}-hop land crossing from ${getCountryName(startCountry)} to ${getCountryName(endCountry)}`,
+          parHops: pick.parHops,
+          samplePath: pick.path
+        };
+      }
+    }
+    return null;
   }
 
   _verifyTrails() {
@@ -2034,7 +2203,7 @@ export class PassportQuestsController {
       `
       : '';
 
-    const routesHtml = this.verifiedBorderRoutes.slice(0, 6).map((route, idx) => {
+    const routesHtml = this.verifiedBorderRoutes.slice(0, 15).map((route, idx) => {
       const startCountry = this.byIso2.get(route.start);
       const endCountry = this.byIso2.get(route.end);
       const isDone = completedSet.has(`borderhop:${route.id}`);
@@ -2128,8 +2297,13 @@ export class PassportQuestsController {
 
             <section class="pq-quest-section">
               <div class="pq-section-head">
-                <h3>🧭 Border-Hop Overland Journeys</h3>
-                <span>Click neighboring countries sharing a real land border</span>
+                <div>
+                  <h3>🧭 Border-Hop Overland Journeys</h3>
+                  <span>${Math.min(15, this.verifiedBorderRoutes.length)} curated overland routes (3–6 hops) — click countries sharing a real land border</span>
+                </div>
+                <button type="button" class="pq-btn pq-btn-primary" data-pq-action="start-random-borderhop">
+                  🎲 Random Overland Journey
+                </button>
               </div>
               <div class="pq-quest-grid">
                 ${routesHtml}
@@ -2139,7 +2313,7 @@ export class PassportQuestsController {
             <section class="pq-quest-section">
               <div class="pq-section-head">
                 <h3>✨ Ethnomusicology &amp; Wonder Trails</h3>
-                <span>Visit all 4 stops in any order to light up glowing globe constellations</span>
+                <span>Visit all cultural stops in any order to light up glowing globe constellations</span>
               </div>
               <div class="pq-quest-grid">
                 ${trailsHtml}
@@ -2198,6 +2372,8 @@ export class PassportQuestsController {
     } else if (action === 'start-borderhop') {
       const idx = Number(btn.dataset.routeIdx);
       this.startBorderHopQuest(Number.isFinite(idx) ? idx : 0);
+    } else if (action === 'start-random-borderhop') {
+      this.startRandomBorderHopQuest();
     } else if (action === 'start-trail') {
       this.startTrailQuest(btn.dataset.trailId);
     } else if (action === 'stop-quest') {
@@ -2336,11 +2512,29 @@ export class PassportQuestsController {
     }
 
     const route = this.verifiedBorderRoutes[idx];
+    this._launchBorderHopRoute(route, idx);
+  }
+
+  startRandomBorderHopQuest() {
+    this.closeModal();
+    if (this.tourState.active) this.stopTour();
+    this._clearGlobeQuestVisuals();
+
+    const randomRoute = this._generateRandomBorderRoute();
+    if (randomRoute) {
+      this._launchBorderHopRoute(randomRoute, -1);
+    } else {
+      this.startBorderHopQuest();
+    }
+  }
+
+  _launchBorderHopRoute(route, routeIdx = -1) {
+    if (!route) return;
     const startCountry = this.byIso2.get(route.start);
 
     this.activeQuest = {
       type: 'borderhop',
-      routeIdx: idx,
+      routeIdx,
       route,
       chain: [route.start],
       feedback: `Starting in ${getCountryName(startCountry)}. Click a country sharing a land border to head toward ${getCountryName(this.byIso2.get(route.end))}!`,
@@ -2444,7 +2638,7 @@ export class PassportQuestsController {
         q.feedback = `Constellation Complete! All ${q.trail.stops.length} cultural stops of ${q.trail.title} illuminated!`;
         this._markQuestCompleted(`trail:${q.trail.id}`);
         this._playQuestSuccess();
-        this.onToast?.(`Trail Complete: ${q.trail.title}`, 'All 4 cultural stops illuminated across the globe!');
+        this.onToast?.(`Trail Complete: ${q.trail.title}`, `All ${q.trail.stops.length} cultural stops illuminated across the globe!`);
       } else {
         q.feedback = `Illuminated ${getCountryName(clicked)} (${q.foundStops.length}/${q.trail.stops.length}). Keep exploring!`;
       }
@@ -2772,6 +2966,7 @@ export class PassportQuestsController {
           ${q.solved
             ? `
               <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="next-borderhop">🧭 Next Route</button>
+              <button type="button" class="pq-btn" data-pq-banner="random-borderhop">🎲 Random Route</button>
               <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-border-end-dossier">📖 Open Dossier</button>
               <button type="button" class="pq-btn" data-pq-banner="stop-quest">Done</button>
             `
@@ -2943,8 +3138,12 @@ export class PassportQuestsController {
       const curr = q.chain[q.chain.length - 1];
       this._flyToCountry(curr);
     } else if (action === 'next-borderhop' && q?.type === 'borderhop') {
-      const nextIdx = (q.routeIdx + 1) % Math.max(1, this.verifiedBorderRoutes.length);
+      const nextIdx = q.routeIdx >= 0
+        ? (q.routeIdx + 1) % Math.max(1, this.verifiedBorderRoutes.length)
+        : 0;
       this.startBorderHopQuest(nextIdx);
+    } else if (action === 'random-borderhop' && q?.type === 'borderhop') {
+      this.startRandomBorderHopQuest();
     } else if (action === 'open-border-end-dossier' && q?.type === 'borderhop') {
       const iso2 = q.route.end;
       this.stopQuest();

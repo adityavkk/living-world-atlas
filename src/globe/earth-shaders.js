@@ -130,14 +130,11 @@ export const EARTH_FRAG = /* glsl */ `
 
   void main() {
     vec3 p = normalize(vObj);
-    float lon = atan(-p.z, p.x); // -PI..+PI
-    float lat = asin(clamp(p.y, -1.0, 1.0)); // -PI/2..+PI/2
-    vec2 eqUv = vec2(lon / TWO_PI + 0.5, lat / PI + 0.5);
 
-    // Prevent hardware mipmap derivative seam right along ±180° antimeridian:
-    // SphereGeometry's split-seam vUv matches eqUv to ~1e-7 everywhere away from poles.
-    float nearAntimeridian = step(0.475, abs(vUv.x - 0.5)) * step(abs(p.y), 0.985);
-    vec2 uv = mix(eqUv, vUv, nearAntimeridian);
+    // Use SphereGeometry's split-seam vUv directly across the entire sphere (pole-to-pole & ±180°):
+    // matches equirectangular (lon, lat) to ~1e-8 with zero mipmap derivative wrap seam
+    // and zero polar cutoff discontinuity.
+    vec2 uv = vUv;
 
     // Sample Earth maps
     vec3 dayTex = texture2D(uDayMap, uv).rgb;
@@ -178,8 +175,8 @@ export const EARTH_FRAG = /* glsl */ `
       -(normTex.g * 2.0 - 1.0),
       max(normTex.b * 2.0 - 1.0, 0.12)
     );
-    float polarDamp = smoothstep(0.995, 0.935, abs(p.y));
-    float reliefStrength = mix(1.55, 0.80, uLensOpacity) * texMix * polarDamp;
+    float polarDamp = smoothstep(0.992, 0.92, abs(p.y));
+    float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp;
     vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength);
 
     // View & Sun vectors
@@ -246,18 +243,23 @@ export const EARTH_FRAG = /* glsl */ `
 
     vec3 surfaceColor = mix(realtimeColor, daylightColor, clamp(uDaylightBoost, 0.0, 1.0));
 
-    // --- Crisp Ocean Specular Sun-Glint (masked strictly to water via uSpecMap) ---
+    // --- Refined Ocean Specular Sun-Glint (soft Fresnel glint, zero blown-out white patch) ---
     vec3 H = normalize(L + V);
-    float ndh = max(dot(N, H), 0.0);
-    float specBroad = pow(ndh, 20.0) * 0.16;
-    float specCore = pow(ndh, 96.0) * 0.62;
+    vec3 oceanN = normalize(mix(p, N, 0.25));
+    float ndh = max(dot(oceanN, H), 0.0);
+    float ndvSpec = max(dot(oceanN, V), 0.0);
+    float fresnelGlint = 0.70 + 0.30 * pow(1.0 - ndvSpec, 3.0);
+    float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
+    // Keep polar sea ice softly matte rather than glossy liquid water
+    float liquidMask = specMask * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
+    float specGlint = pow(ndh, 22.0) * 0.34 * fresnelGlint;
     float sunVisForSpec = mix(
-      smoothstep(-0.04, 0.25, ndlGeom),
-      smoothstep(-0.25, 0.35, ndlGeom) * 0.85,
+      smoothstep(-0.04, 0.28, ndlGeom),
+      smoothstep(-0.25, 0.38, ndlGeom) * 0.78,
       uDaylightBoost
     );
-    vec3 glintColor = mix(vec3(1.0, 0.84, 0.66), vec3(0.95, 0.98, 1.0), smoothstep(0.0, 0.5, ndlGeom));
-    surfaceColor += glintColor * (specBroad + specCore) * specMask * sunVisForSpec * mix(1.0, 0.35, uLensOpacity);
+    vec3 glintColor = mix(vec3(1.0, 0.85, 0.68), vec3(0.92, 0.97, 1.0), smoothstep(0.0, 0.55, ndlGeom));
+    surfaceColor += glintColor * specGlint * liquidMask * sunVisForSpec * mix(1.0, 0.30, uLensOpacity);
 
     // --- Soft Fresnel Atmospheric Horizon Sheen ---
     float ndv = max(dot(p, V), 0.0);
@@ -273,7 +275,9 @@ export const EARTH_FRAG = /* glsl */ `
     if (uFogStrength > 0.001) {
       float luma = dot(surfaceColor, vec3(0.299, 0.587, 0.114));
       // Antique twilight indigo-parchment cartographic mist over unvisited realms
-      float gridWave = 0.96 + 0.04 * sin(lon * 24.0) * cos(lat * 24.0);
+      float lonFog = (uv.x - 0.5) * TWO_PI;
+      float latFog = (uv.y - 0.5) * PI;
+      float gridWave = 1.0 - 0.04 * polarDamp * (1.0 - sin(lonFog * 24.0) * cos(latFog * 24.0));
       vec3 unvisitedLand = mix(vec3(luma * 0.38), vec3(0.048, 0.072, 0.132), 0.62) * gridWave;
       vec3 unvisitedOcean = mix(surfaceColor * 0.34, vec3(0.018, 0.036, 0.078), 0.58);
       vec3 veiled = mix(unvisitedLand, unvisitedOcean, specMask);
@@ -373,18 +377,13 @@ export const CLOUD_FRAG = /* glsl */ `
     if (uHasClouds < 0.01 || uOpacity < 0.005) discard;
 
     vec3 p = normalize(vObj);
-    float lon = atan(-p.z, p.x);
-    float lat = asin(clamp(p.y, -1.0, 1.0));
-    vec2 eqUv = vec2(lon / TWO_PI + 0.5, lat / PI + 0.5);
-    float nearSeam = step(0.475, abs(vUv.x - 0.5)) * step(abs(p.y), 0.985);
-    vec2 uv = mix(eqUv, vUv, nearSeam);
 
-    // Gentle eastward atmospheric drift
-    vec2 driftUv = vec2(uv.x - uTime * 0.0018, uv.y);
+    // Continuous SphereGeometry split-seam UV with smooth eastward atmospheric drift
+    // (uniform phase offset preserves smooth hardware dFdx/dFdy across ±180° and poles!)
+    vec2 driftUv = vec2(vUv.x - mod(uTime * 0.0018, 1.0), vUv.y);
     vec4 cSample = texture2D(uCloudMap, driftUv);
-    // earth_clouds.png stores cloud opacity in alpha while transparent pixels may hold RGB quantization blocks
-    float density = cSample.a * max(cSample.r, max(cSample.g, cSample.b));
-    density = smoothstep(0.06, 0.85, density);
+    // Solar System Scope earth_clouds.jpg is a 2560x1280 grayscale cloud map (no alpha channel)
+    float density = smoothstep(0.10, 0.88, cSample.r);
 
     if (density < 0.01) discard;
 

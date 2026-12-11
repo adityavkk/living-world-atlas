@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Fast esbuild static build pipeline for Living World Atlas.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -23,6 +24,23 @@ function copyFileSafe(src, dest) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
   return fs.statSync(dest).size;
+}
+
+function copyFileOptional(src, dest) {
+  if (!fs.existsSync(src)) return 0;
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.copyFileSync(src, dest);
+  return fs.statSync(dest).size;
+}
+
+function computeBuildHash(filePaths) {
+  const hash = crypto.createHash('sha256');
+  for (const fp of filePaths) {
+    if (fs.existsSync(fp)) {
+      hash.update(fs.readFileSync(fp));
+    }
+  }
+  return hash.digest('hex').slice(0, 8);
 }
 
 function copyDirFiltered(srcDir, destDir, predicate) {
@@ -80,10 +98,11 @@ async function build() {
   });
   const bundleSize = fs.statSync(bundleOut).size;
 
-  // 3. Copy static shell, CSS, PWA manifest, service worker, and icons
+  // 3. Copy static shell, CSS, PWA manifest, and PNG + SVG icons
+  const cssOut = path.join(distDir, 'atlas.css');
   const cssSize = copyFileSafe(
     path.join(rootDir, 'src', 'styles', 'atlas.css'),
-    path.join(distDir, 'atlas.css')
+    cssOut
   );
   copyFileSafe(
     path.join(rootDir, 'src', 'index.html'),
@@ -93,20 +112,21 @@ async function build() {
     path.join(rootDir, 'manifest.json'),
     path.join(distDir, 'manifest.json')
   );
-  copyFileSafe(
-    path.join(rootDir, 'sw.js'),
-    path.join(distDir, 'sw.js')
-  );
-  copyFileSafe(
-    path.join(rootDir, 'assets', 'icon-192.svg'),
-    path.join(distDir, 'icon-192.svg')
-  );
-  copyFileSafe(
-    path.join(rootDir, 'assets', 'icon-512.svg'),
-    path.join(distDir, 'icon-512.svg')
-  );
 
-  // 4. Copy Earth textures & open-licensed country/biome photos
+  // Copy PNG & SVG icons cleanly into dist/
+  let iconsBytes = 0;
+  let iconsCount = 0;
+  for (const iconName of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-192.svg', 'icon-512.svg']) {
+    const src = path.join(rootDir, 'assets', iconName);
+    const dest = path.join(distDir, iconName);
+    const sz = iconName.endsWith('.svg') ? copyFileSafe(src, dest) : copyFileOptional(src, dest);
+    if (sz > 0) {
+      iconsBytes += sz;
+      iconsCount += 1;
+    }
+  }
+
+  // 4. Copy Earth textures, open-licensed photos, Admin-1 JSONs, and recorded audio assets
   const textures = copyDirFiltered(
     path.join(rootDir, 'assets', 'textures'),
     path.join(distDir, 'assets', 'textures'),
@@ -117,11 +137,56 @@ async function build() {
     path.join(distDir, 'assets', 'photos'),
     (name) => /\.(jpe?g|png|webp)$/i.test(name) || name === 'CREDITS.md'
   );
+  const admin1 = copyDirFiltered(
+    path.join(rootDir, 'assets', 'admin1'),
+    path.join(distDir, 'data', 'admin1'),
+    (name) => /\.json$/i.test(name) && !name.startsWith('.')
+  );
+  const audioMusic = copyDirFiltered(
+    path.join(rootDir, 'assets', 'audio', 'music'),
+    path.join(distDir, 'assets', 'audio', 'music'),
+    (name) => !name.startsWith('.')
+  );
+  const audioGreetings = copyDirFiltered(
+    path.join(rootDir, 'assets', 'audio', 'greetings'),
+    path.join(distDir, 'assets', 'audio', 'greetings'),
+    (name) => !name.startsWith('.')
+  );
+  copyFileOptional(
+    path.join(rootDir, 'assets', 'audio', 'music', 'manifest.json'),
+    path.join(distDir, 'data', 'audio-music.json')
+  );
+  copyFileOptional(
+    path.join(rootDir, 'assets', 'audio', 'audio-music.json'),
+    path.join(distDir, 'data', 'audio-music.json')
+  );
+  copyFileOptional(
+    path.join(rootDir, 'assets', 'audio', 'greetings', 'manifest.json'),
+    path.join(distDir, 'data', 'audio-greetings.json')
+  );
+  copyFileOptional(
+    path.join(rootDir, 'assets', 'audio', 'audio-greetings.json'),
+    path.join(distDir, 'data', 'audio-greetings.json')
+  );
 
-  // 5. Emit dist/.nojekyll for clean static hosting (e.g. GitHub Pages)
+  // 5. Compute SHA-256 8-char build hash & stamp __BUILD_HASH__ into dist/sw.js
+  const buildHash = computeBuildHash([
+    bundleOut,
+    cssOut,
+    path.join(distDir, 'data', 'countries.json')
+  ]);
+  const swSrcPath = path.join(rootDir, 'sw.js');
+  if (!fs.existsSync(swSrcPath)) {
+    throw new Error('Required build input missing: sw.js');
+  }
+  const swRaw = fs.readFileSync(swSrcPath, 'utf8');
+  const swStamped = swRaw.replace(/__BUILD_HASH__/g, buildHash);
+  fs.writeFileSync(path.join(distDir, 'sw.js'), swStamped, 'utf8');
+
+  // 6. Emit dist/.nojekyll for clean static hosting (e.g. GitHub Pages)
   fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
 
-  // 6. Print bundle & asset summary
+  // 7. Print bundle & asset summary
   const dataBytes = requiredDataFiles.reduce(
     (sum, f) => sum + (fs.existsSync(f) ? fs.statSync(f).size : 0),
     0
@@ -130,9 +195,14 @@ async function build() {
 
   console.log('\nLiving World Atlas — Build Summary');
   console.log('----------------------------------');
+  console.log(`  build hash      : ${buildHash} (lwa-cache-${buildHash})`);
   console.log(`  atlas.bundle.js : ${formatBytes(bundleSize)}`);
   console.log(`  atlas.css       : ${formatBytes(cssSize)}`);
   console.log(`  data/*.json     : ${formatBytes(dataBytes)} (${requiredDataFiles.length} files)`);
+  console.log(`  admin1/*.json   : ${formatBytes(admin1.bytes)} (${admin1.count} files)`);
+  console.log(`  audio (music)   : ${formatBytes(audioMusic.bytes)} (${audioMusic.count} files)`);
+  console.log(`  audio (voices)  : ${formatBytes(audioGreetings.bytes)} (${audioGreetings.count} files)`);
+  console.log(`  icons           : ${formatBytes(iconsBytes)} (${iconsCount} files)`);
   console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files)`);
   console.log(`  photos & credits: ${formatBytes(photos.bytes)} (${photos.count} files)`);
   console.log(`  completed in    : ${elapsedMs} ms\n`);
