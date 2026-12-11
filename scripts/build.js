@@ -130,6 +130,11 @@ async function build() {
     path.join(rootDir, 'src', 'styles', 'voyage.css'),
     voyageCssOut
   );
+  const livingWorldsCssOut = path.join(distDir, 'living-worlds.css');
+  const livingWorldsCssSize = copyFileSafe(
+    path.join(rootDir, 'src', 'styles', 'living-worlds.css'),
+    livingWorldsCssOut
+  );
   const voyageHtmlOut = path.join(distDir, 'voyage.html');
   copyFileSafe(
     path.join(rootDir, 'src', 'voyage.html'),
@@ -287,6 +292,7 @@ async function build() {
       voyageBundleOut,
       cssOut,
       voyageCssOut,
+      livingWorldsCssOut,
       indexHtmlOut,
       voyageHtmlOut,
       path.join(distDir, 'data', 'countries.json'),

@@ -4000,8 +4000,8 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 2d. Cathedral / Basilica / Basilique / Church / Abbey / Christian Monastery / Sacred Pilgrimage Sanctuary
-  if (/\b(cathedral|basilica|basilique|church|churches|abbey|chapel|duomo|minster|notre[-\s]dame|dom\b|stave|convent|lavra|santuario|santiago\s+de\s+compostela|monastery|monasteries|meteora|lalibela|jesuit\s+missions|patriarchate|hill\s+of\s+crosses|skellig\s+michael)\b/.test(name)
-      || /kirkja\b/.test(name)) {
+  if (!/\bbelem\s+tower\b/.test(name) && (/\b(cathedral|basilica|basilique|church|churches|abbey|chapel|duomo|minster|notre[-\s]dame|dom\b|stave|convent|lavra|santuario|santiago\s+de\s+compostela|monastery|monasteries|meteora|lalibela|jesuit\s+missions|patriarchate|hill\s+of\s+crosses|skellig\s+michael)\b/.test(name)
+      || /kirkja\b/.test(name))) {
     return 'cathedral_spire';
   }
 
@@ -4022,7 +4022,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
 
   // 2g. Medieval Fortress / Castle / Castles / Palace / Citadel / Citadelle / Hilltop Towers
   // (Checked STRICTLY BEFORE colonial_plaza, ancient_ruins & coastal_lighthouse so Cape Coast Castles, San Marino Towers, Valletta Bastions & Citadelle Laferrière ALWAYS get fortress_castle!)
-  if (!/\bknossos\b/.test(name) && /\b(castle|castles|fort\b|forts|fortress|fortresses|citadel|citadelle|chateau|palace|kremlin|alcazar|bastion|bastions|rampart|tower\s+of|cesta\s+tower|three\s+towers|guaita|walled\s+city|walled\s+town|great\s+zimbabwe|sigiriya|carcassonne|schonbrunn|versailles|malbork|prague|wawel|gravensteen|hohensalzburg|el\s+morro|old\s+quebec|kalaja|belgrade\s+fortress|petrovaradin|dubrovnik|kotor|mutsamudu|hermitage|robben\s+island|icherisheher|maiden\s+tower|crac\s+des\s+chevaliers|kunta\s+kinteh|drottningholm|old\s+city\s+of\s+bern|tash\s+rabat|masada|berat|ambohimanga|casa\s+de\s+la\s+vall)\b/.test(name)) {
+  if (!/\bknossos\b/.test(name) && /\b(belem\s+tower|castle|castles|fort\b|forts|fortress|fortresses|citadel|citadelle|chateau|palace|kremlin|alcazar|bastion|bastions|rampart|tower\s+of|cesta\s+tower|three\s+towers|guaita|walled\s+city|walled\s+town|great\s+zimbabwe|sigiriya|carcassonne|schonbrunn|versailles|malbork|prague|wawel|gravensteen|hohensalzburg|el\s+morro|old\s+quebec|kalaja|belgrade\s+fortress|petrovaradin|dubrovnik|kotor|mutsamudu|hermitage|robben\s+island|icherisheher|maiden\s+tower|crac\s+des\s+chevaliers|kunta\s+kinteh|drottningholm|old\s+city\s+of\s+bern|tash\s+rabat|masada|berat|ambohimanga|casa\s+de\s+la\s+vall)\b/.test(name)) {
     return 'fortress_castle';
   }
 

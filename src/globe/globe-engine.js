@@ -6526,10 +6526,19 @@ export class GlobeEngine {
   // Animation Loop
   // ---------------------------------------------------------------------------
 
+  setBackgroundThrottle(throttled) {
+    this._backgroundThrottle = Boolean(throttled);
+    this._bgThrottleTick = 0;
+  }
+
   _scheduleNextFrame() {
     if (this._disposed) return;
     this._rafId = requestAnimationFrame((nowMs) => {
       if (this._disposed) return;
+      if (this._backgroundThrottle && !this._flyAnim) {
+        this._scheduleNextFrame();
+        return;
+      }
       this._renderFrame(nowMs);
       this._scheduleNextFrame();
     });

@@ -1189,7 +1189,8 @@ export class DossierUI {
     onClose = null,
     onStampClick = null,
     onExpandedChange = null,
-    onLayoutChange = null
+    onLayoutChange = null,
+    onOpenLivingWorld = null
   } = {}) {
     this.rootEl = rootEl;
     this.flagsMap = flagsMap || {};
@@ -1203,6 +1204,7 @@ export class DossierUI {
     this.onStampClick = onStampClick;
     this.onExpandedChange = onExpandedChange;
     this.onLayoutChange = onLayoutChange;
+    this.onOpenLivingWorld = onOpenLivingWorld;
 
     this.mediaTheater = new MediaTheater({
       ethnoAudio,
@@ -2423,6 +2425,11 @@ export class DossierUI {
     }
 
     panel.innerHTML = `
+      <button type="button" class="dossier-living-world-cta" data-action="open-living-world" title="Open Full Illustrated Storybook Spread &amp; 3D Country Island">
+        <span class="dossier-lw-cta-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 20.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>Living Storybook Spread</span>
+        <span class="dossier-living-world-cta-sub">Explore Map &amp; 3D Island ⤢</span>
+      </button>
+
       <!-- 1. Interactive 3D Miniature Showcase Card (3 Clean Non-Overlapping Stacked Zones) -->
       <article class="dossier-card diorama-showcase-card">
         <div class="diorama-card-head">
@@ -2599,6 +2606,12 @@ export class DossierUI {
         this._greetingVisualizer.setActive(true, fallback ? 'browser-tts' : 'speech');
       }
     }
+
+    // Living Storybook World full-spread gateway
+    panel.querySelector('[data-action="open-living-world"]')?.addEventListener('click', () => {
+      this._playMicroTick();
+      this.onOpenLivingWorld?.(country);
+    });
 
     // 3D Model | Map mode switcher
     panel.querySelectorAll('[data-diorama-mode]').forEach((btn) => {

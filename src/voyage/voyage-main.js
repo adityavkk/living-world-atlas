@@ -28,6 +28,8 @@ import {
 import { VoyageAudio } from './voyage-audio.js';
 import { VoyageControls } from './voyage-controls.js';
 import { VoyageHUD } from './voyage-hud.js';
+import { LivingWorldStage } from '../worlds/living-world-stage.js';
+import { getBespokeCountryCount } from '../worlds/country-registry.js';
 
 const SUN_MODE_CYCLE = ['daylight', 'realtime', 'night'];
 const LOW_ALT_CRAFTS = new Set(['ship', 'balloon', 'plane']);
@@ -409,6 +411,7 @@ async function bootVoyageOdyssey() {
   const questBannerRoot = ensureDomRoot('quest-banner-root', hudRoot);
   const drawerRoot = document.getElementById('voyage-drawer-root');
   const dossierRoot = document.getElementById('dossier-root');
+  const livingWorldRoot = ensureDomRoot('living-world-root', dossierRoot);
   const compareRoot = ensureDomRoot('compare-root', dossierRoot);
   const modalRoot = ensureDomRoot('modal-root', compareRoot);
 
@@ -481,6 +484,7 @@ async function bootVoyageOdyssey() {
   let hud = null;
   let controls = null;
   let dossierUI = null;
+  let livingWorldStage = null;
   let compareUI = null;
   let passportQuests = null;
 
@@ -910,12 +914,14 @@ async function bootVoyageOdyssey() {
     labelEngine.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
     if (immediateAdmin1) {
       dossierUI?.setAdmin1Data?.(code, immediateAdmin1);
+      livingWorldStage?.setAdmin1Data?.(code, immediateAdmin1);
     } else {
       loadAdmin1ForIso2(code).then((admin1) => {
         if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
         globe.setCountryDetail(code, { admin1, landmarks });
         labelEngine.setCountryDetail(code, { admin1, landmarks });
         dossierUI?.setAdmin1Data?.(code, admin1);
+        livingWorldStage?.setAdmin1Data?.(code, admin1);
       });
     }
   }
@@ -1033,6 +1039,7 @@ async function bootVoyageOdyssey() {
         isOrbitalScan: true,
         canDescend: true
       });
+      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1080,6 +1087,7 @@ async function bootVoyageOdyssey() {
         isVisited: false,
         canDescend: true
       });
+      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1124,6 +1132,7 @@ async function bootVoyageOdyssey() {
         isVisited: true,
         canDescend: isSatelliteMode()
       });
+      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
 
       const summary = logbook.getSummary();
       hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -1202,6 +1211,7 @@ async function bootVoyageOdyssey() {
       isVisited: true,
       travelIcon: CRAFT_ICONS[craftState.craft] || '⛵'
     });
+    livingWorldStage?.open?.(fullCountry, { mode: 'story' });
 
     const summary = logbook.getSummary();
     hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -1224,6 +1234,8 @@ async function bootVoyageOdyssey() {
 
   function handlePortClosed() {
     openPortIso2 = null;
+    livingWorldStage?.close?.();
+    globe.setBackgroundThrottle?.(false);
     try {
       const diorama = getSharedLandmarkDiorama();
       diorama?.pause?.();
@@ -1620,6 +1632,7 @@ async function bootVoyageOdyssey() {
     voyageAudio.setMuted(muted);
     ethnoAudio.setMuted(muted);
     speechEngine.setMuted(muted);
+    livingWorldStage?.setMuted?.(muted);
     hud?.setMuteUI?.(muted);
     return muted;
   }
@@ -2269,6 +2282,55 @@ async function bootVoyageOdyssey() {
     },
     onLayoutChange: () => {
       syncPortViewportLayout();
+    },
+    onOpenLivingWorld: (country) => {
+      const target = country || (openPortIso2 ? countryByIso2.get(openPortIso2) : null);
+      if (!target || !livingWorldStage) return;
+      if (!livingWorldStage.isOpen()) {
+        livingWorldStage.open(target, { mode: 'story', fullSpread: true });
+      } else {
+        if (livingWorldStage.getMode() === 'globe') {
+          livingWorldStage.setMode('story');
+        }
+        livingWorldStage.setFullSpread(true);
+      }
+    }
+  });
+
+  livingWorldStage = new LivingWorldStage(livingWorldRoot, {
+    flagsMap,
+    geoData,
+    ethnoAudio: audioBridge,
+    speechEngine,
+    onSelectLandmark: (landmark, index) => {
+      if (!landmark) return;
+      dossierUI?.setActiveLandmark?.(index);
+      focusLandmarkOnGlobe(
+        Number.isFinite(index) ? { landmark, index } : landmark,
+        openPortIso2 ? countryByIso2.get(openPortIso2) : null,
+        { fly: false }
+      );
+    },
+    onModeChange: (mode) => {
+      try {
+        globe.setBackgroundThrottle?.(Boolean(livingWorldStage?.isOpen?.() && mode !== 'globe'));
+        const diorama = getSharedLandmarkDiorama();
+        if (mode === '3d' || livingWorldStage?.isFullSpread?.()) {
+          diorama?.pause?.();
+        } else if (dossierUI?.isOpen?.() && dossierUI.getActiveTab?.() === 'overview') {
+          diorama?.resume?.();
+        }
+      } catch {}
+    },
+    onFullSpreadChange: (isSpread) => {
+      try {
+        const diorama = getSharedLandmarkDiorama();
+        if (isSpread || livingWorldStage?.getMode?.() === '3d') {
+          diorama?.pause?.();
+        } else if (dossierUI?.isOpen?.() && dossierUI.getActiveTab?.() === 'overview') {
+          diorama?.resume?.();
+        }
+      } catch {}
     }
   });
 
@@ -2628,6 +2690,10 @@ async function bootVoyageOdyssey() {
       }
       if (compareUI?.isOpen?.()) {
         compareUI.close();
+        return;
+      }
+      if (livingWorldStage?.isFullSpread?.()) {
+        livingWorldStage.setFullSpread(false);
         return;
       }
       if (dossierUI?.isOpen?.()) {
@@ -3152,6 +3218,11 @@ async function bootVoyageOdyssey() {
     startExpedition: (id) => startAtlasExpedition(id),
     openQuests: (tab = null) => launchChallenge('quests', { tab }),
     openOrbitalScan: (iso2) => inspectCountryFromSatellite(iso2, { fly: true }),
+    getLivingWorldState: () => livingWorldStage?.getStageInfo?.() ?? null,
+    setLivingWorldMode: (mode) => livingWorldStage?.setMode?.(mode),
+    setLivingWorldSpread: (on) => livingWorldStage?.setFullSpread?.(Boolean(on)),
+    clickLivingWorldVignette: () => livingWorldStage?.clickFirstVignette?.() ?? null,
+    getBespokeCountryCount: () => getBespokeCountryCount(),
     teleportTo: (lat, lon, opts = {}) => {
       ethnoAudio.stopMelody();
       ethnoAudio.stop?.();
