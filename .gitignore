@@ -5,3 +5,4 @@ dist/
 .cdp-voyage-screenshots/
 .DS_Store
 *.log
+__pycache__/
