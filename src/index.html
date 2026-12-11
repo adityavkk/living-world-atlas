@@ -14,8 +14,21 @@
   <link rel="icon" href="./icon-192.svg" type="image/svg+xml">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
-  <link rel="stylesheet" href="./atlas.css">
-  <link rel="stylesheet" href="./voyage.css">
+  <link rel="stylesheet" href="./atlas.css?v=__BUILD_HASH__">
+  <link rel="stylesheet" href="./voyage.css?v=__BUILD_HASH__">
+  <style id="lwa-critical-layout">
+    :where(#dossier-root){display:flex;flex-direction:column;overflow:hidden}
+    :where(#dossier-root .dossier-scroll-body,#dossier-root .dossier-body){flex:1 1 0%;min-height:0;overflow-y:auto;overflow-x:hidden}
+    :where(#dossier-root img){max-width:100%;display:block;object-fit:cover}
+    :where(#dossier-root .dossier-hero-banner){position:relative;width:100%;height:132px;min-height:132px;max-height:132px;overflow:hidden}
+    :where(#dossier-root .dossier-hero-photo,#dossier-root .triptych-img){position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover}
+    :where(#dossier-root .photo-triptych-tile){position:relative;height:80px;max-height:84px;overflow:hidden}
+    :where(#dossier-root .media-stage){position:relative;width:100%;aspect-ratio:16/10;max-height:188px;overflow:hidden}
+    :where(#dossier-root .media-stage-img,#dossier-root .wonder-media-img){width:100%;height:100%;max-height:100%;object-fit:cover}
+    :where(#dossier-root .wonder-visual-media){position:relative;width:100%;height:104px;max-height:108px;overflow:hidden}
+    :where(#dossier-root .wonder-visual-media.is-wide){height:120px;max-height:124px}
+    @media (max-width:860px){:where(#dossier-root .dossier-hero-banner){height:auto;min-height:112px;max-height:none}}
+  </style>
 </head>
 <body class="voyage-mode">
   <div id="globe-stage">
@@ -54,6 +67,6 @@
     </div>
   </div>
 
-  <script type="module" src="./voyage.bundle.js"></script>
+  <script type="module" src="./voyage.bundle.js?v=__BUILD_HASH__"></script>
 </body>
 </html>

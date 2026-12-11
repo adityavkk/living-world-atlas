@@ -1281,6 +1281,7 @@ export class DossierUI {
 
     this._onKeyDown = this._handleKeyDown.bind(this);
     this._onVoiceFallback = this._handleVoiceFallback.bind(this);
+    this._onRootWheel = this._handleRootWheel.bind(this);
     this._onRootTransitionEnd = (e) => {
       if (e.target === this.rootEl && e.propertyName === 'height' && this._open && !this._isSheetDragging) {
         this._sheetSnapUntil = 0;
@@ -1429,6 +1430,44 @@ export class DossierUI {
     this.rootEl.classList.add('dossier-drawer');
     this.rootEl.setAttribute('aria-hidden', 'true');
     this.rootEl.addEventListener('transitionend', this._onRootTransitionEnd);
+    this.rootEl.addEventListener('wheel', this._onRootWheel, { passive: false });
+  }
+
+  _handleRootWheel(e) {
+    if (!this._open || !this.rootEl) return;
+    // Always keep wheel gestures inside the Country Journal from zooming the 3D globe behind it
+    e.stopPropagation();
+
+    const scrollBody = this.rootEl.querySelector('.dossier-scroll-body');
+    if (!scrollBody) return;
+
+    // Normalize line/page wheel deltas to CSS pixels
+    let dy = e.deltaY || 0;
+    let dx = e.deltaX || 0;
+    if (e.deltaMode === 1) {
+      dy *= 18;
+      dx *= 18;
+    } else if (e.deltaMode === 2) {
+      dy *= Math.max(240, scrollBody.clientHeight * 0.85);
+      dx *= 240;
+    }
+
+    // Let native horizontal trackpad swipes scroll horizontal chip strips untouched
+    if (Math.abs(dx) > Math.abs(dy) && e.target?.closest?.('.is-horizontal-strip')) {
+      return;
+    }
+
+    // If the pointer is over the pinned header/hero/tabs (outside .dossier-scroll-body),
+    // forward vertical wheel scrolling smoothly to .dossier-scroll-body so laptop users can
+    // scroll anywhere over the Country Journal panel without hitting a dead zone!
+    const insideScrollBody = Boolean(e.target?.closest?.('.dossier-scroll-body'));
+    if (!insideScrollBody && dy !== 0) {
+      const maxScroll = Math.max(0, scrollBody.scrollHeight - scrollBody.clientHeight);
+      if (maxScroll > 0) {
+        if (e.cancelable) e.preventDefault();
+        scrollBody.scrollTop = Math.max(0, Math.min(maxScroll, scrollBody.scrollTop + dy));
+      }
+    }
   }
 
   isOpen() {
@@ -1541,6 +1580,10 @@ export class DossierUI {
     }
 
     this._renderAll({ deferDiorama: true });
+    if (isNewCountry) {
+      const sb = this.rootEl.querySelector('.dossier-scroll-body');
+      if (sb) sb.scrollTop = 0;
+    }
     this.rootEl.dataset.tier = this._depthTier;
     this.rootEl.classList.remove('is-sheet-dragging');
     this.rootEl.style.height = '';
@@ -1805,6 +1848,11 @@ export class DossierUI {
       const active = panel.dataset.dossierPanel === tabId;
       panel.hidden = !active;
     });
+
+    const scrollBody = this.rootEl.querySelector('.dossier-scroll-body');
+    if (scrollBody) {
+      scrollBody.scrollTop = 0;
+    }
 
     if (tabId !== 'media') {
       this.mediaTheater.stop();

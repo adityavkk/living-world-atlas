@@ -315,6 +315,10 @@ async function build() {
     .replace(/__PRECACHE_MEDIA_URLS__/g, () => precacheMediaJson);
   fs.writeFileSync(path.join(distDir, 'sw.js'), swStamped, 'utf8');
 
+  // Stamp build-hash cache-busters into dist/index.html so CSS & JS always update in atomic lockstep
+  const indexHtmlStamped = fs.readFileSync(indexHtmlOut, 'utf8').replace(/__BUILD_HASH__/g, buildHash);
+  fs.writeFileSync(indexHtmlOut, indexHtmlStamped, 'utf8');
+
   // 6. Emit dist/.nojekyll for clean static hosting (e.g. GitHub Pages)
   fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
 
