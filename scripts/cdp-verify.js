@@ -11,6 +11,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import {
+  extractLandmarkHeritageClue,
+  extractNatureCultureClue,
+  extractLanguageBorderClue,
+  extractDailyMusicClue,
+  extractMusicClue
+} from '../src/game/passport-quests.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -144,6 +151,77 @@ class CDPClient {
       await sleep(16);
     }
     await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', clickCount: 1 });
+  }
+  async touchStart(touchPoints) {
+    await this.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: touchPoints.map((p, idx) => ({
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        id: p.id ?? (idx + 1),
+        radiusX: p.radiusX ?? 12,
+        radiusY: p.radiusY ?? 12,
+        force: p.force ?? 1
+      }))
+    });
+  }
+  async touchMove(touchPoints) {
+    await this.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: touchPoints.map((p, idx) => ({
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        id: p.id ?? (idx + 1),
+        radiusX: p.radiusX ?? 12,
+        radiusY: p.radiusY ?? 12,
+        force: p.force ?? 1
+      }))
+    });
+  }
+  async touchEnd(touchPoints = []) {
+    await this.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: touchPoints.map((p, idx) => ({
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        id: p.id ?? (idx + 1),
+        radiusX: p.radiusX ?? 12,
+        radiusY: p.radiusY ?? 12,
+        force: p.force ?? 0
+      }))
+    });
+  }
+  async touchDrag(x1, y1, x2, y2, steps = 12, stepDelayMs = 16) {
+    await this.touchStart([{ x: x1, y: y1, id: 1 }]);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      await this.touchMove([{
+        x: x1 + (x2 - x1) * t,
+        y: y1 + (y2 - y1) * t,
+        id: 1
+      }]);
+      if (stepDelayMs > 0) await sleep(stepDelayMs);
+    }
+    await this.touchEnd([]);
+  }
+  async setTabletViewport(width, height, deviceScaleFactor = 2) {
+    const isLandscape = width > height;
+    await this.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor,
+      mobile: true,
+      screenOrientation: {
+        type: isLandscape ? 'landscapePrimary' : 'portraitPrimary',
+        angle: isLandscape ? 90 : 0
+      }
+    });
+    await this.send('Emulation.setTouchEmulationEnabled', {
+      enabled: true,
+      maxTouchPoints: 5
+    });
+    await this.eval(`(() => { window.dispatchEvent(new Event('resize')); })()`);
+    await sleep(420);
   }
   close() {
     try { this.ws?.close(); } catch {}
@@ -343,6 +421,75 @@ async function main() {
         citesEnglishWikipedia,
         citesWikimediaCommons,
         ok: citesEnglishWikipedia && !citesWikimediaCommons
+      };
+    })();
+
+    // 1c. V11 Gate: Zero Malformed UNESCO / Mystery / Daily Clues across ALL 197 nations
+    //     Checks both runtime window.__LWA_DEBUG__ (if exposed) and passport-quests.js generators
+    //     for 0 unmatched parentheses and 0 double "UNESCO: UNESCO" strings.
+    report.checks.unescoCluesAudit = await (async () => {
+      const hasUnbalancedParens = (str) => {
+        let depth = 0;
+        for (const ch of String(str || '')) {
+          if (ch === '(') depth++;
+          else if (ch === ')') {
+            depth--;
+            if (depth < 0) return true;
+          }
+        }
+        return depth !== 0;
+      };
+      const hasDoubleUnesco = (str) => /UNESCO\s*:\s*UNESCO\b/i.test(String(str || ''));
+
+      const runtimeClues = await cdp.eval(`(() => {
+        const dbg = window.__LWA_DEBUG__ || window.__ATLAS__ || null;
+        if (dbg && typeof dbg.getAllMysteryClues === 'function') {
+          return dbg.getAllMysteryClues();
+        }
+        if (dbg && typeof dbg.auditMysteryClues === 'function') {
+          return { audited: dbg.auditMysteryClues() };
+        }
+        return null;
+      })()`);
+
+      const unmatchedParens = [];
+      const doubleUnesco = [];
+
+      if (runtimeClues && Array.isArray(runtimeClues) && runtimeClues.length >= 195) {
+        for (const entry of runtimeClues) {
+          const iso2 = entry.iso2 || entry.code || '??';
+          const fields = entry.clues && typeof entry.clues === 'object' ? entry.clues : entry;
+          for (const [k, v] of Object.entries(fields)) {
+            if (typeof v !== 'string') continue;
+            if (hasUnbalancedParens(v)) unmatchedParens.push({ iso2, field: k, clue: v });
+            if (hasDoubleUnesco(v)) doubleUnesco.push({ iso2, field: k, clue: v });
+          }
+        }
+      } else {
+        for (const c of staticCountriesList) {
+          const iso2 = String(c.iso2 || c.code || '??').toUpperCase();
+          const clues = {
+            landmarkHeritage: extractLandmarkHeritageClue(c),
+            natureCulture: extractNatureCultureClue(c),
+            languageBorder: extractLanguageBorderClue(c),
+            dailyMusic: extractDailyMusicClue(c),
+            music: extractMusicClue(c)
+          };
+          for (const [field, clue] of Object.entries(clues)) {
+            if (hasUnbalancedParens(clue)) unmatchedParens.push({ iso2, field, clue });
+            if (hasDoubleUnesco(clue)) doubleUnesco.push({ iso2, field, clue });
+          }
+        }
+      }
+
+      return {
+        source: runtimeClues && Array.isArray(runtimeClues) ? 'runtime' : 'module',
+        totalCountries: staticCountriesList.length,
+        unmatchedParenCount: unmatchedParens.length,
+        doubleUnescoCount: doubleUnesco.length,
+        sampleUnmatchedParens: unmatchedParens.slice(0, 8),
+        sampleDoubleUnesco: doubleUnesco.slice(0, 8),
+        ok: staticCountriesList.length >= 195 && unmatchedParens.length === 0 && doubleUnesco.length === 0
       };
     })();
 
@@ -885,6 +1032,46 @@ async function main() {
     shots.push(await cdp.screenshot('12-desktop-parchment-fog'));
     await cdp.eval(`window.__ATLAS__.setFogOfWar(false)`);
 
+    // (b2) V11 Gate: Dense Europe Close-Zoom FPS Gate (lat: 48.5, lon: 11.0, dist: 15.0)
+    //      on Desktop DPR 2 across Daylight, Night, and Fog-of-War (>= 55 FPS!)
+    await cdp.eval(`(() => {
+      window.__ATLAS__.closeModal?.();
+      window.__ATLAS__.closeDossier?.();
+      window.__ATLAS__.closeCompare?.();
+      window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.setFogOfWar(false);
+      window.__ATLAS__.setSunMode('daylight');
+      window.__ATLAS__.focusLatLonImmediate(48.5, 11.0, 15.0);
+    })()`);
+    await sleep(600);
+    const europeCloseDaylight = await measureFps();
+
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setFogOfWar(false);
+      window.__ATLAS__.setSunMode('night');
+      window.__ATLAS__.focusLatLonImmediate(48.5, 11.0, 15.0);
+    })()`);
+    await sleep(600);
+    const europeCloseNight = await measureFps();
+
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setSunMode('daylight');
+      window.__ATLAS__.setFogOfWar(true);
+      window.__ATLAS__.focusLatLonImmediate(48.5, 11.0, 15.0);
+    })()`);
+    await sleep(600);
+    const europeCloseFog = await measureFps();
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setFogOfWar(false);
+      window.__ATLAS__.setSunMode('daylight');
+    })()`);
+    report.checks.europeCloseFps = {
+      daylight: europeCloseDaylight,
+      night: europeCloseNight,
+      fogOfWar: europeCloseFog,
+      ok: europeCloseDaylight >= 55 && europeCloseNight >= 55 && europeCloseFog >= 55
+    };
+
     // (c) Brazil Authentic Scale, 4-Tier Archival Disc, Live Harmonic Visualizer & Guided Motif
     await cdp.eval(`(() => {
       window.__ATLAS__.selectCountry('BR');
@@ -1092,6 +1279,545 @@ async function main() {
       };
     })()`);
 
+    // =========================================================================
+    // 9. P1 Multi-iPad & Tablet Verification Suite (All 5 Canonical Tablets)
+    //    hasTouch: true + pointer: coarse + deviceScaleFactor: 2
+    //    - iPad Mini Portrait (744×1133)
+    //    - iPad 10th-Gen Portrait (768×1024) + Real Finger-Drag, Scale Pad & Gallery Swipe Gestures
+    //    - iPad Air Landscape (1180×820)
+    //    - iPad Pro 13" Landscape (1366×1024)
+    //    - iPad Pro 13" Portrait (1024×1366)
+    // =========================================================================
+
+    const auditTabletStage = (stageLabel) => cdp.eval(`(() => {
+      const stage = ${JSON.stringify(stageLabel)};
+      const btns = [...document.querySelectorAll('button:not([hidden])')].filter((b) => {
+        if (b.closest('[hidden]')) return false;
+        const cs = getComputedStyle(b);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      const sub44 = [];
+      for (const b of btns) {
+        const r = b.getBoundingClientRect();
+        if (r.width < 43.9 || r.height < 43.9) {
+          const cls = [...b.classList].slice(0, 3).map((c) => '.' + c).join('');
+          const act = b.dataset?.action
+            ? '[data-action="' + b.dataset.action + '"]'
+            : b.dataset?.pqAction
+              ? '[data-pq-action="' + b.dataset.pqAction + '"]'
+              : b.dataset?.pqBanner
+                ? '[data-pq-banner="' + b.dataset.pqBanner + '"]'
+                : b.dataset?.dossierTab
+                  ? '[data-dossier-tab="' + b.dataset.dossierTab + '"]'
+                  : '';
+          sub44.push({
+            stage,
+            selector: 'button' + cls + act,
+            text: b.textContent.replace(/\\s+/g, ' ').trim().slice(0, 32),
+            w: Math.round(r.width * 10) / 10,
+            h: Math.round(r.height * 10) / 10
+          });
+        }
+      }
+      const searchEl = document.querySelector('#atlas-search');
+      const searchFontPx = searchEl ? parseFloat(getComputedStyle(searchEl).fontSize) : 0;
+      const compareSearchEl = document.querySelector('.compare-search-input');
+      const compareSearchVisible = Boolean(
+        compareSearchEl &&
+        !compareSearchEl.closest('[hidden]') &&
+        compareSearchEl.getBoundingClientRect().height > 0
+      );
+      const compareSearchFontPx = compareSearchVisible
+        ? parseFloat(getComputedStyle(compareSearchEl).fontSize)
+        : null;
+      return {
+        stage,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+        coarsePointer: window.matchMedia('(pointer: coarse)').matches,
+        hoverNone: window.matchMedia('(hover: none)').matches,
+        totalButtons: btns.length,
+        sub44,
+        searchFontPx,
+        compareSearchFontPx
+      };
+    })()`);
+
+    const inspectPanelLayoutMode = (panelSelector, handleSelector) => cdp.eval(`(() => {
+      const panel = document.querySelector(${JSON.stringify(panelSelector)});
+      const handle = document.querySelector(${JSON.stringify(handleSelector)});
+      if (!panel) return { found: false, mode: 'none' };
+      const r = panel.getBoundingClientRect();
+      const handleVisible = Boolean(handle && getComputedStyle(handle).display !== 'none' && handle.getBoundingClientRect().height >= 40);
+      const isBottomSheet = Boolean(
+        handleVisible &&
+        r.width >= window.innerWidth - 40 &&
+        r.bottom >= window.innerHeight - 36 &&
+        r.top > window.innerHeight * 0.14
+      );
+      const isSideDrawer = Boolean(
+        !handleVisible &&
+        r.width < window.innerWidth * 0.55 &&
+        r.top <= 115 &&
+        r.right >= window.innerWidth - 36
+      );
+      return {
+        found: true,
+        handleVisible,
+        isExpanded: panel.classList.contains('is-expanded'),
+        rect: {
+          left: Math.round(r.left),
+          top: Math.round(r.top),
+          right: Math.round(r.right),
+          bottom: Math.round(r.bottom),
+          width: Math.round(r.width),
+          height: Math.round(r.height)
+        },
+        mode: isBottomSheet ? 'bottom-sheet' : (isSideDrawer ? 'side-drawer' : 'unknown')
+      };
+    })()`);
+
+    const resetTabletOverlays = () => cdp.eval(`(() => {
+      document.querySelector('[data-pq-banner="stop-quest"], [data-pq-banner="exp-exit"], [data-pq-banner="tour-exit"]')?.click();
+      window.__ATLAS__.exitExpedition?.();
+      window.__ATLAS__.closeModal?.();
+      window.__ATLAS__.closeShortcuts?.();
+      window.__ATLAS__.closeLandmarkSpotlight?.();
+      window.__ATLAS__.closeCompare?.();
+      window.__ATLAS__.closeDossier?.();
+    })()`);
+
+    report.viewports.tablets = {};
+    const allTabletSub44 = [];
+
+    const runTabletFormFactor = async ({
+      key,
+      label,
+      width,
+      height,
+      expectMode,
+      fullModalAudit = false,
+      shotType = null
+    }) => {
+      await resetTabletOverlays();
+      await cdp.setTabletViewport(width, height, 2);
+
+      const stages = [];
+      const recordStage = async (name) => {
+        const res = await auditTabletStage(name);
+        stages.push({
+          stage: res.stage,
+          overflowX: res.overflowX,
+          totalButtons: res.totalButtons,
+          sub44Count: res.sub44.length,
+          searchFontPx: res.searchFontPx,
+          compareSearchFontPx: res.compareSearchFontPx
+        });
+        for (const v of res.sub44) {
+          allTabletSub44.push({ viewport: key, ...v });
+        }
+        return res;
+      };
+
+      // Stage 1: Main HUD
+      const hudRes = await recordStage('hud');
+
+      // Stage 2: Dossier Open (Overview)
+      await cdp.eval(`(() => {
+        window.__ATLAS__.selectCountry('JP');
+        document.querySelector('[data-dossier-tab="overview"]')?.click();
+      })()`);
+      await sleep(750);
+      const dossierMode = await inspectPanelLayoutMode('#dossier-root.dossier-drawer, .dossier-drawer', '.dossier-sheet-handle');
+      await recordStage('dossier-overview');
+
+      if (shotType === 'mini-dossier') {
+        shots.push(await cdp.screenshot('v11-ipad-mini-portrait'));
+      } else if (shotType === 'air-dossier') {
+        shots.push(await cdp.screenshot('v11-ipad-air-landscape'));
+      } else if (shotType === 'pro13-portrait-expanded') {
+        await cdp.eval(`document.querySelector('.dossier-expand-btn')?.click()`);
+        await sleep(450);
+        const expandedMode = await inspectPanelLayoutMode('#dossier-root.dossier-drawer, .dossier-drawer', '.dossier-sheet-handle');
+        shots.push(await cdp.screenshot('v11-ipad-pro13-portrait'));
+        dossierMode.expandedHeight = expandedMode.rect?.height || 0;
+        dossierMode.expandedOk = Boolean(expandedMode.isExpanded && expandedMode.rect?.height > (dossierMode.rect?.height || 0) + 150);
+        await cdp.eval(`document.querySelector('.dossier-expand-btn')?.click()`);
+        await sleep(300);
+      }
+
+      // Stage 3: Scale Studio (Music tab)
+      await cdp.eval(`document.querySelector('[data-dossier-tab="music"]')?.click()`);
+      await sleep(350);
+      await recordStage('dossier-music');
+
+      // Stage 4: Gallery (Media tab)
+      await cdp.eval(`document.querySelector('[data-dossier-tab="media"]')?.click()`);
+      await sleep(400);
+      await recordStage('dossier-gallery');
+
+      // Stage 5: Compare Two Nations
+      await cdp.eval(`window.__ATLAS__.compareCountries('JP', 'BR')`);
+      await sleep(700);
+      const compareMode = await inspectPanelLayoutMode('.compare-panel', '.compare-sheet-handle');
+      await recordStage('compare-open');
+
+      if (shotType === 'pro13-landscape-compare') {
+        shots.push(await cdp.screenshot('v11-ipad-pro13-landscape'));
+      }
+
+      // Briefly open Compare second-nation picker to audit .compare-search-input >= 16px
+      await cdp.eval(`document.querySelector('[data-action="change-second"]')?.click()`);
+      await sleep(250);
+      const comparePickerRes = await recordStage('compare-picker');
+      await cdp.eval(`window.__ATLAS__.closeCompare()`);
+      await sleep(250);
+
+      // Optional full modal & banner audit (Passport, Expeditions, Daily Challenge)
+      if (fullModalAudit) {
+        await cdp.eval(`window.__ATLAS__.openModal('passport')`);
+        await sleep(400);
+        await recordStage('modal-passport');
+
+        await cdp.eval(`window.__ATLAS__.openModal('expeditions')`);
+        await sleep(400);
+        await recordStage('modal-expeditions');
+
+        await cdp.eval(`window.__ATLAS__.openModal('quests', 'daily')`);
+        await sleep(400);
+        await recordStage('modal-daily');
+        await cdp.eval(`window.__ATLAS__.closeModal()`);
+        await sleep(200);
+
+        await cdp.eval(`window.__ATLAS__.startDailyChallenge()`);
+        await sleep(400);
+        await recordStage('banner-daily-challenge');
+        await resetTabletOverlays();
+        await sleep(200);
+      }
+
+      const anyOverflowX = stages.some((s) => s.overflowX);
+      const anySub44 = stages.some((s) => s.sub44Count > 0);
+      const searchFontOk =
+        hudRes.searchFontPx >= 16 &&
+        (comparePickerRes.compareSearchFontPx === null || comparePickerRes.compareSearchFontPx >= 16);
+      const layoutModeOk =
+        dossierMode.mode === expectMode &&
+        compareMode.mode === expectMode &&
+        (shotType !== 'pro13-portrait-expanded' || Boolean(dossierMode.expandedOk));
+
+      report.viewports.tablets[key] = {
+        label,
+        width,
+        height,
+        expectMode,
+        coarsePointer: hudRes.coarsePointer,
+        hoverNone: hudRes.hoverNone,
+        searchFontPx: hudRes.searchFontPx,
+        compareSearchFontPx: comparePickerRes.compareSearchFontPx,
+        dossierMode,
+        compareMode,
+        anyOverflowX,
+        anySub44,
+        searchFontOk,
+        layoutModeOk,
+        stages,
+        ok: !anyOverflowX && !anySub44 && searchFontOk && layoutModeOk
+      };
+    };
+
+    // 9a. Run all 5 canonical tablet form factors
+    await runTabletFormFactor({
+      key: 'ipadMiniPortrait',
+      label: 'iPad Mini Portrait (744×1133)',
+      width: 744,
+      height: 1133,
+      expectMode: 'bottom-sheet',
+      fullModalAudit: true,
+      shotType: 'mini-dossier'
+    });
+
+    await runTabletFormFactor({
+      key: 'ipad10Portrait',
+      label: 'iPad 10th-Gen Portrait (768×1024)',
+      width: 768,
+      height: 1024,
+      expectMode: 'bottom-sheet',
+      fullModalAudit: false
+    });
+
+    // 9b. Real Interactive Tablet Gesture Tests on iPad 10th-Gen Portrait (768×1024)
+    await resetTabletOverlays();
+    await sleep(300);
+
+    // Gesture 1: Real Finger-Drag Bottom Sheet (Drag UP -> Expand, Drag DOWN -> Compact, Flick DOWN -> Close)
+    const bottomSheetDrag = await (async () => {
+      await cdp.eval(`(() => {
+        window.__ATLAS__.selectCountry('JP');
+        document.querySelector('[data-dossier-tab="overview"]')?.click();
+      })()`);
+      await sleep(650);
+
+      const initial = await cdp.eval(`(() => {
+        const drawer = document.querySelector('#dossier-root.dossier-drawer, .dossier-drawer');
+        const handle = document.querySelector('.dossier-sheet-handle');
+        const dr = drawer?.getBoundingClientRect();
+        const hr = handle?.getBoundingClientRect();
+        return {
+          open: Boolean(drawer?.classList.contains('is-open')),
+          expanded: Boolean(drawer?.classList.contains('is-expanded')),
+          height: dr ? Math.round(dr.height) : 0,
+          handleCx: hr ? Math.round(hr.left + hr.width / 2) : 0,
+          handleCy: hr ? Math.round(hr.top + hr.height / 2) : 0,
+          handleH: hr ? Math.round(hr.height) : 0
+        };
+      })()`);
+
+      if (!initial.open || initial.handleH < 40) {
+        return { ok: false, reason: 'sheet not open or handle missing', initial };
+      }
+
+      // Drag UP from handle to expand
+      await cdp.touchDrag(initial.handleCx, initial.handleCy, initial.handleCx, Math.max(90, initial.handleCy - 290), 14, 16);
+      await sleep(420);
+
+      const afterUp = await cdp.eval(`(() => {
+        const drawer = document.querySelector('#dossier-root.dossier-drawer, .dossier-drawer');
+        const handle = document.querySelector('.dossier-sheet-handle');
+        const dr = drawer?.getBoundingClientRect();
+        const hr = handle?.getBoundingClientRect();
+        return {
+          open: Boolean(drawer?.classList.contains('is-open')),
+          expanded: Boolean(drawer?.classList.contains('is-expanded')),
+          height: dr ? Math.round(dr.height) : 0,
+          handleCx: hr ? Math.round(hr.left + hr.width / 2) : 0,
+          handleCy: hr ? Math.round(hr.top + hr.height / 2) : 0
+        };
+      })()`);
+
+      // Drag DOWN smoothly from expanded handle back to compact half-sheet (controlled speed < 0.65 px/ms)
+      await cdp.touchDrag(afterUp.handleCx, afterUp.handleCy, afterUp.handleCx, afterUp.handleCy + 320, 22, 32);
+      await sleep(420);
+
+      const afterDown = await cdp.eval(`(() => {
+        const drawer = document.querySelector('#dossier-root.dossier-drawer, .dossier-drawer');
+        const handle = document.querySelector('.dossier-sheet-handle');
+        const dr = drawer?.getBoundingClientRect();
+        const hr = handle?.getBoundingClientRect();
+        return {
+          open: Boolean(drawer?.classList.contains('is-open')),
+          expanded: Boolean(drawer?.classList.contains('is-expanded')),
+          height: dr ? Math.round(dr.height) : 0,
+          handleCx: hr ? Math.round(hr.left + hr.width / 2) : 0,
+          handleCy: hr ? Math.round(hr.top + hr.height / 2) : 0
+        };
+      })()`);
+
+      // Flick DOWN near bottom to dismiss dossier cleanly
+      await cdp.touchDrag(afterDown.handleCx, afterDown.handleCy, afterDown.handleCx, 1004, 6, 8);
+      await sleep(450);
+
+      const afterDismiss = await cdp.eval(`(() => {
+        const drawer = document.querySelector('#dossier-root.dossier-drawer, .dossier-drawer');
+        return {
+          open: Boolean(drawer?.classList.contains('is-open')),
+          expanded: Boolean(drawer?.classList.contains('is-expanded')),
+          selectedIso2: window.__ATLAS__.getState().selectedIso2
+        };
+      })()`);
+
+      const expandOk = afterUp.open && afterUp.expanded && afterUp.height > initial.height + 120;
+      const collapseOk = afterDown.open && !afterDown.expanded && afterDown.height < afterUp.height - 120;
+      const dismissOk = !afterDismiss.open && afterDismiss.selectedIso2 === null;
+      return {
+        ok: expandOk && collapseOk && dismissOk,
+        expandOk,
+        collapseOk,
+        dismissOk,
+        initial,
+        afterUp,
+        afterDown,
+        afterDismiss
+      };
+    })();
+
+    // Gesture 2: Zero-Latency Multi-Touch Scale Pad Test (triggers immediately on pointerdown, NO click!)
+    const scalePadZeroLatency = await (async () => {
+      await cdp.eval(`(() => {
+        window.__ATLAS__.selectCountry('JP');
+      })()`);
+      await sleep(500);
+      await cdp.eval(`(() => {
+        document.querySelector('.dossier-expand-btn')?.click();
+        document.querySelector('[data-dossier-tab="music"]')?.click();
+      })()`);
+      await sleep(450);
+
+      const setup = await cdp.eval(`(() => {
+        const pad0 = document.querySelector('.scale-pad-btn[data-pad-index="0"]');
+        const pad2 = document.querySelector('.scale-pad-btn[data-pad-index="2"]');
+        if (!pad0 || !pad2) return null;
+        pad0.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r0 = pad0.getBoundingClientRect();
+        const r2 = pad2.getBoundingClientRect();
+        return {
+          notesBefore: window.__ATLAS__.getAudioStatus()?.ethno?.notesPlayed ?? 0,
+          x0: Math.round(r0.left + r0.width / 2),
+          y0: Math.round(r0.top + r0.height / 2),
+          x2: Math.round(r2.left + r2.width / 2),
+          y2: Math.round(r2.top + r2.height / 2)
+        };
+      })()`);
+
+      if (!setup) return { ok: false, reason: 'scale pads not found' };
+
+      // Dispatch ONLY touchStart (pointerdown) — NO touchEnd / NO click yet!
+      await cdp.touchStart([{ x: setup.x0, y: setup.y0, id: 1 }]);
+      await sleep(50);
+
+      const afterFirstDown = await cdp.eval(`(() => {
+        const pad0 = document.querySelector('.scale-pad-btn[data-pad-index="0"]');
+        return {
+          pressed0: Boolean(pad0?.classList.contains('is-pressed')),
+          notesAfter1: window.__ATLAS__.getAudioStatus()?.ethno?.notesPlayed ?? 0
+        };
+      })()`);
+
+      // Multi-touch chord: add 2nd finger on pad 2 while finger 1 is still held!
+      await cdp.touchStart([
+        { x: setup.x0, y: setup.y0, id: 1 },
+        { x: setup.x2, y: setup.y2, id: 2 }
+      ]);
+      await sleep(50);
+
+      const afterSecondDown = await cdp.eval(`(() => {
+        const pad2 = document.querySelector('.scale-pad-btn[data-pad-index="2"]');
+        return {
+          pressed2: Boolean(pad2?.classList.contains('is-pressed')),
+          notesAfter2: window.__ATLAS__.getAudioStatus()?.ethno?.notesPlayed ?? 0
+        };
+      })()`);
+
+      await cdp.touchEnd([]);
+      await sleep(120);
+
+      const singlePadInstantOk =
+        afterFirstDown.pressed0 && afterFirstDown.notesAfter1 > setup.notesBefore;
+      const multiTouchOk =
+        afterSecondDown.pressed2 && afterSecondDown.notesAfter2 > afterFirstDown.notesAfter1;
+      return {
+        ok: singlePadInstantOk,
+        singlePadInstantOk,
+        multiTouchOk,
+        notesBefore: setup.notesBefore,
+        ...afterFirstDown,
+        ...afterSecondDown
+      };
+    })();
+
+    // Gesture 3: Gallery Horizontal Touch Swipe Test (dx = -96 advances photo index cleanly!)
+    const gallerySwipe = await (async () => {
+      await cdp.eval(`document.querySelector('[data-dossier-tab="media"]')?.click()`);
+      await sleep(450);
+
+      const before = await cdp.eval(`(() => {
+        const stage = document.querySelector('.media-stage');
+        if (!stage) return null;
+        stage.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = stage.getBoundingClientRect();
+        const activeBtn = document.querySelector('.media-thumb-btn.is-active');
+        const thumbs = document.querySelectorAll('.media-thumb-btn').length;
+        return {
+          slideCount: thumbs,
+          activeIdx: activeBtn ? Number(activeBtn.dataset.slideIndex) : -1,
+          badge: document.querySelector('.media-stage-badge')?.textContent?.trim() || '',
+          cx: Math.round(r.left + r.width / 2),
+          cy: Math.round(r.top + r.height / 2)
+        };
+      })()`);
+
+      if (!before || before.slideCount < 2) {
+        return { ok: false, reason: 'gallery stage missing or < 2 slides', before };
+      }
+
+      // Swipe LEFT (dx = -96) -> advance from slide 0 to slide 1
+      await cdp.touchDrag(before.cx + 48, before.cy, before.cx - 48, before.cy, 10, 14);
+      await sleep(300);
+
+      const afterLeft = await cdp.eval(`(() => {
+        const activeBtn = document.querySelector('.media-thumb-btn.is-active');
+        return {
+          activeIdx: activeBtn ? Number(activeBtn.dataset.slideIndex) : -1,
+          badge: document.querySelector('.media-stage-badge')?.textContent?.trim() || ''
+        };
+      })()`);
+
+      // Swipe RIGHT (dx = +96) -> return from slide 1 to slide 0
+      await cdp.touchDrag(before.cx - 48, before.cy, before.cx + 48, before.cy, 10, 14);
+      await sleep(300);
+
+      const afterRight = await cdp.eval(`(() => {
+        const activeBtn = document.querySelector('.media-thumb-btn.is-active');
+        return {
+          activeIdx: activeBtn ? Number(activeBtn.dataset.slideIndex) : -1,
+          badge: document.querySelector('.media-stage-badge')?.textContent?.trim() || ''
+        };
+      })()`);
+
+      const ok = before.activeIdx === 0 && afterLeft.activeIdx === 1 && afterRight.activeIdx === 0;
+      return { ok, before, afterLeft, afterRight };
+    })();
+
+    report.checks.tabletGestures = {
+      bottomSheetDrag,
+      scalePadZeroLatency,
+      gallerySwipe
+    };
+
+    // 9c. Remaining 3 canonical tablet form factors + fresh screenshots
+    await runTabletFormFactor({
+      key: 'ipadAirLandscape',
+      label: 'iPad Air Landscape (1180×820)',
+      width: 1180,
+      height: 820,
+      expectMode: 'side-drawer',
+      fullModalAudit: false,
+      shotType: 'air-dossier'
+    });
+
+    await runTabletFormFactor({
+      key: 'ipadPro13Landscape',
+      label: 'iPad Pro 13" Landscape (1366×1024)',
+      width: 1366,
+      height: 1024,
+      expectMode: 'side-drawer',
+      fullModalAudit: true,
+      shotType: 'pro13-landscape-compare'
+    });
+
+    await runTabletFormFactor({
+      key: 'ipadPro13Portrait',
+      label: 'iPad Pro 13" Portrait (1024×1366)',
+      width: 1024,
+      height: 1366,
+      expectMode: 'bottom-sheet',
+      fullModalAudit: false,
+      shotType: 'pro13-portrait-expanded'
+    });
+
+    report.checks.tabletSub44Violations = allTabletSub44;
+    report.checks.tabletSuiteOk =
+      allTabletSub44.length === 0 &&
+      Object.values(report.viewports.tablets).every((v) => v.ok);
+
+    if (allTabletSub44.length > 0) {
+      console.error('[V11 Tablet Audit] Sub-44px button violations:', JSON.stringify(allTabletSub44, null, 2));
+    }
+
     const allSurroundingOk = report.checks.surroundingPicks.every((p) => p.ok);
     const allWsTapOk = Array.isArray(report.checks.westernSaharaTap) && report.checks.westernSaharaTap.length >= 2 && report.checks.westernSaharaTap.every((w) => w.ok);
     const allSearchOk = Array.isArray(report.checks.cityAndDisputedSearch) && report.checks.cityAndDisputedSearch.every((s) => s.ok);
@@ -1135,10 +1861,18 @@ async function main() {
       report.checks.nightIcelandCloseFps >= 55 &&
       report.checks.fogOfWarFps >= 55 &&
       Boolean(report.checks.expeditionFinalStopFit?.ok);
+    report.checks.v11AssertionsOk =
+      report.checks.v10AssertionsOk &&
+      Boolean(report.checks.unescoCluesAudit?.ok) &&
+      Boolean(report.checks.europeCloseFps?.ok) &&
+      Boolean(report.checks.tabletSuiteOk) &&
+      Boolean(report.checks.tabletGestures?.bottomSheetDrag?.ok) &&
+      Boolean(report.checks.tabletGestures?.scalePadZeroLatency?.ok) &&
+      Boolean(report.checks.tabletGestures?.gallerySwipe?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v10AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v11AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

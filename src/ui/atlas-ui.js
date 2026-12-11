@@ -798,6 +798,8 @@ export class AtlasUI {
     this._toolsOpen = false;
     this._shortcutsOpen = false;
     this._spotlightState = null;
+    this._lastPointerWasTouch = false;
+    this._onDocumentPointerMove = null;
     this._welcomeHideTimer = null;
     this._welcomeDismissed = this._readWelcomeDismissed() || this._hasBlockingOverlayOpen();
 
@@ -985,7 +987,10 @@ export class AtlasUI {
             class="atlas-search-input"
             placeholder="Search country, city, landmark…"
             autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
             spellcheck="false"
+            enterkeyhint="search"
             aria-label="Search countries, capitals, landmarks, languages, or instruments"
           />
           <button type="button" class="search-clear-btn" data-action="clear-search" aria-label="Clear search" hidden>×</button>
@@ -1250,10 +1255,12 @@ export class AtlasUI {
           this._highlightSearchItem();
         }
       } else if (e.key === 'Enter') {
+        e.preventDefault();
         if (this._searchMatches.length) {
-          e.preventDefault();
           const chosen = this._searchMatches[Math.max(0, this._searchActiveIdx)];
           if (chosen) this._pickSearchMatch(chosen);
+        } else {
+          searchInput.blur();
         }
       } else if (e.key === 'Escape') {
         this._hideSearchResults();
@@ -1416,18 +1423,41 @@ export class AtlasUI {
       this.callbacks.onResetView?.();
     });
 
-    // Close popovers & search on outside click
+    // Close popovers & search on outside click, dismiss virtual keyboard, and prevent sticky touch tooltips
     this._onDocumentPointerDown = (e) => {
       if (!this.rootEl) return;
+      const isTouchPointer = e.pointerType === 'touch' || e.pointerType === 'pen';
+      if (isTouchPointer || document.documentElement?.classList?.contains('is-touch-device')) {
+        if (e.pointerType === 'touch') {
+          this._lastPointerWasTouch = true;
+        }
+        this.hideHoverTooltip();
+      } else if (e.pointerType === 'mouse') {
+        this._lastPointerWasTouch = false;
+      }
+
       const target = e.target;
       if (!target.closest?.('.atlas-search-wrap')) {
         this._hideSearchResults();
+        if (searchInput && document.activeElement === searchInput) {
+          searchInput.blur();
+        }
       }
       if (!target.closest?.('.atlas-popover-anchor')) {
         this._closeAllPopovers();
       }
     };
     document.addEventListener('pointerdown', this._onDocumentPointerDown);
+
+    this._onDocumentPointerMove = (e) => {
+      if (e.pointerType === 'mouse') {
+        this._lastPointerWasTouch = false;
+      } else if (e.pointerType === 'touch') {
+        this._lastPointerWasTouch = true;
+        this.hideHoverTooltip();
+      }
+    };
+    document.addEventListener('pointermove', this._onDocumentPointerMove, { passive: true });
 
     // Global keyboard shortcuts (strictly disabled inside editable inputs or with modifier keys)
     this._onKeyDown = (e) => {
@@ -2531,13 +2561,21 @@ export class AtlasUI {
     if (rankEl && this._state.rankName) rankEl.textContent = this._state.rankName;
   }
 
+  hideHoverTooltip() {
+    const tip = this.rootEl?.querySelector('[data-role="hover-tooltip"]');
+    if (tip) tip.hidden = true;
+  }
+
   updateHover(country, x, y) {
     const tip = this.rootEl?.querySelector('[data-role="hover-tooltip"]');
     if (!tip) return;
 
-    // Suppress hover tooltip on touch-only coarse pointer devices or when null
-    const isCoarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse) and (hover: none)').matches;
-    if (!country || isCoarse || !Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) {
+    // Suppress hover tooltip on touch devices (never allow sticky mouse-only tooltips on iPad/tablets)
+    const isTouchDevice =
+      (typeof document !== 'undefined' && document.documentElement?.classList?.contains('is-touch-device')) ||
+      this._lastPointerWasTouch ||
+      (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse) and (hover: none)').matches);
+    if (!country || isTouchDevice || !Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) {
       tip.hidden = true;
       return;
     }
@@ -2762,6 +2800,10 @@ export class AtlasUI {
     if (this._onDocumentPointerDown && typeof document !== 'undefined') {
       document.removeEventListener('pointerdown', this._onDocumentPointerDown);
       this._onDocumentPointerDown = null;
+    }
+    if (this._onDocumentPointerMove && typeof document !== 'undefined') {
+      document.removeEventListener('pointermove', this._onDocumentPointerMove);
+      this._onDocumentPointerMove = null;
     }
     if (this._questBannerObserver) {
       this._questBannerObserver.disconnect();

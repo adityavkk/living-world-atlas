@@ -29,9 +29,10 @@ const MAX_FLING_VEL_DEG_PER_SEC = 95;
 const DRAG_VELOCITY_WINDOW_MS = 90;
 const DRAG_STALE_RELEASE_MS = 85;
 const MICROSTATE_HIT_PX_DESKTOP = 16;
-const MICROSTATE_HIT_PX_TOUCH = 20;
+const ENCLAVE_TIGHT_HIT_PX_TOUCH = 20;
+const MICROSTATE_HIT_PX_TOUCH = 26;
 const LANDMARK_HIT_PX_DESKTOP = 22;
-const LANDMARK_HIT_PX_TOUCH = 26;
+const LANDMARK_HIT_PX_TOUCH = 28;
 
 // Deterministic open-direction screen-space callout offsets (CSS px) for enclave/tiny landlocked
 // microstates so clicking anywhere around their visible pearl selects the microstate 100% cleanly
@@ -1569,10 +1570,35 @@ export class GlobeEngine {
     };
     this._onWindowPointerUp = (e) => finishPointerGesture(e, false);
     this._onWindowPointerCancel = (e) => finishPointerGesture(e, true);
+    const clearPointerStateOnInterrupt = () => {
+      if (this._disposed) return;
+      this._activePointerIds.clear();
+      this._wasMultiTouch = false;
+      this._arcballActive = false;
+      this._grabLatLon = null;
+      this._passiveGrabLatLon = null;
+      this._lastDragClientX = null;
+      this._lastDragClientY = null;
+      this._livePointerX = null;
+      this._livePointerY = null;
+      this._didDragInGesture = false;
+      this._usedArcballInGesture = false;
+      this._dragSamples.length = 0;
+    };
+    this._onWindowBlur = clearPointerStateOnInterrupt;
+    this._onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        clearPointerStateOnInterrupt();
+      }
+    };
     dom.addEventListener('pointerdown', this._onCanvasPointerDown, { passive: true });
     dom.addEventListener('pointermove', this._onCanvasPointerMove, { passive: true });
     window.addEventListener('pointerup', this._onWindowPointerUp, { passive: true });
     window.addEventListener('pointercancel', this._onWindowPointerCancel, { passive: true });
+    window.addEventListener('blur', this._onWindowBlur);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
 
     // Dynamic Canvas Textures for Data Lenses (2048x1024) & Fog-of-War (1024x512)
     this._initDynamicCanvases();
@@ -1594,13 +1620,14 @@ export class GlobeEngine {
     // Kick off non-blocking NASA texture loading
     this._loadEarthTextures();
 
-    // Responsive Resize handling
+    // Responsive Resize & Display-DPR Transition handling (Stage Manager / External Displays)
     this._onWindowResize = () => this.resize();
     window.addEventListener('resize', this._onWindowResize);
     if (typeof ResizeObserver !== 'undefined' && this.containerEl) {
       this._resizeObserver = new ResizeObserver(() => this.resize());
       this._resizeObserver.observe(this.containerEl);
     }
+    this._bindDprWatcher();
 
     // Decoupled smooth fly-to hook for searched major cities & disputed territories
     this._onExternalFlyTo = (ev) => {
@@ -3130,22 +3157,24 @@ export class GlobeEngine {
   }
 
   /**
-   * Test projected screen distance to every visible 3D Landmark Pin (22px desktop / 26px touch).
+   * Test projected screen distance to every visible 3D Landmark Pin (22px desktop / 28px touch).
+   * Always selects the strictly closest visible pin to the tap point.
    * @param {number} clientX
    * @param {number} clientY
    * @param {{ isTouch?: boolean }} [opts]
    * @returns {object|null}
    */
-  pickLandmarkAtScreen(clientX, clientY, opts = null) {
+  pickLandmarkAtScreen(clientX, clientY, opts = {}) {
     if (!this._activeLandmarks.length || !this.camera || !this.containerEl) return null;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
 
     const rect = this.containerEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
+    const options = opts && typeof opts === 'object' ? opts : {};
     const localX = clientX - rect.left;
     const localY = clientY - rect.top;
-    const isTouch = opts?.isTouch !== undefined ? Boolean(opts.isTouch) : this._lastPointerType === 'touch';
+    const isTouch = options.isTouch !== undefined ? Boolean(options.isTouch) : this._lastPointerType === 'touch';
     const hitRadiusPx = isTouch ? LANDMARK_HIT_PX_TOUCH : LANDMARK_HIT_PX_DESKTOP;
 
     this.camera.updateMatrixWorld();
@@ -3300,6 +3329,40 @@ export class GlobeEngine {
   }
 
   /**
+   * Expanded touch ocean-tap microstate cone: invoked ONLY AFTER confirming the direct ray hit
+   * is open water (never a sovereign land polygon or disputed territory), checking both
+   * ocean/island pearls and sea-side enclave callout pearls and returning the closest match.
+   */
+  _pickTouchOceanMicrostateAtLocalPx(localX, localY, maxDistPx) {
+    if (!this.camera) return null;
+    let bestIso = null;
+    let bestDistPx = maxDistPx;
+
+    for (const m of this.oceanMicrostates) {
+      const worldPt = latLonToVec3(m.lat, m.lon, MICROSTATE_PIN_RADIUS);
+      const sp = this._projectWorldPoint(worldPt);
+      if (!sp.visible) continue;
+      const dPx = Math.hypot(localX - sp.x, localY - sp.y);
+      if (dPx <= bestDistPx) {
+        bestDistPx = dPx;
+        bestIso = m.iso2;
+      }
+    }
+
+    for (const m of this.enclaveMicrostates) {
+      const sp = this.getMicrostateCalloutScreenPos(m);
+      if (!sp.visible) continue;
+      const dPx = Math.hypot(localX - sp.x, localY - sp.y);
+      if (dPx <= bestDistPx) {
+        bestDistPx = dPx;
+        bestIso = m.iso2;
+      }
+    }
+
+    return bestIso;
+  }
+
+  /**
    * Exact analytical spherical picking with priority order:
    *  1. Active 3D Landmark Pins (when zoomed into a country)
    *  2. Enclave Callout Pearl Circles (VA, SM, MC, LI, AD) — 16px desktop / 20px touch BEFORE host polygons
@@ -3322,13 +3385,14 @@ export class GlobeEngine {
     if ('onCameraChange' in callbacks) this.onCameraChange = callbacks.onCameraChange || null;
   }
 
-  pickAtScreen(clientX, clientY, opts = null) {
+  pickAtScreen(clientX, clientY, opts = {}) {
     if (!this.camera || !this.containerEl) return null;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
 
     const rect = this.containerEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
+    const options = opts && typeof opts === 'object' ? opts : {};
     const localX = clientX - rect.left;
     const localY = clientY - rect.top;
     const ndcX = (localX / rect.width) * 2 - 1;
@@ -3338,8 +3402,8 @@ export class GlobeEngine {
     // Ensure camera world/projection matrices reflect current state (including setViewOffset)
     this.camera.updateMatrixWorld();
 
-    const isTouch = opts?.isTouch !== undefined ? Boolean(opts.isTouch) : this._lastPointerType === 'touch';
-    const microPinRadiusPx = isTouch ? MICROSTATE_HIT_PX_TOUCH : MICROSTATE_HIT_PX_DESKTOP;
+    const isTouch = options.isTouch !== undefined ? Boolean(options.isTouch) : this._lastPointerType === 'touch';
+    const prePolygonEnclaveRadiusPx = isTouch ? ENCLAVE_TIGHT_HIT_PX_TOUCH : MICROSTATE_HIT_PX_DESKTOP;
 
     // 1. FIRST: Active 3D Landmark Pins (when country detail is active & zoomed in)
     if (this._activeLandmarks.length > 0 && this._detailIso2 && this.camDist < 22.0) {
@@ -3348,7 +3412,8 @@ export class GlobeEngine {
     }
 
     // 2. SECOND: Enclave Callout Pearl Circles (VA, SM, MC, LI, AD) BEFORE host country polygons
-    const enclaveIso = this._pickEnclaveCalloutAtLocalPx(localX, localY, microPinRadiusPx);
+    //    (tight 16px desktop / 20px touch cone guarantees Rome->IT, Nice->FR, Rimini->IT stay accurate)
+    const enclaveIso = this._pickEnclaveCalloutAtLocalPx(localX, localY, prePolygonEnclaveRadiusPx);
     if (enclaveIso) {
       return enclaveIso;
     }
@@ -3413,8 +3478,12 @@ export class GlobeEngine {
       return null;
     }
 
-    // 4. FOURTH: Ocean/island microstate pins (SG, MV, MT, TV, NR, PW, etc.) within 16px / 20px
-    const oceanMicroIso = this._pickMicrostatePinAtLocalPx(localX, localY, microPinRadiusPx);
+    // 4. FOURTH: Ocean/island microstate pins (SG, MV, MT, TV, NR, PW, etc.)
+    //    Desktop: 16px unchanged. Touch (only after confirming ocean hit): 26px across
+    //    ocean/island pearls & sea-side enclave pearls so fingertip taps near tiny islands succeed cleanly.
+    const oceanMicroIso = isTouch
+      ? this._pickTouchOceanMicrostateAtLocalPx(localX, localY, MICROSTATE_HIT_PX_TOUCH)
+      : this._pickMicrostatePinAtLocalPx(localX, localY, MICROSTATE_HIT_PX_DESKTOP);
     if (oceanMicroIso) {
       return oceanMicroIso;
     }
@@ -4307,6 +4376,32 @@ export class GlobeEngine {
     const alt = Math.max(0.25, this.camDist - GLOBE_RADIUS);
     const nextAlt = alt * Math.pow(ratio, 0.88);
     this.camDist = clamp(GLOBE_RADIUS + nextAlt, MIN_CAM_DIST, MAX_CAM_DIST);
+    this._applyCameraTransform();
+  }
+
+  /**
+   * Gentle, fling-free 2-finger midpoint pan during pinch so pinching over a region
+   * keeps the country centered beneath both fingertips (Apple Maps feel on iPad).
+   */
+  applyPinchPan(dx, dy) {
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+    if (Math.hypot(dx, dy) > 48) return;
+    this._flyAnim = null;
+    this.clearHover();
+    this.velLat = 0;
+    this.velLon = 0;
+    this._flingCommitted = false;
+
+    const halfFovRad = ((this.camera?.fov || 42) * 0.5) * DEG2RAD;
+    const worldHalfH = Math.max(0.5, (this.camDist - GLOBE_RADIUS) * Math.tan(halfFovRad));
+    const pxPerRad = (Math.max(this._height, 1) * 0.5) * (GLOBE_RADIUS / worldHalfH);
+    const degPerPx = RAD2DEG / Math.max(pxPerRad, 60);
+    const cosLat = Math.max(0.45, Math.cos(this.camLat * DEG2RAD));
+
+    const dLon = (-dx * degPerPx * 0.85) / cosLat;
+    const dLat = dy * degPerPx * 0.85;
+    this.camLon = wrapLon(this.camLon + dLon);
+    this.camLat = clamp(this.camLat + dLat, -82, 82);
     this._applyCameraTransform();
   }
 
@@ -5852,8 +5947,48 @@ export class GlobeEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Resize & Clean WebGL Disposal
+  // Resize, Display DPR Transitions & Clean WebGL Disposal
   // ---------------------------------------------------------------------------
+
+  _unbindDprWatcher() {
+    if (this._dprMediaQuery && this._onDprChange) {
+      try {
+        if (typeof this._dprMediaQuery.removeEventListener === 'function') {
+          this._dprMediaQuery.removeEventListener('change', this._onDprChange);
+        } else if (typeof this._dprMediaQuery.removeListener === 'function') {
+          this._dprMediaQuery.removeListener(this._onDprChange);
+        }
+      } catch {
+        // Ignore Safari legacy MediaQueryList quirks
+      }
+    }
+    this._dprMediaQuery = null;
+    this._onDprChange = null;
+  }
+
+  _bindDprWatcher() {
+    this._unbindDprWatcher();
+    if (this._disposed || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    try {
+      const curDpr = window.devicePixelRatio || 1;
+      const mq = window.matchMedia(`(resolution: ${curDpr}dppx)`);
+      this._dprMediaQuery = mq;
+      this._onDprChange = () => {
+        if (this._disposed) return;
+        this.resize();
+        this._bindDprWatcher();
+      };
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', this._onDprChange);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(this._onDprChange);
+      }
+    } catch {
+      // Ignore platforms without resolution media query support
+    }
+  }
 
   resize() {
     if (this._disposed || !this.renderer || !this.camera) return;
@@ -5861,7 +5996,20 @@ export class GlobeEngine {
     const w = Math.max(1, Math.round(rect?.width || window.innerWidth || 1280));
     const h = Math.max(1, Math.round(rect?.height || window.innerHeight || 800));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (w === this._width && h === this._height && dpr === this._dpr) return;
+    const canvasDom = this.renderer.domElement;
+    const targetCanvasW = Math.round(w * dpr);
+    const targetCanvasH = Math.round(h * dpr);
+    const canvasSynced =
+      canvasDom && canvasDom.width === targetCanvasW && canvasDom.height === targetCanvasH;
+    if (
+      w === this._width &&
+      h === this._height &&
+      dpr === this._dpr &&
+      this.renderer.getPixelRatio() === dpr &&
+      canvasSynced
+    ) {
+      return;
+    }
 
     const prevDefaultDist = this.getDefaultDistance();
     this._width = w;
@@ -5890,6 +6038,7 @@ export class GlobeEngine {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._unbindDprWatcher();
 
     if (this._rafId !== null) {
       cancelAnimationFrame(this._rafId);
@@ -5898,6 +6047,14 @@ export class GlobeEngine {
     if (this._onWindowResize) {
       window.removeEventListener('resize', this._onWindowResize);
       this._onWindowResize = null;
+    }
+    if (this._onWindowBlur) {
+      window.removeEventListener('blur', this._onWindowBlur);
+      this._onWindowBlur = null;
+    }
+    if (this._onVisibilityChange && typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+      this._onVisibilityChange = null;
     }
     if (this._onExternalFlyTo) {
       window.removeEventListener('atlas:fly-to', this._onExternalFlyTo);

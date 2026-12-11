@@ -454,6 +454,28 @@ async function bootAtlas() {
   };
   document.addEventListener('pointerdown', unlockOnce, { capture: true, once: true });
 
+  // Sync html.is-touch-device class on coarse-pointer / touch-capable hardware & live touch pointerdowns
+  const syncTouchDeviceClass = (forceTouch = false) => {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const isTouchHardware =
+      forceTouch ||
+      Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+      (typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+    if (isTouchHardware) {
+      document.documentElement.classList.add('is-touch-device');
+    }
+  };
+  syncTouchDeviceClass();
+  const handleTouchDevicePointerDown = (e) => {
+    if (e?.pointerType === 'touch') {
+      syncTouchDeviceClass(true);
+    }
+  };
+  document.addEventListener('pointerdown', handleTouchDevicePointerDown, {
+    capture: true,
+    passive: true
+  });
+
   // Late-bound module references for clean cross-callbacks
   let globe = null;
   let labelEngine = null;
@@ -492,7 +514,7 @@ async function bootAtlas() {
     // between any top Quest Banner and either a bottom-anchored Spotlight bar (when Quest +
     // Spotlight are both open) or a top-anchored Spotlight card (no Quest Banner).
     if (window.innerWidth <= 860) {
-      const h = window.innerHeight;
+      const h = Math.round(window.visualViewport?.height || window.innerHeight);
       const questBannerEl = document.querySelector('#quest-banner-root .quest-banner');
       const questRect = questBannerEl ? questBannerEl.getBoundingClientRect() : null;
       const hasTopQuest = Boolean(questRect && questRect.height > 0);
@@ -1371,6 +1393,9 @@ async function bootAtlas() {
     onPinch: (ratio) => {
       globe.applyPinchScale(ratio);
     },
+    onPinchPan: (dx, dy) => {
+      globe.applyPinchPan?.(dx, dy);
+    },
     onWheel: (deltaY) => {
       globe.applyWheelDelta(deltaY);
     },
@@ -1499,16 +1524,63 @@ async function bootAtlas() {
     }
   });
 
-  // 10. Responsive Resize & iPad Rotation Handling
-  const handleResize = () => {
-    globe.resize();
-    labelEngine.resize();
+  // 10. Dynamic visualViewport, iPadOS Orientation, Keyboard Offset & DPR Reflow Handling
+  let viewportRafId = null;
+  let orientationTimerId = null;
+  let orientationLateTimerId = null;
+
+  const syncGlobeLayoutOffsets = () => {
     syncViewportOffset();
   };
-  window.addEventListener('resize', handleResize);
-  window.addEventListener('orientationchange', () => {
-    setTimeout(handleResize, 120);
-  });
+
+  const applyViewportMetricsNow = () => {
+    const vv = window.visualViewport;
+    const innerH = Math.max(1, Math.round(window.innerHeight || 800));
+    const vvH = Math.max(1, Math.round(vv?.height || innerH));
+    const kbOffset = Math.max(0, Math.round(innerH - vvH));
+
+    if (typeof document !== 'undefined' && document.documentElement) {
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--app-height', `${vvH}px`);
+      rootStyle.setProperty('--keyboard-offset', `${kbOffset}px`);
+      document.documentElement.classList.toggle('keyboard-open', kbOffset > 120);
+    }
+
+    globe.resize();
+    labelEngine.resize();
+    syncGlobeLayoutOffsets();
+  };
+
+  const syncViewportMetrics = () => {
+    if (viewportRafId !== null) return;
+    viewportRafId = requestAnimationFrame(() => {
+      viewportRafId = null;
+      applyViewportMetricsNow();
+    });
+  };
+
+  const handleOrientationChange = () => {
+    syncViewportMetrics();
+    if (orientationTimerId !== null) clearTimeout(orientationTimerId);
+    if (orientationLateTimerId !== null) clearTimeout(orientationLateTimerId);
+    // iPadOS Safari settles innerHeight & visualViewport slightly after orientationchange
+    orientationTimerId = setTimeout(() => {
+      orientationTimerId = null;
+      applyViewportMetricsNow();
+    }, 150);
+    orientationLateTimerId = setTimeout(() => {
+      orientationLateTimerId = null;
+      applyViewportMetricsNow();
+    }, 360);
+  };
+
+  applyViewportMetricsNow();
+  window.addEventListener('resize', syncViewportMetrics, { passive: true });
+  window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportMetrics, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncViewportMetrics, { passive: true });
+  }
 
   // 11. Register Service Worker cleanly on HTTPS / localhost only
   registerServiceWorker();
@@ -1577,6 +1649,7 @@ async function bootAtlas() {
       globe.focusLatLonImmediate(lat, lon, distance),
     projectLatLon: (lat, lon) => globe.projectLatLon(lat, lon),
     pickAtScreen: (x, y, opts) => globe.pickAtScreen(x, y, opts),
+    pickLandmarkAtScreen: (x, y, opts) => globe.pickLandmarkAtScreen(x, y, opts),
     pickDisputedAtScreen: (x, y) => globe.pickDisputedAtScreen(x, y),
     triggerDiscoveryRipple: (lat, lon) => globe.triggerDiscoveryRipple(lat, lon),
     compareCountries: (isoA, isoB = null) => openCompare(isoA, isoB),
@@ -1614,7 +1687,27 @@ async function bootAtlas() {
       speech: speechEngine.getStatus()
     }),
     _dispose: () => {
+      if (viewportRafId !== null) {
+        cancelAnimationFrame(viewportRafId);
+        viewportRafId = null;
+      }
+      if (orientationTimerId !== null) {
+        clearTimeout(orientationTimerId);
+        orientationTimerId = null;
+      }
+      if (orientationLateTimerId !== null) {
+        clearTimeout(orientationLateTimerId);
+        orientationLateTimerId = null;
+      }
+      window.removeEventListener('resize', syncViewportMetrics);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', syncViewportMetrics);
+        window.visualViewport.removeEventListener('scroll', syncViewportMetrics);
+      }
+      document.removeEventListener('pointerdown', handleTouchDevicePointerDown, { capture: true });
       touchController?.dispose();
+      ethnoAudio?.dispose?.();
       compareUI?.dispose?.();
       dossierUI?.dispose?.();
       atlasUI?.dispose?.();

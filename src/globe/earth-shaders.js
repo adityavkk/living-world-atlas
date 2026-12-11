@@ -133,6 +133,13 @@ export const EARTH_FRAG = /* glsl */ `
     return v;
   }
 
+  // Fast 2-octave 3D fBm returning (coarseOctave, blendedHeight) in 2 noise3 calls vs 4
+  vec2 fbm3Fast(vec3 p) {
+    float hCoarse = noise3(p);
+    float hFine = noise3(p * 2.15 + vec3(13.1, 7.7, 5.3));
+    return vec2(hCoarse, hCoarse * 0.66 + hFine * 0.34);
+  }
+
   float gauss(float x, float w) {
     float d = x / w;
     return exp(-d * d);
@@ -229,23 +236,26 @@ export const EARTH_FRAG = /* glsl */ `
     float waterSmooth = smoothstep(0.25, 0.75, isWater);
     float landMask = clamp(1.0 - isWater, 0.0, 1.0);
 
-    // Subtle analytical 3D fBm micro-relief on close-zoom land (seam-free across poles & ±180°)
+    // Fast analytical 3D micro-relief on close-zoom land (seam-free across poles & ±180°):
+    // 4 noise3 calls total (vs 13 previously — 3.25x ALU speedup for steady 60 FPS over dense Europe),
+    // and skipped completely on ocean pixels!
     float microH = 0.0;
     vec3 microSlope = vec3(0.0);
     float closeMix = clamp(uCloseDetail, 0.0, 1.0) * landMask * texMix;
-    if (closeMix > 0.005) {
+    float sunLitHint = max(uDaylightBoost, smoothstep(-0.18, 0.08, dot(p, normalize(uSunDir))));
+    if (closeMix > 0.01 && landMask > 0.08 && sunLitHint > 0.04) {
       vec3 sp = p * 115.0 + vec3(3.7, 1.9, 5.1);
-      float h0 = fbm3(sp);
-      float hFine = noise3(p * 260.0 + vec3(11.3, 4.7, 8.9));
-      float hVal = h0 * 0.68 + hFine * 0.32;
-      float eps = 0.0022;
-      float hE = fbm3((p + T * eps) * 115.0 + vec3(3.7, 1.9, 5.1));
-      float hN = fbm3((p + B * eps) * 115.0 + vec3(3.7, 1.9, 5.1));
-      float dE = (hE - h0) * 1.85;
-      float dN = (hN - h0) * 1.85;
+      vec2 hCenter = fbm3Fast(sp);
+      float hCoarse = hCenter.x;
+      float hVal = hCenter.y;
+      float stepScale = 0.253; // 115.0 * 0.0022
+      float hE = noise3(sp + T * stepScale);
+      float hN = noise3(sp + B * stepScale);
+      float dE = (hE - hCoarse) * 1.85;
+      float dN = (hN - hCoarse) * 1.85;
       microH = (hVal - 0.5) * 2.0;
-      microSlope = (T * -dE + B * -dN) * closeMix * mix(1.0, 0.45, uLensOpacity);
-      dayAlbedo *= 1.0 + microH * 0.042 * closeMix * mix(1.0, 0.35, uLensOpacity);
+      microSlope = (T * -dE + B * -dN) * closeMix * sunLitHint * mix(1.0, 0.45, uLensOpacity);
+      dayAlbedo *= 1.0 + microH * 0.042 * closeMix * sunLitHint * mix(1.0, 0.35, uLensOpacity);
     }
 
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
@@ -658,30 +668,22 @@ export const AURORA_FRAG = /* glsl */ `
 
   varying vec3 vWorldPos;
 
-  float hash31(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
   }
 
-  float noise3(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
+  // Ultra-fast seam-free 2D value noise on the geomagnetic polar disc (4 hashes vs 8 in 3D!)
+  float noise2(vec2 x) {
+    vec2 i = floor(x);
+    vec2 f = fract(x);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
-          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
-          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
-  }
-
-  // Fast 2-octave 3D fBm (2 noise3 calls total) for geomagnetic oval drift
-  float fbm2(vec3 p) {
-    float v = 0.62 * noise3(p);
-    v += 0.38 * noise3(p * 2.08 + vec3(11.3, 5.7, 7.1));
-    return v;
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
   }
 
   void main() {
@@ -697,28 +699,54 @@ export const AURORA_FRAG = /* glsl */ `
     float nightMask = 1.0 - smoothstep(-0.22, 0.08, dot(p, normalize(uSunDir)));
     if (nightMask < 0.002) discard;
 
-    // Geomagnetic dipole axis tilted ~9.4° toward northern Greenland (80.6°N, -72.6°W)
-    vec3 magUp = normalize(vec3(0.049, 0.987, 0.156));
-    float absMagY = abs(dot(p, magUp));
+    // Precomputed orthonormal geomagnetic dipole basis (~9.4° toward northern Greenland 80.6°N, -72.6°W)
+    const vec3 magUp = vec3(0.048977, 0.986538, 0.155927);
+    const vec3 magRight = vec3(-0.998772, 0.049541, 0.0);
+    const vec3 magFwd = vec3(-0.007725, -0.155736, 0.987769);
+
+    float magDot = dot(p, magUp);
+    float absMagY = abs(magDot);
     if (absMagY < 0.81 || absMagY > 0.996) discard;
     float pMagLat = asin(clamp(absMagY, 0.0, 1.0));
     // Soft geometric cap-edge feather guarantees zero visible mesh edge on polar-cap bands
     float capFeather = smoothstep(0.97, 1.04, pMagLat) * (1.0 - smoothstep(1.40, 1.47, pMagLat));
     if (capFeather < 0.002) discard;
 
-    vec3 magRight = normalize(cross(vec3(0.0, 0.0, 1.0), magUp));
-    vec3 magFwd = normalize(cross(magUp, magRight));
     vec2 pEq = vec2(dot(p, magRight), dot(p, magFwd));
+    vec2 hemiSeed = vec2(magDot >= 0.0 ? 0.0 : 19.7, magDot >= 0.0 ? 0.0 : -11.3);
 
     vec3 V = normalize(cameraPosition - vWorldPos);
     float ndv = clamp(dot(p, V), 0.0, 1.0);
     vec3 viewTan = V - p * ndv;
     float invNdv = 1.0 / max(ndv, 0.28);
 
-    // Compute magnetic oval drift ONCE per fragment via 2-octave fbm2 (2 noise3 calls)
-    float ovalNoise = fbm2(p * 3.8 + vec3(uTime * 0.055, 0.2, -uTime * 0.042));
+    // Compute magnetic oval drift ONCE per fragment via single 2D polar-plane noise + harmonic
+    float ovalBase = noise2(pEq * 4.4 + hemiSeed + vec2(uTime * 0.055, -uTime * 0.042));
+    float ovalDetail = 0.5 + 0.5 * sin(pEq.x * 11.4 - pEq.y * 9.6 + ovalBase * 3.1 - uTime * 0.16);
+    float ovalNoise = ovalBase * 0.70 + ovalDetail * 0.30;
     float driftA = (ovalNoise - 0.5) * 0.135 + sin(pEq.x * 8.5 + pEq.y * 7.2 - uTime * 0.22) * 0.016;
     float driftB = (0.5 - ovalNoise) * 0.082 + cos(pEq.x * 12.0 - pEq.y * 9.8 + uTime * 0.27) * 0.024;
+
+    // Evaluate both radial parallax ribbon envelopes FIRST so empty cap pixels discard before curtain rays!
+    vec3 q0 = normalize(p + viewTan * (-0.005 * invNdv));
+    float magLat0 = asin(clamp(abs(dot(q0, magUp)), 0.0, 1.0));
+    float dA0 = (magLat0 - (1.190 + driftA)) / 0.027;
+    float dB0 = (magLat0 - (1.253 + driftB)) / 0.023;
+    float env0 = smoothstep(1.06, 1.13, magLat0) * (1.0 - smoothstep(1.29, 1.36, magLat0));
+    float bandA0 = exp(-dA0 * dA0);
+    float bandB0 = exp(-dB0 * dB0) * 0.72;
+    float ribbon0 = (max(bandA0, bandB0) + min(bandA0, bandB0) * 0.38) * env0;
+
+    vec3 q1 = normalize(p + viewTan * (0.017 * invNdv));
+    float magLat1 = asin(clamp(abs(dot(q1, magUp)), 0.0, 1.0));
+    float dA1 = (magLat1 - (1.190 + driftA)) / 0.027;
+    float dB1 = (magLat1 - (1.253 + driftB)) / 0.023;
+    float env1 = smoothstep(1.06, 1.13, magLat1) * (1.0 - smoothstep(1.29, 1.36, magLat1));
+    float bandA1 = exp(-dA1 * dA1);
+    float bandB1 = exp(-dB1 * dB1) * 0.72;
+    float ribbon1 = (max(bandA1, bandB1) + min(bandA1, bandB1) * 0.38) * env1;
+
+    if (ribbon0 + ribbon1 < 0.005) discard;
 
     // Slow-drifting geomagnetic substorm activity packets (seam-free analytical modulation)
     float substormWave = 0.5 + 0.5 *
@@ -726,47 +754,28 @@ export const AURORA_FRAG = /* glsl */ `
       cos(pEq.x * 3.1 + pEq.y * 6.3 + uTime * 0.11);
     float activity = 0.30 + 0.70 * smoothstep(0.14, 0.82, ovalNoise * 0.62 + substormWave * 0.38);
 
+    // Single shared 2D curtain ray noise + fast analytical striations across both parallax heights (8 hashes total!)
+    vec2 eq = vec2(dot(q0, magRight), dot(q0, magFwd));
+    float rayField = noise2(eq * 22.0 + hemiSeed + vec2(uTime * 0.26, -uTime * 0.14));
+    float striationA = 0.5 + 0.5 * sin(eq.x * 62.0 - eq.y * 48.0 + rayField * 5.2 - uTime * 0.92);
+    float striationB = 0.5 + 0.5 * cos(eq.x * 41.0 + eq.y * 55.0 - rayField * 3.8 + uTime * 0.68);
+    float fineRay0 = striationA * 0.65 + striationB * 0.35;
+    float fineRay1 = striationB * 0.62 + striationA * 0.38;
+    float rays0 = mix(0.42, 1.0, rayField * 0.55 + fineRay0 * 0.45);
+    float rays1 = mix(0.42, 1.0, rayField * 0.50 + fineRay1 * 0.50);
+
     // Crisp luminous emerald (#2ee8a6) -> arctic cyan -> subtle upper-thermosphere violet (#7c6cf0)
-    vec3 colEmerald = vec3(0.18, 0.94, 0.66);
-    vec3 colCyan = vec3(0.20, 0.86, 0.88);
-    vec3 colViolet = vec3(0.49, 0.42, 0.94);
+    const vec3 colEmerald = vec3(0.18, 0.94, 0.66);
+    const vec3 colCyan = vec3(0.20, 0.86, 0.88);
+    const vec3 colViolet = vec3(0.49, 0.42, 0.94);
 
-    vec3 accumCol = vec3(0.0);
-    float accumAlpha = 0.0;
+    float density0 = ribbon0 * rays0 * activity;
+    float density1 = ribbon1 * rays1 * activity * 0.62;
+    vec3 sliceCol0 = mix(colEmerald, colCyan, fineRay0 * 0.38);
+    vec3 sliceCol1 = mix(colCyan, colViolet, 0.56 + 0.34 * smoothstep(0.35, 0.95, rays1));
 
-    // 2 lightweight radial parallax slices (<= 4 total noise3 calls per fragment — ~10x faster!)
-    for (int i = 0; i < 2; i++) {
-      float tH = float(i);
-      float dh = mix(-0.005, 0.017, tH);
-      vec3 q = normalize(p + viewTan * (dh * invNdv));
-
-      float magLat = asin(clamp(abs(dot(q, magUp)), 0.0, 1.0));
-      float dBandA = (magLat - (1.190 + driftA)) / 0.027;
-      float dBandB = (magLat - (1.253 + driftB)) / 0.023;
-      float bandA = exp(-dBandA * dBandA);
-      float bandB = exp(-dBandB * dBandB) * 0.72;
-      float polarEnv = smoothstep(1.06, 1.13, magLat) * (1.0 - smoothstep(1.29, 1.36, magLat));
-      float ribbon = (max(bandA, bandB) + min(bandA, bandB) * 0.38) * polarEnv;
-
-      if (ribbon > 0.004) {
-        vec2 eq = vec2(dot(q, magRight), dot(q, magFwd));
-        // ONE cheap noise3 ray lookup + fast analytical sine/cosine curtain striations
-        float rayField = noise3(vec3(eq * 22.0, uTime * 0.26 + tH * 0.55));
-        float striationA = 0.5 + 0.5 * sin(eq.x * 62.0 - eq.y * 48.0 + rayField * 5.2 - uTime * 0.92);
-        float striationB = 0.5 + 0.5 * cos(eq.x * 41.0 + eq.y * 55.0 - rayField * 3.8 + uTime * 0.68);
-        float fineRay = striationA * 0.65 + striationB * 0.35;
-        float rays = mix(0.42, 1.0, rayField * 0.55 + fineRay * 0.45);
-
-        float density = ribbon * rays * activity;
-        vec3 sliceCol = i == 0
-          ? mix(colEmerald, colCyan, fineRay * 0.38)
-          : mix(colCyan, colViolet, 0.56 + 0.34 * smoothstep(0.35, 0.95, rays));
-        float heightWeight = mix(1.0, 0.62, tH);
-
-        accumCol += sliceCol * density * heightWeight;
-        accumAlpha += density * heightWeight;
-      }
-    }
+    vec3 accumCol = sliceCol0 * density0 + sliceCol1 * density1;
+    float accumAlpha = density0 + density1;
 
     float limbLift = 0.64 + 0.54 * pow(1.0 - ndv, 1.6);
     float limbFeather = smoothstep(0.02, 0.14, ndv);

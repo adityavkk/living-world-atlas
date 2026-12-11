@@ -1638,6 +1638,15 @@ export class EthnoAudioEngine {
     this._analyserBuf = new Uint8Array(64);
     this._padAnalysisBuf = new Uint8Array(64);
     this._timeDomainBuf = new Uint8Array(256);
+
+    // iPadOS / iOS Safari AudioContext 'interrupted' lifecycle auto-recovery
+    this._lifecycleBound = false;
+    this._ctxStateChangeBound = false;
+    this._onCtxStateChange = null;
+    this._onVisibilityRecovery = null;
+    this._onPageshowRecovery = null;
+    this._onGestureRecovery = null;
+    this._bindLifecycleRecovery();
   }
 
   // --------------------------------------------------------------------------
@@ -1898,30 +1907,161 @@ export class EthnoAudioEngine {
   }
 
   // --------------------------------------------------------------------------
-  // Context Lifecycle & Master Studio Output Chain
+  // Context Lifecycle, iPadOS 'interrupted' Auto-Recovery & Master Output Chain
   // --------------------------------------------------------------------------
+
+  _resumeIfNeeded(ctx = this.ctx) {
+    if (!ctx) return null;
+    const state = ctx.state;
+    if (state === 'suspended' || state === 'interrupted') {
+      try {
+        const res = ctx.resume();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {});
+        }
+        return res;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  _playSilentUnlatchImpulse(ctx = this.ctx) {
+    if (!ctx) return;
+    try {
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      // Ignore if AudioContext cannot schedule while still resuming
+    }
+  }
+
+  _attachContextStateListener() {
+    const ctx = this.ctx;
+    if (!ctx || this._ctxStateChangeBound) return;
+    this._ctxStateChangeBound = true;
+    this._onCtxStateChange = () => {
+      try {
+        if (!this.ctx) return;
+        const st = this.ctx.state;
+        if (st === 'running') {
+          this._unlocked = true;
+        } else if (st === 'interrupted') {
+          // On iPadOS Safari, app switching/notifications enter 'interrupted';
+          // immediately attempt safe resume if already visible, else recover on next touch/visibilitychange.
+          if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            this._resumeIfNeeded(this.ctx);
+          }
+        }
+      } catch {
+        // Never allow statechange callbacks to throw
+      }
+    };
+    try {
+      if (typeof ctx.addEventListener === 'function') {
+        ctx.addEventListener('statechange', this._onCtxStateChange);
+      } else {
+        ctx.onstatechange = this._onCtxStateChange;
+      }
+    } catch {
+      // Ignore platforms without AudioContext.statechange listener support
+    }
+  }
+
+  _bindLifecycleRecovery() {
+    if (this._lifecycleBound || typeof window === 'undefined') return;
+    this._lifecycleBound = true;
+
+    this._onVisibilityRecovery = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
+      }
+    };
+
+    this._onPageshowRecovery = () => {
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
+      }
+    };
+
+    this._onGestureRecovery = () => {
+      if (!this.ctx) return;
+      const st = this.ctx.state;
+      if (st !== 'suspended' && st !== 'interrupted') return;
+      this._resumeIfNeeded(this.ctx);
+      if (st === 'interrupted' || !this._unlocked) {
+        this._playSilentUnlatchImpulse(this.ctx);
+        this._unlocked = true;
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityRecovery);
+    }
+    window.addEventListener('pageshow', this._onPageshowRecovery);
+    window.addEventListener('pointerdown', this._onGestureRecovery, { passive: true, capture: true });
+    window.addEventListener('touchend', this._onGestureRecovery, { passive: true, capture: true });
+  }
+
+  dispose() {
+    this.stop();
+    if (this._lifecycleBound && typeof window !== 'undefined') {
+      this._lifecycleBound = false;
+      if (typeof document !== 'undefined' && this._onVisibilityRecovery) {
+        document.removeEventListener('visibilitychange', this._onVisibilityRecovery);
+      }
+      if (this._onPageshowRecovery) {
+        window.removeEventListener('pageshow', this._onPageshowRecovery);
+      }
+      if (this._onGestureRecovery) {
+        window.removeEventListener('pointerdown', this._onGestureRecovery, { capture: true });
+        window.removeEventListener('touchend', this._onGestureRecovery, { capture: true });
+      }
+      this._onVisibilityRecovery = null;
+      this._onPageshowRecovery = null;
+      this._onGestureRecovery = null;
+    }
+    if (this.ctx && this._ctxStateChangeBound && this._onCtxStateChange) {
+      try {
+        if (typeof this.ctx.removeEventListener === 'function') {
+          this.ctx.removeEventListener('statechange', this._onCtxStateChange);
+        } else if (this.ctx.onstatechange === this._onCtxStateChange) {
+          this.ctx.onstatechange = null;
+        }
+      } catch {}
+      this._ctxStateChangeBound = false;
+      this._onCtxStateChange = null;
+    }
+  }
 
   unlock() {
     if (typeof window === 'undefined') return false;
+    this._bindLifecycleRecovery();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return false;
 
     try {
       if (!this.ctx) {
         this.ctx = new AudioCtx();
+        this._ctxStateChangeBound = false;
         this._buildMasterChain();
+        this._attachContextStateListener();
       }
-      if (this.ctx.state === 'suspended') {
-        const res = this.ctx.resume();
-        if (res && typeof res.catch === 'function') res.catch(() => {});
+      const prevState = this.ctx.state;
+      if (prevState === 'suspended' || prevState === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
       }
       // 1-sample silent impulse reliably unlatches iPad / iOS Safari WebKit audio
-      if (!this._unlocked && this.ctx) {
-        const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
-        const src = this.ctx.createBufferSource();
-        src.buffer = silent;
-        src.connect(this.ctx.destination);
-        src.start(0);
+      // (both on initial unlock and when recovering from an 'interrupted' session)
+      if ((!this._unlocked || prevState === 'interrupted') && this.ctx) {
+        this._playSilentUnlatchImpulse(this.ctx);
         this._unlocked = true;
       }
       return true;
@@ -2362,6 +2502,7 @@ export class EthnoAudioEngine {
     }
 
     if (!this.ctx || !this.melodicBus) return;
+    this._resumeIfNeeded(this.ctx);
     const now = this.ctx.currentTime + 0.004;
 
     if (KS_PRESETS[voice]) {
@@ -3743,6 +3884,7 @@ export class EthnoAudioEngine {
   _launchBufferPass(token, buffer, targetVol, passStartCtxTime, isFirstPass, overlapSec) {
     if (token !== this._melodyToken || !this.ctx || !this.directBus) return;
     const ctx = this.ctx;
+    this._resumeIfNeeded(ctx);
     const dur = Math.max(0.5, buffer.duration);
     const startAt = Math.max(ctx.currentTime + 0.005, passStartCtxTime);
     const fadeInSec = isFirstPass ? 0.15 : Math.min(overlapSec, dur * 0.25);
@@ -3826,7 +3968,7 @@ export class EthnoAudioEngine {
         if (token !== this._melodyToken) return;
         if (buffer) {
           const ctx = this.ctx;
-          if (ctx.state === 'suspended') {
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
             try { await ctx.resume(); } catch {}
           }
           if (token !== this._melodyToken) return;
@@ -4147,6 +4289,7 @@ export class EthnoAudioEngine {
     this.unlock();
     if (!this.ctx) return false;
     const ctx = this.ctx;
+    this._resumeIfNeeded(ctx);
     const out = this.directBus || this.melodicBus || this.masterGain;
     if (!out) return false;
 
@@ -4453,7 +4596,7 @@ export class EthnoAudioEngine {
         if (token !== this._radioToken || this._muted || !buffer || !this.ctx) return true;
 
         const ctx = this.ctx;
-        if (ctx.state === 'suspended') {
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
           try { await ctx.resume(); } catch {}
         }
         if (token !== this._radioToken || this._muted) return true;
