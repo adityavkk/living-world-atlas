@@ -301,12 +301,12 @@
   },
   "BW": {
     "file": "assets/audio/greetings/kokoro_bw.m4a",
-    "voiceLabel": "Kokoro · Sara (Setswana)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceLabel": "Kokoro · Sara (Phonetic Setswana)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-BW",
     "spokenText": "Dumela! Pula!",
     "clipScope": "greeting",
-    "speaker": "Kokoro · Sara (Setswana)",
+    "speaker": "Kokoro · Sara (Phonetic Setswana)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
     "durationSec": 1.27
@@ -400,12 +400,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-CI",
-    "spokenText": "Akwaba! I ni ce! Welcome to Côte d'Ivoire!",
+    "spokenText": "Akwaba! I ni ce! Mo ba Côte d'Ivoire!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.66
+    "durationSec": 2.32
   },
   "CL": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -626,7 +626,7 @@
   "ER": {
     "file": "assets/audio/greetings/kokoro_er.m4a",
     "voiceLabel": "Kokoro · Sara (espeak ti)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "ti-ER",
     "spokenText": "ሰላም! ከመይ ኣለኹም!",
     "clipScope": "phrase",
@@ -650,7 +650,7 @@
   "ET": {
     "file": "assets/audio/greetings/kokoro_et.m4a",
     "voiceLabel": "Kokoro · Sara (espeak am)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "am-ET",
     "spokenText": "ሰላም! አካም!",
     "clipScope": "greeting",
@@ -688,12 +688,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
-    "spokenText": "Kaselehlie! Welcome to Micronesia!",
+    "spokenText": "Kaselehlie! Kaselehlie maing!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.3
+    "durationSec": 1.98
   },
   "FR": {
     "file": "assets/audio/greetings/ll_fr.m4a",
@@ -746,7 +746,7 @@
   "GE": {
     "file": "assets/audio/greetings/kokoro_ge.m4a",
     "voiceLabel": "Kokoro · Sara (espeak ka)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "ka-GE",
     "spokenText": "გამარჯობა!",
     "clipScope": "greeting",
@@ -760,12 +760,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-GH",
-    "spokenText": "Akwaaba! Woezɔ! Welcome to Ghana's living culture!",
+    "spokenText": "Akwaaba! Woezɔ! Yɛma mo akwaaba!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.1
+    "durationSec": 2.17
   },
   "GM": {
     "file": "assets/audio/greetings/kokoro_gm.m4a",
@@ -866,7 +866,7 @@
   "HR": {
     "file": "assets/audio/greetings/kokoro_hr.m4a",
     "voiceLabel": "Kokoro · Sara (espeak hr)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "hr-HR",
     "spokenText": "Bok! Dobro došli!",
     "clipScope": "phrase",
@@ -913,12 +913,12 @@
   },
   "IE": {
     "file": "assets/audio/greetings/kokoro_ie.m4a",
-    "voiceLabel": "Kokoro · Emma (Irish ga)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceLabel": "Kokoro · Emma (Phonetic Irish ga)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-IE",
     "spokenText": "Dia dhuit! Fáilte go hÉirinn!",
     "clipScope": "phrase",
-    "speaker": "Kokoro · Emma (Irish ga)",
+    "speaker": "Kokoro · Emma (Phonetic Irish ga)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
     "durationSec": 2.06
@@ -974,7 +974,7 @@
   "IS": {
     "file": "assets/audio/greetings/kokoro_is.m4a",
     "voiceLabel": "Kokoro · Sara (espeak is)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "is-IS",
     "spokenText": "Halló! Góðan daginn! Velkomin til Íslands!",
     "clipScope": "phrase",
@@ -1046,7 +1046,7 @@
   "KG": {
     "file": "assets/audio/greetings/kokoro_kg.m4a",
     "voiceLabel": "Kokoro · Sara (espeak ky)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "ky-KG",
     "spokenText": "Саламатсызбы!",
     "clipScope": "greeting",
@@ -1072,12 +1072,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
-    "spokenText": "Mauri! Welcome to Kiribati!",
+    "spokenText": "Mauri! Kam na mauri!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.97
+    "durationSec": 1.45
   },
   "KM": {
     "file": "assets/audio/greetings/ll_sw_karibu.m4a",
@@ -1142,7 +1142,7 @@
   "KZ": {
     "file": "assets/audio/greetings/kokoro_kz.m4a",
     "voiceLabel": "Kokoro · Sara (espeak kk)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "kk-KZ",
     "spokenText": "Сәлеметсіз бе!",
     "clipScope": "greeting",
@@ -1201,27 +1201,29 @@
   },
   "LK": {
     "file": "assets/audio/greetings/kokoro_lk.m4a",
-    "voiceLabel": "Kokoro · Alpha (Sinhala si-LK)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceLabel": "Kokoro · Alpha (Phonetic Sinhala si-LK)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "si-LK",
     "spokenText": "ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!",
     "clipScope": "phrase",
-    "speaker": "Kokoro · Alpha (Sinhala si-LK)",
+    "speaker": "Kokoro · Alpha (Phonetic Sinhala si-LK)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.7
+    "durationSec": 3.7,
+    "spokenLanguage": "Sinhala",
+    "secondaryOfficialLanguage": "Tamil"
   },
   "LR": {
     "file": "assets/audio/greetings/kokoro_lr.m4a",
     "voiceLabel": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-LR",
-    "spokenText": "I ya! How de body? Welcome to Liberia!",
+    "spokenText": "I ya! How de body?",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.41
+    "durationSec": 1.45
   },
   "LS": {
     "file": "assets/audio/greetings/kokoro_ls.m4a",
@@ -1238,7 +1240,7 @@
   "LT": {
     "file": "assets/audio/greetings/kokoro_lt.m4a",
     "voiceLabel": "Kokoro · Sara (espeak lt)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "lt-LT",
     "spokenText": "Labas! Sveiki atvykę į Lietuvą!",
     "clipScope": "phrase",
@@ -1348,17 +1350,17 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
-    "spokenText": "Yokwe! Welcome to the Marshall Islands!",
+    "spokenText": "Yokwe! Yokwe kom!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.39
+    "durationSec": 1.41
   },
   "MK": {
     "file": "assets/audio/greetings/kokoro_mk.m4a",
     "voiceLabel": "Kokoro · Sara (espeak mk)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "mk-MK",
     "spokenText": "Здраво! Добредојдовте!",
     "clipScope": "greeting",
@@ -1418,7 +1420,7 @@
   "MT": {
     "file": "assets/audio/greetings/kokoro_mt.m4a",
     "voiceLabel": "Kokoro · Sara (espeak mt)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "mt-MT",
     "spokenText": "Bonġu! Merħba f'Malta!",
     "clipScope": "phrase",
@@ -1504,12 +1506,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NA",
-    "spokenText": "Wa uhala po! !Gâi tsēs! Welcome to Namibia!",
+    "spokenText": "Wa uhala po! !Gâi tsēs!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.56
+    "durationSec": 1.65
   },
   "NE": {
     "file": "assets/audio/greetings/ll_ha.m4a",
@@ -1574,7 +1576,7 @@
   "NP": {
     "file": "assets/audio/greetings/kokoro_np.m4a",
     "voiceLabel": "Kokoro · Alpha (espeak ne)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "ne-NP",
     "spokenText": "नमस्ते!",
     "clipScope": "greeting",
@@ -1588,12 +1590,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
-    "spokenText": "Ekamowir omo! Welcome to Naoero (Nauru)!",
-    "clipScope": "phrase",
+    "spokenText": "Ekamowir omo!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.67
+    "durationSec": 1.26
   },
   "NZ": {
     "file": "assets/audio/greetings/ll_en_nz.m4a",
@@ -1720,12 +1722,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
-    "spokenText": "Alii! Welcome to Belau (Palau)!",
+    "spokenText": "Alii! Ungil el sils!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.04
+    "durationSec": 1.53
   },
   "PY": {
     "file": "assets/audio/greetings/kokoro_py.m4a",
@@ -1874,7 +1876,7 @@
   "SI": {
     "file": "assets/audio/greetings/kokoro_si.m4a",
     "voiceLabel": "Kokoro · Sara (espeak sl)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "sl-SI",
     "spokenText": "Živjo! Dober dan! Dobrodošli v Sloveniji!",
     "clipScope": "phrase",
@@ -1960,12 +1962,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-SS",
-    "spokenText": "Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!",
+    "spokenText": "Salam aleikum! Yin bɛn! Do puro!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.1
+    "durationSec": 2.31
   },
   "ST": {
     "file": "assets/audio/greetings/kokoro_st.m4a",
@@ -2008,12 +2010,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic siSwati & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-SZ",
-    "spokenText": "Sawubona! Unjani! Welcome to Eswatini!",
+    "spokenText": "Sawubona! Unjani! Wemukelekile eSwatini!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.56
+    "durationSec": 2.77
   },
   "TD": {
     "file": "assets/audio/greetings/ll_ar_salam.m4a",
@@ -2032,24 +2034,24 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-TG",
-    "spokenText": "Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!",
+    "spokenText": "Woezɔ ɖe Togo! N'yàlɛ!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.94
+    "durationSec": 1.7
   },
   "TH": {
     "file": "assets/audio/greetings/kokoro_th.m4a",
     "voiceLabel": "Kokoro · Sara (espeak th)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "th-TH",
-    "spokenText": "สวัสดีครับ / ค่ะ!",
+    "spokenText": "สวัสดีค่ะ!",
     "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak th)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.13
+    "durationSec": 1.12
   },
   "TJ": {
     "file": "assets/audio/greetings/kokoro_tj.m4a",
@@ -2078,7 +2080,7 @@
   "TM": {
     "file": "assets/audio/greetings/kokoro_tm.m4a",
     "voiceLabel": "Kokoro · Sara (espeak tk)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "tk-TM",
     "spokenText": "Salam! Hoş geldiňiz!",
     "clipScope": "phrase",
@@ -2104,12 +2106,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
-    "spokenText": "Mālō e lelei! Welcome to Tonga!",
+    "spokenText": "Mālō e lelei! Talitali fiefia ki Tonga!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.2
+    "durationSec": 2.6
   },
   "TR": {
     "file": "assets/audio/greetings/ll_tr.m4a",
@@ -2140,12 +2142,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
-    "spokenText": "Talofa! Welcome to Tuvalu!",
+    "spokenText": "Talofa! Fakatalofa atu!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.97
+    "durationSec": 1.92
   },
   "TW": {
     "file": "assets/audio/greetings/ll_zh.m4a",
@@ -2222,7 +2224,7 @@
   "UZ": {
     "file": "assets/audio/greetings/kokoro_uz.m4a",
     "voiceLabel": "Kokoro · Sara (espeak uz)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "uz-UZ",
     "spokenText": "Assalomu alaykum!",
     "clipScope": "greeting",
@@ -2296,12 +2298,12 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
-    "spokenText": "Talofa lava! Welcome to Sāmoa!",
+    "spokenText": "Talofa lava! Afio mai i Sāmoa!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.15
+    "durationSec": 2.11
   },
   "XK": {
     "file": "assets/audio/greetings/ll_sq.m4a",
@@ -2356,11 +2358,11 @@
     "voiceLabel": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-ZW",
-    "spokenText": "Mhoro! Salibonani! Welcome to Zimbabwe!",
+    "spokenText": "Mhoro! Salibonani! Mauya kuZimbabwe!",
     "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.51
+    "durationSec": 2.34
   }
 }

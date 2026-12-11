@@ -80,12 +80,12 @@
   "koto_japan": {
     "trackId": "koto_japan",
     "file": "assets/audio/music/koto_japan.m4a",
-    "title": "Koto — Traditional Japanese 13-String Zither",
+    "title": "Koto — 13-String Japanese Zither Performance",
     "region": "East Asia",
     "performer": "Torsodog",
     "sourceFile": "File:Koto performance.ogg",
     "license": "CC BY 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "JP"
     ],
@@ -202,12 +202,12 @@
   "santoor_persia": {
     "trackId": "santoor_persia",
     "file": "assets/audio/music/santoor_persia.m4a",
-    "title": "Concertino for Santur — Persian Hammered Dulcimer",
+    "title": "Santur Concertino — Classical Persian Composition",
     "region": "Persia & Iranian Plateau",
     "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
     "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "IR"
     ],
@@ -248,12 +248,12 @@
   "komuz_central_asia": {
     "trackId": "komuz_central_asia",
     "file": "assets/audio/music/komuz_central_asia.m4a",
-    "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+    "title": "Uzbek Traditional Folk Ensemble — Central Asian Performance",
     "region": "Central Asia",
     "performer": "Teddyboum123",
     "sourceFile": "File:Uzbek music.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "UZ"
     ],
@@ -487,18 +487,18 @@
   "portuguese_fado": {
     "trackId": "portuguese_fado",
     "file": "assets/audio/music/portuguese_fado.m4a",
-    "title": "Tic Tac Fado — Portuguese Guitarra & Fado Ensemble",
+    "title": "Antes de Quê — Live Lisbon Fado at FÓLIO Óbidos",
     "region": "Portugal & Lusophone Atlantic",
-    "performer": "Fado Orchester Celestino Odemira & João Pedro Cunha",
-    "sourceFile": "File:Tic Tac Fado Instrumental.ogg",
-    "license": "CC BY-SA 3.0",
+    "performer": "Aldina Duarte (Live at FÓLIO Festival, Câmara Municipal de Óbidos, 2017)",
+    "sourceFile": "File:Aldina Duarte • Folio Festival 2017.webm",
+    "license": "CC BY 3.0",
     "authenticity": "field_recording",
     "originCountries": [
       "PT"
     ],
     "durationSec": 20,
-    "bytes": 144804,
-    "meanVolumeDb": -18.1
+    "bytes": 144920,
+    "meanVolumeDb": -19.2
   },
   "nyckelharpa_nordic": {
     "trackId": "nyckelharpa_nordic",
@@ -645,18 +645,18 @@
   "bouzouki_greek": {
     "trackId": "bouzouki_greek",
     "file": "assets/audio/music/bouzouki_greek.m4a",
-    "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
+    "title": "Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal",
     "region": "Greece & Eastern Mediterranean",
-    "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
-    "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
-    "license": "CC BY-SA 4.0",
+    "performer": "Estudiantina Melizianos (Library of Congress Archive, 1912)",
+    "sourceFile": "File:Fevgo Kori.ogg",
+    "license": "Public domain",
     "authenticity": "field_recording",
     "originCountries": [
       "GR"
     ],
     "durationSec": 20,
-    "bytes": 144898,
-    "meanVolumeDb": -18.3
+    "bytes": 144741,
+    "meanVolumeDb": -19.4
   },
   "balkan_folk": {
     "trackId": "balkan_folk",
@@ -773,33 +773,33 @@
   "steelpan_caribbean": {
     "trackId": "steelpan_caribbean",
     "file": "assets/audio/music/steelpan_caribbean.m4a",
-    "title": "Court House Scandal (1957) — Bahamian Calypso",
+    "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
     "region": "Caribbean",
-    "performer": "Calypso Mama (Maureen DuValier, 1957)",
-    "sourceFile": "File:Court House Scandal, Calypso.ogg",
-    "license": "CC BY-SA 4.0",
+    "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+    "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+    "license": "Public domain",
     "authenticity": "field_recording",
     "originCountries": [
-      "BS"
+      "TT"
     ],
     "durationSec": 20,
-    "bytes": 145044,
-    "meanVolumeDb": -21.2
+    "bytes": 144886,
+    "meanVolumeDb": -19.5
   },
   "banjo_north_america": {
     "trackId": "banjo_north_america",
     "file": "assets/audio/music/banjo_north_america.m4a",
-    "title": "Don't Let Your Deal Go Down — Appalachian Banjo",
+    "title": "The Buffalo Rag (1906) — Early American 5-String Banjo",
     "region": "North America",
-    "performer": "Lester Flatt & Earl Scruggs",
-    "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
+    "performer": "Vess L. Ossman (Victor Records Archive, 1906)",
+    "sourceFile": "File:Tom Turpin - Vess L. Ossman - The Buffalo Rag.ogg",
     "license": "Public domain",
     "authenticity": "field_recording",
     "originCountries": [
       "US"
     ],
     "durationSec": 20,
-    "bytes": 144930,
+    "bytes": 145082,
     "meanVolumeDb": -18.4
   },
   "didgeridoo_australia": {

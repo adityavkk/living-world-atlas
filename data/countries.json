@@ -71,7 +71,7 @@
     "musicTrack": {
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
-      "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "title": "Santur Concertino — Classical Persian Composition",
       "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
@@ -1001,13 +1001,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -1954,7 +1954,7 @@
     "musicTrack": {
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
-      "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "title": "Santur Concertino — Classical Persian Composition",
       "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
@@ -2138,15 +2138,15 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2693,13 +2693,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -4169,17 +4169,17 @@
     "greeting": {
       "native": "Dumela! Pula!",
       "phraseNative": "Dumela! O amogelesegile mo Botswana, lefatshe la pula le kagiso!",
-      "romanized": "Dumela! Pula! Welcome to Botswana, land of rain and peace!",
+      "romanized": "Dumela! Pula! O amogelesegile mo Botswana!",
       "english": "Hello and blessings of rain! Welcome to Botswana!",
       "langTag": "en-BW",
       "languageName": "Setswana & English"
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_bw.m4a",
-      "voiceLabel": "Kokoro · Sara (Setswana)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Sara (Phonetic Setswana)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-BW",
-      "speaker": "Kokoro · Sara (Setswana)",
+      "speaker": "Kokoro · Sara (Phonetic Setswana)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.27,
@@ -5500,7 +5500,7 @@
     "greeting": {
       "native": "Mbolo! Bonjour!",
       "phraseNative": "Mbolo! Bonjour et bienvenue au Cameroun, l’Afrique en miniature!",
-      "romanized": "Mbolo! Bonjour! Welcome to Cameroon!",
+      "romanized": "Mbolo! Bonjour et bienvenue au Cameroun!",
       "english": "Hello and warm welcome to Cameroon, Africa in miniature!",
       "langTag": "fr-CM",
       "languageName": "Duala, Ewondo, French & English"
@@ -5712,10 +5712,10 @@
     "musicTrack": {
       "id": "banjo_north_america",
       "file": "assets/audio/music/banjo_north_america.m4a",
-      "title": "Don't Let Your Deal Go Down — Appalachian Banjo",
+      "title": "The Buffalo Rag (1906) — Early American 5-String Banjo",
       "region": "North America",
-      "performer": "Lester Flatt & Earl Scruggs",
-      "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
+      "performer": "Vess L. Ossman (Victor Records Archive, 1906)",
+      "sourceFile": "File:Tom Turpin - Vess L. Ossman - The Buffalo Rag.ogg",
       "license": "Public domain",
       "originCountries": [
         "US"
@@ -7428,7 +7428,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_hr.m4a",
       "voiceLabel": "Kokoro · Sara (espeak hr)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "hr-HR",
       "speaker": "Kokoro · Sara (espeak hr)",
       "sourceFile": null,
@@ -7813,11 +7813,11 @@
     "musicTrack": {
       "id": "bouzouki_greek",
       "file": "assets/audio/music/bouzouki_greek.m4a",
-      "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
+      "title": "Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal",
       "region": "Greece & Eastern Mediterranean",
-      "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
-      "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Estudiantina Melizianos (Library of Congress Archive, 1912)",
+      "sourceFile": "File:Fevgo Kori.ogg",
+      "license": "Public domain",
       "originCountries": [
         "GR"
       ],
@@ -8560,13 +8560,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -9870,7 +9870,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_er.m4a",
       "voiceLabel": "Kokoro · Sara (espeak ti)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "ti-ER",
       "speaker": "Kokoro · Sara (espeak ti)",
       "sourceFile": null,
@@ -10237,7 +10237,7 @@
     "greeting": {
       "native": "Sawubona! Unjani!",
       "phraseNative": "Sawubona! Wemukelekile eSwatini, live lemandla nemasiko!",
-      "romanized": "Sawubona! Unjani! Welcome to Eswatini!",
+      "romanized": "Sawubona! Unjani! Wemukelekile eSwatini!",
       "english": "I see you! How are you? Warm welcome to Eswatini, land of heritage and mountains!",
       "langTag": "en-SZ",
       "languageName": "siSwati & English"
@@ -10250,8 +10250,8 @@
       "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56,
-      "spokenText": "Sawubona! Unjani! Welcome to Eswatini!",
+      "durationSec": 2.77,
+      "spokenText": "Sawubona! Unjani! Wemukelekile eSwatini!",
       "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
@@ -10436,7 +10436,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_et.m4a",
       "voiceLabel": "Kokoro · Sara (espeak am)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "am-ET",
       "speaker": "Kokoro · Sara (espeak am)",
       "sourceFile": null,
@@ -11584,7 +11584,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ge.m4a",
       "voiceLabel": "Kokoro · Sara (espeak ka)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "ka-GE",
       "speaker": "Kokoro · Sara (espeak ka)",
       "sourceFile": null,
@@ -11965,7 +11965,7 @@
     "greeting": {
       "native": "Akwaaba! Woezɔ!",
       "phraseNative": "Akwaaba! Yɛma mo akwaaba ba Ghana amammerɛ ne nnwom mu.",
-      "romanized": "Akwaaba! Woezɔ! Welcome to Ghana’s living culture!",
+      "romanized": "Akwaaba! Woezɔ! Yɛma mo akwaaba!",
       "english": "Warmest welcome in Akan (Twi) and Ewe! Step into Ghana’s heritage and music.",
       "langTag": "en-GH",
       "languageName": "Akan (Twi), Ewe & English"
@@ -11978,8 +11978,8 @@
       "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.1,
-      "spokenText": "Akwaaba! Woezɔ! Welcome to Ghana's living culture!",
+      "durationSec": 2.17,
+      "spokenText": "Akwaaba! Woezɔ! Yɛma mo akwaaba!",
       "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
@@ -12178,11 +12178,11 @@
     "musicTrack": {
       "id": "bouzouki_greek",
       "file": "assets/audio/music/bouzouki_greek.m4a",
-      "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
+      "title": "Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal",
       "region": "Greece & Eastern Mediterranean",
-      "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
-      "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Estudiantina Melizianos (Library of Congress Archive, 1912)",
+      "sourceFile": "File:Fevgo Kori.ogg",
+      "license": "Public domain",
       "originCountries": [
         "GR"
       ],
@@ -12371,13 +12371,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -13116,13 +13116,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -13294,13 +13294,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -13822,7 +13822,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_is.m4a",
       "voiceLabel": "Kokoro · Sara (espeak is)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "is-IS",
       "speaker": "Kokoro · Sara (espeak is)",
       "sourceFile": null,
@@ -14430,7 +14430,7 @@
     "musicTrack": {
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
-      "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "title": "Santur Concertino — Classical Persian Composition",
       "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
@@ -14438,7 +14438,7 @@
       "originCountries": [
         "IR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -14791,10 +14791,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ie.m4a",
-      "voiceLabel": "Kokoro · Emma (Irish ga)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Emma (Phonetic Irish ga)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-IE",
-      "speaker": "Kokoro · Emma (Irish ga)",
+      "speaker": "Kokoro · Emma (Phonetic Irish ga)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.06,
@@ -15363,7 +15363,7 @@
     "greeting": {
       "native": "Akwaba! I ni ce!",
       "phraseNative": "Akwaba! Mo ba Côte d’Ivoire, klɔ m’ɔ ti kpa!",
-      "romanized": "Akwaba! I ni ce! Welcome to Côte d’Ivoire!",
+      "romanized": "Akwaba! I ni ce! Mo ba Côte d’Ivoire!",
       "english": "Warm welcome in Baoulé and Dioula! Discover the living rhythms of Côte d’Ivoire!",
       "langTag": "fr-CI",
       "languageName": "Baoulé, Dioula & French"
@@ -15376,8 +15376,8 @@
       "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.66,
-      "spokenText": "Akwaba! I ni ce! Welcome to Côte d'Ivoire!",
+      "durationSec": 2.32,
+      "spokenText": "Akwaba! I ni ce! Mo ba Côte d'Ivoire!",
       "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
@@ -15572,13 +15572,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -15756,7 +15756,7 @@
     "musicTrack": {
       "id": "koto_japan",
       "file": "assets/audio/music/koto_japan.m4a",
-      "title": "Koto — Traditional Japanese 13-String Zither",
+      "title": "Koto — 13-String Japanese Zither Performance",
       "region": "East Asia",
       "performer": "Torsodog",
       "sourceFile": "File:Koto performance.ogg",
@@ -15764,7 +15764,7 @@
       "originCountries": [
         "JP"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -16119,7 +16119,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_kz.m4a",
       "voiceLabel": "Kokoro · Sara (espeak kk)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "kk-KZ",
       "speaker": "Kokoro · Sara (espeak kk)",
       "sourceFile": null,
@@ -16135,7 +16135,7 @@
     "musicTrack": {
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
-      "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "title": "Uzbek Traditional Folk Ensemble — Central Asian Performance",
       "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
@@ -16211,7 +16211,7 @@
         "detail": "Vast freshwater and saltwater lakes across central Kazakhstan welcome millions of migratory shorebirds alongside rebounding herds of endangered saiga antelopes."
       }
     ],
-    "admin1Count": 16,
+    "admin1Count": 20,
     "wonder": {
       "animal": "Saiga Antelope, Snow Leopard & Golden Eagle",
       "dish": "Beshbarmak (Tender Boiled Lamb & Flat Noodles), Baursak Fried Dough & Kumis Fermented Mare's Milk",
@@ -16486,10 +16486,10 @@
       "Gilbertese"
     ],
     "greeting": {
-      "native": "Mauri!",
+      "native": "Mauri! Kam na mauri!",
       "phraseNative": "Mauri! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
-      "romanized": "Mauri! Welcome to Kiribati!",
-      "english": "Blessings and health! Welcome to Kiribati!",
+      "romanized": "Mauri! Kam na mauri!",
+      "english": "Blessings and health to you all! Welcome to Kiribati!",
       "langTag": "en-AU",
       "languageName": "Gilbertese (Taetae ni Kiribati) & English"
     },
@@ -16501,8 +16501,8 @@
       "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.97,
-      "spokenText": "Mauri! Welcome to Kiribati!",
+      "durationSec": 1.45,
+      "spokenText": "Mauri! Kam na mauri!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -17052,7 +17052,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_kg.m4a",
       "voiceLabel": "Kokoro · Sara (espeak ky)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "ky-KG",
       "speaker": "Kokoro · Sara (espeak ky)",
       "sourceFile": null,
@@ -17068,7 +17068,7 @@
     "musicTrack": {
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
-      "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "title": "Uzbek Traditional Folk Ensemble — Central Asian Performance",
       "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
@@ -17978,7 +17978,7 @@
     "greeting": {
       "native": "I ya! How de body?",
       "phraseNative": "I ya! Welcome to Liberia—we glad to see you in our rainforest homeland!",
-      "romanized": "I ya! How de body? Welcome to Liberia!",
+      "romanized": "I ya! How de body?",
       "english": "Warm greetings in Kpelle and Liberian English! Welcome to our rainforest homeland!",
       "langTag": "en-LR",
       "languageName": "Kpelle, Liberian Kreyol & English"
@@ -17991,8 +17991,8 @@
       "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.41,
-      "spokenText": "I ya! How de body? Welcome to Liberia!",
+      "durationSec": 1.45,
+      "spokenText": "I ya! How de body?",
       "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
@@ -18544,7 +18544,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_lt.m4a",
       "voiceLabel": "Kokoro · Sara (espeak lt)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "lt-LT",
       "speaker": "Kokoro · Sara (espeak lt)",
       "sourceFile": null,
@@ -19857,7 +19857,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_mt.m4a",
       "voiceLabel": "Kokoro · Sara (espeak mt)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "mt-MT",
       "speaker": "Kokoro · Sara (espeak mt)",
       "sourceFile": null,
@@ -20032,10 +20032,10 @@
       "Marshallese"
     ],
     "greeting": {
-      "native": "Yokwe!",
+      "native": "Yokwe! Yokwe kom!",
       "phraseNative": "Yokwe! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
-      "romanized": "Yokwe! Welcome to the Marshall Islands!",
-      "english": "Hello, love, and rainbow greetings! Welcome to the Marshall Islands!",
+      "romanized": "Yokwe! Yokwe kom!",
+      "english": "Love and greetings to you! Welcome to the Marshall Islands!",
       "langTag": "en-US",
       "languageName": "Marshallese (Kajin M̧ajeļ) & English"
     },
@@ -20047,8 +20047,8 @@
       "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.39,
-      "spokenText": "Yokwe! Welcome to the Marshall Islands!",
+      "durationSec": 1.41,
+      "spokenText": "Yokwe! Yokwe kom!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -20776,9 +20776,9 @@
       "English"
     ],
     "greeting": {
-      "native": "Kaselehlie!",
+      "native": "Kaselehlie! Kaselehlie maing!",
       "phraseNative": "Kaselehlie! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
-      "romanized": "Kaselehlie! Welcome to Micronesia!",
+      "romanized": "Kaselehlie! Kaselehlie maing!",
       "english": "Warm greetings (Pohnpeian)! Welcome to the Federated States of Micronesia!",
       "langTag": "en-US",
       "languageName": "Pohnpeian & Micronesian English"
@@ -20791,8 +20791,8 @@
       "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.3,
-      "spokenText": "Kaselehlie! Welcome to Micronesia!",
+      "durationSec": 1.98,
+      "spokenText": "Kaselehlie! Kaselehlie maing!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -21664,8 +21664,8 @@
     "capital": "Rabat",
     "capitalLat": 34.02,
     "capitalLon": -6.84,
-    "lat": 32.3,
-    "lon": -5.79,
+    "lat": 31.89,
+    "lon": -6.32,
     "area": 446550,
     "population": 38081173,
     "region": "Africa",
@@ -21811,7 +21811,7 @@
         "detail": "Trails ascend past stone-built Imlil villages and alpine streams to dramatic snow-dusted High Atlas ridges visible from the plains of Marrakesh."
       }
     ],
-    "admin1Count": 12,
+    "admin1Count": 10,
     "wonder": {
       "animal": "Barbary Macaque & Atlas Fennec Fox",
       "dish": "Slow-cooked Apricot Tagine, Seven-Vegetable Couscous & Mint Tea",
@@ -21894,7 +21894,7 @@
     "greeting": {
       "native": "Xeweni! Olá! Kanimambo!",
       "phraseNative": "Xeweni! Bem-vindos a Moçambique, terra da Marrabenta e da Timbila!",
-      "romanized": "Xeweni! Kanimambo! Welcome to Mozambique!",
+      "romanized": "Xeweni! Olá! Bem-vindos a Moçambique!",
       "english": "Hello and thank you in Xichangana and Portuguese! Welcome to Mozambique!",
       "langTag": "pt-MZ",
       "languageName": "Emakhuwa, Xichangana & Portuguese"
@@ -22281,7 +22281,7 @@
     "greeting": {
       "native": "Wa uhala po! !Gâi tsēs!",
       "phraseNative": "Wa uhala po! Welcome to Namibia, Land of the Brave and Endless Horizons!",
-      "romanized": "Wa uhala po! !Gâi tsēs! Welcome to Namibia!",
+      "romanized": "Wa uhala po! !Gâi tsēs!",
       "english": "Good day in Oshiwambo and Khoekhoegowab! Welcome to Namibia!",
       "langTag": "en-NA",
       "languageName": "Oshiwambo, Khoekhoegowab, Otjiherero & English"
@@ -22294,8 +22294,8 @@
       "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56,
-      "spokenText": "Wa uhala po! !Gâi tsēs! Welcome to Namibia!",
+      "durationSec": 1.65,
+      "spokenText": "Wa uhala po! !Gâi tsēs!",
       "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
@@ -22475,7 +22475,7 @@
     "greeting": {
       "native": "Ekamowir omo!",
       "phraseNative": "Ekamowir omo! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Naoero!",
-      "romanized": "Ekamowir omo! Welcome to Naoero (Nauru)!",
+      "romanized": "Ekamowir omo!",
       "english": "Warmest welcome and blessings! Welcome to Nauru!",
       "langTag": "en-AU",
       "languageName": "Nauruan (Dorerin Naoero) & English"
@@ -22488,9 +22488,9 @@
       "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.67,
-      "spokenText": "Ekamowir omo! Welcome to Naoero (Nauru)!",
-      "clipScope": "phrase"
+      "durationSec": 1.26,
+      "spokenText": "Ekamowir omo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -22661,7 +22661,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_np.m4a",
       "voiceLabel": "Kokoro · Alpha (espeak ne)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "ne-NP",
       "speaker": "Kokoro · Alpha (espeak ne)",
       "sourceFile": null,
@@ -23985,7 +23985,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_mk.m4a",
       "voiceLabel": "Kokoro · Sara (espeak mk)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "mk-MK",
       "speaker": "Kokoro · Sara (espeak mk)",
       "sourceFile": null,
@@ -24275,7 +24275,7 @@
         "detail": "Positioned squarely inside the aurora oval at 69° North, lively island-city Tromsø glows beneath shimmering polar twilight and alpine ridges descending straight into icy bays."
       }
     ],
-    "admin1Count": 11,
+    "admin1Count": 15,
     "wonder": {
       "animal": "Arctic Reindeer, Orca Whale, Musk Ox & Atlantic Puffin",
       "dish": "Caramelized Brunost Brown Cheese, Cured Gravlax Salmon & Heart-Shaped Crisp Waffles",
@@ -24726,10 +24726,10 @@
       "Palauan"
     ],
     "greeting": {
-      "native": "Alii!",
+      "native": "Alii! Ungil el sils!",
       "phraseNative": "Alii! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Belau — Palau!",
-      "romanized": "Alii! Welcome to Belau (Palau)!",
-      "english": "Hello! Welcome to Palau!",
+      "romanized": "Alii! Ungil el sils!",
+      "english": "Hello! Good day! Welcome to Palau!",
       "langTag": "en-US",
       "languageName": "Palauan (Tekoi er a Belau) & English"
     },
@@ -24741,8 +24741,8 @@
       "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.04,
-      "spokenText": "Alii! Welcome to Belau (Palau)!",
+      "durationSec": 1.53,
+      "spokenText": "Alii! Ungil el sils!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -26257,11 +26257,11 @@
     "musicTrack": {
       "id": "portuguese_fado",
       "file": "assets/audio/music/portuguese_fado.m4a",
-      "title": "Tic Tac Fado — Portuguese Guitarra & Fado Ensemble",
+      "title": "Antes de Quê — Live Lisbon Fado at FÓLIO Óbidos",
       "region": "Portugal & Lusophone Atlantic",
-      "performer": "Fado Orchester Celestino Odemira & João Pedro Cunha",
-      "sourceFile": "File:Tic Tac Fado Instrumental.ogg",
-      "license": "CC BY-SA 3.0",
+      "performer": "Aldina Duarte (Live at FÓLIO Festival, Câmara Municipal de Óbidos, 2017)",
+      "sourceFile": "File:Aldina Duarte • Folio Festival 2017.webm",
+      "license": "CC BY 3.0",
       "originCountries": [
         "PT"
       ],
@@ -27427,13 +27427,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27602,13 +27602,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27777,13 +27777,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27927,9 +27927,9 @@
       "Samoan"
     ],
     "greeting": {
-      "native": "Talofa lava!",
+      "native": "Talofa lava! Afio mai i Sāmoa!",
       "phraseNative": "Talofa lava! Welcome to Sāmoa — the heart of Polynesia, Fa’a Sāmoa hospitality, and pate slit drums!",
-      "romanized": "Talofa lava! Welcome to Sāmoa!",
+      "romanized": "Talofa lava! Afio mai i Sāmoa!",
       "english": "Warmest love and greetings! Welcome to Samoa!",
       "langTag": "en-NZ",
       "languageName": "Samoan (Gagana Sāmoa) & English"
@@ -27942,8 +27942,8 @@
       "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.15,
-      "spokenText": "Talofa lava! Welcome to Sāmoa!",
+      "durationSec": 2.11,
+      "spokenText": "Talofa lava! Afio mai i Sāmoa!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -29788,7 +29788,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_si.m4a",
       "voiceLabel": "Kokoro · Sara (espeak sl)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "sl-SI",
       "speaker": "Kokoro · Sara (espeak sl)",
       "sourceFile": null,
@@ -30727,10 +30727,10 @@
       "English"
     ],
     "greeting": {
-      "native": "Salam! Male!",
-      "phraseNative": "Salam! Male! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!",
-      "romanized": "Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!",
-      "english": "Peace and warm greetings! Welcome to South Sudan, land of the White Nile and Sudd!",
+      "native": "Salam aleikum! Yin bɛn! Do puro!",
+      "phraseNative": "Salam aleikum! Yin bɛn! Do puro! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!",
+      "romanized": "Salam aleikum! Yin bɛn! Do puro!",
+      "english": "Peace and warm greetings in Juba Arabic, Dinka, and Bari! Welcome to South Sudan!",
       "langTag": "en-SS",
       "languageName": "Dinka, Nuer, Bari, Juba Arabic & English"
     },
@@ -30742,8 +30742,8 @@
       "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.1,
-      "spokenText": "Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!",
+      "durationSec": 2.31,
+      "spokenText": "Salam aleikum! Yin bɛn! Do puro!",
       "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
@@ -31121,15 +31121,17 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_lk.m4a",
-      "voiceLabel": "Kokoro · Alpha (Sinhala si-LK)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alpha (Phonetic Sinhala si-LK)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "si-LK",
-      "speaker": "Kokoro · Alpha (Sinhala si-LK)",
+      "speaker": "Kokoro · Alpha (Phonetic Sinhala si-LK)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 3.7,
       "spokenText": "ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!",
-      "clipScope": "phrase"
+      "clipScope": "phrase",
+      "spokenLanguage": "Sinhala",
+      "secondaryOfficialLanguage": "Tamil"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -31516,13 +31518,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -32449,7 +32451,7 @@
     "musicTrack": {
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
-      "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "title": "Santur Concertino — Classical Persian Composition",
       "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
@@ -32825,13 +32827,13 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_th.m4a",
       "voiceLabel": "Kokoro · Sara (espeak th)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "th-TH",
       "speaker": "Kokoro · Sara (espeak th)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.13,
-      "spokenText": "สวัสดีครับ / ค่ะ!",
+      "durationSec": 1.12,
+      "spokenText": "สวัสดีค่ะ!",
       "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
@@ -33190,9 +33192,9 @@
       "French"
     ],
     "greeting": {
-      "native": "Woezɔ! Nyaa yɛ!",
+      "native": "Woezɔ ɖe Togo! N'yàlɛ!",
       "phraseNative": "Woezɔ ɖe Togo! Miawoe zɔ nyuie va míaƒe dukɔ me!",
-      "romanized": "Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!",
+      "romanized": "Woezɔ ɖe Togo! N'yàlɛ!",
       "english": "Welcome to Togo! We greet you with joy in our homeland!",
       "langTag": "fr-TG",
       "languageName": "Ewe, Kabiyè & French"
@@ -33205,8 +33207,8 @@
       "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.94,
-      "spokenText": "Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!",
+      "durationSec": 1.7,
+      "spokenText": "Woezɔ ɖe Togo! N'yàlɛ!",
       "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
@@ -33375,9 +33377,9 @@
       "Tongan"
     ],
     "greeting": {
-      "native": "Mālō e lelei!",
+      "native": "Mālō e lelei! Talitali fiefia ki Tonga!",
       "phraseNative": "Mālō e lelei! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
-      "romanized": "Mālō e lelei! Welcome to Tonga!",
+      "romanized": "Mālō e lelei! Talitali fiefia ki Tonga!",
       "english": "Thank you for being well! Warm welcome to the Kingdom of Tonga!",
       "langTag": "en-NZ",
       "languageName": "Tongan (Lea Faka-Tonga) & English"
@@ -33390,8 +33392,8 @@
       "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.2,
-      "spokenText": "Mālō e lelei! Welcome to Tonga!",
+      "durationSec": 2.6,
+      "spokenText": "Mālō e lelei! Talitali fiefia ki Tonga!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -33576,15 +33578,15 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Bahamian Calypso",
+      "title": "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
       "region": "Caribbean",
-      "performer": "Calypso Mama (Maureen DuValier, 1957)",
-      "sourceFile": "File:Court House Scandal, Calypso.ogg",
-      "license": "CC BY-SA 4.0",
+      "performer": "Lovey's Trinidad String Band (George \"Lovey\" Bailey, Victor Archive 1912)",
+      "sourceFile": "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+      "license": "Public domain",
       "originCountries": [
-        "BS"
+        "TT"
       ],
-      "authenticity": "regional_standin",
+      "authenticity": "field_recording",
       "durationSec": 20
     },
     "instruments": [
@@ -34128,7 +34130,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_tm.m4a",
       "voiceLabel": "Kokoro · Sara (espeak tk)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "tk-TM",
       "speaker": "Kokoro · Sara (espeak tk)",
       "sourceFile": null,
@@ -34144,7 +34146,7 @@
     "musicTrack": {
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
-      "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "title": "Uzbek Traditional Folk Ensemble — Central Asian Performance",
       "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
@@ -34303,10 +34305,10 @@
       "Tuvaluan"
     ],
     "greeting": {
-      "native": "Talofa!",
+      "native": "Talofa! Fakatalofa atu!",
       "phraseNative": "Talofa! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
-      "romanized": "Talofa! Welcome to Tuvalu!",
-      "english": "Warm love and greetings! Welcome to Tuvalu!",
+      "romanized": "Talofa! Fakatalofa atu!",
+      "english": "Warm love and greetings to you! Welcome to Tuvalu!",
       "langTag": "en-NZ",
       "languageName": "Tuvaluan (Te Ggana Tuvalu) & English"
     },
@@ -34318,8 +34320,8 @@
       "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.97,
-      "spokenText": "Talofa! Welcome to Tuvalu!",
+      "durationSec": 1.92,
+      "spokenText": "Talofa! Fakatalofa atu!",
       "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
@@ -35279,10 +35281,10 @@
     "musicTrack": {
       "id": "banjo_north_america",
       "file": "assets/audio/music/banjo_north_america.m4a",
-      "title": "Don't Let Your Deal Go Down — Appalachian Banjo",
+      "title": "The Buffalo Rag (1906) — Early American 5-String Banjo",
       "region": "North America",
-      "performer": "Lester Flatt & Earl Scruggs",
-      "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
+      "performer": "Vess L. Ossman (Victor Records Archive, 1906)",
+      "sourceFile": "File:Tom Turpin - Vess L. Ossman - The Buffalo Rag.ogg",
       "license": "Public domain",
       "originCountries": [
         "US"
@@ -35650,7 +35652,7 @@
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_uz.m4a",
       "voiceLabel": "Kokoro · Sara (espeak uz)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "uz-UZ",
       "speaker": "Kokoro · Sara (espeak uz)",
       "sourceFile": null,
@@ -35666,7 +35668,7 @@
     "musicTrack": {
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
-      "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "title": "Uzbek Traditional Folk Ensemble — Central Asian Performance",
       "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
@@ -35674,7 +35676,7 @@
       "originCountries": [
         "UZ"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -36954,7 +36956,7 @@
     "greeting": {
       "native": "Mhoro! Salibonani!",
       "phraseNative": "Mhoro! Salibonani! Mauya kuZimbabwe, nyika yeMbira neDzimba dzaMabwe!",
-      "romanized": "Mhoro! Salibonani! Welcome to Zimbabwe!",
+      "romanized": "Mhoro! Salibonani! Mauya kuZimbabwe!",
       "english": "Hello in Shona and Ndebele! Welcome to Zimbabwe, land of the Mbira and Houses of Stone!",
       "langTag": "en-ZW",
       "languageName": "Shona, Northern Ndebele & English"
@@ -36967,8 +36969,8 @@
       "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.51,
-      "spokenText": "Mhoro! Salibonani! Welcome to Zimbabwe!",
+      "durationSec": 2.34,
+      "spokenText": "Mhoro! Salibonani! Mauya kuZimbabwe!",
       "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
