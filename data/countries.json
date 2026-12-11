@@ -70,10 +70,14 @@
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
       "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -253,10 +257,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -438,10 +446,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -619,10 +629,14 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -783,21 +797,26 @@
       "speaker": "Kokoro · Dora (pt-AO)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.43
+      "durationSec": 1.37
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "mbira_hexatonic",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
-      "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
-      "durationSec": 13.5
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -961,7 +980,7 @@
       "speaker": "Kokoro · Alice (en-AG)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.99
+      "durationSec": 2.92
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -971,10 +990,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -1146,12 +1169,16 @@
     "musicTrack": {
       "id": "bandoneon_tango",
       "file": "assets/audio/music/bandoneon_tango.m4a",
-      "title": "Solo Bandoneón — Rioplatense Tango Bellows",
-      "performer": "Poniol60",
-      "sourceFile": "File:Bandoneón.ogg",
-      "license": "CC BY-SA 3.0",
+      "title": "La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet",
+      "region": "Southern Cone (Argentina & Uruguay)",
+      "performer": "Juan Maglio \"Pacho\" Quartet (Buenos Aires, 1912)",
+      "sourceFile": "File:JuanMaglio Pacho-LaGauchaManuela-(1912).ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "AR"
+      ],
       "authenticity": "field_recording",
-      "durationSec": 18
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -1338,11 +1365,13 @@
     "musicTrack": {
       "id": "duduk_armenia",
       "file": "assets/audio/music/duduk_armenia.m4a",
-      "title": "Apricot-Wood Duduk — Armenian Double-Reed Melody",
+      "title": "Apricot-Wood Duduk — Armenian Double-Reed Demo",
+      "region": "Caucasus",
       "performer": "I. Mazia",
       "sourceFile": "File:Sound of Armenian Duduk.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -1516,11 +1545,13 @@
     "musicTrack": {
       "id": "didgeridoo_australia",
       "file": "assets/audio/music/didgeridoo_australia.m4a",
-      "title": "Eucalyptus Didgeridoo — Australian Circular Drone",
-      "performer": "Hangklang",
+      "title": "Eucalyptus Didgeridoo — Studio Acoustic Demonstration",
+      "region": "Australia",
+      "performer": "Hangklang (Studio Acoustic Demo)",
       "sourceFile": "File:Hangklang Didgeridoospiel.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -1713,10 +1744,14 @@
       "id": "alphorn_alpine",
       "file": "assets/audio/music/alphorn_alpine.m4a",
       "title": "Swiss Alphorn Ensemble at Walensee — Alpine Horn",
+      "region": "Alpine Europe (Switzerland, Austria & Liechtenstein)",
       "performer": "Walensee Alphorn Players (rec. Shesmax)",
       "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -1898,10 +1933,14 @@
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
       "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2076,10 +2115,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2253,11 +2296,15 @@
     "musicTrack": {
       "id": "darbuka_middle_east",
       "file": "assets/audio/music/darbuka_middle_east.m4a",
-      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum",
+      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum Demo",
+      "region": "Middle East & North Africa",
       "performer": "Cassa342",
       "sourceFile": "File:Darbuka.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "EG"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 16.6
     },
     "instruments": [
@@ -2435,10 +2482,14 @@
       "id": "sitar_raga",
       "file": "assets/audio/music/sitar_raga.m4a",
       "title": "Raga Yaman — Classical Hindustani Sitar",
+      "region": "South Asia",
       "performer": "Tito Dutta",
       "sourceFile": "File:Sitar sample yaman.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2603,7 +2654,7 @@
       "speaker": "Kokoro · Alice (en-BB)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.6
+      "durationSec": 2.51
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -2613,10 +2664,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2784,15 +2839,19 @@
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
     "scaleId": "balkan_aksak",
-    "musicTrackId": "balalaika_slavic",
+    "musicTrackId": "russian_balalaika",
     "musicTrack": {
-      "id": "balalaika_slavic",
-      "file": "assets/audio/music/balalaika_slavic.m4a",
-      "title": "Dudochka — Traditional East Slavic Bandura Dance",
-      "performer": "Hnat Honcharenko (Filaret Kolessa Archive)",
-      "sourceFile": "File:Hnat Honcharenko - Dudochka b.flac",
+      "id": "russian_balalaika",
+      "file": "assets/audio/music/russian_balalaika.m4a",
+      "title": "Kalinka — Archival Russian Folk Song",
+      "region": "Russia & East Slavic Tradition",
+      "performer": "Albert Janpolski (Victor Records Archival 78rpm)",
+      "sourceFile": "File:Калинка. Альберт Янпольский (IA 78 kalinka albert-janpolski gbia0420126a).flac",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RU"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -2974,10 +3033,14 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -3147,7 +3210,7 @@
       "speaker": "Kokoro · Heart (en-BZ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.28
+      "durationSec": 2.21
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -3157,10 +3220,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -3321,7 +3388,7 @@
       "speaker": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.15
+      "durationSec": 2.11
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -3331,10 +3398,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -3502,7 +3575,7 @@
       "speaker": "Kokoro · Sara (Phonetic Dzongkha)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.63
+      "durationSec": 3.6
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -3511,10 +3584,12 @@
     "musicTrack": {
       "id": "himalayan_folk",
       "file": "assets/audio/music/himalayan_folk.m4a",
-      "title": "Himalayan Gandarbha Sarangi — Mountain Folk Strings",
-      "performer": "Balaram Gandarbha (rec. Krish Dulal)",
-      "sourceFile": "File:Sarangi Music by Balaram Gandarbha.ogg",
-      "license": "CC BY-SA 3.0",
+      "title": "Gyuto Monastery Chanting — Himalayan Buddhist Tradition",
+      "region": "Eastern Himalayas (Bhutan & Tibet)",
+      "performer": "Gyuto Branch Monastery (rec. Samuel Corwin)",
+      "sourceFile": "File:Samuel Corwin - 09 - Tibetan Monks Chanting at Gyuto Branch Monastery House No 422 McLeod Ganj.ogg",
+      "license": "CC BY 4.0",
+      "originCountries": [],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -3689,7 +3764,7 @@
       "speaker": "Kokoro · Dora (es-BO)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.11
+      "durationSec": 2.07
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -3699,10 +3774,14 @@
       "id": "charango_andean",
       "file": "assets/audio/music/charango_andean.m4a",
       "title": "Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)",
+      "region": "Andean Highlands",
       "performer": "Maestro Alejandro Huaman Quispe",
       "sourceFile": "File:04 Peras peras.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "PE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -3883,10 +3962,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -4057,7 +4140,7 @@
       "speaker": "Kokoro · Sara (Setswana)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.3
+      "durationSec": 1.27
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -4067,10 +4150,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -4254,10 +4341,14 @@
     "musicTrack": {
       "id": "samba_brazil",
       "file": "assets/audio/music/samba_brazil.m4a",
-      "title": "Choro n°1 — Brazilian Acoustic Choro Strings",
-      "performer": "Cinus Laurent",
-      "sourceFile": "File:03 - Cinus Laurent - Choro n°1.ogg",
-      "license": "FAL",
+      "title": "Samba de Fato (1932) — Traditional Rio de Janeiro Samba",
+      "region": "Brazil",
+      "performer": "Patrício Teixeira & Trio T.B.T. (comp. Pixinguinha & Cícero de Almeida, 1932)",
+      "sourceFile": "File:Samba de fato 1932.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "BR"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -4444,10 +4535,14 @@
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
       "title": "Balinese Gamelan Xylophone — Field Recording",
+      "region": "Southeast Asia",
       "performer": "thedialogueproject",
       "sourceFile": "File:Bali xylophone.ogg",
       "license": "CC0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ID"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -4620,10 +4715,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -4795,7 +4894,7 @@
       "speaker": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.67
+      "durationSec": 2.62
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -4805,9 +4904,15 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -4978,21 +5083,25 @@
       "speaker": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.07
+      "durationSec": 2.05
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
-      "durationSec": 13.5
+      "originCountries": [
+        "TZ"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -5160,7 +5269,7 @@
       "speaker": "Kokoro · Sara (Phonetic Khmer)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.41
+      "durationSec": 1.37
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -5170,10 +5279,14 @@
       "id": "khaen_southeast_asia",
       "file": "assets/audio/music/khaen_southeast_asia.m4a",
       "title": "Piphat Temple Ensemble — Wat Khung Taphao, Thailand",
+      "region": "Southeast Asia",
       "performer": "Wat Khung Taphao Ensemble (rec. Tevaprapas)",
       "sourceFile": "File:Piphat in Wat Khung Taphao.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -5346,20 +5459,25 @@
       "speaker": "Kokoro · Siwis (fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.26
+      "durationSec": 1.22
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "west_african_penta",
-    "musicTrackId": "djembe_balafon_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "djembe_balafon_africa",
-      "file": "assets/audio/music/djembe_balafon_africa.m4a",
-      "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
-      "performer": "KONE IF",
-      "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
-      "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -5537,10 +5655,14 @@
       "id": "banjo_north_america",
       "file": "assets/audio/music/banjo_north_america.m4a",
       "title": "Don't Let Your Deal Go Down — Appalachian Banjo",
+      "region": "North America",
       "performer": "Lester Flatt & Earl Scruggs",
       "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "US"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -5714,7 +5836,7 @@
       "speaker": "Kokoro · Dora (pt-CV)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.9
+      "durationSec": 1.86
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -5724,10 +5846,17 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -5900,21 +6029,26 @@
       "speaker": "Kokoro · Sara (Phonetic Sango & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.3
+      "durationSec": 2.27
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "west_african_penta",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
-      "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
-      "durationSec": 13.5
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -6096,10 +6230,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -6278,10 +6418,14 @@
       "id": "zampona_andean",
       "file": "assets/audio/music/zampona_andean.m4a",
       "title": "Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble",
+      "region": "Central Andes",
       "performer": "Abel Christian Apaza Amanqui (Sikuri Sumaq Taqi)",
       "sourceFile": "File:Interpretación del tema \"29 de setiembre\" ejecutada con sikus Malta - Sonido conjunto de Ira y Arka.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "PE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -6480,9 +6624,13 @@
       "id": "guzheng_china",
       "file": "assets/audio/music/guzheng_china.m4a",
       "title": "Yangguan Sandie — Classical Chinese Guqin Zither",
+      "region": "East Asia",
       "performer": "CharlieHuang",
       "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "CN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -6673,10 +6821,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -6845,14 +6997,14 @@
       "languageName": "Shikomori (Comorian), Arabic & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_km.m4a",
-      "voiceLabel": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
-      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_sw_karibu.m4a",
+      "voiceLabel": "Swahili · Rigolearning",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "fr-KM",
-      "speaker": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.26
+      "speaker": "Rigolearning",
+      "sourceFile": "File:LL-Q7838 (swa)-Rigolearning (WikiLucas00)-karibu.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 1.8
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -6862,10 +7014,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -7024,7 +7178,7 @@
       "speaker": "Kokoro · Dora (es-CR)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.39
+      "durationSec": 2.32
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -7034,10 +7188,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -7208,7 +7366,7 @@
       "speaker": "Kokoro · Sara (espeak hr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.47
+      "durationSec": 1.44
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -7218,10 +7376,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -7396,10 +7558,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -7575,10 +7741,14 @@
       "id": "bouzouki_greek",
       "file": "assets/audio/music/bouzouki_greek.m4a",
       "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
-      "performer": "Kostas Roukounas (Rebetiko Archive)",
+      "region": "Greece & Eastern Mediterranean",
+      "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
       "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "GR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -7758,11 +7928,13 @@
     "musicTrack": {
       "id": "central_europe_folk",
       "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
+      "title": "Csárdás (Monti) — Concert Band Arrangement",
+      "region": "Central Europe (Hungary, Czechia & Slovakia)",
+      "performer": "United States Air Force Band (comp. Vittorio Monti)",
       "sourceFile": "File:USAFB Czardas.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -7939,10 +8111,14 @@
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
       "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "SE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -8122,10 +8298,14 @@
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
       "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ET"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -8290,7 +8470,7 @@
       "speaker": "Kokoro · Alice (en-DM)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.29
+      "durationSec": 3.2
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -8300,10 +8480,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -8471,10 +8655,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -8646,28 +8834,33 @@
       "languageName": "Lingala, Kiswahili, Tshiluba, Kikongo & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_cd.m4a",
-      "voiceLabel": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
-      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_ln.m4a",
+      "voiceLabel": "Lingala · Rigolearning",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "fr-CD",
-      "speaker": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.43
+      "speaker": "Rigolearning",
+      "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 0.94
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "mbira_hexatonic",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
-      "license": "CC BY-SA 4.0",
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
       "authenticity": "field_recording",
-      "durationSec": 13.5
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -8701,7 +8894,7 @@
         "lat": -1.52,
         "lon": 29.25,
         "kind": "natural",
-        "state": "Nord-Kivu",
+        "state": "North Kivu",
         "tagline": "Africa’s oldest national park (1925), uniting glowing lava craters and mountain gorillas",
         "detail": "Spanning snow-capped Rwenzori glaciers, lush bamboo volcano slopes, and the dramatic summit crater of Nyiragongo, Virunga safeguards more mammal and bird species than any other African park."
       },
@@ -8710,7 +8903,7 @@
         "lat": 1.4,
         "lon": 28.58,
         "kind": "wildlife",
-        "state": "Orientale",
+        "state": "Ituri",
         "tagline": "Cathedral-tall equatorial rainforest sheltering the elusive forest giraffe (okapi)",
         "detail": "Covering one-fifth of the dense Ituri Rainforest, this UNESCO sanctuary protects over 5,000 shy okapis alongside traditional Mbuti and Efe forest stewards."
       },
@@ -8719,7 +8912,7 @@
         "lat": -2,
         "lon": 21,
         "kind": "wildlife",
-        "state": "Équateur",
+        "state": "Tshuapa",
         "tagline": "Africa’s largest tropical rainforest reserve and undisturbed stronghold of wild bonobos",
         "detail": "Accessible primarily by winding blackwater rivers, Salonga’s 36,000 square kilometers of primeval forest harbor peaceful bonobo communities, Congo peafowl, and forest elephants."
       },
@@ -8728,7 +8921,7 @@
         "lat": 0.49,
         "lon": 25.21,
         "kind": "culture",
-        "state": "Orientale",
+        "state": "Tshopo",
         "tagline": "Seven thundering Congo River cataracts bridged by ingenious hand-lashed timber fish traps",
         "detail": "For generations, daring Wagenia fishers have rigged towering wooden tripods directly into foaming rapids to haul woven conical basket traps brimming with river fish."
       },
@@ -8737,7 +8930,7 @@
         "lat": -4.49,
         "lon": 15.27,
         "kind": "wildlife",
-        "state": "Kinshasa City",
+        "state": "Kinshasa",
         "tagline": "World’s only sanctuary dedicated to rescuing and rehabilitating orphaned wild bonobos",
         "detail": "Set amid wooded lakes in the Lukaya Valley just south of bustling Kinshasa, this pioneering refuge educates tens of thousands of Congolese students each year."
       },
@@ -8746,12 +8939,12 @@
         "lat": -2.25,
         "lon": 28.75,
         "kind": "wildlife",
-        "state": "Sud-Kivu",
+        "state": "South Kivu",
         "tagline": "Twin extinct volcanoes guarding Earth’s last great sanctuary of Grauer’s eastern lowland gorillas",
         "detail": "Misty montane bamboo groves along the western flank of Lake Kivu shelter the largest of all gorilla subspecies beneath towering 3,308-meter Mount Kahuzi."
       }
     ],
-    "admin1Count": 11,
+    "admin1Count": 26,
     "wonder": {
       "animal": "Okapi (Forest Giraffe), Bonobo & Mountain Gorilla",
       "dish": "Poulet à la Moambe Palm-Nut Stew, Pondu Cassava Leaves & Grilled Liboke Fish",
@@ -8853,10 +9046,14 @@
       "id": "zampona_andean",
       "file": "assets/audio/music/zampona_andean.m4a",
       "title": "Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble",
+      "region": "Central Andes",
       "performer": "Abel Christian Apaza Amanqui (Sikuri Sumaq Taqi)",
       "sourceFile": "File:Interpretación del tema \"29 de setiembre\" ejecutada con sikus Malta - Sonido conjunto de Ira y Arka.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "PE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -9036,10 +9233,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -9226,10 +9425,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -9390,20 +9593,25 @@
       "speaker": "Kokoro · Dora (es-GQ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.43
+      "durationSec": 1.39
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "west_african_penta",
-    "musicTrackId": "djembe_balafon_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "djembe_balafon_africa",
-      "file": "assets/audio/music/djembe_balafon_africa.m4a",
-      "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
-      "performer": "KONE IF",
-      "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
-      "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -9574,7 +9782,7 @@
       "speaker": "Kokoro · Sara (espeak ti)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.64
+      "durationSec": 1.61
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -9584,10 +9792,14 @@
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
       "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ET"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -9765,10 +9977,14 @@
       "id": "kantele_nordic",
       "file": "assets/audio/music/kantele_nordic.m4a",
       "title": "Traditional 5-String Kantele — Finnish Plucked Zither",
+      "region": "Finland & Baltic Finnic Europe",
       "performer": "Olli Niemitalo",
       "sourceFile": "File:DIY kantele sample raw.ogg",
       "license": "CC0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FI"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -9937,7 +10153,7 @@
       "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.6
+      "durationSec": 2.56
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -9947,10 +10163,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -10122,7 +10342,7 @@
       "speaker": "Kokoro · Sara (espeak am)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.3
+      "durationSec": 1.27
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10132,9 +10352,13 @@
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
       "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "ET"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -10311,7 +10535,7 @@
       "speaker": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.73
+      "durationSec": 2.69
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -10320,11 +10544,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -10504,9 +10732,13 @@
       "id": "kantele_nordic",
       "file": "assets/audio/music/kantele_nordic.m4a",
       "title": "Traditional 5-String Kantele — Finnish Plucked Zither",
+      "region": "Finland & Baltic Finnic Europe",
       "performer": "Olli Niemitalo",
       "sourceFile": "File:DIY kantele sample raw.ogg",
       "license": "CC0",
+      "originCountries": [
+        "FI"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -10691,9 +10923,13 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "FR"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -10872,20 +11108,25 @@
       "speaker": "Kokoro · Siwis (fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.26
+      "durationSec": 1.22
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "west_african_penta",
-    "musicTrackId": "djembe_balafon_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "djembe_balafon_africa",
-      "file": "assets/audio/music/djembe_balafon_africa.m4a",
-      "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
-      "performer": "KONE IF",
-      "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
-      "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -11052,7 +11293,7 @@
       "speaker": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.52
+      "durationSec": 2.48
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11062,9 +11303,16 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -11235,7 +11483,7 @@
       "speaker": "Kokoro · Sara (espeak ka)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.22
+      "durationSec": 1.18
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -11244,11 +11492,13 @@
     "musicTrack": {
       "id": "duduk_armenia",
       "file": "assets/audio/music/duduk_armenia.m4a",
-      "title": "Apricot-Wood Duduk — Armenian Double-Reed Melody",
+      "title": "Apricot-Wood Duduk — Armenian Double-Reed Demo",
+      "region": "Caucasus",
       "performer": "I. Mazia",
       "sourceFile": "File:Sound of Armenian Duduk.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -11433,10 +11683,14 @@
       "id": "alphorn_alpine",
       "file": "assets/audio/music/alphorn_alpine.m4a",
       "title": "Swiss Alphorn Ensemble at Walensee — Alpine Horn",
+      "region": "Alpine Europe (Switzerland, Austria & Liechtenstein)",
       "performer": "Walensee Alphorn Players (rec. Shesmax)",
       "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -11614,7 +11868,7 @@
       "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.09
+      "durationSec": 3.1
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11624,10 +11878,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -11689,7 +11949,7 @@
         "lat": 9.26,
         "lon": -1.85,
         "kind": "wildlife",
-        "state": "Northern",
+        "state": "Savannah",
         "tagline": "Savanna elephant waterholes beside Ghana’s oldest 15th-century whitewashed mud mosque",
         "detail": "Guided walking safaris track gentle elephant herds across Guinea woodland just minutes from the striking Sudano-Sahelian earthen towers of Larabanga."
       },
@@ -11703,7 +11963,7 @@
         "detail": "Framed by the misty Akwapim-Togo mountain ridge near Mount Afadja, the thunderous falls shelter thousands of straw-colored fruit bats roosting high on the cliff face."
       }
     ],
-    "admin1Count": 10,
+    "admin1Count": 16,
     "wonder": {
       "animal": "African Forest Elephant (Mole) & Mona Monkey",
       "dish": "Fufu with Groundnut Soup, Red-Red Bean Stew & Spiced Kelewele Plantains",
@@ -11807,9 +12067,13 @@
       "id": "bouzouki_greek",
       "file": "assets/audio/music/bouzouki_greek.m4a",
       "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
-      "performer": "Kostas Roukounas (Rebetiko Archive)",
+      "region": "Greece & Eastern Mediterranean",
+      "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
       "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "GR"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -11994,10 +12258,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -12168,10 +12436,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -12343,7 +12615,7 @@
       "speaker": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.05
+      "durationSec": 2.01
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12353,10 +12625,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -12525,7 +12803,7 @@
       "speaker": "Kokoro · Dora (pt-GW)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.56
+      "durationSec": 1.48
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12535,10 +12813,17 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -12717,10 +13002,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -12879,7 +13168,7 @@
       "speaker": "Kokoro · Siwis (fr/Kreyòl)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.83
+      "durationSec": 1.79
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -12889,10 +13178,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -13062,10 +13355,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -13238,11 +13535,13 @@
     "musicTrack": {
       "id": "central_europe_folk",
       "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
+      "title": "Csárdás (Monti) — Concert Band Arrangement",
+      "region": "Central Europe (Hungary, Czechia & Slovakia)",
+      "performer": "United States Air Force Band (comp. Vittorio Monti)",
       "sourceFile": "File:USAFB Czardas.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -13407,7 +13706,7 @@
       "speaker": "Kokoro · Sara (espeak is)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.77
+      "durationSec": 2.74
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -13417,10 +13716,14 @@
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
       "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "SE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -13589,7 +13892,7 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/ll_hi.m4a",
-      "voiceLabel": "Hindi / Nepali · QueerEcofeminist",
+      "voiceLabel": "Hindi · QueerEcofeminist",
       "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "hi-IN",
       "speaker": "QueerEcofeminist",
@@ -13605,9 +13908,13 @@
       "id": "sitar_raga",
       "file": "assets/audio/music/sitar_raga.m4a",
       "title": "Raga Yaman — Classical Hindustani Sitar",
+      "region": "South Asia",
       "performer": "Tito Dutta",
       "sourceFile": "File:Sitar sample yaman.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "IN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -13796,9 +14103,13 @@
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
       "title": "Balinese Gamelan Xylophone — Field Recording",
+      "region": "Southeast Asia",
       "performer": "thedialogueproject",
       "sourceFile": "File:Bali xylophone.ogg",
       "license": "CC0",
+      "originCountries": [
+        "ID"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -13834,7 +14145,7 @@
         "lat": -7.61,
         "lon": 110.2,
         "kind": "heritage",
-        "state": "Jawa Tengah",
+        "state": "Central Java",
         "tagline": "Ninth-century volcanic-stone mandala with 72 bell-shaped stupas",
         "detail": "Crowning a misty plateau beneath Mount Merapi, the world’s largest Buddhist monument unfolds 2,672 carved relief panels spiraling upward toward serene stone Buddhas."
       },
@@ -13843,7 +14154,7 @@
         "lat": -7.94,
         "lon": 112.95,
         "kind": "natural",
-        "state": "Jawa Timur",
+        "state": "East Java",
         "tagline": "Steaming volcanic cone rising from an ethereal Sea of Sand",
         "detail": "At sunrise, golden clouds roll across the vast 10-kilometer Tengger crater as Tenggerese villagers bring flower offerings during the annual Yadnya Kasada ceremony."
       },
@@ -13852,7 +14163,7 @@
         "lat": -8.55,
         "lon": 119.49,
         "kind": "wildlife",
-        "state": "Nusa Tenggara Timur",
+        "state": "East Nusa Tenggara",
         "tagline": "Savanna-clad volcanic islands ruled by the world’s largest lizard",
         "detail": "Rugged hills of Komodo, Rinca, and Padar drop into vivid coral reefs teeming with manta rays while three-meter Komodo dragons patrol sun-baked valleys."
       },
@@ -13870,7 +14181,7 @@
         "lat": -0.52,
         "lon": 130.52,
         "kind": "natural",
-        "state": "Papua Barat",
+        "state": "West Papua",
         "tagline": "Limestone mushroom islets at the epicenter of global marine biodiversity",
         "detail": "Over 75% of all known reef-building coral species and 1,500 reef fish species flourish around these jungle-tufted karst islands in West Papua."
       },
@@ -13879,12 +14190,12 @@
         "lat": -2.97,
         "lon": 119.9,
         "kind": "heritage",
-        "state": "Sulawesi Selatan",
+        "state": "South Sulawesi",
         "tagline": "Boat-roofed tongkonan bamboo houses and misty coffee ridges",
         "detail": "Sulawesi’s cool mountain valleys preserve intricately carved wooden ancestral homes whose soaring curved eaves echo prehistoric Austronesian voyaging ships."
       }
     ],
-    "admin1Count": 33,
+    "admin1Count": 34,
     "wonder": {
       "animal": "Komodo Dragon, Bornean Orangutan & Bird-of-Paradise",
       "dish": "Minangkabau Beef Rendang, Nasi Goreng, Satay & Javanese Tempeh",
@@ -13991,9 +14302,13 @@
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
       "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "IR"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -14178,10 +14493,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -14349,7 +14666,7 @@
       "speaker": "Kokoro · Emma (Irish ga)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.09
+      "durationSec": 2.06
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -14358,11 +14675,15 @@
     "musicTrack": {
       "id": "celtic_harp",
       "file": "assets/audio/music/celtic_harp.m4a",
-      "title": "Ar C'hraoñv Kelvez — Traditional Celtic Harp",
+      "title": "Ar C'hraoñv Kelvez — Traditional Breton Celtic Harp",
+      "region": "Atlantic Celtic Europe",
       "performer": "Nolwenn Philippe & Agnès Dauneau (Centre Breton d'Art Populaire)",
       "sourceFile": "File:Chant harpe ar c'hraoñv kelvez - plouider.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -14438,7 +14759,7 @@
         "detail": "Anchored by Muckross Abbey and Ireland’s only surviving native red deer herd, Killarney frames MacGillycuddy’s Reeks and sweeping Atlantic peninsula coastlines."
       }
     ],
-    "admin1Count": 34,
+    "admin1Count": 30,
     "wonder": {
       "animal": "Irish Hare, Atlantic Puffin & Killarney Red Deer",
       "dish": "Warm Buttermilk Soda Bread, Boxty Potato Pancakes & Hearty Irish Stew",
@@ -14544,10 +14865,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -14729,9 +15052,13 @@
       "id": "italian_folk",
       "file": "assets/audio/music/italian_folk.m4a",
       "title": "Celebre Tarantella — Traditional Neapolitan Ensemble",
+      "region": "Italy & Central Mediterranean",
       "performer": "Dino Olivieri (La Voce del Padrone / ICBSA, 1956)",
       "sourceFile": "File:ICBSA Ricci - Celebre tarantella.ogg",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "IT"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -14912,7 +15239,7 @@
       "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.69
+      "durationSec": 2.66
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -14922,9 +15249,15 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -14960,7 +15293,7 @@
         "lat": 5.83,
         "lon": -7.14,
         "kind": "wildlife",
-        "state": "Cavally",
+        "state": "Montagnes",
         "tagline": "Last vast primary lowland rainforest of West Africa and tool-using chimp sanctuary",
         "detail": "Towering buttressed trees shelter rare pygmy hippopotamuses, zebra duikers, and wild chimpanzees renowned for cracking coula nuts with stone hammers."
       },
@@ -14969,7 +15302,7 @@
         "lat": 5.2,
         "lon": -3.74,
         "kind": "heritage",
-        "state": "Sud-Comoé",
+        "state": "Comoé",
         "tagline": "Oceanfront N’Zima heritage town famed for the annual Abissa drum festival",
         "detail": "Resting on a golden sandspit between the Atlantic Ocean and Ébrié Lagoon, Grand-Bassam hosts the National Costume Museum and historic coastal architecture."
       },
@@ -14978,7 +15311,7 @@
         "lat": 6.81,
         "lon": -5.3,
         "kind": "heritage",
-        "state": "Lacs",
+        "state": "Yamoussoukro",
         "tagline": "Monumental stained-glass dome soaring 158 meters above savanna gardens",
         "detail": "Crafted with vast French hand-blown stained-glass windows and travertine colonnades, the soaring basilica anchors Côte d’Ivoire’s planned administrative capital."
       },
@@ -14996,12 +15329,12 @@
         "lat": 7.45,
         "lon": -7.63,
         "kind": "natural",
-        "state": "Dix-Huit Montagnes",
+        "state": "Montagnes",
         "tagline": "Misty granite peaks, bamboo waterfalls, and hand-woven liana vine bridges of the Dan",
         "detail": "Surrounded by eighteen forested summits near the Guinean border, the region of Man preserves traditional woven-vine river bridges and vibrant stilt-mask dances."
       }
     ],
-    "admin1Count": 19,
+    "admin1Count": 14,
     "wonder": {
       "animal": "Pygmy Hippopotamus & West African Chimpanzee",
       "dish": "Attiéké Cassava Couscous with Grilled Tilapia & Sweet Alloco Plantains",
@@ -15091,7 +15424,7 @@
       "speaker": "Kokoro · Alice (en-JM)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.5
+      "durationSec": 2.4
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -15101,10 +15434,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -15279,9 +15616,13 @@
       "id": "koto_japan",
       "file": "assets/audio/music/koto_japan.m4a",
       "title": "Koto — Traditional Japanese 13-String Zither",
+      "region": "East Asia",
       "performer": "Torsodog",
       "sourceFile": "File:Koto performance.ogg",
       "license": "CC BY 3.0",
+      "originCountries": [
+        "JP"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -15463,10 +15804,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -15638,7 +15981,7 @@
       "speaker": "Kokoro · Sara (espeak kk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.39
+      "durationSec": 1.35
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -15648,10 +15991,14 @@
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
       "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "UZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -15820,16 +16167,20 @@
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
-      "durationSec": 13.5
+      "originCountries": [
+        "TZ"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -16003,7 +16354,7 @@
       "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.03
+      "durationSec": 1.97
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -16012,11 +16363,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -16188,10 +16543,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -16369,10 +16728,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -16543,7 +16904,7 @@
       "speaker": "Kokoro · Sara (espeak ky)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.34
+      "durationSec": 1.31
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -16553,10 +16914,14 @@
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
       "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "UZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -16729,10 +17094,14 @@
       "id": "khaen_southeast_asia",
       "file": "assets/audio/music/khaen_southeast_asia.m4a",
       "title": "Piphat Temple Ensemble — Wat Khung Taphao, Thailand",
+      "region": "Southeast Asia",
       "performer": "Wat Khung Taphao Ensemble (rec. Tevaprapas)",
       "sourceFile": "File:Piphat in Wat Khung Taphao.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -16895,27 +17264,31 @@
       "languageName": "Latvian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_lv.m4a",
-      "voiceLabel": "Kokoro · Sara (espeak lv)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_lv.m4a",
+      "voiceLabel": "Latvian · Neitrāls vārds",
+      "voiceSource": "Human Native Speaker (Wikimedia Commons)",
       "langTag": "lv-LV",
-      "speaker": "Kokoro · Sara (espeak lv)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.26
+      "speaker": "Neitrāls vārds",
+      "sourceFile": "File:Lv-riga-labrīt.ogg",
+      "license": "CC BY-SA 3.0",
+      "durationSec": 1.59
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
     "scaleId": "nordic_lydian",
-    "musicTrackId": "central_europe_folk",
+    "musicTrackId": "polish_baltic_folk",
     "musicTrack": {
-      "id": "central_europe_folk",
-      "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
-      "sourceFile": "File:USAFB Czardas.ogg",
+      "id": "polish_baltic_folk",
+      "file": "assets/audio/music/polish_baltic_folk.m4a",
+      "title": "Zakukała Kukoveczka (1946) — Traditional Polish Folk Song",
+      "region": "Poland & Baltic Europe",
+      "performer": "Hildegarda Hintzówna (ISPAN Sound Archive, 1946)",
+      "sourceFile": "File:Zakukała kukoveczka przed dvorę.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "PL"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -17093,11 +17466,15 @@
     "musicTrack": {
       "id": "darbuka_middle_east",
       "file": "assets/audio/music/darbuka_middle_east.m4a",
-      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum",
+      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum Demo",
+      "region": "Middle East & North Africa",
       "performer": "Cassa342",
       "sourceFile": "File:Darbuka.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "EG"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 16.6
     },
     "instruments": [
@@ -17265,7 +17642,7 @@
       "speaker": "Kokoro · Sara (Phonetic Sesotho & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.92
+      "durationSec": 1.87
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -17275,10 +17652,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -17447,7 +17828,7 @@
       "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.45
+      "durationSec": 2.41
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -17457,10 +17838,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -17641,11 +18028,15 @@
     "musicTrack": {
       "id": "darbuka_middle_east",
       "file": "assets/audio/music/darbuka_middle_east.m4a",
-      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum",
+      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum Demo",
+      "region": "Middle East & North Africa",
       "performer": "Cassa342",
       "sourceFile": "File:Darbuka.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "EG"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 16.6
     },
     "instruments": [
@@ -17823,10 +18214,14 @@
       "id": "alphorn_alpine",
       "file": "assets/audio/music/alphorn_alpine.m4a",
       "title": "Swiss Alphorn Ensemble at Walensee — Alpine Horn",
+      "region": "Alpine Europe (Switzerland, Austria & Liechtenstein)",
       "performer": "Walensee Alphorn Players (rec. Shesmax)",
       "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -17987,20 +18382,24 @@
       "speaker": "Kokoro · Sara (espeak lt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.47
+      "durationSec": 2.44
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
     "scaleId": "nordic_lydian",
-    "musicTrackId": "central_europe_folk",
+    "musicTrackId": "polish_baltic_folk",
     "musicTrack": {
-      "id": "central_europe_folk",
-      "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
-      "sourceFile": "File:USAFB Czardas.ogg",
+      "id": "polish_baltic_folk",
+      "file": "assets/audio/music/polish_baltic_folk.m4a",
+      "title": "Zakukała Kukoveczka (1946) — Traditional Polish Folk Song",
+      "region": "Poland & Baltic Europe",
+      "performer": "Hildegarda Hintzówna (ISPAN Sound Archive, 1946)",
+      "sourceFile": "File:Zakukała kukoveczka przed dvorę.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "PL"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -18181,10 +18580,14 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -18360,9 +18763,13 @@
       "id": "valiha_madagascar",
       "file": "assets/audio/music/valiha_madagascar.m4a",
       "title": "Iny Hono Izy Ravorona — Malagasy Bamboo Valiha",
+      "region": "Madagascar & Western Indian Ocean",
       "performer": "Kaluvau",
       "sourceFile": "File:Old Lullaby - Iny Hono Izy Ravorona - Take Him-Her With You O Bird (Bamboo Valiha).ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "MG"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -18542,7 +18949,7 @@
       "speaker": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.71
+      "durationSec": 2.66
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -18552,10 +18959,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -18735,10 +19146,14 @@
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
       "title": "Balinese Gamelan Xylophone — Field Recording",
+      "region": "Southeast Asia",
       "performer": "thedialogueproject",
       "sourceFile": "File:Bali xylophone.ogg",
       "license": "CC0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ID"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -18903,7 +19318,7 @@
       "speaker": "Kokoro · Sara (Phonetic Dhivehi)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.05
+      "durationSec": 1.01
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -18912,10 +19327,14 @@
     "musicTrack": {
       "id": "indian_ocean_percussion",
       "file": "assets/audio/music/indian_ocean_percussion.m4a",
-      "title": "Swahili Coast Ngoma — Indian Ocean Maritime Drum Tradition",
-      "performer": "Agness Abubakar Saidi",
-      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
-      "license": "CC BY-SA 4.0",
+      "title": "Pandi Melam — South Asian Coastal Indian Ocean Percussion",
+      "region": "Indian Ocean & South Asian Coast",
+      "performer": "Kerala Chenda & Ilathalam Ensemble (rec. Manojk)",
+      "sourceFile": "File:Pandi Melam.ogg",
+      "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "IN"
+      ],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -19081,7 +19500,7 @@
       "speaker": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.33
+      "durationSec": 2.29
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -19091,9 +19510,16 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -19260,7 +19686,7 @@
       "speaker": "Kokoro · Sara (espeak mt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.83
+      "durationSec": 1.79
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -19270,10 +19696,14 @@
       "id": "italian_folk",
       "file": "assets/audio/music/italian_folk.m4a",
       "title": "Celebre Tarantella — Traditional Neapolitan Ensemble",
+      "region": "Italy & Central Mediterranean",
       "performer": "Dino Olivieri (La Voce del Padrone / ICBSA, 1956)",
       "sourceFile": "File:ICBSA Ricci - Celebre tarantella.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -19439,7 +19869,7 @@
       "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.43
+      "durationSec": 2.39
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -19448,11 +19878,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -19622,10 +20056,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -19792,7 +20228,7 @@
       "speaker": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.54
+      "durationSec": 2.5
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -19802,10 +20238,14 @@
       "id": "valiha_madagascar",
       "file": "assets/audio/music/valiha_madagascar.m4a",
       "title": "Iny Hono Izy Ravorona — Malagasy Bamboo Valiha",
+      "region": "Madagascar & Western Indian Ocean",
       "performer": "Kaluvau",
       "sourceFile": "File:Old Lullaby - Iny Hono Izy Ravorona - Take Him-Her With You O Bird (Bamboo Valiha).ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MG"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -19984,9 +20424,13 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
+      "originCountries": [
+        "MX"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -20161,7 +20605,7 @@
       "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.33
+      "durationSec": 2.3
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -20170,11 +20614,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -20343,10 +20791,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -20523,10 +20975,14 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -20685,7 +21141,7 @@
       "speaker": "Kokoro · Sara (Phonetic Mongolian)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.26
+      "durationSec": 1.23
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -20694,11 +21150,13 @@
     "musicTrack": {
       "id": "morin_khuur_mongolia",
       "file": "assets/audio/music/morin_khuur_mongolia.m4a",
-      "title": "Tuvan Sygyt Overtone Singing — Inner Asian Steppe Khoomei",
+      "title": "Tuvan Sygyt Overtone Singing — Steppe Khoomei Demo",
+      "region": "Inner Asia",
       "performer": "Giovanni Bortoluzzi",
       "sourceFile": "File:Overtone singing - Tuvan Sygyt.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "regional_standin",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -20879,10 +21337,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -21061,10 +21523,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -21099,7 +21563,7 @@
         "lat": 34.06,
         "lon": -4.97,
         "kind": "heritage",
-        "state": "Fès-Meknès",
+        "state": "Fez-Meknes",
         "tagline": "World’s largest car-free medieval quarter and home to Al-Qarawiyyin (859 CE)",
         "detail": "Over 9,000 narrow alleys wind past hand-glazed zellige courtyards, copper artisans, Chouara dye-pits, and the historic library-university founded by Fatima al-Fihri."
       },
@@ -21108,7 +21572,7 @@
         "lat": 35.17,
         "lon": -5.27,
         "kind": "city",
-        "state": "Tanger - Tétouan",
+        "state": "Tangier-Tetouan-Al Hoceima",
         "tagline": "Mountain jewel in the Rif bathed in luminous shades of sky and cobalt blue",
         "detail": "Steep lime-washed stairways, potted geraniums, and woven wool workshops tumble down beneath the twin limestone peaks of Jebel Tissouka."
       },
@@ -21126,7 +21590,7 @@
         "lat": 31.05,
         "lon": -7.13,
         "kind": "heritage",
-        "state": "Souss - Massa - Draâ",
+        "state": "Drâa-Tafilalet",
         "tagline": "Fortified earthen-clay caravan village along the ancient trans-Saharan salt route",
         "detail": "Clustered towers of rammed red earth and straw rise dramatically above the Ounila Valley, showcasing classic southern Moroccan Amazigh kasbah engineering."
       },
@@ -21135,7 +21599,7 @@
         "lat": 31.15,
         "lon": -4.01,
         "kind": "natural",
-        "state": "Meknès - Tafilalet",
+        "state": "Drâa-Tafilalet",
         "tagline": "Rose-gold Saharan star dunes towering up to 150 meters above desert palm oases",
         "detail": "Sculpted daily by desert winds along Morocco’s eastern edge, Erg Chebbi glows fiery apricot at sunset beneath crystal-clear desert skies."
       },
@@ -21149,7 +21613,7 @@
         "detail": "Trails ascend past stone-built Imlil villages and alpine streams to dramatic snow-dusted High Atlas ridges visible from the plains of Marrakesh."
       }
     ],
-    "admin1Count": 16,
+    "admin1Count": 12,
     "wonder": {
       "animal": "Barbary Macaque & Atlas Fennec Fox",
       "dish": "Slow-cooked Apricot Tagine, Seven-Vegetable Couscous & Mint Tea",
@@ -21245,7 +21709,7 @@
       "speaker": "Kokoro · Dora (pt-MZ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.75
+      "durationSec": 1.72
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -21255,10 +21719,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -21439,10 +21907,14 @@
       "id": "khaen_southeast_asia",
       "file": "assets/audio/music/khaen_southeast_asia.m4a",
       "title": "Piphat Temple Ensemble — Wat Khung Taphao, Thailand",
+      "region": "Southeast Asia",
       "performer": "Wat Khung Taphao Ensemble (rec. Tevaprapas)",
       "sourceFile": "File:Piphat in Wat Khung Taphao.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TH"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -21620,7 +22092,7 @@
       "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.6
+      "durationSec": 2.56
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -21630,10 +22102,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -21808,7 +22284,7 @@
       "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.71
+      "durationSec": 2.67
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -21817,11 +22293,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -21973,26 +22453,30 @@
       "languageName": "Nepali"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ll_hi.m4a",
-      "voiceLabel": "Hindi / Nepali · QueerEcofeminist",
-      "voiceSource": "Human Native Speaker (Lingua Libre)",
+      "file": "assets/audio/greetings/kokoro_np.m4a",
+      "voiceLabel": "Kokoro · Alpha (espeak ne)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "ne-NP",
-      "speaker": "QueerEcofeminist",
-      "sourceFile": "File:LL-Q1568 (hin)-QueerEcofeminist-नमस्ते.wav",
-      "license": "CC BY-SA 4.0",
-      "durationSec": 1.01
+      "speaker": "Kokoro · Alpha (espeak ne)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 0.97
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
     "scaleId": "raga_bhairav",
-    "musicTrackId": "tabla_rhythm",
+    "musicTrackId": "nepali_sarangi",
     "musicTrack": {
-      "id": "tabla_rhythm",
-      "file": "assets/audio/music/tabla_rhythm.m4a",
-      "title": "Hindustani Tabla — Classical Percussion Demo",
-      "performer": "tabladrumsonline",
-      "sourceFile": "File:Tabla drums demo.oga",
+      "id": "nepali_sarangi",
+      "file": "assets/audio/music/nepali_sarangi.m4a",
+      "title": "Nepali Gandarbha Sarangi — Mountain Folk Strings",
+      "region": "Nepal & Central Himalayas",
+      "performer": "Balaram Gandarbha (rec. Krish Dulal)",
+      "sourceFile": "File:Sarangi Music by Balaram Gandarbha.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "NP"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -22028,7 +22512,7 @@
         "lat": 27.85,
         "lon": 86.8,
         "kind": "natural",
-        "state": "Eastern",
+        "state": "Koshi",
         "tagline": "8,849-meter Roof of the World and Sherpa alpine amphitheater",
         "detail": "Above turquoise glacier valleys and fluttering Tengboche monastery prayer flags, Mount Everest rises beside Lhotse and sculpted Ama Dablam."
       },
@@ -22037,7 +22521,7 @@
         "lat": 27.67,
         "lon": 85.43,
         "kind": "heritage",
-        "state": "Central",
+        "state": "Bagmati",
         "tagline": "Masterworks of carved Newar peacock windows, terracotta shrines, and Boudhanath Stupa",
         "detail": "Five-tiered Nyatapola Temple and intricately gilded palace squares showcase over a thousand years of uninterrupted valley woodcarving and metalwork."
       },
@@ -22046,7 +22530,7 @@
         "lat": 27.47,
         "lon": 83.28,
         "kind": "heritage",
-        "state": "Western",
+        "state": "Lumbini",
         "tagline": "Tranquil Terai garden marked by Emperor Ashoka’s 249 BCE pillar",
         "detail": "Revered globally as the birthplace of Siddhartha Gautama (the Buddha), its peaceful Maya Devi sanctuary and lotus ponds welcome pilgrims from every continent."
       },
@@ -22055,7 +22539,7 @@
         "lat": 28.21,
         "lon": 83.99,
         "kind": "natural",
-        "state": "Western",
+        "state": "Gandaki",
         "tagline": "Fishtail peak Machhapuchhre mirrored in calm Phewa Lake",
         "detail": "Colorful wooden boats drift across Phewa’s surface reflecting one of Earth’s steepest walls of 8,000-meter snow summits just 30 kilometers away."
       },
@@ -22064,12 +22548,12 @@
         "lat": 27.53,
         "lon": 84.45,
         "kind": "wildlife",
-        "state": "Central",
+        "state": "Bagmati",
         "tagline": "Subtropical Terai grasslands safeguarding greater one-horned rhinos and gharials",
         "detail": "Beside Rapti River oxbows, indigenous Tharu communities help protect Bengal tigers, Asian elephants, and endangered fish-eating gharial crocodiles."
       }
     ],
-    "admin1Count": 14,
+    "admin1Count": 7,
     "wonder": {
       "animal": "One-Horned Rhinoceros, Red Panda & Himalayan Danphe (Impeyan Monal)",
       "dish": "Dal Bhat Tarkari (Spiced Lentils, Rice & Seasonal Greens), Steamed Momos & Sel Roti Rice Rings",
@@ -22171,10 +22655,14 @@
       "id": "accordion_musette",
       "file": "assets/audio/music/accordion_musette.m4a",
       "title": "Joinville-Musette (1935) — French Bal-Musette Accordion",
+      "region": "Western Europe (France & Benelux)",
       "performer": "Marcel Bertal & Louis Maubon (1935)",
       "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "FR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -22335,13 +22823,13 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/ll_en_nz.m4a",
-      "voiceLabel": "Māori / New Zealand · Vealhurl",
+      "voiceLabel": "Māori / New Zealand · Pohewatanga",
       "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "en-NZ",
-      "speaker": "Vealhurl",
-      "sourceFile": "File:LL-Q1860 (eng)-Vealhurl-kia ora.wav",
+      "speaker": "Pohewatanga",
+      "sourceFile": "File:LL-Q1860 (eng)-Pohewatanga-kia ora.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.99
+      "durationSec": 0.98
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -22350,10 +22838,14 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -22532,10 +23024,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -22718,10 +23214,17 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -22884,14 +23387,14 @@
       "languageName": "Yoruba, Hausa, Igbo & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_ng.m4a",
-      "voiceLabel": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
-      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_ig.m4a",
+      "voiceLabel": "Igbo · Nwonwu Uchechukwu P",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "en-NG",
-      "speaker": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.9
+      "speaker": "Nwonwu Uchechukwu P",
+      "sourceFile": "File:LL-Q33578 (ibo)-Nwonwu Uchechukwu P-Ndêwó.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 1
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -22901,10 +23404,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -23091,11 +23600,13 @@
     "musicTrack": {
       "id": "gayageum_korea",
       "file": "assets/audio/music/gayageum_korea.m4a",
-      "title": "Traditional Gayageum — Korean 12-String Zither",
+      "title": "Traditional Gayageum — Korean 12-String Zither Demo",
+      "region": "East Asia",
       "performer": "Xia",
       "sourceFile": "File:Traditional gayageum play.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -23266,7 +23777,7 @@
       "speaker": "Kokoro · Sara (espeak mk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.79
+      "durationSec": 1.75
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -23276,10 +23787,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -23443,14 +23958,14 @@
       "languageName": "Norwegian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_no.m4a",
-      "voiceLabel": "Kokoro · Sara (espeak nb)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_no.m4a",
+      "voiceLabel": "Norwegian · Telaneo",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "nb-NO",
-      "speaker": "Kokoro · Sara (espeak nb)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.9
+      "speaker": "Telaneo",
+      "sourceFile": "File:LL-Q9043 (nor)-Telaneo-velkommen.wav",
+      "license": "CC0",
+      "durationSec": 0.73
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -23460,10 +23975,14 @@
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
       "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "SE"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -23642,10 +24161,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -23826,10 +24347,14 @@
       "id": "tabla_rhythm",
       "file": "assets/audio/music/tabla_rhythm.m4a",
       "title": "Hindustani Tabla — Classical Percussion Demo",
+      "region": "South Asia",
       "performer": "tabladrumsonline",
       "sourceFile": "File:Tabla drums demo.oga",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IN"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -23864,7 +24389,7 @@
         "lat": 36.32,
         "lon": 74.65,
         "kind": "natural",
-        "state": "Northern Areas",
+        "state": "Gilgit-Baltistan",
         "tagline": "Apricot-blossom stone villages framed by 7,788-meter Rakaposhi and Ultar peaks",
         "detail": "Along the historic Karakoram Highway, 700-year-old Baltit Fort watches over terraced glaciers and Burushaski-speaking mountain communities."
       },
@@ -23873,7 +24398,7 @@
         "lat": 27.33,
         "lon": 68.14,
         "kind": "heritage",
-        "state": "Sind",
+        "state": "Sindh",
         "tagline": "2500 BCE Bronze Age Indus metropolis featuring the brick Great Bath",
         "detail": "Built with standardized fired bricks, granaries, and advanced civic drainage four and a half millennia ago, Mohenjo-daro remains one of humanity’s earliest planned cities."
       },
@@ -23891,7 +24416,7 @@
         "lat": 33.75,
         "lon": 72.83,
         "kind": "heritage",
-        "state": "Punjab",
+        "state": "Punjab & Khyber Pakhtunkhwa",
         "tagline": "Ancient university crossroads where Greek sculpture met Buddhist art",
         "detail": "Flourishing between the fifth century BCE and fifth century CE, Taxila’s carved stone stupas and monasteries linked Indian philosophy with Mediterranean aesthetics."
       },
@@ -23900,12 +24425,12 @@
         "lat": 35.02,
         "lon": 75.47,
         "kind": "wildlife",
-        "state": "Northern Areas",
+        "state": "Gilgit-Baltistan",
         "tagline": "4,114-meter wildflower alpine plateau protecting the rare Himalayan brown bear",
         "detail": "One of Earth’s highest flat tablelands, Deosai explodes with purple gentians each summer across glacial streams home to golden marmots and ibex."
       }
     ],
-    "admin1Count": 8,
+    "admin1Count": 7,
     "wonder": {
       "animal": "Markhor (Spiral-Horned Mountain Goat), Snow Leopard & Indus River Dolphin",
       "dish": "Lahori Karahi, Sindhi Biryani, Peshawari Chapli Kabab & Kashmiri Pink Noon Chai",
@@ -23995,7 +24520,7 @@
       "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.07
+      "durationSec": 2.04
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -24004,11 +24529,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -24178,10 +24707,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -24359,10 +24890,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -24531,7 +25066,7 @@
       "speaker": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.35
+      "durationSec": 2.31
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -24540,11 +25075,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -24714,7 +25253,7 @@
       "speaker": "Kokoro · Dora (es-PY)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.24
+      "durationSec": 2.2
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -24724,9 +25263,13 @@
       "id": "paraguayan_harp",
       "file": "assets/audio/music/paraguayan_harp.m4a",
       "title": "Alma Llanera — South American Diatonic Folk Harp",
-      "performer": "Traditional South American Harp Ensemble",
+      "region": "Paraguay & South American Folk Harp",
+      "performer": "Traditional Venezuelan Joropo Harp Ensemble (c. 1910)",
       "sourceFile": "File:Alma Llanera - Instrumental al arpa.ogg",
       "license": "Public domain",
+      "originCountries": [
+        "VE"
+      ],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -24901,9 +25444,13 @@
       "id": "zampona_andean",
       "file": "assets/audio/music/zampona_andean.m4a",
       "title": "Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble",
+      "region": "Central Andes",
       "performer": "Abel Christian Apaza Amanqui (Sikuri Sumaq Taqi)",
       "sourceFile": "File:Interpretación del tema \"29 de setiembre\" ejecutada con sikus Malta - Sonido conjunto de Ira y Arka.wav",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "PE"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -25089,10 +25636,14 @@
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
       "title": "Balinese Gamelan Xylophone — Field Recording",
+      "region": "Southeast Asia",
       "performer": "thedialogueproject",
       "sourceFile": "File:Bali xylophone.ogg",
       "license": "CC0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ID"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -25270,14 +25821,18 @@
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
     "scaleId": "nordic_lydian",
-    "musicTrackId": "central_europe_folk",
+    "musicTrackId": "polish_baltic_folk",
     "musicTrack": {
-      "id": "central_europe_folk",
-      "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
-      "sourceFile": "File:USAFB Czardas.ogg",
+      "id": "polish_baltic_folk",
+      "file": "assets/audio/music/polish_baltic_folk.m4a",
+      "title": "Zakukała Kukoveczka (1946) — Traditional Polish Folk Song",
+      "region": "Poland & Baltic Europe",
+      "performer": "Hildegarda Hintzówna (ISPAN Sound Archive, 1946)",
+      "sourceFile": "File:Zakukała kukoveczka przed dvorę.ogg",
       "license": "Public domain",
+      "originCountries": [
+        "PL"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -25464,9 +26019,13 @@
       "id": "portuguese_fado",
       "file": "assets/audio/music/portuguese_fado.m4a",
       "title": "Tic Tac Fado — Portuguese Guitarra & Fado Ensemble",
+      "region": "Portugal & Lusophone Atlantic",
       "performer": "Fado Orchester Celestino Odemira & João Pedro Cunha",
       "sourceFile": "File:Tic Tac Fado Instrumental.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "PT"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -25652,11 +26211,15 @@
     "musicTrack": {
       "id": "darbuka_middle_east",
       "file": "assets/audio/music/darbuka_middle_east.m4a",
-      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum",
+      "title": "Egyptian Darbuka — Middle Eastern Goblet Drum Demo",
+      "region": "Middle East & North Africa",
       "performer": "Cassa342",
       "sourceFile": "File:Darbuka.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "EG"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 16.6
     },
     "instruments": [
@@ -25822,28 +26385,33 @@
       "languageName": "Kituba, Lingala & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_cg.m4a",
-      "voiceLabel": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
-      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_ln.m4a",
+      "voiceLabel": "Lingala · Rigolearning",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "fr-CG",
-      "speaker": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.62
+      "speaker": "Rigolearning",
+      "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 0.94
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
     "scaleId": "mbira_hexatonic",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "central_african_folk",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
-      "license": "CC BY-SA 4.0",
+      "id": "central_african_folk",
+      "file": "assets/audio/music/central_african_folk.m4a",
+      "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+      "region": "Central Africa & Congo Basin",
+      "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+      "sourceFile": "File:Yo carre samou na rumba.ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "CG",
+        "CD"
+      ],
       "authenticity": "field_recording",
-      "durationSec": 13.5
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -26023,10 +26591,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -26220,14 +26792,18 @@
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
     "scaleId": "balkan_aksak",
-    "musicTrackId": "balalaika_slavic",
+    "musicTrackId": "russian_balalaika",
     "musicTrack": {
-      "id": "balalaika_slavic",
-      "file": "assets/audio/music/balalaika_slavic.m4a",
-      "title": "Dudochka — Traditional East Slavic Bandura Dance",
-      "performer": "Hnat Honcharenko (Filaret Kolessa Archive)",
-      "sourceFile": "File:Hnat Honcharenko - Dudochka b.flac",
+      "id": "russian_balalaika",
+      "file": "assets/audio/music/russian_balalaika.m4a",
+      "title": "Kalinka — Archival Russian Folk Song",
+      "region": "Russia & East Slavic Tradition",
+      "performer": "Albert Janpolski (Victor Records Archival 78rpm)",
+      "sourceFile": "File:Калинка. Альберт Янпольский (IA 78 kalinka albert-janpolski gbia0420126a).flac",
       "license": "Public domain",
+      "originCountries": [
+        "RU"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -26414,16 +26990,20 @@
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
-      "durationSec": 13.5
+      "originCountries": [
+        "TZ"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -26597,10 +27177,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -26756,7 +27340,7 @@
       "speaker": "Kokoro · Alice (en-LC)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.47
+      "durationSec": 2.39
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -26766,10 +27350,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -26935,10 +27523,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -27095,7 +27687,7 @@
       "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.2
+      "durationSec": 2.15
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -27104,11 +27696,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -27276,10 +27872,14 @@
       "id": "italian_folk",
       "file": "assets/audio/music/italian_folk.m4a",
       "title": "Celebre Tarantella — Traditional Neapolitan Ensemble",
+      "region": "Italy & Central Mediterranean",
       "performer": "Dino Olivieri (La Voce del Padrone / ICBSA, 1956)",
       "sourceFile": "File:ICBSA Ricci - Celebre tarantella.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -27435,7 +28035,7 @@
       "speaker": "Kokoro · Dora (pt-ST)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.64
+      "durationSec": 1.57
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -27445,10 +28045,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -27622,10 +28228,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -27796,7 +28404,7 @@
       "speaker": "Kokoro · Sara (Phonetic Wolof & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56
+      "durationSec": 2.52
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -27806,9 +28414,16 @@
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
       "title": "West African Kora & Calabash — Live Field Recording",
+      "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "ML",
+        "SN",
+        "GM",
+        "GN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -27993,9 +28608,13 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
+      "originCountries": [
+        "RS"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -28163,7 +28782,7 @@
       "speaker": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.45
+      "durationSec": 2.42
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -28173,10 +28792,14 @@
       "id": "valiha_madagascar",
       "file": "assets/audio/music/valiha_madagascar.m4a",
       "title": "Iny Hono Izy Ravorona — Malagasy Bamboo Valiha",
+      "region": "Madagascar & Western Indian Ocean",
       "performer": "Kaluvau",
       "sourceFile": "File:Old Lullaby - Iny Hono Izy Ravorona - Take Him-Her With You O Bird (Bamboo Valiha).ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MG"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -28344,7 +28967,7 @@
       "speaker": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.01
+      "durationSec": 1.97
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -28354,10 +28977,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -28535,10 +29164,14 @@
       "id": "guzheng_china",
       "file": "assets/audio/music/guzheng_china.m4a",
       "title": "Yangguan Sandie — Classical Chinese Guqin Zither",
+      "region": "East Asia",
       "performer": "CharlieHuang",
       "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -28718,11 +29351,13 @@
     "musicTrack": {
       "id": "central_europe_folk",
       "file": "assets/audio/music/central_europe_folk.m4a",
-      "title": "Csárdás — Central European & Hungarian Folk Dance",
-      "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
+      "title": "Csárdás (Monti) — Concert Band Arrangement",
+      "region": "Central Europe (Hungary, Czechia & Slovakia)",
+      "performer": "United States Air Force Band (comp. Vittorio Monti)",
       "sourceFile": "File:USAFB Czardas.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -28892,7 +29527,7 @@
       "speaker": "Kokoro · Sara (espeak sl)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.71
+      "durationSec": 2.67
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -28902,10 +29537,14 @@
       "id": "balkan_folk",
       "file": "assets/audio/music/balkan_folk.m4a",
       "title": "Oj Javore i Kolo (1904) — Traditional Serbian Kolo",
+      "region": "Balkans & Southeastern Europe",
       "performer": "Muzička družina Cicvarić (1904)",
       "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "RS"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -29070,7 +29709,7 @@
       "speaker": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.26
+      "durationSec": 2.21
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -29079,11 +29718,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -29249,15 +29892,19 @@
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "ethiopian_qenet",
-    "musicTrackId": "oud_arabic",
+    "musicTrackId": "krar_ethiopia",
     "musicTrack": {
-      "id": "oud_arabic",
-      "file": "assets/audio/music/oud_arabic.m4a",
-      "title": "Solo Arabic Oud — Maqam Improvisation",
-      "performer": "Andy R. Jordan",
-      "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
+      "id": "krar_ethiopia",
+      "file": "assets/audio/music/krar_ethiopia.m4a",
+      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "region": "Horn of Africa",
+      "performer": "Temesgen Hussein (Temambiru)",
+      "sourceFile": "File:BegenaScalePlucked.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ET"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -29439,7 +30086,7 @@
       "speaker": "Kokoro · Alice (Zulu/SA)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.83
+      "durationSec": 1.8
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -29449,10 +30096,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -29637,11 +30288,13 @@
     "musicTrack": {
       "id": "gayageum_korea",
       "file": "assets/audio/music/gayageum_korea.m4a",
-      "title": "Traditional Gayageum — Korean 12-String Zither",
+      "title": "Traditional Gayageum — Korean 12-String Zither Demo",
+      "region": "East Asia",
       "performer": "Xia",
       "sourceFile": "File:Traditional gayageum play.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -29813,20 +30466,24 @@
       "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.07
+      "durationSec": 3.1
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "krar_ethiopia",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "krar_ethiopia",
-      "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
-      "performer": "Temesgen Hussein (Temambiru)",
-      "sourceFile": "File:BegenaScalePlucked.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "TZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -30006,9 +30663,13 @@
       "id": "flamenco_guitar",
       "file": "assets/audio/music/flamenco_guitar.m4a",
       "title": "Tango de Triana — Andalusian Flamenco Guitar",
+      "region": "Spain & Iberia",
       "performer": "Pachinko",
       "sourceFile": "File:Tango de triana.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "ES"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -30196,10 +30857,14 @@
       "id": "tabla_rhythm",
       "file": "assets/audio/music/tabla_rhythm.m4a",
       "title": "Hindustani Tabla — Classical Percussion Demo",
+      "region": "South Asia",
       "performer": "tabladrumsonline",
       "sourceFile": "File:Tabla drums demo.oga",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IN"
+      ],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -30383,10 +31048,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -30547,14 +31214,14 @@
       "languageName": "Sranan Tongo & Surinamese Dutch"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_sr.m4a",
-      "voiceLabel": "Kokoro · Sara (nl/Sranan)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_nl_welkom.m4a",
+      "voiceLabel": "Dutch · Robin van der Vliet",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "nl-NL",
-      "speaker": "Kokoro · Sara (nl/Sranan)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.86
+      "speaker": "Robin van der Vliet",
+      "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-welkom.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 0.86
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -30564,10 +31231,14 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "TT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -30736,9 +31407,13 @@
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
       "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "SE"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -30923,9 +31598,13 @@
       "id": "alphorn_alpine",
       "file": "assets/audio/music/alphorn_alpine.m4a",
       "title": "Swiss Alphorn Ensemble at Walensee — Alpine Horn",
+      "region": "Alpine Europe (Switzerland, Austria & Liechtenstein)",
       "performer": "Walensee Alphorn Players (rec. Shesmax)",
       "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "CH"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -31107,10 +31786,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -31285,10 +31966,14 @@
       "id": "erhu_china",
       "file": "assets/audio/music/erhu_china.m4a",
       "title": "Erquan Yingyue — Expressive Chinese Erhu",
+      "region": "East Asia",
       "performer": "Abing (trad.), recorded by David290",
       "sourceFile": "File:二泉映月.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CN"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -31459,7 +32144,7 @@
       "speaker": "Kokoro · Sara (Phonetic Tajik)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 4.29
+      "durationSec": 4.3
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -31469,10 +32154,14 @@
       "id": "santoor_persia",
       "file": "assets/audio/music/santoor_persia.m4a",
       "title": "Concertino for Santur — Persian Hammered Dulcimer",
+      "region": "Persia & Iranian Plateau",
       "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
       "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IR"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -31652,16 +32341,20 @@
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "mbira_southern_africa",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "mbira_southern_africa",
-      "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-      "performer": "ClawisJM",
-      "sourceFile": "File:Kalimba Saungweme.ogg",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "TZ"
+      ],
       "authenticity": "field_recording",
-      "durationSec": 13.5
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -31839,7 +32532,7 @@
       "speaker": "Kokoro · Sara (espeak th)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.18
+      "durationSec": 2.13
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -31849,9 +32542,13 @@
       "id": "khaen_southeast_asia",
       "file": "assets/audio/music/khaen_southeast_asia.m4a",
       "title": "Piphat Temple Ensemble — Wat Khung Taphao, Thailand",
+      "region": "Southeast Asia",
       "performer": "Wat Khung Taphao Ensemble (rec. Tevaprapas)",
       "sourceFile": "File:Piphat in Wat Khung Taphao.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "TH"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -32020,7 +32717,7 @@
       "speaker": "Kokoro · Sara (Phonetic Tetum)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 4.39
+      "durationSec": 4.4
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -32030,10 +32727,14 @@
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
       "title": "Balinese Gamelan Xylophone — Field Recording",
+      "region": "Southeast Asia",
       "performer": "thedialogueproject",
       "sourceFile": "File:Bali xylophone.ogg",
       "license": "CC0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ID"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -32202,7 +32903,7 @@
       "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.99
+      "durationSec": 2.94
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -32212,10 +32913,16 @@
       "id": "djembe_balafon_africa",
       "file": "assets/audio/music/djembe_balafon_africa.m4a",
       "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
+      "region": "West Africa",
       "performer": "KONE IF",
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "CI",
+        "BF",
+        "ML"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -32381,7 +33088,7 @@
       "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.24
+      "durationSec": 2.2
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -32390,11 +33097,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -32560,9 +33271,13 @@
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
       "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "region": "Caribbean",
       "performer": "Calypso Mama (1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "TT"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -32741,10 +33456,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -32927,11 +33644,13 @@
     "musicTrack": {
       "id": "saz_turkey",
       "file": "assets/audio/music/saz_turkey.m4a",
-      "title": "Bağlama Saz — Anatolian Long-Necked Lute",
+      "title": "Bağlama Saz — Anatolian Long-Necked Lute Demo",
+      "region": "Anatolia",
       "performer": "Poniol",
       "sourceFile": "File:Saz (sonido del instrumento).ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -33102,7 +33821,7 @@
       "speaker": "Kokoro · Sara (espeak tk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.64
+      "durationSec": 1.6
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -33112,10 +33831,14 @@
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
       "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "UZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -33281,7 +34004,7 @@
       "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.01
+      "durationSec": 1.97
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -33290,11 +34013,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -33457,20 +34184,24 @@
       "speaker": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.33
+      "durationSec": 2.29
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
     "scaleId": "east_african_lyre",
-    "musicTrackId": "krar_ethiopia",
+    "musicTrackId": "east_african_ngoma",
     "musicTrack": {
-      "id": "krar_ethiopia",
-      "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
-      "performer": "Temesgen Hussein (Temambiru)",
-      "sourceFile": "File:BegenaScalePlucked.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "id": "east_african_ngoma",
+      "file": "assets/audio/music/east_african_ngoma.m4a",
+      "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+      "region": "East Africa & Great Lakes",
+      "performer": "Agness Abubakar Saidi",
+      "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "TZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -33661,10 +34392,14 @@
     "musicTrack": {
       "id": "balalaika_slavic",
       "file": "assets/audio/music/balalaika_slavic.m4a",
-      "title": "Dudochka — Traditional East Slavic Bandura Dance",
-      "performer": "Hnat Honcharenko (Filaret Kolessa Archive)",
+      "title": "Dudochka — Traditional Ukrainian Bandura Dance",
+      "region": "Ukraine",
+      "performer": "Hnat Honcharenko (Filaret Kolessa Archive, 1908)",
       "sourceFile": "File:Hnat Honcharenko - Dudochka b.flac",
       "license": "Public domain",
+      "originCountries": [
+        "UA"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -33843,10 +34578,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -34023,9 +34760,13 @@
       "id": "bagpipes_celtic",
       "file": "assets/audio/music/bagpipes_celtic.m4a",
       "title": "Skye Boat Song — Scottish Highland Bagpipes",
+      "region": "Celtic & British Isles",
       "performer": "Clan Stewart Pipe Band",
       "sourceFile": "File:Skye Boat Song.ogg",
       "license": "CC BY-SA 2.0",
+      "originCountries": [
+        "GB"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -34213,9 +34954,13 @@
       "id": "banjo_north_america",
       "file": "assets/audio/music/banjo_north_america.m4a",
       "title": "Don't Let Your Deal Go Down — Appalachian Banjo",
+      "region": "North America",
       "performer": "Lester Flatt & Earl Scruggs",
       "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
       "license": "Public domain",
+      "originCountries": [
+        "US"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -34402,12 +35147,16 @@
     "musicTrack": {
       "id": "bandoneon_tango",
       "file": "assets/audio/music/bandoneon_tango.m4a",
-      "title": "Solo Bandoneón — Rioplatense Tango Bellows",
-      "performer": "Poniol60",
-      "sourceFile": "File:Bandoneón.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
-      "durationSec": 18
+      "title": "La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet",
+      "region": "Southern Cone (Argentina & Uruguay)",
+      "performer": "Juan Maglio \"Pacho\" Quartet (Buenos Aires, 1912)",
+      "sourceFile": "File:JuanMaglio Pacho-LaGauchaManuela-(1912).ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "AR"
+      ],
+      "authenticity": "regional_standin",
+      "durationSec": 20
     },
     "instruments": [
       {
@@ -34578,7 +35327,7 @@
       "speaker": "Kokoro · Sara (espeak uz)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.45
+      "durationSec": 1.41
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -34588,9 +35337,13 @@
       "id": "komuz_central_asia",
       "file": "assets/audio/music/komuz_central_asia.m4a",
       "title": "Uzbek Traditional Folk Ensemble — Central Asian Silk Road",
+      "region": "Central Asia",
       "performer": "Teddyboum123",
       "sourceFile": "File:Uzbek music.ogg",
       "license": "CC BY-SA 3.0",
+      "originCountries": [
+        "UZ"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -34758,7 +35511,7 @@
       "speaker": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.98
+      "durationSec": 1.94
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -34767,11 +35520,15 @@
     "musicTrack": {
       "id": "polynesian_pacific",
       "file": "assets/audio/music/polynesian_pacific.m4a",
-      "title": "Resonator Ukulele — Pacific Island Plucked Strings",
-      "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-      "sourceFile": "File:Ukulele exemple resonateur.ogg",
-      "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
+      "region": "Polynesia & Pacific Islands",
+      "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+      "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+      "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "NZ"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -34923,14 +35680,14 @@
       "languageName": "Italian & Latin"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kokoro_va.m4a",
-      "voiceLabel": "Kokoro · Sara (it)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "file": "assets/audio/greetings/ll_it_salve.m4a",
+      "voiceLabel": "Italian · Happypheasant",
+      "voiceSource": "Human Native Speaker (Lingua Libre)",
       "langTag": "it-IT",
-      "speaker": "Kokoro · Sara (it)",
-      "sourceFile": null,
-      "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.65
+      "speaker": "Happypheasant",
+      "sourceFile": "File:LL-Q652 (ita)-Happypheasant-salve.wav",
+      "license": "CC BY-SA 4.0",
+      "durationSec": 0.89
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -34940,10 +35697,14 @@
       "id": "italian_folk",
       "file": "assets/audio/music/italian_folk.m4a",
       "title": "Celebre Tarantella — Traditional Neapolitan Ensemble",
+      "region": "Italy & Central Mediterranean",
       "performer": "Dino Olivieri (La Voce del Padrone / ICBSA, 1956)",
       "sourceFile": "File:ICBSA Ricci - Celebre tarantella.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "IT"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -35113,10 +35874,14 @@
       "id": "marimba_latin",
       "file": "assets/audio/music/marimba_latin.m4a",
       "title": "Las Chiapanecas — Chiapas Wooden Marimba",
+      "region": "Mesoamerica & Central America",
       "performer": "Alejandro Nuricumbo",
       "sourceFile": "File:Chiapanecas marimba.ogg",
       "license": "Public domain",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "MX"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -35295,9 +36060,13 @@
       "id": "dan_bau_vietnam",
       "file": "assets/audio/music/dan_bau_vietnam.m4a",
       "title": "Lên Ngàn — Vietnamese Đàn Bầu Monochord",
+      "region": "Southeast Asia",
       "performer": "Nguyễn Thanh Tùng",
       "sourceFile": "File:Len ngan - Thanh Tung.ogg",
       "license": "CC BY 3.0",
+      "originCountries": [
+        "VN"
+      ],
       "authenticity": "field_recording",
       "durationSec": 20
     },
@@ -35476,10 +36245,12 @@
       "id": "oud_arabic",
       "file": "assets/audio/music/oud_arabic.m4a",
       "title": "Solo Arabic Oud — Maqam Improvisation",
+      "region": "Middle East & North Africa",
       "performer": "Andy R. Jordan",
       "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
       "license": "CC BY-SA 3.0",
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -35653,7 +36424,7 @@
       "speaker": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.24
+      "durationSec": 2.19
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -35663,10 +36434,14 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
-      "authenticity": "field_recording",
+      "originCountries": [
+        "ZW"
+      ],
+      "authenticity": "regional_standin",
       "durationSec": 13.5
     },
     "instruments": [
@@ -35850,7 +36625,7 @@
       "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56
+      "durationSec": 2.51
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -35860,9 +36635,13 @@
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
       "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
       "license": "CC BY-SA 4.0",
+      "originCountries": [
+        "ZW"
+      ],
       "authenticity": "field_recording",
       "durationSec": 13.5
     },

@@ -8,6 +8,9 @@
     "sourceFile": "File:Sitar sample yaman.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "IN"
+    ],
     "durationSec": 20,
     "bytes": 145103,
     "meanVolumeDb": -20.8
@@ -20,36 +23,59 @@
     "performer": "tabladrumsonline",
     "sourceFile": "File:Tabla drums demo.oga",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [
+      "IN"
+    ],
     "durationSec": 20,
     "bytes": 146792,
+    "meanVolumeDb": -19.2
+  },
+  "nepali_sarangi": {
+    "trackId": "nepali_sarangi",
+    "file": "assets/audio/music/nepali_sarangi.m4a",
+    "title": "Nepali Gandarbha Sarangi — Mountain Folk Strings",
+    "region": "Nepal & Central Himalayas",
+    "performer": "Balaram Gandarbha (rec. Krish Dulal)",
+    "sourceFile": "File:Sarangi Music by Balaram Gandarbha.ogg",
+    "license": "CC BY-SA 3.0",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "NP"
+    ],
+    "durationSec": 20,
+    "bytes": 144868,
     "meanVolumeDb": -19.2
   },
   "himalayan_folk": {
     "trackId": "himalayan_folk",
     "file": "assets/audio/music/himalayan_folk.m4a",
-    "title": "Himalayan Gandarbha Sarangi — Mountain Folk Strings",
-    "region": "Himalayas (Bhutan & Nepal)",
-    "performer": "Balaram Gandarbha (rec. Krish Dulal)",
-    "sourceFile": "File:Sarangi Music by Balaram Gandarbha.ogg",
-    "license": "CC BY-SA 3.0",
+    "title": "Gyuto Monastery Chanting — Himalayan Buddhist Tradition",
+    "region": "Eastern Himalayas (Bhutan & Tibet)",
+    "performer": "Gyuto Branch Monastery (rec. Samuel Corwin)",
+    "sourceFile": "File:Samuel Corwin - 09 - Tibetan Monks Chanting at Gyuto Branch Monastery House No 422 McLeod Ganj.ogg",
+    "license": "CC BY 4.0",
     "authenticity": "regional_standin",
+    "originCountries": [],
     "durationSec": 20,
-    "bytes": 144868,
-    "meanVolumeDb": -19.2
+    "bytes": 144808,
+    "meanVolumeDb": -18.5
   },
   "indian_ocean_percussion": {
     "trackId": "indian_ocean_percussion",
     "file": "assets/audio/music/indian_ocean_percussion.m4a",
-    "title": "Swahili Coast Ngoma — Indian Ocean Maritime Drum Tradition",
-    "region": "Indian Ocean Maritime Islands",
-    "performer": "Agness Abubakar Saidi",
-    "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
-    "license": "CC BY-SA 4.0",
+    "title": "Pandi Melam — South Asian Coastal Indian Ocean Percussion",
+    "region": "Indian Ocean & South Asian Coast",
+    "performer": "Kerala Chenda & Ilathalam Ensemble (rec. Manojk)",
+    "sourceFile": "File:Pandi Melam.ogg",
+    "license": "CC BY-SA 3.0",
     "authenticity": "regional_standin",
+    "originCountries": [
+      "IN"
+    ],
     "durationSec": 20,
-    "bytes": 144850,
-    "meanVolumeDb": -18.1
+    "bytes": 144818,
+    "meanVolumeDb": -20.8
   },
   "koto_japan": {
     "trackId": "koto_japan",
@@ -60,6 +86,9 @@
     "sourceFile": "File:Koto performance.ogg",
     "license": "CC BY 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "JP"
+    ],
     "durationSec": 20,
     "bytes": 144785,
     "meanVolumeDb": -20.4
@@ -73,6 +102,9 @@
     "sourceFile": "File:Shikanotoone new.ogg",
     "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "JP"
+    ],
     "durationSec": 20,
     "bytes": 142607,
     "meanVolumeDb": -17.3
@@ -86,6 +118,9 @@
     "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "CN"
+    ],
     "durationSec": 20,
     "bytes": 145350,
     "meanVolumeDb": -20
@@ -99,6 +134,9 @@
     "sourceFile": "File:二泉映月.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "CN"
+    ],
     "durationSec": 20,
     "bytes": 144779,
     "meanVolumeDb": -19.6
@@ -106,12 +144,13 @@
   "gayageum_korea": {
     "trackId": "gayageum_korea",
     "file": "assets/audio/music/gayageum_korea.m4a",
-    "title": "Traditional Gayageum — Korean 12-String Zither",
+    "title": "Traditional Gayageum — Korean 12-String Zither Demo",
     "region": "East Asia",
     "performer": "Xia",
     "sourceFile": "File:Traditional gayageum play.ogg",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144933,
     "meanVolumeDb": -18.7
@@ -119,12 +158,13 @@
   "morin_khuur_mongolia": {
     "trackId": "morin_khuur_mongolia",
     "file": "assets/audio/music/morin_khuur_mongolia.m4a",
-    "title": "Tuvan Sygyt Overtone Singing — Inner Asian Steppe Khoomei",
+    "title": "Tuvan Sygyt Overtone Singing — Steppe Khoomei Demo",
     "region": "Inner Asia",
     "performer": "Giovanni Bortoluzzi",
     "sourceFile": "File:Overtone singing - Tuvan Sygyt.ogg",
     "license": "CC BY-SA 4.0",
-    "authenticity": "regional_standin",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144712,
     "meanVolumeDb": -20.2
@@ -137,7 +177,8 @@
     "performer": "Andy R. Jordan",
     "sourceFile": "File:Oud music by Andy R. Jordan 2v2.mp3",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144929,
     "meanVolumeDb": -18.3
@@ -145,12 +186,15 @@
   "darbuka_middle_east": {
     "trackId": "darbuka_middle_east",
     "file": "assets/audio/music/darbuka_middle_east.m4a",
-    "title": "Egyptian Darbuka — Middle Eastern Goblet Drum",
+    "title": "Egyptian Darbuka — Middle Eastern Goblet Drum Demo",
     "region": "Middle East & North Africa",
     "performer": "Cassa342",
     "sourceFile": "File:Darbuka.ogg",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [
+      "EG"
+    ],
     "durationSec": 16.6,
     "bytes": 122984,
     "meanVolumeDb": -20.6
@@ -164,6 +208,9 @@
     "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "IR"
+    ],
     "durationSec": 20,
     "bytes": 144841,
     "meanVolumeDb": -19.9
@@ -171,12 +218,13 @@
   "duduk_armenia": {
     "trackId": "duduk_armenia",
     "file": "assets/audio/music/duduk_armenia.m4a",
-    "title": "Apricot-Wood Duduk — Armenian Double-Reed Melody",
+    "title": "Apricot-Wood Duduk — Armenian Double-Reed Demo",
     "region": "Caucasus",
     "performer": "I. Mazia",
     "sourceFile": "File:Sound of Armenian Duduk.ogg",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144773,
     "meanVolumeDb": -18.9
@@ -184,12 +232,13 @@
   "saz_turkey": {
     "trackId": "saz_turkey",
     "file": "assets/audio/music/saz_turkey.m4a",
-    "title": "Bağlama Saz — Anatolian Long-Necked Lute",
+    "title": "Bağlama Saz — Anatolian Long-Necked Lute Demo",
     "region": "Anatolia",
     "performer": "Poniol",
     "sourceFile": "File:Saz (sonido del instrumento).ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144775,
     "meanVolumeDb": -18.1
@@ -203,6 +252,9 @@
     "sourceFile": "File:Uzbek music.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "UZ"
+    ],
     "durationSec": 20,
     "bytes": 145439,
     "meanVolumeDb": -19.2
@@ -216,6 +268,9 @@
     "sourceFile": "File:Bali xylophone.ogg",
     "license": "CC0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "ID"
+    ],
     "durationSec": 20,
     "bytes": 144998,
     "meanVolumeDb": -18.1
@@ -229,6 +284,9 @@
     "sourceFile": "File:Piphat in Wat Khung Taphao.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "TH"
+    ],
     "durationSec": 20,
     "bytes": 145229,
     "meanVolumeDb": -19.6
@@ -242,6 +300,9 @@
     "sourceFile": "File:Len ngan - Thanh Tung.ogg",
     "license": "CC BY 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "VN"
+    ],
     "durationSec": 20,
     "bytes": 144787,
     "meanVolumeDb": -20.9
@@ -255,6 +316,12 @@
     "sourceFile": "File:The calabash and the kora.ogv",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "ML",
+      "SN",
+      "GM",
+      "GN"
+    ],
     "durationSec": 20,
     "bytes": 144959,
     "meanVolumeDb": -19
@@ -263,24 +330,65 @@
     "trackId": "djembe_balafon_africa",
     "file": "assets/audio/music/djembe_balafon_africa.m4a",
     "title": "Sénoufo Balafon & Djembe — West African Polyrhythm",
-    "region": "West & Central Africa",
+    "region": "West Africa",
     "performer": "KONE IF",
     "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
     "license": "CC BY 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "CI",
+      "BF",
+      "ML"
+    ],
     "durationSec": 20,
     "bytes": 144738,
     "meanVolumeDb": -18.7
+  },
+  "east_african_ngoma": {
+    "trackId": "east_african_ngoma",
+    "file": "assets/audio/music/east_african_ngoma.m4a",
+    "title": "Swahili Coast Ngoma — Traditional Tanzanian Dance Song",
+    "region": "East Africa & Great Lakes",
+    "performer": "Agness Abubakar Saidi",
+    "sourceFile": "File:Ngoma Traditional Dance Song- Tanzania.flac",
+    "license": "CC BY-SA 4.0",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "TZ"
+    ],
+    "durationSec": 20,
+    "bytes": 144850,
+    "meanVolumeDb": -18.1
+  },
+  "central_african_folk": {
+    "trackId": "central_african_folk",
+    "file": "assets/audio/music/central_african_folk.m4a",
+    "title": "Toi Carre et la Rumba — Traditional Congolese Lari Ensemble",
+    "region": "Central Africa & Congo Basin",
+    "performer": "Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)",
+    "sourceFile": "File:Yo carre samou na rumba.ogg",
+    "license": "Public domain",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "CG",
+      "CD"
+    ],
+    "durationSec": 20,
+    "bytes": 144818,
+    "meanVolumeDb": -17.7
   },
   "mbira_southern_africa": {
     "trackId": "mbira_southern_africa",
     "file": "assets/audio/music/mbira_southern_africa.m4a",
     "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
-    "region": "Southern & East Africa",
+    "region": "Southern Africa",
     "performer": "ClawisJM",
     "sourceFile": "File:Kalimba Saungweme.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "ZW"
+    ],
     "durationSec": 13.5,
     "bytes": 90328,
     "meanVolumeDb": -20.1
@@ -289,11 +397,14 @@
     "trackId": "krar_ethiopia",
     "file": "assets/audio/music/krar_ethiopia.m4a",
     "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
-    "region": "Horn & East Africa",
+    "region": "Horn of Africa",
     "performer": "Temesgen Hussein (Temambiru)",
     "sourceFile": "File:BegenaScalePlucked.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "ET"
+    ],
     "durationSec": 20,
     "bytes": 149129,
     "meanVolumeDb": -20.3
@@ -302,11 +413,14 @@
     "trackId": "valiha_madagascar",
     "file": "assets/audio/music/valiha_madagascar.m4a",
     "title": "Iny Hono Izy Ravorona — Malagasy Bamboo Valiha",
-    "region": "Madagascar & Indian Ocean",
+    "region": "Madagascar & Western Indian Ocean",
     "performer": "Kaluvau",
     "sourceFile": "File:Old Lullaby - Iny Hono Izy Ravorona - Take Him-Her With You O Bird (Bamboo Valiha).ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "MG"
+    ],
     "durationSec": 20,
     "bytes": 145399,
     "meanVolumeDb": -20.2
@@ -320,6 +434,9 @@
     "sourceFile": "File:Skye Boat Song.ogg",
     "license": "CC BY-SA 2.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "GB"
+    ],
     "durationSec": 20,
     "bytes": 144925,
     "meanVolumeDb": -21.9
@@ -327,12 +444,15 @@
   "celtic_harp": {
     "trackId": "celtic_harp",
     "file": "assets/audio/music/celtic_harp.m4a",
-    "title": "Ar C'hraoñv Kelvez — Traditional Celtic Harp",
-    "region": "Ireland & Atlantic Celtic Europe",
+    "title": "Ar C'hraoñv Kelvez — Traditional Breton Celtic Harp",
+    "region": "Atlantic Celtic Europe",
     "performer": "Nolwenn Philippe & Agnès Dauneau (Centre Breton d'Art Populaire)",
     "sourceFile": "File:Chant harpe ar c'hraoñv kelvez - plouider.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "FR"
+    ],
     "durationSec": 20,
     "bytes": 144842,
     "meanVolumeDb": -20.6
@@ -346,6 +466,9 @@
     "sourceFile": "File:Tango de triana.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "ES"
+    ],
     "durationSec": 20,
     "bytes": 144711,
     "meanVolumeDb": -19.5
@@ -359,6 +482,9 @@
     "sourceFile": "File:ICBSA Ricci - Celebre tarantella.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "IT"
+    ],
     "durationSec": 20,
     "bytes": 145164,
     "meanVolumeDb": -17.8
@@ -372,6 +498,9 @@
     "sourceFile": "File:Tic Tac Fado Instrumental.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "PT"
+    ],
     "durationSec": 20,
     "bytes": 144804,
     "meanVolumeDb": -18.1
@@ -385,6 +514,9 @@
     "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "SE"
+    ],
     "durationSec": 20,
     "bytes": 144803,
     "meanVolumeDb": -20.1
@@ -398,6 +530,9 @@
     "sourceFile": "File:DIY kantele sample raw.ogg",
     "license": "CC0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "FI"
+    ],
     "durationSec": 20,
     "bytes": 144824,
     "meanVolumeDb": -21.1
@@ -411,6 +546,9 @@
     "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "CH"
+    ],
     "durationSec": 20,
     "bytes": 144632,
     "meanVolumeDb": -18.9
@@ -424,6 +562,9 @@
     "sourceFile": "File:Joinville-musette (1935, Gramophone K 7624).ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "FR"
+    ],
     "durationSec": 20,
     "bytes": 144731,
     "meanVolumeDb": -18.6
@@ -431,38 +572,77 @@
   "central_europe_folk": {
     "trackId": "central_europe_folk",
     "file": "assets/audio/music/central_europe_folk.m4a",
-    "title": "Csárdás — Central European & Hungarian Folk Dance",
-    "region": "Central & Baltic Europe",
-    "performer": "Vittorio Monti (trad. Hungarian Csárdás)",
+    "title": "Csárdás (Monti) — Concert Band Arrangement",
+    "region": "Central Europe (Hungary, Czechia & Slovakia)",
+    "performer": "United States Air Force Band (comp. Vittorio Monti)",
     "sourceFile": "File:USAFB Czardas.ogg",
     "license": "Public domain",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144863,
     "meanVolumeDb": -20.7
   },
+  "polish_baltic_folk": {
+    "trackId": "polish_baltic_folk",
+    "file": "assets/audio/music/polish_baltic_folk.m4a",
+    "title": "Zakukała Kukoveczka (1946) — Traditional Polish Folk Song",
+    "region": "Poland & Baltic Europe",
+    "performer": "Hildegarda Hintzówna (ISPAN Sound Archive, 1946)",
+    "sourceFile": "File:Zakukała kukoveczka przed dvorę.ogg",
+    "license": "Public domain",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "PL"
+    ],
+    "durationSec": 20,
+    "bytes": 144764,
+    "meanVolumeDb": -19
+  },
   "balalaika_slavic": {
     "trackId": "balalaika_slavic",
     "file": "assets/audio/music/balalaika_slavic.m4a",
-    "title": "Dudochka — Traditional East Slavic Bandura Dance",
-    "region": "Slavic & Eastern Europe",
-    "performer": "Hnat Honcharenko (Filaret Kolessa Archive)",
+    "title": "Dudochka — Traditional Ukrainian Bandura Dance",
+    "region": "Ukraine",
+    "performer": "Hnat Honcharenko (Filaret Kolessa Archive, 1908)",
     "sourceFile": "File:Hnat Honcharenko - Dudochka b.flac",
     "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "UA"
+    ],
     "durationSec": 20,
     "bytes": 145421,
     "meanVolumeDb": -18.9
+  },
+  "russian_balalaika": {
+    "trackId": "russian_balalaika",
+    "file": "assets/audio/music/russian_balalaika.m4a",
+    "title": "Kalinka — Archival Russian Folk Song",
+    "region": "Russia & East Slavic Tradition",
+    "performer": "Albert Janpolski (Victor Records Archival 78rpm)",
+    "sourceFile": "File:Калинка. Альберт Янпольский (IA 78 kalinka albert-janpolski gbia0420126a).flac",
+    "license": "Public domain",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "RU"
+    ],
+    "durationSec": 20,
+    "bytes": 145531,
+    "meanVolumeDb": -17.9
   },
   "bouzouki_greek": {
     "trackId": "bouzouki_greek",
     "file": "assets/audio/music/bouzouki_greek.m4a",
     "title": "Tha Se Klepso — Greek Rebetiko Bouzouki",
     "region": "Greece & Eastern Mediterranean",
-    "performer": "Kostas Roukounas (Rebetiko Archive)",
+    "performer": "Kostas Roukounas (Rebetiko Archive, 1934)",
     "sourceFile": "File:Tha Se Klepso, Rebetiko.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "GR"
+    ],
     "durationSec": 20,
     "bytes": 144898,
     "meanVolumeDb": -18.3
@@ -476,6 +656,9 @@
     "sourceFile": "File:Oj javore i kolo - Cicvarici.ogg",
     "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "RS"
+    ],
     "durationSec": 20,
     "bytes": 145040,
     "meanVolumeDb": -18.4
@@ -483,25 +666,31 @@
   "bandoneon_tango": {
     "trackId": "bandoneon_tango",
     "file": "assets/audio/music/bandoneon_tango.m4a",
-    "title": "Solo Bandoneón — Rioplatense Tango Bellows",
+    "title": "La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet",
     "region": "Southern Cone (Argentina & Uruguay)",
-    "performer": "Poniol60",
-    "sourceFile": "File:Bandoneón.ogg",
-    "license": "CC BY-SA 3.0",
+    "performer": "Juan Maglio \"Pacho\" Quartet (Buenos Aires, 1912)",
+    "sourceFile": "File:JuanMaglio Pacho-LaGauchaManuela-(1912).ogg",
+    "license": "Public domain",
     "authenticity": "field_recording",
-    "durationSec": 18,
-    "bytes": 129494,
-    "meanVolumeDb": -17.5
+    "originCountries": [
+      "AR"
+    ],
+    "durationSec": 20,
+    "bytes": 144767,
+    "meanVolumeDb": -18.5
   },
   "paraguayan_harp": {
     "trackId": "paraguayan_harp",
     "file": "assets/audio/music/paraguayan_harp.m4a",
     "title": "Alma Llanera — South American Diatonic Folk Harp",
-    "region": "Paraguay & Río de la Plata / South American Harp",
-    "performer": "Traditional South American Harp Ensemble",
+    "region": "Paraguay & South American Folk Harp",
+    "performer": "Traditional Venezuelan Joropo Harp Ensemble (c. 1910)",
     "sourceFile": "File:Alma Llanera - Instrumental al arpa.ogg",
     "license": "Public domain",
     "authenticity": "regional_standin",
+    "originCountries": [
+      "VE"
+    ],
     "durationSec": 20,
     "bytes": 144772,
     "meanVolumeDb": -18.7
@@ -515,6 +704,9 @@
     "sourceFile": "File:Interpretación del tema \"29 de setiembre\" ejecutada con sikus Malta - Sonido conjunto de Ira y Arka.wav",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "PE"
+    ],
     "durationSec": 20,
     "bytes": 144869,
     "meanVolumeDb": -19.5
@@ -528,6 +720,9 @@
     "sourceFile": "File:04 Peras peras.wav",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "PE"
+    ],
     "durationSec": 20,
     "bytes": 144718,
     "meanVolumeDb": -18.7
@@ -535,15 +730,18 @@
   "samba_brazil": {
     "trackId": "samba_brazil",
     "file": "assets/audio/music/samba_brazil.m4a",
-    "title": "Choro n°1 — Brazilian Acoustic Choro Strings",
+    "title": "Samba de Fato (1932) — Traditional Rio de Janeiro Samba",
     "region": "Brazil",
-    "performer": "Cinus Laurent",
-    "sourceFile": "File:03 - Cinus Laurent - Choro n°1.ogg",
-    "license": "FAL",
+    "performer": "Patrício Teixeira & Trio T.B.T. (comp. Pixinguinha & Cícero de Almeida, 1932)",
+    "sourceFile": "File:Samba de fato 1932.ogg",
+    "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "BR"
+    ],
     "durationSec": 20,
-    "bytes": 144879,
-    "meanVolumeDb": -19.2
+    "bytes": 145635,
+    "meanVolumeDb": -17
   },
   "marimba_latin": {
     "trackId": "marimba_latin",
@@ -554,6 +752,9 @@
     "sourceFile": "File:Chiapanecas marimba.ogg",
     "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "MX"
+    ],
     "durationSec": 20,
     "bytes": 144902,
     "meanVolumeDb": -21.2
@@ -567,6 +768,9 @@
     "sourceFile": "File:Court House Scandal, Calypso.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "TT"
+    ],
     "durationSec": 20,
     "bytes": 145044,
     "meanVolumeDb": -21.2
@@ -580,6 +784,9 @@
     "sourceFile": "File:Don'tLetYourDealGoDown2.ogg",
     "license": "Public domain",
     "authenticity": "field_recording",
+    "originCountries": [
+      "US"
+    ],
     "durationSec": 20,
     "bytes": 144930,
     "meanVolumeDb": -18.4
@@ -587,12 +794,13 @@
   "didgeridoo_australia": {
     "trackId": "didgeridoo_australia",
     "file": "assets/audio/music/didgeridoo_australia.m4a",
-    "title": "Eucalyptus Didgeridoo — Australian Circular Drone",
+    "title": "Eucalyptus Didgeridoo — Studio Acoustic Demonstration",
     "region": "Australia",
-    "performer": "Hangklang",
+    "performer": "Hangklang (Studio Acoustic Demo)",
     "sourceFile": "File:Hangklang Didgeridoospiel.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144748,
     "meanVolumeDb": -17.8
@@ -600,14 +808,17 @@
   "polynesian_pacific": {
     "trackId": "polynesian_pacific",
     "file": "assets/audio/music/polynesian_pacific.m4a",
-    "title": "Resonator Ukulele — Pacific Island Plucked Strings",
+    "title": "Māori Waiata — Waiheke Island Kapa Haka Ensemble",
     "region": "Polynesia & Pacific Islands",
-    "performer": "Beltona Resonator Ukulele (Wikimedia Commons)",
-    "sourceFile": "File:Ukulele exemple resonateur.ogg",
-    "license": "CC BY-SA 3.0",
+    "performer": "Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)",
+    "sourceFile": "File:Māori waiata from Waiheke Island.ogg",
+    "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
+    "originCountries": [
+      "NZ"
+    ],
     "durationSec": 20,
-    "bytes": 144939,
-    "meanVolumeDb": -19.4
+    "bytes": 144714,
+    "meanVolumeDb": -18.6
   }
 }

@@ -1552,6 +1552,12 @@ body.dossier-open .atlas-nav-controls {
   color: var(--gold-bright);
 }
 
+.audio-provenance-pill.is-demo {
+  background: linear-gradient(135deg, rgba(129, 140, 248, 0.2), rgba(100, 116, 139, 0.16));
+  border: 1px solid rgba(165, 180, 252, 0.46);
+  color: #e0e7ff;
+}
+
 .audio-provenance-credit {
   font-size: 0.69rem;
   color: var(--ivory-muted);
@@ -2735,6 +2741,11 @@ body.dossier-open .atlas-nav-controls {
 .recording-card.is-synth {
   background: linear-gradient(145deg, rgba(229, 184, 105, 0.12), rgba(11, 20, 38, 0.88));
   border-color: rgba(229, 184, 105, 0.34);
+}
+
+.recording-card.is-demo {
+  background: linear-gradient(145deg, rgba(129, 140, 248, 0.14), rgba(11, 20, 38, 0.88));
+  border-color: rgba(165, 180, 252, 0.36);
 }
 
 .recording-card.is-playing {

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <defs>
+    <radialGradient id="maskBg" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#0e2042"/>
+      <stop offset="68%" stop-color="#08142b"/>
+      <stop offset="100%" stop-color="#060d1c"/>
+    </radialGradient>
+    <radialGradient id="ocean" cx="34%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#5ce1e6"/>
+      <stop offset="32%" stop-color="#1cb5c8"/>
+      <stop offset="72%" stop-color="#0e5b82"/>
+      <stop offset="100%" stop-color="#072844"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe7a3"/>
+      <stop offset="50%" stop-color="#e5b85b"/>
+      <stop offset="100%" stop-color="#b9832d"/>
+    </linearGradient>
+    <radialGradient id="atmo" cx="50%" cy="50%" r="54%">
+      <stop offset="78%" stop-color="#4fd9e8" stop-opacity="0"/>
+      <stop offset="93%" stop-color="#58e1f0" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#7ef0ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="globeClip">
+      <circle cx="96" cy="96" r="58"/>
+    </clipPath>
+  </defs>
+
+  <!-- Full-bleed solid opaque #060d1c backdrop (zero rounded corner transparency for adaptive masks) -->
+  <rect width="192" height="192" fill="#060d1c"/>
+  <rect width="192" height="192" fill="url(#maskBg)"/>
+
+  <!-- Globe motif scaled cleanly to 66% inside inner safe circle (cx=96, cy=96, r=63) -->
+  <g transform="translate(96 96) scale(0.66) translate(-96 -96)">
+    <!-- Subtle celestial stars within safe zone -->
+    <g fill="#f5e6c8" opacity="0.76">
+      <circle cx="36" cy="40" r="1.7"/>
+      <circle cx="154" cy="38" r="1.5"/>
+      <circle cx="158" cy="148" r="1.8"/>
+      <circle cx="38" cy="150" r="1.5"/>
+      <circle cx="146" cy="54" r="1.1"/>
+      <circle cx="46" cy="136" r="1.1"/>
+    </g>
+
+    <!-- Outer brass cartographic orbit rings -->
+    <circle cx="96" cy="96" r="70" fill="none" stroke="url(#gold)" stroke-width="1.8" stroke-dasharray="4 5" opacity="0.58"/>
+    <circle cx="96" cy="96" r="64" fill="none" stroke="url(#gold)" stroke-width="1.3" opacity="0.38"/>
+
+    <!-- Atmospheric halo -->
+    <circle cx="96" cy="96" r="65" fill="url(#atmo)"/>
+
+    <!-- Sunlit turquoise globe body -->
+    <circle cx="96" cy="96" r="58" fill="url(#ocean)"/>
+
+    <!-- Stylized golden continents & sunlit landmasses -->
+    <g clip-path="url(#globeClip)">
+      <path d="M52,66 C60,55 77,50 86,57 C92,62 88,73 82,78 C74,84 68,91 71,99 C74,106 83,108 82,118 C81,128 70,136 62,130 C54,124 55,108 49,97 C44,88 44,76 52,66 Z" fill="url(#gold)" opacity="0.88"/>
+      <path d="M98,53 C112,48 131,54 140,66 C147,75 144,89 134,94 C124,99 116,93 111,100 C106,108 117,118 112,129 C108,138 97,140 93,131 C89,122 93,110 89,100 C85,91 84,78 90,67 C93,61 94,55 98,53 Z" fill="url(#gold)" opacity="0.92"/>
+      <path d="M126,112 C134,109 144,113 147,121 C150,129 143,137 134,137 C126,137 121,130 122,122 C122,117 123,113 126,112 Z" fill="url(#gold)" opacity="0.86"/>
+
+      <!-- Latitude graticules -->
+      <g fill="none" stroke="#fff3d1" stroke-width="1.35" opacity="0.50">
+        <path d="M36,96 Q96,108 156,96"/>
+        <path d="M42,72 Q96,83 150,72"/>
+        <path d="M42,120 Q96,131 150,120"/>
+        <path d="M58,52 Q96,60 134,52"/>
+        <path d="M58,140 Q96,148 134,140"/>
+      </g>
+
+      <!-- Longitude meridians -->
+      <g fill="none" stroke="#fff3d1" stroke-width="1.35" opacity="0.50">
+        <ellipse cx="96" cy="96" rx="22" ry="58"/>
+        <ellipse cx="96" cy="96" rx="43" ry="58"/>
+        <line x1="96" y1="38" x2="96" y2="154"/>
+      </g>
+
+      <!-- Subtle sunlit specular crescent -->
+      <path d="M48,68 A54,54 0 0,1 124,46 A58,58 0 0,0 44,104 A54,54 0 0,1 48,68 Z" fill="#ffffff" opacity="0.16"/>
+      <!-- Night terminator shadow -->
+      <path d="M126,44 A58,58 0 0,1 74,150 A62,62 0 0,0 136,54 Z" fill="#041226" opacity="0.34"/>
+    </g>
+
+    <!-- Crisp gold outer globe bezel -->
+    <circle cx="96" cy="96" r="58" fill="none" stroke="url(#gold)" stroke-width="2.6"/>
+
+    <!-- Cardinal compass ticks -->
+    <g fill="url(#gold)">
+      <polygon points="96,19 99,28 93,28"/>
+      <polygon points="96,173 99,164 93,164"/>
+      <polygon points="19,96 28,93 28,99"/>
+      <polygon points="173,96 164,93 164,99"/>
+    </g>
+  </g>
+</svg>
