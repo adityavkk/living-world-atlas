@@ -8,8 +8,8 @@
 // Invariants enforced:
 //   - ZERO truncation: count === states.length for EVERY country (197/197).
 //   - Every file strictly < 48 KB with adaptive Douglas-Peucker simplification.
-//   - Overly granular sub-provincial/borough countries (FR, IT, GB, PH, UG) are grouped
-//     cleanly into their official Regions & Nations with all rings preserved.
+//   - Overly granular sub-provincial/borough countries (ES, FR, IT, GB, PH, UG) are grouped
+//     cleanly into their official Autonomous Communities, Regions & Nations with all rings preserved.
 //   - 13 modern official Admin-1 boundaries replace outdated Natural Earth 10m maps:
 //       CD (26 provinces, 2015), NP (7 provinces, 2015/2023 names),
 //       MA (10 internationally recognized regions north of 27.6667°N; excludes Western Sahara),
@@ -458,7 +458,31 @@ function extractRings(geometry, tolDeg) {
 
 // Countries whose Natural Earth 10m Admin-1 records are overly granular départements,
 // provinces, boroughs, or districts and should be grouped by their official `props.region`.
-const REGION_GROUPED_COUNTRIES = new Set(['FR', 'IT', 'GB', 'PH', 'UG']);
+const REGION_GROUPED_COUNTRIES = new Set(['ES', 'FR', 'IT', 'GB', 'PH', 'UG']);
+
+// Official Spanish 19 Autonomous Communities & Autonomous Cities (replaces 52-province NE split
+// that carried outdated Franco-era spellings Gerona, Lérida, Orense, La Coruña)
+const ES_REGION_NAMES = {
+  'Andalucía': 'Andalusia',
+  'Aragón': 'Aragon',
+  'Asturias': 'Asturias',
+  'Canary Is.': 'Canary Islands',
+  'Cantabria': 'Cantabria',
+  'Castilla y León': 'Castile and León',
+  'Castilla-La Mancha': 'Castilla-La Mancha',
+  'Cataluña': 'Catalonia',
+  'Ceuta': 'Ceuta',
+  'Extremadura': 'Extremadura',
+  'Foral de Navarra': 'Navarre',
+  'Galicia': 'Galicia',
+  'Islas Baleares': 'Balearic Islands',
+  'La Rioja': 'La Rioja',
+  'Madrid': 'Community of Madrid',
+  'Melilla': 'Melilla',
+  'Murcia': 'Region of Murcia',
+  'País Vasco': 'Basque Country',
+  'Valenciana': 'Valencian Community'
+};
 
 // Consistent standard Italian region names (fixes NE's English/Italian mix: Apulia/Sicily)
 const IT_REGION_NAMES = {
@@ -764,6 +788,7 @@ const TOLERANCE_OVERRIDES = {
   MK: 0.09,
   SI: 0.09,
   FR: 0.08,
+  ES: 0.07,
   IT: 0.07,
   GB: 0.07,
   PH: 0.08,
@@ -843,12 +868,18 @@ for (const f of geo.features) {
   const rings = extractRings(f.geometry, tol);
   if (!rings.length) continue;
 
-  // Region-grouped countries (FR, IT, GB, PH, UG)
+  // Region-grouped countries (ES, FR, IT, GB, PH, UG)
   if (REGION_GROUPED_COUNTRIES.has(iso2)) {
     let regName = '';
     let regType = 'Region';
 
-    if (iso2 === 'FR') {
+    if (iso2 === 'ES') {
+      const rawReg = String(props.region || props.name || '').trim();
+      regName = ES_REGION_NAMES[rawReg] || rawReg;
+      regType = (regName === 'Ceuta' || regName === 'Melilla')
+        ? 'Autonomous City'
+        : 'Autonomous Community';
+    } else if (iso2 === 'FR') {
       const rawReg = String(props.region || props.name || '').trim();
       regName = FR_REGION_NAMES[rawReg] || rawReg;
       regType = 'Region';
@@ -1247,6 +1278,27 @@ assertAdmin1('FJ', (d) => {
     throw new Error(`FJ Western label anchor not on Viti Levu: ${JSON.stringify(western ? { lat: western.lat, lon: western.lon } : null)}`);
   }
 });
+assertAdmin1('ES', (d) => {
+  const expected = [
+    'Andalusia', 'Aragon', 'Asturias', 'Balearic Islands', 'Basque Country',
+    'Canary Islands', 'Cantabria', 'Castile and León', 'Castilla-La Mancha',
+    'Catalonia', 'Ceuta', 'Community of Madrid', 'Extremadura', 'Galicia',
+    'La Rioja', 'Melilla', 'Navarre', 'Region of Murcia', 'Valencian Community'
+  ].sort((a, b) => a.localeCompare(b, 'en'));
+  const names = d.states.map(s => s.name);
+  if (d.count !== 19 || JSON.stringify(names) !== JSON.stringify(expected)) {
+    throw new Error(`ES expected 19 Autonomous Communities & Cities [${expected.join(', ')}], got ${d.count}: [${names.join(', ')}]`);
+  }
+  if (names.some(n => /\b(Gerona|Lérida|Orense|La Coruña)\b/i.test(n))) {
+    throw new Error(`ES still contains outdated Franco-era province spellings: ${names.join(', ')}`);
+  }
+  for (const st of d.states) {
+    const wantType = (st.name === 'Ceuta' || st.name === 'Melilla') ? 'Autonomous City' : 'Autonomous Community';
+    if (st.type !== wantType) {
+      throw new Error(`ES '${st.name}' expected type '${wantType}', got '${st.type}'`);
+    }
+  }
+});
 
 // 6. Global programmatic verification across ALL 197 countries (P2-3 & P2-4):
 //    - ZERO duplicate Admin-1 names across ALL countries
@@ -1286,7 +1338,7 @@ if (globalOutsideLargestCount > 0) {
 
 console.log(`✅ Generated ${files} Admin-1 country files (${(totalBytes / 1048576).toFixed(2)} MB total, ${truncatedCount} truncated).`);
 console.log(`✅ Global Admin-1 Verification: ${globalStateTotal} / ${globalStateTotal} strictly interior, 0 outside, 0 duplicates across ${files} nations.`);
-const reportKeys = ['UA', 'RU', 'NO', 'LV', 'SD', 'KZ', 'IE', 'AF', 'ET', 'FJ', 'CD', 'NP', 'MA', 'GH', 'PK', 'CI', 'ID', 'KE', 'LK', 'IT', 'FR', 'GB', 'PH', 'UG', 'TR', 'TH', 'US', 'CN', 'IN', 'BR'];
+const reportKeys = ['ES', 'UA', 'RU', 'NO', 'LV', 'SD', 'KZ', 'IE', 'AF', 'ET', 'FJ', 'CD', 'NP', 'MA', 'GH', 'PK', 'CI', 'ID', 'KE', 'LK', 'IT', 'FR', 'GB', 'PH', 'UG', 'TR', 'TH', 'US', 'CN', 'IN', 'BR'];
 console.log('Key country reports:');
 for (const k of reportKeys) {
   const fp = path.join(outDir, `${k}.json`);

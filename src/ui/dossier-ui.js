@@ -202,6 +202,39 @@ function normalizeGreetingComparable(str) {
     .trim();
 }
 
+const RTL_SCRIPT_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u0780-\u07BF\u07C0-\u07FF\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const RTL_LANG_PREFIX_RE = /^(ar|fa|ur|ps|dv|he|yi|ug|sd|ckb|ku-arab)(?:[-_]|$)/i;
+const PURE_LATIN_RE = /^[\u0000-\u024F\u1E00-\u1EFF\s\p{P}\p{N}]+$/u;
+
+function isRtlGreeting(text, langTag = '') {
+  const str = String(text || '').trim();
+  if (RTL_SCRIPT_RE.test(str)) return true;
+  // Do not force RTL on purely Latin-script transliterated phrases (e.g. Chad)
+  if (/[A-Za-z\u00C0-\u024F]/.test(str)) return false;
+  return RTL_LANG_PREFIX_RE.test(String(langTag || '').trim());
+}
+
+function buildKaraokeHtml(text, escapeFn) {
+  const raw = String(text || '');
+  if (!raw.trim()) return '';
+  const parts = raw.split(/(\s+)/);
+  let wordIdx = 0;
+  const out = [];
+  for (const part of parts) {
+    if (!part) continue;
+    if (/^\s+$/.test(part)) {
+      out.push(part);
+    } else {
+      out.push(`<span class="karaoke-word" data-word-idx="${wordIdx}">${escapeFn(part)}</span>`);
+      wordIdx++;
+    }
+  }
+  if (wordIdx === 0) {
+    return `<span class="karaoke-word" data-word-idx="0">${escapeFn(raw)}</span>`;
+  }
+  return out.join('');
+}
+
 function formatPlaybackClock(sec) {
   const n = Number(sec);
   if (!Number.isFinite(n) || n < 0) return '0:00';
@@ -211,7 +244,7 @@ function formatPlaybackClock(sec) {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
-function resolveGreetingProvenance(country, greeting, speechEngine) {
+function resolveGreetingProvenance(country, greeting, speechEngine, displayNativeOverride = null) {
   const fromEngine = typeof speechEngine?.getGreetingInfo === 'function'
     ? speechEngine.getGreetingInfo(country)
     : (typeof speechEngine?.getGreetingMeta === 'function' ? speechEngine.getGreetingMeta(country) : null);
@@ -266,8 +299,9 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
 
   const clipScope = String(ga.clipScope || '').trim().toLowerCase();
   const spokenText = String(ga.spokenText || '').trim();
+  const displayedNative = displayNativeOverride || greeting?.displayNative || greeting?.phraseNative || greeting?.native || '';
   const normSpoken = normalizeGreetingComparable(spokenText);
-  const normNative = normalizeGreetingComparable(greeting?.native || '');
+  const normNative = normalizeGreetingComparable(displayedNative);
   const spokenDiffersFromDisplayed = Boolean(
     normSpoken && normNative && normSpoken !== normNative
   );
@@ -303,6 +337,7 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     voiceLabel,
     clipScope,
     spokenText,
+    cleanSpokenText,
     clipScopeNote,
     spokenLanguage,
     secondaryOfficialLanguage,
@@ -509,20 +544,24 @@ function normalizeGreeting(country) {
   const g = country?.greeting || {};
   const native = g.native || g.phrase || g.text || g.phraseNative || country?.greetingNative || `Hello from ${country?.name || ''}`;
   const phraseNative = g.phraseNative || '';
+  const displayNative = phraseNative || native || '';
   const romanized = g.romanized || g.pronunciation || g.phonetic || country?.greetingRomanized || '';
   const english = g.english || g.translation || g.meaning || country?.greetingEnglish || 'Hello / Welcome';
   const language = g.languageName || g.language || (Array.isArray(country?.languages) ? (typeof country.languages[0] === 'string' ? country.languages[0] : country.languages[0]?.name) : country?.language) || 'Local Language';
   const family = g.languageFamily || country?.languageFamily || g.family || 'World Languages';
   const bcp47 = g.langTag || g.bcp47 || g.lang || country?.langCode || 'en-US';
+  const isRtl = isRtlGreeting(displayNative, bcp47);
 
   const normNative = normalizeGreetingComparable(native);
   const normPhrase = normalizeGreetingComparable(phraseNative);
   const normRomanized = normalizeGreetingComparable(romanized);
   const normEnglish = normalizeGreetingComparable(english);
+  const isDisplayPureLatin = Boolean(displayNative && PURE_LATIN_RE.test(displayNative));
 
   const showRomanized = Boolean(
     romanized &&
     normRomanized &&
+    !isDisplayPureLatin &&
     normRomanized !== normNative &&
     normRomanized !== normPhrase
   );
@@ -534,7 +573,7 @@ function normalizeGreeting(country) {
     (!showRomanized || normEnglish !== normRomanized)
   );
 
-  return { native, phraseNative, romanized, english, showRomanized, showEnglish, language, family, bcp47 };
+  return { native, phraseNative, displayNative, isRtl, romanized, english, showRomanized, showEnglish, language, family, bcp47 };
 }
 
 function normalizeInstruments(country, ethnoAudio) {
@@ -1228,7 +1267,7 @@ export class DossierUI {
           <div class="dossier-title-block">
             <div class="dossier-region-eyebrow">${this._escapeHtml(regionLine)}</div>
             <h2 class="dossier-title">${this._escapeHtml(country.name)}</h2>
-            ${endonym && endonym !== country.name ? `<div class="dossier-endonym">${this._escapeHtml(endonym)}</div>` : ''}
+            ${endonym && endonym !== country.name ? `<div class="dossier-endonym" dir="auto">${this._escapeHtml(endonym)}</div>` : ''}
           </div>
 
           <div class="dossier-header-controls">
@@ -1263,7 +1302,7 @@ export class DossierUI {
             <span class="action-icon" aria-hidden="true">🔊</span>
             <span class="action-text">
               <span class="action-title">Hear Language</span>
-              <span class="action-sub">${this._escapeHtml((greeting.showRomanized ? greeting.romanized : greeting.native) || greeting.native)}</span>
+              <span class="action-sub" dir="auto">${this._escapeHtml((greeting.showRomanized ? greeting.romanized : greeting.native) || greeting.displayNative)}</span>
             </span>
             <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
@@ -1329,12 +1368,13 @@ export class DossierUI {
     const tier = this._depthTier;
     const w = country?.wonder || country?.wonders || {};
 
-    const words = String(greeting.native || '').split(/\s+/).filter(Boolean);
-    const karaokeHtml = words.length > 0
-      ? words.map((wToken, i) => `<span class="karaoke-word" data-word-idx="${i}">${this._escapeHtml(wToken)}</span>`).join(' ')
-      : `<span class="karaoke-word" data-word-idx="0">${this._escapeHtml(greeting.native)}</span>`;
+    const displayNative = greeting.displayNative || greeting.phraseNative || greeting.native || '';
+    const isRtl = typeof greeting.isRtl === 'boolean'
+      ? greeting.isRtl
+      : isRtlGreeting(displayNative, greeting.bcp47);
+    const karaokeHtml = buildKaraokeHtml(displayNative, (s) => this._escapeHtml(s));
 
-    const voiceProv = resolveGreetingProvenance(country, greeting, this.speechEngine);
+    const voiceProv = resolveGreetingProvenance(country, greeting, this.speechEngine, displayNative);
     const narrative = buildNarrativeSections(country, tier);
     const admin1Summary = getAdmin1Summary(country, this._admin1Data);
     const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
@@ -1615,9 +1655,9 @@ export class DossierUI {
             <span>${this._escapeHtml(voiceProv.badgeLabel)}</span>
           </span>
           ${voiceProv.creditText ? `<span class="audio-provenance-credit" data-role="voice-provenance-credit">${this._escapeHtml(voiceProv.creditText)}</span>` : ''}
-          ${voiceProv.clipScopeNote ? `<span class="audio-provenance-scope ${voiceProv.isHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-scope">${this._escapeHtml(voiceProv.clipScopeNote)}</span>` : ''}
+          ${voiceProv.clipScopeNote ? `<span class="audio-provenance-scope ${voiceProv.isHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-scope" dir="auto">${voiceProv.cleanSpokenText ? `Spoken in audio: “<bdi dir="auto">${this._escapeHtml(voiceProv.cleanSpokenText)}</bdi>”` : this._escapeHtml(voiceProv.clipScopeNote)}</span>` : ''}
         </div>
-        <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
+        <div class="greeting-native${isRtl ? ' is-rtl' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" data-role="greeting-karaoke">${karaokeHtml}</div>
         ${greeting.showRomanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
         ${greeting.showEnglish ? `<div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>` : ''}
         ${voiceProv.spokenLanguageNote ? `<div class="greeting-spoken-lang-note" data-role="greeting-spoken-language-note">ⓘ ${this._escapeHtml(voiceProv.spokenLanguageNote)}</div>` : ''}

@@ -3279,11 +3279,11 @@ export const AMERICAS_OCEANIA_DATA = {
       languageName: "Guaraní & Paraguayan Spanish"
     },
     musicRegion: "andean_south_america",
-    scaleId: "caribbean_major",
-    musicTrackId: "paraguayan_harp",
+    scaleId: "paraguayan_guarania",
+    musicTrackId: "paraguayan_guitar",
     instruments: [
       {
-        id: "paraguayan_harp",
+        id: "arpa_paraguaya",
         name: "Paraguayan Harp (Arpa Paraguaya)",
         family: "Diatonic Frame Harp (Chordophone)",
         voiceType: "harp",

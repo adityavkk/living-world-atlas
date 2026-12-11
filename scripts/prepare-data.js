@@ -619,6 +619,12 @@ function buildWonder(c, override, gem, subProfile, neighborNames, biomeLabel, in
 const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Anonymous$/i;
 const FORBIDDEN_PHOTO_LICENSE_RE = /CC BY-SA\s*\/\s*Public Domain/i;
 
+function resolvePhotoSourceHost(manifestEntry) {
+  const url = String(manifestEntry?.commonsUrl || '');
+  if (url.includes('en.wikipedia.org')) return 'English Wikipedia';
+  return 'Wikimedia Commons';
+}
+
 function formatPhotoCredit(manifestEntry) {
   if (!manifestEntry) {
     throw new Error('formatPhotoCredit called with missing manifestEntry');
@@ -634,7 +640,8 @@ function formatPhotoCredit(manifestEntry) {
   if (!license || FORBIDDEN_PHOTO_LICENSE_RE.test(license)) {
     throw new Error(`Invalid or placeholder photo license for ${manifestEntry.id || manifestEntry.file}: "${license}"`);
   }
-  return `${artist} · ${license} · Wikimedia Commons`;
+  const sourceHost = resolvePhotoSourceHost(manifestEntry);
+  return `${artist} · ${license} · ${sourceHost}`;
 }
 
 function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, photoManifest) {
@@ -643,16 +650,23 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
   const biomePhoto = photoManifest[biomePhotoKey];
 
   const hasDedicatedPhoto = Boolean(countryPhoto && fs.existsSync(path.join(rootDir, countryPhoto.file)));
+  const isRepresentativeLandscape = !hasDedicatedPhoto;
   const activePhoto = hasDedicatedPhoto ? countryPhoto : biomePhoto;
   const photoFile = activePhoto.file;
-  const photoCaption = hasDedicatedPhoto
-    ? countryPhoto.caption
-    : `${wonder.landmark} — ${biomeLabel} of ${countryName}`;
+  const photoTitle = isRepresentativeLandscape
+    ? (biomePhoto.title || biomeLabel || 'Representative Regional Landscape')
+    : (countryPhoto.title || wonder.landmark);
+  const photoCaption = isRepresentativeLandscape
+    ? `Representative regional landscape — ${biomePhoto.caption}`
+    : countryPhoto.caption;
   const photoCredit = formatPhotoCredit(activePhoto);
   const photoArtist = String(activePhoto.artist || '').trim();
   const photoLicense = String(activePhoto.license || '').trim();
+  const photoSourceHost = resolvePhotoSourceHost(activePhoto);
   const photoCommonsUrl = activePhoto.commonsUrl || '';
   const secondaryBiomePhoto = biomePhoto.file;
+  const biomeTitle = biomePhoto.title || biomeLabel;
+  const biomeCaption = biomePhoto.caption || '';
   const biomeCredit = formatPhotoCredit(biomePhoto);
   const biomeArtist = String(biomePhoto.artist || '').trim();
   const biomeLicense = String(biomePhoto.license || '').trim();
@@ -680,12 +694,17 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
 
   return {
     photoFile,
+    photoTitle,
     photoCaption,
     photoCredit,
     photoArtist,
     photoLicense,
+    photoSourceHost,
+    isRepresentativeLandscape,
     ...(photoCommonsUrl ? { photoCommonsUrl } : {}),
     secondaryBiomePhoto,
+    biomeTitle,
+    biomeCaption,
     biomeCredit,
     biomeArtist,
     biomeLicense,
@@ -1281,13 +1300,24 @@ function main() {
       errors.push(`R6 P1-1 FAIL: Placeholder/empty license in assets/photos/manifest.json[${photoKey}]: "${license}"`);
     }
   }
+  const FORBIDDEN_SATELLITE_BIOME_FILES = new Set([
+    'File:Eurasian_steppe_belt.jpg',
+    'File:Alps_2007-03-13_10.10UTC_1px-250m.jpg',
+    'File:Sahara_real_color.jpg'
+  ]);
+  for (const bKey of ['BIOME_STEPPE', 'BIOME_ALPINE', 'BIOME_DESERT']) {
+    const src = String(photoManifest[bKey]?.sourceFile || '');
+    if (!src || FORBIDDEN_SATELLITE_BIOME_FILES.has(src)) {
+      errors.push(`R7 P1-2 FAIL: ${bKey} must use a real ground-level landscape photograph, got "${src}"`);
+    }
+  }
 
-  // R6 P2-7 HARD VALIDATOR: Verify compact admin1-index.json covers all 3,791 Admin-1 subdivisions
+  // R6 P2-7 / R7 P2-4 HARD VALIDATOR: Verify compact admin1-index.json covers all Admin-1 subdivisions (3,758 after Spain 52->19 Autonomous Communities)
   if (admin1FilesRead !== countries.length) {
     errors.push(`R6 P2-7 FAIL: Expected ${countries.length} Admin-1 source files, read ${admin1FilesRead}`);
   }
   const expectedTotalAdmin1 = countries.reduce((sum, c) => sum + (c.admin1Count || 0), 0);
-  if (admin1Index.length !== expectedTotalAdmin1 || admin1Index.length < 3791) {
+  if (admin1Index.length !== expectedTotalAdmin1 || admin1Index.length < 3700) {
     errors.push(`R6 P2-7 FAIL: admin1-index.json count mismatch (${admin1Index.length} entries vs ${expectedTotalAdmin1} sum across countries)`);
   }
   for (const tuple of admin1Index) {
@@ -1367,6 +1397,25 @@ function main() {
     }
     if (c.iso2 === 'PE' && (!c.media.photoCredit.includes('Draceane') || !c.media.photoCredit.includes('CC BY-SA 4.0'))) {
       errors.push(`R6 P1-1 FAIL: Peru (PE) photoCredit must contain Draceane & CC BY-SA 4.0, got "${c.media.photoCredit}"`);
+    }
+    const expectedRep = c.media.photoFile.includes('biome_');
+    if (c.media.isRepresentativeLandscape !== expectedRep) {
+      errors.push(`R7 P1-2 FAIL: isRepresentativeLandscape mismatch on ${c.iso2}: expected ${expectedRep}, got ${c.media.isRepresentativeLandscape}`);
+    }
+    if (!c.media.photoTitle || !String(c.media.photoTitle).trim()) {
+      errors.push(`R7 P1-2 FAIL: Missing photoTitle on ${c.iso2}`);
+    }
+    if (expectedRep && !String(c.media.photoCaption || '').startsWith('Representative regional landscape — ')) {
+      errors.push(`R7 P1-2 FAIL: Representative photoCaption on ${c.iso2} must start with honest prefix, got "${c.media.photoCaption}"`);
+    }
+    const expectedHost = String(c.media.photoCommonsUrl || '').includes('en.wikipedia.org')
+      ? 'English Wikipedia'
+      : 'Wikimedia Commons';
+    if (c.media.photoSourceHost !== expectedHost || !c.media.photoCredit.includes(expectedHost)) {
+      errors.push(`R7 P2-5 FAIL: Source host mismatch on ${c.iso2}: expected "${expectedHost}", got host="${c.media.photoSourceHost}", credit="${c.media.photoCredit}"`);
+    }
+    if (c.iso2 === 'OM' && c.media.photoCredit !== 'Richard Bartz · CC BY-SA 3.0 · English Wikipedia') {
+      errors.push(`R7 P2-5 FAIL: Oman (OM) photoCredit must read "Richard Bartz · CC BY-SA 3.0 · English Wikipedia", got "${c.media.photoCredit}"`);
     }
     if (!c.media?.secondaryBiomePhoto || !fs.existsSync(path.join(rootDir, c.media.secondaryBiomePhoto))) {
       errors.push(`Missing secondaryBiomePhoto on disk for ${c.iso2}: ${c.media?.secondaryBiomePhoto}`);

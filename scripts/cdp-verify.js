@@ -276,15 +276,19 @@ async function main() {
       requestAnimationFrame(step);
     })`);
 
-    // 1b. Static Data Audit (R6 P1-1): Verify 0 placeholder photo credits in dist/data/countries.json
-    //     and confirm Peru (PE) credits Draceane + CC BY-SA 4.0!
+    // 1b. Static Data Audit (R6 P1-1 + R7 P2-2/P2-3/P2-5):
+    //     - Verify 0 placeholder photo credits in dist/data/countries.json & PE credits Draceane + CC BY-SA 4.0
+    //     - Verify PY scale is NOT caribbean_major & PY track is paraguayan_guitar (studio_demo)
+    //     - Verify OM photoCredit cites English Wikipedia (not Wikimedia Commons)
+    const staticCountriesRaw = JSON.parse(fs.readFileSync(path.join(distDir, 'data', 'countries.json'), 'utf8'));
+    const staticCountriesList = Array.isArray(staticCountriesRaw)
+      ? staticCountriesRaw
+      : (staticCountriesRaw.countries || Object.values(staticCountriesRaw));
+
     report.checks.photoCredits = (() => {
-      const countriesPath = path.join(distDir, 'data', 'countries.json');
-      const raw = JSON.parse(fs.readFileSync(countriesPath, 'utf8'));
-      const list = Array.isArray(raw) ? raw : (raw.countries || Object.values(raw));
       const placeholders = [];
       let peCredit = '';
-      for (const c of list) {
+      for (const c of staticCountriesList) {
         const blob = JSON.stringify(c);
         if (blob.includes('Wikimedia Commons Contributor') || blob.includes('CC BY-SA / Public Domain')) {
           placeholders.push(c.iso2 || c.name || 'unknown');
@@ -297,12 +301,45 @@ async function main() {
       }
       const peOk = /Draceane/i.test(peCredit) && /CC BY-SA 4\.0/i.test(peCredit);
       return {
-        totalCountries: list.length,
+        totalCountries: staticCountriesList.length,
         placeholderCount: placeholders.length,
         placeholders: placeholders.slice(0, 10),
         peCredit,
         peOk,
         ok: placeholders.length === 0 && peOk
+      };
+    })();
+
+    report.checks.paraguayMusic = (() => {
+      const py = staticCountriesList.find((c) => String(c.iso2 || '').toUpperCase() === 'PY');
+      const scaleId = py?.scaleId || py?.scale || py?.music?.scaleId || py?.music?.scale || '';
+      const track = py?.musicTrack || py?.music?.track || null;
+      const trackId = String(track?.id || track?.trackId || '');
+      const trackFile = String(track?.file || '');
+      const authenticity = String(track?.authenticity || '');
+      const scaleOk = Boolean(scaleId) && scaleId !== 'caribbean_major';
+      const trackOk = (trackId === 'paraguayan_guitar' || /paraguayan_guitar/i.test(trackFile)) && authenticity === 'studio_demo';
+      return {
+        scaleId,
+        trackId,
+        trackFile,
+        authenticity,
+        scaleOk,
+        trackOk,
+        ok: scaleOk && trackOk
+      };
+    })();
+
+    report.checks.omanWikipediaCredit = (() => {
+      const om = staticCountriesList.find((c) => String(c.iso2 || '').toUpperCase() === 'OM');
+      const photoCredit = String(om?.media?.photoCredit || '');
+      const citesEnglishWikipedia = /English Wikipedia/i.test(photoCredit);
+      const citesWikimediaCommons = /Wikimedia Commons/i.test(photoCredit);
+      return {
+        photoCredit,
+        citesEnglishWikipedia,
+        citesWikimediaCommons,
+        ok: citesEnglishWikipedia && !citesWikimediaCommons
       };
     })();
 
@@ -409,6 +446,16 @@ async function main() {
     await cdp.eval(`window.__ATLAS__.selectCountry('JP')`);
     await sleep(1400);
     report.checks.japanDetail = await cdp.eval(`window.__ATLAS__.getCountryDetailState()`);
+    // R7 P2-1: Full Native Greeting Match on Japan (JP)
+    report.checks.japanFullGreeting = await cdp.eval(`(() => {
+      const nativeEl = document.querySelector('.greeting-native');
+      const scopeEl = document.querySelector('[data-role="voice-provenance-scope"], .audio-provenance-scope');
+      const nativeText = nativeEl?.textContent?.trim() || '';
+      const scopeText = scopeEl?.textContent?.trim() || '';
+      const hasFullNative = nativeText.includes('日本の文化と伝統音楽を探検しよう');
+      const hasSpokenScope = /Spoken in audio:/i.test(scopeText) && scopeText.includes('こんにちは！');
+      return { ok: hasFullNative && hasSpokenScope, nativeText, scopeText, hasFullNative, hasSpokenScope };
+    })()`);
     report.checks.dossierOverflowX = await cdp.eval(`(() => {
       const p = document.querySelector('.dossier-panel') || document.querySelector('#dossier-root');
       return p ? (p.scrollWidth > p.clientWidth + 1) : false;
@@ -529,6 +576,42 @@ async function main() {
       return [mumbai, sevastopol, ws, laayoune, crimea];
     })()`);
 
+    // 4d. R7 P2-4: English Exonym Admin-1 Search Assertions (Bavaria->DE, Sicily->IT, Catalonia->ES, Lombardy->IT)
+    report.checks.admin1ExonymSearch = await cdp.eval(`(async () => {
+      const inp = document.querySelector('#atlas-search');
+      if (!inp) return [{ ok: false, reason: 'no search input' }];
+      const targets = [
+        { query: 'Bavaria', expectIso2: 'DE' },
+        { query: 'Sicily', expectIso2: 'IT' },
+        { query: 'Catalonia', expectIso2: 'ES' },
+        { query: 'Lombardy', expectIso2: 'IT' }
+      ];
+      const results = [];
+      for (const t of targets) {
+        window.__ATLAS__.closeDossier();
+        await new Promise(r => setTimeout(r, 120));
+        inp.focus();
+        inp.value = t.query;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise(r => setTimeout(r, 140));
+        const firstBtn = document.querySelector('[data-role="search-results"] .search-result-item');
+        const kind = firstBtn?.dataset?.resultKind || null;
+        const iso2Attr = firstBtn?.dataset?.iso2 || null;
+        const topText = firstBtn?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const toastCountDuringSearch = document.querySelectorAll('.atlas-toast').length;
+        inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise(r => setTimeout(r, 420));
+        const selectedIso2 = window.__ATLAS__.getState().selectedIso2;
+        const ok =
+          kind === 'admin1' &&
+          iso2Attr === t.expectIso2 &&
+          selectedIso2 === t.expectIso2 &&
+          toastCountDuringSearch === 0;
+        results.push({ query: t.query, expectIso2: t.expectIso2, kind, iso2Attr, topText, selectedIso2, ok });
+      }
+      return results;
+    })()`);
+
     // 5. Switch Data Lenses (Political, Languages, Musical Regions)
     await cdp.eval(`(() => {
       window.__ATLAS__.closeLandmarkSpotlight?.();
@@ -643,6 +726,88 @@ async function main() {
     })()`);
     await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
+    // 06i (R7 P1-1): Egypt (EG) True RTL Arabic Word Order Verification + Screenshot
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.selectCountry('EG');
+      document.querySelector('[data-dossier-tab="overview"]')?.click();
+    })()`);
+    await sleep(1100);
+    report.checks.egyptRtlGreeting = await cdp.eval(`(() => {
+      const el = document.querySelector('.greeting-native');
+      const words = [...document.querySelectorAll('.greeting-native .karaoke-word')];
+      if (!el || words.length < 2) {
+        return { ok: false, reason: 'missing greeting-native or words', wordCount: words.length };
+      }
+      const dirAttr = el.getAttribute('dir');
+      const computedDir = getComputedStyle(el).direction;
+      const wordDisplay = getComputedStyle(words[0]).display;
+      const rects = words.map((w) => {
+        const r = w.getBoundingClientRect();
+        return {
+          text: w.textContent,
+          left: Math.round(r.left * 10) / 10,
+          right: Math.round(r.right * 10) / 10,
+          top: Math.round(r.top * 10) / 10
+        };
+      });
+      const first = rects[0];
+      const second = rects[1];
+      const last = rects[rects.length - 1];
+      let sameLineRtlOk = true;
+      for (let i = 1; i < rects.length; i++) {
+        if (Math.abs(rects[i].top - rects[i - 1].top) < 8) {
+          if (!(rects[i - 1].left > rects[i].left)) sameLineRtlOk = false;
+        }
+      }
+      const firstRightOfSecond = first.left > second.left;
+      const firstRightOfLast = first.left > last.left;
+      const ok =
+        dirAttr === 'rtl' &&
+        computedDir === 'rtl' &&
+        wordDisplay === 'inline' &&
+        firstRightOfSecond &&
+        firstRightOfLast &&
+        sameLineRtlOk;
+      return {
+        ok,
+        dirAttr,
+        computedDir,
+        wordDisplay,
+        wordCount: words.length,
+        first,
+        second,
+        last,
+        firstRightOfSecond,
+        firstRightOfLast,
+        sameLineRtlOk
+      };
+    })()`);
+    shots.push(await cdp.screenshot('06i-desktop-egypt-rtl'));
+
+    // 06j (R7 P1-2): Uruguay (UY) Representative Landscape Badge & No Duplicate Slide + Screenshot
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('UY');
+    })()`);
+    await sleep(700);
+    await cdp.eval(`document.querySelector('[data-dossier-tab="media"]')?.click()`);
+    await sleep(800);
+    report.checks.uruguayGallery = await cdp.eval(`(() => {
+      const badgeEl = document.querySelector('.media-stage-badge');
+      const badgeText = badgeEl?.textContent?.trim() || '';
+      const thumbs = [...document.querySelectorAll('.media-thumb-btn')];
+      const slideCount = thumbs.length;
+      const thumbLabels = thumbs.map((t) => t.textContent.replace(/\\s+/g, ' ').trim());
+      const imgs = [...document.querySelectorAll('[data-dossier-panel="media"] img')];
+      const broken = imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((i) => i.src);
+      const hasRepresentative = /REPRESENTATIVE/i.test(badgeText);
+      const hasLandmarkPhoto = /LANDMARK PHOTO/i.test(badgeText);
+      const ok = hasRepresentative && !hasLandmarkPhoto && slideCount === 2 && broken.length === 0;
+      return { ok, badgeText, slideCount, thumbLabels, broken, hasRepresentative, hasLandmarkPhoto };
+    })()`);
+    shots.push(await cdp.screenshot('06j-desktop-uruguay-gallery'));
+    await cdp.eval(`window.__ATLAS__.closeDossier()`);
+
     await cdp.eval(`(() => {
       window.__ATLAS__.setLens('music');
       window.__ATLAS__.focusLatLonImmediate(25, 78, 25);
@@ -749,19 +914,33 @@ async function main() {
     const allSurroundingOk = report.checks.surroundingPicks.every((p) => p.ok);
     const allWsTapOk = Array.isArray(report.checks.westernSaharaTap) && report.checks.westernSaharaTap.length >= 2 && report.checks.westernSaharaTap.every((w) => w.ok);
     const allSearchOk = Array.isArray(report.checks.cityAndDisputedSearch) && report.checks.cityAndDisputedSearch.every((s) => s.ok);
+    const allExonymOk = Array.isArray(report.checks.admin1ExonymSearch) && report.checks.admin1ExonymSearch.length >= 4 && report.checks.admin1ExonymSearch.every((s) => s.ok);
     const allToastOk = Boolean(report.viewports.ipadLandscape?.toastHiddenOnSearch) && !report.viewports.ipadPortrait?.toastCoversQuest;
     const photoCreditsOk = Boolean(report.checks.photoCredits?.ok);
     const desktopToastLegendOk = Boolean(report.checks.desktopToastLegendClearance?.ok);
+    const egyptRtlOk = Boolean(report.checks.egyptRtlGreeting?.ok);
+    const uruguayGalleryOk = Boolean(report.checks.uruguayGallery?.ok);
+    const japanFullGreetingOk = Boolean(report.checks.japanFullGreeting?.ok);
+    const paraguayMusicOk = Boolean(report.checks.paraguayMusic?.ok);
+    const omanCreditOk = Boolean(report.checks.omanWikipediaCredit?.ok);
     report.checks.v6AssertionsOk = allSurroundingOk && allSearchOk && allToastOk;
     report.checks.v7AssertionsOk =
       report.checks.v6AssertionsOk &&
       allWsTapOk &&
       photoCreditsOk &&
       desktopToastLegendOk;
+    report.checks.v8AssertionsOk =
+      report.checks.v7AssertionsOk &&
+      allExonymOk &&
+      egyptRtlOk &&
+      uruguayGalleryOk &&
+      japanFullGreetingOk &&
+      paraguayMusicOk &&
+      omanCreditOk;
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v7AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v8AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

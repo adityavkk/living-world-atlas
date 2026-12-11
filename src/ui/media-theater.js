@@ -31,10 +31,10 @@ const BIOME_PALETTES = {
     accent: '#e5b869',
     motif: 'desert',
     photo: 'assets/photos/biome_desert.jpg',
-    caption: 'Sculpted wind-swept dunes and ancient desert horizons'
+    caption: 'Wind-sculpted golden sand dunes of an arid desert'
   },
   alpine: {
-    label: 'High Alpine Peaks',
+    label: 'High Alpine Peaks & Glacial Valleys',
     skyTop: '#0a162b',
     skyMid: '#234268',
     skyBot: '#9dc5df',
@@ -45,7 +45,7 @@ const BIOME_PALETTES = {
     accent: '#8ecae6',
     motif: 'alpine',
     photo: 'assets/photos/biome_alpine.jpg',
-    caption: 'Glaciated granite summits and crisp high-altitude valleys'
+    caption: 'Snow-capped high alpine ridges reflected in a glacial mountain lake'
   },
   savanna: {
     label: 'Golden Savanna',
@@ -118,7 +118,7 @@ const BIOME_PALETTES = {
     caption: 'Sculpted polar icefjords beneath luminous northern skies'
   },
   steppe: {
-    label: 'Continental Steppe',
+    label: 'Temperate Steppe & Open Grasslands',
     skyTop: '#101d34',
     skyMid: '#485d7a',
     skyBot: '#dfb57b',
@@ -129,7 +129,7 @@ const BIOME_PALETTES = {
     accent: '#e5b869',
     motif: 'steppe',
     photo: 'assets/photos/biome_steppe.jpg',
-    caption: 'Vast rolling grasslands stretching beneath endless skies'
+    caption: 'Sweeping temperate steppe and open grassland horizon'
   },
   island: {
     label: 'Oceanic Island & Reef',
@@ -690,10 +690,17 @@ export class MediaTheater {
     this._postcardUrl = postcardUrl;
 
     const heroSrc = country.media?.photoFile || country.media?.photo?.file || biomeMeta.photo || postcardUrl;
-    const heroTitle = country.media?.photoTitle || country.media?.photo?.title || getCountryField(country, ['wonder.landmark', 'landmark.name', 'landmark'], country.name);
-    const heroCaption = country.media?.photoCaption || country.media?.photo?.caption || `Iconic cultural and natural landmark of ${country.name}`;
-    const heroArtist = country.media?.photoArtist || country.media?.photoCredit || country.media?.photo?.artist || 'Wikimedia Commons / NASA';
+    const isRepresentative = Boolean(country.media?.isRepresentativeLandscape) || String(heroSrc || '').includes('biome_');
+    const heroTitle = isRepresentative
+      ? (country.media?.photoTitle || biomeMeta.label || 'Representative Regional Landscape')
+      : (country.media?.photoTitle || country.media?.photo?.title || getCountryField(country, ['wonder.landmark', 'landmark.name', 'landmark'], country.name));
+    const heroCaption = isRepresentative
+      ? (country.media?.photoCaption || `Representative regional landscape — ${biomeMeta.caption}`)
+      : (country.media?.photoCaption || country.media?.photo?.caption || `Iconic cultural and natural landmark of ${country.name}`);
+    const heroArtist = country.media?.photoArtist || country.media?.photo?.artist || 'Wikimedia Commons / NASA';
     const heroLicense = country.media?.photoLicense || country.media?.photo?.license || 'Open License';
+    const heroSourceHost = country.media?.photoSourceHost || 'Wikimedia Commons';
+    const heroCredit = country.media?.photoCredit || `${heroArtist} · ${heroLicense} · ${heroSourceHost}`;
 
     const biomeSrc = country.media?.secondaryBiomePhoto || country.media?.biome?.file || biomeMeta.photo || postcardUrl;
     const biomeTitle = country.media?.biomeTitle || biomeMeta.label;
@@ -703,15 +710,18 @@ export class MediaTheater {
     this._slides = [
       {
         id: 'hero',
-        shortLabel: 'Landmark',
-        badge: 'LANDMARK PHOTO',
+        shortLabel: isRepresentative ? 'Landscape' : 'Landmark',
+        badge: isRepresentative ? 'REGIONAL LANDSCAPE · REPRESENTATIVE' : 'LANDMARK PHOTO',
         src: heroSrc,
         title: heroTitle,
         caption: heroCaption,
-        credit: `${heroArtist} · ${heroLicense}`,
+        credit: heroCredit,
         kbClass: 'kb-pan-right'
-      },
-      {
+      }
+    ];
+
+    if (!isRepresentative) {
+      this._slides.push({
         id: 'biome',
         shortLabel: 'Biome',
         badge: 'REGIONAL BIOME',
@@ -720,18 +730,19 @@ export class MediaTheater {
         caption: biomeCaption,
         credit: biomeCredit,
         kbClass: 'kb-zoom-in'
-      },
-      {
-        id: 'postcard',
-        shortLabel: 'Postcard',
-        badge: 'CARTOGRAPHIC POSTCARD',
-        src: postcardUrl,
-        title: `${country.name} — Atlas Edition`,
-        caption: `Vintage cartographic silhouette of ${country.name} featuring its Natural Earth border and capital locator.`,
-        credit: 'Living World Atlas · Natural Earth Vector Edition',
-        kbClass: 'kb-pan-left'
-      }
-    ];
+      });
+    }
+
+    this._slides.push({
+      id: 'postcard',
+      shortLabel: 'Postcard',
+      badge: 'TRAVEL POSTCARD',
+      src: postcardUrl,
+      title: `${country.name} — Atlas Edition`,
+      caption: `Illustrated cartographic silhouette of ${country.name} featuring its Natural Earth border and capital locator.`,
+      credit: 'Living World Atlas · Natural Earth Vector Edition',
+      kbClass: 'kb-pan-left'
+    });
 
     this._chapters = buildDocumentaryChapters(country, this._slides, depthTier);
 
@@ -748,12 +759,11 @@ export class MediaTheater {
     img.className = 'media-stage-img';
     img.alt = this._slides[0].title;
     img.decoding = 'async';
-    img.src = this._slides[0].src;
-    this._attachSafeFallback(img);
+    this._attachSafeFallback(img, () => this._handleSlideOfflineFallback(this._activeSlideIndex));
 
     const badge = document.createElement('div');
     badge.className = 'media-stage-badge';
-    badge.textContent = `1 / 3 · ${this._slides[0].badge}`;
+    badge.textContent = `1 / ${this._slides.length} · ${this._slides[0].badge}`;
 
     const zoomBtn = document.createElement('button');
     zoomBtn.type = 'button';
@@ -785,11 +795,14 @@ export class MediaTheater {
     capDesc.className = 'media-caption-desc';
     const capCredit = document.createElement('div');
     capCredit.className = 'media-caption-credit';
+    capCredit.dataset.role = 'media-credit';
     captionBar.append(capTitle, capDesc, capCredit);
 
     // 2. Slide thumbnail selector strip
     const thumbsRow = document.createElement('div');
     thumbsRow.className = 'media-thumbs-row';
+    thumbsRow.style.gridTemplateColumns = `repeat(${this._slides.length}, minmax(0, 1fr))`;
+    const thumbImgs = [];
     const thumbBtns = this._slides.map((slide, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -799,8 +812,9 @@ export class MediaTheater {
       const tImg = document.createElement('img');
       tImg.className = 'media-thumb-img';
       tImg.alt = slide.shortLabel;
-      tImg.src = slide.src;
-      this._attachSafeFallback(tImg);
+      tImg.dataset.fallbackApplied = slide.id === 'postcard' ? '1' : '0';
+      this._attachSafeFallback(tImg, () => this._handleSlideOfflineFallback(idx));
+      thumbImgs.push(tImg);
 
       const tLbl = document.createElement('span');
       tLbl.className = 'media-thumb-label';
@@ -939,6 +953,7 @@ export class MediaTheater {
       capDesc,
       capCredit,
       thumbBtns,
+      thumbImgs,
       subtitleOverlay,
       chapterTag,
       subtitleText,
@@ -948,6 +963,13 @@ export class MediaTheater {
       timeEl,
       stage
     };
+
+    // Load thumbnails after _els is wired so any immediate offline fallback updates stage credit cleanly
+    this._slides.forEach((slide, idx) => {
+      if (thumbImgs[idx]) {
+        thumbImgs[idx].src = slide.src;
+      }
+    });
 
     this._selectSlide(0);
 
@@ -964,39 +986,98 @@ export class MediaTheater {
     });
   }
 
-  _attachSafeFallback(imgEl) {
+  _getSlideDisplay(slide) {
+    if (slide?._offlineFallback) {
+      const name = this._country?.name || 'World Atlas';
+      return {
+        src: this._postcardUrl || slide.src,
+        badge: 'TRAVEL POSTCARD · OFFLINE FALLBACK',
+        title: `Illustrated Atlas Travel Postcard — ${name}`,
+        caption: `Offline illustrated travel postcard for ${name} featuring its Natural Earth border and capital locator.`,
+        credit: 'Illustrated Atlas Travel Postcard · Offline Fallback'
+      };
+    }
+    return {
+      src: slide.src,
+      badge: slide.badge,
+      title: slide.title,
+      caption: slide.caption,
+      credit: slide.credit
+    };
+  }
+
+  _handleSlideOfflineFallback(index) {
+    const slide = this._slides[index];
+    if (!slide || slide.id === 'postcard') return;
+    slide._offlineFallback = true;
+    const display = this._getSlideDisplay(slide);
+
+    if (this._els && index === this._activeSlideIndex) {
+      const { img, badge, capTitle, capDesc, capCredit } = this._els;
+      if (this._postcardUrl && img.src !== this._postcardUrl) {
+        img.dataset.fallbackApplied = '1';
+        img.src = this._postcardUrl;
+      }
+      img.alt = display.title;
+      badge.textContent = `${index + 1} / ${this._slides.length} · ${display.badge}`;
+      capTitle.textContent = display.title;
+      capDesc.textContent = display.caption;
+      capCredit.textContent = display.credit;
+    }
+
+    const thumbImg = this._els?.thumbImgs?.[index];
+    if (thumbImg && this._postcardUrl && thumbImg.dataset.fallbackApplied !== '1') {
+      thumbImg.dataset.fallbackApplied = '1';
+      thumbImg.src = this._postcardUrl;
+    }
+  }
+
+  _attachSafeFallback(imgEl, onFallback = null) {
     imgEl.addEventListener('error', () => {
       if (imgEl.dataset.fallbackApplied === '1') return;
       imgEl.dataset.fallbackApplied = '1';
       if (this._postcardUrl) {
         imgEl.src = this._postcardUrl;
       }
+      if (typeof onFallback === 'function') {
+        onFallback();
+      }
     });
+  }
+
+  _updateChapterIndicator(chapterIdx) {
+    if (!this._els) return;
+    const safeIdx = Math.max(0, Math.min(this._chapters.length - 1, chapterIdx));
+    const { chapterDots, chapterTag, subtitleText } = this._els;
+    chapterDots.forEach((d, i) => d.classList.toggle('is-current', i === safeIdx));
+    const chapter = this._chapters[safeIdx];
+    if (chapter) {
+      chapterTag.textContent = chapter.label;
+      subtitleText.textContent = chapter.caption;
+    }
   }
 
   _selectSlide(index) {
     if (!this._els || !this._slides[index]) return;
     this._activeSlideIndex = index;
     const slide = this._slides[index];
-    const { img, badge, capTitle, capDesc, capCredit, thumbBtns, chapterDots, chapterTag, subtitleText } = this._els;
+    const display = this._getSlideDisplay(slide);
+    const { img, badge, capTitle, capDesc, capCredit, thumbBtns } = this._els;
 
-    img.dataset.fallbackApplied = slide.id === 'postcard' ? '1' : '0';
-    img.src = slide.src;
-    img.alt = slide.title;
-    badge.textContent = `${index + 1} / ${this._slides.length} · ${slide.badge}`;
+    img.dataset.fallbackApplied = (slide.id === 'postcard' || slide._offlineFallback) ? '1' : '0';
+    img.src = display.src;
+    img.alt = display.title;
+    badge.textContent = `${index + 1} / ${this._slides.length} · ${display.badge}`;
 
-    capTitle.textContent = slide.title;
-    capDesc.textContent = slide.caption;
-    capCredit.textContent = slide.credit;
+    capTitle.textContent = display.title;
+    capDesc.textContent = display.caption;
+    capCredit.textContent = display.credit;
 
     thumbBtns.forEach((b, i) => b.classList.toggle('is-active', i === index));
-    chapterDots.forEach((d, i) => d.classList.toggle('is-current', i === index));
-
-    const chapter = this._chapters[index];
-    if (chapter) {
-      chapterTag.textContent = chapter.label;
-      subtitleText.textContent = chapter.caption;
-    }
+    const chapterIdx = this._playing
+      ? Math.min(this._chapters.length - 1, Math.floor((this._elapsedMs / this._durationMs) * this._chapters.length))
+      : index;
+    this._updateChapterIndicator(chapterIdx);
 
     // Re-trigger Ken Burns animation smoothly when playing
     img.classList.remove('kb-pan-right', 'kb-zoom-in', 'kb-pan-left');
@@ -1020,13 +1101,13 @@ export class MediaTheater {
     stage.classList.add('is-filmstrip-active');
     subtitleOverlay.hidden = false;
 
-    const currentChapter = Math.min(
+    const currentSlide = Math.min(
       this._slides.length - 1,
       Math.floor((this._elapsedMs / this._durationMs) * this._slides.length)
     );
     img.style.animationPlayState = '';
-    this._selectSlide(currentChapter);
-    img.classList.add(this._slides[currentChapter].kbClass);
+    this._selectSlide(currentSlide);
+    img.classList.add(this._slides[currentSlide].kbClass);
 
     // Sync authentic regional melody
     try {
@@ -1053,6 +1134,12 @@ export class MediaTheater {
       );
       if (targetSlide !== this._activeSlideIndex) {
         this._selectSlide(targetSlide);
+      } else {
+        const targetChapter = Math.min(
+          this._chapters.length - 1,
+          Math.floor((this._elapsedMs / this._durationMs) * this._chapters.length)
+        );
+        this._updateChapterIndicator(targetChapter);
       }
 
       if (this._elapsedMs >= this._durationMs) {
@@ -1112,7 +1199,6 @@ export class MediaTheater {
     imgWrap.className = 'atlas-lightbox-img-wrap';
     const img = document.createElement('img');
     img.className = 'atlas-lightbox-img';
-    this._attachSafeFallback(img);
     imgWrap.appendChild(img);
 
     const footer = document.createElement('div');
@@ -1126,6 +1212,7 @@ export class MediaTheater {
     descEl.className = 'atlas-lightbox-desc';
     const creditEl = document.createElement('div');
     creditEl.className = 'atlas-lightbox-credit';
+    creditEl.dataset.role = 'media-credit';
     info.append(titleEl, descEl, creditEl);
 
     const nav = document.createElement('div');
@@ -1148,13 +1235,22 @@ export class MediaTheater {
 
     const renderSlide = () => {
       const s = this._slides[idx];
-      img.dataset.fallbackApplied = s.id === 'postcard' ? '1' : '0';
-      img.src = s.src;
-      img.alt = s.title;
-      titleEl.textContent = `${s.title} (${idx + 1}/${this._slides.length})`;
-      descEl.textContent = s.caption;
-      creditEl.textContent = s.credit;
+      const display = this._getSlideDisplay(s);
+      img.dataset.fallbackApplied = (s.id === 'postcard' || s._offlineFallback) ? '1' : '0';
+      img.src = display.src;
+      img.alt = display.title;
+      titleEl.textContent = `${display.title} (${idx + 1}/${this._slides.length})`;
+      descEl.textContent = display.caption;
+      creditEl.textContent = display.credit;
     };
+
+    this._attachSafeFallback(img, () => {
+      const s = this._slides[idx];
+      if (s && s.id !== 'postcard') {
+        this._handleSlideOfflineFallback(idx);
+        renderSlide();
+      }
+    });
 
     renderSlide();
 

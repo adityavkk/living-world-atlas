@@ -458,6 +458,82 @@ const DISPUTED_TERRITORIES = [
   }
 ];
 
+// Curated English exonym aliases for Natural Earth Admin-1 subdivisions:
+// normalized exonym -> [localNamePatternOrList, iso2, displayEnglishName]
+const ADMIN1_EXONYMS = {
+  // Germany
+  bavaria: ['Bayern', 'DE', 'Bavaria'],
+  saxony: ['Sachsen', 'DE', 'Saxony'],
+  'lower saxony': ['Niedersachsen', 'DE', 'Lower Saxony'],
+  hesse: ['Hessen', 'DE', 'Hesse'],
+  'north rhine-westphalia': ['Nordrhein-Westfalen', 'DE', 'North Rhine-Westphalia'],
+  'north rhine westphalia': ['Nordrhein-Westfalen', 'DE', 'North Rhine-Westphalia'],
+  'rhineland-palatinate': ['Rheinland-Pfalz', 'DE', 'Rhineland-Palatinate'],
+  'rhineland palatinate': ['Rheinland-Pfalz', 'DE', 'Rhineland-Palatinate'],
+  thuringia: ['Thüringen', 'DE', 'Thuringia'],
+  'baden-wurttemberg': ['Baden-Württemberg', 'DE', 'Baden-Württemberg'],
+  'baden wurttemberg': ['Baden-Württemberg', 'DE', 'Baden-Württemberg'],
+  // Italy
+  sicily: ['Sicilia', 'IT', 'Sicily'],
+  lombardy: ['Lombardia', 'IT', 'Lombardy'],
+  tuscany: ['Toscana', 'IT', 'Tuscany'],
+  sardinia: ['Sardegna', 'IT', 'Sardinia'],
+  piedmont: ['Piemonte', 'IT', 'Piedmont'],
+  apulia: ['Puglia', 'IT', 'Apulia'],
+  latium: ['Lazio', 'IT', 'Latium'],
+  venetia: ['Veneto', 'IT', 'Venetia'],
+  // Spain
+  catalonia: [['Catalonia', 'Cataluña', 'Catalunya', 'Barcelona'], 'ES', 'Catalonia'],
+  catalunya: [['Catalonia', 'Cataluña', 'Catalunya', 'Barcelona'], 'ES', 'Catalonia'],
+  cataluna: [['Catalonia', 'Cataluña', 'Catalunya', 'Barcelona'], 'ES', 'Catalonia'],
+  andalusia: [['Andalusia', 'Andalucía', 'Sevilla'], 'ES', 'Andalusia'],
+  andalucia: [['Andalusia', 'Andalucía', 'Sevilla'], 'ES', 'Andalusia'],
+  'basque country': [['Basque Country', 'País Vasco', 'Bizkaia'], 'ES', 'Basque Country'],
+  euskadi: [['Basque Country', 'País Vasco', 'Bizkaia'], 'ES', 'Basque Country'],
+  'pais vasco': [['Basque Country', 'País Vasco', 'Bizkaia'], 'ES', 'Basque Country'],
+  valencia: [['Valencian Community', 'Comunidad Valenciana', 'Valencia'], 'ES', 'Valencian Community'],
+  'balearic islands': [['Balearic Islands', 'Islas Baleares', 'Baleares'], 'ES', 'Balearic Islands'],
+  mallorca: [['Balearic Islands', 'Islas Baleares', 'Baleares'], 'ES', 'Balearic Islands'],
+  ibiza: [['Balearic Islands', 'Islas Baleares', 'Baleares'], 'ES', 'Balearic Islands'],
+  'canary islands': [['Canary Islands', 'Islas Canarias', 'Santa Cruz de Tenerife', 'Las Palmas'], 'ES', 'Canary Islands'],
+  tenerife: [['Canary Islands', 'Islas Canarias', 'Santa Cruz de Tenerife', 'Las Palmas'], 'ES', 'Canary Islands'],
+  navarre: [['Navarre', 'Navarra'], 'ES', 'Navarre'],
+  navarra: [['Navarre', 'Navarra'], 'ES', 'Navarre'],
+  aragon: [['Aragon', 'Aragón', 'Zaragoza'], 'ES', 'Aragon'],
+  // France
+  brittany: ['Bretagne', 'FR', 'Brittany'],
+  normandy: ['Normandie', 'FR', 'Normandy'],
+  corsica: ['Corse', 'FR', 'Corsica'],
+  burgundy: ['Bourgogne', 'FR', 'Burgundy'],
+  provence: ['Provence', 'FR', 'Provence'],
+  'ile-de-france': ['Île-de-France', 'FR', 'Île-de-France'],
+  'paris region': ['Île-de-France', 'FR', 'Île-de-France'],
+  // Belgium, Greece, Austria, Switzerland, Czechia, Romania, China, Japan, India, Ukraine
+  flanders: [['Vlaanderen', 'East Flanders', 'Flemish Brabant'], 'BE', 'Flanders'],
+  wallonia: [['Wallonie', 'Walloon Brabant', 'Namur'], 'BE', 'Wallonia'],
+  crete: ['Kriti', 'GR', 'Crete'],
+  peloponnese: ['Peloponnisos', 'GR', 'Peloponnese'],
+  vienna: ['Wien', 'AT', 'Vienna'],
+  tyrol: ['Tirol', 'AT', 'Tyrol'],
+  styria: ['Steiermark', 'AT', 'Styria'],
+  carinthia: ['Kärnten', 'AT', 'Carinthia'],
+  zurich: ['Zürich', 'CH', 'Zurich'],
+  geneva: ['Genève', 'CH', 'Geneva'],
+  prague: [['Praha', 'Prague'], 'CZ', 'Prague'],
+  praha: [['Praha', 'Prague'], 'CZ', 'Prague'],
+  bohemia: ['Středočeský', 'CZ', 'Bohemia'],
+  moravia: ['Jihomoravský', 'CZ', 'Moravia'],
+  transylvania: ['Cluj', 'RO', 'Transylvania'],
+  tibet: ['Xizang', 'CN', 'Tibet'],
+  'inner mongolia': [['Nei Mongol', 'Inner Mongol'], 'CN', 'Inner Mongolia'],
+  hokkaido: ['Hokkaidō', 'JP', 'Hokkaido'],
+  kyoto: ['Kyōto', 'JP', 'Kyoto'],
+  osaka: ['Ōsaka', 'JP', 'Osaka'],
+  tokyo: [['Tōkyō', 'Tokyo'], 'JP', 'Tokyo'],
+  kashmir: ['Jammu and Kashmir', 'IN', 'Kashmir'],
+  crimea: ['Crimea', 'UA', 'Crimea']
+};
+
 function getLandmarkIcon(cat) {
   const c = String(cat || '').toLowerCase();
   if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
@@ -749,6 +825,7 @@ export class AtlasUI {
     }));
 
     this._admin1Index = [];
+    this._admin1ExonymIndex = [];
     this._loadAdmin1Index();
 
     this._render();
@@ -1093,6 +1170,18 @@ export class AtlasUI {
       });
       this._questBannerObserver.observe(questRoot, { childList: true, subtree: true });
     }
+
+    // Inform user cleanly if a greeting voice clip is unavailable while hard-offline
+    this._onAudioOffline = (e) => {
+      const detail = e?.detail || {};
+      const languageName = String(detail.languageName || '').trim();
+      this.showToast(
+        'Voice clip unavailable offline',
+        `Reconnect briefly once to cache this ${languageName || 'language'} greeting`,
+        '📡'
+      );
+    };
+    window.addEventListener('atlas:audio-offline', this._onAudioOffline);
   }
 
   _setLensesOpen(open) {
@@ -1164,6 +1253,40 @@ export class AtlasUI {
         });
       }
       this._admin1Index = parsed;
+
+      // Build resolved English exonym alias index against loaded Admin-1 subdivisions
+      const byIso2 = new Map();
+      for (const adm of parsed) {
+        if (!byIso2.has(adm.iso2)) byIso2.set(adm.iso2, []);
+        byIso2.get(adm.iso2).push(adm);
+      }
+      const exonymEntries = [];
+      for (const [aliasKey, cfg] of Object.entries(ADMIN1_EXONYMS)) {
+        const [localPattern, iso2Raw, displayEnglishName] = cfg;
+        const iso2 = String(iso2Raw || '').toUpperCase();
+        const candidates = byIso2.get(iso2);
+        if (!candidates || !candidates.length) continue;
+        const patterns = Array.isArray(localPattern) ? localPattern : [localPattern];
+        let matchedAdm = null;
+        for (const pat of patterns) {
+          const pNorm = normalizeSearchText(pat);
+          if (!pNorm) continue;
+          matchedAdm =
+            candidates.find((a) => a.nameNorm === pNorm) ||
+            candidates.find((a) => a.nameNorm.startsWith(pNorm)) ||
+            candidates.find((a) => a.nameNorm.includes(pNorm)) ||
+            null;
+          if (matchedAdm) break;
+        }
+        if (!matchedAdm) continue;
+        exonymEntries.push({
+          aliasNorm: normalizeSearchText(aliasKey),
+          displayEnglishName: displayEnglishName || matchedAdm.name,
+          displayEnglishNorm: normalizeSearchText(displayEnglishName || matchedAdm.name),
+          adm: matchedAdm
+        });
+      }
+      this._admin1ExonymIndex = exonymEntries;
 
       // Refresh open search dropdown if the user typed before the index finished fetching
       const searchInput = this.rootEl?.querySelector('#atlas-search');
@@ -1372,8 +1495,10 @@ export class AtlasUI {
     }
 
     // 4. Score Natural Earth Admin-1 Subdivisions (States, Provinces, Prefectures, Autonomous Republics)
+    //    Matches both native accent-folded names and curated English exonym aliases (e.g. Bavaria -> Bayern)
     if (this._admin1Index.length > 0 && q.length >= 2) {
-      const seenAdmin1Keys = new Set();
+      const bestAdmin1ByKey = new Map();
+
       for (const adm of this._admin1Index) {
         let score = 0;
         if (adm.nameNorm === q) {
@@ -1388,21 +1513,64 @@ export class AtlasUI {
         if (score <= 0) continue;
 
         const key = `${adm.iso2}:${adm.nameNorm}`;
-        if (matchedPlaceKeys.has(key) || seenAdmin1Keys.has(key)) continue;
-        seenAdmin1Keys.add(key);
+        if (matchedPlaceKeys.has(key)) continue;
+        const prev = bestAdmin1ByKey.get(key);
+        if (!prev || score > prev.score) {
+          bestAdmin1ByKey.set(key, {
+            kind: 'admin1',
+            score,
+            name: adm.name,
+            admin1Name: adm.name,
+            admin1Type: adm.type,
+            iso2: adm.iso2,
+            lat: adm.lat,
+            lon: adm.lon,
+            country: adm.country,
+            subText: `${adm.type} in ${adm.country.name}`
+          });
+        }
+      }
 
-        scored.push({
-          kind: 'admin1',
-          score,
-          name: adm.name,
-          admin1Name: adm.name,
-          admin1Type: adm.type,
-          iso2: adm.iso2,
-          lat: adm.lat,
-          lon: adm.lon,
-          country: adm.country,
-          subText: `${adm.type} in ${adm.country.name}`
-        });
+      for (const ex of this._admin1ExonymIndex) {
+        let score = 0;
+        if (ex.aliasNorm === q) {
+          score = 104;
+        } else if (ex.aliasNorm.startsWith(q)) {
+          score = 88;
+        } else if (q.length >= 3 && ex.aliasNorm.includes(` ${q}`)) {
+          score = 78;
+        } else if (q.length >= 4 && ex.aliasNorm.includes(q)) {
+          score = 68;
+        }
+        if (score <= 0) continue;
+
+        const adm = ex.adm;
+        const key = `${adm.iso2}:${adm.nameNorm}`;
+        if (matchedPlaceKeys.has(key)) continue;
+
+        const displayName =
+          ex.displayEnglishNorm && ex.displayEnglishNorm !== adm.nameNorm
+            ? `${ex.displayEnglishName} (${adm.name})`
+            : ex.displayEnglishName;
+        const prev = bestAdmin1ByKey.get(key);
+        if (!prev || score >= prev.score) {
+          bestAdmin1ByKey.set(key, {
+            kind: 'admin1',
+            score,
+            name: displayName,
+            admin1Name: displayName,
+            admin1Type: adm.type,
+            iso2: adm.iso2,
+            lat: adm.lat,
+            lon: adm.lon,
+            country: adm.country,
+            subText: `${adm.type} in ${adm.country.name}`
+          });
+        }
+      }
+
+      for (const entry of bestAdmin1ByKey.values()) {
+        scored.push(entry);
       }
     }
 
@@ -1987,5 +2155,16 @@ export class AtlasUI {
     const el = this.rootEl?.querySelector('[data-role="landmark-spotlight"]');
     if (!el || el.hidden) return null;
     return el.getBoundingClientRect();
+  }
+
+  dispose() {
+    if (this._onAudioOffline && typeof window !== 'undefined') {
+      window.removeEventListener('atlas:audio-offline', this._onAudioOffline);
+      this._onAudioOffline = null;
+    }
+    if (this._questBannerObserver) {
+      this._questBannerObserver.disconnect();
+      this._questBannerObserver = null;
+    }
   }
 }

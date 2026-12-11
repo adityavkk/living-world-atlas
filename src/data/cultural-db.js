@@ -146,7 +146,7 @@ export const VALID_SCALES = new Set([
   'pelog', 'slendro', 'west_african_penta', 'mbira_hexatonic',
   'ethiopian_qenet', 'malagasy_valiha', 'east_african_lyre',
   'celtic_dorian', 'iberian_phrygian', 'nordic_lydian', 'balkan_aksak',
-  'andean_minor', 'tango_harmonic', 'caribbean_major',
+  'andean_minor', 'tango_harmonic', 'paraguayan_guarania', 'caribbean_major',
   'appalachian_mixolydian', 'polynesian_major'
 ]);
 
@@ -4197,7 +4197,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'savanna',
     biomeLabel: 'Gran Chaco Wilderness, Paraná Rivers & Red Earth Hills',
     musicRegion: 'andean_south_america',
-    scaleId: 'caribbean_major',
+    scaleId: 'paraguayan_guarania',
     instruments: ['harp', 'guitar', 'flute'],
     preferredLang: 'grn',
     wonder: {

@@ -30,6 +30,7 @@ function extractGreetingInfo(country) {
   if (!country) {
     return {
       iso2: '',
+      languageName: '',
       nativeText: 'Hello',
       romanizedText: 'Hello',
       langTag: 'en-US',
@@ -44,6 +45,7 @@ function extractGreetingInfo(country) {
     const words = clean.split(/\s+/).filter(Boolean);
     return {
       iso2: '',
+      languageName: '',
       nativeText: clean,
       romanizedText: clean,
       langTag: 'en-US',
@@ -57,11 +59,22 @@ function extractGreetingInfo(country) {
   const g = country.greeting;
   const gObj = g && typeof g === 'object' ? g : null;
 
+  const languageName = String(
+    gObj?.languageName ||
+      gObj?.language ||
+      (Array.isArray(country.languages)
+        ? (typeof country.languages[0] === 'string' ? country.languages[0] : country.languages[0]?.name)
+        : country.language) ||
+      ''
+  ).trim();
+
+  const phraseNativeText = String(gObj?.phraseNative || '').trim();
   const nativeText = String(
     gObj?.native ||
       gObj?.text ||
       gObj?.script ||
       gObj?.phrase ||
+      phraseNativeText ||
       (typeof g === 'string' ? g : '') ||
       country.greetingNative ||
       country.nativeGreeting ||
@@ -97,11 +110,12 @@ function extractGreetingInfo(country) {
       'en-US'
   );
 
-  const displaySource = nativeText || romanizedText || englishFallback || 'Hello';
+  const displaySource = phraseNativeText || nativeText || romanizedText || englishFallback || 'Hello';
   const displayWords = displaySource.split(/\s+/).filter(Boolean);
 
   return {
     iso2,
+    languageName,
     nativeText: nativeText || romanizedText || englishFallback,
     romanizedText: romanizedText || nativeText || englishFallback,
     langTag,
@@ -281,7 +295,12 @@ export class LanguageSpeechEngine {
   }
 
   _selectOsVoice(langTag) {
-    const voices = this._getVoices();
+    const rawVoices = this._getVoices();
+    if (!rawVoices || rawVoices.length === 0) return { voice: null, matchType: 'none' };
+
+    // When hard-offline, remote cloud voices cannot speak; require localService voices only
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const voices = isOffline ? rawVoices.filter((v) => v.localService) : rawVoices;
     if (!voices || voices.length === 0) return { voice: null, matchType: 'none' };
 
     const target = normalizeLangTag(langTag).toLowerCase();
@@ -398,6 +417,7 @@ export class LanguageSpeechEngine {
       clip = manifest?.[info.iso2] || null;
     }
 
+    let clipFailed = false;
     if (clip?.file) {
       const url = normalizeAssetUrl(clip.file);
       const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
@@ -422,12 +442,14 @@ export class LanguageSpeechEngine {
       // Tier 2: HTML5 <audio> fallback if decodeAudioData rejected
       const playedHtml = await this._playClipViaHtmlAudio(session, url, info, clip, { slow, onWord });
       if (playedHtml || session !== this._sessionId) return;
+
+      clipFailed = true;
     }
 
     if (session !== this._sessionId) return;
 
     // Tier 3: Native OS speechSynthesis fallback (never robotic Web Audio formant babble!)
-    this._playViaOsSpeechSynthesis(session, info, { slow, onWord });
+    this._playViaOsSpeechSynthesis(session, info, { slow, onWord, clipFailed });
   }
 
   _scheduleWordHighlights(session, wordCount, totalDurationSec, onWord) {
@@ -612,9 +634,28 @@ export class LanguageSpeechEngine {
     });
   }
 
-  _playViaOsSpeechSynthesis(session, info, { slow, onWord }) {
+  _notifyOfflineUnavailable(info) {
+    this._lastMode = 'offline-unavailable';
+    this._lastVoiceLabel = null;
+    this._lastVoiceSource = null;
+    this._lastSpeaker = null;
+    this._lastSourceFile = null;
+    this._lastLicense = null;
+    this._lastSpokenText = null;
+    this._lastClipScope = null;
+    if (typeof window !== 'undefined') {
+      try {
+        window.dispatchEvent(new CustomEvent('atlas:audio-offline', {
+          detail: { kind: 'voice', iso2: info?.iso2 || '', languageName: info?.languageName || '' }
+        }));
+      } catch {}
+    }
+  }
+
+  _playViaOsSpeechSynthesis(session, info, { slow, onWord, clipFailed = false }) {
     if (session !== this._sessionId) return;
 
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const hasSpeechApi =
       typeof window !== 'undefined' &&
       typeof window.speechSynthesis !== 'undefined' &&
@@ -625,7 +666,12 @@ export class LanguageSpeechEngine {
       : { voice: null, matchType: 'none' };
 
     if (!hasSpeechApi || !voice || matchType === 'none') {
-      // No OS voices and clip unreachable: finish cleanly without ugly robotic formant babble
+      // Recorded clip unreachable & no OS speech synthesis voices available
+      if (clipFailed || isOffline) {
+        this._notifyOfflineUnavailable(info);
+        this._finishSession(session);
+        return;
+      }
       this._lastMode = 'unavailable';
       this._lastVoiceLabel = null;
       this._lastVoiceSource = null;
@@ -652,6 +698,18 @@ export class LanguageSpeechEngine {
     this._lastLicense = null;
     this._lastSpokenText = speakText;
     this._lastClipScope = inferClipScope(speakText, false);
+
+    let started = false;
+    let offlineDispatched = false;
+    const handleUnstartedFailure = () => {
+      if (session !== this._sessionId) return;
+      if (!started && (clipFailed || isOffline) && !offlineDispatched) {
+        offlineDispatched = true;
+        try { window.speechSynthesis?.cancel?.(); } catch {}
+        this._notifyOfflineUnavailable(info);
+      }
+      this._finishSession(session);
+    };
 
     try {
       const utter = new SpeechSynthesisUtterance(speakText);
@@ -681,17 +739,28 @@ export class LanguageSpeechEngine {
         estimatedWordTimers.length = 0;
       };
 
+      const startGuard = setTimeout(() => {
+        if (!started && session === this._sessionId) {
+          clearWordTimers();
+          handleUnstartedFailure();
+        }
+      }, 900);
+      this._timers.push(startGuard);
+
       const maxWaitMs = Math.max(4200, info.words.length * (slow ? 1200 : 800) + 1800);
       const finishSafety = setTimeout(() => {
         if (session === this._sessionId) {
+          clearTimeout(startGuard);
           clearWordTimers();
-          this._finishSession(session);
+          handleUnstartedFailure();
         }
       }, maxWaitMs);
       this._timers.push(finishSafety);
 
       utter.onstart = () => {
         if (session !== this._sessionId) return;
+        started = true;
+        clearTimeout(startGuard);
         emitWord(0);
         const wordStepMs = slow ? 520 : 340;
         if (this.ethnoAudio && typeof this.ethnoAudio.notifyExternalAudioActivity === 'function') {
@@ -718,12 +787,14 @@ export class LanguageSpeechEngine {
       };
 
       utter.onerror = () => {
+        clearTimeout(startGuard);
         clearTimeout(finishSafety);
         clearWordTimers();
-        this._finishSession(session);
+        handleUnstartedFailure();
       };
 
       utter.onend = () => {
+        clearTimeout(startGuard);
         clearTimeout(finishSafety);
         clearWordTimers();
         this._finishSession(session);
@@ -732,7 +803,7 @@ export class LanguageSpeechEngine {
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utter);
     } catch {
-      this._finishSession(session);
+      handleUnstartedFailure();
     }
   }
 

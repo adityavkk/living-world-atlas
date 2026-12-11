@@ -1,9 +1,9 @@
 // Ethnomusicology Physical-Modeling Web Audio Engine for Living World Atlas
-// Features 25 authentic world musical scales (including microtonal Pelog, Slendro,
+// Features 26 authentic world musical scales (including microtonal Pelog, Slendro,
 // Maqam Hijaz/Bayati, Shona Mbira, Korean Pyeongjo, Steppe Pentatonic, Ethiopian
-// Qenet, Malagasy Valiha, and East African Rift Valley tunings) and 35 physical-
-// modeling instrument voices alongside 53 curated Wikimedia Commons recordings
-// with strict 3-tier provenance and seamless crossfaded looping.
+// Qenet, Malagasy Valiha, East African Rift Valley, and Paraguayan Guarania tunings)
+// and 35 physical-modeling instrument voices alongside 53 curated Wikimedia Commons
+// recordings with strict 3-tier provenance and seamless crossfaded looping.
 
 const TWO_PI = Math.PI * 2;
 
@@ -26,7 +26,7 @@ function mulberry32(seed) {
 }
 
 // ============================================================================
-// 25 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
+// 26 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
 // ============================================================================
 
 export const SCALES = {
@@ -497,6 +497,36 @@ export const SCALES = {
       { pad: 4, beats: 0.75, vel: 0.84, dur: 1.1, perc: null },
       { pad: 2, beats: 0.5, vel: 0.8, dur: 0.9, perc: null },
       { pad: 0, beats: 1.5, vel: 0.9, dur: 1.9, perc: null }
+    ]
+  },
+
+  paraguayan_guarania: {
+    id: 'paraguayan_guarania',
+    name: 'Paraguayan Diatonic Polka & Guarania',
+    origin: 'Paraguay & Río de la Plata (Guarania & Polka Paraguaya)',
+    rootHz: 293.66,
+    cents: [0, 200, 400, 500, 700, 900, 1100, 1200],
+    labels: ['Re', 'Mi', 'Fa♯', 'Sol', 'La', 'Si', 'Do♯', "Re'"],
+    degrees: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    description:
+      'Lyrical South American diatonic tuning of the 37-string arpa paraguaya and classical Paraguayan guitar — shaped by tender UNESCO-inscribed guarania melodies, lilting 6/8 polca paraguaya syncopation, and singing parallel thirds and sixths.',
+    tempoBpm: 102,
+    percussionVoice: null,
+    defaultVoice: 'harp',
+    phrase: [
+      { pad: 0, beats: 0.67, vel: 0.82, dur: 1.4, perc: null },
+      { pad: 2, beats: 0.33, vel: 0.78, dur: 1.1, perc: null },
+      { pad: 4, beats: 0.67, vel: 0.86, dur: 1.5, perc: null },
+      { pad: 5, beats: 0.33, vel: 0.8, dur: 1.1, perc: null },
+      { pad: 4, beats: 0.67, vel: 0.84, dur: 1.4, perc: null },
+      { pad: 2, beats: 0.33, vel: 0.78, dur: 1.1, perc: null },
+      { pad: 3, beats: 0.67, vel: 0.82, dur: 1.3, perc: null },
+      { pad: 5, beats: 0.67, vel: 0.88, dur: 1.5, perc: null },
+      { pad: 7, beats: 0.67, vel: 0.9, dur: 1.7, perc: null },
+      { pad: 6, beats: 0.33, vel: 0.8, dur: 1.1, perc: null },
+      { pad: 4, beats: 0.67, vel: 0.84, dur: 1.4, perc: null },
+      { pad: 2, beats: 0.67, vel: 0.8, dur: 1.3, perc: null },
+      { pad: 0, beats: 1.33, vel: 0.88, dur: 2.2, perc: null }
     ]
   },
 
@@ -1198,7 +1228,15 @@ const TRACK_DEFAULTS = {
   bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean', authenticity: 'field_recording', originCountries: ['GR'], durationSec: 20 },
   balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'field_recording', originCountries: ['RS'], durationSec: 20 },
   bandoneon_tango: { title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet', region: 'Southern Cone (Argentina & Uruguay)', authenticity: 'field_recording', originCountries: ['AR'], durationSec: 20 },
-  paraguayan_harp: { title: 'Alma Llanera — South American Diatonic Folk Harp', region: 'Paraguay & South American Folk Harp', authenticity: 'regional_standin', originCountries: ['VE'], durationSec: 20 },
+  paraguayan_guitar: {
+    title: 'Rapsodia Americana (1921) — Archival Paraguayan Guitar',
+    region: 'Paraguay',
+    performer: 'Agustín Pío Barrios "Mangoré" (Odeón Studio Disc, 1921)',
+    license: 'Public domain',
+    authenticity: 'studio_demo',
+    originCountries: ['PY'],
+    durationSec: 20
+  },
   zampona_andean: { title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble', region: 'Central Andes', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
   charango_andean: { title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)', region: 'Andean Highlands', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
   samba_brazil: { title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba', region: 'Brazil', authenticity: 'field_recording', originCountries: ['BR'], durationSec: 20 },
@@ -1231,7 +1269,8 @@ const CORRECTED_ISO2_TRACKS = {
   BY: 'russian_balalaika',
   PL: 'polish_baltic_folk',
   LT: 'polish_baltic_folk',
-  LV: 'polish_baltic_folk'
+  LV: 'polish_baltic_folk',
+  PY: 'paraguayan_guitar'
 };
 
 const ISO2_TO_TRACK = {
@@ -1291,7 +1330,7 @@ const ISO2_TO_TRACK = {
   AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', SI: 'balkan_folk', XK: 'balkan_folk', MD: 'balkan_folk',
   // Americas
   AR: 'bandoneon_tango', UY: 'bandoneon_tango',
-  PY: 'paraguayan_harp',
+  PY: 'paraguayan_guitar',
   PE: 'zampona_andean', EC: 'zampona_andean', CL: 'zampona_andean',
   BO: 'charango_andean',
   BR: 'samba_brazil',
@@ -1345,7 +1384,8 @@ const VOICE_TO_TRACK = {
   guitar: 'flamenco_guitar',
   mandolin: 'italian_folk',
   guitarra_portuguesa: 'portuguese_fado',
-  arpa_paraguaya: 'paraguayan_harp',
+  arpa_paraguaya: 'paraguayan_guitar',
+  paraguayan_guitar: 'paraguayan_guitar',
   nyckelharpa: 'nyckelharpa_nordic',
   kantele: 'kantele_nordic',
   cimbalom: 'central_europe_folk',
@@ -1389,6 +1429,7 @@ const SCALE_TO_TRACK = {
   balkan_aksak: 'balkan_folk',
   andean_minor: 'zampona_andean',
   tango_harmonic: 'bandoneon_tango',
+  paraguayan_guarania: 'paraguayan_guitar',
   caribbean_major: 'steelpan_caribbean',
   appalachian_mixolydian: 'banjo_north_america',
   polynesian_major: 'polynesian_pacific'
@@ -1637,9 +1678,9 @@ export class EthnoAudioEngine {
       file,
       url: normalizeAssetUrl(file),
       title: manifestHit.title || defaults.title || matchedMt?.title || 'Traditional World Music',
-      performer: manifestHit.performer || matchedMt?.performer || 'Wikimedia Commons Recording',
+      performer: manifestHit.performer || defaults.performer || matchedMt?.performer || 'Wikimedia Commons Recording',
       sourceFile: manifestHit.sourceFile || matchedMt?.sourceFile || '',
-      license: manifestHit.license || matchedMt?.license || 'CC BY-SA / Public Domain',
+      license: manifestHit.license || defaults.license || matchedMt?.license || 'CC BY-SA / Public Domain',
       authenticity,
       originCountries,
       region: manifestHit.region || defaults.region || matchedMt?.region || country?.musicRegionLabel || '',

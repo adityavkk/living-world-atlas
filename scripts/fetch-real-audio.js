@@ -1164,16 +1164,17 @@ const MUSIC_TRACKS = [
   },
   {
     // REPLACED (v7 R6 P2-5) dubious SoundCloud "circa 1910" Alma Llanera (composed 1914) with unimpeachable
-    // pre-1923 PD 1921 Odeón 78rpm archive recording of Paraguayan master Agustín Pío Barrios ("Mangoré")!
-    trackId: 'paraguayan_harp',
+    // pre-1923 PD 1921 Odeón 78rpm studio disc of Paraguayan master Agustín Pío Barrios ("Mangoré").
+    // Honest track ID (v8 R7 P2-3): solo Paraguayan guitar with authenticity: 'studio_demo' (1921 Odeón studio disc).
+    trackId: 'paraguayan_guitar',
     region: 'Paraguay',
     originCountries: ['PY'],
     candidates: [
       {
         file: 'File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg',
         title: 'Rapsodia Americana (1921) — Archival Paraguayan Guitar',
-        performerOverride: 'Agustín Pío Barrios "Mangoré" (Odeón Archive, 1921)',
-        authenticity: 'field_recording',
+        performerOverride: 'Agustín Pío Barrios "Mangoré" (Odeón Studio Disc, 1921)',
+        authenticity: 'studio_demo',
         originCountries: ['PY'],
         seekSec: 24
       },
