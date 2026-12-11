@@ -659,6 +659,44 @@ function main() {
   const topo = JSON.parse(
     fs.readFileSync(path.join(rootDir, 'node_modules', 'world-atlas', 'countries-50m.json'), 'utf8')
   );
+
+  // Per UN GA Res 68/262 (P1-1): reassign the Crimean peninsula cleanly from Russia (643)
+  // to Ukraine (804) in TopoJSON space so Ukraine fuses Crimea seamlessly across the Isthmus
+  // of Perekop with ZERO internal seam, ZERO overlap, and ZERO broken edges on Russia.
+  const ruTopoGeom = topo.objects.countries.geometries.find(g => String(g.id).padStart(3, '0') === '643');
+  const uaTopoGeom = topo.objects.countries.geometries.find(g => String(g.id).padStart(3, '0') === '804');
+  let mergedUaGeometry = null;
+  let strippedRuGeometry = null;
+
+  if (ruTopoGeom?.type === 'MultiPolygon' && uaTopoGeom) {
+    const keptRuArcs = [];
+    const crimeaTopoPolys = [];
+    for (const polyArcs of ruTopoGeom.arcs) {
+      const polyObj = { type: 'Polygon', arcs: polyArcs };
+      const feat = topojson.feature(topo, polyObj);
+      const outer = feat?.geometry?.coordinates?.[0] || [];
+      const inCrimeaBox = outer.length >= 4 && outer.every(
+        ([lon, lat]) => lon >= 32.3 && lon <= 36.7 && lat >= 44.2 && lat <= 46.3
+      );
+      const containsCrimeaCity = outer.length >= 4 && (
+        pointInRing(34.10, 44.95, outer) || pointInRing(33.52, 44.62, outer)
+      );
+      if (inCrimeaBox || containsCrimeaCity) {
+        crimeaTopoPolys.push(polyObj);
+      } else {
+        keptRuArcs.push(polyArcs);
+      }
+    }
+    if (crimeaTopoPolys.length === 0) {
+      throw new Error('Failed to locate Crimean peninsula polygon inside world-atlas Russia (643)');
+    }
+    strippedRuGeometry = topojson.feature(topo, {
+      type: 'MultiPolygon',
+      arcs: keptRuArcs
+    }).geometry;
+    mergedUaGeometry = topojson.merge(topo, [uaTopoGeom, ...crimeaTopoPolys]);
+  }
+
   const geoRaw = topojson.feature(topo, topo.objects.countries);
 
   // Collect raw polygons keyed by 3-digit isoNum (or special key 'XK')
@@ -674,7 +712,13 @@ function main() {
     const propsName = feat.properties?.name || '';
     if (feat.id !== undefined && feat.id !== null && String(feat.id).trim() !== '') {
       const key = String(feat.id).padStart(3, '0');
-      pushPolys(key, feat.geometry);
+      if (key === '643' && strippedRuGeometry) {
+        pushPolys('643', strippedRuGeometry);
+      } else if (key === '804' && mergedUaGeometry) {
+        pushPolys('804', mergedUaGeometry);
+      } else {
+        pushPolys(key, feat.geometry);
+      }
     } else if (propsName === 'Kosovo') {
       pushPolys('XK', feat.geometry);
     } else if (propsName === 'Somaliland') {
@@ -682,6 +726,36 @@ function main() {
     } else if (propsName === 'N. Cyprus') {
       pushPolys('196', feat.geometry); // Merge into Cyprus (196)
     }
+  }
+
+  // Extract Western Sahara (Natural Earth id "732") as a clean UN disputed territory polygon (P2-1)
+  const disputedTerritories = [];
+  const rawEhPolys = polysByKey.get('732') || [];
+  const cleanedEhPolys = cleanPolygons(rawEhPolys);
+  if (cleanedEhPolys.length > 0) {
+    const ehMainPoly = selectMainlandPolygon(cleanedEhPolys);
+    const ehPt = computeBestInteriorPoint(ehMainPoly);
+    let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+    for (const poly of cleanedEhPolys) {
+      const [bMinLon, bMinLat, bMaxLon, bMaxLat] = ringBbox(poly[0]);
+      if (bMinLon < minLon) minLon = bMinLon;
+      if (bMinLat < minLat) minLat = bMinLat;
+      if (bMaxLon > maxLon) maxLon = bMaxLon;
+      if (bMaxLat > maxLat) maxLat = bMaxLat;
+    }
+    const ehBbox = [round2(minLon), round2(minLat), round2(maxLon), round2(maxLat)];
+    const ehGeometry = cleanedEhPolys.length === 1
+      ? { type: 'Polygon', coordinates: cleanedEhPolys[0] }
+      : { type: 'MultiPolygon', coordinates: cleanedEhPolys };
+    disputedTerritories.push({
+      id: 'EH',
+      name: 'Western Sahara',
+      status: 'Non-Self-Governing / Disputed Territory (UN)',
+      lat: ehPt.lat,
+      lon: ehPt.lon,
+      bbox: ehBbox,
+      geometry: ehGeometry
+    });
   }
 
   // 3. Build symmetric land-border adjacency map
@@ -834,8 +908,9 @@ function main() {
       : Object.values(musicManifest)[0] || null;
     let resolvedAuthenticity = musicTrackEntry?.authenticity;
     if (
-      resolvedAuthenticity === 'field_recording' &&
+      (resolvedAuthenticity === 'field_recording' || resolvedAuthenticity === 'studio_demo') &&
       Array.isArray(musicTrackEntry?.originCountries) &&
+      musicTrackEntry.originCountries.length > 0 &&
       !musicTrackEntry.originCountries.includes(iso2)
     ) {
       resolvedAuthenticity = 'regional_standin';
@@ -863,7 +938,9 @@ function main() {
       ...(greetingAudioEntry.speaker !== undefined ? { speaker: greetingAudioEntry.speaker } : {}),
       ...(greetingAudioEntry.sourceFile !== undefined ? { sourceFile: greetingAudioEntry.sourceFile } : {}),
       ...(greetingAudioEntry.license !== undefined ? { license: greetingAudioEntry.license } : {}),
-      ...(greetingAudioEntry.durationSec !== undefined ? { durationSec: greetingAudioEntry.durationSec } : {})
+      ...(greetingAudioEntry.durationSec !== undefined ? { durationSec: greetingAudioEntry.durationSec } : {}),
+      ...(greetingAudioEntry.spokenText !== undefined ? { spokenText: greetingAudioEntry.spokenText } : {}),
+      ...(greetingAudioEntry.clipScope !== undefined ? { clipScope: greetingAudioEntry.clipScope } : {})
     } : null;
 
     // Landmarks & Admin-1 Count
@@ -1011,7 +1088,8 @@ function main() {
   const worldGeoObj = {
     type: 'FeatureCollection',
     features: geoFeatures,
-    microstates: microstatesList
+    microstates: microstatesList,
+    disputedTerritories
   };
 
   fs.writeFileSync(countriesPath, JSON.stringify(countries, null, 2));
@@ -1143,8 +1221,9 @@ function main() {
       const mEntry = musicManifest[c.musicTrackId];
       if (mEntry.authenticity !== undefined) {
         const expectedAuth = (
-          mEntry.authenticity === 'field_recording' &&
+          (mEntry.authenticity === 'field_recording' || mEntry.authenticity === 'studio_demo') &&
           Array.isArray(mEntry.originCountries) &&
+          mEntry.originCountries.length > 0 &&
           !mEntry.originCountries.includes(c.iso2)
         ) ? 'regional_standin' : mEntry.authenticity;
         if (c.musicTrack?.authenticity !== expectedAuth) {
@@ -1184,9 +1263,62 @@ function main() {
         if (a1.count !== a1States.length) {
           errors.push(`Truncated Admin-1 file for ${c.iso2}: count=${a1.count} !== states.length=${a1States.length}`);
         }
-        const expectedModernCounts = { CD: 26, NP: 7, MA: 12, GH: 16, KE: 47, CI: 14, PK: 7 };
+        const expectedModernCounts = {
+          CD: 26, NP: 7, MA: 12, GH: 16, KE: 47, CI: 14, PK: 7,
+          UA: 27, RU: 83, NO: 11, LV: 43, SD: 18, IE: 29, AF: 34
+        };
         if (expectedModernCounts[c.iso2] && a1.count !== expectedModernCounts[c.iso2]) {
-          errors.push(`Modern Admin-1 count mismatch (P1-2) on ${c.iso2}: expected ${expectedModernCounts[c.iso2]}, got ${a1.count}`);
+          errors.push(`Modern Admin-1 count mismatch (P1-2/P2-2) on ${c.iso2}: expected ${expectedModernCounts[c.iso2]}, got ${a1.count}`);
+        }
+        // Global P2-3: ZERO duplicate Admin-1 names in ANY country
+        const normNames = a1Names.map(n => String(n || '').trim().toLowerCase());
+        if (new Set(normNames).size !== normNames.length) {
+          errors.push(`Duplicate Admin-1 subdivision names (P2-3) detected in assets/admin1/${c.iso2}.json`);
+        }
+        // Global P2-4: 100% of Admin-1 label anchors strictly inside their largest polygon
+        for (const st of a1States) {
+          const rings = Array.isArray(st.rings) ? st.rings : [];
+          if (!rings.length) {
+            errors.push(`Empty rings on Admin-1 '${st.name}' in ${c.iso2}`);
+            continue;
+          }
+          let largestRing = rings[0];
+          let largestArea = -1;
+          for (const r of rings) {
+            const { area } = ringSignedAreaAndCentroid(r);
+            if (area > largestArea) { largestArea = area; largestRing = r; }
+          }
+          if (!pointInRing(st.lon, st.lat, largestRing)) {
+            errors.push(`Admin-1 label anchor outside largest polygon (P2-4) on ${c.iso2}:${st.name} (${st.lat}, ${st.lon})`);
+          }
+        }
+        if (c.iso2 === 'UA') {
+          for (const req of ['Crimea', 'Sevastopol', 'Kyiv (City)', 'Kyiv Oblast']) {
+            if (!a1Names.includes(req)) {
+              errors.push(`Missing UN-aligned UA Admin-1 '${req}' in assets/admin1/UA.json`);
+            }
+          }
+        }
+        if (c.iso2 === 'RU' && a1Names.some(n => /crim|sevast/i.test(n))) {
+          errors.push(`Crimea/Sevastopol still present in assets/admin1/RU.json (P1-1 violation)`);
+        }
+        if (c.iso2 === 'NO' && a1Names.some(n => /bouvet|nord-trøndelag|hordaland|vest-agder/i.test(n))) {
+          errors.push(`Outdated NO county or Bouvet Island detected in assets/admin1/NO.json`);
+        }
+        if (c.iso2 === 'SD' && (!a1Names.includes('West Kordofan') || a1Names.some(n => /abyei/i.test(n)))) {
+          errors.push(`Unexpected SD Admin-1 states in assets/admin1/SD.json`);
+        }
+        if (c.iso2 === 'KZ' && (!a1Names.includes('Turkistan') || a1Names.includes('South Kazakhstan'))) {
+          errors.push(`KZ South Kazakhstan -> Turkistan rename missing in assets/admin1/KZ.json`);
+        }
+        if (c.iso2 === 'IE' && (!a1Names.includes('Tipperary') || a1Names.includes('North Tipperary') || a1Names.includes('South Tipperary'))) {
+          errors.push(`IE Tipperary merge missing in assets/admin1/IE.json`);
+        }
+        if (c.iso2 === 'AF' && (!a1Names.includes('Panjshir') || !a1Names.includes('Daykundi'))) {
+          errors.push(`AF Panjshir/Daykundi missing in assets/admin1/AF.json`);
+        }
+        if (c.iso2 === 'ET' && a1.count < 11) {
+          errors.push(`ET Admin-1 coverage regressed below 11 regions: ${a1.count}`);
         }
         if (c.iso2 === 'CD' && a1Names.some(n => /^katanga$/i.test(n) || /bas-congo|orientale/i.test(n))) {
           errors.push(`Outdated pre-2015 CD province names detected in assets/admin1/CD.json`);
@@ -1275,6 +1407,37 @@ function main() {
     errors.push(`Found ${antimeridianJumps} unsplit antimeridian polygon segments`);
   }
 
+  // P1-1: Verify UN GA Res 68/262 Crimea -> Ukraine geometry & intact RU/UA mainland
+  const uaFeat = featByIso.get('UA');
+  const ruFeat = featByIso.get('RU');
+  if (!uaFeat || !ruFeat) {
+    errors.push('Missing UA or RU GeoJSON feature for Crimea geometric verification');
+  } else {
+    const uaPolys = uaFeat.geometry.type === 'Polygon' ? [uaFeat.geometry.coordinates] : uaFeat.geometry.coordinates;
+    const ruPolys = ruFeat.geometry.type === 'Polygon' ? [ruFeat.geometry.coordinates] : ruFeat.geometry.coordinates;
+    if (!pointInPolygons(34.10, 44.95, uaPolys)) errors.push('P1-1 FAIL: Simferopol (34.10, 44.95) is NOT inside UA');
+    if (pointInPolygons(34.10, 44.95, ruPolys)) errors.push('P1-1 FAIL: Simferopol (34.10, 44.95) is STILL inside RU');
+    if (!pointInPolygons(33.52, 44.62, uaPolys)) errors.push('P1-1 FAIL: Sevastopol (33.52, 44.62) is NOT inside UA');
+    if (pointInPolygons(33.52, 44.62, ruPolys)) errors.push('P1-1 FAIL: Sevastopol (33.52, 44.62) is STILL inside RU');
+    if (!pointInPolygons(37.62, 55.75, ruPolys)) errors.push('P1-1 FAIL: Moscow (37.62, 55.75) is NOT inside RU');
+    if (!pointInPolygons(39.72, 45.03, ruPolys)) errors.push('P1-1 FAIL: Krasnodar (39.72, 45.03) is NOT inside RU');
+    if (!pointInPolygons(30.52, 50.45, uaPolys)) errors.push('P1-1 FAIL: Kyiv (30.52, 50.45) is NOT inside UA');
+  }
+
+  // P2-1: Verify Western Sahara disputed territory export in world-geo.json
+  const ehTerr = disputedTerritories.find(t => t.id === 'EH');
+  if (!ehTerr || ehTerr.name !== 'Western Sahara' || !ehTerr.geometry) {
+    errors.push('P2-1 FAIL: Western Sahara (EH) missing from world-geo.json disputedTerritories');
+  } else {
+    const ehPolys = ehTerr.geometry.type === 'Polygon' ? [ehTerr.geometry.coordinates] : ehTerr.geometry.coordinates;
+    if (!pointInPolygons(ehTerr.lon, ehTerr.lat, ehPolys)) {
+      errors.push(`P2-1 FAIL: Western Sahara centroid (${ehTerr.lat}, ${ehTerr.lon}) outside its polygon`);
+    }
+    if (!pointInPolygons(-13.1, 24.2, ehPolys)) {
+      errors.push('P2-1 FAIL: Western Sahara interior reference (-13.1, 24.2) outside EH polygon');
+    }
+  }
+
   // Verify world-geo.json size < 1.5 MB
   const countriesBytes = fs.statSync(countriesPath).size;
   const worldGeoBytes = fs.statSync(worldGeoPath).size;
@@ -1332,7 +1495,8 @@ function main() {
     }).join(' | ');
 
   console.log('✅ Living World Atlas data prepared & verified cleanly!');
-  console.log(`   Countries: ${countries.length} sovereign nations (${microstatesList.length} microstates)`);
+  console.log(`   Countries: ${countries.length} sovereign nations (${microstatesList.length} microstates) + ${disputedTerritories.length} disputed territory (${disputedTerritories.map(t => `${t.id}:${t.name}`).join(', ')})`);
+  console.log(`   Crimea UN GA Res 68/262 Check: Simferopol & Sevastopol strictly inside UA & outside RU | Kyiv in UA | Moscow & Krasnodar in RU (PASS)`);
   console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
   console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (0 missing)`);
   console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);

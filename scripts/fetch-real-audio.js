@@ -2,7 +2,7 @@
 // Living World Atlas — Real Recorded World Music & Human/Honest-TTS Greeting Pipeline
 //
 // 1. Downloads real, open-licensed traditional world instrument & folk recordings
-//    from Wikimedia Commons for all 52 canonical musical traditions (zero stock
+//    from Wikimedia Commons for all 53 canonical musical traditions (zero stock
 //    Kevin MacLeod / John Bartmann, zero mislabelled tracks), extracts up to a rich
 //    20-second musical excerpt (or full source duration if shorter), loudness-normalizes
 //    (-16 LUFS), applies smooth fade-in and dynamic fade-out (duration - 1.2s), encodes
@@ -62,27 +62,37 @@ const MUSIC_BITRATE = '56k';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ============================================================================
-// PART 1: 52 Canonical World Music Traditions (Honest 3-Tier Provenance)
+// PART 1: 53 Canonical World Music Traditions (Honest 3-Tier Provenance)
 // ============================================================================
 
 const MUSIC_TRACKS = [
   // --- South Asia & Himalayas ---
   {
+    // UPGRADED (v5 P1-2) from Sitar sample yaman.ogg demo to real Hindustani Sitar & Tabla concert performance!
     trackId: 'sitar_raga',
     region: 'South Asia',
     originCountries: ['IN'],
     candidates: [
       {
-        file: 'File:Sitar sample yaman.ogg',
-        title: 'Raga Yaman — Classical Hindustani Sitar',
+        file: 'File:Raga Bag Bhim, Ranjit Makkuni.ogg',
+        title: 'Raga Bag Bhim — Classical Hindustani Sitar & Tabla',
+        performerOverride: 'Ranjit Makkuni (sitar) & Mithilesh Jha (tabla)',
         authenticity: 'field_recording',
         originCountries: ['IN'],
         seekSec: 12
       },
       {
-        file: 'File:RanjitMakkuniRagaBagBhim.ogg',
-        title: 'Raga Bageshri-Bhimpalasi — Classical Hindustani Sitar',
+        file: 'File:Raga Kaushi Kanra, Ranjit Makkuni.ogg',
+        title: 'Raga Kaushi Kanra — Classical Hindustani Sitar & Tabla',
+        performerOverride: 'Ranjit Makkuni (sitar) & Mithilesh Jha (tabla)',
         authenticity: 'field_recording',
+        originCountries: ['IN'],
+        seekSec: 8
+      },
+      {
+        file: 'File:Sitar sample yaman.ogg',
+        title: 'Raga Yaman — Sitar Acoustic Sample',
+        authenticity: 'studio_demo',
         originCountries: ['IN'],
         seekSec: 12
       }
@@ -226,21 +236,23 @@ const MUSIC_TRACKS = [
     searchQueries: ['shakuhachi flute', 'japanese bamboo flute']
   },
   {
+    // Honestly marked studio_demo (v5 audit: self-recording at home in Birmingham, UK by Charlie Huang)
     trackId: 'guzheng_china',
     region: 'East Asia',
     originCountries: ['CN'],
     candidates: [
       {
         file: 'File:Guqin-Yangguan Sandie.ogg',
-        title: 'Yangguan Sandie — Classical Chinese Guqin Zither',
-        authenticity: 'field_recording',
+        title: 'Yangguan Sandie — Classical Chinese Guqin Studio Performance',
+        performerOverride: 'Charlie Huang (Home Studio Recording)',
+        authenticity: 'studio_demo',
         originCountries: ['CN'],
         seekSec: 16
       },
       {
         file: 'File:Guqin-Zuiyu Changwan.ogg',
-        title: 'Zuiyu Changwan — Classical Chinese Guqin Zither',
-        authenticity: 'field_recording',
+        title: 'Zuiyu Changwan — Classical Chinese Guqin Studio Performance',
+        authenticity: 'studio_demo',
         originCountries: ['CN'],
         seekSec: 16
       }
@@ -255,7 +267,7 @@ const MUSIC_TRACKS = [
       {
         file: 'File:二泉映月.ogg',
         title: 'Erquan Yingyue — Expressive Chinese Erhu',
-        performerOverride: 'Abing (trad.), recorded by David290',
+        performerOverride: 'Zhang Peijian (comp. Abing, rec. David290)',
         authenticity: 'field_recording',
         originCountries: ['CN'],
         seekSec: 18
@@ -406,23 +418,25 @@ const MUSIC_TRACKS = [
     searchQueries: ['armenian duduk', 'duduk music']
   },
   {
+    // UPGRADED (v5) from single-instrument sound demo to pre-1939 Gallica archival Turkish ensemble!
     trackId: 'saz_turkey',
     region: 'Anatolia',
-    originCountries: [],
+    originCountries: ['TR'],
     candidates: [
+      {
+        file: 'File:Husseyni Saz Semayissi .ogg',
+        title: 'Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble',
+        performerOverride: 'Hafız Kemal Bey (kemençe) & Hayriye Hanım (oud), Gallica Archive',
+        authenticity: 'field_recording',
+        originCountries: ['TR'],
+        seekSec: 12
+      },
       {
         file: 'File:Saz (sonido del instrumento).ogg',
         title: 'Bağlama Saz — Anatolian Long-Necked Lute Demo',
         authenticity: 'studio_demo',
         originCountries: [],
         seekSec: 6
-      },
-      {
-        file: 'File:Husseyni Saz Semayissi .ogg',
-        title: 'Hüseyni Saz Semaisi — Anatolian Classical Ensemble',
-        authenticity: 'field_recording',
-        originCountries: ['TR'],
-        seekSec: 8
       }
     ],
     searchQueries: ['turkish saz baglama', 'turkish folk music']
@@ -452,10 +466,19 @@ const MUSIC_TRACKS = [
 
   // --- Southeast Asia ---
   {
+    // UPGRADED (v5) from tourist Bali xylophone clip to Royal Palace of Yogyakarta court gamelan field recording!
     trackId: 'gamelan_indonesia',
     region: 'Southeast Asia',
     originCountries: ['ID'],
     candidates: [
+      {
+        file: 'File:Gamelan angka 1 Kraton Ngayogyakarta.ogg',
+        title: 'Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble',
+        performerOverride: "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+        authenticity: 'field_recording',
+        originCountries: ['ID'],
+        seekSec: 14
+      },
       {
         file: 'File:Bali xylophone.ogg',
         title: 'Balinese Gamelan Xylophone — Field Recording',
@@ -515,15 +538,16 @@ const MUSIC_TRACKS = [
 
   // --- Africa ---
   {
+    // Honestly regional_standin (v5 audit: Commons Wiki Loves Folklore country=unset / Unknown country)
     trackId: 'kora_west_africa',
     region: 'West Africa',
-    originCountries: ['ML', 'SN', 'GM', 'GN'],
+    originCountries: [],
     candidates: [
       {
         file: 'File:The calabash and the kora.ogv',
-        title: 'West African Kora & Calabash — Live Field Recording',
-        authenticity: 'field_recording',
-        originCountries: ['ML', 'SN', 'GM', 'GN'],
+        title: 'West African Kora & Calabash — Live Performance',
+        authenticity: 'regional_standin',
+        originCountries: [],
         allowVideoExtract: true,
         seekSec: 0
       },
@@ -532,29 +556,30 @@ const MUSIC_TRACKS = [
         title: 'Balafon de Néba Solo — West African Sénoufo Tradition',
         performerOverride: 'Néba Solo (rec. KONE IF)',
         authenticity: 'field_recording',
-        originCountries: ['ML', 'CI', 'BF'],
+        originCountries: ['CI'],
         seekSec: 8
       },
       {
         file: 'File:Le son de balafon sénoufo.ogg',
         title: 'Sénoufo Balafon — West African Mandé Tradition',
         authenticity: 'field_recording',
-        originCountries: ['CI', 'ML', 'BF'],
+        originCountries: ['CI'],
         seekSec: 6
       }
     ],
     searchQueries: ['west african balafon']
   },
   {
+    // Strictly origin CI (Northern Ivory Coast, Wiki Loves Folklore 2026); regional_standin on neighbors
     trackId: 'djembe_balafon_africa',
     region: 'West Africa',
-    originCountries: ['CI', 'BF', 'ML'],
+    originCountries: ['CI'],
     candidates: [
       {
         file: 'File:Performance musicale sénoufo, balafon accompagné du djembé.ogg',
         title: 'Sénoufo Balafon & Djembe — West African Polyrhythm',
         authenticity: 'field_recording',
-        originCountries: ['CI', 'BF', 'ML'],
+        originCountries: ['CI'],
         seekSec: 4
       },
       {
@@ -618,29 +643,29 @@ const MUSIC_TRACKS = [
     searchQueries: ['congo traditional music', 'lingala traditional song']
   },
   {
-    // Strictly Southern Africa (ZW = field_recording; ZM, MW, MZ, ZA, BW, NA, LS, SZ = regional_standin)
+    // Strictly studio_demo (v5 P1-2: Wiki Campus kalimba tuning sample — NEVER conflate with Shona mbira!)
     trackId: 'mbira_southern_africa',
     region: 'Southern Africa',
     originCountries: ['ZW'],
     candidates: [
       {
         file: 'File:Kalimba Saungweme.ogg',
-        title: 'Shona Kalimba / Mbira (Saungweme Tuning)',
-        authenticity: 'field_recording',
+        title: 'Kalimba (Lamellophone) — Acoustic Tuning Sample',
+        authenticity: 'studio_demo',
         originCountries: ['ZW'],
         seekSec: 0
       },
       {
         file: 'File:Kalimba Nyamaropa (C Mixolydian mode).ogg',
-        title: 'Shona Kalimba / Mbira (Nyamaropa Mode)',
-        authenticity: 'field_recording',
+        title: 'Kalimba (Lamellophone) — Nyamaropa Tuning Sample',
+        authenticity: 'studio_demo',
         originCountries: ['ZW'],
         seekSec: 0
       },
       {
         file: 'File:Kalimba Mavembe (C Phrygian Mode).ogg',
-        title: 'Shona Kalimba / Mbira (Mavembe Mode)',
-        authenticity: 'field_recording',
+        title: 'Kalimba (Lamellophone) — Mavembe Tuning Sample',
+        authenticity: 'studio_demo',
         originCountries: ['ZW'],
         seekSec: 0
       }
@@ -648,16 +673,16 @@ const MUSIC_TRACKS = [
     searchQueries: ['mbira shona', 'kalimba nyamaropa']
   },
   {
-    // Strictly Horn of Africa (ET = field_recording; ER, DJ, SO = regional_standin)
+    // Strictly studio_demo (v5 P1-2: plucked scale demonstration on Ethiopian Begena lyre)
     trackId: 'krar_ethiopia',
     region: 'Horn of Africa',
     originCountries: ['ET'],
     candidates: [
       {
         file: 'File:BegenaScalePlucked.ogg',
-        title: 'Ethiopian Begena Lyre — Traditional Horn of Africa Strings',
+        title: 'Ethiopian Begena Lyre — Plucked Scale Demonstration',
         performerOverride: 'Temesgen Hussein (Temambiru)',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['ET'],
         seekSec: 1
       },
@@ -753,14 +778,15 @@ const MUSIC_TRACKS = [
     searchQueries: ['irish traditional tinwhistle', 'breton harp']
   },
   {
+    // Honestly studio_demo (v5 audit: Commons description states "Homemade flamenco palo recording")
     trackId: 'flamenco_guitar',
     region: 'Spain & Iberia',
     originCountries: ['ES'],
     candidates: [
       {
         file: 'File:Tango de triana.ogg',
-        title: 'Tango de Triana — Andalusian Flamenco Guitar',
-        authenticity: 'field_recording',
+        title: 'Tango de Triana — Home Acoustic Flamenco Demonstration',
+        authenticity: 'studio_demo',
         originCountries: ['ES'],
         seekSec: 4
       },
@@ -831,23 +857,24 @@ const MUSIC_TRACKS = [
     searchQueries: ['portuguese fado']
   },
   {
+    // Strictly studio_demo (v5 P1-2: SMV museum sound example)
     trackId: 'nyckelharpa_nordic',
     region: 'Scandinavia & North Atlantic',
     originCountries: ['SE'],
     candidates: [
       {
         file: 'File:Sound example Nyckelharpa - SMV - X5361.wav',
-        title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle',
+        title: 'Swedish Nyckelharpa — Museum Acoustic Sound Example',
         performerOverride: 'Swedish Museum of Performing Arts (SMV)',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['SE'],
         seekSec: 6
       },
       {
         file: 'File:Sound example Nyckelharpa - SMV - M3522.wav',
-        title: 'Swedish Nyckelharpa — Archival Keyed Fiddle',
+        title: 'Swedish Nyckelharpa — Museum Acoustic Sound Example',
         performerOverride: 'Swedish Museum of Performing Arts (SMV)',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['SE'],
         seekSec: 6
       }
@@ -855,28 +882,46 @@ const MUSIC_TRACKS = [
     searchQueries: ['nyckelharpa', 'nordic folk fiddle']
   },
   {
+    // Strictly studio_demo (v5 P1-2: DIY 5-string kantele sample)
     trackId: 'kantele_nordic',
     region: 'Finland & Baltic Finnic Europe',
     originCountries: ['FI'],
     candidates: [
       {
         file: 'File:DIY kantele sample raw.ogg',
-        title: 'Traditional 5-String Kantele — Finnish Plucked Zither',
+        title: '5-String Kantele — Plucked Acoustic Sample',
         performerOverride: 'Olli Niemitalo',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['FI'],
         seekSec: 4
       },
       {
         file: 'File:Bondens första vals - SMV - SVA BB 5381 35.wav',
-        title: 'Bondens Första Vals — Archival Finnish Folk Music (1957)',
-        performerOverride: 'Sveriges Radio Finlandsresan 1957 (SMV)',
+        title: 'Bondens Första Vals — Archival Finnish Folk Fiddle (1957)',
+        performerOverride: 'Ivar Holmström (Sveriges Radio Finlandsresan 1957 / SMV)',
         authenticity: 'field_recording',
         originCountries: ['FI'],
         seekSec: 6
       }
     ],
     searchQueries: ['kantele finland']
+  },
+  {
+    // NEW (v5 P2-8): Genuine 1929 Bavarian Tegernseer Ländler archival recording for Germany (DE)!
+    trackId: 'german_folk',
+    region: 'Germany & Bavarian Alps',
+    originCountries: ['DE'],
+    candidates: [
+      {
+        file: 'File:Solang der alte Peter - Volksweise - Tegernseer Ländler - Kapelle Moar Jr. (1929).ogg',
+        title: 'Solang der alte Peter (1929) — Bavarian Tegernseer Ländler',
+        performerOverride: 'Tegernseer Ländler-Kapelle Kapellmeister Moar Jr. (1929)',
+        authenticity: 'field_recording',
+        originCountries: ['DE'],
+        seekSec: 12
+      }
+    ],
+    searchQueries: ['tegernseer ländler', 'bavarian folk']
   },
   {
     trackId: 'alphorn_alpine',
@@ -1221,16 +1266,17 @@ const MUSIC_TRACKS = [
     searchQueries: ['marimba chiapanecas', 'marimba music']
   },
   {
+    // Corrected originCountries (v5 audit): Calypso Mama (Maureen DuValier, 1957) is Bahamian (BS), not TT!
     trackId: 'steelpan_caribbean',
     region: 'Caribbean',
-    originCountries: ['TT'],
+    originCountries: ['BS'],
     candidates: [
       {
         file: 'File:Court House Scandal, Calypso.ogg',
-        title: 'Court House Scandal (1957) — Caribbean Calypso',
-        performerOverride: 'Calypso Mama (1957)',
+        title: 'Court House Scandal (1957) — Bahamian Calypso',
+        performerOverride: 'Calypso Mama (Maureen DuValier, 1957)',
         authenticity: 'field_recording',
-        originCountries: ['TT'],
+        originCountries: ['BS'],
         seekSec: 6
       },
       {
@@ -2248,7 +2294,10 @@ function pickHumanGreetingKey(country) {
   const baseLang = lowerTag.split('-')[0];
 
   // Exact nation-to-verified-human mapping where the greeting matches authentically
-  // NOTE: Nepal (NP) intentionally omitted from Hindi 'hi' (P2-3) — rendered in native Nepali via Kokoro-82M!
+  // NOTE:
+  // - Nepal (NP) intentionally omitted from Hindi 'hi' (P2-3) — rendered in native Nepali via Kokoro-82M!
+  // - Sri Lanka (LK) intentionally omitted from Tamil 'ta' (v5 P2-7) — Sinhala (si-LK) is the ~75% majority
+  //   language and has no Lingua Libre/Commons greeting clip, so LK is rendered in Sinhala via Kokoro-82M!
   const ISO_DIRECT = {
     JP: 'ja',
     IN: 'hi',
@@ -2325,7 +2374,6 @@ function pickHumanGreetingKey(country) {
     XK: 'sq',
     BY: 'be',
     LU: 'lb',
-    LK: 'ta',
     SO: 'so',
     DJ: 'so',
     MG: 'mg',
@@ -2623,6 +2671,20 @@ function resolveCountryTtsPlan(country) {
   };
 }
 
+function classifyClipScope(spokenText, isHuman = false) {
+  if (isHuman) return 'greeting';
+  const clean = String(spokenText || '').trim();
+  if (!clean) return 'greeting';
+  const words = clean.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  if (words.length >= 4) return 'phrase';
+  const clauses = clean
+    .split(/[!?।.]+/)
+    .map((c) => c.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)))
+    .filter((c) => c.length > 0);
+  if (clauses.length >= 2 && clauses.some((c) => c.length >= 2)) return 'phrase';
+  return 'greeting';
+}
+
 function renderTtsGreetingClip(voice, spokenText, outAbs) {
   const tmpAiff = path.join(os.tmpdir(), `lwa_say_${process.pid}_${Math.random().toString(36).slice(2)}.aiff`);
   try {
@@ -2721,6 +2783,7 @@ async function buildGreetingAssets() {
         sourceFile: hc.sourceFile,
         langTag,
         spokenText: hc.spokenText,
+        clipScope: classifyClipScope(hc.spokenText, true),
         durationSec: hc.durationSec
       };
       humanNationCount += 1;
@@ -2742,6 +2805,7 @@ async function buildGreetingAssets() {
         voiceSource: plan.voiceSource,
         langTag: plan.langTag,
         spokenText: plan.spokenText,
+        clipScope: classifyClipScope(plan.spokenText, false),
         durationSec: shared.durationSec
       };
       ttsDeduplicated += 1;
@@ -2777,6 +2841,7 @@ async function buildGreetingAssets() {
       voiceSource: plan.voiceSource,
       langTag: plan.langTag,
       spokenText: plan.spokenText,
+      clipScope: classifyClipScope(plan.spokenText, false),
       durationSec: meta.durationSec
     };
     ttsRenderedUnique += 1;

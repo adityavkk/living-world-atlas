@@ -285,11 +285,14 @@ async function main() {
     report.checks.dragMovedGlobe = dragDeltaLon > 3 && dragDeltaLon < 70;
     report.checks.dragDeltaLon = Math.round(dragDeltaLon * 10) / 10;
 
-    // 2b. Verify surrounding-country picking (Rome->IT, Nice->FR, Johor Bahru->MY)
+    // 2b. Verify surrounding-country picking + Crimea->UA + Western Sahara->null!
     const surroundTests = [
       { label: 'Rome', lat: 41.89, lon: 12.49, expect: 'IT' },
       { label: 'Nice', lat: 43.71, lon: 7.26, expect: 'FR' },
-      { label: 'JohorBahru', lat: 1.49, lon: 103.74, expect: 'MY' }
+      { label: 'JohorBahru', lat: 1.49, lon: 103.74, expect: 'MY' },
+      { label: 'Simferopol_Crimea', lat: 44.95, lon: 34.10, expect: 'UA' },
+      { label: 'Sevastopol_Crimea', lat: 44.62, lon: 33.52, expect: 'UA' },
+      { label: 'WesternSahara_Disputed', lat: 24.20, lon: -13.10, expect: null }
     ];
     report.checks.surroundingPicks = [];
     for (const s of surroundTests) {
@@ -438,6 +441,25 @@ async function main() {
     })()`);
     await sleep(700);
     shots.push(await cdp.screenshot('06d-desktop-fiji-close'));
+
+    // Test Crimea/Ukraine 27 regions & FR->KE luminous 3D travel arc tube + Western Sahara hatch!
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('UA');
+      window.__ATLAS__.focusLatLonImmediate(46.5, 33.8, 15.0);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06e-desktop-ukraine-crimea'));
+
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('FR');
+    })()`);
+    await sleep(300);
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('KE');
+      window.__ATLAS__.focusLatLonImmediate(22, 20, 24.0);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06f-desktop-travel-arc-fr-ke'));
     await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
     await cdp.eval(`(() => {

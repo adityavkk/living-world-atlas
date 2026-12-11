@@ -746,7 +746,7 @@ export class LabelEngine {
     }
 
     // -------------------------------------------------------------------------
-    // PRIORITY 2b: Labeled Great-Circle Travel-Arc Midpoint Pill (camDist >= 15.2)
+    // PRIORITY 2b: Labeled Great-Circle Travel-Arc Midpoint Pill (camDist >= 16.5)
     // Clearly identifies the active flight arc at orbital/regional views without overlapping
     // selected country or landmark pills, and hides cleanly in close-zoom state views.
     // -------------------------------------------------------------------------
@@ -754,7 +754,7 @@ export class LabelEngine {
       typeof this.globe.getTravelArcMeta === 'function'
         ? this.globe.getTravelArcMeta()
         : null;
-    if (travelArcMeta && dist >= 15.2) {
+    if (travelArcMeta && dist >= 16.5) {
       this._renderTravelArcPill(travelArcMeta, {
         dist,
         camera,
@@ -1126,11 +1126,12 @@ export class LabelEngine {
       return sb - sa;
     });
 
+    // Pre-project visible landmarks inside the unobstructed viewport so we can detect
+    // small/compact islands & tight pin clusters (< 90px) cleanly before placing badges.
+    const projected = [];
     for (const lm of ordered) {
       const pt = this.globe.projectLatLon(lm.lat, lm.lon);
       if (!pt.visible) continue;
-
-      // Skip landmark pins buried deep beneath the open Dossier drawer / bottom sheet
       if (
         pt.x < safeMinX - 28 ||
         pt.x > safeMaxX + 28 ||
@@ -1139,13 +1140,65 @@ export class LabelEngine {
       ) {
         continue;
       }
-
       const hDot = computeHorizonDot(lm.unit, camera);
       const alpha = zoomAlpha * smoothstep(0.06, 0.25, hDot);
       if (alpha < 0.08) continue;
 
-      const isSel = isSameLandmark(lm, activeSelected);
-      const isHov = isSameLandmark(lm, activeHovered);
+      projected.push({
+        lm,
+        pt,
+        alpha,
+        isSel: isSameLandmark(lm, activeSelected),
+        isHov: isSameLandmark(lm, activeHovered)
+      });
+    }
+
+    if (projected.length === 0) return;
+
+    const detailCountry = this._detailIso2 ? this._countryByIso.get(this._detailIso2) : null;
+    const isSmallCountry = Boolean(
+      detailCountry && detailCountry.area > 0 && detailCountry.area < 30000
+    );
+
+    let tightPinCount = 0;
+    for (let i = 0; i < projected.length; i++) {
+      for (let j = 0; j < projected.length; j++) {
+        if (i === j) continue;
+        const dPx = Math.hypot(
+          projected[i].pt.x - projected[j].pt.x,
+          projected[i].pt.y - projected[j].pt.y
+        );
+        if (dPx < 90) {
+          tightPinCount += 1;
+          break;
+        }
+      }
+    }
+    const isTightlyClustered =
+      projected.length >= 3 && tightPinCount >= Math.ceil(projected.length * 0.65);
+
+    // At default country framing (camDist > 13.0) on small/compact island nations (e.g., Fiji)
+    // or tightly clustered pin sets (< 90px), declutter cleanly: show the selected landmark
+    // plus at most 2 well-spaced non-overlapping pills with generous 10px padding.
+    // Zooming closer (<= 13.0) or stepping Prev/Next in Spotlight smoothly reveals all pins!
+    const declutterCompact = (isSmallCountry || isTightlyClustered) && dist > 13.0;
+    const pillPad = declutterCompact ? 10 : 4;
+    const maxNonSelectedPills = declutterCompact ? 2 : Infinity;
+    const minClusterPinSepPx = declutterCompact ? 48 : 0;
+    let nonSelectedDrawn = 0;
+    const drawnPinPts = [];
+
+    for (const entry of projected) {
+      const { lm, pt, alpha, isSel, isHov } = entry;
+
+      if (declutterCompact && !isSel && !isHov) {
+        if (nonSelectedDrawn >= maxNonSelectedPills) continue;
+        const tooCloseToDrawnPin = drawnPinPts.some(
+          (p) => Math.hypot(pt.x - p.x, pt.y - p.y) < minClusterPinSepPx
+        );
+        if (tooCloseToDrawnPin) continue;
+      }
+
       const style = LANDMARK_BADGE_STYLE[lm.kind] || LANDMARK_BADGE_STYLE.heritage;
 
       const fontSize = isSel ? 11.0 : 10.2;
@@ -1158,14 +1211,15 @@ export class LabelEngine {
       const pillW = Math.ceil(textW + padX * 2);
       const pillH = isSel ? 23 : 21;
 
-      const cLeftAbove = { cx: pt.x - pillW * 0.5 - 11, cy: pt.y - 18 };
-      const cLeft = { cx: pt.x - pillW * 0.5 - 13, cy: pt.y + 4 };
-      const cLeftBelow = { cx: pt.x - pillW * 0.5 - 11, cy: pt.y + 22 };
-      const cAbove = { cx: pt.x, cy: pt.y - 26 };
-      const cBelow = { cx: pt.x, cy: pt.y + 23 };
-      const cRightAbove = { cx: pt.x + pillW * 0.5 + 11, cy: pt.y - 18 };
-      const cRight = { cx: pt.x + pillW * 0.5 + 13, cy: pt.y + 4 };
-      const cRightBelow = { cx: pt.x + pillW * 0.5 + 11, cy: pt.y + 22 };
+      const spread = declutterCompact ? 5 : 0;
+      const cLeftAbove = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y - (18 + spread) };
+      const cLeft = { cx: pt.x - pillW * 0.5 - (13 + spread), cy: pt.y + 4 };
+      const cLeftBelow = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y + (22 + spread) };
+      const cAbove = { cx: pt.x, cy: pt.y - (26 + spread) };
+      const cBelow = { cx: pt.x, cy: pt.y + (23 + spread) };
+      const cRightAbove = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y - (18 + spread) };
+      const cRight = { cx: pt.x + pillW * 0.5 + (13 + spread), cy: pt.y + 4 };
+      const cRightBelow = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y + (22 + spread) };
 
       // Prioritize Left / Above / Below candidates whenever the pin sits near safeRect right/bottom edge
       // so East-coast landmarks ("Statue of Liberty", "Historic Pelourinho") swing cleanly clear of the drawer!
@@ -1198,12 +1252,17 @@ export class LabelEngine {
         const y1 = cand.cy - pillH * 0.5;
         const x2 = cand.cx + pillW * 0.5;
         const y2 = cand.cy + pillH * 0.5;
-        if (this._tryReserveBox(boxes, x1, y1, x2, y2, 4, 12)) {
+        if (this._tryReserveBox(boxes, x1, y1, x2, y2, pillPad, 12)) {
           placedRect = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy };
           break;
         }
       }
       if (!placedRect) continue;
+
+      drawnPinPts.push(pt);
+      if (!isSel && !isHov) {
+        nonSelectedDrawn += 1;
+      }
 
       const { x1, y1, x2, y2, cx, cy } = placedRect;
 
@@ -1293,11 +1352,11 @@ export class LabelEngine {
     const pillH = 21;
 
     const candidates = [
-      { cx: pt.x, cy: pt.y - 16 },
+      { cx: pt.x, cy: pt.y - 10 },
       { cx: pt.x, cy: pt.y },
-      { cx: pt.x, cy: pt.y + 18 },
-      { cx: pt.x - pillW * 0.5 - 10, cy: pt.y - 6 },
-      { cx: pt.x + pillW * 0.5 + 10, cy: pt.y - 6 }
+      { cx: pt.x, cy: pt.y + 14 },
+      { cx: pt.x - pillW * 0.5 - 10, cy: pt.y - 4 },
+      { cx: pt.x + pillW * 0.5 + 10, cy: pt.y - 4 }
     ];
 
     let placed = null;

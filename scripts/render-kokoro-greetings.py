@@ -62,9 +62,10 @@ ESPEAK_MAP = {
     'my':    ('my', 'if_sara', 'Kokoro · Sara (espeak my)', True),
 }
 
-# Countries with indigenous phrases stored under colonial langTags
+# Countries with indigenous or majority-language phrases needing explicit Kokoro voice specs
 INDIGENOUS_ESPEAK_OVERRIDE = {
     'IE': ('ga', 'bf_emma', 'Kokoro · Emma (Irish ga)', True, 'Dia dhuit! Fáilte go hÉirinn!'),
+    'LK': ('si', 'hf_alpha', 'Kokoro · Alpha (Sinhala si-LK)', True, 'ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!'),
     'ZA': ('en-gb', 'bf_alice', 'Kokoro · Alice (Zulu/SA)', False, None),
     'BW': ('tn', 'if_sara', 'Kokoro · Sara (Setswana)', True, None),
     'AO': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-AO)', True, None),
@@ -90,8 +91,27 @@ INDIGENOUS_ESPEAK_OVERRIDE = {
 def clean_text(s):
     s = str(s or '').strip()
     s = s.replace('—', ', ').replace('–', ', ').replace('’', "'").replace('‘', "'")
+    s = re.sub(r'\s+,', ',', s)
     s = re.sub(r'\s+', ' ', s)
     return s
+
+def classify_clip_scope(spoken_text, is_human=False):
+    if is_human:
+        return 'greeting'
+    clean = str(spoken_text or '').strip()
+    if not clean:
+        return 'greeting'
+    words = [w for w in clean.split() if re.search(r'\w', w, re.UNICODE)]
+    if len(words) >= 4:
+        return 'phrase'
+    clauses = [
+        [w for w in part.strip().split() if re.search(r'\w', w, re.UNICODE)]
+        for part in re.split(r'[!?।.]+', clean)
+    ]
+    clauses = [c for c in clauses if c]
+    if len(clauses) >= 2 and any(len(c) >= 2 for c in clauses):
+        return 'phrase'
+    return 'greeting'
 
 def pick_kokoro_spec(iso2, country):
     g = country.get('greeting', {})
@@ -155,6 +175,7 @@ def main():
         for iso2, entry in sorted(manifest.items()):
             src = entry.get('voiceSource', '')
             if 'Human' in src or 'Lingua Libre' in src or 'Wikimedia Commons' in src:
+                entry['clipScope'] = classify_clip_scope(entry.get('spokenText', ''), is_human=True)
                 kept_human += 1
                 continue
 
@@ -196,6 +217,7 @@ def main():
                 'voiceSource': 'Neural Voice (Kokoro-82M)' if is_native_phon else 'Neural Phonetic Guide (Kokoro-82M)',
                 'langTag': c.get('greeting', {}).get('langTag', 'en-US'),
                 'spokenText': spoken,
+                'clipScope': classify_clip_scope(spoken, is_human=False),
                 'speaker': label,
                 'license': 'Apache 2.0 (Kokoro-82M)',
                 'sourceFile': None,

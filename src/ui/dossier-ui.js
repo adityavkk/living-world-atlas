@@ -225,7 +225,9 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     ...(engAudio?.voiceLabel ? { voiceLabel: engAudio.voiceLabel } : {}),
     ...(engAudio?.speaker ? { speaker: engAudio.speaker } : {}),
     ...(engAudio?.license ? { license: engAudio.license } : {}),
-    ...(engAudio?.sourceFile ? { sourceFile: engAudio.sourceFile } : {})
+    ...(engAudio?.sourceFile ? { sourceFile: engAudio.sourceFile } : {}),
+    ...(engAudio?.clipScope ? { clipScope: engAudio.clipScope } : {}),
+    ...(engAudio?.spokenText ? { spokenText: engAudio.spokenText } : {})
   };
 
   const rawSource = String(ga.voiceSource || '').trim();
@@ -254,6 +256,24 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     ? [speaker && !/lingua\s*libre/i.test(speaker) ? speaker : '', license].filter(Boolean)
     : [voiceLabel].filter(Boolean);
 
+  const clipScope = String(ga.clipScope || '').trim().toLowerCase();
+  const spokenText = String(ga.spokenText || '').trim();
+  const normSpoken = normalizeGreetingComparable(spokenText);
+  const normNative = normalizeGreetingComparable(greeting?.native || '');
+  const isGreetingScope = Boolean(
+    isHuman && (
+      clipScope === 'greeting' ||
+      (!clipScope && normSpoken && normNative && normNative.length > normSpoken.length + 3 && normNative.startsWith(normSpoken))
+    )
+  );
+  const cleanSpokenWord = spokenText
+    .replace(/^[¡¿\s]+/, '')
+    .replace(/[!！?？\s]+$/, '')
+    .trim();
+  const clipScopeNote = isGreetingScope
+    ? (cleanSpokenWord ? `Spoken greeting: “${cleanSpokenWord}”` : 'Spoken greeting clip')
+    : '';
+
   return {
     isHuman,
     isPhoneticGuide,
@@ -262,6 +282,9 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     speaker,
     license,
     voiceLabel,
+    clipScope,
+    spokenText,
+    clipScopeNote,
     creditText: creditParts.join(' · '),
     hasRecording: Boolean(ga.file || ga.url || ga.src),
     raw: ga
@@ -1570,6 +1593,7 @@ export class DossierUI {
             <span>${this._escapeHtml(voiceProv.badgeLabel)}</span>
           </span>
           ${voiceProv.creditText ? `<span class="audio-provenance-credit" data-role="voice-provenance-credit">${this._escapeHtml(voiceProv.creditText)}</span>` : ''}
+          ${voiceProv.clipScopeNote ? `<span class="audio-provenance-scope" data-role="voice-provenance-scope">${this._escapeHtml(voiceProv.clipScopeNote)}</span>` : ''}
         </div>
         <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
         ${greeting.showRomanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}

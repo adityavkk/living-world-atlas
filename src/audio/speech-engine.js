@@ -119,6 +119,20 @@ function sanitizeVoiceSource(raw) {
   return s;
 }
 
+function inferClipScope(spokenText, isHuman = false) {
+  if (isHuman) return 'greeting';
+  const clean = String(spokenText || '').trim();
+  if (!clean) return 'greeting';
+  const words = clean.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  if (words.length >= 4) return 'phrase';
+  const clauses = clean
+    .split(/[!?।.]+/)
+    .map((c) => c.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)))
+    .filter((c) => c.length > 0);
+  if (clauses.length >= 2 && clauses.some((c) => c.length >= 2)) return 'phrase';
+  return 'greeting';
+}
+
 function mapCharIndexToWord(text, charIndex, wordCount) {
   if (wordCount <= 1 || !text || charIndex <= 0) return 0;
   const prefix = text.slice(0, Math.min(charIndex, text.length)).trim();
@@ -151,6 +165,8 @@ export class LanguageSpeechEngine {
     this._lastSpeaker = null;
     this._lastSourceFile = null;
     this._lastLicense = null;
+    this._lastSpokenText = null;
+    this._lastClipScope = null;
     this._isSpeaking = false;
     this._voices = [];
 
@@ -211,6 +227,11 @@ export class LanguageSpeechEngine {
     const voiceSource = sanitizeVoiceSource(clip?.voiceSource);
     const isHuman = Boolean(voiceSource && /human|lingua\s*libre|wikimedia\s*commons/i.test(voiceSource));
     const isNeural = Boolean(!isHuman && voiceSource && /kokoro|neural/i.test(voiceSource));
+    const spokenText = clip?.spokenText || info.nativeText;
+    const rawScope = String(clip?.clipScope || '').trim().toLowerCase();
+    const clipScope = rawScope === 'greeting' || rawScope === 'phrase'
+      ? rawScope
+      : inferClipScope(spokenText, isHuman);
     return {
       ...info,
       file: clip?.file || null,
@@ -222,7 +243,8 @@ export class LanguageSpeechEngine {
       isHuman,
       isNeural,
       durationSec: clip?.durationSec || null,
-      spokenText: clip?.spokenText || info.nativeText
+      spokenText,
+      clipScope
     };
   }
 
@@ -341,13 +363,20 @@ export class LanguageSpeechEngine {
       : (info.greetingAudio?.file ? info.greetingAudio : null);
 
     if (immediateClip?.file) {
+      const immediateSource = sanitizeVoiceSource(immediateClip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      const immediateHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(immediateSource);
+      const immediateSpoken = immediateClip.spokenText || info.nativeText;
       this._lastMode = 'recorded-voice';
       this._lastVoiceLabel = immediateClip.voiceLabel || 'Kokoro-82M Neural Voice';
-      this._lastVoiceSource =
-        sanitizeVoiceSource(immediateClip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      this._lastVoiceSource = immediateSource;
       this._lastSpeaker = immediateClip.speaker || null;
       this._lastSourceFile = immediateClip.sourceFile || null;
       this._lastLicense = immediateClip.license || null;
+      this._lastSpokenText = immediateSpoken;
+      this._lastClipScope =
+        immediateClip.clipScope === 'greeting' || immediateClip.clipScope === 'phrase'
+          ? immediateClip.clipScope
+          : inferClipScope(immediateSpoken, immediateHuman);
     }
 
     this._runRecordedSpeechPipeline(session, info, immediateClip, { slow, onWord });
@@ -369,13 +398,20 @@ export class LanguageSpeechEngine {
 
     if (clip?.file) {
       const url = normalizeAssetUrl(clip.file);
+      const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      const resolvedHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(resolvedSource);
+      const resolvedSpoken = clip.spokenText || info.nativeText;
       this._lastMode = 'recorded-voice';
       this._lastVoiceLabel = clip.voiceLabel || 'Kokoro-82M Neural Voice';
-      this._lastVoiceSource =
-        sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      this._lastVoiceSource = resolvedSource;
       this._lastSpeaker = clip.speaker || null;
       this._lastSourceFile = clip.sourceFile || null;
       this._lastLicense = clip.license || null;
+      this._lastSpokenText = resolvedSpoken;
+      this._lastClipScope =
+        clip.clipScope === 'greeting' || clip.clipScope === 'phrase'
+          ? clip.clipScope
+          : inferClipScope(resolvedSpoken, resolvedHuman);
 
       // Tier 1: Decoded Web Audio AudioBufferSourceNode routed through ethnoAudio master chain & AnalyserNode
       const playedWebAudio = await this._playClipViaWebAudio(session, url, info, clip, { slow, onWord });
@@ -594,6 +630,8 @@ export class LanguageSpeechEngine {
       this._lastSpeaker = null;
       this._lastSourceFile = null;
       this._lastLicense = null;
+      this._lastSpokenText = null;
+      this._lastClipScope = null;
       this._scheduleWordHighlights(session, info.displayWordCount, slow ? 1.6 : 1.1, onWord);
       const t = setTimeout(() => this._finishSession(session), slow ? 1700 : 1200);
       this._timers.push(t);
@@ -610,6 +648,8 @@ export class LanguageSpeechEngine {
     this._lastSpeaker = null;
     this._lastSourceFile = null;
     this._lastLicense = null;
+    this._lastSpokenText = speakText;
+    this._lastClipScope = inferClipScope(speakText, false);
 
     try {
       const utter = new SpeechSynthesisUtterance(speakText);
@@ -825,6 +865,8 @@ export class LanguageSpeechEngine {
       speaker: this._lastSpeaker,
       sourceFile: this._lastSourceFile,
       license: this._lastLicense,
+      spokenText: this._lastSpokenText,
+      clipScope: this._lastClipScope,
       isSpeaking: this._isSpeaking,
       availableVoices: Array.isArray(voices) ? voices.length : 0,
       manifestCount: Object.keys(this._manifest).length

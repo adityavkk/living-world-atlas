@@ -1466,6 +1466,10 @@ export class PassportQuestsController {
     this.resetConfirmArmed = false;
     this.activeQuest = null; // { type: 'mystery' | 'borderhop' | 'trail', ... }
     this.lastMysteryIso2 = null;
+    this._lastBorderHopIndex = -1;
+    this._borderHopDeck = [];
+    this._lastTrailId = null;
+    this._trailDeck = [];
 
     // Guided World Tour state
     this.tourState = {
@@ -2392,6 +2396,8 @@ export class PassportQuestsController {
     };
     this.passportFilter = 'ALL';
     this.resetConfirmArmed = false;
+    this._borderHopDeck = [];
+    this._trailDeck = [];
     this._saveState();
     this._notifyPassportChange();
     this.onToast?.('World Passport Reset', 'All stamps cleared — a fresh journey begins.');
@@ -2493,24 +2499,65 @@ export class PassportQuestsController {
   // Quest Mode B: Border-Hop Overland Journey
   // -------------------------------------------------------------------------
 
+  _shuffleList(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
   startBorderHopQuest(routeIdx) {
     this.closeModal();
     if (this.tourState.active) this.stopTour();
     this._clearGlobeQuestVisuals();
 
-    if (!this.verifiedBorderRoutes.length) {
+    const totalRoutes = this.verifiedBorderRoutes.length;
+    if (!totalRoutes) {
       this.onToast?.('Overland Routes Unavailable', 'Border data is not loaded yet.');
       return;
     }
 
-    let idx = Number(routeIdx);
-    if (!Number.isFinite(idx) || idx < 0 || idx >= this.verifiedBorderRoutes.length) {
-      const uncompletedIdx = this.verifiedBorderRoutes.findIndex(
-        r => !this.state.completedQuests.includes(`borderhop:${r.id}`)
+    const parsedIdx = routeIdx != null && routeIdx !== '' ? Number(routeIdx) : NaN;
+    const hasExplicitIdx =
+      Number.isInteger(parsedIdx) && parsedIdx >= 0 && parsedIdx < totalRoutes;
+
+    let idx;
+    if (hasExplicitIdx) {
+      idx = parsedIdx;
+      const deckPos = this._borderHopDeck.indexOf(idx);
+      if (deckPos >= 0) this._borderHopDeck.splice(deckPos, 1);
+    } else {
+      // Non-repeating shuffled deck across unplayed/all overland routes so repeated
+      // startQuest('borderhop') calls always deal fresh, distinct journeys!
+      this._borderHopDeck = this._borderHopDeck.filter(
+        (i) => Number.isInteger(i) && i >= 0 && i < totalRoutes
       );
-      idx = uncompletedIdx >= 0 ? uncompletedIdx : Math.floor(Math.random() * this.verifiedBorderRoutes.length);
+      if (this._borderHopDeck.length === 0) {
+        const allIndices = this.verifiedBorderRoutes.map((_, i) => i);
+        const uncompleted = allIndices.filter(
+          (i) => !this.state.completedQuests.includes(`borderhop:${this.verifiedBorderRoutes[i].id}`)
+        );
+        const pool =
+          uncompleted.length >= 2 ||
+          (uncompleted.length === 1 && uncompleted[0] !== this._lastBorderHopIndex)
+            ? uncompleted
+            : allIndices;
+        const deck = this._shuffleList(pool);
+        if (deck.length > 1 && deck[0] === this._lastBorderHopIndex) {
+          const swapIdx = 1 + Math.floor(Math.random() * (deck.length - 1));
+          [deck[0], deck[swapIdx]] = [deck[swapIdx], deck[0]];
+        }
+        this._borderHopDeck = deck;
+      }
+      idx = this._borderHopDeck.shift();
+      if (!Number.isInteger(idx) || idx < 0 || idx >= totalRoutes) {
+        idx = 0;
+      }
     }
 
+    this._lastBorderHopIndex = idx;
     const route = this.verifiedBorderRoutes[idx];
     this._launchBorderHopRoute(route, idx);
   }
@@ -2603,10 +2650,43 @@ export class PassportQuestsController {
     if (this.tourState.active) this.stopTour();
     this._clearGlobeQuestVisuals();
 
-    const trail =
-      this.verifiedTrails.find(t => t.id === trailId) ||
-      this.verifiedTrails[0];
+    if (!this.verifiedTrails.length) return;
+
+    const explicitTrail =
+      trailId != null && trailId !== ''
+        ? this.verifiedTrails.find(t => t.id === trailId) || null
+        : null;
+
+    let trail = explicitTrail;
+    if (trail) {
+      const deckPos = this._trailDeck.indexOf(trail.id);
+      if (deckPos >= 0) this._trailDeck.splice(deckPos, 1);
+    } else {
+      // Cycle cleanly across all 6 Ethnomusicology Trails via a non-repeating shuffled deck
+      const validIds = new Set(this.verifiedTrails.map(t => t.id));
+      this._trailDeck = this._trailDeck.filter(id => validIds.has(id));
+      if (this._trailDeck.length === 0) {
+        const allIds = this.verifiedTrails.map(t => t.id);
+        const uncompleted = allIds.filter(
+          (id) => !this.state.completedQuests.includes(`trail:${id}`)
+        );
+        const pool =
+          uncompleted.length >= 2 ||
+          (uncompleted.length === 1 && uncompleted[0] !== this._lastTrailId)
+            ? uncompleted
+            : allIds;
+        const deck = this._shuffleList(pool);
+        if (deck.length > 1 && deck[0] === this._lastTrailId) {
+          const swapIdx = 1 + Math.floor(Math.random() * (deck.length - 1));
+          [deck[0], deck[swapIdx]] = [deck[swapIdx], deck[0]];
+        }
+        this._trailDeck = deck;
+      }
+      const nextId = this._trailDeck.shift();
+      trail = this.verifiedTrails.find(t => t.id === nextId) || this.verifiedTrails[0];
+    }
     if (!trail) return;
+    this._lastTrailId = trail.id;
 
     this.activeQuest = {
       type: 'trail',

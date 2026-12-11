@@ -71,12 +71,16 @@ const DEFAULT_LENS_CONFIGS = [
     id: 'timezones',
     label: 'Time Zones',
     icon: '🕒',
-    description: 'Meridian time belts relative to Coordinated Universal Time (UTC).',
+    description: 'Real political country UTC offsets shaded across 15° ocean meridian bands.',
     legend: [
-      { color: '#5b8def', label: 'Americas (UTC−10 to −3)' },
-      { color: '#38d9c0', label: 'Atlantic / Europe / Africa (UTC−1 to +3)' },
-      { color: '#e5b869', label: 'West & Central Asia (UTC+4 to +7)' },
-      { color: '#f06d5b', label: 'East Asia & Pacific (UTC+8 to +13)' }
+      { color: '#e5b869', label: 'Prime Meridian (UTC 0)' },
+      { color: '#b86b99', label: 'Half-Hour Offsets (e.g. UTC+5:30)' },
+      { color: '#4f86b5', label: 'UTC ±1 / ±7' },
+      { color: '#52a38a', label: 'UTC ±2 / ±8' },
+      { color: '#c97b63', label: 'UTC ±3 / ±9' },
+      { color: '#7c6fb0', label: 'UTC ±4 / ±10' },
+      { color: '#4998a8', label: 'UTC ±5 / ±11' },
+      { color: '#8aa364', label: 'UTC ±6 / ±12' }
     ]
   }
 ];
@@ -179,6 +183,88 @@ const SEARCH_ALIASES = {
   eswatini: ['SZ'],
   myanmar: ['MM']
 };
+
+// Canonical curated display spellings for every search alias — never echo raw unformatted user input!
+const SEARCH_ALIAS_DISPLAY = {
+  burma: 'Burma',
+  holland: 'Holland',
+  swaziland: 'Swaziland',
+  persia: 'Persia',
+  siam: 'Siam',
+  ceylon: 'Ceylon',
+  zaire: 'Zaire',
+  cote: "Côte d'Ivoire",
+  "cote d'ivoire": "Côte d'Ivoire",
+  'cote divoire': "Côte d'Ivoire",
+  ivory: 'Ivory Coast',
+  'ivory coast': 'Ivory Coast',
+  turkiye: 'Türkiye',
+  turkey: 'Turkey',
+  uk: 'UK',
+  'u.k.': 'UK',
+  britain: 'Britain',
+  'great britain': 'Great Britain',
+  england: 'England',
+  scotland: 'Scotland',
+  wales: 'Wales',
+  'northern ireland': 'Northern Ireland',
+  usa: 'USA',
+  'u.s.a.': 'USA',
+  'u.s.': 'US',
+  america: 'America',
+  'united states': 'United States',
+  uae: 'UAE',
+  dubai: 'Dubai',
+  'abu dhabi': 'Abu Dhabi',
+  emirates: 'United Arab Emirates',
+  'czech republic': 'Czech Republic',
+  czechia: 'Czechia',
+  'cape verde': 'Cape Verde',
+  'cabo verde': 'Cabo Verde',
+  'east timor': 'East Timor',
+  'timor leste': 'Timor-Leste',
+  'timor-leste': 'Timor-Leste',
+  macedonia: 'Macedonia',
+  'north macedonia': 'North Macedonia',
+  congo: 'Congo',
+  'dr congo': 'DR Congo',
+  drc: 'DRC',
+  korea: 'Korea',
+  'south korea': 'South Korea',
+  'north korea': 'North Korea',
+  vatican: 'Vatican',
+  'holy see': 'Holy See',
+  nippon: 'Nippon',
+  nihon: 'Nihon',
+  deutschland: 'Deutschland',
+  espana: 'España',
+  brasil: 'Brasil',
+  hellas: 'Hellas',
+  bharat: 'Bharat',
+  hindustan: 'Hindustan',
+  misr: 'Misr',
+  zhongguo: 'Zhōngguó',
+  rossiya: 'Rossiya',
+  suomi: 'Suomi',
+  sverige: 'Sverige',
+  norge: 'Norge',
+  danmark: 'Danmark',
+  schweiz: 'Schweiz',
+  osterreich: 'Österreich',
+  polska: 'Polska',
+  formosa: 'Formosa',
+  abyssinia: 'Abyssinia',
+  rhodesia: 'Rhodesia',
+  eswatini: 'Eswatini',
+  myanmar: 'Myanmar'
+};
+
+function formatCanonicalAlias(aliasKey) {
+  const norm = normalizeSearchText(aliasKey);
+  if (!norm) return '';
+  if (SEARCH_ALIAS_DISPLAY[norm]) return SEARCH_ALIAS_DISPLAY[norm];
+  return norm.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
 
 function getLandmarkIcon(cat) {
   const c = String(cat || '').toLowerCase();
@@ -476,7 +562,7 @@ export class AtlasUI {
             id="atlas-search"
             type="search"
             class="atlas-search-input"
-            placeholder="Search nation, capital, landmark, instrument…"
+            placeholder="Search country, city, landmark…"
             autocomplete="off"
             spellcheck="false"
             aria-label="Search countries, capitals, landmarks, languages, or instruments"
@@ -835,20 +921,22 @@ export class AtlasUI {
         }
       }
 
-      // Check alias prefix/contains match
-      let aliasHit = '';
+      // Check alias prefix/contains match (always resolve to canonical curated alias name, never raw user query!)
+      let aliasKeyHit = '';
       if (exactAliasIsoSet.has(item.iso2)) {
-        aliasHit = rawQuery.trim();
+        aliasKeyHit = q;
       } else if (q.length >= 3 && item.aliases.length) {
-        aliasHit = item.aliases.find((al) => al.startsWith(q) || (q.length >= 4 && al.includes(q))) || '';
+        aliasKeyHit = item.aliases.find((al) => al.startsWith(q) || (q.length >= 4 && al.includes(q))) || '';
       }
+      const canonicalAlias = aliasKeyHit ? formatCanonicalAlias(aliasKeyHit) : '';
+      const canonicalAliasNorm = canonicalAlias ? normalizeSearchText(canonicalAlias) : '';
 
       if (item.iso2.toLowerCase() === q) {
         score = 125;
       } else if (exactAliasIsoSet.has(item.iso2)) {
         score = 112;
-        if (!item.nameNorm.includes(q)) {
-          matchTag = `Also known as: ${rawQuery.trim()}`;
+        if (canonicalAlias && canonicalAliasNorm !== item.nameNorm && !item.nameNorm.includes(q)) {
+          matchTag = `Also known as: ${canonicalAlias}`;
         }
       } else if (item.nameNorm.startsWith(q)) {
         score = 104;
@@ -856,9 +944,11 @@ export class AtlasUI {
         score = 96;
       } else if (item.romEndonymNorm && item.romEndonymNorm.includes(q)) {
         score = 94;
-      } else if (aliasHit) {
+      } else if (canonicalAlias) {
         score = 92;
-        matchTag = `Alias: ${aliasHit.replace(/\b\w/g, (ch) => ch.toUpperCase())}`;
+        if (canonicalAliasNorm !== item.nameNorm) {
+          matchTag = `Also known as: ${canonicalAlias}`;
+        }
       } else if (lmHit && lmHit.exact) {
         score = 90;
         matchTag = `Landmark: ${lmHit.label}`;
@@ -1156,17 +1246,29 @@ export class AtlasUI {
       return;
     }
 
-    const endonym = country.nativeName || country.endonym || '';
-    const cap = getCountryCapital(country);
+    if (country.isDisputed) {
+      const dispName = country.name || 'Western Sahara';
+      const dispStatus = country.status || 'Non-Self-Governing / Disputed Territory';
+      tip.innerHTML = `
+        <span class="tooltip-disputed-swatch" aria-hidden="true"></span>
+        <span class="tooltip-body">
+          <span class="tooltip-name">${escapeHtml(dispName)}</span>
+          <span class="tooltip-capital">${escapeHtml(dispStatus)}</span>
+        </span>
+      `;
+    } else {
+      const endonym = country.nativeName || country.endonym || '';
+      const cap = getCountryCapital(country);
 
-    tip.innerHTML = `
-      <span class="tooltip-flag">${getFlagMarkup(this.flagsMap, country.iso2)}</span>
-      <span class="tooltip-body">
-        <span class="tooltip-name">${escapeHtml(country.name)}</span>
-        ${endonym && endonym !== country.name ? `<span class="tooltip-endonym">${escapeHtml(endonym)}</span>` : ''}
-        ${cap ? `<span class="tooltip-capital">★ ${escapeHtml(cap)}</span>` : ''}
-      </span>
-    `;
+      tip.innerHTML = `
+        <span class="tooltip-flag">${getFlagMarkup(this.flagsMap, country.iso2)}</span>
+        <span class="tooltip-body">
+          <span class="tooltip-name">${escapeHtml(country.name)}</span>
+          ${endonym && endonym !== country.name ? `<span class="tooltip-endonym">${escapeHtml(endonym)}</span>` : ''}
+          ${cap ? `<span class="tooltip-capital">★ ${escapeHtml(cap)}</span>` : ''}
+        </span>
+      `;
+    }
     tip.hidden = false;
 
     const vw = window.innerWidth;

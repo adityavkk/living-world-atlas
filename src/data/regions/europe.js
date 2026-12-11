@@ -1475,7 +1475,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'alphorn_alpine',
+    musicTrackId: 'german_folk',
     instruments: [
       {
         id: 'allgau_alphorn_de',
