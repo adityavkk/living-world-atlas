@@ -1,0 +1,2305 @@
+/* ==========================================================================
+   World Voyage Odyssey — Minimalist Obsidian-Glass & Antique-Brass Stylesheet
+   Layered cleanly atop ./atlas.css (reusing DossierUI & MediaTheater fidelity)
+   Aesthetic: Alto's Odyssey × Wind Waker × 80 Days · >= 85% Open Living Earth
+   Zero-Overlap Targets: Desktop (1440×900) + All 9 iPadOS Form Factors
+     Portrait:  iPad Mini (744×1133), Air/10th (768×1024, 820×1180), Pro 11" (834×1194)
+     Landscape: Air/9th (1024×768), Mini (1133×744), Air/10th (1180×820),
+                Pro 11" (1194×834), Pro 12.9"/13" (1366×1024) · All controls >= 44×44px
+   ========================================================================== */
+
+html,
+body.voyage-mode,
+#globe-stage {
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#globe-stage,
+#globe-container,
+.v-rudder-wrap,
+.v-sheet-grabber {
+  touch-action: none;
+}
+
+body.voyage-mode button,
+body.voyage-mode a,
+.v-pill-btn,
+.v-icon-btn,
+.v-craft-btn,
+.v-alt-btn,
+.v-arrival-cta,
+.v-port-resume-btn,
+.v-tracker-steer,
+.v-tracker-clear,
+.v-btn-brass,
+.v-btn-ghost,
+.v-drawer-close,
+.v-drawer-tab,
+.v-mini-btn,
+.v-stop-chip,
+.v-stop-chip-btn,
+.v-region-chip,
+.v-craft-tag {
+  touch-action: manipulation;
+}
+
+body.voyage-mode {
+  --v-glass: rgba(8, 15, 29, 0.72);
+  --v-glass-mid: rgba(9, 17, 33, 0.84);
+  --v-glass-deep: rgba(7, 13, 26, 0.94);
+  --v-glass-hover: rgba(18, 31, 56, 0.84);
+  --v-border: rgba(229, 184, 105, 0.24);
+  --v-border-subtle: rgba(244, 239, 230, 0.12);
+  --v-border-strong: rgba(229, 184, 105, 0.52);
+  --v-blur: blur(16px) saturate(132%);
+  --v-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  --v-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+#voyage-hud {
+  position: static;
+  pointer-events: none;
+}
+
+#voyage-drawer-root {
+  position: relative;
+  z-index: 60;
+}
+
+/* Custom Brass Scrollbars for Voyage Drawers */
+.v-drawer-body,
+.v-gazetteer-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 184, 105, 0.36) rgba(8, 14, 28, 0.45);
+}
+
+.v-drawer-body::-webkit-scrollbar,
+.v-gazetteer-list::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.v-drawer-body::-webkit-scrollbar-track,
+.v-gazetteer-list::-webkit-scrollbar-track {
+  background: rgba(6, 12, 24, 0.4);
+  border-radius: 999px;
+}
+
+.v-drawer-body::-webkit-scrollbar-thumb,
+.v-gazetteer-list::-webkit-scrollbar-thumb {
+  background: rgba(229, 184, 105, 0.34);
+  border-radius: 999px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-drawer-body::-webkit-scrollbar-thumb:hover,
+  .v-gazetteer-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(229, 184, 105, 0.56);
+  }
+}
+
+/* ==========================================================================
+   1. Top Floating HUD Row (3-Column Anti-Overlap CSS Grid)
+   ========================================================================== */
+
+.v-topbar {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.v-top-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.v-top-right {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.v-pill-btn,
+.v-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--v-border);
+  background: var(--v-glass);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  box-shadow: var(--v-shadow-soft);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 0.81rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 150ms ease,
+    box-shadow 180ms ease;
+}
+
+.v-icon-btn {
+  padding: 0;
+  width: 44px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-pill-btn:hover,
+  .v-icon-btn:hover {
+    background: var(--v-glass-hover);
+    border-color: var(--v-border-strong);
+    color: var(--gold-bright);
+  }
+}
+
+.v-pill-btn:active,
+.v-icon-btn:active {
+  transform: scale(0.96);
+  background: var(--v-glass-hover);
+  border-color: var(--v-border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 16px rgba(229, 184, 105, 0.24), var(--v-shadow-soft);
+}
+
+.v-pill-btn.is-active,
+.v-icon-btn.is-active {
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.24), rgba(229, 184, 105, 0.11));
+  border-color: var(--v-border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 18px rgba(229, 184, 105, 0.2), var(--v-shadow-soft);
+}
+
+.v-icon-btn.is-muted {
+  color: var(--ivory-dim);
+  border-color: rgba(240, 109, 91, 0.34);
+}
+
+.v-btn-icon {
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.v-btn-label {
+  line-height: 1;
+}
+
+.v-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(229, 184, 105, 0.18);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* ==========================================================================
+   2. Whisper-Thin Obsidian & Brass Compass Strip
+   ========================================================================== */
+
+.v-compass-bar {
+  justify-self: center;
+  pointer-events: auto;
+  width: clamp(290px, 34vw, 396px);
+  min-height: 48px;
+  padding: 4px 12px 5px;
+  border-radius: 16px;
+  background: var(--v-glass);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.v-compass-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+}
+
+.v-heading-readout {
+  flex: 0 0 auto;
+  min-width: 54px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.v-compass-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  height: 22px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.v-compass-lubber {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--gold);
+  filter: drop-shadow(0 0 4px rgba(229, 184, 105, 0.65));
+  z-index: 2;
+  pointer-events: none;
+}
+
+.v-compass-tape {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.v-compass-tick {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+
+.v-tick-mark {
+  width: 1px;
+  height: 5px;
+  background: rgba(244, 239, 230, 0.28);
+  border-radius: 1px;
+}
+
+.v-compass-tick.is-major .v-tick-mark {
+  height: 7px;
+  background: rgba(229, 184, 105, 0.72);
+}
+
+.v-compass-tick.is-inter .v-tick-mark {
+  height: 6px;
+  background: rgba(244, 239, 230, 0.44);
+}
+
+.v-tick-label {
+  font-family: var(--font-sans);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ivory-dim);
+}
+
+.v-compass-tick.is-major .v-tick-label {
+  font-size: 0.69rem;
+  color: var(--ivory);
+}
+
+.v-compass-tick.is-north .v-tick-label {
+  color: var(--gold-bright);
+  text-shadow: 0 0 8px rgba(229, 184, 105, 0.45);
+}
+
+.v-wind-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(56, 217, 192, 0.1);
+  border: 1px solid rgba(56, 217, 192, 0.24);
+  color: var(--teal);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.v-wind-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  will-change: transform;
+}
+
+.v-wind-arrow svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+.v-location-line {
+  font-size: 0.71rem;
+  line-height: 1.25;
+  color: var(--ivory-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.015em;
+  padding: 0 4px;
+}
+
+/* ==========================================================================
+   3. Horizon Sighting Whisper & Active Grand Voyage Waypoint Pill
+   ========================================================================== */
+
+.v-sighting-toast {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 60px);
+  left: 50%;
+  transform: translate3d(-50%, -10px, 0);
+  max-width: min(560px, 88vw);
+  z-index: 28;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 15, 29, 0.8);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  box-shadow: var(--v-shadow-soft);
+  color: var(--ivory);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 320ms ease,
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 320ms ease;
+}
+
+.v-sighting-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.v-sighting-toast.is-status {
+  border-color: rgba(56, 217, 192, 0.36);
+}
+
+.v-sighting-icon {
+  font-size: 1rem;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.v-sighting-text {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ivory);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.v-sighting-sub {
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-left: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Active Grand Voyage Waypoint Tracker */
+.v-voyage-tracker {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  right: max(14px, env(safe-area-inset-right));
+  max-width: min(332px, calc(100vw - max(14px, env(safe-area-inset-left)) - max(14px, env(safe-area-inset-right))));
+  z-index: 29;
+  pointer-events: auto;
+  display: flex;
+  align-items: stretch;
+  border-radius: 15px;
+  background: var(--v-glass-mid);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  box-shadow: var(--v-shadow-soft);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(12px, 0, 0);
+  transition:
+    opacity 240ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 240ms ease;
+}
+
+.v-voyage-tracker.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+}
+
+body.dossier-open .v-voyage-tracker,
+body.voyage-dossier-open .v-voyage-tracker {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.v-tracker-steer {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 6px 12px 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ivory);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  transition: background 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-tracker-steer:hover {
+    background: rgba(229, 184, 105, 0.12);
+  }
+}
+
+.v-tracker-steer:active {
+  background: rgba(229, 184, 105, 0.2);
+  transform: scale(0.985);
+}
+
+.v-tracker-eyebrow {
+  display: block;
+  width: 100%;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-tracker-stop {
+  display: block;
+  width: 100%;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-tracker-clear {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-left: 1px solid var(--v-border-subtle);
+  background: transparent;
+  color: var(--ivory-dim);
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-tracker-clear:hover {
+    background: rgba(240, 109, 91, 0.16);
+    color: var(--coral);
+  }
+}
+
+.v-tracker-clear:active {
+  background: rgba(240, 109, 91, 0.24);
+  color: var(--coral);
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   4. Port Arrival Ribbon (Pinned cleanly when Port Journal Dossier is open)
+   ========================================================================== */
+
+.v-port-banner {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 58px);
+  left: calc((100vw - var(--drawer-w, 410px) - max(14px, env(safe-area-inset-right)) - 10px + env(safe-area-inset-left)) / 2);
+  transform: translate3d(-50%, -8px, 0);
+  max-width: min(460px, calc(100vw - var(--drawer-w, 410px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right))));
+  z-index: 32;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 5px 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--v-glass-mid);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border-strong);
+  box-shadow: var(--v-shadow);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 240ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 240ms ease;
+}
+
+.v-port-banner.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.v-port-banner-text {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-port-banner-text strong {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+.v-port-resume-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(247, 220, 161, 0.55);
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.32), rgba(201, 148, 61, 0.2));
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 160ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-port-resume-btn:hover {
+    background: linear-gradient(180deg, rgba(229, 184, 105, 0.45), rgba(201, 148, 61, 0.3));
+  }
+}
+
+.v-port-resume-btn:active {
+  transform: scale(0.96);
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.48), rgba(201, 148, 61, 0.32));
+  box-shadow: 0 0 16px rgba(229, 184, 105, 0.3);
+}
+
+/* ==========================================================================
+   5. Bottom-Center Stack (Arrival Prompt Pill + Craft Switcher Capsule)
+   ========================================================================== */
+
+.v-bottom-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: none;
+  max-width: calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
+  transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+/* On Desktop / Landscape, shift bottom dock into the open left pane when Dossier opens */
+@media (min-width: 861px) {
+  body.dossier-open .v-bottom-dock,
+  body.voyage-dossier-open .v-bottom-dock {
+    left: calc((100vw - var(--drawer-w, 410px) - max(14px, env(safe-area-inset-right)) - 10px + env(safe-area-inset-left)) / 2);
+    max-width: calc(100vw - var(--drawer-w, 410px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)));
+  }
+}
+
+/* Contextual Port / Arrival Prompt Pill */
+.v-arrival-pill {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(470px, 100%);
+  padding: 5px 5px 5px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgba(11, 21, 39, 0.86), rgba(7, 14, 28, 0.9));
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid rgba(229, 184, 105, 0.48);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), 0 0 22px rgba(229, 184, 105, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 12px, 0) scale(0.97);
+  transition:
+    opacity 240ms ease,
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 240ms ease;
+}
+
+.v-arrival-pill.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Never overlap Port Journal Dossier or Welcome Card */
+body.dossier-open .v-arrival-pill,
+body.voyage-dossier-open .v-arrival-pill,
+body.voyage-welcome-open .v-arrival-pill {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.v-arrival-flag {
+  width: 26px;
+  height: 18px;
+  flex: 0 0 26px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 184, 105, 0.42);
+  background: #10203a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.v-arrival-flag svg,
+.v-arrival-flag img,
+.v-stamp-flag svg,
+.v-stamp-flag img,
+.v-gaz-flag svg,
+.v-gaz-flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.v-arrival-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.v-arrival-nation {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-arrival-sub {
+  font-size: 0.7rem;
+  color: var(--ivory-muted);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-arrival-cta {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(247, 220, 161, 0.65);
+  background: linear-gradient(180deg, #e7bc6c 0%, #c4913e 100%);
+  color: #0b1322;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(229, 184, 105, 0.32);
+  transition: filter 160ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-arrival-cta:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.v-arrival-cta:active {
+  transform: scale(0.96);
+  filter: brightness(1.06);
+  box-shadow: 0 2px 18px rgba(229, 184, 105, 0.48);
+}
+
+.v-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(11, 19, 34, 0.22);
+  border: 1px solid rgba(11, 19, 34, 0.28);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Segmented Craft Switcher Capsule */
+.v-craft-bar {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--v-glass);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-shadow);
+  max-width: 100%;
+}
+
+.v-craft-segment {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.v-craft-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ivory-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-craft-btn:hover {
+    color: var(--ivory);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.v-craft-btn:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.18);
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(229, 184, 105, 0.2);
+}
+
+.v-craft-btn.is-active {
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.26), rgba(229, 184, 105, 0.12));
+  border-color: rgba(229, 184, 105, 0.48);
+  color: var(--gold-bright);
+  box-shadow: 0 2px 12px rgba(229, 184, 105, 0.16);
+}
+
+.v-craft-emoji {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.v-craft-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--v-border);
+  margin: 0 4px;
+  flex: 0 0 1px;
+}
+
+.v-telemetry-readout {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 10px 0 4px;
+  width: 162px;
+  min-width: 162px;
+  max-width: 162px;
+  overflow: hidden;
+  flex: 0 0 162px;
+}
+
+.v-telem-primary {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-telem-sub {
+  font-size: 0.65rem;
+  color: var(--teal);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Balloon Altitude Micro-Controls (Floating right-side companion pill — ZERO craft-bar shift!) */
+.v-balloon-alt {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--v-glass);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-shadow);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.v-balloon-alt[hidden] {
+  display: none !important;
+}
+
+.v-alt-btn {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  background: rgba(229, 184, 105, 0.12);
+  color: var(--gold-bright);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 150ms ease, transform 120ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-alt-btn:hover {
+    background: rgba(229, 184, 105, 0.24);
+    border-color: var(--v-border-strong);
+  }
+}
+
+.v-alt-btn:active,
+.v-alt-btn.is-pressed {
+  background: rgba(229, 184, 105, 0.36);
+  border-color: var(--v-border-strong);
+  box-shadow: 0 0 14px rgba(229, 184, 105, 0.28);
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   6. Bottom-Left Translucent Virtual Brass Rudder (112×112px)
+   ========================================================================== */
+
+.v-rudder-wrap {
+  position: fixed;
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, rgba(15, 27, 48, 0.62) 0%, rgba(7, 13, 25, 0.72) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(229, 184, 105, 0.44);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 0 4px rgba(8, 15, 29, 0.28);
+  z-index: 30;
+  touch-action: none;
+  pointer-events: auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 220ms ease, transform 220ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.v-rudder-wrap.is-visible {
+  display: flex;
+}
+
+.v-rudder-wrap.is-active {
+  border-color: rgba(247, 220, 161, 0.72);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 22px rgba(229, 184, 105, 0.24), 0 0 0 4px rgba(8, 15, 29, 0.28);
+}
+
+body.dossier-open .v-rudder-wrap,
+body.voyage-dossier-open .v-rudder-wrap {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.v-rudder-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.v-rudder-puck {
+  position: absolute;
+  left: calc(50% - 23px);
+  top: calc(50% - 23px);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f7dca1 0%, #d9a753 56%, #9d6f28 100%);
+  border: 1.5px solid rgba(255, 246, 224, 0.72);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(229, 184, 105, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #161006;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.v-rudder-puck.is-springing {
+  transition: transform 240ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.v-rudder-puck svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+/* ==========================================================================
+   7. Clean Translucent Welcome Start Card
+   ========================================================================== */
+
+.v-welcome-overlay {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: max(76px, calc(env(safe-area-inset-top) + 66px));
+  display: flex;
+  justify-content: center;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  z-index: 40;
+  pointer-events: none;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 260ms ease;
+}
+
+.v-welcome-overlay.is-dismissed {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, -12px, 0);
+  pointer-events: none;
+}
+
+.v-welcome-card {
+  pointer-events: auto;
+  width: min(478px, 100%);
+  padding: 16px 20px 14px;
+  border-radius: 20px;
+  background: linear-gradient(170deg, rgba(10, 19, 36, 0.80) 0%, rgba(6, 12, 24, 0.86) 100%);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(229, 184, 105, 0.36);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.56), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  text-align: center;
+}
+
+.v-welcome-eyebrow {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.v-welcome-title {
+  margin: 0 0 5px;
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ivory);
+  line-height: 1.18;
+}
+
+.v-welcome-tagline {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--ivory-muted);
+  line-height: 1.4;
+}
+
+.v-welcome-crafts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.v-welcome-craft-chip {
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--v-border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.v-welcome-craft-chip strong {
+  font-size: 0.76rem;
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.v-welcome-craft-chip span {
+  font-size: 0.67rem;
+  color: var(--ivory-dim);
+}
+
+.v-welcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.v-btn-brass {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(247, 220, 161, 0.7);
+  background: linear-gradient(180deg, #e7bc6c 0%, #c18d3b 100%);
+  color: #0b1322;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 22px rgba(229, 184, 105, 0.34);
+  transition: filter 160ms ease, transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-btn-brass:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.v-btn-brass:active {
+  transform: scale(0.96);
+  filter: brightness(1.06);
+  box-shadow: 0 4px 24px rgba(229, 184, 105, 0.46);
+}
+
+.v-btn-ghost {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--v-border);
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--ivory);
+  font-size: 0.83rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-btn-ghost:hover {
+    background: rgba(229, 184, 105, 0.14);
+    border-color: var(--v-border-strong);
+    color: var(--gold-bright);
+  }
+}
+
+.v-btn-ghost:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.2);
+  border-color: var(--v-border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(229, 184, 105, 0.22);
+}
+
+.v-welcome-hint {
+  margin-top: 10px;
+  font-size: 0.71rem;
+  color: var(--ivory-dim);
+  letter-spacing: 0.015em;
+}
+
+.v-welcome-hint-touch {
+  display: none;
+}
+
+/* ==========================================================================
+   8. Captain's Logbook & Grand Voyages Slide-Over Drawers
+   ========================================================================== */
+
+.v-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 9, 19, 0.56);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 240ms ease, visibility 240ms ease;
+}
+
+.v-drawer-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.v-drawer {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(560px, calc(100vw - max(14px, env(safe-area-inset-left)) - max(14px, env(safe-area-inset-right))));
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  background: linear-gradient(170deg, rgba(11, 21, 39, 0.96) 0%, rgba(6, 12, 25, 0.98) 100%);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.64), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  overflow: hidden;
+  transform: translate3d(28px, 0, 0);
+  opacity: 0;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+.v-drawer.is-dragging {
+  transition: none !important;
+}
+
+.v-drawer-backdrop.is-open .v-drawer {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+
+/* Portrait Bottom-Sheet Grabber Pill (shown on portrait <= 860px) */
+.v-sheet-grabber {
+  display: none;
+  flex: 0 0 44px;
+  height: 44px;
+  min-height: 44px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.1) 0%, rgba(229, 184, 105, 0.04) 100%);
+}
+
+.v-sheet-grabber:active {
+  cursor: grabbing;
+}
+
+.v-sheet-grabber span {
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(229, 184, 105, 0.48);
+  box-shadow: 0 1px 6px rgba(229, 184, 105, 0.24);
+  transition: width 150ms ease, background 150ms ease;
+}
+
+.v-drawer.is-dragging .v-sheet-grabber span,
+.v-sheet-grabber:active span {
+  width: 54px;
+  background: rgba(247, 220, 161, 0.84);
+}
+
+.v-drawer-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.1) 0%, transparent 100%);
+  border-bottom: 1px solid var(--v-border-subtle);
+}
+
+.v-drawer-eyebrow {
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 2px;
+}
+
+.v-drawer-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.v-drawer-close {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--v-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ivory-muted);
+  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-drawer-close:hover {
+    background: rgba(229, 184, 105, 0.16);
+    border-color: var(--v-border-strong);
+    color: var(--gold-bright);
+  }
+}
+
+.v-drawer-close:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.24);
+  border-color: var(--v-border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 14px rgba(229, 184, 105, 0.24);
+}
+
+.v-drawer-tabs {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--v-border-subtle);
+  background: rgba(4, 9, 19, 0.35);
+}
+
+.v-drawer-tab {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ivory-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, transform 130ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-drawer-tab:hover {
+    color: var(--ivory);
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.v-drawer-tab:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.16);
+  color: var(--gold-bright);
+}
+
+.v-drawer-tab.is-active {
+  background: rgba(229, 184, 105, 0.16);
+  border-color: rgba(229, 184, 105, 0.4);
+  color: var(--gold-bright);
+}
+
+.v-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 18px max(22px, calc(env(safe-area-inset-bottom) + 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Logbook Stats & Mileage */
+.v-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.v-stat-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v-border-subtle);
+}
+
+.v-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ivory-dim);
+  margin-bottom: 4px;
+}
+
+.v-stat-val {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.15;
+}
+
+.v-stat-sub {
+  margin-top: 2px;
+  font-size: 0.71rem;
+  color: var(--ivory-muted);
+}
+
+.v-section-title {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ivory);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.v-section-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.v-mileage-panel {
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--v-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v-mileage-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.v-mileage-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.77rem;
+  color: var(--ivory-muted);
+}
+
+.v-mileage-head strong {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.v-mileage-track {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.v-mileage-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.v-mileage-fill.is-ship {
+  background: linear-gradient(90deg, #2fb9a4, #5ce6cf);
+}
+
+.v-mileage-fill.is-balloon {
+  background: linear-gradient(90deg, #d87a56, #f4a472);
+}
+
+.v-mileage-fill.is-plane {
+  background: linear-gradient(90deg, #c99742, #f5d896);
+}
+
+/* Regional Progress Chips */
+.v-region-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.v-region-chip {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v-border-subtle);
+  font-size: 0.73rem;
+  color: var(--ivory-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.v-region-chip strong {
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+}
+
+/* Inked Port Stamp Cards */
+.v-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.v-stamp-card {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(229, 184, 105, 0.08), rgba(255, 255, 255, 0.03));
+  border: 1px dashed rgba(229, 184, 105, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.v-stamp-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.v-stamp-flag {
+  width: 34px;
+  height: 23px;
+  flex: 0 0 34px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 184, 105, 0.42);
+}
+
+.v-stamp-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.v-stamp-name {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-stamp-meta {
+  font-size: 0.69rem;
+  color: var(--ivory-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-stamp-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.v-mini-btn {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--v-border);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--ivory);
+  font-size: 0.74rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 130ms ease, box-shadow 130ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-mini-btn:hover {
+    background: rgba(229, 184, 105, 0.16);
+    border-color: var(--v-border-strong);
+    color: var(--gold-bright);
+  }
+}
+
+.v-mini-btn:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.22);
+  border-color: var(--v-border-strong);
+  color: var(--gold-bright);
+  box-shadow: 0 0 12px rgba(229, 184, 105, 0.2);
+}
+
+.v-mini-btn.is-accent {
+  background: rgba(229, 184, 105, 0.16);
+  border-color: rgba(229, 184, 105, 0.42);
+  color: var(--gold-bright);
+}
+
+/* Empty State & Journal Timeline */
+.v-empty-vellum {
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: rgba(229, 184, 105, 0.05);
+  border: 1px dashed rgba(229, 184, 105, 0.3);
+  text-align: center;
+  color: var(--ivory-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.v-starter-ports {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.v-journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.v-journal-entry {
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--v-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.v-journal-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.v-journal-badge {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  background: rgba(229, 184, 105, 0.12);
+  border: 1px solid rgba(229, 184, 105, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.v-journal-copy {
+  min-width: 0;
+}
+
+.v-journal-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-journal-sub {
+  font-size: 0.71rem;
+  color: var(--ivory-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Gazetteer Search inside Logbook (16px prevents iPadOS Safari input auto-zoom) */
+.v-search-input,
+#voyage-drawer-root input,
+#voyage-drawer-root textarea,
+#voyage-drawer-root select {
+  font-size: 16px;
+}
+
+.v-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--v-border);
+  background: rgba(4, 9, 19, 0.65);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.v-search-input::placeholder {
+  color: var(--ivory-dim);
+}
+
+.v-gazetteer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.v-gaz-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--v-border-subtle);
+}
+
+.v-gaz-row.is-visited {
+  border-color: rgba(229, 184, 105, 0.34);
+  background: rgba(229, 184, 105, 0.06);
+}
+
+.v-gaz-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.v-gaz-flag {
+  width: 28px;
+  height: 19px;
+  flex: 0 0 28px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 184, 105, 0.35);
+}
+
+.v-gaz-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-gaz-sub {
+  font-size: 0.7rem;
+  color: var(--ivory-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-gaz-btns {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.v-gaz-btns .v-mini-btn {
+  flex: 0 0 auto;
+  padding: 0 11px;
+}
+
+/* Grand Voyages Route Cards */
+.v-active-voyage-banner {
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(56, 217, 192, 0.14), rgba(229, 184, 105, 0.12));
+  border: 1px solid rgba(229, 184, 105, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.v-voyage-card {
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.038);
+  border: 1px solid var(--v-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-voyage-card:hover {
+    border-color: rgba(229, 184, 105, 0.38);
+    background: rgba(255, 255, 255, 0.055);
+  }
+}
+
+.v-voyage-card.is-active {
+  border-color: var(--v-border-strong);
+  background: linear-gradient(165deg, rgba(229, 184, 105, 0.12), rgba(11, 22, 42, 0.5));
+}
+
+.v-voyage-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.v-voyage-title {
+  margin: 0 0 3px;
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+.v-voyage-desc {
+  margin: 0;
+  font-size: 0.79rem;
+  color: var(--ivory-muted);
+  line-height: 1.42;
+}
+
+.v-craft-tag {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(229, 184, 105, 0.14);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  color: var(--gold-bright);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.v-stops-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.v-stop-chip {
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--v-border-subtle);
+  color: var(--ivory-muted);
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.v-stop-chip.is-done {
+  border-color: rgba(56, 217, 192, 0.42);
+  color: var(--teal);
+  background: rgba(56, 217, 192, 0.1);
+}
+
+.v-stop-chip.is-current {
+  border-color: rgba(229, 184, 105, 0.52);
+  color: var(--gold-bright);
+  background: rgba(229, 184, 105, 0.16);
+}
+
+.v-stop-chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 11px;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 130ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-stop-chip-btn:hover {
+    border-color: var(--v-border-strong);
+    color: var(--gold-bright);
+  }
+}
+
+.v-stop-chip-btn:active {
+  transform: scale(0.96);
+  border-color: var(--v-border-strong);
+  background: rgba(229, 184, 105, 0.18);
+  color: var(--gold-bright);
+}
+
+.v-voyage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   9. Responsive Precision — All 9 iPadOS Form Factors & Desktop
+   ========================================================================== */
+
+/* Keep Port Arrival Journal focused & honest in Voyage Mode (hide unwired Atlas-only Compare button & overlap toasts) */
+body.voyage-mode #dossier-root .dossier-compare-btn,
+body.voyage-mode #dossier-root [data-action="compare-country"] {
+  display: none !important;
+}
+
+body.voyage-dossier-open .v-sighting-toast {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* iPad Landscape (1024×768, 1133×744, 1180×820, 1194×834): >= 20px topbar cluster breathing room */
+@media (max-width: 1240px) {
+  .v-topbar {
+    gap: 10px;
+  }
+
+  .v-top-left,
+  .v-top-right {
+    gap: 6px;
+  }
+
+  .v-compass-bar {
+    width: clamp(244px, 27vw, 310px);
+    padding: 4px 10px 5px;
+  }
+
+  .v-pill-btn {
+    padding: 0 10px;
+    font-size: 0.76rem;
+    gap: 5px;
+  }
+
+  .v-topbar .v-top-right [data-action="toggle-camera"] .v-btn-label {
+    display: none;
+  }
+
+  .v-topbar .v-top-right [data-action="toggle-camera"] {
+    width: 44px;
+    padding: 0;
+  }
+
+  body.has-active-voyage .v-sighting-toast {
+    top: calc(max(12px, env(safe-area-inset-top)) + 114px);
+  }
+}
+
+/* On 1024px–1150px Landscape with right-hand Port Dossier open, float Balloon alt pill above craft bar so it never touches the drawer */
+@media (min-width: 861px) and (max-width: 1150px) {
+  body.dossier-open .v-balloon-alt,
+  body.voyage-dossier-open .v-balloon-alt {
+    left: 50%;
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+  }
+}
+
+/* Shift bottom dock gracefully right of the 112px virtual rudder on Portrait / narrow tablets
+   while reserving 40px on the right so the floating Balloon ▲/▼ companion pill never clips at 744px */
+@media (max-width: 900px) {
+  .v-rudder-wrap {
+    left: max(14px, env(safe-area-inset-left));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  body.voyage-rudder-visible .v-bottom-dock {
+    left: calc(max(14px, env(safe-area-inset-left)) + 122px);
+    right: calc(max(10px, env(safe-area-inset-right)) + 40px);
+    transform: none;
+    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 122px - max(10px, env(safe-area-inset-right)) - 40px);
+  }
+}
+
+/* iPad Portrait (744×1133 Mini, 768×1024 Air, 820×1180 10th-Gen, 834×1194 Pro 11") */
+@media (max-width: 860px) {
+  .v-topbar {
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 6px;
+    grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
+  }
+
+  .v-top-left,
+  .v-top-right {
+    gap: 4px;
+  }
+
+  .v-topbar .v-btn-label {
+    display: none;
+  }
+
+  .v-topbar .v-pill-btn {
+    padding: 0 9px;
+    min-width: 44px;
+  }
+
+  .v-topbar .v-atlas-link,
+  .v-topbar .v-top-right [data-action="open-voyages"] {
+    padding: 0;
+    width: 44px;
+  }
+
+  .v-topbar .v-badge-pill {
+    padding: 1px 5px;
+    font-size: 0.65rem;
+  }
+
+  .v-compass-bar {
+    width: clamp(192px, 31vw, 250px);
+    padding: 4px 8px 5px;
+  }
+
+  .v-compass-top {
+    gap: 6px;
+  }
+
+  .v-heading-readout {
+    min-width: 46px;
+    font-size: 0.67rem;
+  }
+
+  .v-wind-chip {
+    padding: 2px 5px;
+    font-size: 0.62rem;
+  }
+
+  .v-voyage-tracker {
+    top: calc(max(10px, env(safe-area-inset-top)) + 54px);
+    right: max(10px, env(safe-area-inset-right));
+    max-width: min(260px, calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))));
+  }
+
+  body.has-active-voyage .v-sighting-toast {
+    top: calc(max(10px, env(safe-area-inset-top)) + 114px);
+  }
+
+  /* Port Arrival Ribbon centers cleanly above the Portrait globe */
+  .v-port-banner {
+    top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+    left: 50%;
+    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
+  }
+
+  /* On Portrait, Dossier opens as a bottom sheet — hide bottom dock & rudder cleanly */
+  body.dossier-open .v-bottom-dock,
+  body.voyage-dossier-open .v-bottom-dock {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .v-craft-btn {
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.74rem;
+  }
+
+  .v-craft-sep {
+    margin: 0 3px;
+  }
+
+  .v-telemetry-readout {
+    width: 118px;
+    min-width: 118px;
+    max-width: 118px;
+    flex: 0 0 118px;
+    padding: 0 5px 0 3px;
+    overflow: hidden;
+  }
+
+  .v-telem-primary {
+    font-size: 0.65rem;
+    letter-spacing: -0.02em;
+  }
+
+  .v-balloon-alt {
+    left: calc(100% + 6px);
+    gap: 3px;
+    padding: 3px;
+  }
+
+  /* Elevated full-width Portrait Bottom Sheet with Grabber Pill (compact ~48% <-> expanded ~76–77%, matching Port Journal DossierUI) */
+  .v-drawer {
+    top: max(51vh, 320px);
+    top: max(51dvh, 320px);
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    transform: translate3d(0, 26px, 0);
+  }
+
+  .v-drawer.is-sheet-expanded {
+    top: max(22vh, calc(env(safe-area-inset-top) + 74px));
+    top: max(22dvh, calc(env(safe-area-inset-top) + 74px));
+  }
+
+  .v-drawer.is-keyboard-open {
+    top: max(12px, env(safe-area-inset-top));
+  }
+
+  .v-sheet-grabber {
+    display: flex;
+  }
+
+  .v-drawer-header {
+    padding: 2px 18px 14px;
+    touch-action: none;
+  }
+
+  .v-stamps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Very Compact Screens (< 640px) */
+@media (max-width: 640px) {
+  .v-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .v-compass-bar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .v-craft-label {
+    display: none;
+  }
+
+  body.voyage-rudder-visible .v-bottom-dock {
+    right: max(10px, env(safe-area-inset-right));
+    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 122px - max(10px, env(safe-area-inset-right)));
+  }
+
+  .v-balloon-alt {
+    left: auto;
+    right: 0;
+    top: auto;
+    bottom: calc(100% + 8px);
+    transform: none;
+  }
+
+  .v-stamps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .v-welcome-crafts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Touch / Coarse-Pointer Devices at ANY Viewport Width (including iPad Pro 1366×1024 Landscape) */
+@media (pointer: coarse) {
+  .v-kbd {
+    display: none;
+  }
+
+  .v-welcome-hint-desktop {
+    display: none;
+  }
+
+  .v-welcome-hint-touch {
+    display: inline;
+  }
+
+  #voyage-hud button,
+  #voyage-hud a.v-pill-btn,
+  #voyage-drawer-root button,
+  .v-pill-btn,
+  .v-icon-btn,
+  .v-craft-btn,
+  .v-alt-btn,
+  .v-arrival-cta,
+  .v-port-resume-btn,
+  .v-tracker-steer,
+  .v-tracker-clear,
+  .v-btn-brass,
+  .v-btn-ghost,
+  .v-drawer-close,
+  .v-drawer-tab,
+  .v-mini-btn,
+  .v-stop-chip-btn,
+  button.v-stop-chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-pill-btn,
+  .v-icon-btn,
+  .v-sighting-toast,
+  .v-voyage-tracker,
+  .v-port-banner,
+  .v-arrival-pill,
+  .v-welcome-overlay,
+  .v-drawer-backdrop,
+  .v-drawer,
+  .v-bottom-dock,
+  .v-mileage-fill,
+  .v-rudder-puck.is-springing {
+    transition: none !important;
+  }
+}

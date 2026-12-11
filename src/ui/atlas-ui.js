@@ -1101,6 +1101,11 @@ export class AtlasUI {
                   <span class="pill-icon" aria-hidden="true">⌨</span>
                   <span>Keyboard Shortcuts</span>
                 </button>
+                <a href="./voyage.html" class="tools-item-btn voyage-mode-link" style="text-decoration:none" title="Launch World Voyage Odyssey (Ship, Balloon &amp; Seaplane)" aria-label="Launch World Voyage Odyssey">
+                  <span class="pill-icon" aria-hidden="true">⛵</span>
+                  <span>Voyage Odyssey</span>
+                  <span class="tools-state-pill">3D</span>
+                </a>
               </div>
             </div>
           </div>
@@ -1168,6 +1173,7 @@ export class AtlasUI {
 
       <!-- Bottom-Right Globe Navigation & Quick-Action Controls -->
       <div class="atlas-nav-controls" role="group" aria-label="Globe navigation and quick actions">
+        <a href="./voyage.html" class="nav-ctrl-btn voyage-mode-link" style="text-decoration:none" aria-label="Launch World Voyage Odyssey" title="World Voyage Odyssey (Ship, Balloon &amp; Seaplane)">⛵</a>
         <button type="button" class="nav-ctrl-btn is-surprise-btn" data-action="surprise" aria-label="Surprise Destination" title="Surprise Destination (S)">✨</button>
         <button type="button" class="nav-ctrl-btn" data-action="zoom-in" aria-label="Zoom in" title="Zoom In (+)">+</button>
         <button type="button" class="nav-ctrl-btn" data-action="zoom-out" aria-label="Zoom out" title="Zoom Out (−)">−</button>

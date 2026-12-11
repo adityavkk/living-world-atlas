@@ -1128,6 +1128,22 @@ export class GlobeEngine {
     this._fogStrengthCurrent = 0;
     this._fogStrengthTarget = 0;
     this.visitedSet = new Set();
+    this._fogTrailPoints = [];
+    this._fogDirty = false;
+    this._lastFogUploadMs = 0;
+
+    // External per-frame hook, custom 3rd-person camera pose & Voyage cloud style (100% opt-in)
+    this._externalFrameHook = null;
+    this._customCameraPose = null;
+    this._customCamPos = new THREE.Vector3();
+    this._customCamTarget = new THREE.Vector3();
+    this._customCamUp = new THREE.Vector3(0, 1, 0);
+    this._customCameraPoseObj = {
+      position: this._customCamPos,
+      target: this._customCamTarget,
+      up: this._customCamUp
+    };
+    this._voyageCloudStyle = false;
 
     // Selection, hover & deep country detail state (Admin-1 + 3D Landmarks)
     this.selectedIso2 = null;
@@ -1750,6 +1766,10 @@ export class GlobeEngine {
     this._fogTexture.magFilter = THREE.LinearFilter;
     this._fogTexture.generateMipmaps = false;
     this._fogTexture.needsUpdate = true;
+
+    if (this._fogTrailPoints.length > 0 || this.visitedSet.size > 0) {
+      this._redrawFogCanvas();
+    }
   }
 
   _buildStarfield() {
@@ -3217,7 +3237,9 @@ export class GlobeEngine {
   }
 
   _computeLandmarkPinScale() {
-    return clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.42, 1.45);
+    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.42, 1.45);
+    if (!this._customCameraPose) return baseScale;
+    return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.26, 0.75);
   }
 
   _computeAdaptivePearlScale() {
@@ -3241,11 +3263,12 @@ export class GlobeEngine {
     if (!this.camera) return { x: 0, y: 0, visible: false };
     const normal = this._tempVec.copy(worldPt).normalize();
     const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
-    const visible = normal.dot(toCam) > 0.05;
+    const minDot = this._customCameraPose ? 0.01 : 0.05;
+    const visible = normal.dot(toCam) > minDot;
     const projected = worldPt.clone().project(this.camera);
     const x = (projected.x * 0.5 + 0.5) * this._width;
     const y = (-projected.y * 0.5 + 0.5) * this._height;
-    return { x, y, visible: visible && projected.z <= 1.0 };
+    return { x, y, visible: visible && projected.z >= -1.0 && projected.z <= 1.0 };
   }
 
   /**
@@ -3272,7 +3295,8 @@ export class GlobeEngine {
     this.camera.updateMatrixWorld();
 
     const pinScale = this._currentLandmarkPinScale || this._computeLandmarkPinScale();
-    const fallbackLift = (this._detailOrbLiftBase || 0.28) * pinScale;
+    const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
+    const fallbackLift = (this._detailOrbLiftBase || 0.28) * customPoseScale * pinScale;
 
     let bestLandmark = null;
     let bestDistPx = hitRadiusPx;
@@ -3284,7 +3308,7 @@ export class GlobeEngine {
         const baseScreen = this._projectWorldPoint(basePt);
         if (!baseScreen.visible) continue;
 
-        const modelLift = item.modelTopLocalY * pinScale * (item.compactScale ?? 1);
+        const modelLift = item.modelTopLocalY * pinScale * (item.compactScale ?? 1) * customPoseScale;
         const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + modelLift);
         const topScreen = this._projectWorldPoint(topPt);
 
@@ -3802,6 +3826,57 @@ export class GlobeEngine {
   }
 
   /**
+   * Public spherical country picker at (lat, lon) (strict polygons + enclaves + coastal snap).
+   * @param {number} lat
+   * @param {number} lon
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickCountryAtLatLon(lat, lon) {
+    const nLat = Number(lat);
+    const nLon = Number(lon);
+    if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return null;
+    return this._pickCountryAtLatLon(nLat, wrapLon(nLon));
+  }
+
+  /**
+   * Public strict polygon-only picker at (lat, lon) (no coastal snap).
+   * @param {number} lat
+   * @param {number} lon
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickPolygonAtLatLon(lat, lon) {
+    const nLat = Number(lat);
+    const nLon = Number(lon);
+    if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return null;
+    return this._pickPolygonAtLatLon(nLat, wrapLon(nLon));
+  }
+
+  /**
+   * Public disputed / non-self-governing territory polygon picker at (lat, lon).
+   * @param {number} lat
+   * @param {number} lon
+   * @returns {object|null}
+   */
+  pickDisputedAtLatLon(lat, lon) {
+    const nLat = Number(lat);
+    const nLon = Number(lon);
+    if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return null;
+    return this._pickDisputedAtLatLon(nLat, wrapLon(nLon));
+  }
+
+  /**
+   * Public viewport raycast against the analytical Earth sphere (relaxed grazing angle
+   * for curved-horizon follow-camera click-to-steer).
+   * @param {number} clientX
+   * @param {number} clientY
+   * @param {number} [minDot=0.02]
+   * @returns {{ lat: number, lon: number }|null}
+   */
+  raycastLatLon(clientX, clientY, minDot = 0.02) {
+    return this._raycastSphereLatLon(clientX, clientY, minDot);
+  }
+
+  /**
    * Clear any stale hover highlight & tooltip (invoked automatically whenever the camera moves).
    */
   clearHover() {
@@ -4065,12 +4140,159 @@ export class GlobeEngine {
     const worldPt = latLonToVec3(lat, lon, radius);
     const normal = this._tempVec.copy(worldPt).normalize();
     const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
-    const visible = normal.dot(toCam) > 0.05;
+    const minDot = this._customCameraPose ? 0.01 : 0.05;
+    const visible = normal.dot(toCam) > minDot;
 
     const projected = worldPt.project(this.camera);
     const x = (projected.x * 0.5 + 0.5) * this._width;
     const y = (-projected.y * 0.5 + 0.5) * this._height;
-    return { x, y, visible: visible && projected.z <= 1.0 };
+    return { x, y, visible: visible && projected.z >= -1.0 && projected.z <= 1.0 };
+  }
+
+  /**
+   * Register a synchronized per-frame callback executed right before applying camera transforms
+   * and rendering (e.g., World Voyage Odyssey craft physics, trails, and follow-camera updates).
+   * @param {((dt: number, elapsedSec: number, nowMs: number) => void)|null} fn
+   */
+  setExternalFrameHook(fn) {
+    this._externalFrameHook = typeof fn === 'function' ? fn : null;
+  }
+
+  /**
+   * Override the orbital camera with an exact 3D pose (position, target, up) using zero per-frame allocations.
+   * Keeps camLat, camLon, camDist synchronized so LabelEngine LOD, uCloseDetail, clouds, and sun respond smoothly.
+   * @param {{ x: number, y: number, z: number }} positionVec3
+   * @param {{ x: number, y: number, z: number }} [targetVec3]
+   * @param {{ x: number, y: number, z: number }} [upVec3]
+   * @param {{ lat?: number, lon?: number, dist?: number, distance?: number }} [meta]
+   */
+  setCustomCameraPose(positionVec3, targetVec3, upVec3, meta = {}) {
+    if (!positionVec3) return;
+
+    const wasCustom = Boolean(this._customCameraPose);
+    this._customCamPos.set(
+      Number(positionVec3.x) || 0,
+      Number(positionVec3.y) || 0,
+      Number(positionVec3.z) || 0
+    );
+    if (targetVec3) {
+      this._customCamTarget.set(
+        Number(targetVec3.x) || 0,
+        Number(targetVec3.y) || 0,
+        Number(targetVec3.z) || 0
+      );
+    } else {
+      this._customCamTarget.set(0, 0, 0);
+    }
+    if (upVec3) {
+      this._customCamUp.set(
+        Number(upVec3.x) || 0,
+        Number(upVec3.y) || 0,
+        Number(upVec3.z) || 0
+      );
+      if (this._customCamUp.lengthSq() > 1e-8) {
+        this._customCamUp.normalize();
+      } else {
+        this._customCamUp.copy(UP_VEC);
+      }
+    } else {
+      this._customCamUp.copy(UP_VEC);
+    }
+
+    this._customCameraPose = this._customCameraPoseObj;
+    if (!wasCustom) {
+      this._flyAnim = null;
+      this.velLat = 0;
+      this.velLon = 0;
+      this._flingCommitted = false;
+    }
+
+    const hasMetaLat = meta?.lat != null && Number.isFinite(Number(meta.lat));
+    const hasMetaLon = meta?.lon != null && Number.isFinite(Number(meta.lon));
+    let computedLL = null;
+    if (!hasMetaLat || !hasMetaLon) {
+      computedLL = vec3ToLatLon(this._customCamPos);
+    }
+    this.camLat = clamp(hasMetaLat ? Number(meta.lat) : computedLL.lat, -89.5, 89.5);
+    this.camLon = wrapLon(hasMetaLon ? Number(meta.lon) : computedLL.lon);
+
+    const rawDist = meta?.dist ?? meta?.distance;
+    const hasMetaDist = rawDist != null && Number.isFinite(Number(rawDist)) && Number(rawDist) > 0;
+    this.camDist = hasMetaDist
+      ? Number(rawDist)
+      : Math.max(GLOBE_RADIUS + 0.05, this._customCamPos.length());
+
+    if (this.camera && this.camera.near !== 0.08) {
+      this.camera.near = 0.08;
+      this.camera.updateProjectionMatrix();
+    }
+
+    this._applyCameraTransform();
+  }
+
+  /**
+   * Release any custom camera pose override and restore normal Atlas orbital camera & near plane.
+   */
+  clearCustomCameraPose() {
+    const hadCustom = Boolean(this._customCameraPose);
+    this._customCameraPose = null;
+    if (this.camera && this.camera.near !== 0.25) {
+      this.camera.near = 0.25;
+      this.camera.updateProjectionMatrix();
+    }
+    if (hadCustom) {
+      this.camLat = clamp(this.camLat, -82, 82);
+      this.camLon = wrapLon(this.camLon);
+      this.camDist = clamp(this.camDist, MIN_CAM_DIST, MAX_CAM_DIST);
+      this.velLat = 0;
+      this.velLon = 0;
+      this._flingCommitted = false;
+      this._applyCameraTransform();
+    }
+  }
+
+  /**
+   * Toggle gentle high-altitude Voyage cloud visibility at close follow-camera distances
+   * (still fading smoothly to 0 in Fog-of-War). Default false preserves exact Atlas cloud fade.
+   * @param {boolean} enabled
+   */
+  setVoyageCloudStyle(enabled) {
+    this._voyageCloudStyle = Boolean(enabled);
+  }
+
+  /**
+   * Return core Three.js scene/camera/renderer and catalog references for extensions.
+   */
+  getWorldRefs() {
+    return {
+      scene: this.scene,
+      camera: this.camera,
+      renderer: this.renderer,
+      earthMesh: this._earthMesh,
+      countryByIso: this.countryByIso,
+      geoByIso: this.geoByIso,
+      containerEl: this.containerEl
+    };
+  }
+
+  /**
+   * Return the current normalized world-space sun direction vector (cloned, or copied into outVec).
+   * @param {THREE.Vector3} [outVec]
+   * @returns {THREE.Vector3}
+   */
+  getSunDirection(outVec = null) {
+    if (outVec && typeof outVec.copy === 'function') {
+      return outVec.copy(this._sunDirCurrent);
+    }
+    return this._sunDirCurrent.clone();
+  }
+
+  /**
+   * Return the current smoothed daylight boost factor [0..1].
+   * @returns {number}
+   */
+  getDaylightBoost() {
+    return this._daylightBoostCurrent;
   }
 
   setViewportOffset(dxPx, dyPx) {
@@ -4096,6 +4318,13 @@ export class GlobeEngine {
 
   _applyCameraTransform() {
     if (!this.camera) return;
+    if (this._customCameraPose) {
+      this.camera.position.copy(this._customCameraPose.position);
+      this.camera.up.copy(this._customCameraPose.up);
+      this.camera.lookAt(this._customCameraPose.target);
+      this.camera.updateMatrixWorld(true);
+      return;
+    }
     const pos = latLonToVec3(this.camLat, this.camLon, this.camDist);
     this.camera.position.copy(pos);
     this.camera.up.copy(UP_VEC);
@@ -4829,6 +5058,119 @@ export class GlobeEngine {
     this._redrawFogCanvas();
   }
 
+  _paintFogTrailPoint(ctx, W, H, pt) {
+    if (!ctx || !pt) return;
+    const lat = clamp(Number(pt.lat) || 0, -89.5, 89.5);
+    const lon = wrapLon(Number(pt.lon) || 0);
+    const rDeg = Number.isFinite(Number(pt.r)) && Number(pt.r) > 0 ? Number(pt.r) : 6.5;
+
+    const cx = ((lon + 180) / 360) * W;
+    const cy = ((90 - lat) / 180) * H;
+    const ry = Math.max(1.5, (rDeg / 180) * H);
+    const cosLat = Math.max(0.12, Math.cos(lat * DEG2RAD));
+    const rx = Math.min(W * 0.55, ry / cosLat);
+    const scaleX = rx / ry;
+
+    const drawAt = (drawX) => {
+      ctx.save();
+      ctx.translate(drawX, cy);
+      ctx.scale(scaleX, 1);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, ry);
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      grad.addColorStop(0.38, 'rgba(255, 255, 255, 0.72)');
+      grad.addColorStop(0.68, 'rgba(255, 255, 255, 0.28)');
+      grad.addColorStop(0.88, 'rgba(255, 255, 255, 0.07)');
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, ry, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    drawAt(cx);
+    if (cx - rx < 0) drawAt(cx + W);
+    if (cx + rx > W) drawAt(cx - W);
+  }
+
+  /**
+   * Paint a single deduplicated soft radial Fog-of-War trail clearing onto the fog canvas
+   * (GPU upload is throttled to max 10 Hz in _renderFrame for locked 60 FPS).
+   * @param {number} lat
+   * @param {number} lon
+   * @param {number} [radiusDeg=6.5]
+   * @returns {boolean} true if painted, false if skipped
+   */
+  revealFogTrailPoint(lat, lon, radiusDeg = 6.5) {
+    const rawLat = Number(lat);
+    const rawLon = Number(lon);
+    if (!Number.isFinite(rawLat) || !Number.isFinite(rawLon)) return false;
+
+    const safeLat = clamp(rawLat, -89.5, 89.5);
+    const safeLon = wrapLon(rawLon);
+    const r =
+      Number.isFinite(Number(radiusDeg)) && Number(radiusDeg) > 0
+        ? clamp(Number(radiusDeg), 0.5, 45)
+        : 6.5;
+
+    const len = this._fogTrailPoints.length;
+    if (len > 0) {
+      const last = this._fogTrailPoints[len - 1];
+      if (angularDistanceDeg(last.lat, last.lon, safeLat, safeLon) < 0.55 && r <= last.r + 0.5) {
+        return false;
+      }
+    }
+
+    const pt = { lat: safeLat, lon: safeLon, r };
+    if (len >= 2400) {
+      this._fogTrailPoints.shift();
+    }
+    this._fogTrailPoints.push(pt);
+
+    if (this._fogCtx && this._fogCanvas) {
+      this._paintFogTrailPoint(this._fogCtx, this._fogCanvas.width, this._fogCanvas.height, pt);
+      this._fogDirty = true;
+    }
+    return true;
+  }
+
+  /**
+   * Append a batch of voyage Fog-of-War trail points and repaint the fog canvas once.
+   * @param {Array<{ lat: number, lon: number, r?: number, radiusDeg?: number }>} [points]
+   */
+  revealFogTrailBatch(points = []) {
+    if (!Array.isArray(points) || points.length === 0) return;
+
+    for (const raw of points) {
+      if (!raw) continue;
+      const rawLat = Number(raw.lat);
+      const rawLon = Number(raw.lon);
+      if (!Number.isFinite(rawLat) || !Number.isFinite(rawLon)) continue;
+      const safeLat = clamp(rawLat, -89.5, 89.5);
+      const safeLon = wrapLon(rawLon);
+      const rawR = raw.r ?? raw.radiusDeg;
+      const r =
+        rawR != null && Number.isFinite(Number(rawR)) && Number(rawR) > 0
+          ? clamp(Number(rawR), 0.5, 45)
+          : 6.5;
+      if (this._fogTrailPoints.length >= 2400) {
+        this._fogTrailPoints.shift();
+      }
+      this._fogTrailPoints.push({ lat: safeLat, lon: safeLon, r });
+    }
+
+    this._redrawFogCanvas();
+  }
+
+  /**
+   * Clear all painted Fog-of-War voyage trail points and refresh the fog canvas.
+   */
+  clearFogTrail() {
+    this._fogTrailPoints.length = 0;
+    this._fogDirty = false;
+    this._redrawFogCanvas();
+  }
+
   _redrawFogCanvas() {
     if (!this._fogCtx || !this._fogTexture) return;
     const ctx = this._fogCtx;
@@ -4865,7 +5207,15 @@ export class GlobeEngine {
     }
 
     ctx.restore();
+
+    // Paint live Voyage trail clearings after visited countries so toggling or visiting preserves the trail
+    for (let i = 0; i < this._fogTrailPoints.length; i++) {
+      this._paintFogTrailPoint(ctx, W, H, this._fogTrailPoints[i]);
+    }
+
     this._fogTexture.needsUpdate = true;
+    this._fogDirty = false;
+    this._lastFogUploadMs = performance.now();
   }
 
   /**
@@ -5720,52 +6070,54 @@ export class GlobeEngine {
 
     let cameraMoved = false;
 
-    // 1. Parabolic Great-Circle Fly-To Animation
-    if (this._flyAnim) {
-      const f = this._flyAnim;
-      const rawT = clamp((nowMs - f.startMs) / f.durationMs, 0, 1);
-      const ease = easeInOutCubic(rawT);
+    // 1. Parabolic Great-Circle Fly-To Animation & Inertial Glide (skipped while custom pose drives camera)
+    if (!this._customCameraPose) {
+      if (this._flyAnim) {
+        const f = this._flyAnim;
+        const rawT = clamp((nowMs - f.startMs) / f.durationMs, 0, 1);
+        const ease = easeInOutCubic(rawT);
 
-      const curVec = this._tempVec;
-      if (f.omega < 1e-4) {
-        curVec.copy(f.endVec);
-      } else if (f.fallbackAxis) {
-        curVec.copy(f.startVec).applyAxisAngle(f.fallbackAxis, f.omega * ease).normalize();
-      } else {
-        const sinO = Math.sin(f.omega);
-        const w1 = Math.sin((1 - ease) * f.omega) / sinO;
-        const w2 = Math.sin(ease * f.omega) / sinO;
-        curVec.set(
-          f.startVec.x * w1 + f.endVec.x * w2,
-          f.startVec.y * w1 + f.endVec.y * w2,
-          f.startVec.z * w1 + f.endVec.z * w2
-        ).normalize();
+        const curVec = this._tempVec;
+        if (f.omega < 1e-4) {
+          curVec.copy(f.endVec);
+        } else if (f.fallbackAxis) {
+          curVec.copy(f.startVec).applyAxisAngle(f.fallbackAxis, f.omega * ease).normalize();
+        } else {
+          const sinO = Math.sin(f.omega);
+          const w1 = Math.sin((1 - ease) * f.omega) / sinO;
+          const w2 = Math.sin(ease * f.omega) / sinO;
+          curVec.set(
+            f.startVec.x * w1 + f.endVec.x * w2,
+            f.startVec.y * w1 + f.endVec.y * w2,
+            f.startVec.z * w1 + f.endVec.z * w2
+          ).normalize();
+        }
+
+        const ll = vec3ToLatLon(curVec);
+        this.camLat = clamp(ll.lat, -82, 82);
+        this.camLon = wrapLon(ll.lon);
+
+        // Parabolic mid-flight altitude climb proportional to great-circle angle
+        const baseDist = f.startDist + (f.targetDist - f.startDist) * ease;
+        const arcLift = Math.min(8.5, f.omega * 3.8) * Math.sin(rawT * Math.PI);
+        this.camDist = clamp(baseDist + arcLift, MIN_CAM_DIST, MAX_CAM_DIST + 4);
+        cameraMoved = true;
+
+        if (rawT >= 1) {
+          this.camLat = f.targetLat;
+          this.camLon = f.targetLon;
+          this.camDist = f.targetDist;
+          this._flyAnim = null;
+        }
+      } else if (
+        this._activePointerIds.size === 0 &&
+        !this._arcballActive &&
+        (this._flingCommitted || nowMs - this._lastDragMs >= 20) &&
+        (Math.abs(this.velLon) > 0.02 || Math.abs(this.velLat) > 0.02)
+      ) {
+        // 2. Smooth framerate-independent inertial glide after drag release
+        cameraMoved = this._stepInertia(dt) || cameraMoved;
       }
-
-      const ll = vec3ToLatLon(curVec);
-      this.camLat = clamp(ll.lat, -82, 82);
-      this.camLon = wrapLon(ll.lon);
-
-      // Parabolic mid-flight altitude climb proportional to great-circle angle
-      const baseDist = f.startDist + (f.targetDist - f.startDist) * ease;
-      const arcLift = Math.min(8.5, f.omega * 3.8) * Math.sin(rawT * Math.PI);
-      this.camDist = clamp(baseDist + arcLift, MIN_CAM_DIST, MAX_CAM_DIST + 4);
-      cameraMoved = true;
-
-      if (rawT >= 1) {
-        this.camLat = f.targetLat;
-        this.camLon = f.targetLon;
-        this.camDist = f.targetDist;
-        this._flyAnim = null;
-      }
-    } else if (
-      this._activePointerIds.size === 0 &&
-      !this._arcballActive &&
-      (this._flingCommitted || nowMs - this._lastDragMs >= 20) &&
-      (Math.abs(this.velLon) > 0.02 || Math.abs(this.velLat) > 0.02)
-    ) {
-      // 2. Smooth framerate-independent inertial glide after drag release
-      cameraMoved = this._stepInertia(dt) || cameraMoved;
     }
 
     // 3. Smooth drawer/bottom-sheet viewport offset transition
@@ -5788,6 +6140,22 @@ export class GlobeEngine {
       cameraMoved = true;
     }
 
+    // 3b. External per-frame hook (runs BEFORE camera transform & render for zero-lag sync)
+    if (this._externalFrameHook) {
+      try {
+        this._externalFrameHook(dt, this._elapsedSec, nowMs);
+      } catch (err) {
+        console.error('[GlobeEngine] externalFrameHook error:', err);
+      }
+    }
+
+    // Throttled GPU upload for live Fog-of-War voyage trail painting (max 10 Hz -> locked 60 FPS)
+    if (this._fogDirty && this._fogTexture && nowMs - this._lastFogUploadMs >= 100) {
+      this._fogTexture.needsUpdate = true;
+      this._fogDirty = false;
+      this._lastFogUploadMs = nowMs;
+    }
+
     // Auto-clear any stale hover highlight & tooltip whenever camera moves without mousemove
     if (cameraMoved) {
       this.clearHover();
@@ -5801,6 +6169,9 @@ export class GlobeEngine {
     this._hasCloudsCurrent += (this._hasCloudsTarget - this._hasCloudsCurrent) * smoothRate;
     this._lensOpacityCurrent += (this._lensOpacityTarget - this._lensOpacityCurrent) * smoothRate;
     this._fogStrengthCurrent += (this._fogStrengthTarget - this._fogStrengthCurrent) * smoothRate;
+    if (Math.abs(this._fogStrengthTarget - this._fogStrengthCurrent) < 0.005) {
+      this._fogStrengthCurrent = this._fogStrengthTarget;
+    }
 
     if (this._earthUniforms) {
       this._earthUniforms.uTime.value = this._elapsedSec;
@@ -5867,7 +6238,10 @@ export class GlobeEngine {
       const cloudZoomFade = zoomCloudT * zoomCloudT * (3 - 2 * zoomCloudT);
       const fogCloudFade = clamp(1 - this._fogStrengthCurrent, 0, 1);
       const cloudTargetOpacity = 0.34 * (1 - this._lensOpacityCurrent) + 0.10 * this._lensOpacityCurrent;
-      const finalCloudOpacity = cloudTargetOpacity * fogCloudFade * cloudZoomFade;
+      const baseCloudOpacity = this._voyageCloudStyle
+        ? Math.max(cloudTargetOpacity * cloudZoomFade, 0.14 * (1 - this._lensOpacityCurrent * 0.55))
+        : cloudTargetOpacity * cloudZoomFade;
+      const finalCloudOpacity = baseCloudOpacity * fogCloudFade;
       this._cloudUniforms.uOpacity.value = finalCloudOpacity;
       if (this._cloudMesh) {
         this._cloudMesh.visible = finalCloudOpacity > 0.004 && this._hasCloudsCurrent > 0.01;
@@ -5910,6 +6284,7 @@ export class GlobeEngine {
     if (this._landmarkPinItems.length > 0) {
       const basePinScale = this._computeLandmarkPinScale();
       this._currentLandmarkPinScale = basePinScale;
+      const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
       const boostLerp = 1 - Math.exp(-12 * dt);
       const nightModeFactor = clamp((0.6 - this._daylightBoostCurrent) / 0.6, 0, 1);
 
@@ -5937,7 +6312,7 @@ export class GlobeEngine {
         const targetBoost = isSel ? 1.24 : isHov ? 1.14 : 1.0;
         item.currentBoost += (targetBoost - item.currentBoost) * boostLerp;
         item.group.scale.setScalar(
-          basePinScale * item.compactScale * item.currentBoost * Math.max(0.001, popScale)
+          basePinScale * item.compactScale * customPoseScale * item.currentBoost * Math.max(0.001, popScale)
         );
 
         // Contact AO shadow disc beneath plinth
@@ -6188,7 +6563,7 @@ export class GlobeEngine {
     this.camera.updateProjectionMatrix();
 
     // Auto-refit idle global view seamlessly when rotating between landscape & portrait (e.g., iPad)
-    if (!this.selectedIso2 && !this._flyAnim && Math.abs(this.camDist - prevDefaultDist) < 1.5) {
+    if (!this._customCameraPose && !this.selectedIso2 && !this._flyAnim && Math.abs(this.camDist - prevDefaultDist) < 1.5) {
       this.camDist = this.getDefaultDistance();
       this._applyCameraTransform();
     }
@@ -6247,6 +6622,10 @@ export class GlobeEngine {
       this._resizeObserver = null;
     }
 
+    this._externalFrameHook = null;
+    this._customCameraPose = null;
+    this._fogTrailPoints.length = 0;
+    this._fogDirty = false;
     this._frameListeners.clear();
     this.clearCountryDetail();
     this.clearComparisonBridge();

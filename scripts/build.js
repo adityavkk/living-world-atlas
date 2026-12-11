@@ -33,21 +33,25 @@ function copyFileOptional(src, dest) {
   return fs.statSync(dest).size;
 }
 
-function computeBuildHash(filePaths) {
+function computeBuildHash(filePaths, extraStrings = []) {
   const hash = crypto.createHash('sha256');
   for (const fp of filePaths) {
     if (fs.existsSync(fp)) {
       hash.update(fs.readFileSync(fp));
     }
   }
+  for (const str of extraStrings) {
+    hash.update(String(str));
+  }
   return hash.digest('hex').slice(0, 8);
 }
 
 function copyDirFiltered(srcDir, destDir, predicate) {
-  if (!fs.existsSync(srcDir)) return { count: 0, bytes: 0 };
+  if (!fs.existsSync(srcDir)) return { count: 0, bytes: 0, files: [] };
   fs.mkdirSync(destDir, { recursive: true });
   let count = 0;
   let bytes = 0;
+  const files = [];
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
     if (predicate && !predicate(entry.name)) continue;
@@ -56,8 +60,10 @@ function copyDirFiltered(srcDir, destDir, predicate) {
     fs.copyFileSync(src, dest);
     count += 1;
     bytes += fs.statSync(dest).size;
+    files.push(entry.name);
   }
-  return { count, bytes };
+  files.sort();
+  return { count, bytes, files };
 }
 
 async function build() {
@@ -86,7 +92,7 @@ async function build() {
     });
   }
 
-  // 2. Bundle JS with esbuild
+  // 2. Bundle JS with esbuild (Atlas + World Voyage Odyssey dual entry)
   const bundleOut = path.join(distDir, 'atlas.bundle.js');
   await esbuild.build({
     entryPoints: [path.join(rootDir, 'src', 'main.js')],
@@ -99,7 +105,23 @@ async function build() {
   });
   const bundleSize = fs.statSync(bundleOut).size;
 
-  // 3. Copy static shell, CSS, PWA manifest, and PNG + SVG icons
+  const voyageEntry = path.join(rootDir, 'src', 'voyage', 'voyage-main.js');
+  const voyageBundleOut = path.join(distDir, 'voyage.bundle.js');
+  let voyageBundleSize = 0;
+  if (fs.existsSync(voyageEntry)) {
+    await esbuild.build({
+      entryPoints: [voyageEntry],
+      bundle: true,
+      format: 'esm',
+      minify: true,
+      sourcemap: false,
+      outfile: voyageBundleOut,
+      target: ['es2020', 'safari15']
+    });
+    voyageBundleSize = fs.statSync(voyageBundleOut).size;
+  }
+
+  // 3. Copy static shells, CSS, PWA manifest, and PNG + SVG icons
   const cssOut = path.join(distDir, 'atlas.css');
   const cssSize = copyFileSafe(
     path.join(rootDir, 'src', 'styles', 'atlas.css'),
@@ -108,6 +130,16 @@ async function build() {
   copyFileSafe(
     path.join(rootDir, 'src', 'index.html'),
     path.join(distDir, 'index.html')
+  );
+  const voyageCssOut = path.join(distDir, 'voyage.css');
+  const voyageCssSize = copyFileOptional(
+    path.join(rootDir, 'src', 'styles', 'voyage.css'),
+    voyageCssOut
+  );
+  const voyageHtmlOut = path.join(distDir, 'voyage.html');
+  copyFileOptional(
+    path.join(rootDir, 'src', 'voyage.html'),
+    voyageHtmlOut
   );
   copyFileSafe(
     path.join(rootDir, 'manifest.json'),
@@ -217,19 +249,59 @@ async function build() {
     path.join(distDir, 'data', 'audio-greetings.json')
   );
 
-  // 5. Compute SHA-256 8-char build hash & stamp __BUILD_HASH__ into dist/sw.js
-  const buildHash = computeBuildHash([
-    bundleOut,
-    cssOut,
-    path.join(distDir, 'data', 'countries.json'),
-    path.join(distDir, 'data', 'admin1-index.json')
-  ]);
+  // 5. Collect full planetary media precache list, compute SHA-256 8-char build hash,
+  // and stamp __BUILD_HASH__ + __PRECACHE_MEDIA_URLS__ into dist/sw.js
+  const precacheMediaSet = new Set();
+  for (const name of ['audio-music.json', 'audio-greetings.json']) {
+    if (fs.existsSync(path.join(distDir, 'data', name))) {
+      precacheMediaSet.add(`./data/${name}`);
+    }
+  }
+  for (const name of audioGreetings.files) {
+    precacheMediaSet.add(`./assets/audio/greetings/${name}`);
+  }
+  for (const name of admin1.files) {
+    precacheMediaSet.add(`./data/admin1/${name}`);
+  }
+  for (const name of photos.files) {
+    if (/\.(jpe?g|png|webp)$/i.test(name)) {
+      precacheMediaSet.add(`./assets/photos/${name}`);
+    }
+  }
+  for (const name of audioMusic.files) {
+    precacheMediaSet.add(`./assets/audio/music/${name}`);
+  }
+  const precacheMediaUrls = Array.from(precacheMediaSet);
+  const precacheMediaJson = JSON.stringify(precacheMediaUrls, null, 2);
+
   const swSrcPath = path.join(rootDir, 'sw.js');
   if (!fs.existsSync(swSrcPath)) {
     throw new Error('Required build input missing: sw.js');
   }
   const swRaw = fs.readFileSync(swSrcPath, 'utf8');
-  const swStamped = swRaw.replace(/__BUILD_HASH__/g, buildHash);
+  if (!swRaw.includes('__PRECACHE_MEDIA_URLS__')) {
+    throw new Error('sw.js is missing __PRECACHE_MEDIA_URLS__ placeholder');
+  }
+
+  const buildHash = computeBuildHash(
+    [
+      bundleOut,
+      cssOut,
+      voyageBundleOut,
+      voyageCssOut,
+      voyageHtmlOut,
+      path.join(distDir, 'data', 'countries.json'),
+      path.join(distDir, 'data', 'admin1-index.json'),
+      path.join(distDir, 'data', 'audio-music.json'),
+      path.join(distDir, 'data', 'audio-greetings.json'),
+      swSrcPath
+    ],
+    [precacheMediaJson]
+  );
+
+  const swStamped = swRaw
+    .replace(/__BUILD_HASH__/g, buildHash)
+    .replace(/__PRECACHE_MEDIA_URLS__/g, () => precacheMediaJson);
   fs.writeFileSync(path.join(distDir, 'sw.js'), swStamped, 'utf8');
 
   // 6. Emit dist/.nojekyll for clean static hosting (e.g. GitHub Pages)
@@ -247,6 +319,12 @@ async function build() {
   console.log(`  build hash      : ${buildHash} (lwa-cache-${buildHash})`);
   console.log(`  atlas.bundle.js : ${formatBytes(bundleSize)}`);
   console.log(`  atlas.css       : ${formatBytes(cssSize)}`);
+  if (voyageBundleSize > 0) {
+    console.log(`  voyage.bundle.js: ${formatBytes(voyageBundleSize)}`);
+  }
+  if (voyageCssSize > 0) {
+    console.log(`  voyage.css      : ${formatBytes(voyageCssSize)}`);
+  }
   console.log(`  data/*.json     : ${formatBytes(dataBytes)} (${requiredDataFiles.length} files)`);
   console.log(`  admin1/*.json   : ${formatBytes(admin1.bytes)} (${admin1.count} files)`);
   console.log(`  audio (music)   : ${formatBytes(audioMusic.bytes)} (${audioMusic.count} files)`);
@@ -255,6 +333,7 @@ async function build() {
   console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files${earth8kSize > 0 ? `, includes earth_day_8k.jpg ${formatBytes(earth8kSize)}` : ''})`);
   console.log(`  photos & credits: ${formatBytes(photos.bytes)} (${photos.count} files)`);
   console.log(`  wonder photos   : ${formatBytes(wonderPhotos.bytes)} (${wonderPhotos.count} files)`);
+  console.log(`  sw media cache  : ${precacheMediaUrls.length} URLs stamped into dist/sw.js`);
   console.log(`  completed in    : ${elapsedMs} ms\n`);
 }
 
