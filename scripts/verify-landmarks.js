@@ -1,0 +1,138 @@
+// Run after the build so assertions cover the actual shipped country catalogue.
+import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
+import countries from '../dist/data/countries.json' with { type: 'json' };
+import {
+  WORLD_ANCHOR_LANDMARKS, createBiomePlinth, createLandmarkModel,
+  getLandmarkModelInfo, resolveLandmarkPlinthBiome
+} from '../src/globe/landmark-models.js';
+import { BESPOKE_RULES } from '../src/globe/models/classifier.js';
+import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/registry.js';
+import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
+import { batchTurntable } from '../src/globe/models/batching.js';
+import { stripDiacritics } from '../src/globe/models/variants.js';
+
+const expectedRoutes = [
+  [/curonian spit/, 'coastal_dunes', 'baltic', 'dunes'],
+  [/lencois maranhenses/, 'coastal_dunes', 'lagoon', 'dunes'],
+  [/skeleton coast/, 'coastal_dunes', 'fog', 'dunes'],
+  [/sigatoka/, 'coastal_dunes', 'pacific', 'dunes'],
+  [/schonbrunn|rundale|drottningholm/, 'lowland_palace', 'baroque', 'park'],
+  [/nesvizh/, 'lowland_palace', 'renaissance', 'park'],
+  [/diocletian/, 'lowland_palace', 'roman', 'park'],
+  [/grand canyon/, 'grand_canyon', null, 'desert'],
+  [/sydney opera/, 'sydney_opera', null, 'coast'],
+  [/mole national park/, 'baobab_savanna', null, 'savanna'],
+  [/cliffs of moher/, 'coastal_lighthouse', 'cliffs', 'coast'],
+  [/tree of life/, 'tree_of_life', null, 'desert'],
+  [/atacama desert|erg chebbi/, 'desert_arch_dunes', 'sand_sea', 'desert'],
+  [/al ain oasis|siwa oasis/, 'desert_arch_dunes', 'oasis', 'desert'],
+  [/fish river canyon|charyn canyon/, 'waterfall_canyon', 'gorge', 'desert'],
+  [/sir bani yas|central kalahari/, 'baobab_savanna', 'dry_scrub', 'desert'],
+  [/serengeti|amboseli/, 'baobab_savanna', 'grassland', 'savanna'],
+  [/lake saimaa/, 'lake_wetland', 'wooded', 'boreal'],
+  [/lake baikal/, 'lake_wetland', 'upland', 'alpine'],
+  [/black forest|bialowieza/, 'rainforest_canopy', 'temperate', 'temperate'],
+  [/katse dam|itaipu|delta works/, 'aqueduct_bridge', 'dam'],
+  [/jungfrau-aletsch|hunza valley/, 'glacier_fjord', 'alpine', 'alpine'],
+  [/ngorongoro|atitlan/, 'volcano_peak', 'caldera']
+];
+const checkedRoutes = new Set();
+const matches = new Set();
+const archetypes = new Set();
+const variants = new Set();
+const plinths = new Set();
+let count = 0, mostGlobeCalls = 0, mostViewerBatches = 0;
+
+function checkGeometry(group, label, limit) {
+  const point = new Vector3();
+  let meshes = 0, radius = 0, height = 0;
+  group.updateMatrixWorld(true);
+  group.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    meshes++;
+    const { position, normal, color } = mesh.geometry.attributes;
+    assert(position?.count && position.count === normal?.count, label);
+    assert(mesh.matrixWorld.elements.every(Number.isFinite), label);
+    assert(!color || color.array.every(Number.isFinite), label);
+    assert(position.array.every(Number.isFinite), label);
+    assert(normal.array.every(Number.isFinite), label);
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+      radius = Math.max(radius, point.x * point.x + point.z * point.z);
+      height = Math.max(height, point.y);
+    }
+    const key = mesh.material.name;
+    if (key) assert(MATERIAL_SPECS[key] || NIGHT_GLOW_SPECS[key], label + ' invalid material ' + key);
+  });
+  assert(meshes && Number.isFinite(height) && height > 0, label);
+  assert(Math.sqrt(radius) <= limit + 1e-6, label + ' footprint ' + Math.sqrt(radius));
+  return meshes;
+}
+
+assert.equal(countries.length, 197);
+for (const country of countries) {
+  for (const landmark of country.landmarks) {
+    count++;
+    const name = stripDiacritics(landmark.name).toLowerCase();
+    const label = country.iso2 + ' ' + landmark.name;
+    const info = getLandmarkModelInfo(landmark, country);
+    assert(ARCHETYPE_BUILDERS[info.archetype], label);
+    const hits = BESPOKE_RULES.filter(rule => rule.match(name, country.iso2));
+    assert.equal(hits.length, info.isBespoke ? 1 : 0, label + ' ambiguous bespoke match');
+    if (info.isBespoke) {
+      assert(BESPOKE_BUILDERS[info.modelId], label);
+      matches.add(info.modelId);
+    } else {
+      archetypes.add(info.archetype);
+      if (info.variant) variants.add(info.archetype + '/' + info.variant);
+    }
+    const biome = resolveLandmarkPlinthBiome(landmark, country);
+    if (info.archetype === 'coral_atoll') assert.equal(biome, 'island', label);
+    if (info.variant === 'arid') assert.equal(biome, 'desert', label);
+    if (info.variant === 'snowy') assert.equal(biome, 'alpine', label);
+    for (const [pattern, model, variant, terrain] of expectedRoutes) {
+      if (!pattern.test(name)) continue;
+      checkedRoutes.add(pattern);
+      assert.equal(info.modelId, model, label);
+      assert.equal(info.variant ?? null, variant, label);
+      if (terrain) assert.equal(biome, terrain, label);
+    }
+    if (!plinths.has(biome)) {
+      const plinth = createBiomePlinth(country.biome, country, { landmark });
+      assert.equal(plinth.userData.biome, biome, label);
+      checkGeometry(batchTurntable(plinth), biome, 0.213);
+      plinths.add(biome);
+    }
+    for (const detail of ['globe', 'diorama']) {
+      const built = createLandmarkModel(landmark, country, { detail });
+      assert.equal(built.modelId, info.modelId, label);
+      assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
+      if (detail === 'diorama') {
+        checkGeometry(built.group, label + ' source', built.radius);
+        if (['quiet', 'caldera'].includes(info.variant)) {
+          assert(!built.nightMaterials.some(mat => mat.name === 'lavaEmber'), label);
+        }
+      }
+      const group = detail === 'globe' ? built.group : batchTurntable(built.group);
+      const calls = checkGeometry(group, label + ' ' + detail, built.radius);
+      if (detail === 'globe') {
+        assert(calls <= 2, label);
+        mostGlobeCalls = Math.max(mostGlobeCalls, calls);
+      } else {
+        mostViewerBatches = Math.max(mostViewerBatches, calls);
+      }
+    }
+  }
+}
+assert.equal(count, 988);
+assert.equal(checkedRoutes.size, expectedRoutes.length);
+assert.deepEqual(matches, new Set(Object.keys(BESPOKE_BUILDERS)));
+assert.equal(matches.size, BESPOKE_RULES.length);
+assert.deepEqual(archetypes, new Set(Object.keys(ARCHETYPE_BUILDERS)));
+for (const anchor of WORLD_ANCHOR_LANDMARKS) {
+  assert.equal(getLandmarkModelInfo(anchor).modelId, anchor.modelId, anchor.name);
+}
+console.log(`${count} landmarks × 2 detail levels in ${countries.length} countries passed`);
+console.log(`${matches.size} bespoke models, ${archetypes.size} archetypes, ${variants.size} named variants, ${plinths.size} plinths`);
+console.log(`Maximum batches per monument: globe ${mostGlobeCalls}, turntable ${mostViewerBatches}`);
