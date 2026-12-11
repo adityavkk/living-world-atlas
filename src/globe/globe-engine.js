@@ -12,6 +12,7 @@ import {
   MILKY_WAY_FRAG,
   computeSunDirection
 } from './earth-shaders.js';
+import { createLandmarkModel } from './landmark-models.js';
 
 export const GLOBE_RADIUS = 10;
 
@@ -398,6 +399,48 @@ function hashString(str) {
 
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/**
+ * Critically-damped spring-pop entrance curve (0 -> 1.14 -> 1.0 over normalized t in [0, 1]).
+ */
+function evalLandmarkPopScale(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  const raw = 1 - Math.exp(-3.12 * t) * Math.cos(4.85 * t);
+  if (t > 0.84) {
+    const blend = (t - 0.84) / 0.16;
+    const smooth = blend * blend * (3 - 2 * blend);
+    return raw + (1 - raw) * smooth;
+  }
+  return raw;
+}
+
+/**
+ * Generate a lightweight radial dark contact AO shadow texture for grounding 3D landmark plinths.
+ */
+function createContactShadowTexture() {
+  if (typeof document === 'undefined') {
+    return makeSolidTexture(4, 10, 22, 110);
+  }
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return makeSolidTexture(4, 10, 22, 110);
+  const cx = size * 0.5;
+  const grad = ctx.createRadialGradient(cx, cx, 0, cx, cx, cx);
+  grad.addColorStop(0.0, 'rgba(3, 8, 18, 0.58)');
+  grad.addColorStop(0.48, 'rgba(3, 8, 18, 0.32)');
+  grad.addColorStop(0.78, 'rgba(3, 8, 18, 0.09)');
+  grad.addColorStop(1.0, 'rgba(3, 8, 18, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 export function resolveLanguageColor(rawFamily) {
@@ -1099,13 +1142,15 @@ export class GlobeEngine {
     this.hoveredLandmark = null;
     this._admin1LinesMesh = null;
     this._admin1FadeStartMs = 0;
+    this._landmarksSpawnStartMs = 0;
     this._landmarkPinItems = [];
     this._detailSharedGeos = [];
     this._detailVersion = 0;
     this._detailIsCompact = false;
-    this._detailOrbLiftBase = 0.238;
+    this._detailOrbLiftBase = 0.28;
     this._currentLandmarkPinScale = 1.0;
     this._currentPearlScale = 1.0;
+    this._landmarkShadowTex = null;
 
     // Radio Spin reticle tracking
     this.radioSpinEnabled = false;
@@ -1146,6 +1191,9 @@ export class GlobeEngine {
     this.renderer = null;
     this.scene = null;
     this.camera = null;
+    this._hemiLight = null;
+    this._sunLight = null;
+    this._rimLight = null;
     this.raycaster = new THREE.Raycaster();
     this._mathPickSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), GLOBE_RADIUS);
     this._tempHitVec = new THREE.Vector3();
@@ -1484,6 +1532,20 @@ export class GlobeEngine {
     this.camera = new THREE.PerspectiveCamera(42, this._width / this._height, 0.25, 420);
     this.camDist = this.getDefaultDistance();
     this._applyCameraTransform();
+
+    // Lightweight 3-point museum lighting for sculpted 3D landmark miniatures
+    // (Existing ShaderMaterials & MeshBasicMaterials ignore lights -> zero visual regression!)
+    this._hemiLight = new THREE.HemisphereLight(0xf0f6ff, 0x26344d, 0.92);
+    this.scene.add(this._hemiLight);
+
+    this._sunLight = new THREE.DirectionalLight(0xfff5de, 1.55);
+    this._sunLight.position.copy(this._sunDirCurrent).multiplyScalar(40);
+    this.scene.add(this._sunLight);
+
+    this._rimLight = new THREE.DirectionalLight(0x88baff, 0.48);
+    this._rimLight.position.copy(this._sunDirCurrent).multiplyScalar(-32);
+    this._rimLight.position.y += 10;
+    this.scene.add(this._rimLight);
 
     // Passive pointer lifecycle hooks for crisp 1:1 sphere-hit arcball drag, inertia release & touch detection
     this._onCanvasPointerDown = (e) => {
@@ -2333,12 +2395,22 @@ export class GlobeEngine {
       if (child.children && child.children.length > 0) {
         this._clearGroup(child, preserveCachedGeos);
       }
-      if (child.geometry && (!preserveCachedGeos || child.userData?.ownGeo)) {
+      if (
+        child.geometry &&
+        !child.userData?.sharedAsset &&
+        !child.geometry.userData?.sharedAsset &&
+        (!preserveCachedGeos || child.userData?.ownGeo)
+      ) {
         child.geometry.dispose();
       }
       if (child.material) {
-        if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose());
-        else child.material.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => {
+            if (m && !m.userData?.sharedAsset) m.dispose();
+          });
+        } else if (!child.material.userData?.sharedAsset) {
+          child.material.dispose();
+        }
       }
     }
   }
@@ -2787,54 +2859,80 @@ export class GlobeEngine {
   }
 
   /**
-   * Populate Real Natural Earth Admin-1 state/province borders and clickable glowing
-   * 3D Landmark Pins for the active selected country.
-   * Disposes all prior detail geometries/materials cleanly with zero WebGL leaks.
+   * Build & attach single-draw-call Natural Earth Admin-1 state/province borders at R = 10.020.
+   * Cleanly replaces any prior Admin-1 border mesh without disturbing mounted 3D landmark models.
+   */
+  _attachAdmin1Lines(admin1) {
+    if (!this._countryDetailGroup) return;
+    if (this._admin1LinesMesh) {
+      this._countryDetailGroup.remove(this._admin1LinesMesh);
+      this._admin1LinesMesh.geometry?.dispose();
+      this._admin1LinesMesh.material?.dispose();
+      this._admin1LinesMesh = null;
+    }
+
+    const states = Array.isArray(admin1?.states)
+      ? admin1.states
+      : Array.isArray(admin1)
+      ? admin1
+      : [];
+    if (states.length === 0) return;
+
+    const coords = [];
+    appendAdmin1StatesToSegments(states, ADMIN1_BORDER_RADIUS, coords);
+    if (coords.length === 0) return;
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xf5e6c8,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.renderOrder = 3;
+    lines.userData.ownGeo = true;
+    this._admin1LinesMesh = lines;
+    this._admin1FadeStartMs = performance.now();
+    this._countryDetailGroup.add(lines);
+  }
+
+  /**
+   * Populate Real Natural Earth Admin-1 state/province borders and sculpted 3D Miniature
+   * Landmark Models for the active selected country.
+   * Disposes session-owned geometries/materials cleanly while preserving pooled miniature assets.
    *
    * @param {string|null} iso2
    * @param {{ admin1?: object|null, landmarks?: Array<object> }} [detail]
    */
   setCountryDetail(iso2, detail = {}) {
     const code = iso2 ? String(iso2).toUpperCase() : null;
+    const { admin1 = null, landmarks = [] } = detail || {};
+
+    // Guard against async Admin-1 second call for the same country:
+    // ONLY refresh/attach Admin-1 border lines WITHOUT tearing down or re-animating mounted 3D miniatures!
+    if (code && this._detailIso2 === code && this._landmarkPinItems.length > 0) {
+      this._activeAdmin1 = admin1;
+      this._attachAdmin1Lines(admin1);
+      this._detailVersion += 1;
+      return;
+    }
+
     const prevSelected =
       code && this._detailIso2 === code ? this.selectedLandmark : null;
 
     this.clearCountryDetail();
     if (!code || !this._countryDetailGroup) return;
 
-    const { admin1 = null, landmarks = [] } = detail || {};
     this._detailIso2 = code;
     this._activeAdmin1 = admin1;
     this._detailVersion += 1;
 
     // 1. Single-draw-call Natural Earth Admin-1 state/province/prefecture borders at R = 10.020
-    const states = Array.isArray(admin1?.states)
-      ? admin1.states
-      : Array.isArray(admin1)
-      ? admin1
-      : [];
-    if (states.length > 0) {
-      const coords = [];
-      appendAdmin1StatesToSegments(states, ADMIN1_BORDER_RADIUS, coords);
-      if (coords.length > 0) {
-        const geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(coords, 3));
-        const mat = new THREE.LineBasicMaterial({
-          color: 0xf5e6c8,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false
-        });
-        const lines = new THREE.LineSegments(geo, mat);
-        lines.renderOrder = 3;
-        lines.userData.ownGeo = true;
-        this._admin1LinesMesh = lines;
-        this._admin1FadeStartMs = performance.now();
-        this._countryDetailGroup.add(lines);
-      }
-    }
+    this._attachAdmin1Lines(admin1);
 
-    // 2. Clickable glowing 3D Landmark Pins at R = 10.045
+    // 2. Sculpted 3D Miniature Landmark Models at R = 10.045
     const normalizedLandmarks = Array.isArray(landmarks)
       ? landmarks
           .filter((lm) => lm && Number.isFinite(Number(lm.lat)) && Number.isFinite(Number(lm.lon)))
@@ -2851,113 +2949,79 @@ export class GlobeEngine {
     this._activeLandmarks = normalizedLandmarks;
     if (normalizedLandmarks.length === 0) return;
 
-    // Scale down 3D pin ring & halo geometry cleanly to 0.55x on compact / small island nations
-    // (e.g., Fiji, Malta, Singapore, Samoa, Cape Verde) so islands remain clearly visible beneath jewels!
+    // Scale compact/island nations smoothly to 0.78x so tiny islands stay readable beneath models
     const isCompact = this._isCompactLandmarkCountry(code);
     this._detailIsCompact = isCompact;
-    const ringHaloScale = isCompact ? 0.55 : 1.0;
-    const stemOrbScale = isCompact ? 0.72 : 1.0;
+    const compactScale = isCompact ? 0.78 : 1.0;
 
-    // Create shared lightweight pin geometries owned by this detail session (disposed in clearCountryDetail)
-    const stemHeight = 0.22 * stemOrbScale;
-    const orbOffsetY = 0.018 * stemOrbScale;
-    this._detailOrbLiftBase = stemHeight + orbOffsetY;
+    // Session-shared lightweight shadow & plinth ring geometries (disposed cleanly in clearCountryDetail)
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
 
-    const stemGeo = new THREE.CylinderGeometry(
-      0.0045 * stemOrbScale,
-      0.012 * stemOrbScale,
-      stemHeight,
-      8,
-      1,
-      true
-    );
-    stemGeo.translate(0, stemHeight * 0.5, 0);
-
-    const orbGeo = new THREE.SphereGeometry(0.042 * stemOrbScale, 14, 12);
-    const coreGeo = new THREE.SphereGeometry(0.019 * stemOrbScale, 10, 8);
-    const haloGeo = new THREE.SphereGeometry(0.072 * ringHaloScale, 12, 10);
-
-    const pulseRingGeo = new THREE.RingGeometry(0.052 * ringHaloScale, 0.078 * ringHaloScale, 28);
+    const pulseRingGeo = new THREE.RingGeometry(0.114, 0.142, 28);
     pulseRingGeo.rotateX(-Math.PI / 2);
 
-    const selRingGeo = new THREE.RingGeometry(0.088 * ringHaloScale, 0.128 * ringHaloScale, 36);
+    const selRingGeo = new THREE.RingGeometry(0.130, 0.168, 36);
     selRingGeo.rotateX(-Math.PI / 2);
 
-    this._detailSharedGeos.push(stemGeo, orbGeo, coreGeo, haloGeo, pulseRingGeo, selRingGeo);
+    this._detailSharedGeos.push(shadowGeo, pulseRingGeo, selRingGeo);
 
+    if (!this._landmarkShadowTex) {
+      this._landmarkShadowTex = createContactShadowTexture();
+    }
+
+    const country = this.countryByIso.get(code) || { iso2: code };
     const pinScale = this._computeLandmarkPinScale();
     this._currentLandmarkPinScale = pinScale;
     const nowMs = performance.now();
+    this._landmarksSpawnStartMs = nowMs;
     if (!this._admin1FadeStartMs) this._admin1FadeStartMs = nowMs;
+
+    let maxTopY = 0.28;
 
     for (let i = 0; i < normalizedLandmarks.length; i++) {
       const lm = normalizedLandmarks[i];
       const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
+
+      const model = createLandmarkModel(lm, country, { detail: 'globe' });
+      const modelTopLocalY = Math.max(0.24, model.topY || 0.28);
+      if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;
 
       const pinGroup = new THREE.Group();
       const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
       const normal = basePos.clone().normalize();
       pinGroup.position.copy(basePos);
       pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
-      pinGroup.scale.setScalar(pinScale);
+      // Start tiny for crisp staggered spring-pop entrance in _renderFrame()
+      pinGroup.scale.setScalar(0.0001);
+      pinGroup.visible = i === 0;
       pinGroup.renderOrder = 6;
 
-      // Delicate glowing vertical light stem
-      const stemMat = new THREE.MeshBasicMaterial({
-        color: colorHex,
+      // Subtle radial dark contact AO shadow disc right under the miniature plinth (y = 0.002)
+      const shadowDiameter = Math.max(0.23, (model.radius || 0.11) * 2.45);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: this._landmarkShadowTex,
         transparent: true,
-        opacity: 0.72,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const stemMesh = new THREE.Mesh(stemGeo, stemMat);
-      pinGroup.add(stemMesh);
-
-      // Glowing jewel orb
-      const orbMat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.96,
+        opacity: 0.50,
         depthWrite: false
       });
-      const orbMesh = new THREE.Mesh(orbGeo, orbMat);
-      orbMesh.position.y = stemHeight + orbOffsetY;
-      pinGroup.add(orbMesh);
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.position.y = 0.002;
+      shadowMesh.scale.set(shadowDiameter, 1, shadowDiameter);
+      shadowMesh.renderOrder = 4;
+      pinGroup.add(shadowMesh);
 
-      // Luminous warm-white specular jewel core
-      const coreMat = new THREE.MeshBasicMaterial({
-        color: 0xfffbeb,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false
-      });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      coreMesh.position.y = stemHeight + orbOffsetY;
-      pinGroup.add(coreMesh);
-
-      // Soft outer additive glow halo around the jewel orb
-      const haloMat = new THREE.MeshBasicMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: isCompact ? 0.24 : 0.34,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const haloMesh = new THREE.Mesh(haloGeo, haloMat);
-      haloMesh.position.y = stemHeight + orbOffsetY;
-      pinGroup.add(haloMesh);
-
-      // Subtle animated pulsing surface ring
+      // Kind-colored base hover/selection halo ring wrapping the plinth footprint
       const ringMat = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: isCompact ? 0.62 : 0.75,
+        opacity: isCompact ? 0.56 : 0.72,
         side: THREE.DoubleSide,
         depthWrite: false
       });
       const ringMesh = new THREE.Mesh(pulseRingGeo, ringMat);
-      ringMesh.position.y = 0.004;
+      ringMesh.position.y = 0.005;
+      ringMesh.renderOrder = 5;
       pinGroup.add(ringMesh);
 
       // Enlarged golden pulse ring when this landmark is selected
@@ -2969,29 +3033,43 @@ export class GlobeEngine {
         depthWrite: false
       });
       const selectedRingMesh = new THREE.Mesh(selRingGeo, selRingMat);
-      selectedRingMesh.position.y = 0.008;
+      selectedRingMesh.position.y = 0.009;
       selectedRingMesh.visible = false;
+      selectedRingMesh.renderOrder = 5;
       pinGroup.add(selectedRingMesh);
+
+      // Sculpted 3D architectural / natural miniature seated cleanly at y = 0
+      model.group.position.y = 0.004;
+      pinGroup.add(model.group);
 
       this._countryDetailGroup.add(pinGroup);
       this._landmarkPinItems.push({
         landmark: lm,
         group: pinGroup,
-        stemMat,
-        orbMat,
-        coreMat,
-        haloMat,
+        modelGroup: model.group,
+        modelId: model.modelId,
+        archetype: model.archetype,
+        label: model.label,
+        isBespoke: Boolean(model.isBespoke),
+        normal,
+        nightMaterials: Array.isArray(model.nightMaterials) ? model.nightMaterials : [],
+        shadowMat,
         ringMesh,
         ringMat,
         selectedRingMesh,
         selRingMat,
+        compactScale,
+        staggerMs: i * 55,
         phaseOffset: (i * 0.27) % 1,
         currentBoost: 1.0,
-        stemTopLocalY: stemHeight + orbOffsetY
+        modelTopLocalY,
+        modelRadius: model.radius || 0.11
       });
     }
 
-    // Restore active landmark selection cleanly if Admin-1 finishes async loading after a landmark was picked
+    this._detailOrbLiftBase = maxTopY * compactScale;
+
+    // Restore active landmark selection cleanly if re-mounting same country
     if (prevSelected) {
       const restored = this._activeLandmarks.find(
         (lm) =>
@@ -3010,11 +3088,12 @@ export class GlobeEngine {
   }
 
   /**
-   * Dispose all Admin-1 border & 3D Landmark Pin geometries and materials cleanly.
+   * Dispose all session-owned Admin-1 border & landmark ring/shadow resources cleanly
+   * while preserving shared pooled 3D miniature geometries & materials.
    */
   clearCountryDetail() {
     if (this._countryDetailGroup) {
-      // Preserve shared geos during tree removal, then dispose every shared geo explicitly once
+      // Preserve shared geos & pooled miniature assets during tree removal, then dispose session geos once
       this._clearGroup(this._countryDetailGroup, true);
     }
     for (const geo of this._detailSharedGeos) {
@@ -3023,12 +3102,13 @@ export class GlobeEngine {
     this._detailSharedGeos = [];
     this._admin1LinesMesh = null;
     this._admin1FadeStartMs = 0;
+    this._landmarksSpawnStartMs = 0;
     this._landmarkPinItems = [];
     this._activeAdmin1 = null;
     this._activeLandmarks = [];
     this._detailIso2 = null;
     this._detailIsCompact = false;
-    this._detailOrbLiftBase = 0.238;
+    this._detailOrbLiftBase = 0.28;
     this.selectedLandmark = null;
     if (this.hoveredLandmark !== null) {
       this.hoveredLandmark = null;
@@ -3039,6 +3119,18 @@ export class GlobeEngine {
 
   getActiveLandmarks() {
     return this._activeLandmarks.slice();
+  }
+
+  /**
+   * Return metadata for all currently mounted 3D miniature landmark models on the globe.
+   */
+  getActiveLandmarkModels() {
+    return this._landmarkPinItems.map((item) => ({
+      name: item.landmark.name,
+      modelId: item.modelId,
+      archetype: item.archetype,
+      isBespoke: Boolean(item.isBespoke)
+    }));
   }
 
   getCountryDetail() {
@@ -3180,17 +3272,40 @@ export class GlobeEngine {
     this.camera.updateMatrixWorld();
 
     const pinScale = this._currentLandmarkPinScale || this._computeLandmarkPinScale();
-    const orbLift = (this._detailOrbLiftBase || 0.238) * pinScale;
+    const fallbackLift = (this._detailOrbLiftBase || 0.28) * pinScale;
 
     let bestLandmark = null;
     let bestDistPx = hitRadiusPx;
+
+    if (this._landmarkPinItems.length > 0) {
+      for (const item of this._landmarkPinItems) {
+        const lm = item.landmark;
+        const basePt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+        const baseScreen = this._projectWorldPoint(basePt);
+        if (!baseScreen.visible) continue;
+
+        const modelLift = item.modelTopLocalY * pinScale * (item.compactScale ?? 1);
+        const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + modelLift);
+        const topScreen = this._projectWorldPoint(topPt);
+
+        const dPx = topScreen.visible
+          ? pointToSegmentDist2D(localX, localY, baseScreen.x, baseScreen.y, topScreen.x, topScreen.y)
+          : Math.hypot(localX - baseScreen.x, localY - baseScreen.y);
+
+        if (dPx <= bestDistPx) {
+          bestDistPx = dPx;
+          bestLandmark = lm;
+        }
+      }
+      return bestLandmark;
+    }
 
     for (const lm of this._activeLandmarks) {
       const basePt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
       const baseScreen = this._projectWorldPoint(basePt);
       if (!baseScreen.visible) continue;
 
-      const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + orbLift);
+      const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + fallbackLift);
       const topScreen = this._projectWorldPoint(topPt);
 
       const dPx = topScreen.visible
@@ -5572,6 +5687,21 @@ export class GlobeEngine {
       this._auroraMesh.visible =
         this._daylightBoostCurrent < 0.86 && this._lensOpacityCurrent < 0.62;
     }
+
+    // Sync lightweight 3-point museum lights for sculpted 3D landmark miniatures
+    if (this._sunLight) {
+      const dayT = clamp(this._daylightBoostCurrent, 0, 1);
+      this._sunLight.position.copy(this._sunDirCurrent).multiplyScalar(40);
+      this._sunLight.intensity = 1.48 + dayT * 0.28;
+      if (this._hemiLight) {
+        this._hemiLight.intensity = 0.72 + dayT * 0.28;
+      }
+      if (this._rimLight) {
+        this._rimLight.position.copy(this._sunDirCurrent).multiplyScalar(-32);
+        this._rimLight.position.y += 10;
+        this._rimLight.intensity = 0.48 + (1 - dayT) * 0.14;
+      }
+    }
   }
 
   _renderFrame(nowMs) {
@@ -5770,7 +5900,7 @@ export class GlobeEngine {
       }
     }
 
-    // 4b. Animate Admin-1 State Borders fade-in (350ms) & Glowing 3D Landmark Pins
+    // 4b. Animate Admin-1 State Borders fade-in (350ms) & Sculpted 3D Miniature Landmarks
     if (this._admin1LinesMesh?.material) {
       const fadeT = clamp((nowMs - this._admin1FadeStartMs) / 350, 0, 1);
       const fadeEase = 1 - Math.pow(1 - fadeT, 3);
@@ -5780,9 +5910,8 @@ export class GlobeEngine {
     if (this._landmarkPinItems.length > 0) {
       const basePinScale = this._computeLandmarkPinScale();
       this._currentLandmarkPinScale = basePinScale;
-      const pinFadeT = clamp((nowMs - this._admin1FadeStartMs) / 380, 0, 1);
-      const pinFade = 1 - Math.pow(1 - pinFadeT, 3);
       const boostLerp = 1 - Math.exp(-12 * dt);
+      const nightModeFactor = clamp((0.6 - this._daylightBoostCurrent) / 0.6, 0, 1);
 
       for (const item of this._landmarkPinItems) {
         const isSel =
@@ -5794,27 +5923,64 @@ export class GlobeEngine {
           (item.landmark === this.hoveredLandmark ||
             (item.landmark.id && item.landmark.id === this.hoveredLandmark.id));
 
-        const targetBoost = isSel ? 1.32 : isHov ? 1.20 : 1.0;
+        // Staggered critically-damped spring-pop entrance (0 -> 1.14 -> 1.0 over 380ms, 55ms stagger)
+        const elapsedPop = nowMs - (this._landmarksSpawnStartMs + item.staggerMs);
+        if (elapsedPop <= 0) {
+          item.group.visible = false;
+          continue;
+        }
+        item.group.visible = true;
+        const popT = clamp(elapsedPop / 380, 0, 1);
+        const popScale = evalLandmarkPopScale(popT);
+        const popAlpha = clamp(popT * 2.2, 0, 1);
+
+        const targetBoost = isSel ? 1.24 : isHov ? 1.14 : 1.0;
         item.currentBoost += (targetBoost - item.currentBoost) * boostLerp;
-        item.group.scale.setScalar(basePinScale * item.currentBoost * (0.4 + 0.6 * pinFade));
+        item.group.scale.setScalar(
+          basePinScale * item.compactScale * item.currentBoost * Math.max(0.001, popScale)
+        );
 
-        item.stemMat.opacity = (isSel ? 0.92 : 0.72) * pinFade;
-        item.orbMat.opacity = 0.96 * pinFade;
-        item.coreMat.opacity = 0.95 * pinFade;
-        const baseHaloOp = this._detailIsCompact ? 0.24 : 0.32;
-        item.haloMat.opacity = (isSel ? 0.48 : isHov ? 0.40 : baseHaloOp) * pinFade;
+        // Contact AO shadow disc beneath plinth
+        if (item.shadowMat) {
+          item.shadowMat.opacity = (isSel ? 0.62 : 0.48) * popAlpha;
+        }
 
-        const cycle = (this._elapsedSec * 0.58 + item.phaseOffset) % 1;
-        const ringS = this._detailIsCompact ? (0.68 + cycle * 1.05) : (0.72 + cycle * 1.45);
+        // Crisp kind-colored base halo ring around plinth
+        const cycle = (this._elapsedSec * 0.54 + item.phaseOffset) % 1;
+        const ringS = isHov || isSel ? 0.96 + cycle * 0.42 : 0.92 + cycle * 0.34;
         item.ringMesh.scale.set(ringS, ringS, ringS);
-        item.ringMat.opacity = (1 - cycle) * (this._detailIsCompact ? 0.62 : 0.76) * pinFade;
+        const baseRingOp = isSel ? 0.90 : isHov ? 0.84 : this._detailIsCompact ? 0.50 : 0.64;
+        item.ringMat.opacity = (1 - cycle * 0.82) * baseRingOp * popAlpha;
 
+        // Golden selection halo ring
         item.selectedRingMesh.visible = isSel;
         if (isSel) {
-          const selCycle = (this._elapsedSec * 0.82) % 1;
-          const selS = 0.85 + selCycle * 1.35;
+          const selCycle = (this._elapsedSec * 0.78) % 1;
+          const selS = 0.96 + selCycle * 0.52;
           item.selectedRingMesh.scale.set(selS, selS, selS);
-          item.selRingMat.opacity = (1 - selCycle * 0.85) * 0.96 * pinFade;
+          item.selRingMat.opacity = (1 - selCycle * 0.80) * 0.96 * popAlpha;
+        }
+
+        // Apple Maps-style Moonlit Night Glow modulation when on Earth's Night side
+        if (item.nightMaterials.length > 0) {
+          let nightGlow = 0;
+          if (nightModeFactor > 0.001) {
+            const sunDot = item.normal.dot(this._sunDirCurrent);
+            if (sunDot < 0.12) {
+              const ramp = clamp((0.12 - sunDot) / 0.32, 0, 1);
+              nightGlow = nightModeFactor * ramp * ramp * (3 - 2 * ramp);
+            }
+          }
+          const pulse = nightGlow > 0.01
+            ? 0.94 + 0.06 * Math.sin(this._elapsedSec * 2.1 + item.phaseOffset * 6.283)
+            : 1.0;
+          const focusBoost = isSel ? 0.45 : isHov ? 0.20 : 0;
+          for (let mIdx = 0; mIdx < item.nightMaterials.length; mIdx++) {
+            const mat = item.nightMaterials[mIdx];
+            const dayEm = mat.userData?.dayEmissive ?? 0.24;
+            const nightEm = mat.userData?.nightEmissive ?? 1.90;
+            mat.emissiveIntensity = dayEm + (nightEm - dayEm) * nightGlow * pulse + focusBoost;
+          }
         }
       }
     }
@@ -6094,13 +6260,20 @@ export class GlobeEngine {
     }
     this._countryBorderGeoCache.clear();
 
-    // Dispose scene objects
+    // Dispose scene objects (skipping pooled sharedAsset geometries & materials)
     if (this.scene) {
       this.scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
+        if (obj.geometry && !obj.userData?.sharedAsset && !obj.geometry.userData?.sharedAsset) {
+          obj.geometry.dispose();
+        }
         if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => {
+              if (m && !m.userData?.sharedAsset) m.dispose();
+            });
+          } else if (!obj.material.userData?.sharedAsset) {
+            obj.material.dispose();
+          }
         }
       });
       this.scene.clear();
@@ -6114,6 +6287,8 @@ export class GlobeEngine {
     this._day2kTexture = null;
     this._lensTexture?.dispose();
     this._fogTexture?.dispose();
+    this._landmarkShadowTex?.dispose();
+    this._landmarkShadowTex = null;
 
     // Dispose WebGL renderer & remove canvas
     if (this.renderer) {

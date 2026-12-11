@@ -180,6 +180,11 @@ async function build() {
     path.join(distDir, 'assets', 'photos'),
     (name) => /\.(jpe?g|png|webp)$/i.test(name) || name === 'CREDITS.md'
   );
+  const wonderPhotos = copyDirFiltered(
+    path.join(rootDir, 'assets', 'photos', 'wonders'),
+    path.join(distDir, 'assets', 'photos', 'wonders'),
+    (name) => /\.(jpe?g|png|webp)$/i.test(name)
+  );
   const admin1 = copyDirFiltered(
     path.join(rootDir, 'assets', 'admin1'),
     path.join(distDir, 'data', 'admin1'),
@@ -249,6 +254,7 @@ async function build() {
   console.log(`  icons           : ${formatBytes(iconsBytes)} (${iconsCount} files)`);
   console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files${earth8kSize > 0 ? `, includes earth_day_8k.jpg ${formatBytes(earth8kSize)}` : ''})`);
   console.log(`  photos & credits: ${formatBytes(photos.bytes)} (${photos.count} files)`);
+  console.log(`  wonder photos   : ${formatBytes(wonderPhotos.bytes)} (${wonderPhotos.count} files)`);
   console.log(`  completed in    : ${elapsedMs} ms\n`);
 }
 

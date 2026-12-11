@@ -3,9 +3,17 @@
 // expandable bottom sheet (iPad Portrait) with 4 tabs, live local clock,
 // spoken language karaoke player, 8-pad playable scale studio, and MediaTheater.
 
-import { MediaTheater } from './media-theater.js';
+import {
+  MediaTheater,
+  generateTravelPostcardDataUrl,
+  buildCountrySilhouetteMiniMapSvg,
+  getLandmarkCategoryIcon,
+  getBiomeVisualMeta
+} from './media-theater.js';
 import { AudioVisualizer } from './audio-visualizer.js';
 import { SCALES } from '../audio/ethno-audio.js';
+import { getSharedLandmarkDiorama } from './landmark-diorama.js';
+import { getLandmarkModelInfo } from '../globe/landmark-models.js';
 
 const REGION_DISPLAY = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
   ? new Intl.DisplayNames(['en'], { type: 'region' })
@@ -149,14 +157,194 @@ function getAdmin1Summary(country, admin1) {
   return { count, label: `${count} ${unit}`, unit, states };
 }
 
-function getLandmarkCategoryIcon(cat) {
-  const c = String(cat || '').toLowerCase();
-  if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
-  if (c.includes('sacred') || c.includes('temple') || c.includes('shrine') || c.includes('mosque') || c.includes('church')) return '🕌';
-  if (c.includes('ancient') || c.includes('ruin') || c.includes('archaeo') || c.includes('pyramid')) return '🏺';
-  if (c.includes('modern') || c.includes('bridge') || c.includes('tower') || c.includes('engineer')) return '🌉';
-  if (c.includes('palace') || c.includes('castle') || c.includes('fort')) return '🏰';
-  return '🏛';
+function safeGetSharedDiorama() {
+  try {
+    return typeof getSharedLandmarkDiorama === 'function' ? getSharedLandmarkDiorama() : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeGetLandmarkModelInfo(landmark, country) {
+  try {
+    if (typeof getLandmarkModelInfo === 'function') {
+      const info = getLandmarkModelInfo(landmark, country);
+      if (info && typeof info === 'object') return info;
+    }
+  } catch {}
+  return {
+    modelId: 'landmark',
+    archetype: String(landmark?.kind || landmark?.category || 'heritage').toLowerCase(),
+    label: '3D Monument',
+    isBespoke: false
+  };
+}
+
+function computePopulationLogPct(pop) {
+  const n = Number(pop);
+  if (!Number.isFinite(n) || n <= 0) return 10;
+  // Log scale across world range ~1,000 (Vatican) to ~1.45B (India/China)
+  const pct = ((Math.log10(Math.max(1000, n)) - 3) / (9.16 - 3)) * 100;
+  return Math.max(8, Math.min(100, Math.round(pct)));
+}
+
+function computeAreaLogPct(area) {
+  const n = Number(area);
+  if (!Number.isFinite(n) || n <= 0) return 10;
+  // Log scale across world range ~0.5 km² to ~17.1M km²
+  const pct = ((Math.log10(Math.max(0.5, n)) + 0.3) / (7.24 + 0.3)) * 100;
+  return Math.max(8, Math.min(100, Math.round(pct)));
+}
+
+const NAMED_SVG_HEX = {
+  white: '#FFFFFF',
+  black: '#111111',
+  red: '#D62828',
+  blue: '#0038A8',
+  green: '#007A3D',
+  yellow: '#FCD116',
+  gold: '#FFD700',
+  orange: '#FF7900',
+  navy: '#00247D',
+  maroon: '#8D1B3D',
+  crimson: '#DC143C',
+  skyblue: '#75AADB',
+  darkgreen: '#006400',
+  darkblue: '#00008B'
+};
+
+function normalizeHexColor(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim().toLowerCase();
+  if (NAMED_SVG_HEX[s]) return NAMED_SVG_HEX[s];
+  if (/^#[0-9a-f]{3}$/.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`.toUpperCase();
+  }
+  if (/^#[0-9a-f]{6}$/.test(s)) {
+    return s.toUpperCase();
+  }
+  return null;
+}
+
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16)
+  ];
+}
+
+function describeHexSwatch(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const sat = max === 0 ? 0 : (max - min) / max;
+
+  if (sat < 0.16) {
+    if (lum > 0.85) return 'White';
+    if (lum < 0.22) return 'Obsidian';
+    return 'Silver';
+  }
+  let hue = 0;
+  const d = max - min;
+  if (max === r) hue = ((g - b) / d) % 6;
+  else if (max === g) hue = (b - r) / d + 2;
+  else hue = (r - g) / d + 4;
+  hue = Math.round(hue * 60);
+  if (hue < 0) hue += 360;
+
+  if (hue < 15 || hue >= 342) return lum < 0.35 ? 'Maroon' : 'Crimson';
+  if (hue < 38) return 'Saffron';
+  if (hue < 64) return 'Gold';
+  if (hue < 162) return lum < 0.3 ? 'Forest' : 'Emerald';
+  if (hue < 205) return 'Turquoise';
+  if (hue < 252) return lum < 0.34 ? 'Royal Blue' : 'Azure';
+  if (hue < 296) return 'Indigo';
+  return 'Magenta';
+}
+
+function extractFlagPalette(flagsMap, iso2) {
+  const code = String(iso2 || '').toUpperCase();
+  const entry = flagsMap?.[code] || flagsMap?.[code.toLowerCase()];
+  const raw = typeof entry === 'string' ? entry : (entry?.svg || '');
+  if (!raw || !raw.includes('<svg')) {
+    return [
+      { hex: '#E5B869', name: 'Gold' },
+      { hex: '#1E3A5F', name: 'Navy' },
+      { hex: '#F4EFE6', name: 'Ivory' }
+    ];
+  }
+
+  const counts = new Map();
+  const attrRe = /(?:fill|stroke)\s*=\s*["']([^"']+)["']|fill\s*:\s*([^;"'\s]+)/gi;
+  let match;
+  let order = 0;
+  while ((match = attrRe.exec(raw)) !== null) {
+    const token = match[1] || match[2] || '';
+    if (!token || token === 'none' || token.startsWith('url(')) continue;
+    const hex = normalizeHexColor(token);
+    if (!hex) continue;
+    const prev = counts.get(hex);
+    if (prev) {
+      prev.count += 1;
+    } else {
+      counts.set(hex, { hex, count: 1, firstOrder: order++ });
+    }
+  }
+
+  // Prioritize the earliest primary field colors + most frequent distinct shades
+  const ranked = [...counts.values()].sort((a, b) => {
+    const scoreA = a.count * 1.4 + (a.firstOrder < 4 ? 3.5 - a.firstOrder * 0.6 : 0);
+    const scoreB = b.count * 1.4 + (b.firstOrder < 4 ? 3.5 - b.firstOrder * 0.6 : 0);
+    return scoreB - scoreA;
+  });
+
+  const picked = [];
+  for (const cand of ranked) {
+    const [r1, g1, b1] = hexToRgb(cand.hex);
+    const tooClose = picked.some((p) => {
+      const [r2, g2, b2] = hexToRgb(p.hex);
+      return Math.hypot(r1 - r2, g1 - g2, b1 - b2) < 42;
+    });
+    if (!tooClose) {
+      picked.push({ hex: cand.hex, name: describeHexSwatch(cand.hex) });
+    }
+    if (picked.length >= 4) break;
+  }
+
+  if (picked.length === 0) {
+    return [
+      { hex: '#E5B869', name: 'Gold' },
+      { hex: '#1E3A5F', name: 'Navy' }
+    ];
+  }
+  return picked;
+}
+
+function splitFlavorChips(dishText, maxCount = 4) {
+  const raw = String(dishText || '').trim();
+  if (!raw) return [];
+  return raw
+    .split(/\s*(?:,|&|\band\b|;|\/)\s*/i)
+    .map((part) => part.replace(/\([^)]*\)/g, '').trim())
+    .filter((part) => part.length >= 2 && part.length <= 36)
+    .slice(0, maxCount);
+}
+
+function buildFallbackLandmark(country) {
+  const w = country?.wonder || country?.wonders || {};
+  const rawName = String(
+    w.landmark || country?.media?.photoTitle || getCapitalName(country) || country?.name || 'National Landmark'
+  ).split(/[,&—–]/)[0].trim();
+  return {
+    name: rawName || country?.name || 'National Landmark',
+    lat: Number(country?.capitalLat ?? country?.lat ?? 0),
+    lon: Number(country?.capitalLon ?? country?.lon ?? country?.lng ?? 0),
+    kind: 'heritage',
+    state: country?.subregion || country?.continent || ''
+  };
 }
 
 function resolveHornbostelSachs(inst) {
@@ -642,8 +830,16 @@ function resolveGeoEntry(geoData, iso2) {
   if (geoData[code]) return geoData[code];
   if (geoData.countries?.[code]) return geoData.countries[code];
   if (geoData.byIso2?.[code]) return geoData.byIso2[code];
+  if (Array.isArray(geoData.features)) {
+    const feat = geoData.features.find((f) => {
+      const p = f?.properties || {};
+      const cand = p.iso2 || p.ISO_A2 || f?.iso2 || f?.id || '';
+      return String(cand).toUpperCase() === code;
+    });
+    if (feat) return feat;
+  }
   if (Array.isArray(geoData)) {
-    return geoData.find((e) => String(e.iso2 || '').toUpperCase() === code) || null;
+    return geoData.find((e) => String(e.iso2 || e?.properties?.iso2 || '').toUpperCase() === code) || null;
   }
   if (Array.isArray(geoData.countries)) {
     return geoData.countries.find((e) => String(e.iso2 || '').toUpperCase() === code) || null;
@@ -1059,6 +1255,13 @@ export class DossierUI {
     // Dynamic offline Browser TTS fallback override for current country
     this._voiceFallbackOverride = null;
 
+    // Interactive 3D Landmark Miniature Diorama state
+    this._dioramaMode = '3d'; // '3d' | 'map'
+    this._nightMode = false;
+    this._photoCreditOpen = false;
+    this._currentGeoEntry = null;
+    this._currentPostcardUrl = '';
+
     // Country lookup indexes for neighbor chips (ISO2 & ISO3)
     this._byIso2 = new Map();
     this._byIso3 = new Map();
@@ -1118,6 +1321,7 @@ export class DossierUI {
       clearTimeout(this._sheetSnapTimer);
       this._sheetSnapTimer = null;
     }
+    this._unmountDiorama();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
     if (this.rootEl) {
@@ -1148,9 +1352,11 @@ export class DossierUI {
     if (geoData && typeof geoData === 'object') {
       const list = Array.isArray(geoData)
         ? geoData
-        : Array.isArray(geoData.countries)
-          ? geoData.countries
-          : Object.values(geoData.countries || geoData.byIso2 || geoData);
+        : Array.isArray(geoData.features)
+          ? geoData.features.map((f) => f?.properties || f)
+          : Array.isArray(geoData.countries)
+            ? geoData.countries
+            : Object.values(geoData.countries || geoData.byIso2 || geoData);
       for (const g of list) {
         if (!g || typeof g !== 'object') continue;
         const iso2 = g.iso2 ? String(g.iso2).toUpperCase() : '';
@@ -1306,10 +1512,11 @@ export class DossierUI {
       this._admin1Data = null;
       this._activeLandmarkIndex = -1;
       this._voiceFallbackOverride = null;
+      this._photoCreditOpen = false;
       this._resetMotifState(false);
     }
 
-    this._renderAll();
+    this._renderAll({ deferDiorama: true });
     this.rootEl.dataset.tier = this._depthTier;
     this.rootEl.classList.remove('is-sheet-dragging');
     this.rootEl.style.height = '';
@@ -1319,6 +1526,129 @@ export class DossierUI {
     this.rootEl.setAttribute('aria-hidden', 'false');
     document.body.classList.add('dossier-open');
     document.body.classList.toggle('dossier-expanded', this._expanded);
+
+    // Mount or refresh 3D Landmark Miniature Diorama once drawer is open and visible
+    if (this._activeTab === 'overview' && this._dioramaMode === '3d') {
+      this._mountOrUpdateDiorama({ animatePop: isNewCountry });
+    } else {
+      this._pauseDiorama();
+    }
+  }
+
+  setNightMode(isNight) {
+    this._nightMode = Boolean(isNight);
+    try {
+      const diorama = safeGetSharedDiorama();
+      diorama?.setNightMode?.(this._nightMode);
+    } catch {}
+  }
+
+  _getActiveLandmarkForDiorama(country = this._country) {
+    if (!country) return null;
+    const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
+    if (landmarks.length > 0) {
+      const idx = this._activeLandmarkIndex >= 0 && this._activeLandmarkIndex < landmarks.length
+        ? this._activeLandmarkIndex
+        : 0;
+      return { landmark: landmarks[idx], index: idx };
+    }
+    return { landmark: buildFallbackLandmark(country), index: -1 };
+  }
+
+  _updateDioramaOverlay(landmark, country) {
+    if (!this.rootEl || !landmark) return;
+    const modelInfo = safeGetLandmarkModelInfo(landmark, country);
+    const nameEl = this.rootEl.querySelector('[data-role="diorama-model-name"]');
+    const badgeEl = this.rootEl.querySelector('[data-role="diorama-model-badge"]');
+    if (nameEl) {
+      nameEl.textContent = landmark.name || country?.name || 'Landmark';
+    }
+    if (badgeEl) {
+      badgeEl.textContent = modelInfo.isBespoke ? '★ 3D Model' : (modelInfo.label || '3D Miniature');
+      badgeEl.classList.toggle('is-bespoke', Boolean(modelInfo.isBespoke));
+    }
+    const mapHost = this.rootEl.querySelector('[data-role="diorama-map"]');
+    if (mapHost && this._country) {
+      mapHost.innerHTML = buildCountrySilhouetteMiniMapSvg(this._country, this._currentGeoEntry, {
+        activeLandmarkIndex: this._activeLandmarkIndex
+      });
+    }
+  }
+
+  _mountOrUpdateDiorama({ animatePop = false } = {}) {
+    if (!this._open || !this._country || this._activeTab !== 'overview' || this._dioramaMode !== '3d') {
+      this._pauseDiorama();
+      return;
+    }
+    const host = this.rootEl?.querySelector('[data-role="diorama-host"]');
+    if (!host || !host.isConnected) return;
+    const active = this._getActiveLandmarkForDiorama(this._country);
+    if (!active?.landmark) return;
+    this._updateDioramaOverlay(active.landmark, this._country);
+    try {
+      const diorama = safeGetSharedDiorama();
+      if (!diorama) return;
+      diorama.mount?.(host);
+      diorama.setLandmark?.(active.landmark, this._country, {
+        animatePop: Boolean(animatePop),
+        nightMode: Boolean(this._nightMode)
+      });
+      diorama.resume?.();
+    } catch {}
+  }
+
+  _pauseDiorama() {
+    try {
+      safeGetSharedDiorama()?.pause?.();
+    } catch {}
+  }
+
+  _unmountDiorama() {
+    try {
+      const diorama = safeGetSharedDiorama();
+      diorama?.pause?.();
+      diorama?.unmount?.();
+    } catch {}
+  }
+
+  _setDioramaMode(mode) {
+    const next = mode === 'map' ? 'map' : '3d';
+    this._dioramaMode = next;
+    if (!this.rootEl) return;
+
+    this.rootEl.querySelectorAll('[data-diorama-mode]').forEach((btn) => {
+      const active = btn.dataset.dioramaMode === next;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+
+    const host = this.rootEl.querySelector('[data-role="diorama-host"]');
+    const mapView = this.rootEl.querySelector('[data-role="diorama-map"]');
+    const dragHint = this.rootEl.querySelector('[data-role="diorama-drag-hint"]');
+    if (host) host.hidden = next !== '3d';
+    if (mapView) mapView.hidden = next !== 'map';
+    if (dragHint) dragHint.hidden = next !== '3d';
+
+    if (next === '3d') {
+      this._mountOrUpdateDiorama({ animatePop: true });
+    } else {
+      this._pauseDiorama();
+      const active = this._getActiveLandmarkForDiorama(this._country);
+      if (active?.landmark) {
+        this._updateDioramaOverlay(active.landmark, this._country);
+      }
+    }
+  }
+
+  _attachSafeImages(containerEl, fallbackUrl) {
+    if (!containerEl || !fallbackUrl) return;
+    containerEl.querySelectorAll('img[data-safe-img]').forEach((imgEl) => {
+      imgEl.addEventListener('error', () => {
+        if (imgEl.dataset.fallbackApplied === '1') return;
+        imgEl.dataset.fallbackApplied = '1';
+        imgEl.src = fallbackUrl;
+      });
+    });
   }
 
   setAdmin1Data(iso2, admin1Data) {
@@ -1350,10 +1680,21 @@ export class DossierUI {
 
   setActiveLandmark(index) {
     this._activeLandmarkIndex = Number.isFinite(Number(index)) ? Number(index) : -1;
+    const effectiveChipIdx = this._activeLandmarkIndex >= 0 ? this._activeLandmarkIndex : 0;
     this.rootEl?.querySelectorAll('[data-landmark-index]').forEach((btn) => {
       const idx = Number(btn.dataset.landmarkIndex);
-      btn.classList.toggle('is-active', idx === this._activeLandmarkIndex);
+      const isChip = btn.classList.contains('landmark-chip');
+      btn.classList.toggle('is-active', isChip ? idx === effectiveChipIdx : idx === this._activeLandmarkIndex);
     });
+    if (this._open && this._country) {
+      const active = this._getActiveLandmarkForDiorama(this._country);
+      if (active?.landmark) {
+        this._updateDioramaOverlay(active.landmark, this._country);
+        if (this._activeTab === 'overview' && this._dioramaMode === '3d') {
+          this._mountOrUpdateDiorama({ animatePop: true });
+        }
+      }
+    }
   }
 
   setVisited(isVisited) {
@@ -1363,7 +1704,7 @@ export class DossierUI {
       stampBtn.classList.toggle('is-stamped', this._isVisited);
       stampBtn.innerHTML = this._isVisited
         ? '<span class="stamp-dot">✓</span><span>Stamped</span>'
-        : '<span class="stamp-dot">✦</span><span>Passport</span>';
+        : '<span class="stamp-dot">✦</span><span>Stamp</span>';
     }
   }
 
@@ -1380,7 +1721,7 @@ export class DossierUI {
     }
   }
 
-  setActiveTab(tabId) {
+  setActiveTab(tabId, { skipDiorama = false } = {}) {
     const valid = ['overview', 'music', 'media', 'wonders'];
     if (!valid.includes(tabId)) return;
     this._activeTab = tabId;
@@ -1410,8 +1751,18 @@ export class DossierUI {
           : 'speech';
         this._greetingVisualizer?.setActive(true, mode);
       }
+      if (!skipDiorama) {
+        if (this._dioramaMode === '3d') {
+          this._mountOrUpdateDiorama({ animatePop: false });
+        } else {
+          this._pauseDiorama();
+        }
+      }
     } else {
       this._greetingVisualizer?.setActive(false);
+      if (!skipDiorama) {
+        this._pauseDiorama();
+      }
     }
 
     if (tabId === 'music') {
@@ -1445,6 +1796,7 @@ export class DossierUI {
       this._sheetSnapTimer = null;
     }
     this._sheetSnapUntil = 0;
+    this._unmountDiorama();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
     this._open = false;
@@ -1531,11 +1883,12 @@ export class DossierUI {
     } catch {}
   }
 
-  _renderAll() {
+  _renderAll({ deferDiorama = false } = {}) {
     const country = this._country;
     if (!country || !this.rootEl) return;
 
-    // Cleanly cancel any in-flight sheet drag and dispose prior live visualizers & motif timers before replacing DOM
+    // Cleanly detach shared 3D diorama & cancel any in-flight drag/timers before replacing DOM
+    this._unmountDiorama();
     this._cancelSheetDrag();
     this._disposeVisualizers();
     this._stopProgressLoop();
@@ -1547,6 +1900,11 @@ export class DossierUI {
     }
 
     const geoEntry = resolveGeoEntry(this.geoData, country.iso2);
+    const biomeMeta = getBiomeVisualMeta(country);
+    const postcardUrl = generateTravelPostcardDataUrl(country, geoEntry);
+    this._currentGeoEntry = geoEntry;
+    this._currentPostcardUrl = postcardUrl;
+
     const greeting = normalizeGreeting(country);
     const instruments = normalizeInstruments(country, this.ethnoAudio);
     const scaleInfo = normalizeScale(country, this.ethnoAudio);
@@ -1571,49 +1929,101 @@ export class DossierUI {
       ? `<button type="button" class="dossier-distance-pill is-clickable" data-action="compare-previous" title="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}" aria-label="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}">✈ ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</button>`
       : '';
 
+    const heroSrc = country.media?.photoFile || country.media?.photo?.file || biomeMeta.photo || postcardUrl;
+    const heroTitle = country.media?.photoTitle || country.media?.photo?.title || country.name;
+    const heroArtist = country.media?.photoArtist || country.media?.photo?.artist || 'Wikimedia Commons';
+    const heroLicense = country.media?.photoLicense || country.media?.photo?.license || 'Open License';
+    const heroSourceHost = country.media?.photoSourceHost || 'Wikimedia Commons';
+    const heroCredit = country.media?.photoCredit || `${heroArtist} · ${heroLicense} · ${heroSourceHost}`;
+
     const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);
     const musicTrack = resolveMusicTrack(country, this.ethnoAudio);
     const tierAttr = this._escapeHtml(this._depthTier);
     this.rootEl.dataset.tier = this._depthTier;
+    this._photoCreditOpen = false;
 
     this.rootEl.innerHTML = `
       <div class="dossier-sheet-handle" role="button" tabindex="0" aria-label="Drag or tap to resize sheet" aria-expanded="${this._expanded ? 'true' : 'false'}" style="touch-action: none;"><span></span></div>
 
-      <header class="dossier-header">
-        <div class="dossier-hero-top">
-          <div class="dossier-flag-crest" title="${this._escapeHtml(country.name)} Flag">
-            ${flagSvg}
-            <div class="dossier-flag-sheen" aria-hidden="true"></div>
+      <header class="dossier-header has-hero-banner">
+        <div class="dossier-hero-banner">
+          <img
+            class="dossier-hero-photo"
+            data-safe-img="1"
+            src="${this._escapeHtml(heroSrc)}"
+            alt="${this._escapeHtml(heroTitle)}"
+            decoding="async"
+            draggable="false"
+          />
+          <div class="dossier-hero-scrim" aria-hidden="true"></div>
+
+          <div class="dossier-hero-top">
+            <div class="dossier-hero-top-left">
+              <div class="dossier-flag-crest" title="${this._escapeHtml(country.name)} Flag">
+                ${flagSvg}
+                <div class="dossier-flag-sheen" aria-hidden="true"></div>
+              </div>
+              <div class="dossier-region-eyebrow">${this._escapeHtml(regionLine)}</div>
+            </div>
+
+            <div class="dossier-header-controls">
+              <button
+                type="button"
+                class="dossier-icon-btn dossier-photo-credit-btn"
+                data-action="toggle-photo-credit"
+                aria-label="Show photograph credit"
+                aria-expanded="false"
+                title="Photo credit"
+              >
+                ⓘ
+              </button>
+              <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">
+                ${this._expanded ? '⌄' : '⌃'}
+              </button>
+              <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country dossier" title="Close">
+                ×
+              </button>
+            </div>
           </div>
 
-          <div class="dossier-title-block">
-            <div class="dossier-region-eyebrow">${this._escapeHtml(regionLine)}</div>
-            <h2 class="dossier-title">${this._escapeHtml(country.name)}</h2>
-            ${endonym && endonym !== country.name ? `<div class="dossier-endonym" dir="auto" style="text-align:left;width:fit-content;max-width:100%;unicode-bidi:isolate;">${this._escapeHtml(endonym)}</div>` : ''}
+          <div class="dossier-photo-credit-popover" data-role="photo-credit-popover" hidden>
+            <div class="photo-credit-title">${this._escapeHtml(heroTitle)}</div>
+            <div class="photo-credit-meta">${this._escapeHtml(heroCredit)}</div>
           </div>
 
-          <div class="dossier-header-controls">
-            <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">
-              ${this._expanded ? '⌄' : '⌃'}
-            </button>
-            <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country dossier" title="Close">
-              ×
-            </button>
+          <div class="dossier-hero-bottom">
+            <div class="dossier-title-block">
+              <h2 class="dossier-title">${this._escapeHtml(country.name)}</h2>
+              ${endonym && endonym !== country.name ? `<div class="dossier-endonym" dir="auto" style="text-align:left;width:fit-content;max-width:100%;unicode-bidi:isolate;">${this._escapeHtml(endonym)}</div>` : ''}
+            </div>
+
+            <div class="dossier-hero-meta">
+              <span class="dossier-meta-chip">
+                <span class="meta-icon">★</span>
+                <span>${this._escapeHtml(capital)}</span>
+              </span>
+              <span class="dossier-meta-chip dossier-live-clock" data-role="live-clock">
+                <span class="clock-sky-icon">${clock.isDay ? '☀' : '☾'}</span>
+                <span class="clock-digits">${clock.shortStr}</span>
+                <span class="clock-utc">${clock.utcLabel}</span>
+              </span>
+              ${distanceBadge}
+            </div>
           </div>
         </div>
 
-        <div class="dossier-hero-meta">
-          <span class="dossier-meta-chip">
-            <span class="meta-icon">★</span>
-            <span>${this._escapeHtml(capital)}</span>
-          </span>
-          <span class="dossier-meta-chip dossier-live-clock" data-role="live-clock">
-            <span class="clock-sky-icon">${clock.isDay ? '☀' : '☾'}</span>
-            <span class="clock-digits">${clock.timeStr}</span>
-            <span class="clock-utc">${clock.utcLabel}</span>
-          </span>
-          ${distanceBadge}
-          <div class="dossier-meta-actions">
+        <div class="dossier-header-bar">
+          <div class="dossier-quick-actions">
+            <button type="button" class="dossier-action-btn is-language" data-action="hear-language" title="Hear native language greeting" aria-label="Hear native language greeting">
+              <span class="action-icon" aria-hidden="true">🔊</span>
+              <span class="action-title">Voice</span>
+              <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="dossier-action-btn is-music" data-action="play-melody" title="${this._escapeHtml(musicTrack?.title || instruments[0]?.name || scaleInfo.name)}" aria-label="Play traditional music">
+              <span class="action-icon" aria-hidden="true">🎵</span>
+              <span class="action-title" data-role="melody-btn-label">Music</span>
+              <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
             <button
               type="button"
               class="dossier-compare-pill"
@@ -1626,36 +2036,17 @@ export class DossierUI {
             </button>
             <button type="button" class="dossier-stamp-pill ${this._isVisited ? 'is-stamped' : ''}" data-action="open-stamp" title="Open World Passport">
               <span class="stamp-dot">${this._isVisited ? '✓' : '✦'}</span>
-              <span>${this._isVisited ? 'Stamped' : 'Passport'}</span>
+              <span>${this._isVisited ? 'Stamped' : 'Stamp'}</span>
             </button>
           </div>
-        </div>
 
-        <div class="dossier-quick-actions">
-          <button type="button" class="dossier-action-btn is-language" data-action="hear-language">
-            <span class="action-icon" aria-hidden="true">🔊</span>
-            <span class="action-text">
-              <span class="action-title">Hear Language</span>
-              <span class="action-sub" dir="auto">${this._escapeHtml((greeting.showRomanized ? greeting.romanized : greeting.native) || greeting.displayNative)}</span>
-            </span>
-            <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-          </button>
-          <button type="button" class="dossier-action-btn is-music" data-action="play-melody">
-            <span class="action-icon" aria-hidden="true">🎵</span>
-            <span class="action-text">
-              <span class="action-title" data-role="melody-btn-label">Play Music</span>
-              <span class="action-sub">${this._escapeHtml(musicTrack?.title || instruments[0]?.name || scaleInfo.name)}</span>
-            </span>
-            <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-          </button>
+          <nav class="dossier-tabs" role="tablist" aria-label="Dossier sections">
+            <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="overview">Overview</button>
+            <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="music">Music</button>
+            <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="media">Gallery</button>
+            <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="wonders">Wonders</button>
+          </nav>
         </div>
-
-        <nav class="dossier-tabs" role="tablist" aria-label="Dossier sections">
-          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="overview">Overview</button>
-          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="music">Music</button>
-          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="media">Gallery</button>
-          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="wonders">Wonders</button>
-        </nav>
       </header>
 
       <div class="dossier-scroll-body">
@@ -1670,7 +2061,8 @@ export class DossierUI {
       this.rootEl.querySelector('[data-dossier-panel="overview"]'),
       country,
       greeting,
-      clock
+      clock,
+      { geoEntry, biomeMeta, postcardUrl, heroSrc, heroTitle }
     );
     this._renderMusicPanel(
       this.rootEl.querySelector('[data-dossier-panel="music"]'),
@@ -1689,18 +2081,25 @@ export class DossierUI {
     this._renderWondersPanel(
       this.rootEl.querySelector('[data-dossier-panel="wonders"]'),
       country,
-      greeting
+      greeting,
+      { biomeMeta, postcardUrl, heroSrc }
     );
 
+    this._attachSafeImages(this.rootEl, postcardUrl);
     this._bindHeaderEvents(country);
     this._startClock(offsetHours);
-    this.setActiveTab(this._activeTab);
+    this.setActiveTab(this._activeTab, { skipDiorama: deferDiorama });
   }
 
-  _renderOverviewPanel(panel, country, greeting, clock) {
+  _renderOverviewPanel(panel, country, greeting, clock, visualCtx = {}) {
     if (!panel) return;
     const tier = this._depthTier;
     const w = country?.wonder || country?.wonders || {};
+    const geoEntry = visualCtx.geoEntry ?? this._currentGeoEntry ?? resolveGeoEntry(this.geoData, country.iso2);
+    const biomeMeta = visualCtx.biomeMeta ?? getBiomeVisualMeta(country);
+    const postcardUrl = visualCtx.postcardUrl ?? this._currentPostcardUrl ?? generateTravelPostcardDataUrl(country, geoEntry);
+    const heroSrc = visualCtx.heroSrc || country.media?.photoFile || biomeMeta.photo || postcardUrl;
+    const heroTitle = visualCtx.heroTitle || country.media?.photoTitle || country.name;
 
     const displayNative = greeting.displayNative || greeting.phraseNative || greeting.native || '';
     const isRtl = typeof greeting.isRtl === 'boolean'
@@ -1728,21 +2127,26 @@ export class DossierUI {
     const activeClipScopeNote = fallback
       ? (fallbackSpokenClean ? `Spoken in audio: “${fallbackSpokenClean}”` : 'Spoken via local browser TTS')
       : voiceProv.clipScopeNote;
+
     const narrative = buildNarrativeSections(country, tier);
     const admin1Summary = getAdmin1Summary(country, this._admin1Data);
     const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
+    const activeLandmarkEntry = this._getActiveLandmarkForDiorama(country);
+    const activeLandmark = activeLandmarkEntry?.landmark || buildFallbackLandmark(country);
+    const activeChipIndex = this._activeLandmarkIndex >= 0 ? this._activeLandmarkIndex : 0;
+    const activeModelInfo = safeGetLandmarkModelInfo(activeLandmark, country);
 
     const rawBorders = Array.isArray(country.borders) ? country.borders : [];
     const neighbors = rawBorders
       .map((code) => this._resolveNeighbor(code))
-      .filter((n) => n && n.iso2 !== String(country.iso2 || '').toUpperCase());
+      .filter((n) => n && n.iso2 !== curIso2);
 
     const isIsland = neighbors.length === 0;
     const oceanHops = isIsland ? this._findRegionalOceanHops(country) : [];
 
     const neighborsHtml = !isIsland
       ? `
-        <div class="neighbor-chips">
+        <div class="neighbor-chips is-horizontal-strip">
           ${neighbors.map((n) => `
             <button type="button" class="neighbor-chip" data-neighbor-iso2="${this._escapeHtml(n.iso2)}">
               <span class="neighbor-flag">${getFlagMarkup(this.flagsMap, n.iso2, n.name)}</span>
@@ -1758,7 +2162,7 @@ export class DossierUI {
         </div>
         ${oceanHops.length ? `
           <div class="ocean-hops-label">Nearby Regional Hops</div>
-          <div class="neighbor-chips">
+          <div class="neighbor-chips is-horizontal-strip">
             ${oceanHops.map((n) => `
               <button type="button" class="neighbor-chip is-ocean-hop" data-neighbor-iso2="${this._escapeHtml(n.iso2)}">
                 <span class="neighbor-flag">${getFlagMarkup(this.flagsMap, n.iso2, n.name)}</span>
@@ -1769,117 +2173,149 @@ export class DossierUI {
         ` : ''}
       `;
 
-    // Interactive Landmarks & Admin-1 States Map Strip
-    const landmarksChipsHtml = landmarks.length > 0
+    // 1. Horizontal Swipeable Landmark Strip (with fixed lm.kind & lm.state + 3D model badge)
+    const landmarksStripHtml = landmarks.length > 0
       ? `
-        <div class="landmarks-chip-strip">
+        <div class="landmarks-chip-strip is-horizontal-strip" role="list" aria-label="Interactive 3D landmarks">
           ${landmarks.map((lm, idx) => {
-            const icon = lm.icon || getLandmarkCategoryIcon(lm.category || lm.type);
-            const active = idx === this._activeLandmarkIndex ? 'is-active' : '';
+            const icon = lm.icon || getLandmarkCategoryIcon(lm.kind || lm.category || lm.type);
+            const active = idx === activeChipIndex ? 'is-active' : '';
+            const stateSub = lm.state || lm.region || '';
+            const subText = tier === 'explorer' && (lm.tagline || lm.explorerFact)
+              ? shortCardSnippet(stateSub || lm.tagline || lm.explorerFact, 28)
+              : shortCardSnippet(stateSub || lm.kind || '', 26);
+            const lmModel = safeGetLandmarkModelInfo(lm, country);
             return `
-              <button type="button" class="landmark-chip ${active}" data-landmark-index="${idx}" title="Fly to ${this._escapeHtml(lm.name || 'landmark')} on 3D globe">
+              <button type="button" class="landmark-chip ${active}" data-landmark-index="${idx}" title="Inspect ${this._escapeHtml(lm.name || 'landmark')} in 3D and fly on globe">
                 <span class="landmark-chip-icon" aria-hidden="true">${icon}</span>
                 <span class="landmark-chip-text">
                   <span class="landmark-chip-name">${this._escapeHtml(lm.name || `Sight ${idx + 1}`)}</span>
-                  ${tier === 'explorer' && (lm.tagline || lm.explorerFact)
-                    ? `<span class="landmark-chip-teaser">${this._escapeHtml(shortCardSnippet(lm.tagline || lm.explorerFact, 38))}</span>`
-                    : (lm.region ? `<span class="landmark-chip-teaser">${this._escapeHtml(lm.region)}</span>` : '')}
+                  ${subText && subText !== '—' ? `<span class="landmark-chip-teaser">${this._escapeHtml(subText)}</span>` : ''}
                 </span>
-                ${lm.unesco ? '<span class="landmark-unesco-star" title="UNESCO World Heritage">★</span>' : ''}
+                <span class="landmark-3d-badge ${lmModel.isBespoke ? 'is-bespoke' : ''}" title="${lmModel.isBespoke ? 'Bespoke sculpted 3D monument' : '3D miniature model'}">${lmModel.isBespoke ? '★ 3D' : '3D'}</span>
               </button>
             `;
           }).join('')}
         </div>
       `
       : (w.landmark
-        ? `<div class="landmark-fallback-note">🏛 ${this._escapeHtml(extractText(w.landmark))}</div>`
+        ? `<div class="landmark-fallback-note">🏛 ${this._escapeHtml(shortCardSnippet(extractText(w.landmark), 72))}</div>`
         : '');
 
     const adminPreviewNames = admin1Summary.states.slice(0, 6).map((s) => s.name).filter(Boolean);
     const adminPreviewMore = admin1Summary.count > adminPreviewNames.length ? ` +${admin1Summary.count - adminPreviewNames.length} more` : '';
-    const landmarksCardHtml = (landmarks.length > 0 || admin1Summary.count > 0 || w.landmark)
-      ? `
-        <article class="dossier-card landmarks-map-card">
-          <div class="card-header-row">
-            <span class="card-eyebrow">${tier === 'explorer' ? 'PLACES TO EXPLORE ON MAP' : 'LANDMARKS & STATES ON MAP'}</span>
-            <span class="family-pill is-gold" data-role="admin1-count-badge" ${admin1Summary.count > 0 ? '' : 'hidden'}>${this._escapeHtml(admin1Summary.label)}</span>
-          </div>
-          ${landmarksChipsHtml}
-          <div class="admin1-states-preview" data-role="admin1-states-preview" ${adminPreviewNames.length ? '' : 'hidden'}>
-            ${adminPreviewNames.length ? this._escapeHtml(`${adminPreviewNames.join(' · ')}${adminPreviewMore}`) : ''}
-          </div>
-        </article>
-      `
-      : '';
+    const isMapMode = this._dioramaMode === 'map';
+    const miniMapSvg = buildCountrySilhouetteMiniMapSvg(country, geoEntry, {
+      activeLandmarkIndex: this._activeLandmarkIndex
+    });
 
-    // Tier-differentiated Stats & Narrative Section
-    let tierMainHtml = '';
+    // 2. Visual Quick-Photo Triptych (3 real rounded visual tiles)
+    const wonderPhotos = country.media?.wonderPhotos && typeof country.media.wonderPhotos === 'object'
+      ? country.media.wonderPhotos
+      : null;
+    const wildlifePhoto = wonderPhotos?.wildlife?.file ? wonderPhotos.wildlife : null;
+    const cuisinePhoto = wonderPhotos?.cuisine?.file ? wonderPhotos.cuisine : null;
+
+    const triptychTile1Src = heroSrc;
+    const triptychTile1Tag = country.media?.isRepresentativeLandscape ? 'Landscape' : 'Landmark';
+    const triptychTile1Title = shortCardSnippet(heroTitle, 24);
+
+    const triptychTile2Src = wildlifePhoto ? wildlifePhoto.file : biomeMeta.photo;
+    const triptychTile2Tag = wildlifePhoto ? 'Wildlife' : 'Habitat';
+    const triptychTile2Title = wildlifePhoto
+      ? shortCardSnippet(wildlifePhoto.title || w.animal || 'Native Wildlife', 24)
+      : shortCardSnippet(biomeMeta.label, 24);
+    const triptychTile2Target = wildlifePhoto ? 'media:wildlife' : 'wonders';
+
+    const triptychTile3Src = cuisinePhoto ? cuisinePhoto.file : postcardUrl;
+    const triptychTile3Tag = cuisinePhoto ? 'Cuisine' : 'Postcard';
+    const triptychTile3Title = cuisinePhoto
+      ? shortCardSnippet(cuisinePhoto.title || w.dish || 'Local Cuisine', 24)
+      : `${country.name} Map`;
+    const triptychTile3Target = cuisinePhoto ? 'media:cuisine' : 'media:postcard';
+
+    // 3. Compact 2x2 Visual Bento Infographics
+    const popPct = computePopulationLogPct(country.population);
+    const areaPct = computeAreaLogPct(country.area);
+    const densityStr = fmtDensity(country.population, country.area);
+    const flagSwatches = extractFlagPalette(this.flagsMap, country.iso2);
+    const langs = Array.isArray(country.languages)
+      ? country.languages.map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+      : [];
+    const officialLang = country.officialLanguage || langs[0] || greeting.language || '—';
+
+    let bentoTile4Html = '';
+    if (tier === 'explorer') {
+      bentoTile4Html = `
+        <div class="bento-tile is-hook-tile">
+          <span class="bento-label">EXPLORER SPOTLIGHT</span>
+          <div class="bento-explorer-pair">
+            <div class="bento-mini-row"><span aria-hidden="true">🐾</span><span>${this._escapeHtml(shortCardSnippet(w.animal || country.nationalAnimal || biomeMeta.label, 24))}</span></div>
+            <div class="bento-mini-row"><span aria-hidden="true">🍲</span><span>${this._escapeHtml(shortCardSnippet(w.dish || country.cuisine || `${country.name} Flavors`, 24))}</span></div>
+          </div>
+          <span class="bento-sub-chip is-coral">Tap Wonders for more ↗</span>
+        </div>
+      `;
+    } else if (tier === 'scholar') {
+      const centroidShort = fmtCoordPair(country.lat, country.lon ?? country.lng, 2);
+      bentoTile4Html = `
+        <div class="bento-tile is-hook-tile">
+          <span class="bento-label">CARTOGRAPHIC INDEX</span>
+          <div class="bento-big-stat is-compact-mono">${this._escapeHtml(country.iso2 || '—')} / ${this._escapeHtml(country.iso3 || '—')}</div>
+          <div class="bento-coord-line is-mono">${this._escapeHtml(centroidShort)}</div>
+          <span class="bento-sub-chip is-gold" data-role="scholar-admin1-value">${this._escapeHtml(admin1Summary.count > 0 ? admin1Summary.label : (country.admin1Count ? `${country.admin1Count} Subdivisions` : 'Unitary / City-State'))}</span>
+        </div>
+      `;
+    } else {
+      bentoTile4Html = `
+        <div class="bento-tile is-hook-tile">
+          <span class="bento-label">CURRENCY &amp; TIME</span>
+          <div class="bento-big-stat is-compact">${this._escapeHtml(shortCardSnippet(formatCurrency(country.currency || country.currencies), 22))}</div>
+          <div class="bento-time-line" data-role="stat-local-time">${clock.shortStr} ${clock.utcLabel}</div>
+          <span class="bento-sub-chip">${this._escapeHtml(getCapitalName(country))}</span>
+        </div>
+      `;
+    }
+
+    // 4. Collapsible Deep Story & Scholar Monograph Accordion
+    let monographSummaryTitle = 'Deep Story & Atlas Field Notes';
+    let monographBadgeText = narrative.editionLabel;
+    let monographBadgeCls = `tier-${this._escapeHtml(tier)}`;
+    let monographBodyHtml = '';
 
     if (tier === 'explorer') {
+      monographSummaryTitle = 'Fun Fact & Flag Story';
       const funFact = extractText(w.explorerFact || country?.didYouKnow || country?.funFact)
         || `Welcome to ${country.name}! Its capital city is ${getCapitalName(country)}, and its skies, wildlife, and music are waiting to be explored!`;
       const flagStory = extractText(w.flagStory || country?.flagStory)
         || `Every stripe, star, and color on ${country.name}'s flag celebrates its people, nature, and history!`;
-
-      tierMainHtml = `
-        <!-- Explorer: Compact 3-Card Visual Fun Stats (No dense area/density numbers!) -->
-        <div class="explorer-fun-stats" role="list" aria-label="Fun country facts">
-          <div class="explorer-stat-card is-gold" role="listitem">
-            <span class="explorer-stat-emoji" aria-hidden="true">🏛</span>
-            <span class="explorer-stat-label">Capital City</span>
-            <span class="explorer-stat-val">${this._escapeHtml(getCapitalName(country))}</span>
-          </div>
-          <div class="explorer-stat-card is-teal" role="listitem">
-            <span class="explorer-stat-emoji" aria-hidden="true">🐾</span>
-            <span class="explorer-stat-label">Famous Animal</span>
-            <span class="explorer-stat-val">${this._escapeHtml(shortCardSnippet(w.animal || country.nationalAnimal || formatBiomeLabel(country), 36))}</span>
-          </div>
-          <div class="explorer-stat-card is-coral" role="listitem">
-            <span class="explorer-stat-emoji" aria-hidden="true">🍲</span>
-            <span class="explorer-stat-label">Yummy Dish</span>
-            <span class="explorer-stat-val">${this._escapeHtml(shortCardSnippet(w.dish || country.cuisine || `${country.name} Treats`, 36))}</span>
-          </div>
-        </div>
-
-        <!-- Explorer: Vibrant Illustrated "Did You Know?" & "Flag Story" Highlight Boxes -->
-        <article class="dossier-card explorer-highlight-box is-funfact">
+      monographBodyHtml = `
+        <div class="explorer-highlight-box is-funfact monograph-sub-box">
           <div class="card-header-row">
             <span class="card-eyebrow">💡 DID YOU KNOW?</span>
-            <span class="tier-badge tier-explorer">Explorer Edition</span>
           </div>
           <p class="explorer-story-text">${this._escapeHtml(funFact)}</p>
-        </article>
-
-        <article class="dossier-card explorer-highlight-box is-flagstory">
+        </div>
+        <div class="explorer-highlight-box is-flagstory monograph-sub-box">
           <div class="card-header-row">
             <span class="card-eyebrow">⚑ FLAG STORY</span>
             <span class="explorer-mini-flag">${getFlagMarkup(this.flagsMap, country.iso2, country.name)}</span>
           </div>
           <p class="explorer-story-text">${this._escapeHtml(flagStory)}</p>
-        </article>
-
-        ${landmarksCardHtml}
+        </div>
       `;
     } else if (tier === 'scholar') {
-      const langs = Array.isArray(country.languages)
-        ? country.languages.map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
-        : [];
-      const officialLang = country.officialLanguage || langs[0] || greeting.language || '—';
+      monographSummaryTitle = 'Cartographic & Scholar Monograph';
+      monographBadgeText = `Scholar · ${country.iso2 || '—'}/${country.iso3 || '—'}`;
       const indigenousLang = country.indigenousLanguage
         || (Array.isArray(country.indigenousLanguages) ? country.indigenousLanguages.join(', ') : '')
         || (langs.length > 1 ? langs.slice(1).join(', ') : `${greeting.family} regional dialects`);
       const centroidCoords = fmtCoordPair(country.lat, country.lon ?? country.lng, 3);
       const capitalCoords = fmtCoordPair(country.capitalLat ?? country.lat, country.capitalLon ?? country.lon ?? country.lng, 3);
-      const densityStr = fmtDensity(country.population, country.area);
       const unescoCitation = extractText(w.unesco || country.unesco || country.scholar?.unesco) || 'Listed sites under UNESCO World Heritage Convention';
 
-      tierMainHtml = `
-        <!-- Scholar: Analytical Cartographic & Linguistic Monograph -->
-        <article class="dossier-card scholar-monograph-card">
-          <div class="card-header-row">
-            <span class="card-eyebrow">CARTOGRAPHIC &amp; LINGUISTIC MONOGRAPH</span>
-            <span class="tier-badge tier-scholar">Scholar · ${this._escapeHtml(country.iso2 || '—')}/${this._escapeHtml(country.iso3 || '—')}</span>
-          </div>
+      monographBodyHtml = `
+        <div class="scholar-monograph-card monograph-scholar-wrap">
           <dl class="scholar-mono-grid">
             <div class="mono-cell">
               <dt>Population &amp; Density</dt>
@@ -1915,17 +2351,11 @@ export class DossierUI {
             </div>
           </dl>
           <div class="scholar-unesco-citation">
-            <span class="scholar-note-tag">${String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO World Heritage Citation'}</span>
+            <span class="scholar-note-tag">${curIso2 === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO World Heritage Citation'}</span>
             <p>${this._escapeHtml(unescoCitation)}</p>
           </div>
-        </article>
-
-        <!-- Scholar Monograph Narrative -->
-        <article class="dossier-card narrative-card is-scholar-card">
-          <div class="card-header-row">
-            <span class="card-eyebrow">GEOGRAPHIC &amp; HISTORICAL ANALYSIS</span>
-            <span class="tier-badge tier-scholar">${this._escapeHtml(narrative.editionLabel)}</span>
-          </div>
+        </div>
+        <div class="monograph-narrative-block">
           <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
           ${narrative.highlights.length ? `
             <div class="narrative-highlights">
@@ -1937,49 +2367,11 @@ export class DossierUI {
               `).join('')}
             </div>
           ` : ''}
-        </article>
-
-        ${landmarksCardHtml}
+        </div>
       `;
     } else {
-      // Navigator (balanced 6-tile Geography & Culture Stats + Narrative + Landmarks)
-      tierMainHtml = `
-        <!-- Key Atlas Stats Grid -->
-        <div class="atlas-stats-grid">
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Capital</span>
-            <span class="stat-value">${this._escapeHtml(getCapitalName(country))}</span>
-          </div>
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Population</span>
-            <span class="stat-value">${this._escapeHtml(fmtPopulation(country.population))}</span>
-          </div>
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Area</span>
-            <span class="stat-value">${this._escapeHtml(fmtArea(country.area))}</span>
-          </div>
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Currency</span>
-            <span class="stat-value">${this._escapeHtml(formatCurrency(country.currency || country.currencies))}</span>
-          </div>
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Biome</span>
-            <span class="stat-value">${this._escapeHtml(formatBiomeLabel(country))}</span>
-          </div>
-          <div class="atlas-stat-tile">
-            <span class="stat-label">Local Time</span>
-            <span class="stat-value" data-role="stat-local-time">${clock.shortStr} ${clock.utcLabel}</span>
-          </div>
-        </div>
-
-        ${landmarksCardHtml}
-
-        <!-- Depth-Adapted Narrative Card -->
-        <article class="dossier-card narrative-card">
-          <div class="card-header-row">
-            <span class="card-eyebrow">ATLAS FIELD NOTES</span>
-            <span class="tier-badge tier-${this._escapeHtml(tier)}">${this._escapeHtml(narrative.editionLabel)}</span>
-          </div>
+      monographBodyHtml = `
+        <div class="monograph-narrative-block">
           <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
           ${narrative.highlights.length ? `
             <div class="narrative-highlights">
@@ -1991,12 +2383,117 @@ export class DossierUI {
               `).join('')}
             </div>
           ` : ''}
-        </article>
+        </div>
       `;
     }
 
     panel.innerHTML = `
-      <!-- Spoken Greeting Card with Honest Voice Provenance -->
+      <!-- 1. Interactive 3D Miniature Showcase Card (Hero Visual Centerpiece) -->
+      <article class="dossier-card diorama-showcase-card">
+        <div class="diorama-card-head">
+          <div class="diorama-head-left">
+            <span class="card-eyebrow">${tier === 'explorer' ? '3D WONDER MINIATURE' : '3D LANDMARK SHOWCASE'}</span>
+            <span class="family-pill is-gold" data-role="admin1-count-badge" ${admin1Summary.count > 0 ? '' : 'hidden'}>${this._escapeHtml(admin1Summary.label)}</span>
+          </div>
+          <div class="diorama-mode-toggle" role="group" aria-label="Visual display mode">
+            <button
+              type="button"
+              class="diorama-mode-btn ${!isMapMode ? 'is-active' : ''}"
+              data-diorama-mode="3d"
+              aria-pressed="${!isMapMode ? 'true' : 'false'}"
+            >3D Model</button>
+            <button
+              type="button"
+              class="diorama-mode-btn ${isMapMode ? 'is-active' : ''}"
+              data-diorama-mode="map"
+              aria-pressed="${isMapMode ? 'true' : 'false'}"
+            >Map</button>
+          </div>
+        </div>
+
+        <div class="diorama-stage-frame">
+          <div class="diorama-canvas-host" data-role="diorama-host"${isMapMode ? ' hidden' : ''}></div>
+          <div class="diorama-map-view" data-role="diorama-map"${isMapMode ? '' : ' hidden'}>
+            ${miniMapSvg}
+          </div>
+
+          <div class="diorama-model-pill" aria-live="polite">
+            <span class="diorama-model-badge ${activeModelInfo.isBespoke ? 'is-bespoke' : ''}" data-role="diorama-model-badge">${activeModelInfo.isBespoke ? '★ 3D Model' : this._escapeHtml(activeModelInfo.label || '3D Miniature')}</span>
+            <span class="diorama-model-name" data-role="diorama-model-name">${this._escapeHtml(activeLandmark.name || country.name)}</span>
+          </div>
+
+          <div class="diorama-stage-footer">
+            <span class="diorama-drag-hint" data-role="diorama-drag-hint"${isMapMode ? ' hidden' : ''}>↻ Drag to Spin</span>
+            <button type="button" class="diorama-fly-btn" data-action="fly-active-landmark" title="Fly 3D globe directly to this landmark">
+              <span>Fly to Globe</span><span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+
+        ${landmarksStripHtml}
+
+        <div class="admin1-states-preview" data-role="admin1-states-preview" ${adminPreviewNames.length ? '' : 'hidden'}>
+          ${adminPreviewNames.length ? this._escapeHtml(`${adminPreviewNames.join(' · ')}${adminPreviewMore}`) : ''}
+        </div>
+      </article>
+
+      <!-- 2. Visual Quick-Photo Triptych -->
+      <div class="visual-photo-triptych" aria-label="Quick visual showcase">
+        <button type="button" class="photo-triptych-tile" data-triptych-target="media:hero" aria-label="Open ${this._escapeHtml(triptychTile1Tag)} photograph: ${this._escapeHtml(triptychTile1Title)}">
+          <img class="triptych-img" data-safe-img="1" src="${this._escapeHtml(triptychTile1Src)}" alt="${this._escapeHtml(triptychTile1Title)}" decoding="async" draggable="false" />
+          <span class="triptych-scrim" aria-hidden="true"></span>
+          <span class="triptych-tag">${this._escapeHtml(triptychTile1Tag)}</span>
+          <span class="triptych-title">${this._escapeHtml(triptychTile1Title)}</span>
+        </button>
+        <button type="button" class="photo-triptych-tile" data-triptych-target="${this._escapeHtml(triptychTile2Target)}" aria-label="Explore ${this._escapeHtml(triptychTile2Tag)}: ${this._escapeHtml(triptychTile2Title)}">
+          <img class="triptych-img" data-safe-img="1" src="${this._escapeHtml(triptychTile2Src)}" alt="${this._escapeHtml(triptychTile2Title)}" decoding="async" draggable="false" />
+          <span class="triptych-scrim" aria-hidden="true"></span>
+          <span class="triptych-tag is-teal">${this._escapeHtml(triptychTile2Tag)}</span>
+          <span class="triptych-title">${this._escapeHtml(triptychTile2Title)}</span>
+        </button>
+        <button type="button" class="photo-triptych-tile" data-triptych-target="${this._escapeHtml(triptychTile3Target)}" aria-label="Explore ${this._escapeHtml(triptychTile3Tag)}: ${this._escapeHtml(triptychTile3Title)}">
+          <img class="triptych-img" data-safe-img="1" src="${this._escapeHtml(triptychTile3Src)}" alt="${this._escapeHtml(triptychTile3Title)}" decoding="async" draggable="false" />
+          <span class="triptych-scrim" aria-hidden="true"></span>
+          <span class="triptych-tag is-coral">${this._escapeHtml(triptychTile3Tag)}</span>
+          <span class="triptych-title">${this._escapeHtml(triptychTile3Title)}</span>
+        </button>
+      </div>
+
+      <!-- 3. Compact 2x2 Visual Bento Infographics -->
+      <div class="visual-bento-grid" aria-label="Key visual infographics">
+        <div class="bento-tile">
+          <span class="bento-label">POPULATION SCALE</span>
+          <div class="bento-big-stat">${this._escapeHtml(fmtPopulation(country.population))}</div>
+          <div class="bento-meter-track" aria-hidden="true">
+            <div class="bento-meter-fill is-gold" style="width:${popPct}%"></div>
+          </div>
+          <span class="bento-sub-chip">${this._escapeHtml(densityStr)}</span>
+        </div>
+
+        <div class="bento-tile">
+          <span class="bento-label">AREA &amp; BIOME</span>
+          <div class="bento-big-stat">${this._escapeHtml(fmtArea(country.area))}</div>
+          <div class="bento-meter-track" aria-hidden="true">
+            <div class="bento-meter-fill is-teal" style="width:${areaPct}%"></div>
+          </div>
+          <span class="bento-biome-pill" style="--biome-accent:${this._escapeHtml(biomeMeta.accent)}">${this._escapeHtml(shortCardSnippet(biomeMeta.label, 22))}</span>
+        </div>
+
+        <div class="bento-tile">
+          <span class="bento-label">FLAG PALETTE &amp; TONGUE</span>
+          <div class="flag-swatches-row" aria-label="Flag color palette">
+            ${flagSwatches.map((sw) => `
+              <span class="flag-swatch-dot" style="background:${this._escapeHtml(sw.hex)}" title="${this._escapeHtml(`${sw.name} (${sw.hex})`)}"></span>
+            `).join('')}
+          </div>
+          <div class="bento-lang-name">${this._escapeHtml(shortCardSnippet(officialLang, 22))}</div>
+          <span class="bento-sub-chip is-teal">${this._escapeHtml(shortCardSnippet(greeting.family, 22))}</span>
+        </div>
+
+        ${bentoTile4Html}
+      </div>
+
+      <!-- 4. Spoken Greeting Audio Card (Compact, RTL-Safe, Honest Voice Provenance) -->
       <article class="dossier-card greeting-card">
         <div class="card-header-row">
           <span class="card-eyebrow">SPOKEN GREETING · ${this._escapeHtml(greeting.language.toUpperCase())}</span>
@@ -2024,14 +2521,12 @@ export class DossierUI {
             <span>🔊</span><span>Hear Native</span>
           </button>
           <button type="button" class="card-pill-btn" data-action="hear-language-slow">
-            <span>🐢</span><span>Slow Pronunciation</span>
+            <span>🐢</span><span>Slow</span>
           </button>
         </div>
       </article>
 
-      ${tierMainHtml}
-
-      <!-- Bordering Neighbors -->
+      <!-- 5. Neighbor Flag Quick-Hop Strip -->
       <article class="dossier-card neighbors-card">
         <div class="card-header-row">
           <span class="card-eyebrow">HOP ACROSS BORDERS</span>
@@ -2039,6 +2534,20 @@ export class DossierUI {
         </div>
         ${neighborsHtml}
       </article>
+
+      <!-- 6. Collapsible Deep Story & Scholar Monograph Accordion -->
+      <details class="dossier-monograph-accordion" ${tier === 'scholar' ? 'open' : ''}>
+        <summary class="monograph-accordion-summary">
+          <span class="monograph-summary-left">
+            <span class="monograph-summary-title">${this._escapeHtml(monographSummaryTitle)}</span>
+            <span class="tier-badge ${monographBadgeCls}">${this._escapeHtml(monographBadgeText)}</span>
+          </span>
+          <span class="monograph-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="monograph-accordion-body">
+          ${monographBodyHtml}
+        </div>
+      </details>
     `;
 
     this._disposeGreetingVisualizer();
@@ -2055,6 +2564,52 @@ export class DossierUI {
         this._greetingVisualizer.setActive(true, fallback ? 'browser-tts' : 'speech');
       }
     }
+
+    // 3D Model | Map mode switcher
+    panel.querySelectorAll('[data-diorama-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.dioramaMode;
+        if (nextMode && nextMode !== this._dioramaMode) {
+          this._playMicroTick();
+          this._setDioramaMode(nextMode);
+        }
+      });
+    });
+
+    // Fly to Globe ↗ CTA (triggers globe fly + Landmark Spotlight + diorama bounce)
+    panel.querySelector('[data-action="fly-active-landmark"]')?.addEventListener('click', () => {
+      this._playMicroTick();
+      const target = this._getActiveLandmarkForDiorama(country);
+      try {
+        safeGetSharedDiorama()?.triggerBounce?.();
+      } catch {}
+      if (target?.landmark) {
+        const idx = target.index >= 0 ? target.index : 0;
+        if (landmarks[idx]) {
+          this.setActiveLandmark(idx);
+          this.onSelectLandmark?.(landmarks[idx], idx);
+        } else {
+          this.onSelectLandmark?.(target.landmark, 0);
+        }
+      }
+    });
+
+    // Quick-Photo Triptych click navigation
+    panel.querySelectorAll('[data-triptych-target]').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        this._playMicroTick();
+        const target = String(tile.dataset.triptychTarget || '');
+        if (target === 'wonders') {
+          this.setActiveTab('wonders');
+          return;
+        }
+        if (target.startsWith('media:')) {
+          const slideId = target.slice('media:'.length);
+          this.setActiveTab('media');
+          this.mediaTheater.selectSlideByIdOrIndex(slideId, { openLightbox: false });
+        }
+      });
+    });
 
     panel.querySelector('[data-action="hear-language-card"]')?.addEventListener('click', () => {
       this._triggerSpeech(false);
@@ -2442,13 +2997,52 @@ export class DossierUI {
     }
   }
 
-  _renderWondersPanel(panel, country, greeting) {
+  _renderWondersPanel(panel, country, greeting, visualCtx = {}) {
     if (!panel) return;
     const tier = this._depthTier;
-    const allCards = buildWonderCards(country, tier);
-    const cards = tier === 'explorer'
-      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Potential Heritage' && c.label !== 'Cultural Gift')
-      : allCards;
+    const w = country?.wonder || country?.wonders || {};
+    const curIso2 = String(country?.iso2 || '').toUpperCase();
+    const biomeMeta = visualCtx.biomeMeta ?? getBiomeVisualMeta(country);
+    const postcardUrl = visualCtx.postcardUrl ?? this._currentPostcardUrl ?? '';
+    const heroSrc = visualCtx.heroSrc || country.media?.photoFile || biomeMeta.photo || postcardUrl;
+
+    const wonderPhotos = country.media?.wonderPhotos && typeof country.media.wonderPhotos === 'object'
+      ? country.media.wonderPhotos
+      : null;
+    const wildlifePhoto = wonderPhotos?.wildlife?.file ? wonderPhotos.wildlife : null;
+    const cuisinePhoto = wonderPhotos?.cuisine?.file ? wonderPhotos.cuisine : null;
+
+    const wildlifeText = extractText(w.animal || w.wildlife || country?.wildlife || country?.nationalAnimal || country?.animal)
+      || `Native fauna adapted to ${formatBiomeLabel(country).toLowerCase()} habitats.`;
+    const cuisineText = extractText(w.dish || w.cuisine || country?.cuisine || country?.dish || country?.food)
+      || `Beloved regional culinary traditions of ${country?.name || 'the nation'}.`;
+    const landmarkText = extractText(w.landmark || country?.landmark || country?.media?.photoTitle)
+      || `Historic architecture and natural landscapes of ${country?.name || 'the nation'}.`;
+    const festivalText = extractText(w.festival || country?.festival || country?.celebration)
+      || `Seasonal music, dance, and community celebrations across ${country?.subregion || 'the region'}.`;
+    const contributionText = extractText(w.contribution || country?.contribution || country?.invention || country?.culturalContribution)
+      || `Enduring contributions to art, craftsmanship, storytelling, and world heritage.`;
+    const unescoText = extractText(w.unesco || country?.unesco)
+      || `Celebrated sites of universal cultural and natural value in ${country?.name || 'the nation'}.`;
+    const flagStoryText = extractText(w.flagStory || country?.flagStory)
+      || `Colors and emblems representing the history, land, and aspirations of ${country?.name || 'the nation'}.`;
+    const didYouKnowText = extractText(w.explorerFact || w.didYouKnow || country?.didYouKnow || country?.funFact)
+      || `${country?.name || 'This nation'} spans ${fmtArea(country?.area)} in ${country?.subregion || country?.continent || 'its region'}.`;
+
+    const wildlifeTitle = shortCardSnippet(wildlifePhoto?.title || wildlifeText, 34);
+    const cuisineTitle = shortCardSnippet(cuisinePhoto?.title || cuisineText, 34);
+    const flavorChips = splitFlavorChips(cuisineText, 3);
+    const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);
+    const flagSwatches = extractFlagPalette(this.flagsMap, country.iso2);
+
+    const wildlifeCredit = wildlifePhoto
+      ? (wildlifePhoto.credit || [wildlifePhoto.artist, wildlifePhoto.license].filter(Boolean).join(' · '))
+      : '';
+    const cuisineCredit = cuisinePhoto
+      ? (cuisinePhoto.credit || [cuisinePhoto.artist, cuisinePhoto.license].filter(Boolean).join(' · '))
+      : '';
+
+    const heritageBadgeLabel = curIso2 === 'TW' ? 'Potential Heritage' : 'UNESCO Heritage';
 
     const density = fmtDensity(country.population, country.area);
     const lat = Number(country.lat);
@@ -2465,37 +3059,167 @@ export class DossierUI {
       || (langs.length > 1 ? langs.slice(1).join(', ') : `${greeting.family} vernaculars`);
 
     panel.innerHTML = `
-      <div class="wonders-grid tier-${this._escapeHtml(tier)}">
-        ${cards.map((card) => `
-          <article class="wonder-card accent-${card.accent}">
-            <div class="wonder-card-head">
-              <span class="wonder-icon" aria-hidden="true">${card.icon}</span>
-              <span class="wonder-label">${this._escapeHtml(card.label)}</span>
+      <div class="wonders-visual-grid tier-${this._escapeHtml(tier)}">
+        <!-- 1. Native Wildlife Visual Feature Card -->
+        <article class="wonder-visual-card is-wildlife">
+          <div class="wonder-visual-media">
+            <img
+              class="wonder-media-img"
+              data-safe-img="1"
+              src="${this._escapeHtml(wildlifePhoto ? wildlifePhoto.file : biomeMeta.photo)}"
+              alt="${this._escapeHtml(wildlifePhoto?.title || wildlifeTitle)}"
+              decoding="async"
+              draggable="false"
+            />
+            <div class="wonder-media-scrim" aria-hidden="true"></div>
+            <span class="wonder-media-pill is-teal">🐾 ${tier === 'explorer' ? 'AMAZING ANIMAL' : 'NATIVE WILDLIFE'}</span>
+            ${wildlifePhoto
+              ? (wildlifeCredit ? `<span class="wonder-media-credit" title="${this._escapeHtml(wildlifeCredit)}">${this._escapeHtml(shortCardSnippet(wildlifeCredit, 26))}</span>` : '')
+              : `<span class="wonder-media-credit">Habitat · ${this._escapeHtml(shortCardSnippet(biomeMeta.label, 18))}</span>`}
+          </div>
+          <div class="wonder-visual-body">
+            <h3 class="wonder-visual-title">${this._escapeHtml(wildlifeTitle)}</h3>
+            <p class="wonder-value">${this._escapeHtml(wildlifeText)}</p>
+          </div>
+        </article>
+
+        <!-- 2. Signature Cuisine Visual Feature Card -->
+        <article class="wonder-visual-card is-cuisine">
+          ${cuisinePhoto
+            ? `
+              <div class="wonder-visual-media">
+                <img
+                  class="wonder-media-img"
+                  data-safe-img="1"
+                  src="${this._escapeHtml(cuisinePhoto.file)}"
+                  alt="${this._escapeHtml(cuisinePhoto.title || cuisineTitle)}"
+                  decoding="async"
+                  draggable="false"
+                />
+                <div class="wonder-media-scrim" aria-hidden="true"></div>
+                <span class="wonder-media-pill is-gold">🍲 ${tier === 'explorer' ? 'YUMMY DISH' : 'SIGNATURE CUISINE'}</span>
+                ${cuisineCredit ? `<span class="wonder-media-credit" title="${this._escapeHtml(cuisineCredit)}">${this._escapeHtml(shortCardSnippet(cuisineCredit, 26))}</span>` : ''}
+              </div>
+            `
+            : `
+              <div class="wonder-visual-media is-culinary-art">
+                <span class="wonder-culinary-medallion" aria-hidden="true">🍲</span>
+                <span class="wonder-media-pill is-gold">🍲 ${tier === 'explorer' ? 'YUMMY DISH' : 'SIGNATURE CUISINE'}</span>
+              </div>
+            `}
+          <div class="wonder-visual-body">
+            <h3 class="wonder-visual-title">${this._escapeHtml(cuisineTitle)}</h3>
+            ${flavorChips.length > 1 ? `
+              <div class="wonder-flavor-chips">
+                ${flavorChips.map((chip) => `<span class="wonder-flavor-chip">${this._escapeHtml(chip)}</span>`).join('')}
+              </div>
+            ` : `<p class="wonder-value">${this._escapeHtml(cuisineText)}</p>`}
+          </div>
+        </article>
+
+        <!-- 3. Iconic Landmark & Heritage Feature Card -->
+        <article class="wonder-visual-card is-heritage is-span-2">
+          <div class="wonder-visual-media is-wide">
+            <img
+              class="wonder-media-img"
+              data-safe-img="1"
+              src="${this._escapeHtml(heroSrc)}"
+              alt="${this._escapeHtml(country.media?.photoTitle || country.name)}"
+              decoding="async"
+              draggable="false"
+            />
+            <div class="wonder-media-scrim" aria-hidden="true"></div>
+            <span class="wonder-media-pill is-gold">🏛 ICONIC LANDMARK</span>
+            ${tier !== 'explorer' ? `<span class="wonder-heritage-badge">🌐 ${this._escapeHtml(heritageBadgeLabel)}</span>` : ''}
+          </div>
+          <div class="wonder-visual-body">
+            <h3 class="wonder-visual-title">${this._escapeHtml(shortCardSnippet(landmarkText, 56))}</h3>
+            <p class="wonder-value">${this._escapeHtml(landmarkText)}</p>
+            ${tier !== 'explorer' && unescoText && unescoText !== landmarkText ? `
+              <div class="wonder-unesco-note">
+                <span class="wonder-unesco-tag">${this._escapeHtml(heritageBadgeLabel)}:</span>
+                <span>${this._escapeHtml(unescoText)}</span>
+              </div>
+            ` : ''}
+          </div>
+        </article>
+
+        <!-- 4. Flag Anatomy Visual Card -->
+        <article class="wonder-visual-card is-flag-anatomy is-span-2">
+          <div class="flag-anatomy-top">
+            <div class="flag-anatomy-crest" title="${this._escapeHtml(country.name)} Flag">
+              ${flagSvg}
+              <div class="dossier-flag-sheen" aria-hidden="true"></div>
             </div>
-            <p class="wonder-value">${this._escapeHtml(card.value)}</p>
+            <div class="flag-anatomy-info">
+              <span class="card-eyebrow">⚑ FLAG ANATOMY &amp; SYMBOLISM</span>
+              <div class="flag-anatomy-swatches">
+                ${flagSwatches.map((sw) => `
+                  <span class="flag-swatch-pill">
+                    <i class="flag-swatch-dot-sm" style="background:${this._escapeHtml(sw.hex)}"></i>
+                    <span>${this._escapeHtml(sw.name)}</span>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          <p class="wonder-value">${this._escapeHtml(flagStoryText)}</p>
+        </article>
+
+        <!-- 5. Living Festival Visual Card -->
+        <article class="wonder-card wonder-accent-card accent-coral">
+          <div class="wonder-accent-head">
+            <span class="wonder-medallion is-coral" aria-hidden="true">🎉</span>
+            <span class="wonder-label">Living Festival</span>
+          </div>
+          <p class="wonder-value">${this._escapeHtml(festivalText)}</p>
+        </article>
+
+        ${tier !== 'explorer' ? `
+          <!-- 6. Cultural Gift Visual Card -->
+          <article class="wonder-card wonder-accent-card accent-teal">
+            <div class="wonder-accent-head">
+              <span class="wonder-medallion is-teal" aria-hidden="true">✦</span>
+              <span class="wonder-label">Cultural Gift</span>
+            </div>
+            <p class="wonder-value">${this._escapeHtml(contributionText)}</p>
           </article>
-        `).join('')}
+        ` : ''}
+
+        <!-- 7. Did You Know / Notable Distinction Card -->
+        <article class="wonder-card wonder-accent-card accent-gold ${tier !== 'explorer' ? 'is-span-2' : ''}">
+          <div class="wonder-accent-head">
+            <span class="wonder-medallion is-gold" aria-hidden="true">💡</span>
+            <span class="wonder-label">${tier === 'scholar' ? 'Notable Distinction' : 'Did You Know?'}</span>
+          </div>
+          <p class="wonder-value">${this._escapeHtml(didYouKnowText)}</p>
+        </article>
       </div>
 
       ${tier === 'scholar' ? `
-        <article class="dossier-card scholar-datasheet">
-          <div class="card-header-row">
-            <span class="card-eyebrow">SCHOLAR CARTOGRAPHIC DATA SHEET</span>
-            <span class="family-pill is-gold">ISO ${this._escapeHtml(country.iso2 || '—')} / ${this._escapeHtml(country.iso3 || '—')}</span>
+        <details class="dossier-monograph-accordion scholar-datasheet-accordion" open>
+          <summary class="monograph-accordion-summary">
+            <span class="monograph-summary-left">
+              <span class="monograph-summary-title">Cartographic &amp; Demographic Datasheet</span>
+              <span class="family-pill is-gold">ISO ${this._escapeHtml(country.iso2 || '—')} / ${this._escapeHtml(country.iso3 || '—')}</span>
+            </span>
+            <span class="monograph-chevron" aria-hidden="true">▾</span>
+          </summary>
+          <div class="monograph-accordion-body">
+            <dl class="datasheet-grid">
+              <div><dt>Official Name</dt><dd>${this._escapeHtml(country.officialName || country.name)}</dd></div>
+              <div><dt>Centroid Coordinates</dt><dd class="is-mono">${this._escapeHtml(coordText)}</dd></div>
+              <div><dt>Capital Coordinates</dt><dd class="is-mono">${this._escapeHtml(capCoordText)}</dd></div>
+              <div><dt>Population Density</dt><dd>${this._escapeHtml(density)}</dd></div>
+              <div><dt>Official Language</dt><dd>${this._escapeHtml(officialLang)}</dd></div>
+              <div><dt>Indigenous / Heritage</dt><dd>${this._escapeHtml(indigenousLang)}</dd></div>
+              <div><dt>Language Phylogeny</dt><dd>${this._escapeHtml(country.languageFamily || greeting.family)}</dd></div>
+              <div><dt>Admin-1 Subdivisions</dt><dd data-role="scholar-admin1-value">${this._escapeHtml(admin1Summary.count > 0 ? admin1Summary.label : (country.admin1Count ? `${country.admin1Count} Subdivisions` : 'Unitary / City-State'))}</dd></div>
+              <div><dt>Subregion</dt><dd>${this._escapeHtml(country.subregion || country.continent || '—')}</dd></div>
+              <div><dt>Time Zone</dt><dd>${this._escapeHtml(formatUtcLabel(parseUtcOffsetHours(country.utcOffset, lon)))}</dd></div>
+            </dl>
           </div>
-          <dl class="datasheet-grid">
-            <div><dt>Official Name</dt><dd>${this._escapeHtml(country.officialName || country.name)}</dd></div>
-            <div><dt>Centroid Coordinates</dt><dd class="is-mono">${this._escapeHtml(coordText)}</dd></div>
-            <div><dt>Capital Coordinates</dt><dd class="is-mono">${this._escapeHtml(capCoordText)}</dd></div>
-            <div><dt>Population Density</dt><dd>${this._escapeHtml(density)}</dd></div>
-            <div><dt>Official Language</dt><dd>${this._escapeHtml(officialLang)}</dd></div>
-            <div><dt>Indigenous / Heritage</dt><dd>${this._escapeHtml(indigenousLang)}</dd></div>
-            <div><dt>Language Phylogeny</dt><dd>${this._escapeHtml(country.languageFamily || greeting.family)}</dd></div>
-            <div><dt>Admin-1 Subdivisions</dt><dd data-role="scholar-admin1-value">${this._escapeHtml(admin1Summary.count > 0 ? admin1Summary.label : (country.admin1Count ? `${country.admin1Count} Subdivisions` : 'Unitary / City-State'))}</dd></div>
-            <div><dt>Subregion</dt><dd>${this._escapeHtml(country.subregion || country.continent || '—')}</dd></div>
-            <div><dt>Time Zone</dt><dd>${this._escapeHtml(formatUtcLabel(parseUtcOffsetHours(country.utcOffset, lon)))}</dd></div>
-          </dl>
-        </article>
+        </details>
       ` : ''}
     `;
   }
@@ -2581,9 +3305,9 @@ export class DossierUI {
     if (!this.rootEl) return;
     const handle = this.rootEl.querySelector('.dossier-sheet-handle');
     const header = this.rootEl.querySelector('.dossier-header');
-    const heroTop = header?.querySelector('.dossier-hero-top');
-    if (heroTop) {
-      heroTop.style.touchAction = 'none';
+    const heroBanner = header?.querySelector('.dossier-hero-banner');
+    if (heroBanner) {
+      heroBanner.style.touchAction = 'none';
     }
 
     const startDrag = (e, startedOnHandle) => {
@@ -2816,6 +3540,16 @@ export class DossierUI {
 
     this._bindSheetDrag();
 
+    this.rootEl.querySelector('[data-action="toggle-photo-credit"]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._photoCreditOpen = !this._photoCreditOpen;
+      const btn = e.currentTarget;
+      const pop = this.rootEl?.querySelector('[data-role="photo-credit-popover"]');
+      if (btn) btn.setAttribute('aria-expanded', this._photoCreditOpen ? 'true' : 'false');
+      if (btn) btn.classList.toggle('is-active', this._photoCreditOpen);
+      if (pop) pop.hidden = !this._photoCreditOpen;
+    });
+
     this.rootEl.querySelector('[data-action="close-dossier"]')?.addEventListener('click', () => {
       this._closeInternal(true);
     });
@@ -2868,7 +3602,7 @@ export class DossierUI {
         const sky = clockEl.querySelector('.clock-sky-icon');
         const dig = clockEl.querySelector('.clock-digits');
         if (sky) sky.textContent = c.isDay ? '☀' : '☾';
-        if (dig) dig.textContent = c.timeStr;
+        if (dig) dig.textContent = c.shortStr;
       }
       const statClock = this.rootEl.querySelector('[data-role="stat-local-time"]');
       if (statClock) statClock.textContent = `${c.shortStr} ${c.utcLabel}`;
@@ -3194,7 +3928,7 @@ export class DossierUI {
     const recIcon = recBtn?.querySelector('.transport-icon');
 
     quickBtn?.classList.toggle('is-active', this._melodyPlaying);
-    if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop Music' : 'Play Music';
+    if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop' : 'Music';
     studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
     if (studioLbl) {
       studioLbl.textContent = track

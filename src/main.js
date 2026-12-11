@@ -7,6 +7,7 @@ import { LabelEngine } from './globe/label-engine.js';
 import { EthnoAudioEngine } from './audio/ethno-audio.js';
 import { LanguageSpeechEngine } from './audio/speech-engine.js';
 import { DossierUI } from './ui/dossier-ui.js';
+import { getSharedLandmarkDiorama } from './ui/landmark-diorama.js';
 import { CompareUI } from './ui/compare-ui.js';
 import { AtlasUI } from './ui/atlas-ui.js';
 import { PassportQuestsController } from './game/passport-quests.js';
@@ -749,9 +750,38 @@ async function bootAtlas() {
     }
   }
 
+  function computeDioramaNightMode(mode = currentSunMode, country = null) {
+    if (mode === 'night') return true;
+    if (mode === 'realtime') {
+      const target = country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+      const lon = Number(target?.lon ?? target?.lng ?? 0);
+      const offsetHrs = Number.isFinite(Number(target?.utcOffset))
+        ? Number(target.utcOffset)
+        : (Number.isFinite(lon) ? Math.round(lon / 15) : 0);
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const localHour = new Date(utcMs + offsetHrs * 3600000).getHours();
+      return localHour < 6 || localHour >= 19;
+    }
+    return false;
+  }
+
+  function syncDioramaNightMode(country = null) {
+    const isNight = computeDioramaNightMode(currentSunMode, country);
+    dossierUI?.setNightMode?.(isNight);
+    try {
+      getSharedLandmarkDiorama()?.setNightMode?.(isNight);
+    } catch {}
+  }
+
   function handleDossierClosed() {
     selectedIso2 = null;
     clearCountryDetailState();
+    try {
+      const diorama = getSharedLandmarkDiorama();
+      diorama?.pause?.();
+      diorama?.unmount?.();
+    } catch {}
     if (globe && !compareUI?.isOpen?.()) {
       globe.clearSelection();
     }
@@ -893,6 +923,7 @@ async function bootAtlas() {
 
     if (openDossier) {
       const visited = passportQuests ? passportQuests.getVisitedSet().has(code) : false;
+      syncDioramaNightMode(country);
       dossierUI?.open(country, {
         depthTier: currentDepth,
         prevCountry,
@@ -1028,6 +1059,7 @@ async function bootAtlas() {
     currentSunMode = normalized;
     globe?.setSunMode(normalized);
     atlasUI?.setSunModeUI(normalized);
+    syncDioramaNightMode();
     return currentSunMode;
   }
 
@@ -1706,7 +1738,26 @@ async function bootAtlas() {
       ethno: ethnoAudio.getStatus(),
       speech: speechEngine.getStatus()
     }),
+    getDioramaStats: () => {
+      try {
+        return getSharedLandmarkDiorama()?.getStats?.() ?? null;
+      } catch {
+        return null;
+      }
+    },
+    getActiveLandmarkModels: () => {
+      try {
+        return globe?.getActiveLandmarkModels?.() ?? [];
+      } catch {
+        return [];
+      }
+    },
     _dispose: () => {
+      try {
+        const d = getSharedLandmarkDiorama();
+        d?.pause?.();
+        d?.unmount?.();
+      } catch {}
       if (viewportRafId !== null) {
         cancelAnimationFrame(viewportRafId);
         viewportRafId = null;

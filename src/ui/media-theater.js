@@ -179,6 +179,21 @@ function normalizeBiomeKey(country) {
   return 'temperate';
 }
 
+export function getBiomeVisualMeta(country) {
+  const key = normalizeBiomeKey(country);
+  const p = BIOME_PALETTES[key] || BIOME_PALETTES.temperate;
+  return {
+    key,
+    label: country?.biomeLabel || p.label,
+    accent: p.accent,
+    skyTop: p.skyTop,
+    skyMid: p.skyMid,
+    skyBot: p.skyBot,
+    photo: p.photo,
+    caption: p.caption
+  };
+}
+
 function formatCoords(lat, lon) {
   const la = Number(lat);
   const lo = Number(lon);
@@ -188,26 +203,315 @@ function formatCoords(lat, lon) {
   return `${Math.abs(la).toFixed(1)}° ${ns}  ·  ${Math.abs(lo).toFixed(1)}° ${ew}`;
 }
 
-function extractOuterRings(geoEntry) {
-  const polys = geoEntry?.polygons || geoEntry?.rings || geoEntry?.geometry?.coordinates;
-  if (!Array.isArray(polys) || polys.length === 0) return [];
+export function extractOuterRings(geoEntry) {
+  if (!geoEntry) return [];
+  const geom = geoEntry.geometry && typeof geoEntry.geometry === 'object' ? geoEntry.geometry : geoEntry;
+  const geomType = String(geom?.type || '').toLowerCase();
+  const coords = geom?.coordinates;
+
+  const isCoordPair = (p) =>
+    Array.isArray(p) && p.length >= 2 && typeof p[0] === 'number' && typeof p[1] === 'number';
+  const isRing = (r) => Array.isArray(r) && r.length >= 3 && isCoordPair(r[0]);
+
   const rings = [];
-  for (const item of polys) {
+
+  // Standard GeoJSON MultiPolygon (depth 4): [ polygon[ ring[ [lon, lat], ... ], ...holes ], ... ]
+  if (geomType === 'multipolygon' && Array.isArray(coords)) {
+    for (const poly of coords) {
+      if (Array.isArray(poly) && poly.length > 0 && isRing(poly[0])) {
+        rings.push(poly[0]);
+      }
+    }
+    if (rings.length > 0) return rings;
+  }
+
+  // Standard GeoJSON Polygon (depth 3): [ outerRing[ [lon, lat], ... ], ...holes ]
+  if (geomType === 'polygon' && Array.isArray(coords)) {
+    if (coords.length > 0 && isRing(coords[0])) {
+      rings.push(coords[0]);
+    }
+    if (rings.length > 0) return rings;
+  }
+
+  // Generic recursive unwrap for legacy { polygons, rings } or untyped coordinate arrays
+  const raw = geoEntry?.polygons || geoEntry?.rings || coords;
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+
+  for (const item of raw) {
     if (!Array.isArray(item) || item.length === 0) continue;
-    // Check if item is a ring [[lon, lat], ...] vs polygon [ring, hole, ...]
-    const first = item[0];
-    if (Array.isArray(first) && typeof first[0] === 'number' && typeof first[1] === 'number') {
-      if (item.length >= 3) rings.push(item);
-    } else if (Array.isArray(first) && Array.isArray(first[0]) && typeof first[0][0] === 'number') {
-      // Take outer ring (index 0) and any sub-rings if present
-      for (const sub of item) {
-        if (Array.isArray(sub) && sub.length >= 3 && Array.isArray(sub[0]) && typeof sub[0][0] === 'number') {
-          rings.push(sub);
+    if (isRing(item)) {
+      // Depth 2: ring directly
+      rings.push(item);
+    } else if (isRing(item[0])) {
+      // Depth 3: polygon [outerRing, ...holes]
+      rings.push(item[0]);
+    } else if (Array.isArray(item[0]) && isRing(item[0][0])) {
+      // Depth 4: multipolygon list
+      for (const poly of item) {
+        if (Array.isArray(poly) && isRing(poly[0])) {
+          rings.push(poly[0]);
         }
       }
     }
   }
   return rings;
+}
+
+function projectCountrySilhouette(country, geoEntry) {
+  const props = geoEntry?.properties || {};
+  const refLon = Number.isFinite(Number(props.lon ?? props.lng))
+    ? Number(props.lon ?? props.lng)
+    : Number.isFinite(Number(geoEntry?.centroid?.[0]))
+      ? Number(geoEntry.centroid[0])
+      : Number.isFinite(Number(country?.lon ?? country?.lng))
+        ? Number(country.lon ?? country.lng)
+        : 0;
+  const refLat = Number.isFinite(Number(props.lat))
+    ? Number(props.lat)
+    : Number.isFinite(Number(geoEntry?.centroid?.[1]))
+      ? Number(geoEntry.centroid[1])
+      : Number.isFinite(Number(country?.lat))
+        ? Number(country.lat)
+        : 0;
+
+  const capLat = Number.isFinite(Number(country?.capitalLat)) ? Number(country.capitalLat) : refLat;
+  const capLon = Number.isFinite(Number(country?.capitalLon)) ? Number(country.capitalLon) : refLon;
+
+  const rawRings = extractOuterRings(geoEntry);
+  const cosLat = Math.max(0.28, Math.cos((refLat * Math.PI) / 180));
+
+  const unwrapLon = (lon) => {
+    let d = lon - refLon;
+    while (d > 180) d -= 360;
+    while (d < -180) d += 360;
+    return refLon + d;
+  };
+
+  // Convert each ring into unwrapped planar points with per-ring bounds
+  const ringEntries = [];
+  let allMinX = Infinity, allMaxX = -Infinity, allMinY = Infinity, allMaxY = -Infinity;
+
+  for (const ring of rawRings) {
+    const pts = [];
+    const step = ring.length > 260 ? Math.ceil(ring.length / 220) : 1;
+    let rMinX = Infinity, rMaxX = -Infinity, rMinY = Infinity, rMaxY = -Infinity;
+    for (let i = 0; i < ring.length; i += step) {
+      const p = ring[i];
+      if (!Array.isArray(p) || p.length < 2) continue;
+      const uLon = unwrapLon(Number(p[0]));
+      const lat = Number(p[1]);
+      if (!Number.isFinite(uLon) || !Number.isFinite(lat)) continue;
+      const x = (uLon - refLon) * cosLat;
+      const y = lat;
+      if (x < rMinX) rMinX = x;
+      if (x > rMaxX) rMaxX = x;
+      if (y < rMinY) rMinY = y;
+      if (y > rMaxY) rMaxY = y;
+      pts.push([x, y]);
+    }
+    if (pts.length >= 3) {
+      if (rMinX < allMinX) allMinX = rMinX;
+      if (rMaxX > allMaxX) allMaxX = rMaxX;
+      if (rMinY < allMinY) allMinY = rMinY;
+      if (rMaxY > allMaxY) allMaxY = rMaxY;
+      ringEntries.push({
+        pts,
+        cx: (rMinX + rMaxX) * 0.5,
+        cy: (rMinY + rMaxY) * 0.5,
+        minX: rMinX,
+        maxX: rMaxX,
+        minY: rMinY,
+        maxY: rMaxY
+      });
+    }
+  }
+
+  // If a country has distant overseas territories (e.g., France, USA, UK, Netherlands),
+  // focus on the mainland + nearby islands using mainBbox so the primary silhouette stays crisp!
+  let selectedEntries = ringEntries;
+  const mainBbox = Array.isArray(props.mainBbox) && props.mainBbox.length === 4 ? props.mainBbox : null;
+  if (mainBbox && ringEntries.length > 1 && Number.isFinite(allMinX)) {
+    const mMinX = (unwrapLon(Number(mainBbox[0])) - refLon) * cosLat;
+    const mMaxX = (unwrapLon(Number(mainBbox[2])) - refLon) * cosLat;
+    const mMinY = Number(mainBbox[1]);
+    const mMaxY = Number(mainBbox[3]);
+    const mainSpanX = Math.abs(mMaxX - mMinX);
+    const mainSpanY = Math.abs(mMaxY - mMinY);
+    const totalSpanX = allMaxX - allMinX;
+    const totalSpanY = allMaxY - allMinY;
+    const mainSpan = Math.max(mainSpanX, mainSpanY, 0.5);
+    const totalSpan = Math.max(totalSpanX, totalSpanY);
+
+    if (totalSpan > 42 && totalSpan > mainSpan * 2.15) {
+      const padX = Math.max(6, mainSpanX * 0.65);
+      const padY = Math.max(5, mainSpanY * 0.65);
+      const loX = Math.min(mMinX, mMaxX) - padX;
+      const hiX = Math.max(mMinX, mMaxX) + padX;
+      const loY = Math.min(mMinY, mMaxY) - padY;
+      const hiY = Math.max(mMinY, mMaxY) + padY;
+      const filtered = ringEntries.filter(
+        (r) => r.cx >= loX && r.cx <= hiX && r.cy >= loY && r.cy <= hiY
+      );
+      if (filtered.length > 0) {
+        selectedEntries = filtered;
+      }
+    }
+  }
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const r of selectedEntries) {
+    if (r.minX < minX) minX = r.minX;
+    if (r.maxX > maxX) maxX = r.maxX;
+    if (r.minY < minY) minY = r.minY;
+    if (r.maxY > maxY) maxY = r.maxY;
+  }
+
+  const hasValidGeo =
+    selectedEntries.length > 0 &&
+    Number.isFinite(minX) &&
+    (maxX - minX > 0.0001 || maxY - minY > 0.0001);
+
+  return {
+    refLon,
+    refLat,
+    capLat,
+    capLon,
+    cosLat,
+    unwrapLon,
+    projectedRings: selectedEntries.map((r) => r.pts),
+    minX,
+    maxX,
+    minY,
+    maxY,
+    hasValidGeo
+  };
+}
+
+export function buildCountrySilhouetteMiniMapSvg(country, geoEntry, { activeLandmarkIndex = -1 } = {}) {
+  const biomeKey = normalizeBiomeKey(country);
+  const palette = BIOME_PALETTES[biomeKey] || BIOME_PALETTES.temperate;
+  const proj = projectCountrySilhouette(country, geoEntry);
+  const W = 380;
+  const H = 176;
+  const padX = 24;
+  const padY = 20;
+  const cx = W * 0.5;
+  const cy = H * 0.5;
+
+  const absLat = Math.abs(Number(proj.refLat || 0));
+  const climateBand = absLat >= 60
+    ? 'Polar Zone'
+    : absLat >= 45
+      ? 'Cool Temperate'
+      : absLat >= 23.5
+        ? 'Temperate / Subtropical'
+        : 'Tropical Belt';
+
+  let pathsMarkup = '';
+  let starX = cx;
+  let starY = cy;
+  let toSvg = () => [cx, cy];
+
+  if (proj.hasValidGeo) {
+    const spanX = Math.max(proj.maxX - proj.minX, 0.004);
+    const spanY = Math.max(proj.maxY - proj.minY, 0.004);
+    const scale = Math.min((W - padX * 2) / spanX, (H - padY * 2) / spanY);
+    const midX = (proj.minX + proj.maxX) * 0.5;
+    const midY = (proj.minY + proj.maxY) * 0.5;
+
+    toSvg = (px, py) => [
+      cx + (px - midX) * scale,
+      cy - (py - midY) * scale
+    ];
+
+    const dParts = [];
+    for (const pts of proj.projectedRings) {
+      let seg = '';
+      for (let i = 0; i < pts.length; i++) {
+        const [sx, sy] = toSvg(pts[i][0], pts[i][1]);
+        seg += (i === 0 ? 'M' : 'L') + sx.toFixed(1) + ',' + sy.toFixed(1);
+      }
+      seg += 'Z';
+      dParts.push(seg);
+    }
+    const dAttr = dParts.join(' ');
+    pathsMarkup = `
+      <path d="${dAttr}" fill="${palette.accent}" fill-opacity="0.16" stroke="${palette.accent}" stroke-width="4" stroke-opacity="0.22" stroke-linejoin="round" />
+      <path d="${dAttr}" fill="url(#miniLandGold)" fill-opacity="0.82" stroke="#fff4d6" stroke-width="1.4" stroke-linejoin="round" />
+    `;
+
+    const capXRaw = (proj.unwrapLon(proj.capLon) - proj.refLon) * proj.cosLat;
+    const [sx, sy] = toSvg(capXRaw, proj.capLat);
+    if (sx >= 14 && sx <= W - 14 && sy >= 14 && sy <= H - 14) {
+      starX = sx;
+      starY = sy;
+    }
+  } else {
+    pathsMarkup = `
+      <circle cx="${cx}" cy="${cy}" r="52" fill="url(#miniLandGold)" fill-opacity="0.14" stroke="#e5b869" stroke-width="1.1" stroke-dasharray="4 4" />
+      <circle cx="${cx}" cy="${cy}" r="28" fill="url(#miniLandGold)" fill-opacity="0.34" stroke="#fff4d6" stroke-width="1.3" />
+    `;
+  }
+
+  // Project Landmark dots cleanly onto the engraved country silhouette
+  const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
+  const lmDotsMarkup = proj.hasValidGeo
+    ? landmarks.map((lm, idx) => {
+        const la = Number(lm?.lat);
+        const lo = Number(lm?.lon ?? lm?.lng);
+        if (!Number.isFinite(la) || !Number.isFinite(lo)) return '';
+        const px = (proj.unwrapLon(lo) - proj.refLon) * proj.cosLat;
+        const [dx, dy] = toSvg(px, la);
+        if (dx < 8 || dx > W - 8 || dy < 8 || dy > H - 8) return '';
+        const isActive = idx === activeLandmarkIndex || (activeLandmarkIndex < 0 && idx === 0);
+        return isActive
+          ? `<g>
+              <circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="8.5" fill="rgba(56, 217, 192, 0.28)" stroke="#38d9c0" stroke-width="1.2" />
+              <circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.8" fill="#38d9c0" stroke="#081222" stroke-width="1.2" />
+            </g>`
+          : `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3" fill="#ffe7ad" stroke="#081222" stroke-width="1" opacity="0.92" />`;
+      }).join('')
+    : '';
+
+  // Capital five-pointed star
+  const starPts = [];
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 5.6 : 2.5;
+    starPts.push(`${(starX + Math.cos(ang) * r).toFixed(1)},${(starY + Math.sin(ang) * r).toFixed(1)}`);
+  }
+
+  const capitalName = truncateText(
+    Array.isArray(country?.capital) ? country.capital[0] : (country?.capital || ''),
+    18
+  );
+  const labelY = starY < H - 28 ? starY + 15 : starY - 10;
+  const coordsText = formatCoords(proj.refLat, proj.refLon);
+
+  return `<svg class="diorama-silhouette-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeXml(country?.name || 'Country')} engraved vector silhouette map">
+    <defs>
+      <linearGradient id="miniLandGold" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f7dca1" />
+        <stop offset="55%" stop-color="#e5b869" />
+        <stop offset="100%" stop-color="#b88435" />
+      </linearGradient>
+    </defs>
+    <g stroke="rgba(244, 239, 230, 0.08)" stroke-width="1" stroke-dasharray="3 5">
+      <line x1="0" y1="${(H * 0.25).toFixed(1)}" x2="${W}" y2="${(H * 0.25).toFixed(1)}" />
+      <line x1="0" y1="${cy.toFixed(1)}" x2="${W}" y2="${cy.toFixed(1)}" />
+      <line x1="0" y1="${(H * 0.75).toFixed(1)}" x2="${W}" y2="${(H * 0.75).toFixed(1)}" />
+      <line x1="${(W * 0.25).toFixed(1)}" y1="0" x2="${(W * 0.25).toFixed(1)}" y2="${H}" />
+      <line x1="${cx.toFixed(1)}" y1="0" x2="${cx.toFixed(1)}" y2="${H}" />
+      <line x1="${(W * 0.75).toFixed(1)}" y1="0" x2="${(W * 0.75).toFixed(1)}" y2="${H}" />
+    </g>
+    ${pathsMarkup}
+    ${lmDotsMarkup}
+    <circle cx="${starX.toFixed(1)}" cy="${starY.toFixed(1)}" r="9" fill="rgba(240, 109, 91, 0.24)" stroke="#f06d5b" stroke-width="0.9" />
+    <polygon points="${starPts.join(' ')}" fill="#f06d5b" stroke="#fff7e2" stroke-width="0.9" />
+    ${capitalName ? `<text x="${starX.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.7" fill="#fff4d6" paint-order="stroke" stroke="rgba(5,11,22,0.85)" stroke-width="3">${escapeXml(capitalName.toUpperCase())}</text>` : ''}
+    <text x="12" y="17" font-family="ui-monospace, Menlo, monospace" font-size="9" letter-spacing="0.8" fill="rgba(229, 184, 105, 0.85)">${escapeXml(coordsText)}</text>
+    <text x="${W - 12}" y="17" text-anchor="end" font-family="system-ui, sans-serif" font-size="9" font-weight="600" letter-spacing="0.5" fill="${palette.accent}">${escapeXml(climateBand.toUpperCase())}</text>
+  </svg>`;
 }
 
 function buildSilhouetteSvg(country, geoEntry, palette) {
@@ -218,66 +522,19 @@ function buildSilhouetteSvg(country, geoEntry, palette) {
   const cx = boxX + boxW / 2;
   const cy = boxY + boxH / 2;
 
-  const refLon = Number.isFinite(Number(geoEntry?.centroid?.[0]))
-    ? Number(geoEntry.centroid[0])
-    : Number.isFinite(Number(country?.lon ?? country?.lng))
-      ? Number(country.lon ?? country.lng)
-      : 0;
-  const refLat = Number.isFinite(Number(geoEntry?.centroid?.[1]))
-    ? Number(geoEntry.centroid[1])
-    : Number.isFinite(Number(country?.lat))
-      ? Number(country.lat)
-      : 0;
-
-  const capLat = Number.isFinite(Number(country?.capitalLat)) ? Number(country.capitalLat) : refLat;
-  const capLon = Number.isFinite(Number(country?.capitalLon)) ? Number(country.capitalLon) : refLon;
-
-  const rings = extractOuterRings(geoEntry);
-  const cosLat = Math.max(0.28, Math.cos((refLat * Math.PI) / 180));
-
-  const unwrapLon = (lon) => {
-    let d = lon - refLon;
-    while (d > 180) d -= 360;
-    while (d < -180) d += 360;
-    return refLon + d;
-  };
-
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  const projectedRings = [];
-
-  for (const ring of rings) {
-    const pts = [];
-    // Subsample huge rings cleanly for compact, crisp postcard SVG
-    const step = ring.length > 260 ? Math.ceil(ring.length / 220) : 1;
-    for (let i = 0; i < ring.length; i += step) {
-      const p = ring[i];
-      if (!Array.isArray(p) || p.length < 2) continue;
-      const x = (unwrapLon(Number(p[0])) - refLon) * cosLat;
-      const y = Number(p[1]);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      pts.push([x, y]);
-    }
-    if (pts.length >= 3) projectedRings.push(pts);
-  }
-
-  // Include capital in bounds if close by
+  const proj = projectCountrySilhouette(country, geoEntry);
+  const { projectedRings, minX, maxX, minY, maxY, hasValidGeo, refLon, cosLat, capLat, capLon, unwrapLon } = proj;
   const capXRaw = (unwrapLon(capLon) - refLon) * cosLat;
   const capYRaw = capLat;
-
-  const hasValidGeo = projectedRings.length > 0 && Number.isFinite(minX) && (maxX - minX > 0.0001 || maxY - minY > 0.0001);
 
   let pathsMarkup = '';
   let starX = cx;
   let starY = cy;
 
   if (hasValidGeo) {
-    const spanX = Math.max(maxX - minX, 0.25);
-    const spanY = Math.max(maxY - minY, 0.25);
-    const pad = 28;
+    const spanX = Math.max(maxX - minX, 0.004);
+    const spanY = Math.max(maxY - minY, 0.004);
+    const pad = 26;
     const scale = Math.min((boxW - pad * 2) / spanX, (boxH - pad * 2) / spanY);
     const midX = (minX + maxX) / 2;
     const midY = (minY + maxY) / 2;
@@ -521,9 +778,12 @@ function resolveReadableScaleName(country) {
   return 'traditional modal scales';
 }
 
-function getLandmarkCategoryIcon(cat) {
+export function getLandmarkCategoryIcon(cat) {
   const c = String(cat || '').toLowerCase();
-  if (c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert')) return '🏔';
+  if (c === 'natural' || c.includes('natural') || c.includes('mountain') || c.includes('peak') || c.includes('park') || c.includes('reef') || c.includes('fall') || c.includes('desert') || c.includes('volcano') || c.includes('glacier') || c.includes('canyon')) return '🏔';
+  if (c === 'wildlife' || c.includes('wildlife') || c.includes('animal') || c.includes('safari') || c.includes('fauna') || c.includes('sanctuary') || c.includes('reserve')) return '🦁';
+  if (c === 'city' || c.includes('city') || c.includes('urban') || c.includes('metropolis') || c.includes('skyline') || c.includes('capital')) return '🏙';
+  if (c === 'culture' || c.includes('culture') || c.includes('cultural') || c.includes('opera') || c.includes('theater') || c.includes('theatre') || c.includes('museum') || c.includes('festival') || c.includes('art')) return '🎭';
   if (c.includes('sacred') || c.includes('temple') || c.includes('shrine') || c.includes('mosque') || c.includes('church')) return '🕌';
   if (c.includes('ancient') || c.includes('ruin') || c.includes('archaeo') || c.includes('pyramid')) return '🏺';
   if (c.includes('modern') || c.includes('bridge') || c.includes('tower') || c.includes('engineer')) return '🌉';
@@ -737,7 +997,67 @@ export class MediaTheater {
       }
     ];
 
-    if (!isRepresentative) {
+    // Enrich Gallery with real Wildlife & Cuisine photographs when bundled in country.media.wonderPhotos
+    const wonderPhotos = country.media?.wonderPhotos && typeof country.media.wonderPhotos === 'object'
+      ? country.media.wonderPhotos
+      : null;
+    const wildlifePhoto = wonderPhotos?.wildlife && wonderPhotos.wildlife.file ? wonderPhotos.wildlife : null;
+    const cuisinePhoto = wonderPhotos?.cuisine && wonderPhotos.cuisine.file ? wonderPhotos.cuisine : null;
+
+    if (wildlifePhoto) {
+      const wildlifeName = getCountryField(country, [
+        'wonder.animal', 'wonders.animal', 'wildlife.name', 'wildlife', 'nationalAnimal', 'animal'
+      ], `${country.name} Native Wildlife`);
+      const wCredit = wildlifePhoto.credit || [
+        wildlifePhoto.artist,
+        wildlifePhoto.license,
+        'Wikimedia Commons'
+      ].filter(Boolean).join(' · ') || 'Wikimedia Commons · Open License';
+      this._slides.push({
+        id: 'wildlife',
+        shortLabel: 'Wildlife',
+        badge: 'WILDLIFE PHOTO',
+        src: wildlifePhoto.file,
+        title: wildlifePhoto.title || truncateText(wildlifeName, 48),
+        caption: wildlifePhoto.caption || `${wildlifeName} — signature native wildlife of ${country.name}.`,
+        credit: wCredit,
+        kbClass: 'kb-zoom-in'
+      });
+    }
+
+    if (cuisinePhoto) {
+      const cuisineName = getCountryField(country, [
+        'wonder.dish', 'wonders.dish', 'cuisine.name', 'cuisine', 'dish', 'food'
+      ], `${country.name} Signature Cuisine`);
+      const cCredit = cuisinePhoto.credit || [
+        cuisinePhoto.artist,
+        cuisinePhoto.license,
+        'Wikimedia Commons'
+      ].filter(Boolean).join(' · ') || 'Wikimedia Commons · Open License';
+      this._slides.push({
+        id: 'cuisine',
+        shortLabel: 'Cuisine',
+        badge: 'CUISINE PHOTO',
+        src: cuisinePhoto.file,
+        title: cuisinePhoto.title || truncateText(cuisineName, 48),
+        caption: cuisinePhoto.caption || `${cuisineName} — celebrated culinary tradition of ${country.name}.`,
+        credit: cCredit,
+        kbClass: 'kb-pan-right'
+      });
+    }
+
+    if (!isRepresentative && !wildlifePhoto && !cuisinePhoto) {
+      this._slides.push({
+        id: 'biome',
+        shortLabel: 'Biome',
+        badge: 'REGIONAL BIOME',
+        src: biomeSrc,
+        title: biomeTitle,
+        caption: biomeCaption,
+        credit: biomeCredit,
+        kbClass: 'kb-zoom-in'
+      });
+    } else if (!isRepresentative && (wildlifePhoto || cuisinePhoto) && this._slides.length < 4) {
       this._slides.push({
         id: 'biome',
         shortLabel: 'Biome',
@@ -965,10 +1285,11 @@ export class MediaTheater {
         btn.style.touchAction = 'manipulation';
         btn.dataset.landmarkIndex = String(idx);
         btn.setAttribute('aria-label', `Fly to ${lm.name || `Landmark ${idx + 1}`} on 3D globe`);
-        const icon = lm.icon || getLandmarkCategoryIcon(lm.category || lm.type);
+        const icon = lm.icon || getLandmarkCategoryIcon(lm.kind || lm.category || lm.type);
+        const stateLabel = lm.state || lm.region || '';
         const subtitle = depthTier === 'explorer'
-          ? (lm.explorerFact || lm.tagline || lm.region || lm.category || 'Tap to fly here on the 3D globe')
-          : (lm.region || lm.era || lm.category || (lm.unesco ? 'UNESCO World Heritage' : 'Tap to fly to 3D pin'));
+          ? (lm.tagline || lm.explorerFact || stateLabel || lm.kind || 'Tap to fly here on the 3D globe')
+          : ([stateLabel, lm.tagline || lm.era].filter(Boolean).join(' · ') || lm.kind || (lm.unesco ? 'UNESCO World Heritage' : 'Tap to fly to 3D pin'));
         btn.innerHTML = `
           <span class="media-lm-icon" aria-hidden="true">${icon}</span>
           <span class="media-lm-body">
@@ -1098,6 +1419,22 @@ export class MediaTheater {
       chapterTag.textContent = chapter.label;
       subtitleText.textContent = chapter.caption;
     }
+  }
+
+  selectSlideByIdOrIndex(idOrIdx, { openLightbox = false } = {}) {
+    if (!this._slides.length) return false;
+    let targetIdx = -1;
+    if (typeof idOrIdx === 'number' && Number.isInteger(idOrIdx)) {
+      if (idOrIdx >= 0 && idOrIdx < this._slides.length) targetIdx = idOrIdx;
+    } else if (typeof idOrIdx === 'string') {
+      targetIdx = this._slides.findIndex((s) => s.id === idOrIdx);
+    }
+    if (targetIdx < 0) targetIdx = 0;
+    this._selectSlide(targetIdx);
+    if (openLightbox) {
+      this._openLightbox(targetIdx);
+    }
+    return true;
   }
 
   _selectSlide(index) {

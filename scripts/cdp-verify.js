@@ -941,7 +941,7 @@ async function main() {
     })()`);
     shots.push(await cdp.screenshot('06i-desktop-egypt-rtl'));
 
-    // 06j (R7 P1-2): Uruguay (UY) Representative Landscape Badge & No Duplicate Slide + Screenshot
+    // 06j (V14 upgraded): Uruguay (UY) now has dedicated Colonia del Sacramento photo + Chivito cuisine photo (197/197 coverage!)
     await cdp.eval(`(() => {
       window.__ATLAS__.selectCountry('UY');
     })()`);
@@ -958,10 +958,110 @@ async function main() {
       const broken = imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((i) => i.src);
       const hasRepresentative = /REPRESENTATIVE/i.test(badgeText);
       const hasLandmarkPhoto = /LANDMARK PHOTO/i.test(badgeText);
-      const ok = hasRepresentative && !hasLandmarkPhoto && slideCount === 2 && broken.length === 0;
+      const ok = hasLandmarkPhoto && !hasRepresentative && slideCount >= 3 && broken.length === 0;
       return { ok, badgeText, slideCount, thumbLabels, broken, hasRepresentative, hasLandmarkPhoto };
     })()`);
     shots.push(await cdp.screenshot('06j-desktop-uruguay-gallery'));
+
+    // 06k (V14 Visual & 3D Models Showcase Gate):
+    //     Verify 197/197 dedicated hero photos + 120 wonder photos, bespoke 3D globe models
+    //     (Eiffel Tower FR, Giza Pyramids EG, Mt Fuji JP), interactive 3D Diorama turntable,
+    //     real SVG silhouette toggle, full-bleed Hero Banner, and photo-backed Wonders tab!
+    const v14Visual3D = await (async () => {
+      const countriesData = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist', 'data', 'countries.json'), 'utf8'));
+      const arr = Array.isArray(countriesData) ? countriesData : countriesData.countries;
+      const dedicatedHeroes = arr.filter(c => c.media && c.media.isRepresentativeLandscape === false).length;
+      const wildlifePhotos = arr.filter(c => c.media?.wonderPhotos?.wildlife?.file).length;
+      const cuisinePhotos = arr.filter(c => c.media?.wonderPhotos?.cuisine?.file).length;
+
+      await cdp.eval(`window.__ATLAS__.selectCountry('FR')`);
+      await sleep(700);
+      await cdp.eval(`document.querySelector('[data-dossier-tab="overview"]')?.click()`);
+      await sleep(500);
+      const frModels = await cdp.eval(`window.__ATLAS__.getActiveLandmarkModels?.() || []`);
+      shots.push(await cdp.screenshot('v14-desktop-france-3d-globe'));
+
+      await cdp.eval(`window.__ATLAS__.selectCountry('JP')`);
+      await sleep(700);
+      await cdp.eval(`document.querySelector('[data-dossier-tab="overview"]')?.click()`);
+      await sleep(500);
+      const jpState = await cdp.eval(`(() => {
+        const models = window.__ATLAS__.getActiveLandmarkModels?.() || [];
+        const diorama = window.__ATLAS__.getDioramaStats?.() || null;
+        const heroImg = document.querySelector('.dossier-hero-banner img, .dossier-hero-photo');
+        const heroLoaded = Boolean(heroImg && heroImg.complete && heroImg.naturalWidth > 0);
+        const dioramaCanvas = document.querySelector('.diorama-canvas-host canvas, .diorama-canvas-wrap canvas, .dossier-diorama-stage canvas');
+        const cr = dioramaCanvas?.getBoundingClientRect();
+        const chips = [...document.querySelectorAll('.landmark-chip')];
+        const hasRealIcons = chips.some(c => /[🏔🦁🏙🎭]/.test(c.textContent));
+        return {
+          models,
+          diorama,
+          heroLoaded,
+          dioramaCanvasSize: cr ? { w: Math.round(cr.width), h: Math.round(cr.height) } : null,
+          chipCount: chips.length,
+          hasRealIcons
+        };
+      })()`);
+      shots.push(await cdp.screenshot('v14-desktop-japan-overview-3d'));
+
+      // Toggle Silhouette Map mode and confirm real GeoJSON vector <path d="M...">
+      const silhouetteOk = await cdp.eval(`(() => {
+        const mapBtn = document.querySelector('[data-diorama-mode="map"], [data-stage-mode="map"], [data-action="stage-map"]');
+        if (mapBtn) mapBtn.click();
+        const svgPath = document.querySelector('.dossier-minimap-svg path, .diorama-minimap path, .dossier-silhouette-svg path, .diorama-map-view svg path');
+        const dAttr = svgPath?.getAttribute('d') || '';
+        const modelBtn = document.querySelector('[data-diorama-mode="3d"], [data-stage-mode="3d"], [data-action="stage-3d"]');
+        if (modelBtn) modelBtn.click();
+        return dAttr.startsWith('M') && dAttr.length > 20;
+      })()`);
+
+      // Switch to Wonders tab and check real wildlife & cuisine photography
+      await cdp.eval(`document.querySelector('[data-dossier-tab="wonders"]')?.click()`);
+      await sleep(600);
+      const wondersPhotosCheck = await cdp.eval(`(() => {
+        const imgs = [...document.querySelectorAll('[data-dossier-panel="wonders"] img')];
+        const loaded = imgs.filter(i => i.complete && i.naturalWidth > 0).length;
+        const broken = imgs.filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src);
+        return { totalImgs: imgs.length, loaded, broken };
+      })()`);
+      shots.push(await cdp.screenshot('v14-desktop-japan-wonders'));
+
+      await cdp.eval(`document.querySelector('[data-dossier-tab="overview"]')?.click()`);
+      await sleep(250);
+
+      const hasEiffel = frModels.some(m => m.modelId === 'eiffel_tower' && m.isBespoke);
+      const hasFuji = jpState.models.some(m => m.modelId === 'mount_fuji' && m.isBespoke);
+      const ok =
+        dedicatedHeroes === 197 &&
+        wildlifePhotos >= 50 &&
+        cuisinePhotos >= 50 &&
+        hasEiffel &&
+        hasFuji &&
+        Boolean(jpState.diorama?.mounted && jpState.diorama?.webglReady) &&
+        jpState.heroLoaded &&
+        Boolean(jpState.dioramaCanvasSize && jpState.dioramaCanvasSize.w > 120 && jpState.dioramaCanvasSize.h > 100) &&
+        jpState.hasRealIcons &&
+        silhouetteOk &&
+        wondersPhotosCheck.loaded >= 2 &&
+        wondersPhotosCheck.broken.length === 0;
+      return {
+        ok,
+        dedicatedHeroes,
+        wildlifePhotos,
+        cuisinePhotos,
+        hasEiffel,
+        hasFuji,
+        diorama: jpState.diorama,
+        dioramaCanvasSize: jpState.dioramaCanvasSize,
+        heroLoaded: jpState.heroLoaded,
+        hasRealIcons: jpState.hasRealIcons,
+        silhouetteOk,
+        wondersPhotosCheck
+      };
+    })();
+    report.checks.v14Visual3D = v14Visual3D;
+
     await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
     await cdp.eval(`(() => {
@@ -2190,10 +2290,13 @@ async function main() {
     report.checks.v12AssertionsOk =
       report.checks.v11AssertionsOk &&
       Boolean(report.checks.v12PortraitAndClues?.ok);
+    report.checks.v14AssertionsOk =
+      report.checks.v12AssertionsOk &&
+      Boolean(report.checks.v14Visual3D?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v12AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v14AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

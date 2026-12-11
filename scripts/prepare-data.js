@@ -616,7 +616,7 @@ function buildWonder(c, override, gem, subProfile, neighborNames, biomeLabel, in
   };
 }
 
-const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Anonymous$/i;
+const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Unknown photographer|^Anonymous$/i;
 const FORBIDDEN_PHOTO_LICENSE_RE = /CC BY-SA\s*\/\s*Public Domain/i;
 
 function resolvePhotoSourceHost(manifestEntry) {
@@ -644,7 +644,28 @@ function formatPhotoCredit(manifestEntry) {
   return `${artist} · ${license} · ${sourceHost}`;
 }
 
-function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, photoManifest) {
+function buildWonderPhotoEntry(entry, iso2, kind) {
+  if (!entry || !entry.file) return null;
+  const diskPath = path.join(rootDir, entry.file);
+  if (!fs.existsSync(diskPath)) {
+    throw new Error(`Missing wonder photo file on disk for ${iso2} (${kind}): ${entry.file}`);
+  }
+  const credit = formatPhotoCredit(entry);
+  const artist = String(entry.artist || '').trim();
+  const license = String(entry.license || '').trim();
+  const commonsUrl = String(entry.commonsUrl || '').trim();
+  const title = String(entry.title || '').trim();
+  return {
+    file: entry.file,
+    title,
+    artist,
+    license,
+    credit,
+    commonsUrl
+  };
+}
+
+function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, photoManifest, wondersManifest) {
   const countryPhoto = photoManifest[iso2];
   const biomePhotoKey = BIOME_META[biome].photoKey;
   const biomePhoto = photoManifest[biomePhotoKey];
@@ -670,6 +691,12 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
   const biomeCredit = formatPhotoCredit(biomePhoto);
   const biomeArtist = String(biomePhoto.artist || '').trim();
   const biomeLicense = String(biomePhoto.license || '').trim();
+
+  const wonderEntry = wondersManifest?.[iso2] || null;
+  const wonderPhotos = {
+    wildlife: buildWonderPhotoEntry(wonderEntry?.wildlife, iso2, 'wildlife'),
+    cuisine: buildWonderPhotoEntry(wonderEntry?.cuisine, iso2, 'cuisine')
+  };
 
   const leadInst = instList[0]?.name || 'traditional instruments';
   const secondInst = instList[1]?.name ? ` and ${instList[1].name}` : '';
@@ -708,6 +735,7 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
     biomeCredit,
     biomeArtist,
     biomeLicense,
+    wonderPhotos,
     filmstripChapters
   };
 }
@@ -742,6 +770,10 @@ function main() {
   const photoManifest = JSON.parse(
     fs.readFileSync(path.join(rootDir, 'assets', 'photos', 'manifest.json'), 'utf8')
   );
+  const wondersManifestPath = path.join(rootDir, 'assets', 'photos', 'wonders-manifest.json');
+  const wondersManifest = fs.existsSync(wondersManifestPath)
+    ? JSON.parse(fs.readFileSync(wondersManifestPath, 'utf8'))
+    : {};
   const musicManifestPath = path.join(rootDir, 'assets', 'audio', 'music', 'manifest.json');
   const musicManifest = fs.existsSync(musicManifestPath)
     ? JSON.parse(fs.readFileSync(musicManifestPath, 'utf8'))
@@ -1175,7 +1207,8 @@ function main() {
       biomeLabel,
       countryDraft.wonder,
       instruments,
-      photoManifest
+      photoManifest,
+      wondersManifest
     );
 
     countries.push(countryDraft);
@@ -1386,6 +1419,37 @@ function main() {
     }
     if (!c.media?.photoFile || !fs.existsSync(path.join(rootDir, c.media.photoFile))) {
       errors.push(`Missing photoFile on disk for ${c.iso2}: ${c.media?.photoFile}`);
+    } else {
+      const pfSize = fs.statSync(path.join(rootDir, c.media.photoFile)).size;
+      if (pfSize <= 5120) {
+        errors.push(`Hero photoFile too small (${pfSize} B) on ${c.iso2}: ${c.media.photoFile}`);
+      }
+    }
+    for (const wKind of ['wildlife', 'cuisine']) {
+      const wp = c.media?.wonderPhotos?.[wKind];
+      if (wp) {
+        const wpPath = path.join(rootDir, wp.file || '');
+        if (!wp.file || !fs.existsSync(wpPath)) {
+          errors.push(`Missing wonderPhotos.${wKind}.file on disk for ${c.iso2}: ${wp.file}`);
+        } else {
+          const wpSize = fs.statSync(wpPath).size;
+          if (wpSize <= 5120) {
+            errors.push(`Wonder photo too small (${wpSize} B) on ${c.iso2}.${wKind}: ${wp.file}`);
+          }
+        }
+        if (!wp.artist || FORBIDDEN_PHOTO_ARTIST_RE.test(wp.artist)) {
+          errors.push(`V14 FAIL: Placeholder/empty wonderPhotos.${wKind}.artist on ${c.iso2}: "${wp.artist || ''}"`);
+        }
+        if (!wp.license || FORBIDDEN_PHOTO_LICENSE_RE.test(wp.license)) {
+          errors.push(`V14 FAIL: Placeholder/empty wonderPhotos.${wKind}.license on ${c.iso2}: "${wp.license || ''}"`);
+        }
+        if (!wp.credit || FORBIDDEN_PHOTO_ARTIST_RE.test(wp.credit) || FORBIDDEN_PHOTO_LICENSE_RE.test(wp.credit)) {
+          errors.push(`V14 FAIL: Placeholder/empty wonderPhotos.${wKind}.credit on ${c.iso2}: "${wp.credit || ''}"`);
+        }
+        if (!wp.commonsUrl || !/^https?:\/\//i.test(wp.commonsUrl)) {
+          errors.push(`V14 FAIL: Missing wonderPhotos.${wKind}.commonsUrl on ${c.iso2}`);
+        }
+      }
     }
     if (!c.media?.photoCredit || FORBIDDEN_PHOTO_ARTIST_RE.test(c.media.photoCredit) || FORBIDDEN_PHOTO_LICENSE_RE.test(c.media.photoCredit)) {
       errors.push(`R6 P1-1 FAIL: Placeholder/empty photoCredit on ${c.iso2}: "${c.media?.photoCredit || ''}"`);
@@ -1879,10 +1943,14 @@ function main() {
   const continentCounts = {};
   const colorCounts = new Array(8).fill(0);
   let dedicatedPhotoCount = 0;
+  let wonderWildlifeCount = 0;
+  let wonderCuisineCount = 0;
   for (const c of countries) {
     continentCounts[c.continent] = (continentCounts[c.continent] || 0) + 1;
     colorCounts[c.colorIndex]++;
     if (!c.media.photoFile.includes('biome_')) dedicatedPhotoCount++;
+    if (c.media.wonderPhotos?.wildlife) wonderWildlifeCount++;
+    if (c.media.wonderPhotos?.cuisine) wonderCuisineCount++;
   }
 
   const sampleCheck = ['JP', 'FR', 'US', 'RU', 'NO', 'AU', 'BR', 'EG', 'IN', 'SG', 'IS', 'PE', 'XK', 'VA', 'TV']
@@ -1896,7 +1964,8 @@ function main() {
   console.log(`   Crimea UN GA Res 68/262 Check: Simferopol & Sevastopol strictly inside UA & outside RU | Kyiv in UA | Moscow & Krasnodar in RU (PASS)`);
   console.log(`   Western Sahara 27.6667°N Split Check: Laayoune, Smara, Boujdour, Dakhla, Aousserd, Bir Lehlou, Eastern Strip inside EH & outside MA/MR | Rabat, Marrakech, Agadir, Tan-Tan inside MA | Nouakchott, Nouadhibou inside MR (PASS)`);
   console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
-  console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (${manifestEntries.length}/${manifestEntries.length} verified real Wikimedia Commons credits, 0 placeholders)`);
+  console.log(`   Photos: ${dedicatedPhotoCount}/${countries.length} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome fallbacks (${manifestEntries.length} verified Wikimedia credits, 0 placeholders)`);
+  console.log(`   Wonder Photos: ${wonderWildlifeCount} wildlife + ${wonderCuisineCount} cuisine = ${wonderWildlifeCount + wonderCuisineCount} verified real photos (0 placeholders)`);
   console.log(`   Admin-1 Search Index: ${admin1Index.length} subdivisions across ${admin1FilesRead} countries`);
   console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);
   console.log(`   Graph Coloring: 0 border collisions; palette distribution = [${colorCounts.join(', ')}]`);

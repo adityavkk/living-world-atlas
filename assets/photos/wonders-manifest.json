@@ -1,0 +1,1592 @@
+{
+  "JP": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_jp.jpg",
+      "title": "Red-Crowned Crane (Tancho)",
+      "sourceFile": "File:Grus japonensis -Hokkaido, Japan -several-8 (1).jpg",
+      "artist": "Alastair Rae from London, United Kingdom",
+      "license": "CC BY-SA 2.0",
+      "credit": "Alastair Rae from London, United Kingdom · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Grus_japonensis_-Hokkaido,_Japan_-several-8_(1).jpg",
+      "bytes": 21303,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_jp.jpg",
+      "title": "Tokyo Shoyu Ramen",
+      "sourceFile": "File:Shoyu Ramen（Tokyo Ramen） - 01.jpg",
+      "artist": "Quercus acuta",
+      "license": "CC BY-SA 4.0",
+      "credit": "Quercus acuta · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg",
+      "bytes": 40984,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "IN": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_in.jpg",
+      "title": "Royal Bengal Tiger",
+      "sourceFile": "File:Bengal tiger in Sanjay Dubri Tiger Reserve December 2024 by Tisha Mukherjee 11.jpg",
+      "artist": "Tisha Mukherjee",
+      "license": "CC BY-SA 4.0",
+      "credit": "Tisha Mukherjee · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bengal_tiger_in_Sanjay_Dubri_Tiger_Reserve_December_2024_by_Tisha_Mukherjee_11.jpg",
+      "bytes": 43989,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_in.jpg",
+      "title": "Masala Dosa",
+      "sourceFile": "File:Masala Dosa 2023.jpg",
+      "artist": "Yakshitha",
+      "license": "CC BY-SA 4.0",
+      "credit": "Yakshitha · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Masala_Dosa_2023.jpg",
+      "bytes": 35624,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "CN": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_cn.jpg",
+      "title": "Giant Panda",
+      "sourceFile": "File:Grosser Panda.JPG",
+      "artist": "J. Patrick Fischer",
+      "license": "CC BY-SA 3.0",
+      "credit": "J. Patrick Fischer · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG",
+      "bytes": 39149,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_cn.jpg",
+      "title": "Peking Roast Duck",
+      "sourceFile": "File:Peking Duck, 2014 (02).jpg",
+      "artist": "City Foodsters",
+      "license": "CC BY 2.0",
+      "credit": "City Foodsters · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Peking_Duck,_2014_(02).jpg",
+      "bytes": 24714,
+      "width": 560,
+      "height": 392
+    }
+  },
+  "KR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_kr.jpg",
+      "title": "Korean Magpie",
+      "sourceFile": "File:Korean magpie in Daejeon (side profile).jpg",
+      "artist": "Yoo Chung",
+      "license": "CC BY-SA 2.5",
+      "credit": "Yoo Chung · CC BY-SA 2.5 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Korean_magpie_in_Daejeon_(side_profile).jpg",
+      "bytes": 28204,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_kr.jpg",
+      "title": "Bibimbap",
+      "sourceFile": "File:Dolsot-bibimbap.jpg",
+      "artist": "Sous Chef",
+      "license": "CC BY 2.0",
+      "credit": "Sous Chef · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dolsot-bibimbap.jpg",
+      "bytes": 33262,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "TH": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_th.jpg",
+      "title": "Asian Elephant",
+      "sourceFile": "File:Elephas maximus (Bandipur).jpg",
+      "artist": "Yathin S Krishnappa",
+      "license": "CC BY-SA 3.0",
+      "credit": "Yathin S Krishnappa · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Elephas_maximus_(Bandipur).jpg",
+      "bytes": 41809,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_th.jpg",
+      "title": "Fragrant Tom Yum Goong",
+      "sourceFile": "File:Tom yam kung maenam.jpg",
+      "artist": "Takeaway",
+      "license": "CC BY-SA 3.0",
+      "credit": "Takeaway · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tom_yam_kung_maenam.jpg",
+      "bytes": 24120,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "VN": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_vn.jpg",
+      "title": "Red-Shanked Douc",
+      "sourceFile": "File:Red-shanked douc langur (Pygathrix nemaeus) female and juvenile Son Tra.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Red-shanked_douc_langur_(Pygathrix_nemaeus)_female_and_juvenile_Son_Tra.jpg",
+      "bytes": 55427,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_vn.jpg",
+      "title": "Phở Noodle Broth",
+      "sourceFile": "File:Bowl of Meatball pho.jpg",
+      "artist": "SerraKnightz",
+      "license": "CC BY 4.0",
+      "credit": "SerraKnightz · CC BY 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bowl_of_Meatball_pho.jpg",
+      "bytes": 42624,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "ID": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_id.jpg",
+      "title": "Komodo Dragon",
+      "sourceFile": "File:202306 Varanus komodoensis.jpg",
+      "artist": "James Jolokia (james1203)",
+      "license": "CC BY 4.0",
+      "credit": "James Jolokia (james1203) · CC BY 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg",
+      "bytes": 39448,
+      "width": 560,
+      "height": 400
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_id.jpg",
+      "title": "Minangkabau Beef Rendang",
+      "sourceFile": "File:Rendang daging sapi asli Padang.JPG",
+      "artist": "Midori",
+      "license": "CC BY 3.0",
+      "credit": "Midori · CC BY 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Rendang_daging_sapi_asli_Padang.JPG",
+      "bytes": 29828,
+      "width": 560,
+      "height": 376
+    }
+  },
+  "KH": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_kh.jpg",
+      "title": "Irrawaddy Mekong Dolphin",
+      "sourceFile": "File:Irrawaddy dolphin-Orcaella brevirostris by 2eight.jpg",
+      "artist": "Stefan Brending (2eight)",
+      "license": "CC BY-SA 3.0 de",
+      "credit": "Stefan Brending (2eight) · CC BY-SA 3.0 de · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Irrawaddy_dolphin-Orcaella_brevirostris_by_2eight.jpg",
+      "bytes": 11992,
+      "width": 560,
+      "height": 372
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_kh.jpg",
+      "title": "Fish Amok",
+      "sourceFile": "File:Fish Amok with Rice.jpg",
+      "artist": "sharonang",
+      "license": "CC0",
+      "credit": "sharonang · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fish_Amok_with_Rice.jpg",
+      "bytes": 22409,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "NP": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_np.jpg",
+      "title": "Red Panda",
+      "sourceFile": "File:Red Panda (24986761703).jpg",
+      "artist": "Mathias Appel",
+      "license": "CC0",
+      "credit": "Mathias Appel · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg",
+      "bytes": 26369,
+      "width": 560,
+      "height": 372
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_np.jpg",
+      "title": "Steamed Himalayan Momos",
+      "sourceFile": "File:Momo nepal.jpg",
+      "artist": "Kushal Goyal",
+      "license": "CC BY-SA 3.0",
+      "credit": "Kushal Goyal · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Momo_nepal.jpg",
+      "bytes": 29410,
+      "width": 560,
+      "height": 408
+    }
+  },
+  "BT": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_bt.jpg",
+      "title": "Bhutan Takin",
+      "sourceFile": "File:Thimphu-Takin-Reservat-06-2015-gje.jpg",
+      "artist": "Gerd Eichmann",
+      "license": "CC BY-SA 4.0",
+      "credit": "Gerd Eichmann · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Thimphu-Takin-Reservat-06-2015-gje.jpg",
+      "bytes": 42463,
+      "width": 560,
+      "height": 308
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_bt.jpg",
+      "title": "Shakam & Ema Datshi",
+      "sourceFile": "File:Shakam Datshi.jpg",
+      "artist": "Rigzen Dema",
+      "license": "CC BY-SA 4.0",
+      "credit": "Rigzen Dema · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Shakam_Datshi.jpg",
+      "bytes": 23752,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "LK": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_lk.jpg",
+      "title": "Sri Lankan Asian Elephant",
+      "sourceFile": "File:Tuskers of Sri Lanka.jpg",
+      "artist": "Sumudusoyza007",
+      "license": "CC BY-SA 4.0",
+      "credit": "Sumudusoyza007 · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tuskers_of_Sri_Lanka.jpg",
+      "bytes": 39880,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_lk.jpg",
+      "title": "Sri Lankan Hoppers & Curry",
+      "sourceFile": "File:Appam - அப்பம்.jpg",
+      "artist": "VinPrasad",
+      "license": "CC BY-SA 4.0",
+      "credit": "VinPrasad · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Appam_-_%E0%AE%85%E0%AE%AA%E0%AF%8D%E0%AE%AA%E0%AE%AE%E0%AF%8D.jpg",
+      "bytes": 35861,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "SG": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_sg.jpg",
+      "title": "Smooth-Coated Otter",
+      "sourceFile": "File:Smooth-coated otter (Lutrogale perspicillata) Kota Kinabatangan.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Smooth-coated_otter_(Lutrogale_perspicillata)_Kota_Kinabatangan.jpg",
+      "bytes": 45622,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_sg.jpg",
+      "title": "Hainanese Chicken Rice",
+      "sourceFile": "File:Hainanese Chicken Rice.jpg",
+      "artist": "Terence",
+      "license": "CC BY 2.5",
+      "credit": "Terence · CC BY 2.5 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hainanese_Chicken_Rice.jpg",
+      "bytes": 20315,
+      "width": 560,
+      "height": 350
+    }
+  },
+  "MY": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_my.jpg",
+      "title": "Malayan Tiger",
+      "sourceFile": "File:MalayanTiger.jpg",
+      "artist": "Tu7uh",
+      "license": "CC BY 3.0",
+      "credit": "Tu7uh · CC BY 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:MalayanTiger.jpg",
+      "bytes": 42048,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_my.jpg",
+      "title": "Penang & Nyonya Laksa",
+      "sourceFile": "File:Nyonya Laksa.jpg",
+      "artist": "Giddy98",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giddy98 · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Nyonya_Laksa.jpg",
+      "bytes": 44711,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "PH": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ph.jpg",
+      "title": "Philippine Tarsier",
+      "sourceFile": "File:Philippine tarsier (Carlito syrichta fraterculus) Bohol.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Philippine_tarsier_(Carlito_syrichta_fraterculus)_Bohol.jpg",
+      "bytes": 45904,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ph.jpg",
+      "title": "Chicken & Pork Adobo",
+      "sourceFile": "File:Adobo DSCF4391.jpg",
+      "artist": "Joy D. Ganaden",
+      "license": "CC BY-SA 4.0",
+      "credit": "Joy D. Ganaden · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Adobo_DSCF4391.jpg",
+      "bytes": 28257,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "MN": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_mn.jpg",
+      "title": "Bactrian Camel",
+      "sourceFile": "File:Camelus bactrianus (55026866188).jpg",
+      "artist": "Christian Ursilva from Copenhagen, Denmark",
+      "license": "CC BY-SA 4.0",
+      "credit": "Christian Ursilva from Copenhagen, Denmark · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Camelus_bactrianus_(55026866188).jpg",
+      "bytes": 30035,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_mn.jpg",
+      "title": "Buuz Steamed Dumplings",
+      "sourceFile": "File:Buuz.jpg",
+      "artist": "Mizu_Basyo",
+      "license": "CC BY-SA 3.0",
+      "credit": "Mizu_Basyo · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Buuz.jpg",
+      "bytes": 23179,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "TW": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_tw.jpg",
+      "title": "Formosan Blue Magpie",
+      "sourceFile": "File:Taiwan blue magpie (Urocissa caerulea) Xindian.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Taiwan_blue_magpie_(Urocissa_caerulea)_Xindian.jpg",
+      "bytes": 34740,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_tw.jpg",
+      "title": "Xiao Long Bao Soup Dumplings",
+      "sourceFile": "File:A Xiaolongbao from The Modern Shanghai.jpg",
+      "artist": "Peachyeung316",
+      "license": "CC BY-SA 4.0",
+      "credit": "Peachyeung316 · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:A_Xiaolongbao_from_The_Modern_Shanghai.jpg",
+      "bytes": 22619,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "PK": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_pk.jpg",
+      "title": "Chapli Kabab & Biryani",
+      "sourceFile": "File:Chapli Kebab.jpg",
+      "artist": "Murcotipton",
+      "license": "CC BY-SA 3.0",
+      "credit": "Murcotipton · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chapli_Kebab.jpg",
+      "bytes": 30084,
+      "width": 560,
+      "height": 314
+    },
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_pk.jpg",
+      "title": "Markhor (Spiral-Horned Mountain Goat)",
+      "sourceFile": "File:Markhor Schraubenziege Capra falconeri Zoo Augsburg-02.jpg",
+      "artist": "Rufus46",
+      "license": "CC BY-SA 3.0",
+      "credit": "Rufus46 · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Markhor_Schraubenziege_Capra_falconeri_Zoo_Augsburg-02.jpg",
+      "bytes": 60031,
+      "width": 560,
+      "height": 566
+    }
+  },
+  "UZ": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_uz.jpg",
+      "title": "Snow Leopard",
+      "sourceFile": "File:Irbis4.JPG",
+      "artist": "Irbis1983",
+      "license": "Public domain",
+      "credit": "Irbis1983 · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Irbis4.JPG",
+      "bytes": 30990,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_uz.jpg",
+      "title": "Samarkand Osh Plov",
+      "sourceFile": "File:Uzbek palov in Yerevan Food Court.jpg",
+      "artist": "Beko",
+      "license": "CC BY-SA 4.0",
+      "credit": "Beko · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Uzbek_palov_in_Yerevan_Food_Court.jpg",
+      "bytes": 38495,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "TR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_tr.jpg",
+      "title": "Anatolian Kangal Shepherd",
+      "sourceFile": "File:Kangal front on.jpg",
+      "artist": "Kangalshepherddog",
+      "license": "CC BY-SA 4.0",
+      "credit": "Kangalshepherddog · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kangal_front_on.jpg",
+      "bytes": 33383,
+      "width": 560,
+      "height": 486
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_tr.jpg",
+      "title": "Gaziantep Pistachio Baklava",
+      "sourceFile": "File:Baklava(1).png",
+      "artist": "Sakaman",
+      "license": "CC BY-SA 4.0",
+      "credit": "Sakaman · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Baklava(1).png",
+      "bytes": 22430,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "JO": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_jo.jpg",
+      "title": "Arabian Oryx",
+      "sourceFile": "File:Arabian oryx (oryx leucoryx).jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 3.0",
+      "credit": "Charles J. Sharp · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Arabian_oryx_(oryx_leucoryx).jpg",
+      "bytes": 25688,
+      "width": 560,
+      "height": 482
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_jo.jpg",
+      "title": "Mansaf",
+      "sourceFile": "File:Mansaf, the traditional dish of Jordan.jpg",
+      "artist": "Jktab",
+      "license": "CC BY-SA 4.0",
+      "credit": "Jktab · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mansaf,_the_traditional_dish_of_Jordan.jpg",
+      "bytes": 59626,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "IR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ir.jpg",
+      "title": "Persian Fallow Deer",
+      "sourceFile": "File:Persian Fallow Deer 1.jpg",
+      "artist": "Eyal Bartov",
+      "license": "CC BY-SA 3.0",
+      "credit": "Eyal Bartov · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Persian_Fallow_Deer_1.jpg",
+      "bytes": 38115,
+      "width": 560,
+      "height": 390
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ir.jpg",
+      "title": "Ghormeh Sabzi & Tahdig",
+      "sourceFile": "File:Ghormeh Sabzi.JPG",
+      "artist": "Amin Majidi",
+      "license": "CC0",
+      "credit": "Amin Majidi · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ghormeh_Sabzi.JPG",
+      "bytes": 55160,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "GE": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ge.jpg",
+      "title": "East Caucasian Tur",
+      "sourceFile": "File:Daghestanischer Tur Ostkaukasischer Steinbock Capra cylindricornis Zoo Augsburg-10 (cropped).jpg",
+      "artist": "Rufus46",
+      "license": "CC BY-SA 3.0",
+      "credit": "Rufus46 · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Daghestanischer_Tur_Ostkaukasischer_Steinbock_Capra_cylindricornis_Zoo_Augsburg-10_(cropped).jpg",
+      "bytes": 40966,
+      "width": 560,
+      "height": 434
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ge.jpg",
+      "title": "Khachapuri Cheese Bread",
+      "sourceFile": "File:Old Tbilisi, Georgian khachapuri, Georgia.jpg",
+      "artist": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "credit": "Vyacheslav Argenberg · CC BY 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Old_Tbilisi,_Georgian_khachapuri,_Georgia.jpg",
+      "bytes": 30547,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "EG": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_eg.jpg",
+      "title": "Koshari",
+      "sourceFile": "File:Egyptian food Koshary.jpg",
+      "artist": "Dina Said",
+      "license": "CC BY-SA 4.0",
+      "credit": "Dina Said · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Egyptian_food_Koshary.jpg",
+      "bytes": 38401,
+      "width": 560,
+      "height": 388
+    },
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_eg.jpg",
+      "title": "Steppe Eagle",
+      "sourceFile": "File:Steppe Eagle's Gape.jpg",
+      "artist": "Sumeet Moghe",
+      "license": "CC BY-SA 3.0",
+      "credit": "Sumeet Moghe · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Steppe_Eagle%27s_Gape.jpg",
+      "bytes": 20551,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "MA": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ma.jpg",
+      "title": "Barbary Macaque",
+      "sourceFile": "File:Macaca sylvanus.Mother and baby.jpg",
+      "artist": "Vitold Muratov",
+      "license": "CC BY-SA 3.0",
+      "credit": "Vitold Muratov · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Macaca_sylvanus.Mother_and_baby.jpg",
+      "bytes": 50265,
+      "width": 560,
+      "height": 418
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ma.jpg",
+      "title": "Moroccan Tagine",
+      "sourceFile": "File:Kelaa-des-Mgouna (rosino-02).jpg",
+      "artist": "Rosino",
+      "license": "CC BY-SA 2.0",
+      "credit": "Rosino · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kelaa-des-Mgouna_(rosino-02).jpg",
+      "bytes": 42733,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "KE": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ke.jpg",
+      "title": "African Savanna Elephant",
+      "sourceFile": "File:178 Male African bush elephant in Etosha National Park Photo by Giles Laurent.jpg",
+      "artist": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg",
+      "bytes": 27494,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ke.jpg",
+      "title": "Nyama Choma",
+      "sourceFile": "File:Goat meat being roasted.jpg",
+      "artist": "Samuel Kiongo",
+      "license": "CC BY-SA 4.0",
+      "credit": "Samuel Kiongo · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Goat_meat_being_roasted.jpg",
+      "bytes": 52924,
+      "width": 560,
+      "height": 422
+    }
+  },
+  "TZ": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_tz.jpg",
+      "title": "African Lion",
+      "sourceFile": "File:020 The lion king Snyggve in the Serengeti National Park Photo by Giles Laurent.jpg",
+      "artist": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg",
+      "bytes": 32267,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "ZA": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_za.jpg",
+      "title": "Springbok",
+      "sourceFile": "File:174 Male Springbok in Etosha National Park Photo by Giles Laurent.jpg",
+      "artist": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:174_Male_Springbok_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg",
+      "bytes": 24035,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_za.jpg",
+      "title": "Spiced Bobotie",
+      "sourceFile": "File:Bobotie, South African dish.jpg",
+      "artist": "Olga Ernst",
+      "license": "CC BY-SA 4.0",
+      "credit": "Olga Ernst · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bobotie,_South_African_dish.jpg",
+      "bytes": 54859,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "ET": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_et.jpg",
+      "title": "Ethiopian Wolf",
+      "sourceFile": "File:Ethiopian wolf (Canis simensis citernii).jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ethiopian_wolf_(Canis_simensis_citernii).jpg",
+      "bytes": 43104,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_et.jpg",
+      "title": "Doro Wat & Teff Injera",
+      "sourceFile": "File:Ethiopian wat.jpg",
+      "artist": "stu_spivack",
+      "license": "CC BY-SA 2.0",
+      "credit": "stu_spivack · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ethiopian_wat.jpg",
+      "bytes": 21350,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "MG": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_mg.jpg",
+      "title": "Indri Lemur",
+      "sourceFile": "File:Indri (Indri indri).jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Indri_(Indri_indri).jpg",
+      "bytes": 64103,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "NA": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_na.jpg",
+      "title": "Gemsbok Oryx",
+      "sourceFile": "File:Gemsbok (Oryx gazella) male.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gemsbok_(Oryx_gazella)_male.jpg",
+      "bytes": 38485,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "BW": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_bw.jpg",
+      "title": "Kalahari Meerkat",
+      "sourceFile": "File:Meerkat (Suricata suricatta) Tswalu.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Meerkat_(Suricata_suricatta)_Tswalu.jpg",
+      "bytes": 39876,
+      "width": 560,
+      "height": 462
+    }
+  },
+  "RW": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_rw.jpg",
+      "title": "Mountain Gorilla",
+      "sourceFile": "File:Susa group, mountain gorilla.jpg",
+      "artist": "d_proffer",
+      "license": "CC BY 2.0",
+      "credit": "d_proffer · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Susa_group,_mountain_gorilla.jpg",
+      "bytes": 63611,
+      "width": 560,
+      "height": 588
+    }
+  },
+  "UG": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ug.jpg",
+      "title": "Grey Crowned Crane",
+      "sourceFile": "File:Grey crowned crane (Balearica regulorum gibbericeps).jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Grey_crowned_crane_(Balearica_regulorum_gibbericeps).jpg",
+      "bytes": 50770,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "DZ": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_dz.jpg",
+      "title": "Fennec Fox",
+      "sourceFile": "File:Fennec Fox Vulpes zerda.jpg",
+      "artist": "Drew Avery",
+      "license": "CC BY 2.0",
+      "credit": "Drew Avery · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fennec_Fox_Vulpes_zerda.jpg",
+      "bytes": 34309,
+      "width": 560,
+      "height": 434
+    }
+  },
+  "FR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_fr.jpg",
+      "title": "Camargue Wild White Horse",
+      "sourceFile": "File:Camargue Horse (26645657776, cropped).jpg",
+      "artist": "Bernard DUPONT from FRANCE",
+      "license": "CC BY-SA 2.0",
+      "credit": "Bernard DUPONT from FRANCE · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Camargue_Horse_(26645657776,_cropped).jpg",
+      "bytes": 39526,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_fr.jpg",
+      "title": "Butter Croissants",
+      "sourceFile": "File:Croissant-Petr Kratochvil.jpg",
+      "artist": "Petr Kratochvil",
+      "license": "CC0",
+      "credit": "Petr Kratochvil · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Croissant-Petr_Kratochvil.jpg",
+      "bytes": 19922,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "IT": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_it.jpg",
+      "title": "Neapolitan Wood-Fired Pizza",
+      "sourceFile": "File:Neapolitan pizza at Trappica (48701940197).jpg",
+      "artist": "Bex Walton from London, England",
+      "license": "CC BY 2.0",
+      "credit": "Bex Walton from London, England · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Neapolitan_pizza_at_Trappica_(48701940197).jpg",
+      "bytes": 42699,
+      "width": 560,
+      "height": 560
+    },
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_it.jpg",
+      "title": "Italian Grey Wolf",
+      "sourceFile": "File:Kolmården Wolf.jpg",
+      "artist": "Daniel Mott from Stockholm, Sweden; derivative work: Mariomassone",
+      "license": "CC BY-SA 2.0",
+      "credit": "Daniel Mott from Stockholm, Sweden; derivative work: Mariomassone · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kolm%C3%A5rden_Wolf.jpg",
+      "bytes": 34070,
+      "width": 560,
+      "height": 544
+    }
+  },
+  "ES": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_es.jpg",
+      "title": "Iberian Lynx",
+      "sourceFile": "File:Lince ibérico (Lynx pardinus), Almuradiel, Ciudad Real, España, 2021-12-19, DD 07.jpg",
+      "artist": "Diego Delso",
+      "license": "CC BY-SA 4.0",
+      "credit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lince_ib%C3%A9rico_(Lynx_pardinus),_Almuradiel,_Ciudad_Real,_Espa%C3%B1a,_2021-12-19,_DD_07.jpg",
+      "bytes": 39999,
+      "width": 560,
+      "height": 560
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_es.jpg",
+      "title": "Paella Valenciana",
+      "sourceFile": "File:01 Paella Valenciana original.jpg",
+      "artist": "Jan Harenburg",
+      "license": "CC BY-SA 4.0",
+      "credit": "Jan Harenburg · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:01_Paella_Valenciana_original.jpg",
+      "bytes": 45494,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "GR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_gr.jpg",
+      "title": "Loggerhead Sea Turtle",
+      "sourceFile": "File:Loggerhead sea turtle.jpg",
+      "artist": "ukanda",
+      "license": "CC BY 2.0",
+      "credit": "ukanda · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Loggerhead_sea_turtle.jpg",
+      "bytes": 17193,
+      "width": 560,
+      "height": 372
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_gr.jpg",
+      "title": "Layered Moussaka",
+      "sourceFile": "File:MussakasMeMelitsanesKePatates01.JPG",
+      "artist": "Robert Kindermann aka RobertK",
+      "license": "CC BY-SA 2.5",
+      "credit": "Robert Kindermann aka RobertK · CC BY-SA 2.5 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:MussakasMeMelitsanesKePatates01.JPG",
+      "bytes": 25915,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "GB": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_gb.jpg",
+      "title": "Highland Cow",
+      "sourceFile": "File:Cow on Pupers.jpg",
+      "artist": "Nilfanion",
+      "license": "CC BY-SA 3.0",
+      "credit": "Nilfanion · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cow_on_Pupers.jpg",
+      "bytes": 40252,
+      "width": 560,
+      "height": 408
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_gb.jpg",
+      "title": "Cornish Pasty",
+      "sourceFile": "File:Cornish Pasty (cropped).jpeg",
+      "artist": "David Johnson",
+      "license": "CC BY-SA 3.0",
+      "credit": "David Johnson · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cornish_Pasty_(cropped).jpeg",
+      "bytes": 20200,
+      "width": 560,
+      "height": 380
+    }
+  },
+  "DE": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_de.jpg",
+      "title": "European Red Fox",
+      "sourceFile": "File:Portrait of a red fox in Rautas fjällurskog (4×3).jpg",
+      "artist": "ClaudiaTen",
+      "license": "CC BY-SA 4.0",
+      "credit": "ClaudiaTen · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg",
+      "bytes": 20821,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_de.jpg",
+      "title": "Bavarian Pretzels (Brezel)",
+      "sourceFile": "File:BrezelnSalz02 (cropped).JPG",
+      "artist": "Sundar1",
+      "license": "CC BY-SA 3.0",
+      "credit": "Sundar1 · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:BrezelnSalz02_(cropped).JPG",
+      "bytes": 37491,
+      "width": 560,
+      "height": 396
+    }
+  },
+  "CH": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ch.jpg",
+      "title": "Alpine Ibex",
+      "sourceFile": "File:094 Wild female Alpine Ibex at Creux du Van Photo by Giles Laurent.jpg",
+      "artist": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:094_Wild_female_Alpine_Ibex_at_Creux_du_Van_Photo_by_Giles_Laurent.jpg",
+      "bytes": 20670,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ch.jpg",
+      "title": "Golden Crispy Rösti",
+      "sourceFile": "File:Roesti.jpg",
+      "artist": "Mussklprozz",
+      "license": "CC BY-SA 3.0",
+      "credit": "Mussklprozz · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Roesti.jpg",
+      "bytes": 24732,
+      "width": 560,
+      "height": 310
+    }
+  },
+  "NO": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_no.jpg",
+      "title": "Arctic Reindeer",
+      "sourceFile": "File:Reinbukken på frisk grønt beite. - panoramio.jpg",
+      "artist": "Are G Nilsen",
+      "license": "CC BY-SA 3.0",
+      "credit": "Are G Nilsen · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Reinbukken_p%C3%A5_frisk_gr%C3%B8nt_beite._-_panoramio.jpg",
+      "bytes": 29303,
+      "width": 560,
+      "height": 380
+    }
+  },
+  "IS": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_is.jpg",
+      "title": "Icelandic Horse",
+      "sourceFile": "File:043 Sævar frá Stangarholti.jpg",
+      "artist": "Dagur Brynjólfsson",
+      "license": "CC BY-SA 2.0",
+      "credit": "Dagur Brynjólfsson · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:043_S%C3%A6var_fr%C3%A1_Stangarholti.jpg",
+      "bytes": 22318,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "IE": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ie.jpg",
+      "title": "Atlantic Puffin",
+      "sourceFile": "File:Puffin (Fratercula arctica).jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Puffin_(Fratercula_arctica).jpg",
+      "bytes": 40043,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "RU": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ru.jpg",
+      "title": "Siberian (Amur) Tiger",
+      "sourceFile": "File:P.t.altaica Tomak Male.jpg",
+      "artist": "Appaloosa",
+      "license": "CC BY-SA 3.0",
+      "credit": "Appaloosa · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:P.t.altaica_Tomak_Male.jpg",
+      "bytes": 33188,
+      "width": 560,
+      "height": 404
+    }
+  },
+  "PL": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_pl.jpg",
+      "title": "European Bison (Żubr)",
+      "sourceFile": "File:European bison (Bison bonasus) male Białowieza.jpg",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:European_bison_(Bison_bonasus)_male_Bia%C5%82owieza.jpg",
+      "bytes": 42900,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_pl.jpg",
+      "title": "Handmade Pierogi",
+      "sourceFile": "File:Pierogi z masłem - 2023.03.31.jpg",
+      "artist": "Aw58",
+      "license": "CC BY-SA 4.0",
+      "credit": "Aw58 · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pierogi_z_mas%C5%82em_-_2023.03.31.jpg",
+      "bytes": 38600,
+      "width": 560,
+      "height": 558
+    }
+  },
+  "US": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_us.jpg",
+      "title": "American Bison",
+      "sourceFile": "File:American bison k5680-1.jpg",
+      "artist": "Jack Dykinga",
+      "license": "Public domain",
+      "credit": "Jack Dykinga · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:American_bison_k5680-1.jpg",
+      "bytes": 37379,
+      "width": 560,
+      "height": 366
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_us.jpg",
+      "title": "Louisiana Gumbo",
+      "sourceFile": "File:Gumbo.JPG",
+      "artist": "Amadscientist",
+      "license": "CC BY-SA 3.0",
+      "credit": "Amadscientist · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gumbo.JPG",
+      "bytes": 43531,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "CA": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ca.jpg",
+      "title": "Polar Bear",
+      "sourceFile": "File:Polar Bear - Alaska (cropped).jpg",
+      "artist": "Alan Wilson",
+      "license": "CC BY-SA 3.0",
+      "credit": "Alan Wilson · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg",
+      "bytes": 27011,
+      "width": 560,
+      "height": 562
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ca.jpg",
+      "title": "Québécois Poutine",
+      "sourceFile": "File:Food at WIkimanian 2017 02.jpg",
+      "artist": "Camelia.boban",
+      "license": "CC BY-SA 4.0",
+      "credit": "Camelia.boban · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Food_at_WIkimanian_2017_02.jpg",
+      "bytes": 22415,
+      "width": 560,
+      "height": 316
+    }
+  },
+  "MX": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_mx.jpg",
+      "title": "Axolotl Salamander",
+      "sourceFile": "File:Axolotl ganz.jpg",
+      "artist": "LoKiLeCh",
+      "license": "CC BY-SA 3.0",
+      "credit": "LoKiLeCh · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Axolotl_ganz.jpg",
+      "bytes": 29518,
+      "width": 560,
+      "height": 312
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_mx.jpg",
+      "title": "Mole Poblano",
+      "sourceFile": "File:ChickRedMole.JPG",
+      "artist": "AlejandroLinaresGarcia",
+      "license": "CC BY-SA 4.0",
+      "credit": "AlejandroLinaresGarcia · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:ChickRedMole.JPG",
+      "bytes": 18582,
+      "width": 560,
+      "height": 254
+    }
+  },
+  "GT": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_gt.jpg",
+      "title": "Resplendent Quetzal",
+      "sourceFile": "File:Resplendent Quetzal (Pharomachrus mocinno) (5772514472).jpg",
+      "artist": "Dominic Sherony",
+      "license": "CC BY-SA 2.0",
+      "credit": "Dominic Sherony · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Resplendent_Quetzal_(Pharomachrus_mocinno)_(5772514472).jpg",
+      "bytes": 25907,
+      "width": 560,
+      "height": 570
+    }
+  },
+  "CR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_cr.jpg",
+      "title": "Red-Eyed Tree Frog",
+      "sourceFile": "File:Red-eyed Tree Frog (Agalychnis callidryas) 1.png",
+      "artist": "Geoff Gallice from Gainesville, FL, USA; derivative work: B kimmel",
+      "license": "CC BY 2.0",
+      "credit": "Geoff Gallice from Gainesville, FL, USA; derivative work: B kimmel · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_1.png",
+      "bytes": 12652,
+      "width": 560,
+      "height": 446
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_cr.jpg",
+      "title": "Gallo Pinto",
+      "sourceFile": "File:CRI 07 2018 0120 (cropped).jpg",
+      "artist": "Mariordo (Mario Roberto Durán Ortiz)",
+      "license": "CC BY-SA 4.0",
+      "credit": "Mariordo (Mario Roberto Durán Ortiz) · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:CRI_07_2018_0120_(cropped).jpg",
+      "bytes": 39865,
+      "width": 560,
+      "height": 558
+    }
+  },
+  "PE": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_pe.jpg",
+      "title": "Vicuña",
+      "sourceFile": "File:Vicuna (89163948) (cropped).jpg",
+      "artist": "Thomas Quine",
+      "license": "CC BY 2.0",
+      "credit": "Thomas Quine · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Vicuna_(89163948)_(cropped).jpg",
+      "bytes": 26417,
+      "width": 560,
+      "height": 462
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_pe.jpg",
+      "title": "Peruvian Ceviche",
+      "sourceFile": "File:Cebiche de corvina.JPG",
+      "artist": "Picanteria karol",
+      "license": "CC BY-SA 4.0",
+      "credit": "Picanteria karol · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cebiche_de_corvina.JPG",
+      "bytes": 30192,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "BR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_br.jpg",
+      "title": "Jaguar",
+      "sourceFile": "File:Standing jaguar.jpg",
+      "artist": "USFWS",
+      "license": "Public domain",
+      "credit": "USFWS · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Standing_jaguar.jpg",
+      "bytes": 43453,
+      "width": 560,
+      "height": 386
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_br.jpg",
+      "title": "Pão de Queijo Cheese Bread",
+      "sourceFile": "File:Cheesebread.jpg",
+      "artist": "Murilo manzini",
+      "license": "CC BY-SA 4.0",
+      "credit": "Murilo manzini · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cheesebread.jpg",
+      "bytes": 26191,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "AR": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ar.jpg",
+      "title": "Magellanic Penguin",
+      "sourceFile": "File:MagellanicPenguin.jpg",
+      "artist": "Polinova",
+      "license": "CC BY-SA 4.0",
+      "credit": "Polinova · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:MagellanicPenguin.jpg",
+      "bytes": 40007,
+      "width": 560,
+      "height": 448
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ar.jpg",
+      "title": "Fire-Grilled Asado & Empanadas",
+      "sourceFile": "File:Asado 2005.jpg",
+      "artist": "Bleff",
+      "license": "Attribution",
+      "credit": "Bleff · Attribution · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Asado_2005.jpg",
+      "bytes": 41888,
+      "width": 560,
+      "height": 370
+    }
+  },
+  "CL": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_cl.jpg",
+      "title": "Andean Condor",
+      "sourceFile": "File:Condor des Andes mâle adulte.jpg",
+      "artist": "Hugo Pedel",
+      "license": "CC BY-SA 3.0",
+      "credit": "Hugo Pedel · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Condor_des_Andes_m%C3%A2le_adulte.jpg",
+      "bytes": 20451,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "CO": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_co.jpg",
+      "title": "Spectacled Andean Bear",
+      "sourceFile": "File:Tremarctos ornatus in Jardim Zoológico de Curitiba.jpg",
+      "artist": "Wilfredo Rodríguez (Wilfredor)",
+      "license": "CC0",
+      "credit": "Wilfredo Rodríguez (Wilfredor) · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tremarctos_ornatus_in_Jardim_Zool%C3%B3gico_de_Curitiba.jpg",
+      "bytes": 35823,
+      "width": 560,
+      "height": 474
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_co.jpg",
+      "title": "Bandeja Paisa & Arepas",
+      "sourceFile": "File:Bandeja paisa, plato Colombiano.jpg",
+      "artist": "Wilfredo Rodríguez (Wilfredor)",
+      "license": "CC0",
+      "credit": "Wilfredo Rodríguez (Wilfredor) · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bandeja_paisa,_plato_Colombiano.jpg",
+      "bytes": 39883,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "EC": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_ec.jpg",
+      "title": "Galápagos Giant Tortoise",
+      "sourceFile": "File:Galapagos giant tortoise Geochelone elephantopus.jpg",
+      "artist": "Mfield, Matthew Field",
+      "license": "CC BY-SA 3.0",
+      "credit": "Mfield, Matthew Field · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Galapagos_giant_tortoise_Geochelone_elephantopus.jpg",
+      "bytes": 37954,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "AU": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_au.jpg",
+      "title": "Red Kangaroo",
+      "sourceFile": "File:Red kangaroo - melbourne zoo.jpg",
+      "artist": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Canon 70-200mm f/2.8 L",
+      "license": "GFDL 1.2",
+      "credit": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Canon 70-200mm f/2.8 L · GFDL 1.2 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Red_kangaroo_-_melbourne_zoo.jpg",
+      "bytes": 42913,
+      "width": 560,
+      "height": 374
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_au.jpg",
+      "title": "Crisp Pavlova",
+      "sourceFile": "File:Pavlova dessert.JPG",
+      "artist": "Hazel Fowler",
+      "license": "Public domain",
+      "credit": "Hazel Fowler · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pavlova_dessert.JPG",
+      "bytes": 33133,
+      "width": 560,
+      "height": 418
+    }
+  },
+  "NZ": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_nz.jpg",
+      "title": "Nocturnal Kiwi Bird",
+      "sourceFile": "File:Tokoeka.jpg",
+      "artist": "Glen Fergus",
+      "license": "CC BY-SA 2.5",
+      "credit": "Glen Fergus · CC BY-SA 2.5 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tokoeka.jpg",
+      "bytes": 43332,
+      "width": 560,
+      "height": 420
+    },
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_nz.jpg",
+      "title": "Geothermal Hāngī Feast",
+      "sourceFile": "File:Hangi prepare.jpg",
+      "artist": "Einalem",
+      "license": "CC BY-SA 2.0",
+      "credit": "Einalem · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hangi_prepare.jpg",
+      "bytes": 36546,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "PG": {
+    "wildlife": {
+      "file": "assets/photos/wonders/wildlife_pg.jpg",
+      "title": "Raggiana Bird-of-Paradise",
+      "sourceFile": "File:Raggiana Bird-of-paradise 0A2A5379.jpg",
+      "artist": "JJ Harrison",
+      "license": "CC BY-SA 4.0",
+      "credit": "JJ Harrison · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Raggiana_Bird-of-paradise_0A2A5379.jpg",
+      "bytes": 33920,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "NG": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ng.jpg",
+      "title": "Smoky Party Jollof Rice",
+      "sourceFile": "File:Jollof Rice with Stew.jpg",
+      "artist": "Noahalorwu",
+      "license": "CC BY-SA 4.0",
+      "credit": "Noahalorwu · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Jollof_Rice_with_Stew.jpg",
+      "bytes": 28107,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "GH": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_gh.jpg",
+      "title": "Fufu & Groundnut Soup",
+      "sourceFile": "File:Pounding of fufu.jpg",
+      "artist": "Kwameghana",
+      "license": "CC BY-SA 4.0",
+      "credit": "Kwameghana · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pounding_of_fufu.jpg",
+      "bytes": 34614,
+      "width": 560,
+      "height": 372
+    }
+  },
+  "SN": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_sn.jpg",
+      "title": "Thieboudienne",
+      "sourceFile": "File:Thieboudienne.JPG",
+      "artist": "KVDP",
+      "license": "Public domain",
+      "credit": "KVDP · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Thieboudienne.JPG",
+      "bytes": 33948,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "TN": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_tn.jpg",
+      "title": "Crispy Brik Pastry",
+      "sourceFile": "File:Brikdish.jpg",
+      "artist": "Muckster",
+      "license": "CC BY 3.0",
+      "credit": "Muckster · CC BY 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Brikdish.jpg",
+      "bytes": 17510,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "SA": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_sa.jpg",
+      "title": "Kabsa Spiced Rice",
+      "sourceFile": "File:Machboos (cropped).JPG",
+      "artist": "Miansari66",
+      "license": "CC0",
+      "credit": "Miansari66 · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Machboos_(cropped).JPG",
+      "bytes": 39321,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "PT": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_pt.jpg",
+      "title": "Pastéis de Nata",
+      "sourceFile": "File:Pasteis de Belem.jpg",
+      "artist": "Mon Œil",
+      "license": "CC BY 2.0",
+      "credit": "Mon Œil · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pasteis_de_Belem.jpg",
+      "bytes": 33765,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "NL": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_nl.jpg",
+      "title": "Caramel Stroopwafels",
+      "sourceFile": "File:Stroopwafels 01.jpg",
+      "artist": "Takeaway",
+      "license": "CC BY-SA 3.0",
+      "credit": "Takeaway · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Stroopwafels_01.jpg",
+      "bytes": 34132,
+      "width": 560,
+      "height": 560
+    }
+  },
+  "AT": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_at.jpg",
+      "title": "Apfelstrudel",
+      "sourceFile": "File:Strudel.jpg",
+      "artist": "che",
+      "license": "CC BY-SA 2.5",
+      "credit": "che · CC BY-SA 2.5 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Strudel.jpg",
+      "bytes": 33633,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "SE": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_se.jpg",
+      "title": "Kanelbullar Cinnamon Buns",
+      "sourceFile": "File:Cinnamon roll in Stockholm.jpg",
+      "artist": "Kritzolina",
+      "license": "CC BY-SA 4.0",
+      "credit": "Kritzolina · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cinnamon_roll_in_Stockholm.jpg",
+      "bytes": 28132,
+      "width": 560,
+      "height": 374
+    }
+  },
+  "HU": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_hu.jpg",
+      "title": "Paprika Gulyás Soup",
+      "sourceFile": "File:Gulyas080.jpg",
+      "artist": "Lily15",
+      "license": "CC BY-SA 3.0",
+      "credit": "Lily15 · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gulyas080.jpg",
+      "bytes": 48858,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "UA": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_ua.jpg",
+      "title": "Ukrainian Borscht",
+      "sourceFile": "File:Borscht served.jpg",
+      "artist": "liz west from Boxborough, MA",
+      "license": "CC BY 2.0",
+      "credit": "liz west from Boxborough, MA · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Borscht_served.jpg",
+      "bytes": 28088,
+      "width": 560,
+      "height": 366
+    }
+  },
+  "CU": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_cu.jpg",
+      "title": "Ropa Vieja",
+      "sourceFile": "File:RealRopaVieja.jpg",
+      "artist": "TGrey89",
+      "license": "CC0",
+      "credit": "TGrey89 · CC0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:RealRopaVieja.jpg",
+      "bytes": 45663,
+      "width": 560,
+      "height": 746
+    }
+  },
+  "JM": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_jm.jpg",
+      "title": "Ackee and Saltfish",
+      "sourceFile": "File:Ackee and Saltfish.jpg",
+      "artist": "gailf548 from New York State, USA",
+      "license": "CC BY 2.0",
+      "credit": "gailf548 from New York State, USA · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ackee_and_Saltfish.jpg",
+      "bytes": 37652,
+      "width": 560,
+      "height": 420
+    }
+  },
+  "UY": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_uy.jpg",
+      "title": "Chivito",
+      "sourceFile": "File:Chivito1.jpg",
+      "artist": "Carlinosin at English Wikipedia",
+      "license": "CC BY-SA 3.0",
+      "credit": "Carlinosin at English Wikipedia · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chivito1.jpg",
+      "bytes": 21707,
+      "width": 560,
+      "height": 316
+    }
+  },
+  "IL": {
+    "cuisine": {
+      "file": "assets/photos/wonders/cuisine_il.jpg",
+      "title": "Shakshuka",
+      "sourceFile": "File:Shakshuka by Calliopejen1.jpg",
+      "artist": "Calliopejen1",
+      "license": "CC BY-SA 3.0",
+      "credit": "Calliopejen1 · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Shakshuka_by_Calliopejen1.jpg",
+      "bytes": 33211,
+      "width": 560,
+      "height": 420
+    }
+  }
+}

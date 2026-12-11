@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Living World Atlas — Wikimedia Commons Photo Attribution Hydrator
+// Living World Atlas — Wikimedia Commons Photo Attribution Hydrator (V14)
 // Queries Wikimedia Commons (with English Wikipedia fallback for local files)
-// via MediaWiki Action API in polite batches of 20 titles to hydrate exact
-// photographer/creator names, licenses, and canonical source URLs for every
-// photograph in assets/photos/manifest.json, and regenerates assets/photos/CREDITS.md.
+// via MediaWiki Action API in polite batches of 25 titles to hydrate exact
+// photographer/creator names, licenses, and canonical source URLs for EVERY
+// photograph in assets/photos/manifest.json AND assets/photos/wonders-manifest.json,
+// and regenerates assets/photos/CREDITS.md.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,13 +14,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const photosDir = path.join(rootDir, 'assets', 'photos');
 const manifestPath = path.join(photosDir, 'manifest.json');
+const wondersManifestPath = path.join(photosDir, 'wonders-manifest.json');
 const creditsMdPath = path.join(photosDir, 'CREDITS.md');
 
-const USER_AGENT = 'LivingWorldAtlas/1.0 (educational open-source atlas)';
-const BATCH_SIZE = 20;
-const BATCH_DELAY_MS = 1200;
+const USER_AGENT = 'LivingWorldAtlas/1.4 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
+const BATCH_SIZE = 25;
+const BATCH_DELAY_MS = 900;
 
-const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+author)?|anonymous|contributor)$/i;
+const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor)$/i;
 const FORBIDDEN_LICENSE_RE = /CC\s*BY-SA\s*\/\s*Public\s*Domain/i;
 
 function sleep(ms) {
@@ -48,15 +50,11 @@ function decodeHtmlEntities(str) {
 function stripHtmlPreserveStructure(html) {
   if (!html) return '';
   let s = String(html);
-  // Remove <style> / <script> blocks if any
   s = s.replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, '');
-  // Separate list items cleanly with semicolons
   s = s.replace(/<\/li>\s*<li[^>]*>/gi, '; ');
   s = s.replace(/<\/?ul[^>]*>|<\/?ol[^>]*>|<\/?li[^>]*>/gi, ' ');
-  // Separate paragraphs, table cells, divs, line breaks with spaces
   s = s.replace(/<br\s*\/?>/gi, ' ');
   s = s.replace(/<\/(p|div|tr|td|th)>/gi, ' ');
-  // Strip remaining inline tags without injecting spaces (preserves "Yann;" / "Shiny Things.")
   s = s.replace(/<[^>]+>/g, '');
   s = decodeHtmlEntities(s);
   return s.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
@@ -66,41 +64,46 @@ function cleanArtistText(rawHtml) {
   if (!rawHtml) return '';
   let s = stripHtmlPreserveStructure(rawHtml);
 
-  // Extract name from "This Photo was taken by <Name>. Feel free to use..."
   const takenByMatch = s.match(/This\s+Photo\s+was\s+taken\s+by\s+([^.;]+?)(?:\.|\s+Feel\s+free|\s*$)/i);
   if (takenByMatch) {
     s = takenByMatch[1].trim();
   }
 
-  // Collapse "Original uploader was X at Y" cleanly while keeping creator name
   const origUploaderMatch = s.match(/^Original\s+uploader\s+was\s+(.+?)(?:\s+at\s+[\w.-]+)?$/i);
   if (origUploaderMatch) {
     s = origUploaderMatch[1].trim();
   }
 
-  // Clean Wikivoyage transfer boilerplate: "User: (WT-shared) Roundtheworld at wts wikivoyage"
-  s = s.replace(/^User:\s*(?:\(WT-shared\)\s*)?(.+?)\s+at\s+wts\s+wikivoyage$/i, '$1 (Wikivoyage)');
-  s = s.replace(/^User:\s*/i, '');
+  // Clean Commons boilerplate: "No machine-readable author provided. X assumed (based on copyright claims)"
+  const assumedMatch = s.match(/No\s+machine-readable\s+author\s+provided\.\s*(.+?)\s+assumed\s*\(based\s+on\s+copyright\s+claims\)/i);
+  if (assumedMatch) {
+    s = assumedMatch[1].trim();
+  }
 
-  // Strip Wikimedia utility links in parens: "(local | logs | global)", "(talk)", "(contribs)"
+  // Strip Wikimedia signature timestamps like "19:28, 3. Jul. 2007 (CEST)" or "12:34, 5 May 2010 (UTC)"
+  s = s.replace(/\s+\d{1,2}:\d{2},\s*\d{1,2}\.?\s+[A-Za-z]+\.?\s+\d{4}\s*\([A-Z]{2,5}\)/g, '');
+
+  // Clean Wikivoyage transfer boilerplate & localized User/Benutzer prefixes
+  s = s.replace(/^(?:User|Benutzer|Utilisateur|Usuario):\s*(?:\(WT-shared\)\s*)?(.+?)\s+at\s+wts\s+wikivoyage$/i, '$1 (Wikivoyage)');
+  s = s.replace(/^(?:User|Benutzer|Utilisateur|Usuario):\s*/i, '');
+
+  // Strip Wikimedia utility links in parens & numeric footnote brackets like "[1]"
   s = s.replace(/\(\s*(?:local\s*\|\s*logs\s*\|\s*global|talk(?:\s*\|\s*contribs)?|contribs)\s*\)/gi, '');
-
-  // Strip embedded email addresses like "<wikipedia@rling.com>"
+  s = s.replace(/\s*\[\d+\]/g, '');
   s = s.replace(/<[^>\s]+@[^>\s]+>/g, '');
-
-  // Strip raw inline URLs (keep photographer's name intact)
   s = s.replace(/\bhttps?:\/\/\S+/gi, '');
 
-  // Strip leading source filenames from derivative work bullets (e.g. "Registan_-_Gusjer.jpg: Gustavo Jeronimo")
-  s = s.replace(/(?:^|;\s*)[^\s:;]+\.(?:jpe?g|png|gif|svg|tif|tiff|webp)\s*:\s*/gi, (m) =>
+  // Strip leading source filenames (including spaces/parens) from derivative work credits
+  s = s.replace(/(?:^|;\s*)[^:;]+\.(?:jpe?g|png|gif|svg|tif|tiff|webp)\s*:\s*/gi, (m) =>
     m.startsWith(';') ? '; ' : ''
   );
 
-  // Ensure clean separation before "Derivative work:" when not already preceded by punctuation
+  // Strip dangling trailing "; derivative work" without a name after it
+  s = s.replace(/;\s*derivative\s+work\s*$/i, '');
+
   s = s.replace(/([^;:,])\s+(Derivative\s+work\s*:)/gi, '$1; $2');
   s = s.replace(/(Derivative\s+work\s*:)\s*/gi, '$1 ');
 
-  // Normalize punctuation spacing
   s = s
     .replace(/\s+([,;:])/g, '$1')
     .replace(/\(\s+/g, '(')
@@ -111,9 +114,12 @@ function cleanArtistText(rawHtml) {
     .replace(/[,;:\s]+$/g, '')
     .trim();
 
-  // Remove stray sentence-ending period added by upload bots unless part of username (e.g. "Chainwit.")
   if (s.endsWith('.') && !/<a[^>]*>[^<]*\.<\/a>/i.test(String(rawHtml))) {
     s = s.slice(0, -1).trim();
+  }
+
+  if (s.length > 110) {
+    s = s.slice(0, 108).replace(/[\s,;:-]+$/, '').trim();
   }
 
   return s;
@@ -128,7 +134,6 @@ function cleanLicense(extmetadata) {
   );
   if (!lic) return '';
 
-  // Normalize hyphenated enwiki short codes like "CC-BY-SA-3.0" -> "CC BY-SA 3.0"
   lic = lic
     .replace(/^CC-BY-SA-(\d+\.\d+)(.*)$/i, 'CC BY-SA $1$2')
     .replace(/^CC-BY-(\d+\.\d+)(.*)$/i, 'CC BY $1$2')
@@ -142,7 +147,6 @@ function cleanLicense(extmetadata) {
 
 function extractAuthorFromWikitext(wikitext) {
   if (!wikitext) return '';
-  // 1. Check {{Information | Author = ... }}
   const infoAuthor = wikitext.match(/\|\s*Author\s*=\s*([^\n|{}]+)/i);
   if (infoAuthor) {
     const cleaned = infoAuthor[1]
@@ -153,7 +157,6 @@ function extractAuthorFromWikitext(wikitext) {
       .trim();
     if (cleaned && !FORBIDDEN_ARTIST_RE.test(cleaned)) return cleaned;
   }
-  // 2. Check explicit user link like [[:en:user:Junming]] or [[User:Foo|Bar]]
   const userLink = wikitext.match(/\[\[:?(?:[a-z-]+:)?[Uu]ser:([^|\]]+)(?:\|([^\]]+))?\]\]/);
   if (userLink) {
     const candidate = (userLink[2] || userLink[1] || '').replace(/_/g, ' ').trim();
@@ -167,7 +170,7 @@ function isUsableArtist(name) {
   const trimmed = name.trim();
   if (!trimmed || trimmed.length < 2) return false;
   if (FORBIDDEN_ARTIST_RE.test(trimmed)) return false;
-  if (/unknown\s+author/i.test(trimmed)) return false;
+  if (/unknown\s+(?:author|photographer|creator)/i.test(trimmed)) return false;
   return true;
 }
 
@@ -232,47 +235,39 @@ async function resolveArtist(page, host) {
   const ii = page?.imageinfo?.[0];
   const ext = ii?.extmetadata || {};
 
-  // 1. Primary: extmetadata.Artist
   const artist = cleanArtistText(ext.Artist?.value);
   if (isUsableArtist(artist)) return artist;
 
-  // 2. Fallback: extmetadata.Attribution
   const attribution = cleanArtistText(ext.Attribution?.value);
   if (isUsableArtist(attribution)) return attribution;
 
-  // 3. Fallback: extmetadata.Credit (only if it names a creator/agency rather than "Own work")
   const credit = cleanArtistText(ext.Credit?.value);
   if (isUsableArtist(credit) && !/^own\s+work$/i.test(credit)) {
     return credit;
   }
 
-  // 4. Fallback: inspect wikitext for explicit Author / User link (e.g. pages missing {{Information}})
   if (page?.title) {
-    await sleep(300);
+    await sleep(250);
     const wikitext = await fetchPageWikitext(host, page.title);
     const wtAuthor = extractAuthorFromWikitext(wikitext);
     if (isUsableArtist(wtAuthor)) return wtAuthor;
   }
 
-  // 5. Fallback: uploader username when self-published ("Own work")
   const uploader = String(ii?.user || '').trim();
   if (/^own\s+work$/i.test(credit) && isUsableArtist(uploader)) {
     return uploader;
   }
 
-  // 6. Public domain agency / anonymous fallback
   const lic = cleanLicense(ext);
   if (/public\s*domain/i.test(lic)) {
     const desc = `${ext.ImageDescription?.value || ''} ${ext.Credit?.value || ''} ${ext.ObjectName?.value || ''}`;
     if (/\bNASA\b/i.test(desc)) return 'NASA';
-    if (/\b(?:USAF|United States Air Force|USGS|NOAA|U\.S\. Government|USGov)\b/i.test(desc)) {
+    if (/\b(?:USAF|United States Air Force|USGS|NOAA|U\.S\. Government|USGov|USFWS|National Park Service)\b/i.test(desc)) {
       return 'U.S. Government (Public Domain)';
     }
-    return 'Unknown photographer (Public Domain)';
   }
 
-  // Last resort for non-PD with missing Artist metadata: uploader
-  if (isUsableArtist(uploader)) return uploader;
+  if (isUsableArtist(uploader) && !/bot$/i.test(uploader)) return uploader;
 
   return '';
 }
@@ -285,7 +280,11 @@ function buildCommonsUrl(sourceFile, descriptionUrl) {
   return `https://commons.wikimedia.org/wiki/${encodeURIComponent(normalized).replace(/%3A/g, ':').replace(/%2F/g, '/')}`;
 }
 
-function regenerateCreditsMarkdown(manifest) {
+function resolveSourceHost(url) {
+  return String(url || '').includes('en.wikipedia.org') ? 'English Wikipedia' : 'Wikimedia Commons';
+}
+
+function regenerateCreditsMarkdown(manifest, wondersManifest) {
   const lines = [
     '# Living World Atlas — Open-Licensed Media Attribution (`CREDITS.md`)',
     '',
@@ -306,7 +305,66 @@ function regenerateCreditsMarkdown(manifest) {
     );
   }
 
+  const wonderIsos = Object.keys(wondersManifest || {}).sort();
+  if (wonderIsos.length > 0) {
+    lines.push('');
+    lines.push('## Wildlife & Cuisine Wonder Photographs (`assets/photos/wonders/`)');
+    lines.push('');
+    for (const iso2 of wonderIsos) {
+      for (const kind of ['wildlife', 'cuisine']) {
+        const w = wondersManifest[iso2]?.[kind];
+        if (!w) continue;
+        const sourceLabel = w.sourceFile || w.title;
+        const sourceLink = w.commonsUrl ? `[${sourceLabel}](${w.commonsUrl})` : sourceLabel;
+        lines.push(
+          `- **${iso2} (${kind})** (\`${w.file}\`) — *${w.title}* | Source: ${sourceLink} | Credit: ${w.artist} | License: ${w.license}`
+        );
+      }
+    }
+  }
+
   fs.writeFileSync(creditsMdPath, lines.join('\n') + '\n', 'utf8');
+}
+
+async function resolveTitlesMap(allSourceFiles) {
+  const uniqueTitles = [...new Set(allSourceFiles.filter(Boolean))];
+  const commonsPages = new Map();
+
+  for (let i = 0; i < uniqueTitles.length; i += BATCH_SIZE) {
+    const batch = uniqueTitles.slice(i, i + BATCH_SIZE);
+    const batchNum = Math.floor(i / BATCH_SIZE) + 1;
+    const totalBatches = Math.ceil(uniqueTitles.length / BATCH_SIZE);
+    console.log(`  Commons batch ${batchNum}/${totalBatches} (${batch.length} titles)...`);
+    const resolved = await queryBatch('commons.wikimedia.org', batch);
+    for (const [title, page] of resolved) {
+      commonsPages.set(title, { page, host: 'commons.wikimedia.org' });
+    }
+    if (i + BATCH_SIZE < uniqueTitles.length) {
+      await sleep(BATCH_DELAY_MS);
+    }
+  }
+
+  const missingOnCommons = uniqueTitles.filter((t) => {
+    const rec = commonsPages.get(t);
+    return !rec?.page || rec.page.missing !== undefined || !rec.page.imageinfo?.length;
+  });
+
+  if (missingOnCommons.length > 0) {
+    console.log(`  Checking en.wikipedia.org fallback for ${missingOnCommons.length} file(s)...`);
+    for (let i = 0; i < missingOnCommons.length; i += BATCH_SIZE) {
+      await sleep(BATCH_DELAY_MS);
+      const batch = missingOnCommons.slice(i, i + BATCH_SIZE);
+      const enResolved = await queryBatch('en.wikipedia.org', batch);
+      for (const t of batch) {
+        const page = enResolved.get(t);
+        if (page && page.missing === undefined && page.imageinfo?.length) {
+          commonsPages.set(t, { page, host: 'en.wikipedia.org' });
+        }
+      }
+    }
+  }
+
+  return commonsPages;
 }
 
 async function main() {
@@ -315,60 +373,44 @@ async function main() {
   }
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const entries = Object.values(manifest);
-  console.log(`Hydrating photo credits for ${entries.length} photos from Wikimedia Commons...`);
+  const wondersManifest = fs.existsSync(wondersManifestPath)
+    ? JSON.parse(fs.readFileSync(wondersManifestPath, 'utf8'))
+    : {};
 
-  const commonsPages = new Map();
-  for (let i = 0; i < entries.length; i += BATCH_SIZE) {
-    const batch = entries.slice(i, i + BATCH_SIZE);
-    const titles = batch.map((e) => e.sourceFile);
-    const batchNum = Math.floor(i / BATCH_SIZE) + 1;
-    const totalBatches = Math.ceil(entries.length / BATCH_SIZE);
-    console.log(`  Batch ${batchNum}/${totalBatches} (${titles.length} titles)...`);
-    const resolved = await queryBatch('commons.wikimedia.org', titles);
-    for (const [title, page] of resolved) {
-      commonsPages.set(title, { page, host: 'commons.wikimedia.org' });
-    }
-    if (i + BATCH_SIZE < entries.length) {
-      await sleep(BATCH_DELAY_MS);
-    }
-  }
-
-  // Fallback to en.wikipedia.org for any file hosted locally there (e.g. FoP-USonly files)
-  const missingOnCommons = entries.filter((e) => {
-    const rec = commonsPages.get(e.sourceFile);
-    return !rec?.page || rec.page.missing !== undefined || !rec.page.imageinfo?.length;
-  });
-
-  if (missingOnCommons.length > 0) {
-    console.log(
-      `  Checking en.wikipedia.org fallback for ${missingOnCommons.length} file(s): ${missingOnCommons.map((e) => e.id).join(', ')}`
-    );
-    await sleep(BATCH_DELAY_MS);
-    const enResolved = await queryBatch(
-      'en.wikipedia.org',
-      missingOnCommons.map((e) => e.sourceFile)
-    );
-    for (const e of missingOnCommons) {
-      const page = enResolved.get(e.sourceFile);
-      if (page && page.missing === undefined && page.imageinfo?.length) {
-        commonsPages.set(e.sourceFile, { page, host: 'en.wikipedia.org' });
+  const heroEntries = Object.values(manifest);
+  const wonderItems = [];
+  for (const [iso2, pair] of Object.entries(wondersManifest)) {
+    for (const kind of ['wildlife', 'cuisine']) {
+      if (pair?.[kind]) {
+        wonderItems.push({ id: `${iso2}:${kind}`, entry: pair[kind] });
       }
     }
   }
 
-  let hydratedCount = 0;
-  let updatedCount = 0;
+  console.log(
+    `Hydrating photo credits for ${heroEntries.length} hero/biome photos + ${wonderItems.length} wonder photos from Wikimedia Commons...`
+  );
+
+  const allSourceFiles = [
+    ...heroEntries.map((e) => e.sourceFile),
+    ...wonderItems.map((w) => w.entry.sourceFile)
+  ];
+  const commonsPages = await resolveTitlesMap(allSourceFiles);
+
+  let heroHydrated = 0;
+  let heroUpdated = 0;
+  let wonderHydrated = 0;
+  let wonderUpdated = 0;
   const failures = [];
 
-  for (const entry of entries) {
+  for (const entry of heroEntries) {
     const rec = commonsPages.get(entry.sourceFile);
     const page = rec?.page;
     const host = rec?.host || 'commons.wikimedia.org';
     const ii = page?.imageinfo?.[0];
 
     if (!page || page.missing !== undefined || !ii) {
-      failures.push(`${entry.id}: Could not resolve ${entry.sourceFile} on Commons or en.wikipedia.org`);
+      failures.push(`hero ${entry.id}: Could not resolve ${entry.sourceFile} on Commons or en.wikipedia.org`);
       continue;
     }
 
@@ -377,21 +419,61 @@ async function main() {
     const commonsUrl = buildCommonsUrl(entry.sourceFile, ii.descriptionurl);
 
     if (!artist || FORBIDDEN_ARTIST_RE.test(artist)) {
-      failures.push(`${entry.id}: Invalid/placeholder artist "${artist}" for ${entry.sourceFile}`);
+      failures.push(`hero ${entry.id}: Invalid/placeholder artist "${artist}" for ${entry.sourceFile}`);
       continue;
     }
     if (!license || FORBIDDEN_LICENSE_RE.test(license)) {
-      failures.push(`${entry.id}: Invalid/placeholder license "${license}" for ${entry.sourceFile}`);
+      failures.push(`hero ${entry.id}: Invalid/placeholder license "${license}" for ${entry.sourceFile}`);
       continue;
     }
 
     if (entry.artist !== artist || entry.license !== license || entry.commonsUrl !== commonsUrl) {
-      updatedCount++;
+      heroUpdated++;
     }
     entry.artist = artist;
     entry.license = license;
     entry.commonsUrl = commonsUrl;
-    hydratedCount++;
+    heroHydrated++;
+  }
+
+  for (const { id, entry } of wonderItems) {
+    const rec = commonsPages.get(entry.sourceFile);
+    const page = rec?.page;
+    const host = rec?.host || 'commons.wikimedia.org';
+    const ii = page?.imageinfo?.[0];
+
+    if (!page || page.missing !== undefined || !ii) {
+      failures.push(`wonder ${id}: Could not resolve ${entry.sourceFile} on Commons or en.wikipedia.org`);
+      continue;
+    }
+
+    const artist = await resolveArtist(page, host);
+    const license = cleanLicense(ii.extmetadata);
+    const commonsUrl = buildCommonsUrl(entry.sourceFile, ii.descriptionurl);
+    const credit = `${artist} · ${license} · ${resolveSourceHost(commonsUrl)}`;
+
+    if (!artist || FORBIDDEN_ARTIST_RE.test(artist)) {
+      failures.push(`wonder ${id}: Invalid/placeholder artist "${artist}" for ${entry.sourceFile}`);
+      continue;
+    }
+    if (!license || FORBIDDEN_LICENSE_RE.test(license)) {
+      failures.push(`wonder ${id}: Invalid/placeholder license "${license}" for ${entry.sourceFile}`);
+      continue;
+    }
+
+    if (
+      entry.artist !== artist ||
+      entry.license !== license ||
+      entry.commonsUrl !== commonsUrl ||
+      entry.credit !== credit
+    ) {
+      wonderUpdated++;
+    }
+    entry.artist = artist;
+    entry.license = license;
+    entry.commonsUrl = commonsUrl;
+    entry.credit = credit;
+    wonderHydrated++;
   }
 
   if (failures.length > 0) {
@@ -401,7 +483,10 @@ async function main() {
   }
 
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-  regenerateCreditsMarkdown(manifest);
+  if (fs.existsSync(wondersManifestPath) || wonderItems.length > 0) {
+    fs.writeFileSync(wondersManifestPath, JSON.stringify(wondersManifest, null, 2) + '\n', 'utf8');
+  }
+  regenerateCreditsMarkdown(manifest, wondersManifest);
 
   const creditsJsonPath = path.join(photosDir, 'CREDITS.json');
   if (fs.existsSync(creditsJsonPath)) {
@@ -420,9 +505,12 @@ async function main() {
     fs.writeFileSync(creditsJsonPath, JSON.stringify(creditsJson, null, 2) + '\n', 'utf8');
   }
 
-  console.log(`\n✅ Hydrated ${hydratedCount}/${entries.length} photos (${updatedCount} updated, 0 placeholder artists/licenses).`);
-  console.log(`   Updated: assets/photos/manifest.json & assets/photos/CREDITS.md`);
-  for (const sampleId of ['PE', 'MN', 'JP', 'OM', 'GE', 'UZ', 'CL', 'BIOME_STEPPE']) {
+  console.log(
+    `\n✅ Hydrated ${heroHydrated}/${heroEntries.length} hero/biome photos (${heroUpdated} updated) + ` +
+    `${wonderHydrated}/${wonderItems.length} wonder photos (${wonderUpdated} updated) — 0 placeholder artists/licenses.`
+  );
+  console.log('   Updated: assets/photos/manifest.json, assets/photos/wonders-manifest.json & assets/photos/CREDITS.md');
+  for (const sampleId of ['PE', 'OM', 'UY', 'TW', 'SI', 'VA', 'BT']) {
     const s = manifest[sampleId];
     if (s) {
       console.log(`   Sample ${sampleId}: ${s.artist} · ${s.license} (${s.commonsUrl})`);
