@@ -954,9 +954,10 @@ export class LabelEngine {
         : this.globe.hoveredIso2;
 
     // Fast dirty-frame check: avoid clearing & GPU-uploading a 2880x1800 2D canvas 60x/sec
-    // whenever camera pose, selection, safe-rect, active UI panels, and landmark state are unchanged.
+    // whenever camera pose, viewport offset, selection, safe-rect, active UI panels, and landmark state are unchanged.
     const cp = camera?.position;
     const cq = camera?.quaternion;
+    const vo = camera?.view;
     const sr = this._frameSafeRect;
     const activeLmKey =
       (this._explicitSelectedLandmark?.id || this._explicitSelectedLandmark?.name || '') +
@@ -974,8 +975,10 @@ export class LabelEngine {
       `${this._width}x${this._height}@${this._dpr}|${this._physicalVisible ? 1 : 0}|` +
       `${cp ? Math.round(cp.x * 2000) : 0},${cp ? Math.round(cp.y * 2000) : 0},${cp ? Math.round(cp.z * 2000) : 0}|` +
       `${cq ? Math.round(cq.x * 2000) : 0},${cq ? Math.round(cq.y * 2000) : 0},${cq ? Math.round(cq.z * 2000) : 0},${cq ? Math.round(cq.w * 2000) : 0}|` +
+      `${vo?.enabled ? `${Math.round(vo.offsetX)}:${Math.round(vo.offsetY)}` : '0'}|` +
       `${Math.round(dist * 500)}|${selectedIso || ''}|${hoveredIso || ''}|${this._detailIso2 || ''}:${this._detailStates.length}:${this._detailLandmarks.length}|` +
       `${activeLmKey}|${fogActive ? 1 : 0}:${visitedSet ? visitedSet.size : 0}|${camState.lens || ''}|${camState.sunMode || ''}|` +
+      `${this.globe._comparisonBridge ? `${this.globe._comparisonBridge.isoA}-${this.globe._comparisonBridge.isoB}` : ''}|` +
       `${Math.round(sr.left)},${Math.round(sr.top)},${Math.round(sr.right)},${Math.round(sr.bottom)}|` +
       `ui:${uiObs.sig}|` +
       `${this.globe._landmarkPinItems ? this.globe._landmarkPinItems.length : 0}:${this.globe._ambientLandmarksGroup?.visible ? 1 : 0}`;
@@ -994,7 +997,6 @@ export class LabelEngine {
     this._drawnCapitalBoxes = [];
     this._drawnCountryBoxes = [];
     this.globe?.clearEnclaveCalloutOverrides?.();
-
     const placedBoxes = [];
 
     // -------------------------------------------------------------------------

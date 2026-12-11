@@ -1,14 +1,13 @@
-// Living World Atlas — Build-Hashed Offline-Ready Service Worker
+// World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
 const CACHE_NAME = 'lwa-cache-__BUILD_HASH__';
 
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './atlas.bundle.js',
-  './atlas.css',
   './voyage.html',
   './voyage.bundle.js',
+  './atlas.css',
   './voyage.css',
   './manifest.json',
   './icon-180.png',
@@ -30,7 +29,7 @@ const PRECACHE_URLS = [
   './assets/textures/earth_clouds.jpg'
 ];
 
-// Stamped at build time with all bundled voices, Admin-1 borders, photos, music tracks & manifests
+// Stamped at build time with all bundled voices, Admin-1 borders, hero & wonder photos, music tracks & manifests
 const PRECACHE_MEDIA_URLS = __PRECACHE_MEDIA_URLS__;
 
 const MEDIA_PRECACHE_CHUNK_SIZE = 24;

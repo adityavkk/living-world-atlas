@@ -202,6 +202,8 @@ async function auditLayout(cdp, label) {
     const leftCluster = rectOf('.v-top-left');
     const centerCompass = rectOf('.v-compass-bar');
     const rightCluster = rectOf('.v-top-right');
+    const orbitalStrip = rectOf('[data-role="orbital-strip"]');
+    const lensLegend = rectOf('[data-role="lens-legend"]');
     const bottomDock = rectOf('.v-bottom-dock');
     const rudder = rectOf('.v-rudder-wrap.is-visible');
     const arrival = rectOf('.v-arrival-pill.is-visible');
@@ -211,9 +213,14 @@ async function auditLayout(cdp, label) {
     if (overlaps(centerCompass, rightCluster)) collisions.push('compass vs top-right');
     if (overlaps(leftCluster, rightCluster)) collisions.push('top-left vs top-right');
     if (overlaps(rudder, bottomDock)) collisions.push('rudder vs bottom-dock');
+    if (overlaps(orbitalStrip, leftCluster)) collisions.push('orbital-strip vs top-left');
+    if (overlaps(orbitalStrip, centerCompass)) collisions.push('orbital-strip vs compass');
+    if (overlaps(orbitalStrip, rightCluster)) collisions.push('orbital-strip vs top-right');
+    if (overlaps(orbitalStrip, bottomDock)) collisions.push('orbital-strip vs bottom-dock');
+    if (overlaps(lensLegend, bottomDock)) collisions.push('lens-legend vs bottom-dock');
 
-    // Measure HUD area ratio (verify >= 85% pure open world when no modal/dossier/welcome is open!)
-    const hudZones = [leftCluster, centerCompass, rightCluster, bottomDock, rudder].filter(Boolean);
+    // Measure HUD area ratio (verify >= 85% pure open world at low altitude!)
+    const hudZones = [leftCluster, centerCompass, rightCluster, orbitalStrip, lensLegend, bottomDock, rudder].filter(Boolean);
     const hudArea = hudZones.reduce((s, r) => s + r.width * r.height, 0);
     const openWorldPct = Number(((1 - hudArea / (vw * vh)) * 100).toFixed(1));
 
@@ -222,7 +229,14 @@ async function auditLayout(cdp, label) {
     const hudBtns = document.querySelectorAll('#voyage-hud button, #voyage-hud a');
     for (const el of hudBtns) {
       const st = getComputedStyle(el);
-      if (st.display === 'none' || st.visibility === 'hidden' || el.hidden || el.closest('[hidden]')) continue;
+      if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) < 0.05 || el.hidden || el.closest('[hidden]')) continue;
+      // Skip buttons inside opacity:0 pointer-events:none containers (e.g. orbital strip in low-alt mode)
+      let hiddenAnc = false;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const pst = getComputedStyle(p);
+        if (pst.display === 'none' || pst.visibility === 'hidden' || parseFloat(pst.opacity) < 0.05) { hiddenAnc = true; break; }
+      }
+      if (hiddenAnc) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       if (r.width < 43.5 || r.height < 43.5) {
@@ -249,8 +263,8 @@ async function auditLayout(cdp, label) {
 }
 
 async function main() {
-  if (!fs.existsSync(path.join(distDir, 'voyage.html'))) {
-    throw new Error('dist/voyage.html not found. Run `npm run build` first.');
+  if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+    throw new Error('dist/index.html not found. Run `npm run build` first.');
   }
 
   const chromePath = findChrome();
@@ -315,7 +329,7 @@ async function main() {
       deviceScaleFactor: 2,
       mobile: false
     });
-    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/voyage.html` });
+    await cdp.send('Page.navigate', { url: `http://127.0.0.1:${port}/` });
 
     // Wait for __voyageApp.isReady()
     for (let i = 0; i < 60; i++) {
@@ -649,7 +663,7 @@ async function main() {
       const bannerText = document.querySelector('#voyage-hud [data-role="port-banner-text"]')?.textContent?.trim() || '';
       window.__voyageApp.closePort();
       return {
-        ok: beforeCount === afterCount && /Preview/i.test(btnText) && /Atlas Preview/i.test(bannerText) && !/Arrived via/i.test(bannerText),
+        ok: beforeCount === afterCount && /Preview/i.test(btnText) && /Preview/i.test(bannerText) && !/Arrived via/i.test(bannerText),
         beforeCount, afterCount, btnText, bannerText
       };
     })()`);
@@ -673,8 +687,78 @@ async function main() {
     await cdp.eval(`window.__voyageApp.setSunMode('daylight'); window.__voyageApp.setFogOfWar(true); window.__voyageApp.setCameraMode('orbit');`);
     await sleep(1100);
     const fpsIpadProFog = await measureFps(cdp, 1200);
-    await cdp.eval(`window.__voyageApp.setFogOfWar(false); window.__voyageApp.setCameraMode('follow');`);
+    await cdp.eval(`window.__voyageApp.setFogOfWar(false); window.__voyageApp.setCraft('ship');`);
     console.log('[P2-1 iPad Pro 12.9 FPS]', JSON.stringify({ night: fpsIpadProNight, fogOrbit: fpsIpadProFog }));
+
+    // -------------------------------------------------------------------------
+    // 3b. Unified 4th Vantage — 🛰️ Satellite ("Uber View") Checks (Desktop + iPad Mini Portrait)
+    // -------------------------------------------------------------------------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+    await cdp.eval(`window.__voyageApp.setSunMode('daylight'); window.__voyageApp.setCraft('satellite');`);
+    await sleep(600);
+    await cdp.screenshot('14-desktop-satellite-uber-view');
+    const satDesktopLayout = await auditLayout(cdp, 'Desktop 1440x900 Satellite');
+    console.log('[Layout Desktop Satellite]', JSON.stringify(satDesktopLayout));
+
+    // Test Data Lenses + Orbital Scan + 3D Diorama + Descend Here + Compare + Quest!
+    await cdp.eval(`window.__voyageApp.setLens('political');`);
+    await sleep(350);
+    await cdp.screenshot('15-desktop-satellite-political-lens');
+    const satFeatures = await cdp.eval(`(async () => {
+      const lensNow = window.__voyageApp.getLens();
+      const legEl = document.querySelector('[data-role="lens-legend"]');
+      const legendVis = Boolean(legEl && !legEl.hidden && getComputedStyle(legEl).display !== 'none' && parseFloat(getComputedStyle(legEl).opacity) > 0.5);
+      window.__voyageApp.setLens('satellite');
+      const before = window.__voyageApp.getLogbookSummary();
+      window.__voyageApp.openOrbitalScan('JP');
+      await new Promise(r => setTimeout(r, 700));
+      const bannerTxt = document.querySelector('[data-role="port-banner-text"]')?.textContent?.trim() || '';
+      const hasDescendBtn = Boolean(document.querySelector('[data-role="port-descend-btn"]:not([hidden])'));
+      const afterScan = window.__voyageApp.getLogbookSummary();
+      const landmarks3d = window.__voyageApp.getActiveLandmarkModels?.()?.length || 0;
+      const jpBroken = [...document.querySelectorAll('#dossier-root img')].filter(i => !i.complete || i.naturalWidth === 0).length;
+
+      // Test Descend Here from Satellite JP scan -> lands in Caravel/Balloon near JP!
+      window.__voyageApp.descendToCountry('JP');
+      await new Promise(r => setTimeout(r, 400));
+      const descendedCraft = window.__voyageApp.getState().craft;
+      const descendedLoc = window.__voyageApp.getSense()?.nearbyPort?.iso2 || window.__voyageApp.getSense()?.currentCountry?.iso2 || null;
+
+      // Test Compare Two Nations (auto-ascends to Satellite!)
+      window.__voyageApp.openCompare('JP', 'FR');
+      await new Promise(r => setTimeout(r, 450));
+      const compareOpen = Boolean(window.__voyageApp.getCompareState?.()?.open);
+      const compareCraft = window.__voyageApp.getState().craft;
+      window.__voyageApp.closeCompare();
+
+      // Test Quest (Mystery Country)
+      window.__voyageApp.startChallenge('mystery');
+      await new Promise(r => setTimeout(r, 400));
+      const questActive = document.body.classList.contains('quest-active');
+      const exitBtn = document.querySelector('#quest-banner-root [data-pq-banner="stop-quest"], #quest-banner-root [data-pq-banner="exp-exit"]');
+      if (exitBtn) exitBtn.click();
+      await new Promise(r => setTimeout(r, 300));
+      const questExited = !document.body.classList.contains('quest-active');
+
+      return {
+        ok: lensNow === 'political' && legendVis && /Orbital Scan/i.test(bannerTxt) && hasDescendBtn && afterScan.visitedCount === before.visitedCount && afterScan.orbitalScanCount >= 1 && jpBroken === 0 && descendedCraft !== 'satellite' && descendedLoc === 'JP' && compareOpen && compareCraft === 'satellite' && questActive && questExited,
+        lensNow, legendVis, bannerTxt, hasDescendBtn,
+        visitedUnchanged: afterScan.visitedCount === before.visitedCount,
+        orbitalScanCount: afterScan.orbitalScanCount,
+        landmarks3d, jpBroken, descendedCraft, descendedLoc, compareOpen, compareCraft, questActive, questExited
+      };
+    })()`);
+    console.log('[Unified Satellite Uber-View]', JSON.stringify(satFeatures));
+
+    // iPad Mini Portrait (744x1133) Satellite layout audit!
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 744, height: 1133, deviceScaleFactor: 2, mobile: true });
+    await cdp.eval(`window.__voyageApp.setCraft('satellite');`);
+    await sleep(500);
+    await cdp.screenshot('16-ipad-mini-portrait-satellite');
+    const satMiniLayout = await auditLayout(cdp, 'iPad Mini Portrait 744x1133 Satellite');
+    console.log('[Layout iPad Mini Satellite]', JSON.stringify(satMiniLayout));
+    await cdp.eval(`window.__voyageApp.setCraft('ship');`);
+    await sleep(300);
 
     // -------------------------------------------------------------------------
     // 4. Service Worker Full Planetary Offline Precache + P1-5 Reload Persistence + P2-6 Offline Unvisited Country
@@ -739,7 +823,7 @@ async function main() {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
     // Summary & strict assertions
-    const allLayouts = [desktopLayout, ...ipadLayouts];
+    const allLayouts = [desktopLayout, satDesktopLayout, satMiniLayout, ...ipadLayouts];
     const totalCollisions = allLayouts.reduce((s, l) => s + l.collisions.length, 0);
     const totalSmallBtns = allLayouts.reduce((s, l) => s + l.smallButtons.length, 0);
     const totalBrokenImgs = allLayouts.reduce((s, l) => s + l.brokenImgs.length, 0);
@@ -767,6 +851,7 @@ async function main() {
     console.log(`  16px input OK    : ${drawerChecks.inputOk} (${drawerChecks.fontSizePx}px)`);
     console.log(`  Desktop FPS      : ${fpsDaylight} / ${fpsFog} / ${fpsNight}`);
     console.log(`  iPad Pro 13 FPS  : Night ${fpsIpadProNight} / Fog ${fpsIpadProFog}`);
+    console.log(`  Satellite Uber   : ${satFeatures.ok} (3D landmarks=${satFeatures.landmarks3d}, descend=${satFeatures.descendedCraft}/${satFeatures.descendedLoc})`);
     console.log(`  PWA Cached URLs  : ${swCheck.totalCached}`);
     console.log(`  Screenshots dir  : ${shotDir}`);
 
@@ -793,7 +878,8 @@ async function main() {
       !p1NewCheck.ok ||
       !p2bKenyaCheck.ok ||
       !p15ReloadCheck.ok ||
-      !p26OfflineCountry.ok
+      !p26OfflineCountry.ok ||
+      !satFeatures.ok
     ) {
       process.exitCode = 1;
     }

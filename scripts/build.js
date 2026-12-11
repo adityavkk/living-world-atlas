@@ -92,34 +92,27 @@ async function build() {
     });
   }
 
-  // 2. Bundle JS with esbuild (Atlas + World Voyage Odyssey dual entry)
-  const bundleOut = path.join(distDir, 'atlas.bundle.js');
+  // 2. Bundle unified World Voyage Odyssey app with esbuild (single lean entry -> dist/voyage.bundle.js)
+  const legacyAtlasBundle = path.join(distDir, 'atlas.bundle.js');
+  if (fs.existsSync(legacyAtlasBundle)) {
+    fs.unlinkSync(legacyAtlasBundle);
+  }
+
+  const voyageEntry = path.join(rootDir, 'src', 'voyage', 'voyage-main.js');
+  if (!fs.existsSync(voyageEntry)) {
+    throw new Error('Required build entry missing: src/voyage/voyage-main.js');
+  }
+  const voyageBundleOut = path.join(distDir, 'voyage.bundle.js');
   await esbuild.build({
-    entryPoints: [path.join(rootDir, 'src', 'main.js')],
+    entryPoints: [voyageEntry],
     bundle: true,
     format: 'esm',
     minify: true,
     sourcemap: false,
-    outfile: bundleOut,
+    outfile: voyageBundleOut,
     target: ['es2020', 'safari15']
   });
-  const bundleSize = fs.statSync(bundleOut).size;
-
-  const voyageEntry = path.join(rootDir, 'src', 'voyage', 'voyage-main.js');
-  const voyageBundleOut = path.join(distDir, 'voyage.bundle.js');
-  let voyageBundleSize = 0;
-  if (fs.existsSync(voyageEntry)) {
-    await esbuild.build({
-      entryPoints: [voyageEntry],
-      bundle: true,
-      format: 'esm',
-      minify: true,
-      sourcemap: false,
-      outfile: voyageBundleOut,
-      target: ['es2020', 'safari15']
-    });
-    voyageBundleSize = fs.statSync(voyageBundleOut).size;
-  }
+  const voyageBundleSize = fs.statSync(voyageBundleOut).size;
 
   // 3. Copy static shells, CSS, PWA manifest, and PNG + SVG icons
   const cssOut = path.join(distDir, 'atlas.css');
@@ -127,17 +120,18 @@ async function build() {
     path.join(rootDir, 'src', 'styles', 'atlas.css'),
     cssOut
   );
+  const indexHtmlOut = path.join(distDir, 'index.html');
   copyFileSafe(
     path.join(rootDir, 'src', 'index.html'),
-    path.join(distDir, 'index.html')
+    indexHtmlOut
   );
   const voyageCssOut = path.join(distDir, 'voyage.css');
-  const voyageCssSize = copyFileOptional(
+  const voyageCssSize = copyFileSafe(
     path.join(rootDir, 'src', 'styles', 'voyage.css'),
     voyageCssOut
   );
   const voyageHtmlOut = path.join(distDir, 'voyage.html');
-  copyFileOptional(
+  copyFileSafe(
     path.join(rootDir, 'src', 'voyage.html'),
     voyageHtmlOut
   );
@@ -268,6 +262,11 @@ async function build() {
       precacheMediaSet.add(`./assets/photos/${name}`);
     }
   }
+  for (const name of wonderPhotos.files) {
+    if (/\.(jpe?g|png|webp)$/i.test(name)) {
+      precacheMediaSet.add(`./assets/photos/wonders/${name}`);
+    }
+  }
   for (const name of audioMusic.files) {
     precacheMediaSet.add(`./assets/audio/music/${name}`);
   }
@@ -285,10 +284,10 @@ async function build() {
 
   const buildHash = computeBuildHash(
     [
-      bundleOut,
-      cssOut,
       voyageBundleOut,
+      cssOut,
       voyageCssOut,
+      indexHtmlOut,
       voyageHtmlOut,
       path.join(distDir, 'data', 'countries.json'),
       path.join(distDir, 'data', 'admin1-index.json'),
@@ -314,17 +313,12 @@ async function build() {
   );
   const elapsedMs = Math.round(performance.now() - t0);
 
-  console.log('\nLiving World Atlas — Build Summary');
-  console.log('----------------------------------');
+  console.log('\nWorld Voyage Odyssey — Unified Build Summary');
+  console.log('--------------------------------------------');
   console.log(`  build hash      : ${buildHash} (lwa-cache-${buildHash})`);
-  console.log(`  atlas.bundle.js : ${formatBytes(bundleSize)}`);
+  console.log(`  voyage.bundle.js: ${formatBytes(voyageBundleSize)}`);
   console.log(`  atlas.css       : ${formatBytes(cssSize)}`);
-  if (voyageBundleSize > 0) {
-    console.log(`  voyage.bundle.js: ${formatBytes(voyageBundleSize)}`);
-  }
-  if (voyageCssSize > 0) {
-    console.log(`  voyage.css      : ${formatBytes(voyageCssSize)}`);
-  }
+  console.log(`  voyage.css      : ${formatBytes(voyageCssSize)}`);
   console.log(`  data/*.json     : ${formatBytes(dataBytes)} (${requiredDataFiles.length} files)`);
   console.log(`  admin1/*.json   : ${formatBytes(admin1.bytes)} (${admin1.count} files)`);
   console.log(`  audio (music)   : ${formatBytes(audioMusic.bytes)} (${audioMusic.count} files)`);
