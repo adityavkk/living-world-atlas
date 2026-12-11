@@ -22,7 +22,7 @@ const BATCH_SIZE = 25;
 const BATCH_DELAY_MS = 900;
 
 const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor)$/i;
-const FORBIDDEN_LICENSE_RE = /CC\s*BY-SA\s*\/\s*Public\s*Domain/i;
+const FORBIDDEN_LICENSE_RE = /(?:CC\s*BY-SA\s*\/\s*Public\s*Domain|^Attribution$)/i;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -152,6 +152,21 @@ function cleanLicense(extmetadata) {
     .replace(/^pd$/i, 'Public domain')
     .replace(/\s{2,}/g, ' ')
     .trim();
+
+  // Enrich Wikimedia Commons' bare {{Attribution}} template into an explicit named license
+  if (/^Attribution$/i.test(lic)) {
+    const terms = stripHtmlPreserveStructure(extmetadata?.UsageTerms?.value || '');
+    const licUrl = stripHtmlPreserveStructure(extmetadata?.LicenseUrl?.value || '');
+    if (terms && !/^Attribution$/i.test(terms) && terms.length <= 64) {
+      lic = terms;
+    } else if (/creativecommons\.org\/licenses\/by-sa\/(\d+\.\d+)/i.test(licUrl)) {
+      lic = `CC BY-SA ${licUrl.match(/by-sa\/(\d+\.\d+)/i)[1]}`;
+    } else if (/creativecommons\.org\/licenses\/by\/(\d+\.\d+)/i.test(licUrl)) {
+      lic = `CC BY ${licUrl.match(/by\/(\d+\.\d+)/i)[1]}`;
+    } else {
+      lic = 'Wikimedia Attribution (Free Use with Credit)';
+    }
+  }
 
   return lic;
 }

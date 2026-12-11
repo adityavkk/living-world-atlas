@@ -636,7 +636,7 @@ function readJpegDimensions(buf) {
 }
 
 const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Unknown photographer|^Anonymous$/i;
-const FORBIDDEN_PHOTO_LICENSE_RE = /CC BY-SA\s*\/\s*Public Domain/i;
+const FORBIDDEN_PHOTO_LICENSE_RE = /(?:CC BY-SA\s*\/\s*Public Domain|^Attribution$)/i;
 
 function resolvePhotoSourceHost(manifestEntry) {
   const url = String(manifestEntry?.commonsUrl || '');
@@ -1449,6 +1449,10 @@ function main() {
         errors.push(`V15 FAIL: Invalid JPEG magic bytes/SOF on ${c.iso2}: ${c.media.photoFile}`);
       } else if (pfDims.height > pfDims.width) {
         errors.push(`V15 FAIL: Portrait hero photo (${pfDims.width}x${pfDims.height}) on ${c.iso2}: ${c.media.photoFile}`);
+      } else if (pfDims.width < 800) {
+        errors.push(`V16 FAIL: Hero photo below 800px wide (${pfDims.width}x${pfDims.height}) on ${c.iso2}: ${c.media.photoFile}`);
+      } else if (pfDims.width / pfDims.height < 1.25) {
+        errors.push(`V16 FAIL: Near-square hero photo (${pfDims.width}x${pfDims.height}, ar=${(pfDims.width / pfDims.height).toFixed(2)}) on ${c.iso2}: ${c.media.photoFile}`);
       }
     }
     for (const wKind of ['wildlife', 'cuisine']) {
@@ -1463,8 +1467,11 @@ function main() {
           if (wpSize <= 8192) {
             errors.push(`V15 FAIL: Wonder photo too small (${wpSize} B) on ${c.iso2}.${wKind}: ${wp.file}`);
           }
-          if (!readJpegDimensions(wpBuf)) {
+          const wpDims = readJpegDimensions(wpBuf);
+          if (!wpDims) {
             errors.push(`V15 FAIL: Invalid JPEG magic bytes/SOF on ${c.iso2}.${wKind}: ${wp.file}`);
+          } else if (wpDims.height > wpDims.width) {
+            errors.push(`V16 FAIL: Portrait wonder photo (${wpDims.width}x${wpDims.height}) on ${c.iso2}.${wKind}: ${wp.file}`);
           }
         }
         if (!wp.artist || FORBIDDEN_PHOTO_ARTIST_RE.test(wp.artist)) {

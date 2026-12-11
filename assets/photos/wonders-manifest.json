@@ -431,14 +431,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_pk.jpg",
       "title": "Markhor (Spiral-Horned Mountain Goat)",
-      "sourceFile": "File:Markhor Schraubenziege Capra falconeri Zoo Augsburg-02.jpg",
-      "artist": "Rufus46",
-      "license": "CC BY-SA 3.0",
-      "credit": "Rufus46 · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Markhor_Schraubenziege_Capra_falconeri_Zoo_Augsburg-02.jpg",
-      "bytes": 60031,
-      "width": 560,
-      "height": 566
+      "sourceFile": "File:Capra falconeri 1 - Syracuse Zoo.jpg",
+      "artist": "Dave Pape",
+      "license": "Public domain",
+      "credit": "Dave Pape · Public domain · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Capra_falconeri_1_-_Syracuse_Zoo.jpg",
+      "bytes": 46386,
+      "width": 640,
+      "height": 426
     }
   },
   "UZ": {
@@ -761,14 +761,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_rw.jpg",
       "title": "Mountain Gorilla",
-      "sourceFile": "File:Susa group, mountain gorilla.jpg",
-      "artist": "d_proffer",
-      "license": "CC BY 2.0",
-      "credit": "d_proffer · CC BY 2.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Susa_group,_mountain_gorilla.jpg",
-      "bytes": 63611,
-      "width": 560,
-      "height": 588
+      "sourceFile": "File:Mountain Gorilla in Volcanoes Park, Rwanda.jpg",
+      "artist": "Maxime Ishmax",
+      "license": "CC BY-SA 4.0",
+      "credit": "Maxime Ishmax · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mountain_Gorilla_in_Volcanoes_Park,_Rwanda.jpg",
+      "bytes": 40562,
+      "width": 640,
+      "height": 372
     }
   },
   "UG": {
@@ -1165,14 +1165,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_ca.jpg",
       "title": "Polar Bear",
-      "sourceFile": "File:Polar Bear - Alaska (cropped).jpg",
-      "artist": "Alan Wilson",
-      "license": "CC BY-SA 3.0",
-      "credit": "Alan Wilson · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg",
-      "bytes": 27011,
-      "width": 560,
-      "height": 562
+      "sourceFile": "File:A mother polar bear and her two cubs.jpg",
+      "artist": "Candice M.",
+      "license": "CC BY 4.0",
+      "credit": "Candice M. · CC BY 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:A_mother_polar_bear_and_her_two_cubs.jpg",
+      "bytes": 42882,
+      "width": 640,
+      "height": 426
     },
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_ca.jpg",
@@ -1217,14 +1217,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_gt.jpg",
       "title": "Resplendent Quetzal",
-      "sourceFile": "File:Resplendent Quetzal (Pharomachrus mocinno) (5772514472).jpg",
-      "artist": "Dominic Sherony",
-      "license": "CC BY-SA 2.0",
-      "credit": "Dominic Sherony · CC BY-SA 2.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Resplendent_Quetzal_(Pharomachrus_mocinno)_(5772514472).jpg",
-      "bytes": 25907,
-      "width": 560,
-      "height": 570
+      "sourceFile": "File:058 Male Resplendent quetzal in Los Quetzales National Park Photo by Giles Laurent.jpg",
+      "artist": "Giles Laurent",
+      "license": "CC BY-SA 4.0",
+      "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:058_Male_Resplendent_quetzal_in_Los_Quetzales_National_Park_Photo_by_Giles_Laurent.jpg",
+      "bytes": 27103,
+      "width": 640,
+      "height": 426
     }
   },
   "CR": {
@@ -1321,14 +1321,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_ar.jpg",
       "title": "Argentine Asado",
-      "sourceFile": "File:Asado 2005.jpg",
-      "artist": "Bleff",
-      "license": "Attribution",
-      "credit": "Bleff · Attribution · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Asado_2005.jpg",
-      "bytes": 41888,
-      "width": 560,
-      "height": 370
+      "sourceFile": "File:Chorizos argentinos y cortes de costilla a la parrilla.jpg",
+      "artist": "Horacio Cambeiro",
+      "license": "CC BY 3.0",
+      "credit": "Horacio Cambeiro · CC BY 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chorizos_argentinos_y_cortes_de_costilla_a_la_parrilla.jpg",
+      "bytes": 46134,
+      "width": 640,
+      "height": 440
     }
   },
   "CL": {
@@ -1680,15 +1680,15 @@
   "CU": {
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_cu.jpg",
-      "title": "Ropa Vieja",
-      "sourceFile": "File:RealRopaVieja.jpg",
-      "artist": "TGrey89",
-      "license": "CC0",
-      "credit": "TGrey89 · CC0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:RealRopaVieja.jpg",
-      "bytes": 45663,
-      "width": 560,
-      "height": 746
+      "title": "Cuban Sandwich (Cubano)",
+      "sourceFile": "File:Cubano sandwich.jpg",
+      "artist": "jeffreyw",
+      "license": "CC BY 2.0",
+      "credit": "jeffreyw · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cubano_sandwich.jpg",
+      "bytes": 42251,
+      "width": 640,
+      "height": 442
     },
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_cu.jpg",
@@ -2479,14 +2479,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_kg.jpg",
       "title": "Hand-Pulled Lagman Noodles",
-      "sourceFile": "File:Лагман.jpg",
-      "artist": "Армен Авакян",
-      "license": "CC BY-SA 3.0",
-      "credit": "Армен Авакян · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D0%B3%D0%BC%D0%B0%D0%BD.jpg",
-      "bytes": 40712,
+      "sourceFile": "File:Порция лагмана.jpg",
+      "artist": "EugSan",
+      "license": "CC BY-SA 4.0",
+      "credit": "EugSan · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%BE%D1%80%D1%86%D0%B8%D1%8F_%D0%BB%D0%B0%D0%B3%D0%BC%D0%B0%D0%BD%D0%B0.jpg",
+      "bytes": 41197,
       "width": 640,
-      "height": 642
+      "height": 426
     }
   },
   "LB": {

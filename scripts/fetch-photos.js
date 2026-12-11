@@ -33,8 +33,8 @@ const API_DELAY_MS = 650;
 const IMG_DELAY_MS = 380;
 
 const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor|n\/a|none|various)$/i;
-const VALID_FREE_LICENSE_RE = /^(?:CC\s*(?:BY(?:-SA)?|0)|Public\s*domain|GFDL|FAL|KOGL|Attribution|Free\s*Art|PD-)/i;
-const BAD_LICENSE_RE = /(?:fair\s*use|non-free|copyrighted|restricted|all\s*rights\s*reserved|CC\s*BY-SA\s*\/\s*Public\s*Domain)/i;
+const VALID_FREE_LICENSE_RE = /^(?:CC\s*(?:BY(?:-SA)?|0)|Public\s*domain|GFDL|FAL|KOGL|Wikimedia\s+Attribution|Free\s*Art|PD-)/i;
+const BAD_LICENSE_RE = /(?:fair\s*use|non-free|copyrighted|restricted|all\s*rights\s*reserved|CC\s*BY-SA\s*\/\s*Public\s*Domain|^Attribution$)/i;
 
 // Reject flags, coats of arms, maps, logos, diagrams, collages, stamps, coins, satellite views
 const BAD_FILENAME_BASE_RE = /(?:^|[_\s\-()])(?:flag|bandera|drapeau|coat[_\s]of[_\s]arms|arms[_\s]of|emblem|blason|wappen|escudo|map|maps|mapa|karte|carte|location|orthographic|locator|globe|projection|topo|topographic|relief[_\s]map|outline|diagram|chart|graph|logo|icon|symbol|stamp|coin|banknote|currency|passport|signature|autograph|administrative|provinces|districts|regions[_\s]of|divisions|municipalities|parishes|cantons|counties|states[_\s]of|demographics|population|climate|koppen|köppen|satellite|satview|iss\d+|landsat|modis|nasa|eo|etm|srtm|blank|stub|wikimedia|wikipedia|commons|disambig|question[_\s]book|ambox|padlock|nuvola|gnome|tango|openclipart|collage|montage|infographic|schematic|range[_\s]map|distribution|world[_\s]map|locator[_\s]map|great[_\s]seal|state[_\s]seal|national[_\s]seal|official[_\s]seal)(?:[_\s\-().]|$)/i;
@@ -1135,7 +1135,7 @@ const WILDLIFE_TARGETS = [
   { iso2: 'MN', label: 'Przewalski’s Wild Horse (Takhi)', titles: ["Przewalski's horse", 'Bactrian camel'], search: 'Przewalski horse Equus ferus przewalskii' },
   { iso2: 'TW', label: 'Formosan Blue Magpie', titles: ['Taiwan blue magpie', 'Formosan black bear'], search: 'Taiwan blue magpie Urocissa caerulea' },
   // Middle East & Central/South Asia (6)
-  { iso2: 'PK', label: 'Markhor (Spiral-Horned Mountain Goat)', titles: ['Markhor'], search: 'Capra falconeri markhor' },
+  { iso2: 'PK', label: 'Markhor (Spiral-Horned Mountain Goat)', cands: [{ file: 'File:Capra falconeri 1 - Syracuse Zoo.jpg', label: 'Markhor (Spiral-Horned Mountain Goat)' }, { page: 'Markhor', label: 'Markhor (Spiral-Horned Mountain Goat)' }], search: 'Capra falconeri markhor' },
   { iso2: 'UZ', label: 'Snow Leopard', titles: ['Snow leopard'], search: 'Snow leopard Panthera uncia' },
   { iso2: 'TR', label: 'Van Cat', titles: ['Van cat', 'Kangal Shepherd Dog'], search: 'Van cat Turkey odd eyed' },
   { iso2: 'JO', label: 'Arabian Oryx', titles: ['Arabian oryx'], search: 'Arabian oryx Oryx leucoryx' },
@@ -1151,7 +1151,7 @@ const WILDLIFE_TARGETS = [
   { iso2: 'MG', label: 'Ring-Tailed Lemur', titles: ['Ring-tailed lemur', 'Indri'], search: 'Ring-tailed lemur Lemur catta Madagascar' },
   { iso2: 'NA', label: 'Gemsbok Oryx', titles: ['Gemsbok'], search: 'Gemsbok Oryx gazella Namibia' },
   { iso2: 'BW', label: 'Kalahari Meerkat', titles: ['Meerkat', 'African bush elephant'], search: 'Meerkat Suricata suricatta Kalahari' },
-  { iso2: 'RW', label: 'Mountain Gorilla', titles: ['Mountain gorilla'], search: 'Mountain gorilla Gorilla beringei Rwanda' },
+  { iso2: 'RW', label: 'Mountain Gorilla', cands: [{ file: 'File:Mountain Gorilla in Volcanoes Park, Rwanda.jpg', label: 'Mountain Gorilla' }, { page: 'Mountain gorilla', label: 'Mountain Gorilla' }], search: 'Mountain gorilla Gorilla beringei Rwanda' },
   { iso2: 'UG', label: 'Grey Crowned Crane', titles: ['Grey crowned crane', 'Shoebill'], search: 'Grey crowned crane Balearica regulorum' },
   { iso2: 'DZ', label: 'Fennec Fox', titles: ['Fennec fox'], search: 'Fennec fox Vulpes zerda' },
   // Europe (12)
@@ -1169,9 +1169,9 @@ const WILDLIFE_TARGETS = [
   { iso2: 'PL', label: 'European Bison (Żubr)', titles: ['European bison'], search: 'European bison Bison bonasus' },
   // Americas (11)
   { iso2: 'US', label: 'American Bison', titles: ['American bison', 'Bald eagle'], search: 'American bison Bison bison Yellowstone' },
-  { iso2: 'CA', label: 'Polar Bear', titles: ['Polar bear', 'North American beaver'], search: 'Polar bear Ursus maritimus Canada' },
+  { iso2: 'CA', label: 'Polar Bear', cands: [{ file: 'File:A mother polar bear and her two cubs.jpg', label: 'Polar Bear' }, { page: 'Polar bear', label: 'Polar Bear' }], search: 'Polar bear Ursus maritimus Canada' },
   { iso2: 'MX', label: 'Axolotl Salamander', titles: ['Axolotl', 'Monarch butterfly'], search: 'Axolotl Ambystoma mexicanum' },
-  { iso2: 'GT', label: 'Resplendent Quetzal', titles: ['Resplendent quetzal'], search: 'Resplendent quetzal Pharomachrus mocinno' },
+  { iso2: 'GT', label: 'Resplendent Quetzal', cands: [{ file: 'File:058 Male Resplendent quetzal in Los Quetzales National Park Photo by Giles Laurent.jpg', label: 'Resplendent Quetzal' }, { page: 'Resplendent quetzal', label: 'Resplendent Quetzal' }], search: 'Resplendent quetzal Pharomachrus mocinno' },
   { iso2: 'CR', label: 'Red-Eyed Tree Frog', titles: ['Agalychnis callidryas', 'Brown-throated sloth'], search: 'Red-eyed tree frog Agalychnis callidryas' },
   { iso2: 'PE', label: 'Vicuña', titles: ['Vicuña', 'Andean condor'], search: 'Vicuna Vicugna vicugna Peru' },
   { iso2: 'BR', label: 'Jaguar', titles: ['Jaguar', 'Hyacinth macaw'], search: 'Jaguar Panthera onca Pantanal Brazil' },
@@ -1241,11 +1241,11 @@ const CUISINE_TARGETS = [
   { iso2: 'CA', label: 'Québécois Poutine', titles: ['Poutine'], search: 'Poutine Quebec fries cheese curds' },
   { iso2: 'MX', label: 'Mole Poblano', titles: ['Mole poblano', 'Taco'], search: 'Mole poblano Mexican dish' },
   { iso2: 'CR', label: 'Gallo Pinto', titles: ['Gallo pinto'], search: 'Gallo pinto Costa Rica rice beans' },
-  { iso2: 'CU', label: 'Ropa Vieja', titles: ['Ropa vieja'], search: 'Ropa vieja Cuban braised beef' },
+  { iso2: 'CU', label: 'Cuban Sandwich (Cubano)', cands: [{ file: 'File:Cubano sandwich.jpg', label: 'Cuban Sandwich (Cubano)' }, { page: 'Ropa vieja', label: 'Ropa Vieja' }], search: 'Cuban sandwich Ropa vieja Cuba' },
   { iso2: 'JM', label: 'Ackee and Saltfish', titles: ['Ackee and saltfish', 'Jerk (cooking)'], search: 'Ackee and saltfish Jamaican dish' },
   { iso2: 'PE', label: 'Peruvian Ceviche', titles: ['Ceviche', 'Lomo saltado'], search: 'Peruvian ceviche dish' },
   { iso2: 'BR', label: 'Pão de Queijo Cheese Bread', titles: ['Pão de queijo', 'Brazilian cuisine'], search: 'Feijoada brasileira prato' },
-  { iso2: 'AR', label: 'Fire-Grilled Asado & Empanadas', titles: ['Asado', 'Empanada'], search: 'Argentine asado grill empanadas' },
+  { iso2: 'AR', label: 'Argentine Asado', cands: [{ file: 'File:Chorizos argentinos y cortes de costilla a la parrilla.jpg', label: 'Argentine Asado' }, { page: 'Asado', label: 'Argentine Asado' }], search: 'Argentine asado grill parrilla' },
   { iso2: 'CO', label: 'Bandeja Paisa & Arepas', titles: ['Bandeja paisa', 'Arepa'], search: 'Bandeja paisa Colombian dish' },
   { iso2: 'UY', label: 'Chivito', titles: ['Chivito (sandwich)'], search: 'Chivito Uruguayan sandwich' },
   // Oceania (3)
@@ -1357,7 +1357,7 @@ const CUISINE_TARGETS_V15 = [
   { iso2: 'BN', cands: [{ page: 'Ambuyat', label: 'Bruneian Ambuyat' }], search: 'Ambuyat Brunei food' },
   { iso2: 'IQ', cands: [{ page: 'Masgouf', label: 'Iraqi Masgouf Grilled Carp' }], search: 'Masgouf Iraqi grilled fish' },
   { iso2: 'KZ', cands: [{ page: 'Beshbarmak', label: 'Kazakh Beshbarmak' }], search: 'Beshbarmak Kazakh dish' },
-  { iso2: 'KG', cands: [{ page: 'Laghman (food)', label: 'Hand-Pulled Lagman Noodles' }], search: 'Lagman noodles Central Asia' },
+  { iso2: 'KG', cands: [{ file: 'File:Порция лагмана.jpg', label: 'Hand-Pulled Lagman Noodles' }, { page: 'Laghman (food)', label: 'Hand-Pulled Lagman Noodles' }], search: 'Lagman noodles Central Asia' },
   { iso2: 'LA', cands: [{ page: 'Larb', label: 'Lao Larb Herb Salad' }], search: 'Larb Lao salad' },
   { iso2: 'LB', cands: [{ page: 'Tabbouleh', label: 'Lebanese Tabbouleh' }], search: 'Tabbouleh Lebanese salad' },
   { iso2: 'MV', cands: [{ page: 'Mas huni', label: 'Maldivian Mas Huni' }], search: 'Mas huni Maldives' },
@@ -1501,6 +1501,12 @@ function cleanLicense(extmetadata) {
     .replace(/^pd$/i, 'Public domain')
     .replace(/\s{2,}/g, ' ')
     .trim();
+  if (/^Attribution$/i.test(lic)) {
+    const terms = stripHtml(extmetadata?.UsageTerms?.value || '');
+    lic = terms && !/^Attribution$/i.test(terms) && terms.length <= 64
+      ? terms
+      : 'Wikimedia Attribution (Free Use with Credit)';
+  }
   return lic;
 }
 
@@ -2043,7 +2049,7 @@ async function fetchWonderCategory(kind, targets, wondersManifest, usedSourceFil
       if (!fileTitle) continue;
       const meta = extractImageMeta(commonsInfoMap.get(fileTitle));
       if (!meta) continue;
-      if (meta.aspect < 0.88) continue;
+      if (meta.aspect < 1.0) continue;
       if (usedSourceFiles.has(meta.sourceFile)) continue;
       const sc = scoreCandidate(meta) + (cands.length - idx) * 6;
       if (sc > bestScore) {
@@ -2051,22 +2057,22 @@ async function fetchWonderCategory(kind, targets, wondersManifest, usedSourceFil
         chosen = meta;
         chosenLabel = cand.label || t.label;
       }
-      if (idx === 0 && meta.aspect >= 1.0 && meta.aspect <= 2.4) break;
+      if (idx === 0 && meta.aspect >= 1.25 && meta.aspect <= 2.4) break;
     }
 
-    if ((!chosen || chosen.aspect < 0.95) && cands[0]?.page) {
+    if ((!chosen || chosen.aspect < 1.0) && cands[0]?.page) {
       await sleep(200);
       const mlMeta = await findViaMediaList(cands[0].page);
-      if (mlMeta && mlMeta.aspect >= 0.95 && !usedSourceFiles.has(mlMeta.sourceFile) && (!chosen || scoreCandidate(mlMeta) > scoreCandidate(chosen))) {
+      if (mlMeta && mlMeta.aspect >= 1.0 && !usedSourceFiles.has(mlMeta.sourceFile) && (!chosen || scoreCandidate(mlMeta) > scoreCandidate(chosen))) {
         chosen = mlMeta;
         chosenLabel = cands[0].label || t.label;
       }
     }
 
-    if ((!chosen || chosen.aspect < 0.9) && t.search) {
+    if ((!chosen || chosen.aspect < 1.0) && t.search) {
       await sleep(250);
       const csMeta = await findViaCommonsSearch(t.search);
-      if (csMeta && csMeta.aspect >= 0.95 && !usedSourceFiles.has(csMeta.sourceFile) && (!chosen || scoreCandidate(csMeta) > scoreCandidate(chosen))) {
+      if (csMeta && csMeta.aspect >= 1.0 && !usedSourceFiles.has(csMeta.sourceFile) && (!chosen || scoreCandidate(csMeta) > scoreCandidate(chosen))) {
         chosen = csMeta;
         chosenLabel = cands[0]?.label || t.label;
       }

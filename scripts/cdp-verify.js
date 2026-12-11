@@ -1129,8 +1129,11 @@ async function main() {
         }
       }
 
-      // 2) Hero photo orientation & resolution + wonder photo coverage audit
+      // 2) Hero photo orientation & resolution + wonder photo orientation + license audit
       const portraitHeroes = [];
+      const narrowHeroes = [];
+      const portraitWonders = [];
+      const bareAttributionLicenses = [];
       let heroesGe800 = 0;
       let frHeroDims = null;
       let wonderPhotoCount = 0;
@@ -1142,16 +1145,62 @@ async function main() {
           const dims = readJpegDimensions(fullPath);
           if (dims) {
             if (dims.height > dims.width) portraitHeroes.push({ iso2: c.iso2, ...dims });
+            if (dims.width < 800 || dims.width / dims.height < 1.24) narrowHeroes.push({ iso2: c.iso2, ...dims });
             if (dims.width >= 800) heroesGe800++;
             if (c.iso2 === 'FR') frHeroDims = dims;
           }
         }
+        const heroLic = String(c.media?.heroCredit?.license || '').trim();
+        if (/^Attribution$/i.test(heroLic)) bareAttributionLicenses.push({ iso2: c.iso2, slot: 'hero', license: heroLic });
         const wp = c.media?.wonderPhotos || {};
-        const hasW = Boolean(wp.wildlife?.file);
-        const hasC = Boolean(wp.cuisine?.file);
-        if (hasW) wonderPhotoCount++;
-        if (hasC) wonderPhotoCount++;
-        if (hasW || hasC) countriesWithWonder++;
+        for (const kind of ['wildlife', 'cuisine']) {
+          const entry = wp[kind];
+          if (entry?.file) {
+            wonderPhotoCount++;
+            const wPath = path.join(distDir, entry.file.replace(/^\.?\//, ''));
+            if (fs.existsSync(wPath)) {
+              const wd = readJpegDimensions(wPath);
+              if (wd && wd.height > wd.width) portraitWonders.push({ iso2: c.iso2, kind, ...wd });
+            }
+            const wLic = String(entry.credit?.license || '').trim();
+            if (/^Attribution$/i.test(wLic)) bareAttributionLicenses.push({ iso2: c.iso2, slot: kind, license: wLic });
+          }
+        }
+        if (wp.wildlife?.file || wp.cuisine?.file) countriesWithWonder++;
+      }
+
+      // 2b) V16 Round 15 P1-C specific landmark regression assertions
+      const v16SpotlightExpect = [
+        { iso2: 'SN', re: /saint-louis/i, bad: ['coral_atoll'] },
+        { iso2: 'SN', re: /gor[eé]e/i, bad: ['coral_atoll'] },
+        { iso2: 'NG', re: /lekki/i, bad: ['coral_atoll'] },
+        { iso2: 'TT', re: /pitch lake/i, expectModel: 'pitch_lake' },
+        { iso2: 'PH', re: /chocolate hills/i, expectModel: 'chocolate_hills' },
+        { iso2: 'YE', re: /socotra/i, expectModel: 'socotra_dragons' },
+        { iso2: 'SC', re: /morne seychellois/i, bad: ['coral_atoll'] },
+        { iso2: 'MU', re: /le morne/i, bad: ['coral_atoll'] },
+        { iso2: 'UG', re: /bwindi/i, expectArch: 'rainforest_canopy' },
+        { iso2: 'BI', re: /kibira/i, expectArch: 'rainforest_canopy' },
+        { iso2: 'TM', re: /darvaza/i, expectModel: 'darvaza_crater' },
+        { iso2: 'HT', re: /citadelle/i, expectArch: 'fortress_castle' },
+        { iso2: 'UA', re: /kamianets/i, expectArch: 'fortress_castle' },
+        { iso2: 'ER', re: /filfil/i, expectArch: 'rainforest_canopy' }
+      ];
+      const v16ArchetypeFails = [];
+      for (const spec of v16SpotlightExpect) {
+        const c = arr.find(x => x.iso2 === spec.iso2);
+        const lm = c?.landmarks?.find(l => spec.re.test(l.name || ''));
+        if (!lm) { v16ArchetypeFails.push({ spec, reason: 'landmark not found' }); continue; }
+        const info = getLandmarkModelInfo(lm, c);
+        if (spec.expectModel && info.modelId !== spec.expectModel) {
+          v16ArchetypeFails.push({ iso2: spec.iso2, name: lm.name, got: info, expectModel: spec.expectModel });
+        }
+        if (spec.expectArch && info.archetype !== spec.expectArch) {
+          v16ArchetypeFails.push({ iso2: spec.iso2, name: lm.name, got: info, expectArch: spec.expectArch });
+        }
+        if (spec.bad && spec.bad.includes(info.archetype)) {
+          v16ArchetypeFails.push({ iso2: spec.iso2, name: lm.name, got: info, bad: spec.bad });
+        }
       }
 
       // 3) Visual close-up captures & live checks across key countries (IT, AU, EG, FR, PE, JP)
@@ -1192,7 +1241,7 @@ async function main() {
           window.__ATLAS__.selectCountry(${JSON.stringify(sample.iso2)});
           document.querySelector('[data-dossier-tab="overview"]')?.click();
         })()`);
-        await sleep(850);
+        await sleep(1400);
         await cdp.eval(`document.querySelector('.diorama-showcase-card')?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
         await sleep(300);
         showcaseSamples[sample.iso2] = await inspectDioramaChrome();
@@ -1230,6 +1279,36 @@ async function main() {
       await cdp.eval(`window.__ATLAS__.closeLandmarkSpotlight?.()`);
       await sleep(200);
 
+      // V16 Close-Up Oblique Landmark & Rebuilt Sculpture Captures (Cairo/Giza, Paris/Eiffel, Rome/Colosseum, Great Wall, Stonehenge, Darvaza, Bwindi)
+      for (const cap of [
+        { iso2: 'EG', selectLm: 0, shot: 'v16-desktop-egypt-giza-landmark' },
+        { iso2: 'FR', selectLm: 0, shot: 'v16-desktop-france-eiffel-landmark' },
+        { iso2: 'IT', selectLm: 0, shot: 'v16-desktop-italy-colosseum-landmark' },
+        { iso2: 'CN', selectLm: null, shot: 'v16-desktop-great-wall' },
+        { iso2: 'GB', selectLm: null, shot: 'v16-desktop-stonehenge' },
+        { iso2: 'TM', selectLm: null, shot: 'v16-desktop-darvaza-crater' },
+        { iso2: 'UG', selectLm: null, shot: 'v16-desktop-bwindi-rainforest' }
+      ]) {
+        await cdp.eval(`(() => {
+          window.__ATLAS__.selectCountry(${JSON.stringify(cap.iso2)});
+          document.querySelector('[data-dossier-tab="overview"]')?.click();
+        })()`);
+        await sleep(750);
+        if (cap.selectLm !== null) {
+          await cdp.eval(`window.__ATLAS__.selectLandmark(${cap.selectLm})`);
+          await sleep(900);
+          showcaseSamples[`${cap.iso2}_landmark`] = await inspectDioramaChrome();
+        } else {
+          await cdp.eval(`document.querySelector('.diorama-showcase-card')?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+          await sleep(250);
+        }
+        shots.push(await cdp.screenshot(cap.shot));
+        if (cap.selectLm !== null) {
+          await cdp.eval(`window.__ATLAS__.closeLandmarkSpotlight?.()`);
+          await sleep(150);
+        }
+      }
+
       // Check 0 bare :hover rules in loaded stylesheets
       const bareHoverCount = await cdp.eval(`(() => {
         let count = 0;
@@ -1254,15 +1333,22 @@ async function main() {
         frMapMode.pillStageOverlap === 0 &&
         frMapMode.flyStageOverlap === 0;
       const mapBadgeClean = /Silhouette Map/i.test(frMapMode.pillText) && !/3D Model/i.test(frMapMode.pillText);
-      const obliqueTiltActive = (showcaseSamples.FR?.tiltDeg ?? 0) > 6 && (showcaseSamples.JP_landmark?.tiltDeg ?? 0) > 12;
+      const obliqueTiltActive =
+        (showcaseSamples.FR?.tiltDeg ?? 0) > 10 &&
+        (showcaseSamples.JP_landmark?.tiltDeg ?? 0) >= 30 &&
+        (showcaseSamples.EG_landmark?.tiltDeg ?? 0) >= 30;
 
       const ok =
         totalLandmarks >= 980 &&
         baobabViolations.length === 0 &&
         coralViolations.length === 0 &&
         volcanoMisses.length === 0 &&
+        v16ArchetypeFails.length === 0 &&
         portraitHeroes.length === 0 &&
-        heroesGe800 >= 190 &&
+        narrowHeroes.length === 0 &&
+        portraitWonders.length === 0 &&
+        bareAttributionLicenses.length === 0 &&
+        heroesGe800 === 197 &&
         Boolean(frHeroDims && frHeroDims.width >= 900 && frHeroDims.width > frHeroDims.height) &&
         wonderPhotoCount >= 220 &&
         countriesWithWonder >= 150 &&
@@ -1277,8 +1363,12 @@ async function main() {
         baobabViolations,
         coralViolations,
         volcanoMisses,
+        v16ArchetypeFails,
         spotlightCheck,
         portraitHeroes,
+        narrowHeroes,
+        portraitWonders,
+        bareAttributionLicenses,
         heroesGe800,
         frHeroDims,
         wonderPhotoCount,
@@ -1351,6 +1441,21 @@ async function main() {
     await sleep(450);
     report.checks.nightIcelandCloseFps = await measureFps();
     shots.push(await cdp.screenshot('11b-desktop-night-iceland-close'));
+
+    // V16 P1-B Gate: Dossier + 3D Diorama Open FPS on Iceland (Night) & Italy (Daylight) >= 55 FPS!
+    await cdp.eval(`window.__ATLAS__.selectCountry('IS')`);
+    await sleep(900);
+    const icelandDossierOpenFps = await measureFps();
+    await cdp.eval(`(() => { window.__ATLAS__.setSunMode('daylight'); window.__ATLAS__.selectCountry('IT'); })()`);
+    await sleep(900);
+    const italyDossierOpenFps = await measureFps();
+    await cdp.eval(`window.__ATLAS__.closeDossier?.()`);
+    await sleep(300);
+    report.checks.v16DossierOpenFps = {
+      icelandNight: icelandDossierOpenFps,
+      italyDaylight: italyDossierOpenFps,
+      ok: icelandDossierOpenFps >= 55 && italyDossierOpenFps >= 55
+    };
 
     // (b) Antique Parchment Fog-of-War 60 FPS Benchmark + Cloud-Free Parchment Screenshot
     await cdp.eval(`(() => {
@@ -2631,7 +2736,8 @@ async function main() {
     report.checks.v15AssertionsOk =
       report.checks.v14AssertionsOk &&
       Boolean(report.checks.v15VisualAudit?.ok) &&
-      Boolean(report.checks.tabletGestures?.dioramaPanYAndSpin?.ok);
+      Boolean(report.checks.tabletGestures?.dioramaPanYAndSpin?.ok) &&
+      Boolean(report.checks.v16DossierOpenFps?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));

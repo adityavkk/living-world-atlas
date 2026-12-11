@@ -57,7 +57,8 @@ const DEFAULT_AURA_HEX = 0xe5b869;
 
 const POP_DURATION_MS = 360;
 const BOUNCE_DURATION_MS = 460;
-const IDLE_FRAME_INTERVAL_MS = 33; // ~30 FPS lightweight throttle during gentle idle spin
+const DIORAMA_DPR_CAP = 1.5; // Razor-sharp on 214–288px diorama card with 44% less DPR 2 fill rate
+const IDLE_FRAME_INTERVAL_MS = 36; // 24–30 Hz adaptive pacing during passive idle spin (0ms skip during active interaction)
 const INERTIA_DAMPING = 4.2;
 const NIGHT_TRANSITION_SPEED = 3.2; // ~350–450ms smooth studio lighting transition
 const HERO_SHOWCASE_YAW = -0.32;
@@ -220,8 +221,13 @@ let _sharedDioramaInstance = null;
 
 export class LandmarkDioramaViewer {
   constructor(opts = {}) {
-    this._dprMax = clamp(Number(opts.dprMax) || 2, 1, 2);
-    this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.28;
+    const requestedDprMax = opts.dprMax != null && opts.dprMax !== '' ? Number(opts.dprMax) : DIORAMA_DPR_CAP;
+    this._dprMax = clamp(
+      Number.isFinite(requestedDprMax) && requestedDprMax > 0 ? requestedDprMax : DIORAMA_DPR_CAP,
+      1,
+      DIORAMA_DPR_CAP
+    );
+    this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.22;
     this._autoRotateResumeDelayMs = Number.isFinite(opts.autoRotateResumeDelayMs)
       ? Math.max(0, opts.autoRotateResumeDelayMs)
       : 2500;
@@ -428,6 +434,7 @@ export class LandmarkDioramaViewer {
 
     this._landmark = landmark || null;
     this._country = country || null;
+    this._needsRender = true;
 
     const animatePop = opts.animatePop !== false;
     const hasExplicitNight = typeof opts.nightMode === 'boolean';
@@ -656,6 +663,7 @@ export class LandmarkDioramaViewer {
       const renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: true,
+        stencil: false,
         powerPreference: 'default'
       });
 
@@ -1457,13 +1465,13 @@ export class LandmarkDioramaViewer {
   }
 
   // ---------------------------------------------------------------------------
-  // Animation Loop (60 FPS Active / ~30 FPS Idle Throttle / 0% When Hidden)
+  // Animation Loop (60 FPS Active / Adaptive 24–30 Hz Idle / 0% When Hidden)
   // ---------------------------------------------------------------------------
 
   _isHighActivity() {
     return (
       this._isPointerDown ||
-      Math.abs(this._yawVelocity) > 0.015 ||
+      Math.abs(this._yawVelocity) > 0.04 ||
       this._popAnim.active ||
       this._bounceAnim.active ||
       Math.abs(this._nightBlend - this._nightTarget) > 0.002 ||
@@ -1516,13 +1524,15 @@ export class LandmarkDioramaViewer {
 
     const highActivity = this._isHighActivity();
 
-    // Throttle gentle idle turntable spin to ~30 FPS for < 0.5 ms/frame on iPad DPR 2
+    // Smart adaptive pacing: full 60 Hz during active drag/flick/bounce/transitions,
+    // and 36ms (~24–30 Hz) during passive idle auto-rotation so the 2nd WebGL context
+    // keeps the main 3D Globe solidly locked at 60 FPS on Desktop DPR 2 & iPad.
     if (!highActivity && (now - this._lastRenderMs) < this._idleFrameIntervalMs) {
       this._rafId = requestAnimationFrame(this._onRaf);
       return;
     }
 
-    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.05);
+    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.08);
     this._lastStepMs = now;
 
     this._stepSimulation(now, dt);

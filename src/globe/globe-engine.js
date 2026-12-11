@@ -59,6 +59,7 @@ const SELECT_INNER_RADIUS = GLOBE_RADIUS + 0.036;
 const SELECT_OUTER_RADIUS = GLOBE_RADIUS + 0.058;
 const MICROSTATE_PIN_RADIUS = GLOBE_RADIUS + 0.034;
 const LANDMARK_PIN_BASE_RADIUS = GLOBE_RADIUS + 0.045;
+const LANDMARK_RELIEF_Y_SCALE = 1.14;
 const CLOUD_RADIUS = GLOBE_RADIUS + 0.08;
 const AURORA_RADIUS = GLOBE_RADIUS + 0.14;
 const ATMO_RADIUS = GLOBE_RADIUS + 0.65;
@@ -1184,6 +1185,7 @@ export class GlobeEngine {
     this._ambientLandmarksGroup = null;
     this._ambientLandmarkItems = [];
     this._ambientSharedGeos = [];
+    this._enclaveCalloutOverrides = new Map();
 
     // Radio Spin reticle tracking
     this.radioSpinEnabled = false;
@@ -1295,6 +1297,10 @@ export class GlobeEngine {
     this._silBasePt = new THREE.Vector3();
     this._silTopPt = new THREE.Vector3();
     this._silProjVec = new THREE.Vector3();
+    this._silNormal = new THREE.Vector3();
+    this._silEast = new THREE.Vector3();
+    this._silNorth = new THREE.Vector3();
+    this._silSamplePt = new THREE.Vector3();
   }
 
   // ---------------------------------------------------------------------------
@@ -2352,7 +2358,8 @@ export class GlobeEngine {
       };
 
       const model = createLandmarkModel(lm, country, { detail: 'globe' });
-      const modelTopLocalY = Math.max(0.24, model.topY || 0.28);
+      model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
+      const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       const modelRadius = model.radius || 0.11;
       const compactScale = iso2 && this._isCompactLandmarkCountry(iso2) ? 0.80 : 1.0;
 
@@ -3197,7 +3204,8 @@ export class GlobeEngine {
       const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
 
       const model = createLandmarkModel(lm, country, { detail: 'globe' });
-      const modelTopLocalY = Math.max(0.24, model.topY || 0.28);
+      model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
+      const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;
 
       const pinGroup = new THREE.Group();
@@ -3300,6 +3308,7 @@ export class GlobeEngine {
     }
 
     // Immediately hide any ambient world anchor belonging to the newly selected country
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
   }
 
@@ -3331,6 +3340,7 @@ export class GlobeEngine {
       this.onHoverLandmark?.(null, null, null);
     }
     this._detailVersion += 1;
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
   }
 
@@ -3434,19 +3444,19 @@ export class GlobeEngine {
   }
 
   /**
-   * Return projected CSS screen-space silhouette bounding boxes for all visible 3D landmark models
-   * (active country monuments + visible ambient world anchors) so LabelEngine keeps titles,
-   * capitals, and landmark pills strictly clear of sculpted 3D architecture.
+   * Return true 5-point projected CSS screen-space silhouette bounding boxes for all visible
+   * 3D landmark models (active country monuments + visible ambient world anchors), covering
+   * the full circular plinth disc, selection halo, vertical spire relief, and +8px padding so
+   * LabelEngine keeps titles, capitals, enclave pearls, and landmark pills strictly clear.
    */
   getLandmarkScreenSilhouettes() {
     if (!this.camera || this._width <= 0 || this._height <= 0) return [];
     const results = [];
-    const basePinScale = this._currentLandmarkPinScale || this._computeLandmarkPinScale();
+    const basePinScale = this._computeLandmarkPinScale();
     const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
-    const halfFovTan = Math.tan(((this.camera.fov || 42) * 0.5) * DEG2RAD);
     const minDot = this._customCameraPose ? 0.01 : 0.05;
 
-    const projectInto = (worldPt) => {
+    const projectBase = (worldPt) => {
       const normal = this._tempVec.copy(worldPt).normalize();
       const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
       const visible = normal.dot(toCam) > minDot;
@@ -3458,41 +3468,103 @@ export class GlobeEngine {
       };
     };
 
-    const pushItem = (item, effScale, isAmbient, minHalfW, minSpanUp, maxSpanUp) => {
+    const projectPointRaw = (worldPt) => {
+      const proj = this._silProjVec.copy(worldPt).project(this.camera);
+      return {
+        x: (proj.x * 0.5 + 0.5) * this._width,
+        y: (-proj.y * 0.5 + 0.5) * this._height,
+        valid: proj.z >= -1.0 && proj.z <= 1.0
+      };
+    };
+
+    const pushItem = (item, effScale, isAmbient, isSelectedOrHovered) => {
       const lm = item.landmark;
       const basePt = latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
-      const baseS = projectInto(basePt);
+      const baseS = projectBase(basePt);
       if (!baseS.visible) return;
       if (
-        baseS.x < -64 ||
-        baseS.x > this._width + 64 ||
-        baseS.y < -64 ||
-        baseS.y > this._height + 64
+        baseS.x < -120 ||
+        baseS.x > this._width + 120 ||
+        baseS.y < -120 ||
+        baseS.y > this._height + 120
       ) {
         return;
       }
 
-      const modelLift = (item.modelTopLocalY || 0.28) * effScale;
+      // Orthonormal local tangent basis (normal, east, north) at (lm.lat, lm.lon)
+      const normal = this._silNormal.copy(basePt).normalize();
+      const east = this._silEast.crossVectors(UP_VEC, normal);
+      if (east.lengthSq() < 1e-8) {
+        east.set(1, 0, 0);
+      } else {
+        east.normalize();
+      }
+      const north = this._silNorth.crossVectors(normal, east).normalize();
+
+      // True world-space outer footprint radius covering plinth + kind/selection halo ring
+      const baseDiscR =
+        Math.max(item.modelRadius || 0.13, 0.145) *
+        effScale *
+        (isSelectedOrHovered ? 1.24 : 1.12);
+
+      let minX = baseS.x;
+      let maxX = baseS.x;
+      let minY = baseS.y;
+      let maxY = baseS.y;
+
+      const includeSample = (pt) => {
+        const s = projectPointRaw(pt);
+        if (!s.valid) return null;
+        if (s.x < minX) minX = s.x;
+        if (s.x > maxX) maxX = s.x;
+        if (s.y < minY) minY = s.y;
+        if (s.y > maxY) maxY = s.y;
+        return s;
+      };
+
+      // Project 4 cardinal plinth-rim points in local tangent space (±east, ±north)
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, -baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, -baseDiscR));
+
+      // Project 5th point: monument spire/crown top with 1.15x headroom
+      const topH = (item.modelTopLocalY || 0.28) * effScale;
+      const modelLift = topH * 1.15;
       const topPt = latLonToVec3Into(
         lm.lat,
         lm.lon,
         LANDMARK_PIN_BASE_RADIUS + modelLift,
         this._silTopPt
       );
-      const topS = projectInto(topPt);
+      const topS = includeSample(topPt);
+      const topScreenX = topS ? topS.x : baseS.x;
 
-      const camDistPt = Math.max(0.8, this.camera.position.distanceTo(basePt));
-      const pxPerWorld = (this._height * 0.5) / (camDistPt * halfFovTan);
-      const rawHalfW = (item.modelRadius || 0.11) * effScale * pxPerWorld + 5;
-      const halfW = clamp(rawHalfW, minHalfW, 28);
+      // Also include upper crown rim (+north, ±east at actual crown height) so wide flat-topped
+      // monuments (Colosseum, Parthenon, Pont du Gard) never clip above y1 at 37° oblique tilt!
+      const crownR = (item.modelRadius || 0.13) * effScale;
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(north, crownR)
+      );
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, crownR)
+      );
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, -crownR)
+      );
 
-      const topScreenX = topS.visible ? topS.x : baseS.x;
-      const topScreenY = topS.visible ? topS.y - 4 : baseS.y - minSpanUp;
-      const spanUp = clamp(baseS.y - topScreenY, minSpanUp, maxSpanUp);
-      const y1 = baseS.y - spanUp;
-      const y2 = baseS.y + 8;
-      const x1 = Math.min(baseS.x, topScreenX) - halfW;
-      const x2 = Math.max(baseS.x, topScreenX) + halfW;
+      // Guard only against extreme near-plane singularity (96px max half-extent, never 28px!)
+      const maxHalfPx = 96;
+      const rawMinX = Math.max(baseS.x - maxHalfPx, minX);
+      const rawMaxX = Math.min(baseS.x + maxHalfPx, maxX);
+      const rawMinY = Math.max(baseS.y - maxHalfPx * 1.4, minY);
+      const rawMaxY = Math.min(baseS.y + maxHalfPx, maxY);
+
+      const x1 = rawMinX - 8;
+      const x2 = rawMaxX + 8;
+      const y1 = rawMinY - 8;
+      const y2 = rawMaxY + 8;
+      const discRadiusPx = Math.max((rawMaxX - rawMinX) * 0.5, (rawMaxY - rawMinY) * 0.5);
 
       results.push({
         id: lm.id || null,
@@ -3501,6 +3573,9 @@ export class GlobeEngine {
         isAmbient,
         baseX: baseS.x,
         baseY: baseS.y,
+        centerX: baseS.x,
+        centerY: baseS.y,
+        discRadiusPx,
         topX: topScreenX,
         topY: y1,
         x1,
@@ -3514,9 +3589,19 @@ export class GlobeEngine {
     if (this._landmarkPinItems.length > 0 && this.camDist < 21.5) {
       for (let i = 0; i < this._landmarkPinItems.length; i++) {
         const item = this._landmarkPinItems[i];
-        const effScale =
-          basePinScale * (item.compactScale ?? 1) * customPoseScale * (item.currentBoost || 1.0);
-        pushItem(item, effScale, false, 18, 34, 54);
+        const isSel =
+          this.selectedLandmark !== null &&
+          (item.landmark === this.selectedLandmark ||
+            (item.landmark.id && item.landmark.id === this.selectedLandmark.id) ||
+            (item.landmark.name && item.landmark.name === this.selectedLandmark.name));
+        const isHov =
+          this.hoveredLandmark !== null &&
+          (item.landmark === this.hoveredLandmark ||
+            (item.landmark.id && item.landmark.id === this.hoveredLandmark.id) ||
+            (item.landmark.name && item.landmark.name === this.hoveredLandmark.name));
+        const boostScale = Math.max(item.currentBoost || 1.0, isSel ? 1.24 : isHov ? 1.14 : 1.0);
+        const effScale = basePinScale * (item.compactScale ?? 1) * customPoseScale * boostScale;
+        pushItem(item, effScale, false, isSel || isHov);
       }
     }
 
@@ -3528,12 +3613,12 @@ export class GlobeEngine {
       this.camDist < 21.5
     ) {
       const ambientT = smoothstep(24.5, 16.0, this.camDist);
-      if (ambientT >= 0.32) {
+      if (ambientT >= 0.20) {
         for (let i = 0; i < this._ambientLandmarkItems.length; i++) {
           const item = this._ambientLandmarkItems[i];
           if (!item.group.visible) continue;
           const effScale = basePinScale * (item.compactScale ?? 1) * 0.96 * ambientT;
-          pushItem(item, effScale, true, 14, 24, 46);
+          pushItem(item, effScale, true, false);
         }
       }
     }
@@ -3658,12 +3743,26 @@ export class GlobeEngine {
   }
 
   /**
+   * Sync dynamic silhouette-aware enclave callout offset from LabelEngine so click/tap hit-testing
+   * matches the rendered pearl position 100% accurately.
+   */
+  setEnclaveCalloutOverride(iso2, ox, oy) {
+    if (!iso2 || !Number.isFinite(ox) || !Number.isFinite(oy)) return;
+    this._enclaveCalloutOverrides.set(String(iso2).toUpperCase(), [ox, oy]);
+  }
+
+  clearEnclaveCalloutOverrides() {
+    this._enclaveCalloutOverrides.clear();
+  }
+
+  /**
    * Compute screen-space anchor (ax, ay) and offset callout pearl center (x, y) for a microstate.
    * For enclave microstates (VA, SM, MC, LI, AD), shifts the visible pearl & hit target into open
-   * space cleanly away from the enclosing host capital.
+   * space cleanly away from the enclosing host capital and any nearby 3D monument silhouettes.
    * @param {object|string} mOrIso
+   * @param {{ ignoreOverride?: boolean }} [opts]
    */
-  getMicrostateCalloutScreenPos(mOrIso) {
+  getMicrostateCalloutScreenPos(mOrIso, opts = {}) {
     const m =
       typeof mOrIso === 'string'
         ? this.countryByIso.get(String(mOrIso).toUpperCase())
@@ -3697,7 +3796,8 @@ export class GlobeEngine {
         visible: true
       };
     }
-    const off = ENCLAVE_CALLOUT_OFFSETS[m.iso2] || DEFAULT_ENCLAVE_CALLOUT_OFFSET;
+    const override = !opts?.ignoreOverride ? this._enclaveCalloutOverrides.get(m.iso2) : null;
+    const off = override || ENCLAVE_CALLOUT_OFFSETS[m.iso2] || DEFAULT_ENCLAVE_CALLOUT_OFFSET;
     return {
       x: anchor.x + off[0],
       y: anchor.y + off[1],
@@ -4432,6 +4532,7 @@ export class GlobeEngine {
       this._earthUniforms.uCloseDetail.value = closeT * closeT * (3 - 2 * closeT);
     }
 
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
 
     if (this.renderer && this.scene && this.camera) {
@@ -4632,11 +4733,11 @@ export class GlobeEngine {
     const zoomT = smoothstep(20.5, 13.0, this.camDist);
     let maxTilt;
     if (this.selectedLandmark) {
-      maxTilt = 26 * DEG2RAD;
-    } else if (this.selectedIso2) {
-      maxTilt = 20 * DEG2RAD;
+      maxTilt = 37 * DEG2RAD;
+    } else if (this._detailIso2 || this.selectedIso2) {
+      maxTilt = 25 * DEG2RAD;
     } else {
-      maxTilt = 14 * DEG2RAD;
+      maxTilt = 18 * DEG2RAD;
     }
     const polarFade = clamp((84 - Math.abs(this.camLat)) / 12, 0, 1);
     return zoomT * maxTilt * polarFade;
@@ -6734,6 +6835,7 @@ export class GlobeEngine {
     }
 
     // 4c. Ambient Top-24 World Wonder Miniatures (visible when camDist < 24.5 & not custom pose)
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
 
     this._updateSunUniforms(1 - Math.exp(-4.5 * dt));
@@ -7010,6 +7112,7 @@ export class GlobeEngine {
     this._ambientSharedGeos = [];
     this._ambientLandmarkItems = [];
     this._ambientLandmarksGroup = null;
+    this._enclaveCalloutOverrides.clear();
     this.clearComparisonBridge();
     this.clearExpeditionRoute();
     this._discoveryRipple.active = false;
