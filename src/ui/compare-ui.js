@@ -1547,7 +1547,18 @@ export class CompareUI {
       }
 
       const curVh = getViewportHeight();
-      const maxH = Math.round(curVh * 0.88);
+      const defaultMax = Math.round(curVh * 0.88);
+      let maxH = defaultMax;
+      if (
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('quest-active') &&
+        !document.body.classList.contains('expedition-active') &&
+        !document.body.classList.contains('tour-active')
+      ) {
+        const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+        const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+        maxH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
+      }
       const clampedH = Math.max(110, Math.min(maxH, Math.round(drag.startHeight - dy)));
       drag.currentHeight = clampedH;
       this.panelEl.style.height = `${clampedH}px`;
@@ -1560,6 +1571,19 @@ export class CompareUI {
 
       const endNow = performance.now();
       const curVh = getViewportHeight();
+      const defaultMax = Math.round(curVh * 0.88);
+      let maxDragH = defaultMax;
+      if (
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('quest-active') &&
+        !document.body.classList.contains('expedition-active') &&
+        !document.body.classList.contains('tour-active')
+      ) {
+        const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+        const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+        maxDragH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
+      }
+      const expandThreshold = Math.min(curVh * 0.60, Math.round((curVh * 0.46 + maxDragH) * 0.5));
       if (Number.isFinite(endEvt.clientY)) {
         const dy = endEvt.clientY - drag.startY;
         const dx = Number.isFinite(endEvt.clientX) ? endEvt.clientX - drag.startX : 0;
@@ -1573,7 +1597,7 @@ export class CompareUI {
           } else if (dt > 120) {
             drag.velocityY = 0;
           }
-          drag.currentHeight = Math.max(110, Math.min(Math.round(curVh * 0.88), Math.round(drag.startHeight - dy)));
+          drag.currentHeight = Math.max(110, Math.min(maxDragH, Math.round(drag.startHeight - dy)));
         }
       } else if (endNow - drag.lastTime > 120) {
         drag.velocityY = 0;
@@ -1603,14 +1627,14 @@ export class CompareUI {
 
       if (wasCancelled) {
         if (engaged) {
-          this._setExpanded(finalHeight > curVh * 0.60);
+          this._setExpanded(finalHeight > expandThreshold);
         }
         return;
       }
 
       if (finalHeight < curVh * 0.25 || (velocityY > 0.65 && finalHeight < curVh * 0.56)) {
         this.close();
-      } else if (finalHeight > curVh * 0.60 || velocityY < -0.55) {
+      } else if (finalHeight > expandThreshold || velocityY < -0.55) {
         this._setExpanded(true);
       } else {
         this._setExpanded(false);

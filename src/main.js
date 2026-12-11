@@ -510,14 +510,21 @@ async function bootAtlas() {
     }
     let { dxPx = 0, dyPx = 0 } = activePanel.getLayoutOffsets();
 
-    // On Portrait (<= 860px), compute the exact unobstructed vertical globe strip
-    // between any top Quest Banner and either a bottom-anchored Spotlight bar (when Quest +
-    // Spotlight are both open) or a top-anchored Spotlight card (no Quest Banner).
-    if (window.innerWidth <= 860) {
+    // On ALL Portrait tablets (Mini 744 -> Pro 13" 1024), compute the exact unobstructed vertical
+    // globe strip between any top Quest Banner and either a bottom-anchored Spotlight bar (Quest
+    // active OR expanded bottom sheet) or a top-anchored Spotlight card (half-peek without Quest).
+    const isPortraitSheetVp =
+      window.innerWidth <= 860 ||
+      (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+    if (isPortraitSheetVp) {
       const h = Math.round(window.visualViewport?.height || window.innerHeight);
       const questBannerEl = document.querySelector('#quest-banner-root .quest-banner');
       const questRect = questBannerEl ? questBannerEl.getBoundingClientRect() : null;
       const hasTopQuest = Boolean(questRect && questRect.height > 0);
+      const isSheetExpanded = Boolean(
+        document.body?.classList?.contains('dossier-expanded') ||
+        document.body?.classList?.contains('compare-expanded')
+      );
       const spotOpen = Boolean(
         atlasUI?.isLandmarkSpotlightOpen?.() ||
         document.body?.classList?.contains('spotlight-open')
@@ -536,7 +543,7 @@ async function bootAtlas() {
       if (hasSpotRect) {
         const spotCenterY = (spotRect.top + spotRect.bottom) * 0.5;
         const midY = (openTop + openBottom) * 0.5;
-        spotIsBottomAnchored = hasTopQuest || spotCenterY >= midY;
+        spotIsBottomAnchored = hasTopQuest || isSheetExpanded || spotCenterY >= midY;
         if (spotIsBottomAnchored) {
           openBottom = Math.min(openBottom, Math.round(spotRect.top) - 12);
         } else {
@@ -547,27 +554,26 @@ async function bootAtlas() {
       if (hasTopQuest || hasSpotRect) {
         effectiveSafeRect = {
           ...safeRect,
-          top: Math.min(openTop, Math.max(safeRect.top, openBottom - 48)),
-          bottom: Math.max(openBottom, openTop + 48)
+          top: Math.min(openTop, Math.max(safeRect.top, openBottom - 40)),
+          bottom: Math.max(openBottom, openTop + 40)
         };
       }
 
       if (spotOpen) {
-        const bandTop = Math.min(openTop, Math.max(safeRect.top, openBottom - 40));
-        const bandBottom = Math.max(bandTop + 40, openBottom);
+        const bandTop = Math.min(openTop, Math.max(safeRect.top, openBottom - 36));
+        const bandBottom = Math.max(bandTop + 36, openBottom);
         // Aim the focused landmark pin + floating label right into the open center strip
         // (globe center projects to screenY = h * 0.5 - dyPx).
         const targetPinY = Math.round((bandTop + bandBottom) * 0.5);
         const desiredDy = Math.round(h * 0.5 - targetPinY);
-        if (hasTopQuest && spotIsBottomAnchored) {
-          // Bottom-anchored compact Spotlight bar + top Quest Banner:
-          // center the landmark cleanly inside [questBottom .. spotlightTop]
-          // (bump vertical offset cleanly if spotlight rect hasn't settled yet).
+        if (spotIsBottomAnchored) {
+          // Bottom-anchored compact Spotlight bar (Quest active OR manually expanded sheet):
+          // center the landmark pin cleanly ABOVE the Spotlight bar!
           dyPx = hasSpotRect
-            ? Math.max(-120, Math.min(Math.round(h * 0.38), desiredDy))
-            : Math.min(Math.round(h * 0.38), dyPx + 75);
+            ? Math.max(-120, Math.min(Math.round(h * 0.42), desiredDy))
+            : Math.min(Math.round(h * 0.42), dyPx + 75);
         } else {
-          // Top-anchored Spotlight card (no top Quest Banner): give downward breathing space
+          // Top-anchored Spotlight card (no top Quest Banner, half-peek sheet): give downward breathing space
           dyPx = Math.max(0, Math.min(dyPx, desiredDy));
         }
       }

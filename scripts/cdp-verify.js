@@ -1976,11 +1976,153 @@ async function main() {
       await cdp.eval(`window.__ATLAS__.setLens('satellite')`);
       await resetTabletOverlays();
 
+      // 9e. V13 P1-1 & P1-2 Gate: Real-Touch Quest Banner (Mystery + Border Hop) + Expanded Sheet +
+      //     Compact Spotlight + Horizontal Nav Controls + Drag Handle elementFromPoint verification
+      //     across ALL 4 portrait iPad sizes (744x1133, 768x1024, 820x1180, 1024x1366)!
+      const questExpandedResults = [];
+      for (const vp of [
+        { name: 'ipadMiniPortrait', width: 744, height: 1133, shotQuest: 'mystery', shotName: 'v13-ipad-mini-mystery-expanded-spotlight' },
+        { name: 'ipad10Portrait', width: 768, height: 1024, shotQuest: 'borderhop', shotName: 'v13-ipad-768-borderhop-expanded-spotlight' },
+        { name: 'ipadAirPortrait', width: 820, height: 1180, shotQuest: null, shotName: null },
+        { name: 'ipadPro13Portrait', width: 1024, height: 1366, shotQuest: null, shotName: null }
+      ]) {
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width: vp.width, height: vp.height, deviceScaleFactor: 2, mobile: true
+        });
+        await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+
+        for (const questMode of ['mystery', 'borderhop']) {
+          await resetTabletOverlays();
+          await sleep(220);
+          await cdp.eval(`window.__ATLAS__.startQuest('${questMode}')`);
+          await sleep(320);
+          await cdp.eval(`window.__ATLAS__.selectCountry('JP')`);
+          await sleep(450);
+
+          // Real touch drag handle UP to expand
+          const h1 = await cdp.eval(`(() => {
+            const r = document.querySelector('.dossier-sheet-handle')?.getBoundingClientRect();
+            return r ? { cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2) } : null;
+          })()`);
+          if (h1) {
+            await cdp.touchDrag(h1.cx, h1.cy, h1.cx, Math.max(80, h1.cy - 280), 10, 14);
+            await sleep(450);
+          }
+
+          // Tap a landmark chip inside Overview -> must auto-collapse sheet to half-peek
+          await cdp.eval(`(() => {
+            const chip = document.querySelector('.landmark-chip');
+            chip?.scrollIntoView({ block: 'center', behavior: 'instant' });
+            chip?.click();
+          })()`);
+          await sleep(450);
+
+          // Real touch drag handle UP again while BOTH Quest Banner AND Spotlight are open!
+          const h2 = await cdp.eval(`(() => {
+            const r = document.querySelector('.dossier-sheet-handle')?.getBoundingClientRect();
+            return r ? { cx: Math.round(r.left + r.width / 2), cy: Math.round(r.top + r.height / 2) } : null;
+          })()`);
+          if (h2) {
+            await cdp.touchDrag(h2.cx, h2.cy, h2.cx, Math.max(80, h2.cy - 280), 10, 14);
+            await sleep(480);
+          }
+
+          if (vp.shotQuest === questMode && vp.shotName) {
+            shots.push(await cdp.screenshot(vp.shotName));
+          }
+
+          const check = await cdp.eval(`(() => {
+            const rectOverlap = (a, b) => {
+              if (!a || !b) return 0;
+              const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+              const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+              return Math.round(ox * oy);
+            };
+            const isTopmost = (el) => {
+              const r = el.getBoundingClientRect();
+              if (r.width <= 0 || r.height <= 0) return false;
+              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return Boolean(top && (top === el || el.contains(top)));
+            };
+
+            const banner = document.querySelector('#quest-banner-root .quest-banner');
+            const sheet = document.querySelector('.dossier-drawer');
+            const handle = document.querySelector('.dossier-sheet-handle');
+            const spot = document.querySelector('.landmark-spotlight:not([hidden])');
+            const nav = document.querySelector('.atlas-nav-controls');
+
+            const br = banner?.getBoundingClientRect();
+            const sr = sheet?.getBoundingClientRect();
+            const hr = handle?.getBoundingClientRect();
+            const lr = spot?.getBoundingClientRect();
+            const nr = nav?.getBoundingClientRect();
+
+            const bannerBtns = banner ? [...banner.querySelectorAll('button:not([hidden])')].filter(b => b.getBoundingClientRect().width > 0) : [];
+            const spotBtns = spot ? [...spot.querySelectorAll('button:not([hidden])')].filter(b => b.getBoundingClientRect().width > 0) : [];
+            const navBtns = nav ? [...nav.querySelectorAll('button:not([hidden])')].filter(b => b.getBoundingClientRect().width > 0) : [];
+
+            const blockedBannerBtns = bannerBtns.filter(b => !isTopmost(b)).map(b => b.textContent.trim().slice(0, 20));
+            const blockedSpotBtns = spotBtns.filter(b => !isTopmost(b)).map(b => b.textContent.trim().slice(0, 20));
+            const blockedNavBtns = navBtns.filter(b => !isTopmost(b)).map(b => b.getAttribute('aria-label') || b.textContent.trim());
+
+            let handleHits = 0;
+            if (hr) {
+              for (const frac of [0.25, 0.5, 0.75]) {
+                const top = document.elementFromPoint(hr.left + hr.width * frac, hr.top + hr.height / 2);
+                if (top && (top === handle || handle.contains(top) || (sheet && sheet.contains(top)))) {
+                  handleHits++;
+                }
+              }
+            }
+
+            const overlaps = {
+              bannerSpot: rectOverlap(br, lr),
+              bannerNav: rectOverlap(br, nr),
+              bannerSheet: rectOverlap(br, sr),
+              spotSheet: rectOverlap(lr, sr),
+              spotNav: rectOverlap(lr, nr)
+            };
+            const allZeroOverlap = Object.values(overlaps).every(v => v === 0);
+            const expanded = Boolean(sheet?.classList.contains('is-expanded'));
+
+            return {
+              ok: Boolean(
+                banner && sheet && spot && nav && expanded &&
+                allZeroOverlap &&
+                blockedBannerBtns.length === 0 &&
+                blockedSpotBtns.length === 0 &&
+                blockedNavBtns.length === 0 &&
+                handleHits === 3
+              ),
+              expanded,
+              overlaps,
+              blockedBannerBtns,
+              blockedSpotBtns,
+              blockedNavBtns,
+              handleHits,
+              bannerBottom: br ? Math.round(br.bottom) : null,
+              spotTop: lr ? Math.round(lr.top) : null,
+              spotBottom: lr ? Math.round(lr.bottom) : null,
+              navTop: nr ? Math.round(nr.top) : null,
+              sheetTop: sr ? Math.round(sr.top) : null
+            };
+          })()`);
+
+          questExpandedResults.push({ viewport: vp.name, questMode, ...check });
+        }
+      }
+      await resetTabletOverlays();
+
       return {
-        ok: spotlightResults.every(r => r.ok) && toastLegend.ok && unescoWordBoundary.ok,
+        ok:
+          spotlightResults.every(r => r.ok) &&
+          toastLegend.ok &&
+          unescoWordBoundary.ok &&
+          questExpandedResults.every(r => r.ok),
         spotlightResults,
         toastLegend,
-        unescoWordBoundary
+        unescoWordBoundary,
+        questExpandedResults
       };
     })();
     report.checks.v12PortraitAndClues = v12PortraitChecks;

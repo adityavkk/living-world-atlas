@@ -2347,6 +2347,7 @@ export class AtlasUI {
   syncHudStateClasses() {
     if (typeof document === 'undefined') return;
     const questRoot = document.getElementById('quest-banner-root') || document.getElementById('quest-banner');
+    const questBannerEl = questRoot?.querySelector('.quest-banner') || null;
     const hasBannerCard = Boolean(
       questRoot &&
       (questRoot.querySelector('.quest-banner, .expedition-card, .tour-card') ||
@@ -2360,6 +2361,40 @@ export class AtlasUI {
     document.body?.classList.toggle('quest-active', hasBannerCard);
     document.body?.classList.toggle('expedition-active', hasExpedition);
     document.body?.classList.toggle('tour-active', hasTour);
+
+    // Measure live Quest Banner bottom edge into --quest-banner-bottom so portrait expanded
+    // Dossier/Compare sheets, compact Spotlight bars, and horizontal nav controls NEVER
+    // collide with any Quest Banner (Mystery, Daily, Border Hop, Trail) even as clues grow!
+    const updateQuestBannerBottomVar = (el) => {
+      if (!el || !el.isConnected) {
+        document.documentElement?.style?.removeProperty('--quest-banner-bottom');
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect && rect.height > 0 && rect.bottom > 0) {
+        document.documentElement?.style?.setProperty(
+          '--quest-banner-bottom',
+          `${Math.ceil(rect.bottom)}px`
+        );
+      }
+    };
+
+    if (questBannerEl && !hasExpedition && !hasTour) {
+      updateQuestBannerBottomVar(questBannerEl);
+      if (typeof ResizeObserver === 'function' && this._observedQuestBanner !== questBannerEl) {
+        try { this._questBannerResizeObs?.disconnect?.(); } catch {}
+        this._observedQuestBanner = questBannerEl;
+        this._questBannerResizeObs = new ResizeObserver(() => {
+          updateQuestBannerBottomVar(questBannerEl);
+        });
+        this._questBannerResizeObs.observe(questBannerEl);
+      }
+    } else {
+      try { this._questBannerResizeObs?.disconnect?.(); } catch {}
+      this._questBannerResizeObs = null;
+      this._observedQuestBanner = null;
+      document.documentElement?.style?.removeProperty('--quest-banner-bottom');
+    }
 
     if (hasBannerCard) {
       this.hideToast();
