@@ -819,6 +819,33 @@ async function bootVoyageOdyssey() {
     physics.setOrbitalDriftPaused?.(shouldPause && !radioSpin);
   }
 
+  function syncSatelliteCraftVisibility(craftId = null) {
+    if (!craftFleet) return;
+    const activeCraft = craftId || physics?.getState?.()?.craft;
+    // Hide 3D Orbital Satellite spacecraft + scan cone/ring/trail whenever scanning a country or
+    // inspecting a 3D monument in Satellite mode so solar panels NEVER cover Eiffel Tower, Giza, or Italy!
+    // Low-altitude crafts (Caravel / Balloon / Seaplane) are NEVER affected.
+    const hideSatellite =
+      activeCraft === 'satellite' &&
+      Boolean(
+        openPortIso2 ||
+          globe?.selectedLandmark ||
+          dossierUI?.isOpen?.() ||
+          compareUI?.isOpen?.()
+      );
+    const craftGroup = craftFleet.getCraftGroup?.();
+    if (craftGroup) {
+      craftGroup.visible = !hideSatellite;
+    }
+    if (hideSatellite) {
+      if (craftFleet._satGroup) craftFleet._satGroup.visible = false;
+      if (craftFleet._satScanSurfaceGroup) craftFleet._satScanSurfaceGroup.visible = false;
+      if (craftFleet._orbMesh) craftFleet._orbMesh.visible = false;
+    } else if (activeCraft === 'satellite') {
+      if (craftFleet._satGroup) craftFleet._satGroup.visible = true;
+    }
+  }
+
   function syncControlsPausedState() {
     const modalOrDrawer = Boolean(hud?.isDrawerOpen?.() || passportQuests?.isModalOpen?.());
     // In Satellite mode, keep canvas controls active while Dossier or Compare is open so users can
@@ -830,6 +857,7 @@ async function bootVoyageOdyssey() {
       modalOrDrawer || Boolean(dossierUI?.isOpen?.() || compareUI?.isOpen?.())
     );
     syncOrbitalDriftPaused();
+    syncSatelliteCraftVisibility();
   }
 
   function computeDioramaNightMode(mode = currentSunMode, country = null) {
@@ -945,6 +973,7 @@ async function bootVoyageOdyssey() {
     dossierUI?.setActiveLandmark?.(Number.isFinite(idx) ? idx : -1);
     labelEngine?.setSelectedLandmark?.(landmark);
     globe?.focusLandmark?.(landmark, { fly: false, notify: false });
+    syncSatelliteCraftVisibility();
     if (fly && isSatelliteMode()) {
       const lat = Number(landmark.lat);
       const lon = Number(landmark.lon ?? landmark.lng);
@@ -2827,6 +2856,7 @@ async function bootVoyageOdyssey() {
   voyageCamera.update(initState, 0.016, { immediate: true });
   const initSunDir = globe.getSunDirection();
   craftFleet.update(initState, 0.016, 0, initSunDir, globe.camDist, globe.getDaylightBoost());
+  syncSatelliteCraftVisibility(initState.craft);
   worldSensor.setBeaconsVisible(
     !isSatelliteMode() && !hud.isWelcomeVisible() && !dossierUI.isOpen() && !compareUI?.isOpen?.()
   );
@@ -2941,6 +2971,7 @@ async function bootVoyageOdyssey() {
     // 4. Update 3D craft models, solar panels, billowing sails, propeller, burner glow, wakes & contrails
     const sunDir = globe.getSunDirection();
     craftFleet.update(state, dt, elapsedSec, sunDir, globe.camDist, globe.getDaylightBoost());
+    syncSatelliteCraftVisibility(state.craft);
 
     // 5. Update spatial world sensor (988 landmarks, 78 physical features, 3D horizon beacons)
     //    Keep low-altitude horizon beacons hidden in Satellite mode, Welcome card, Dossier & Compare!
@@ -3122,6 +3153,8 @@ async function bootVoyageOdyssey() {
     getGrandVoyages: () => GRAND_VOYAGES,
     setCraft: (id, opts = {}) => selectCraft(id, opts),
     isSatelliteMode: () => isSatelliteMode(),
+    isSatelliteMeshVisible: () =>
+      Boolean(craftFleet?.getCraftGroup?.()?.visible && craftFleet?._satGroup?.visible),
     getLastLowAltCraft: () => lastLowAltCraft,
     descendToCountry: (iso2, preferredCraft = null) => descendToCountry(iso2, preferredCraft),
     flySatelliteTo: (lat, lon, dist = null) => flySatelliteTo(lat, lon, dist),
@@ -3201,6 +3234,7 @@ async function bootVoyageOdyssey() {
           globe.camDist,
           globe.getDaylightBoost()
         );
+        syncSatelliteCraftVisibility(res.state.craft);
       }
       if (logbook.routeSamples.length !== lastRouteCount) {
         lastRouteCount = logbook.routeSamples.length;

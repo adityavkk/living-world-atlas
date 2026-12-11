@@ -47,11 +47,12 @@ function computeBuildHash(filePaths, extraStrings = []) {
 }
 
 function copyDirFiltered(srcDir, destDir, predicate) {
-  if (!fs.existsSync(srcDir)) return { count: 0, bytes: 0, files: [] };
+  if (!fs.existsSync(srcDir)) return { count: 0, bytes: 0, files: [], pruned: 0 };
   fs.mkdirSync(destDir, { recursive: true });
   let count = 0;
   let bytes = 0;
   const files = [];
+  const copiedNames = new Set();
   for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
     if (predicate && !predicate(entry.name)) continue;
@@ -61,9 +62,18 @@ function copyDirFiltered(srcDir, destDir, predicate) {
     count += 1;
     bytes += fs.statSync(dest).size;
     files.push(entry.name);
+    copiedNames.add(entry.name);
+  }
+  let pruned = 0;
+  for (const entry of fs.readdirSync(destDir, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (!copiedNames.has(entry.name)) {
+      fs.unlinkSync(path.join(destDir, entry.name));
+      pruned += 1;
+    }
   }
   files.sort();
-  return { count, bytes, files };
+  return { count, bytes, files, pruned };
 }
 
 async function build() {
@@ -164,20 +174,10 @@ async function build() {
   }
 
   // 4. Copy Earth textures (including progressive 8K day texture), open-licensed photos,
-  // Admin-1 JSONs, and recorded audio assets
+  // Admin-1 JSONs, and recorded audio assets (copyDirFiltered prunes stale files automatically)
   const texturesSrcDir = path.join(rootDir, 'assets', 'textures');
   const texturesDistDir = path.join(distDir, 'assets', 'textures');
   fs.mkdirSync(texturesDistDir, { recursive: true });
-
-  // Remove stale texture artifacts (e.g. legacy earth_clouds.png) no longer present in assets/textures/
-  if (fs.existsSync(texturesDistDir)) {
-    for (const entry of fs.readdirSync(texturesDistDir, { withFileTypes: true })) {
-      if (!entry.isFile()) continue;
-      if (!fs.existsSync(path.join(texturesSrcDir, entry.name))) {
-        fs.unlinkSync(path.join(texturesDistDir, entry.name));
-      }
-    }
-  }
 
   const coreTextures = [
     'earth_day.jpg',
@@ -226,6 +226,18 @@ async function build() {
     path.join(distDir, 'assets', 'audio', 'greetings'),
     (name) => !name.startsWith('.')
   );
+  // Remove legacy dist/assets/audio/voices/ directory if no matching source dir exists
+  const legacyVoicesDistDir = path.join(distDir, 'assets', 'audio', 'voices');
+  if (!fs.existsSync(path.join(rootDir, 'assets', 'audio', 'voices')) && fs.existsSync(legacyVoicesDistDir)) {
+    fs.rmSync(legacyVoicesDistDir, { recursive: true, force: true });
+  }
+  const totalPruned =
+    textures.pruned +
+    photos.pruned +
+    wonderPhotos.pruned +
+    admin1.pruned +
+    audioMusic.pruned +
+    audioGreetings.pruned;
   copyFileOptional(
     path.join(rootDir, 'assets', 'audio', 'music', 'manifest.json'),
     path.join(distDir, 'data', 'audio-music.json')
@@ -327,6 +339,9 @@ async function build() {
   console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files${earth8kSize > 0 ? `, includes earth_day_8k.jpg ${formatBytes(earth8kSize)}` : ''})`);
   console.log(`  photos & credits: ${formatBytes(photos.bytes)} (${photos.count} files)`);
   console.log(`  wonder photos   : ${formatBytes(wonderPhotos.bytes)} (${wonderPhotos.count} files)`);
+  if (totalPruned > 0) {
+    console.log(`  stale pruned    : ${totalPruned} orphan file(s) removed from dist/`);
+  }
   console.log(`  sw media cache  : ${precacheMediaUrls.length} URLs stamped into dist/sw.js`);
   console.log(`  completed in    : ${elapsedMs} ms\n`);
 }

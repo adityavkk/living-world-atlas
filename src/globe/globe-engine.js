@@ -1301,6 +1301,9 @@ export class GlobeEngine {
     this._silEast = new THREE.Vector3();
     this._silNorth = new THREE.Vector3();
     this._silSamplePt = new THREE.Vector3();
+    this._pickRayDir = new THREE.Vector3();
+    this._pickLat = 0;
+    this._pickLon = 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -3587,40 +3590,47 @@ export class GlobeEngine {
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, -baseDiscR));
 
-      // Project 5th point: monument spire/crown top with 1.15x headroom
+      // Project 5th point: EXACT real monument spire/crown tip (NO 1.15x lift, NO -6px padding!)
       const topH = (item.modelTopLocalY || 0.28) * effScale;
-      const modelLift = topH * 1.15;
       const topPt = latLonToVec3Into(
         lm.lat,
         lm.lon,
-        LANDMARK_PIN_BASE_RADIUS + modelLift,
+        LANDMARK_PIN_BASE_RADIUS + topH,
         this._silTopPt
       );
       const topS = includeSample(topPt);
-      const topScreenX = topS ? topS.x : baseS.x;
+      const spireTopX = topS ? topS.x : baseS.x;
+      const spireTopY = topS ? topS.y : baseS.y;
 
-      // Also include upper crown rim (+north, ±east at actual crown height) so wide flat-topped
-      // monuments (Colosseum, Parthenon, Pont du Gard) never clip above y1 at 37° oblique tilt!
-      const crownR = (item.modelRadius || 0.13) * effScale;
+      // Include compact upper-body shoulder samples (without projecting full plinth radius northward
+      // above pointed spires like Eiffel Tower, which created a 25-33px phantom empty sky gap!).
+      const crownSideR = (item.modelRadius || 0.13) * effScale * 0.48;
+      const shoulderH = topH * 0.68;
       includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(north, crownR)
+        this._silSamplePt.copy(basePt).addScaledVector(normal, shoulderH).addScaledVector(east, crownSideR)
       );
       includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, crownR)
+        this._silSamplePt.copy(basePt).addScaledVector(normal, shoulderH).addScaledVector(east, -crownSideR)
       );
-      includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, -crownR)
-      );
+      if (topH <= visiblePlinthR * 1.45) {
+        // Wide flat-topped monuments (Colosseum, Parthenon, Great Wall) keep tight northern rim protection
+        includeSample(
+          this._silSamplePt
+            .copy(basePt)
+            .addScaledVector(normal, topH * 0.72)
+            .addScaledVector(north, crownSideR * 0.55)
+        );
+      }
 
       const rawMinX = Math.max(baseS.x - maxHalfPx, minX);
       const rawMaxX = Math.min(baseS.x + maxHalfPx, maxX);
       const rawMinY = Math.max(baseS.y - maxHalfPx * 1.4, minY);
       const rawMaxY = Math.min(baseS.y + maxHalfPx, maxY);
 
-      const x1 = rawMinX - 6;
-      const x2 = rawMaxX + 6;
-      const y1 = rawMinY - 6;
-      const y2 = rawMaxY + 6;
+      const x1 = rawMinX - 5;
+      const x2 = rawMaxX + 5;
+      const y1 = rawMinY - 3;
+      const y2 = rawMaxY + 5;
       const discRadiusPx = Math.max((rawMaxX - rawMinX) * 0.5, (rawMaxY - rawMinY) * 0.5);
 
       results.push({
@@ -3639,7 +3649,9 @@ export class GlobeEngine {
         plinthRx,
         plinthRy,
         discRadiusPx,
-        topX: topScreenX,
+        spireTopX,
+        spireTopY,
+        topX: spireTopX,
         topY: y1,
         x1,
         y1,
@@ -4317,6 +4329,105 @@ export class GlobeEngine {
     const nLon = Number(lon);
     if (!Number.isFinite(nLat) || !Number.isFinite(nLon)) return null;
     return this._pickPolygonAtLatLon(nLat, wrapLon(nLon));
+  }
+
+  /**
+   * Zero-allocation analytical ray-sphere intersection at NDC (ndcX, ndcY) against the exact
+   * origin-centered Earth sphere of radius GLOBE_RADIUS (2 dot products + 1 sqrt, no Raycaster).
+   * Writes hit coordinates into `this._pickLat` and `this._pickLon` and returns true on hit.
+   */
+  _intersectGlobeAtNdc(ndcX, ndcY) {
+    const cam = this.camera;
+    if (!cam) return false;
+    cam.updateMatrixWorld();
+
+    const te = cam.matrixWorld.elements;
+    const ox = te[12];
+    const oy = te[13];
+    const oz = te[14];
+
+    const dir = this._pickRayDir
+      .set(ndcX, ndcY, 0.5)
+      .applyMatrix4(cam.projectionMatrixInverse)
+      .applyMatrix4(cam.matrixWorld);
+    let dx = dir.x - ox;
+    let dy = dir.y - oy;
+    let dz = dir.z - oz;
+    const dLenSq = dx * dx + dy * dy + dz * dz;
+    if (dLenSq < 1e-12) return false;
+    const invDLen = 1 / Math.sqrt(dLenSq);
+    dx *= invDLen;
+    dy *= invDLen;
+    dz *= invDLen;
+
+    const b = ox * dx + oy * dy + oz * dz;
+    const c = ox * ox + oy * oy + oz * oz - GLOBE_RADIUS * GLOBE_RADIUS;
+    if (b > 0 && c > 0) return false;
+    const disc = b * b - c;
+    if (disc < 0) return false;
+    const sqrtDisc = Math.sqrt(disc);
+    let t = -b - sqrtDisc;
+    if (t < 0) t = -b + sqrtDisc;
+    if (t < 0) return false;
+
+    const hx = ox + t * dx;
+    const hy = oy + t * dy;
+    const hz = oz + t * dz;
+    const invR = 1 / GLOBE_RADIUS;
+    this._pickLat = Math.asin(clamp(hy * invR, -1, 1)) * RAD2DEG;
+    this._pickLon = wrapLon(Math.atan2(-hz, hx) * RAD2DEG);
+    return true;
+  }
+
+  /**
+   * Fast zero-allocation analytical ray-sphere country picker at container-relative CSS pixels (cssX, cssY).
+   * Matches `pickCountryAtLatLon(lat, lon)` (strict polygons + enclaves + coastal snap) and automatically
+   * honors active `camera.setViewOffset`.
+   * @param {number} cssX
+   * @param {number} cssY
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickCountryAtScreen(cssX, cssY) {
+    if (!this.camera || this._width <= 0 || this._height <= 0) return null;
+    if (!Number.isFinite(cssX) || !Number.isFinite(cssY)) return null;
+    const ndcX = (cssX / this._width) * 2 - 1;
+    const ndcY = -(cssY / this._height) * 2 + 1;
+    if (ndcX < -1.15 || ndcX > 1.15 || ndcY < -1.15 || ndcY > 1.15) return null;
+    if (!this._intersectGlobeAtNdc(ndcX, ndcY)) return null;
+    return this._pickCountryAtLatLon(this._pickLat, this._pickLon);
+  }
+
+  /**
+   * Fast zero-allocation strict polygon-only picker at container-relative CSS pixels (cssX, cssY).
+   * Returns sovereign ISO-2 strictly on land polygons (plus VA/ES micro-enclaves) and `null` over open water.
+   * @param {number} cssX
+   * @param {number} cssY
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickPolygonAtScreen(cssX, cssY) {
+    if (!this.camera || this._width <= 0 || this._height <= 0) return null;
+    if (!Number.isFinite(cssX) || !Number.isFinite(cssY)) return null;
+    const ndcX = (cssX / this._width) * 2 - 1;
+    const ndcY = -(cssY / this._height) * 2 + 1;
+    if (ndcX < -1.15 || ndcX > 1.15 || ndcY < -1.15 || ndcY > 1.15) return null;
+    if (!this._intersectGlobeAtNdc(ndcX, ndcY)) return null;
+    const lat = this._pickLat;
+    const lon = this._pickLon;
+    if (this._pickDisputedAtLatLon(lat, lon)) return null;
+    if (
+      this.countryByIso.has('VA') &&
+      angularDistanceDeg(lat, lon, 41.903, 12.453) <= 0.022
+    ) {
+      return 'VA';
+    }
+    if (
+      this.countryByIso.has('ES') &&
+      (angularDistanceDeg(lat, lon, 35.889, -5.321) <= 0.075 ||
+        angularDistanceDeg(lat, lon, 35.292, -2.938) <= 0.065)
+    ) {
+      return 'ES';
+    }
+    return this._pickPolygonAtLatLon(lat, lon);
   }
 
   /**

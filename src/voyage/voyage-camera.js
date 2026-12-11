@@ -738,8 +738,11 @@ export class VoyageCamera {
     const viewLat = clamp(craftLat + this._orbitLatOffset, -82, 82);
     const viewLon = wrapLon(craftLon + this._orbitLonOffset);
 
-    // Subtle portrait breathing boost so the entire curved Earth fits gracefully on iPad Portrait
-    let effDist = this._smoothOrbitDist;
+    // Subtle portrait breathing boost so the entire curved Earth fits gracefully on iPad Portrait.
+    // Keep pre-portrait logical zoom distance (`tiltDist`) separate from portrait-inflated `effDist`
+    // so iPad Portrait gets the EXACT same dramatic ~19–22° country tilt & ~35–37° landmark tilt as Desktop!
+    const tiltDist = this._smoothOrbitDist;
+    let effDist = tiltDist;
     if (typeof window !== 'undefined' && window.innerHeight > 0) {
       const aspect = window.innerWidth / window.innerHeight;
       if (aspect < 0.95) {
@@ -751,11 +754,11 @@ export class VoyageCamera {
     this._orbitViewLon = viewLon;
     this._orbitEffDist = effDist;
 
-    // C-infinity smooth oblique 3/4 aerial tilt below effDist 21.8 (matching Living World Atlas v17!)
+    // C-infinity smooth oblique 3/4 aerial tilt below tiltDist 21.8 (matching Living World Atlas v17!)
     // Strictly 0° at orbital distance (>= 21.8), ramping to 37° landmark / 26.5° country / 18° free zoom
     let tiltRad = 0;
-    if (effDist < 21.8) {
-      const u = clamp((21.8 - effDist) / (21.8 - 13.0), 0, 1);
+    if (tiltDist < 21.8) {
+      const u = clamp((21.8 - tiltDist) / (21.8 - 13.0), 0, 1);
       const t = u * u * (3 - 2 * u);
       const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
       const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
