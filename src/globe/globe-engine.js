@@ -89,6 +89,17 @@ const TIMEZONE_HALF_HOUR_COLOR = '#b86b99'; // Distinct Warm Plum-Rose for half/
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 
+// The oblique camera approaches from the south. Align each facade to its
+// local meridian so a change of longitude never turns it away from the viewer.
+function orientLandmark(pin, normal) {
+  const east = new THREE.Vector3().crossVectors(UP_VEC, normal);
+  if (east.lengthSq() < 1e-8) east.set(1, 0, 0);
+  else east.normalize();
+  const south = new THREE.Vector3().crossVectors(east, normal);
+  pin.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, normal, south));
+  pin.rotateY(-0.32);
+}
+
 function latLonToVec3Into(lat, lon, radius, out) {
   const phi = (180 + lon) * DEG2RAD;
   const theta = (90 - lat) * DEG2RAD;
@@ -2370,7 +2381,7 @@ export class GlobeEngine {
       const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
       const normal = basePos.clone().normalize();
       pinGroup.position.copy(basePos);
-      pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+      orientLandmark(pinGroup, normal);
       pinGroup.scale.setScalar(0.001);
       pinGroup.visible = false;
       pinGroup.renderOrder = 6;
@@ -2569,6 +2580,8 @@ export class GlobeEngine {
     });
     const spire = new THREE.Mesh(spireGeo, spireMat);
     group.add(spire);
+    this._beaconSpire = spire;
+    this._beaconCore = core;
 
     this._beaconGroup = group;
     this.scene.add(group);
@@ -3254,7 +3267,7 @@ export class GlobeEngine {
       const normal = entry.dir.clone().normalize();
       const basePos = normal.clone().multiplyScalar(LANDMARK_PIN_BASE_RADIUS);
       pinGroup.position.copy(basePos);
-      pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+      orientLandmark(pinGroup, normal);
       // Start tiny for crisp staggered spring-pop entrance in _renderFrame()
       pinGroup.scale.setScalar(0.0001);
       pinGroup.visible = i === 0;
@@ -7339,6 +7352,29 @@ export class GlobeEngine {
     // 5. Animate Capital Beacon (pulsing rings + zoom-adaptive scale)
     if (this._beaconGroup && this._beaconGroup.visible) {
       const beaconScale = clamp((this.camDist - GLOBE_RADIUS) / 11.5, 0.42, 1.35);
+      // Keep the capital's pulse at its true coordinate, but retire the
+      // vertical flare when it crosses a monument in screen space.
+      const base = this._tempVec.copy(this._beaconGroup.position).project(this.camera);
+      const tip = this._tempCamDir.copy(this._beaconGroup.position)
+        .setLength(this._beaconGroup.position.length() + 0.95 * beaconScale).project(this.camera);
+      const dx = (tip.x - base.x) * this._width;
+      const dy = (tip.y - base.y) * this._height;
+      const spanSq = Math.max(dx * dx + dy * dy, 1e-6);
+      let obscured = false;
+      for (const pin of this._landmarkPinItems) {
+        if (!pin.group.visible) continue;
+        const center = this._silProjVec.copy(pin.group.position)
+          .addScaledVector(pin.normal, pin.modelTopLocalY * pin.group.scale.x * 0.45).project(this.camera);
+        const x = (center.x - base.x) * this._width;
+        const y = (center.y - base.y) * this._height;
+        const t = clamp((x * dx + y * dy) / spanSq, 0, 1);
+        // Projected NDC distances above are twice their CSS-pixel values.
+        if ((x - t * dx) ** 2 + (y - t * dy) ** 2 < 48 ** 2) {
+          obscured = true;
+          break;
+        }
+      }
+      this._beaconSpire.visible = this._beaconCore.visible = !obscured;
       this._beaconGroup.scale.setScalar(beaconScale);
       if (this._spireUniforms) {
         this._spireUniforms.uTime.value = this._elapsedSec;

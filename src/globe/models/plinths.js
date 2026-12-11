@@ -1,5 +1,4 @@
 import { getLandmarkModelInfo } from './classifier.js';
-import * as THREE from 'three';
 
 import { HALF_PI, getPoolName, makeCtx, addCyl, addCone, addDome, addTorus, addPoly, addTree } from './primitives.js';
 import { stripDiacritics } from './variants.js';
@@ -10,6 +9,9 @@ import { stripDiacritics } from './variants.js';
 // =============================================================================
 
 const BIOME_SURFACE_MATS = {
+  coast:         'oceanDeep',
+  dunes:         'sandLight',
+  park:          'olive',
   alpine:        'olive',
   arctic:        'snow',
   polar:         'snow',
@@ -27,7 +29,7 @@ const BIOME_SURFACE_MATS = {
 // or lush forest trees from a mixed-climate parent country's biome (e.g. Peru's Nazca Lines,
 // Chile's Atacama Desert, Bolivia's Salar de Uyuni, US Grand Canyon & Mesa Verde!)
 const DESERT_PLINTH_MODELS = new Set([
-  'nazca_lines', 'uluru_rock', 'darvaza_crater', 'petra_treasury', 'giza_pyramids',
+  'richat_structure', 'tree_of_life', 'nazca_lines', 'uluru_rock', 'darvaza_crater', 'petra_treasury', 'giza_pyramids',
   'karnak_temple', 'mesa_verde', 'grand_canyon', 'salar_de_uyuni',
   'desert_arch_dunes', 'salt_flat_mirror'
 ]);
@@ -44,6 +46,26 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
   if (landmark) {
     const info = getLandmarkModelInfo(landmark, country);
     const cleanName = stripDiacritics(landmark?.name || '').toLowerCase();
+    if (info.archetype === 'coastal_dunes') return 'dunes';
+    if (info.archetype === 'lowland_palace') return 'park';
+    if (info.archetype === 'coral_atoll') return 'island';
+    if (info.variant === 'snowy' || info.variant === 'alpine') return 'alpine';
+    if (info.variant === 'tropical') return 'tropical';
+    if (info.variant === 'arctic_cabin') return 'arctic';
+    if (info.variant === 'old_town') return 'temperate';
+    if (info.variant === 'temperate') return 'temperate';
+    if (info.variant === 'dry_scrub') return 'desert';
+    if (info.variant === 'highland') return 'alpine';
+    if (info.variant === 'wooded') return Math.abs(landmark.lat) > 55 ? 'boreal' : 'park';
+    if (info.archetype === 'baobab_savanna') return 'savanna';
+    if (info.modelId === 'moraine_lake' || info.variant === 'upland') return 'alpine';
+    if (info.modelId === 'milford_sound' || info.modelId === 'isle_of_skye') return 'coast';
+    if (info.archetype === 'glacier_fjord') return 'arctic';
+    if (info.archetype === 'coastal_lighthouse' || /sydney opera|twelve apostles|floating torii|itsukushima|golden gate bridge|giant.s causeway|mont-saint-michel|santorini|venice grand|tower of london|rapa nui|great barrier reef|ha long bay|komodo|galapagos/.test(cleanName)) return 'coast';
+    if (/mount damavand|kirkjufell|mount everest|sagarmatha|matterhorn|kilimanjaro|dolomites|moraine lake|cradle mountain|torres del paine|potala palace/.test(cleanName)) return 'alpine';
+    if (/chichen itza|palenque|kakadu|iguazu|monarch butterfly|angkor wat|batad|chocolate hills|mayon volcano|alishan|filfil greenbelt/.test(cleanName)) return 'tropical';
+    if (/teotihuacan|monte alban|cusco|machu picchu|lake titicaca|lake sevan|mount fuji|vatican gardens/.test(cleanName)) return 'park';
+    if (/giza|abu simbel|mero[eë]|persepolis|samarra|babylon|fish river canyon|charyn canyon|socotra/.test(cleanName)) return 'desert';
     if (DESERT_PLINTH_MODELS.has(info.modelId)
         || (info.archetype === 'alpine_peak' && info.variant === 'arid')
         || DESERT_PLINTH_NAME_RE.test(cleanName)) {
@@ -78,7 +100,7 @@ export function createBiomePlinth(biome, country = null, opts = {}) {
 
   const ctx = makeCtx(poolName, detail);
   const surfaceMat = BIOME_SURFACE_MATS[b] || 'emerald';
-  const segs = ctx.hi ? 32 : 20;
+  const segs = ctx.hi ? 80 : 28;
 
   // 1. Sculptural Museum Turntable Pedestal (radius = 0.205, y = -0.068 .. 0.000)
   // Bottom brushed museum brass foot flange (y: -0.068 .. -0.056)
@@ -87,13 +109,19 @@ export function createBiomePlinth(biome, country = null, opts = {}) {
   addCyl(ctx, 0.201, 0.206, 0.039, segs, 'plinthWall', 0, -0.056, 0);
   // Subtle warm travertine stone architectural molding collar (y: -0.022 .. -0.015)
   addCyl(ctx, 0.205, 0.203, 0.007, segs, 'plinthBevel', 0, -0.022, 0);
-  // Top chamfered brushed brass museum bezel ring (y: -0.015 .. +0.001)
-  addCyl(ctx, 0.205, 0.207, 0.016, segs, 'museumBrass', 0, -0.015, 0);
+  // Keep the solid brass cap below the inlay. Only the turned lip rises above it.
+  addCyl(ctx, 0.205, 0.207, 0.014, segs, 'museumBrass', 0, -0.015, 0);
+  addTorus(ctx, 0.198, 0.0025, 6, segs, 'museumBrass', 0, -0.0005, 0, HALF_PI);
   // Recessed biome terrain inlay disc (top surface flush at y = 0.000!)
   addCyl(ctx, 0.194, 0.194, 0.012, segs, surfaceMat, 0, -0.012, 0);
 
   // 2. Delicate Perimeter Biome Framing (all cleanly outside r >= 0.165 so hero monuments up to r = 0.150 never clip!)
   switch (b) {
+    case 'coast':
+    case 'dunes':
+    case 'park':
+      // Shoreline and formal garden builders supply their own vegetation.
+      break;
     case 'alpine':
       // Clean geological highland stones ONLY — ZERO snow-dusted conifers or snowdrifts on the shared
       // country plinth so arid/subtropical sites in alpine countries (Peru's Nazca Lines, Chile's Atacama,

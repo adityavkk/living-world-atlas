@@ -24,7 +24,7 @@ export function getAlpinePeakVariant({ biome = 'temperate', country = null, land
 
   // Explicit snowy/glacial high-mountain exceptions even inside arid/tropical countries
   // (e.g., Cradle Mountain Tasmania, Tien Shan/Alatau KZ/UZ, Mount Kenya, Rwenzori, Mérida Andes Pico Bolívar, Mount Wilhelm)
-  const isExplicitSnowAlpine = /\b(cradle\s+mountain|snowy\s+mountains|kosciuszko|glacier|glacial|snow-capped|snow-frosted|snow\s+leopard|tien\s+shan|alatau|chimgan|pamir|altai|rwenzori|mount\s+kenya|pico\s+bolivar|merida\s+andes|mount\s+wilhelm|aconcagua|everest|annapurna|matterhorn|mont\s+blanc|grossglockner|torres\s+del\s+paine|tatras|triglav|kirkjufell|aoraki|mount\s+cook|phobjikha)\b/.test(text);
+  const isExplicitSnowAlpine = /\b(toubkal|hkakabo razi|damavand|cotopaxi|chimborazo|cradle\s+mountain|snowy\s+mountains|kosciuszko|glacier|glacial|snow-capped|snow-frosted|snow\s+leopard|tien\s+shan|alatau|chimgan|pamir|altai|rwenzori|mount\s+kenya|pico\s+bolivar|merida\s+andes|mount\s+wilhelm|aconcagua|everest|annapurna|matterhorn|mont\s+blanc|grossglockner|torres\s+del\s+paine|tatras|triglav|kirkjufell|aoraki|mount\s+cook|phobjikha)\b/.test(text);
 
   // 1. Arid / Desert / Dry-Savanna Sandstone & Ochre Rocky Massifs (NO snow, NO pine, NO chalet!)
   const isNamedAridPeak = /\b(sinai|hoggar|ennedi|spitzkoppe|barkal|air\s+mountain|air\s+mountains|tibesti|tassili|wadi|desert|mesa|butte|jebel|gebel|sindou|isalo|sibebe|zuma\s+rock|humahuaca|seven-color|nemrut|sulaiman-too)\b/.test(name);
@@ -104,6 +104,48 @@ export function getGlacierFjordVariant({ biome = 'temperate', country = null, la
 }
 
 export function getArchetypeVariant(archetype, ctxInfo) {
+  const name = stripDiacritics(ctxInfo.landmark?.name).toLowerCase();
+  const iso = ctxInfo.country?.iso2 || ctxInfo.landmark?.iso2;
+  if (archetype === 'mosque_minaret' && ['NE', 'BF', 'CI'].includes(iso)) return 'sahel';
+  if (archetype === 'pagoda_temple' && iso === 'BT') return 'dzong';
+  if (archetype === 'pagoda_temple' && ['TH', 'LA', 'KH', 'LK', 'VN'].includes(iso)) return 'temple_hall';
+  if (archetype === 'coastal_lighthouse' && /moher|m[oø]ns klint|shiretoko|valdes|bathsheba/.test(name)) return 'cliffs';
+  if (archetype === 'coral_atoll' && /blue hole|jellyfish lake/.test(name)) return 'blue_hole';
+  if (archetype === 'coral_atoll' && /beach|anse source|beau vallon|las aguilas|laura|nosy be|lalomanu|maracas|yasawa/.test(name)) return 'beach';
+  if (archetype === 'baobab_savanna' && /sir bani yas|kalahari/.test(name)) return 'dry_scrub';
+  if (archetype === 'baobab_savanna' && /maasai mara|amboseli|serengeti|chaco|yala|queen elizabeth|akagera/.test(name)) return 'grassland';
+  if (archetype === 'alpine_peak' && /rhumsiki|vinicunca|simien|thaba bosiu|sehlabathebe|drakensberg|roraima|monte titano|sibebe|zuma rock|daallo|nyika|mulanje/.test(name)) return 'highland';
+  if (archetype === 'glacier_fjord' && /laponia|icehotel/.test(name)) return 'tundra';
+  if (archetype === 'lake_wetland' && /saimaa|upper sure|killarney|yojoa|sun moon lake|skadar|balaton/.test(name)) return 'wooded';
+  if (archetype === 'desert_arch_dunes') {
+    if (/oasis|ounianga/.test(name)) return 'oasis';
+    if (/erg chebbi|lut desert|atacama/.test(name)) return 'sand_sea';
+    if (!/tassili|wadi rum|acacus/.test(name)) return 'badlands';
+  }
+  if (archetype === 'fortress_castle') {
+    if (/sea fortress|sea fort|grand harbour|suomenlinna|cape coast|brimstone|galle dutch|castillo|mutsamudu|kunta kinteh|citadelle laferriere|fort charlotte|queen's staircase|sans-souci/.test(name)
+        || ['CA', 'GH', 'KN', 'GM', 'HT', 'CU', 'BS', 'KM', 'LK', 'TW'].includes(iso)) return 'bastion';
+    if (['AZ', 'BD', 'IL', 'JO', 'KG', 'PS', 'SY', 'TJ', 'PE', 'GE', 'MG', 'CM', 'NG', 'BJ', 'RW'].includes(iso)) return 'citadel';
+  }
+  if (archetype === 'colonial_plaza' && (ctxInfo.country?.continent === 'Europe' || ['CY', 'MT'].includes(iso))) return 'old_town';
+  if (archetype === 'aqueduct_bridge' && /katse dam|itaipu|delta works/.test(name)) return 'dam';
+  if (archetype === 'karst_caves' && !/to-sua|sea cave|lagoon|carrera|cove|coast|island|bay|benagil|devil's bridge|puerto princesa|emerald pool|los haitises/.test(name)) return 'inland';
+  if (archetype === 'lake_wetland' && /baikal|sevan|issyk-kul|band-e-amir|khovsgol|ohrid|morskie oko|tristaina|rila glacial|almaty lake|sary-chelek/.test(name)) return 'upland';
+  if (archetype === 'volcano_peak' && /crater lake|coatepeque|atitlan|sete cidades|ngorongoro|grand etang|paektu/.test(name)) return 'caldera';
+  if (archetype === 'volcano_peak' && !/active volcano|nyiragongo|etna|masaya|hawai|la soufriere|mayon|tavurvur/.test(name)) return 'quiet';
+  if (archetype === 'lowland_palace') {
+    if (name.includes('diocletian')) return 'roman';
+    return name.includes('nesvizh') ? 'renaissance' : 'baroque';
+  }
+  if (archetype === 'coastal_dunes') {
+    if (/curonian|grenen|kolka/.test(name)) return 'baltic';
+    if (/lencois/.test(name)) return 'lagoon';
+    return /sigatoka/.test(name) ? 'pacific' : 'fog';
+  }
+  if (archetype === 'waterfall_canyon' && !/falls|waterfall|cascad|cataract|gullfoss/.test(name)
+      && /tundavala|gorge|canyon|valley|meanders|rhine|rift|danube|durmitor|đerdap|quebrada/.test(name)) return 'gorge';
+  if (archetype === 'rainforest_canopy' && (/black forest|shouf cedar|khosrov|day forest|wolong|sutjeska|monarch butterfly|sgang gwaay|mtirala|bialowieza|belovezhskaya/.test(name)
+      || Math.abs(ctxInfo.landmark?.lat) > 38)) return 'temperate';
   if (archetype === 'glacier_fjord') return getGlacierFjordVariant(ctxInfo);
   if (archetype === 'alpine_peak') return getAlpinePeakVariant(ctxInfo);
   if (archetype === 'terraced_hills') return getTerracedHillsVariant(ctxInfo);

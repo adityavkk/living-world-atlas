@@ -2,6 +2,50 @@ import * as THREE from 'three';
 
 import { HALF_PI, q, attachMesh, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addGableRoof, addCactus, addTree } from './primitives.js';
 
+// Faceted ground and water shelves, defined in the horizontal XZ plane.
+function shelf(ctx, key, outline, y, height, material) {
+  return attachMesh(ctx, 'americas_' + key, () => {
+    const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)));
+    return new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-HALF_PI);
+  }, material, 0, y);
+}
+
+function terrain(ctx, material) {
+  addCyl(ctx, 0.147, 0.151, 0.012, ctx.hi ? 32 : 16, material);
+}
+
+function foliage(ctx, x, y, z, r) {
+  addPoly(ctx, 'icosa', r, 'forestDark', x, y, z, 1, 0.9, 1);
+  if (ctx.hi) addPoly(ctx, 'icosa', r * 0.74, 'emeraldLt', x + r * 0.22, y + r * 0.55, z);
+}
+
+// Rows run left to right across the front, then upward or upstream.
+// Duplicate triangle vertices to keep the chiseled planes flat shaded.
+function facetedRows(rows, closed = false) {
+  const vertices = [];
+  for (let i = 1; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i];
+    for (let j = 0; j < a.length - (closed ? 0 : 1); j++) {
+      const k = (j + 1) % a.length;
+      vertices.push(...a[j], ...a[k], ...b[j], ...b[j], ...a[k], ...b[k]);
+    }
+  }
+  if (closed) {
+    for (const ring of [rows[0], rows.at(-1)]) {
+      const center = [0, ring[0][1], 0];
+      for (let j = 0; j < ring.length; j++) {
+        const a = ring[j], b = ring[(j + 1) % ring.length];
+        if (ring === rows[0]) vertices.push(...center, ...b, ...a);
+        else vertices.push(...center, ...a, ...b);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export const builders = {
   // 5. MACHU PICCHU & HUAYNA PICCHU (PE) — 6 Stepped Granite Terraces + 8 Inca Stone Temples + Jagged Crag!
   machu_picchu(ctx) {
@@ -139,27 +183,41 @@ export const builders = {
   // 23. STATUE OF LIBERTY (US)
   statue_liberty(ctx) {
     const hi = ctx.hi;
-    // Star-shaped Fort Wood granite bastion (two rotated squares)
-    addBox(ctx, 0.148, 0.022, 0.148, 'granite', 0, 0, 0);
-    addBox(ctx, 0.148, 0.022, 0.148, 'granite', 0, 0, 0, 0, Math.PI * 0.25, 0);
-    addBox(ctx, 0.082, 0.098, 0.082, 'limestone', 0, 0.022, 0);
-    addBox(ctx, 0.094, 0.014, 0.094, 'marbleWarm', 0, 0.116, 0);
-    addBox(ctx, 0.086, 0.010, 0.086, 'windowAmber', 0, 0.104, 0);
+    // Eleven points of Fort Wood, with a stepped granite pedestal.
+    addCyl(ctx, 0.140, 0.148, 0.009, hi ? 32 : 16, 'oceanDeep');
+    addCyl(ctx, 0.090, 0.096, 0.016, 11, 'olive', 0, 0.009);
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2 * Math.PI / 11;
+      addCyl(ctx, 0.034, 0.038, 0.017, 3, 'granite', 0.084 * Math.sin(a), 0.009, 0.084 * Math.cos(a), 0, a);
+    }
+    addBox(ctx, 0.106, 0.016, 0.106, 'travertine', 0, 0.025);
+    addCyl(ctx, 0.049, 0.068, 0.063, 4, 'limestone', 0, 0.041, 0, 0, Math.PI / 4);
+    addBox(ctx, 0.082, 0.015, 0.082, 'ironBronze', 0, 0.104);
+    addBox(ctx, 0.094, 0.011, 0.094, 'marbleWarm', 0, 0.119);
+    if (hi) for (let i = -2; i <= 2; i++) {
+      addBox(ctx, 0.009, 0.012, 0.084, 'windowAmber', i * 0.015, 0.106);
+    }
     // Flowing verdigris oxidized copper statue gown + shoulder drape
     addCyl(ctx, 0.022, 0.038, 0.128, hi ? 12 : 8, 'verdigris', 0, 0.130, 0);
     addSphere(ctx, 0.018, hi ? 12 : 8, 8, 'verdigris', 0, 0.272, 0);
-    // 7-ray spiked Liberty Crown!
-    addTorus(ctx, 0.020, 0.0035, 5, 10, 'verdigris', 0, 0.282, 0, HALF_PI - 0.22, 0, 0);
-    if (hi) {
-      for (let i = -3; i <= 3; i++) {
-        const a = i * 0.34;
-        addCone(ctx, 0.0025, 0.018, 4, 'verdigris', Math.sin(a) * 0.018, 0.286, Math.cos(a) * 0.010, 0.25, 0, -a * 1.1);
-      }
+    addPoly(ctx, 'icosa', 0.024, 'verdigris', 0, 0.241, 0, 1.45, 0.86, 1);
+    addTorus(ctx, 0.020, 0.004, 5, 12, 'verdigris', 0, 0.279, 0, HALF_PI - 0.22);
+    for (let i = -3; i <= 3; i++) {
+      const a = i * 0.47;
+      addCone(ctx, 0.0045, 0.024, 4, 'verdigris', Math.sin(a) * 0.017, 0.278 + Math.cos(a) * 0.009, 0, 0, 0, -a);
     }
-    addBox(ctx, 0.018, 0.030, 0.009, 'verdigris', -0.028, 0.216, 0.011, 0, 0.2, 0.15);
-    addCyl(ctx, 0.0065, 0.0085, 0.082, 7, 'verdigris', 0.026, 0.246, 0.004, 0, 0, -0.18);
-    addCyl(ctx, 0.012, 0.0075, 0.014, 7, 'gold', 0.034, 0.324, 0.004);
-    addCone(ctx, 0.012, 0.030, 7, 'torchGold', 0.034, 0.336, 0.004);
+    // Tablet tucked into her left arm, torch raised in her right.
+    addBox(ctx, 0.028, 0.045, 0.012, 'verdigris', 0.029, 0.202, 0.023, -0.14, 0.34, -0.24);
+    addStrut(ctx, [0.031, 0.239, 0], [0.042, 0.209, 0.027], 0.018, 0.018, 'verdigris');
+    addStrut(ctx, [0.044, 0.209, 0.027], [0.017, 0.217, 0.032], 0.012, 0.013, 'verdigris');
+    addCyl(ctx, 0.009, 0.016, 0.087, 7, 'verdigris', -0.023, 0.238, 0, 0, 0, 0.34);
+    addCyl(ctx, 0.015, 0.007, 0.027, 8, 'verdigris', -0.052, 0.312);
+    addCyl(ctx, 0.017, 0.017, 0.006, 10, 'gold', -0.052, 0.339);
+    addPoly(ctx, 'icosa', 0.012, 'torchGold', -0.052, 0.355, 0, 1, 1.3, 1);
+    addCone(ctx, 0.010, 0.022, 6, 'torchGold', -0.052, 0.36, 0, 0, 0, -0.35);
+    if (hi) for (let i = -2; i <= 2; i++) {
+      addStrut(ctx, [i * 0.012, 0.131, 0.036 - i*i*0.002], [0.014 + i * 0.005, 0.23, 0.019], 0.007, 0.008, 'verdigris');
+    }
   },
 
   // 24. GOLDEN GATE BRIDGE (US)
@@ -205,14 +263,29 @@ export const builders = {
     const hi = ctx.hi;
     addVolcanoCone(ctx, 0.136, 0.044, 0.152, hi ? 14 : 9, 'emerald', 0, 0, 0);
     addCone(ctx, 0.062, 0.112, 6, 'granite', -0.056, 0, 0.032);
-    addCone(ctx, 0.048, 0.094, 6, 'forestDark', 0.062, 0, 0.022);
+    // Corcovado has a sheer exposed face below the observation platform.
+    addPoly(ctx, 'dodeca', 0.052, 'granite', 0.021, 0.072, 0.049, 1.22, 1.54, 0.88, 0.36);
+    for (let i = 0; i < (hi ? 24 : 12); i++) {
+      const a = i * 2.4;
+      const r = 0.104 - (i % 4) * 0.016;
+      const y = 0.154 - (r - 0.04) * 1.61;
+      addPoly(ctx, 'icosa', 0.032, i % 3 ? 'forestDark' : 'emerald',
+        Math.sin(a) * r, y - 0.006, Math.cos(a) * r, 1.26, 0.87, 1.1, a);
+    }
     addBox(ctx, 0.060, 0.036, 0.060, 'travertine', 0, 0.146, 0);
     addBox(ctx, 0.052, 0.010, 0.052, 'windowAmber', 0, 0.150, 0);
-    addCyl(ctx, 0.015, 0.024, 0.120, hi ? 12 : 8, 'marble', 0, 0.182, 0);
-    addSphere(ctx, 0.015, hi ? 10 : 8, 6, 'marble', 0, 0.310, 0);
-    // Outstretched horizontal Art Deco arms
-    addBox(ctx, 0.146, 0.017, 0.017, 'marble', 0, 0.268, 0);
-    addBox(ctx, 0.102, 0.019, 0.022, 'marbleWarm', 0, 0.252, 0);
+    addCyl(ctx, 0.021, 0.032, 0.111, 8, 'marble', 0, 0.182).scale.z = 0.78;
+    addPoly(ctx, 'icosa', 0.018, 'marbleWarm', 0, 0.308, 0.003, 0.9, 1.26, 1);
+    addPoly(ctx, 'icosa', 0.016, 'marble', 0, 0.314, -0.003, 1.13, 1.1, 1);
+    for (const side of [-1, 1]) {
+      // Broad triangular sleeves narrowing to the wrists.
+      addCyl(ctx, 0.009, 0.031, 0.092, 6, 'marble', side * 0.011, 0.269, 0, 0, 0, -side * 1.42).scale.z = 0.75;
+      addPoly(ctx, 'icosa', 0.010, 'marbleWarm', side * 0.111, 0.283, 0, 1.45, 0.8, 0.55);
+      addStrut(ctx, [side * 0.009, 0.221, 0.013], [side * 0.067, 0.275, 0.009], 0.013, 0.012, 'marble');
+      if (hi) for (let i = 1; i <= 3; i++) {
+        addStrut(ctx, [side*i*0.008, 0.183, 0.024-i*0.002], [side*i*0.004, 0.269, 0.014], 0.006, 0.007, 'marbleWarm');
+      }
+    }
   },
 
   // 31. CHICHÉN ITZÁ — TEMPLE OF KUKULCÁN (MX)
@@ -226,56 +299,159 @@ export const builders = {
       const y = 0.012 + i * stepH;
       addBox(ctx, w, stepH, w, i % 2 === 0 ? 'limestone' : 'travertine', 0, y, 0);
     }
-    const stairH = 0.200;
-    addBox(ctx, 0.032, stairH, 0.018, 'marbleWarm', 0, 0.012,  0.058, -0.34, 0, 0);
-    addBox(ctx, 0.032, stairH, 0.018, 'marbleWarm', 0, 0.012, -0.058,  0.34, 0, 0);
-    addBox(ctx, 0.018, stairH, 0.032, 'marbleWarm',  0.058, 0.012, 0, 0, 0,  0.34);
-    addBox(ctx, 0.018, stairH, 0.032, 'marbleWarm', -0.058, 0.012, 0, 0, 0, -0.34);
+    // Four radial stairways stay proud of each terrace's outer edge.
+    const stairs = hi ? 27 : 9;
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < stairs; i++) {
+        const run = side * (0.111 - 0.066 * i / stairs);
+        const rise = 0.186 / stairs;
+        const y = 0.012 + i * rise;
+        addBox(ctx, 0.036, rise, 0.025, 'marbleWarm', 0, y, run);
+        addBox(ctx, 0.025, rise, 0.036, 'marbleWarm', run, y, 0);
+      }
+      for (const edge of [-0.021, 0.021]) {
+        addStrut(ctx, [edge, 0.013, side * 0.126], [edge, 0.201, side * 0.059], 0.007, 0.008, 'limestone');
+        addStrut(ctx, [side * 0.126, 0.013, edge], [side * 0.059, 0.201, edge], 0.008, 0.007, 'limestone');
+      }
+    }
     addBox(ctx, 0.056, 0.046, 0.056, 'limestone', 0, 0.198, 0);
     addBox(ctx, 0.062, 0.010, 0.062, 'travertine', 0, 0.242, 0);
-    addBox(ctx, 0.022, 0.026, 0.060, 'lanternWarm', 0, 0.204, 0);
+    addBox(ctx, 0.023, 0.032, 0.058, 'archShadow', 0, 0.198, 0);
+    addBox(ctx, 0.014, 0.024, 0.059, 'lanternWarm', 0, 0.198, 0);
+    for (const x of [-0.017, 0.017]) addCyl(ctx, 0.004, 0.005, 0.036, 6, 'travertine', x, 0.198, 0.029);
   },
 
   // 40. RAPA NUI MOAI STATUES (CL)
   moai_statues(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.138, 0.144, 0.014, hi ? 18 : 12, 'olive', 0, 0, 0);
-    addBox(ctx, 0.214, 0.032, 0.082, 'basalt', 0, 0.014, -0.008);
-    const moaiSpecs = [
-      { x: -0.066, h: 0.168, s: 0.92, pukao: false },
-      { x:  0.000, h: 0.210, s: 1.10, pukao: true },
-      { x:  0.066, h: 0.176, s: 0.96, pukao: false }
+    addCyl(ctx, 0.144, 0.151, 0.014, ctx.hi ? 24 : 14, 'olive');
+    shelf(ctx, 'ahu', [[-0.13,-0.038],[-0.11,-0.06],[0.114,-0.06],[0.13,-0.03],
+      [0.126,0.036],[0.08,0.048],[-0.116,0.044]], 0.013, 0.023, 'basalt');
+
+    // One continuous carving from shoulders to crown, in thousandths of a unit.
+    // Each section sets height, half-width, temple, cheek, nose root, ridge and back.
+    const sections = [
+      [0, 34, 12, 22, 24, 24, -24],
+      [40, 39, 15, 23, 26, 26, -27],
+      [54, 34, 14, 21, 23, 23, -25],
+      [63, 23, 10, 17, 18, 18, -22],
+      [67, 25, 17, 33, 36, 36, -23],
+      [79, 28, 19, 35, 38, 38, -26],
+      [92, 29, 19, 31, 34, 35, -29],
+      [100, 30, 20, 30, 33, 34, -31],
+      [105, 31, 20, 30, 39, 52, -32],
+      [112, 32, 21, 31, 40, 51, -33],
+      [132, 33, 22, 32, 33, 45, -34],
+      [143, 33, 21, 23, 29, 42, -35],
+      [151, 34, 23, 25, 31, 41, -35],
+      [158, 35, 28, 41, 40, 41, -35],
+      [166, 35, 27, 38, 38, 38, -34],
+      [195, 31, 20, 29, 31, 31, -30],
+      [202, 26, 17, 24, 25, 25, -26]
     ];
-    for (const m of moaiSpecs) {
-      addBox(ctx, 0.040 * m.s, m.h * 0.44, 0.034 * m.s, 'granite', m.x, 0.046, -0.008);
-      addBox(ctx, 0.034 * m.s, m.h * 0.56, 0.036 * m.s, 'graniteLt', m.x, 0.046 + m.h * 0.42, -0.006, -0.06, 0, 0);
-      addBox(ctx, 0.036 * m.s, 0.012 * m.s, 0.015 * m.s, 'granite', m.x, 0.046 + m.h * 0.84, 0.013 * m.s);
-      addBox(ctx, 0.010 * m.s, 0.036 * m.s, 0.015 * m.s, 'graniteLt', m.x, 0.046 + m.h * 0.58, 0.015 * m.s, 0.16, 0, 0);
-      if (m.pukao) {
-        addCyl(ctx, 0.020, 0.022, 0.026, hi ? 12 : 8, 'terracotta', m.x, 0.046 + m.h * 0.98, -0.006);
+    for (const [x, scale] of [[-0.082, 0.82], [0, 1.04], [0.082, 0.87]]) {
+      const u = scale * 0.001;
+      const stone = (key, material, factory) => attachMesh(ctx, 'rapa_' + key, factory,
+        material, x, 0.036, -0.008, 0, 0.16, 0, u, u, u);
+      stone('figure', 'granite', () => facetedRows(sections.map(([y,w,t,c,n,r,b]) => {
+        const bridge = y === 105 || y === 112 ? 11 : 6;
+        const arch = y === 158 ? 5 : 0;
+        return [[-w,y,t],[-w*0.6,y+arch,c],[-bridge,y,n],[0,y,r],[bridge,y,n],
+          [w*0.6,y+arch,c],[w,y,t],[w,y,-10],[w*0.66,y,b],[-w*0.66,y,b],[-w,y,-10]];
+      }), true));
+      for (const side of [-1, 1]) {
+        stone('socket_' + side, 'pitchTar', () => facetedRows([
+          [[side*18-9,140,28],[side*18+9,140,28]],
+          [[side*18-11,151,32],[side*18+11,151,32]]
+        ]));
+        const ear = addPoly(ctx, 'icosa', 0.009*scale, 'granite',
+          x + side*32*u*Math.cos(0.16), 0.036+119*u, -0.008-side*32*u*Math.sin(0.16),
+          0.87, 4.4, 1.22, 0.16);
+        ear.rotation.z = -side*0.066;
+      }
+      stone('lips', 'pitchTar', () => facetedRows([
+        [[-16,86,35],[0,89,37],[16,86,35]],
+        [[-16,89,35],[0,94,37],[16,89,35]]
+      ]));
+      if (!x) {
+        addCyl(ctx, 0.034, 0.038, 0.03, ctx.hi ? 14 : 9, 'terracotta', 0, 0.245, -0.008);
+        if (ctx.hi) addCyl(ctx, 0.018, 0.021, 0.007, 12, 'terracotta', 0, 0.275, -0.008);
       }
     }
-    addSphere(ctx, 0.008, 6, 5, 'lanternWarm', 0, 0.024, 0.064);
   },
 
-  // 45. VICTORIA / IGUAZÚ / NIAGARA FALLS (ZM / ZW / AR / BR / CA)
+  // 45. VICTORIA FALLS (ZM / ZW)
   victoria_iguazu_falls(ctx) {
     const hi = ctx.hi;
-    addCyl(ctx, 0.142, 0.148, 0.018, hi ? 20 : 12, 'turquoise', 0, 0, 0);
-    addBox(ctx, 0.200, 0.204, 0.080, 'basalt', 0, 0.016, -0.046);
-    addBox(ctx, 0.064, 0.194, 0.104, 'basalt', -0.084, 0.016, 0.008);
-    addBox(ctx, 0.064, 0.194, 0.104, 'basalt',  0.084, 0.016, 0.008);
-    addBox(ctx, 0.204, 0.026, 0.084, 'emerald', 0, 0.220, -0.046);
-    addBox(ctx, 0.112, 0.010, 0.074, 'turquoise', 0, 0.240, -0.042);
-    addTree(ctx, 'tropical', -0.082, 0.212, 0.014, 1.00);
-    addTree(ctx, 'tropical',  0.082, 0.212, 0.014, 1.00);
-    for (const wx of [-0.042, 0, 0.042]) {
-      addBox(ctx, 0.032, 0.224, 0.016, 'waterFoam', wx, 0.018, 0.002);
-      addBox(ctx, 0.020, 0.222, 0.020, 'turquoise', wx, 0.018, 0.004);
+    addCyl(ctx, 0.148, 0.153, 0.014, hi ? 32 : 18, 'turquoise');
+    const lip = x => -0.026 + 3.6*x*x + 0.006*Math.sin(54*x);
+    const count = hi ? 32 : 18;
+    const rim = Array.from({ length: count + 1 }, (_, i) => {
+      const x = 0.256*i/count - 0.128;
+      return [x, lip(x) - 0.007 - 0.006*(i%3)];
+    });
+    const rear = [[0.14,-0.041],[0.108,-0.098],[0.058,-0.134],[-0.036,-0.142],
+      [-0.096,-0.106],[-0.139,-0.046]];
+    for (const [y,h,offset,mat] of [[0.012,0.053,0.009,'basalt'],[0.065,0.038,0.003,'volcanicAsh'],
+      [0.103,0.055,0,'basalt'],[0.158,0.011,0.002,'forestDark']]) {
+      shelf(ctx, 'zambezibank_' + count + '_' + q(y),
+        [...rim.map(([x,z]) => [x,z+offset]), ...rear], y, h, mat);
     }
-    addPoly(ctx, 'icosa', 0.028, 'waterFoam', -0.032, 0.028, 0.040, 1.35, 0.65, 1.0);
-    addPoly(ctx, 'icosa', 0.030, 'waterFoam',  0.028, 0.030, 0.042, 1.35, 0.65, 1.0);
-    addSphere(ctx, 0.010, 6, 4, 'beaconCyan', 0, 0.030, 0.056);
+
+    // Follow the same curved brink from the plunge pool up and over the crest.
+    // The outer sheets flare at impact and split into uneven white tips.
+    const cascade = (key, mat, left, right, steps, layer) => {
+      attachMesh(ctx, 'zambezi_' + count + '_' + key, () => {
+        const path = [[0.022,0.036],[0.05,0.021],[0.123,0.012],[0.163,0.009],
+          [0.174,0.004],[0.177,-0.008],[0.173,-0.029]];
+        if (!layer) path.push([0.172,-0.064]);
+        return facetedRows(path.map(([y,d], row) => Array.from({ length: steps+1 }, (_, i) => {
+          const t = i/steps;
+          const taper = layer === 2 && row < 3 ? [0.18,0.77,0.94][row] : 1;
+          const x = left + (right-left)*(0.5+(t-0.5)*taper);
+          const wave = Math.sin(260*x);
+          const tip = layer && row === 0 ? 0.012*(1+wave) : 0;
+          return [x, y+tip+layer*0.001, lip(x)+d+layer*0.004+wave*0.0015];
+        })));
+      }, mat);
+    };
+    cascade('river', 'turquoise', -0.105, 0.104, count, 0);
+    for (const [i,[a,b]] of [[-0.103,-0.076],[-0.072,-0.014],[-0.009,0.056],[0.064,0.101]].entries()) {
+      cascade('sheet'+i, 'iceBlue', a, b, hi ? 10 : 5, 1);
+      const streams = hi ? 4 : 2;
+      for (let k = 0; k < streams; k++) {
+        const x = a+(b-a)*k/streams;
+        cascade('foam'+i+'_'+k, 'waterFoam', x, x+(b-a)*(k%2 ? 0.38 : 0.68)/streams, 3, 2);
+      }
+    }
+
+    for (const x of [-0.075, 0.06]) {
+      addPoly(ctx, 'icosa', 0.011, 'basalt', x, 0.175, lip(x)-0.014, 1, 0.86, 1.75);
+      foliage(ctx, x, 0.184, lip(x)-0.02, 0.01);
+    }
+    for (const side of [-1,1]) {
+      // Opposite gorge wall, broken by the narrow downstream outlet.
+      const bank = [[0.033,0.14],[0.052,0.098],[0.044,0.076],[0.087,0.066],
+        [0.115,0.036],[0.14,0.008],[0.137,0.055],[0.104,0.105],[0.072,0.13]];
+      const outline = bank.map(([x,z]) => [side*x,z]);
+      shelf(ctx, 'gorge'+side, outline, 0.013, 0.04, 'basalt');
+      shelf(ctx, 'gorgeMoss'+side, outline, 0.053, 0.006, 'emerald');
+      for (const [x,z,r] of [[0.116,0.004,0.021],[0.12,-0.029,0.02],[0.107,-0.063,0.022],
+        [0.081,-0.093,0.022],[0.047,-0.111,0.019],[0.014,-0.117,0.018]]) {
+        foliage(ctx, side*x, 0.174, z, r);
+      }
+      for (const [x,z] of [[0.071,0.104],[0.095,0.083],[0.119,0.057]]) {
+        foliage(ctx, side*x, 0.061, z, 0.016);
+      }
+    }
+    for (let i = 0; i <= 10; i++) {
+      const x = (i-5)*0.019;
+      const z = lip(x)+0.035;
+      addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, 0.029, z, 1.16, 0.75+0.26*(i%3), 1);
+      if (hi || i%2) {
+        addPoly(ctx, 'icosa', 0.012, 'waterFoam', x-0.006, 0.048+0.01*(i%3), z-0.004);
+        addPoly(ctx, 'icosa', 0.005, 'waterFoam', x+0.008, 0.072+0.008*(i%4), z);
+      }
+    }
   },
 
   // 58. GRAND CANYON NATIONAL PARK (US) — Museum-Grade Multi-Strata Layered Gorge, Winding Colorado River, Vishnu Temple Butte & Desert View Watchtower!
@@ -288,19 +464,19 @@ export const builders = {
     addCyl(ctx, R, R + 0.004, 0.010, segs, 'basalt', 0, 0, 0);
 
     // S-curved meandering Colorado River centerline cutting boldly from front-left to back-right!
-    const riverX = (z) => -0.040 * (z / R) + 0.024 * Math.sin((z / R) * Math.PI * 1.15);
+    const riverX = (z) => 0.032 * Math.sin(Math.PI * z / R) - 0.009 * Math.sin(2 * Math.PI * z / R);
 
     // Organic canyon headlands & side-canyon amphitheater alcoves along the stepped cliff walls
     const cliffWave = (z, side, stratumIdx) => {
       const t = z / R;
       const w1 = 0.0095 * Math.sin(t * 5.2 + side * 1.15 + stratumIdx * 0.24);
       const w2 = 0.0050 * Math.cos(t * 9.6 - side * 0.85 + stratumIdx * 0.36);
-      return w1 + w2;
+      return (w1 + w2) * Math.min(1, 0.16 + stratumIdx * 0.24);
     };
 
     // 2. Slender Shimmering Turquoise-Emerald Colorado River Ribbon winding deep along the inner gorge floor!
-    const nRiver = hi ? 24 : 8;
-    const rRiver = R - 0.003;
+    const nRiver = hi ? 40 : 20;
+    const rRiver = R;
     attachMesh(
       ctx,
       `gc_river_${q(R)}_${nRiver}`,
@@ -309,9 +485,9 @@ export const builders = {
         const rightPts = [];
         for (let i = 0; i <= nRiver; i++) {
           const z = -rRiver + (2 * rRiver * i) / nRiver;
-          const xMax = Math.sqrt(Math.max(0.0001, rRiver * rRiver - z * z)) - 0.002;
+          const xMax = Math.sqrt((R + 0.002) ** 2 - z * z);
           const cx = riverX(z);
-          const halfW = 0.0105 + 0.0018 * Math.sin(z * 30);
+          const halfW = 0.015 + 0.0020 * Math.sin(z * 30);
           const xL = Math.max(-xMax, Math.min(xMax - 0.004, cx - halfW));
           const xR = Math.min(xMax, Math.max(xL + 0.004, cx + halfW));
           leftPts.push([xL, -z]);
@@ -343,15 +519,15 @@ export const builders = {
     // 3. Six Authentic Stepped Arizona Geological Strata on BOTH North Rim (-X) and South Rim (+X)!
     //    (From dark Vishnu Schist inner gorge up through Tonto, Redwall, Supai, Coconino & Kaibab Rim!)
     const strata = [
-      { yBot: 0.010, h: 0.032, halfW: 0.013, rOut: R,         mat: 'basalt'     }, // Vishnu Schist inner gorge
-      { yBot: 0.042, h: 0.026, halfW: 0.030, rOut: R - 0.001, mat: 'adobe'      }, // Tonto Platform & Tapeats
+      { yBot: 0.010, h: 0.032, halfW: 0.022, rOut: R,         mat: 'basalt'     }, // Vishnu Schist inner gorge
+      { yBot: 0.042, h: 0.026, halfW: 0.034, rOut: R - 0.001, mat: 'adobe'      }, // Tonto Platform & Tapeats
       { yBot: 0.068, h: 0.042, halfW: 0.046, rOut: R - 0.002, mat: 'brick'      }, // Sheer Redwall Limestone cliff
       { yBot: 0.110, h: 0.034, halfW: 0.060, rOut: R - 0.003, mat: 'terracotta' }, // Supai Group crimson benches
       { yBot: 0.144, h: 0.024, halfW: 0.072, rOut: R - 0.004, mat: 'sandLight'  }, // Pale Coconino Sandstone band
       { yBot: 0.168, h: 0.028, halfW: 0.080, rOut: R - 0.005, mat: 'sandstone'  }  // Kaibab Limestone plateau rim
     ];
 
-    const nSamples = hi ? 28 : 9;
+    const nSamples = hi ? 40 : 20;
     for (let sIdx = 0; sIdx < strata.length; sIdx++) {
       const st = strata[sIdx];
       const rO = st.rOut;
@@ -412,7 +588,7 @@ export const builders = {
     }
 
     // 4. Iconic Multi-Strata Stepped Canyon Temple Butte (Vishnu Temple!) rising heroically on an inner terrace bend
-    const bx = 0.036;
+    const bx = 0.046;
     const bz = -0.044;
     const bSegs = hi ? 7 : 6;
     addCyl(ctx, 0.027, 0.033, 0.032, bSegs, 'adobe',      bx, 0.010, bz, 0, 0.25, 0);
@@ -423,7 +599,7 @@ export const builders = {
 
     // Companion stepped canyon spire (Isis Temple spur) on opposite lower terrace bend for dramatic depth
     if (hi) {
-      const ix = -0.042;
+      const ix = -0.046;
       const iz =  0.020;
       addCyl(ctx, 0.019, 0.024, 0.032, 6, 'adobe',      ix, 0.010, iz, 0, 0.5, 0);
       addCyl(ctx, 0.015, 0.018, 0.038, 6, 'brick',      ix, 0.042, iz, 0, 0.2, 0);
@@ -723,7 +899,249 @@ export const builders = {
     addCyl(ctx, 0.0022, 0.0026, 0.026, 5, 'woodDark', 0.112, 0.020, 0.044);
     addBox(ctx, 0.014, 0.004, 0.014, 'woodWarm', 0.112, 0.046, 0.044);
     addSphere(ctx, 0.0055, 6, 4, 'lanternWarm', 0.112, 0.054, 0.044);
+  },
+
+  tikal(ctx) {
+    terrain(ctx, 'emerald');
+    // Temple I, nine narrow terraces and a tall perforated roof comb.
+    for (let i = 0; i < 9; i++) {
+      const w = 0.144 - i * 0.011;
+      addBox(ctx, w, 0.017, w * 0.86, i % 2 ? 'travertine' : 'limestone', 0, 0.012+i*0.017, -0.024);
+    }
+    addBox(ctx, 0.055, 0.043, 0.046, 'limestone', 0, 0.165, -0.024);
+    addBox(ctx, 0.021, 0.033, 0.008, 'archShadow', 0, 0.165, 0);
+    addBox(ctx, 0.067, 0.009, 0.054, 'travertine', 0, 0.204, -0.024);
+    addCyl(ctx, 0.025, 0.040, 0.055, 4, 'limestone', 0, 0.213, -0.031, 0, Math.PI/4).scale.z = 0.52;
+    if (ctx.hi) for (const x of [-0.012, 0, 0.012]) addBox(ctx, 0.006, 0.024, 0.028, 'volcanicAsh', x, 0.221, -0.031);
+    addStrut(ctx, [0, 0.012, 0.102], [0, 0.165, 0.001], 0.038, 0.016, 'travertine');
+    for (const side of [-1, 1]) {
+      addStrut(ctx, [side*0.021, 0.012, 0.108], [side*0.021, 0.17, 0.003], 0.007, 0.019, 'marbleWarm');
+      for (let i = 0; i < 4; i++) foliage(ctx, side*(0.082+i%2*0.013), 0.03, i*0.048-0.072, 0.035);
+    }
+  },
+
+  teotihuacan(ctx) {
+    terrain(ctx, 'steppeGrass');
+    addBox(ctx, 0.043, 0.004, 0.25, 'sandLight', -0.044, 0.012, 0.006);
+    // Sun and Moon pyramids on different axes of the Avenue of the Dead.
+    for (const [x, z, size, h, angle] of [[0.052, 0, 0.146, 0.113, -HALF_PI], [-0.044, -0.09, 0.076, 0.058, 0]]) {
+      for (let i = 0; i < 5; i++) {
+        const r = size * (1 - i * 0.16) / Math.SQRT2;
+        addCyl(ctx, r-size*0.084, r, h/5, 4, i%2 ? 'adobe' : 'travertine', x, 0.014+i*h/5, z, 0, Math.PI/4);
+      }
+      addStrut(ctx, [x+Math.sin(angle)*size*0.59, 0.016, z+Math.cos(angle)*size*0.59],
+        [x+Math.sin(angle)*size*0.11, 0.014+h, z+Math.cos(angle)*size*0.11], size*0.18, 0.012, 'limestone');
+    }
+    for (let i = 0; i < (ctx.hi ? 6 : 4); i++) {
+      addBox(ctx, 0.034, 0.018, 0.019, 'roseStone', -0.092, 0.012, i*0.024-0.035);
+      addBox(ctx, 0.023, 0.009, 0.014, 'travertine', -0.092, 0.030, i*0.024-0.035);
+    }
+  },
+
+  panama_canal(ctx) {
+    terrain(ctx, 'emerald');
+    for (const x of [-0.072, 0, 0.072]) {
+      addBox(ctx, 0.014, 0.051, 0.246, 'limestone', x, 0.01);
+      if (ctx.hi) addBox(ctx, 0.004, 0.003, 0.246, 'ironDark', x, 0.061);
+    }
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const z = 0.082*(i-1);
+        addBox(ctx, 0.058, 0.045-i*0.015, 0.082, 'turquoise', side*0.036, 0.012, z);
+        for (const offset of [-1, 1]) addBox(ctx, 0.034, 0.054-i*0.013, 0.007, 'ironDark', side*0.036+offset*0.014, 0.012, z+0.032, 0, -offset*0.46);
+      }
+      foliage(ctx, side*0.108, 0.025, -0.038, 0.03);
+      addBox(ctx, 0.036, 0.042, 0.038, 'whitewash', side*0.102, 0.012, 0.03);
+      addGableRoof(ctx, 0.042, 0.044, 0.016, 'brick', side*0.102, 0.054, 0.03);
+    }
+    addBox(ctx, 0.042, 0.021, 0.083, 'crimson', -0.036, 0.036, -0.009);
+    addBox(ctx, 0.035, 0.027, 0.022, 'whitewash', -0.036, 0.057, -0.036);
+    for (let i = 0; i < 3; i++) addBox(ctx, 0.034, 0.014, 0.015, ['gold','cobalt','terracotta'][i], -0.036, 0.057, -0.015+i*0.017);
+  },
+
+  yellowstone(ctx) {
+    terrain(ctx, 'travertine');
+    // Grand Prismatic's thermal bands in front of Old Faithful.
+    for (const [i, mat] of ['terracotta','ochrePlaza','gold','turquoise','oceanDeep'].entries()) {
+      addCyl(ctx, 0.101-i*0.014, 0.102-i*0.014, 0.003, ctx.hi ? 24 : 12, mat, 0.014, 0.012+i*0.003, 0.059).scale.z = 0.65;
+    }
+    addCyl(ctx, 0.018, 0.062, 0.042, 9, 'marbleWarm', -0.023, 0.012, -0.046);
+    addCyl(ctx, 0.023, 0.012, 0.136, 7, 'saltMirror', -0.023, 0.054, -0.046);
+    for (let i = 0; i < (ctx.hi ? 13 : 7); i++) {
+      const x = Math.sin(i*2.4), z = Math.cos(i*2.4);
+      const y = 0.228 - i%4*0.022;
+      addStrut(ctx, [-0.023, 0.052, -0.046], [-0.023+x*0.031, y, -0.046+z*0.024], 0.009, 0.01, 'waterFoam');
+      addPoly(ctx, 'icosa', 0.019, 'waterFoam', -0.023+x*0.031, y, -0.046+z*0.024, 1, 1.55, 1);
+    }
+    for (const x of [-0.095, 0.05, 0.077, 0.103]) addTree(ctx, 'pine', x, 0.012, -0.067, 0.86);
+  },
+
+  great_blue_hole(ctx) {
+    terrain(ctx, 'turquoise');
+    for (const [i, mat] of ['saltMirror','oceanDeep','slateRoof','pitchTar'].entries()) {
+      addCyl(ctx, 0.107-0.013*i, 0.11-0.013*i, 0.002, ctx.hi ? 36 : 18, mat, 0, 0.012+i*0.002);
+    }
+    const n = ctx.hi ? 38 : 22;
+    for (let i = 0; i < n; i++) {
+      if (i === 2 || i === Math.floor(n*0.63)) continue;
+      const a = i*2*Math.PI/n, r = 0.116+0.008*Math.sin(7*a);
+      addPoly(ctx, 'icosa', 0.019, ['sandLight','waterFoam','marbleWarm'][i%3], r*Math.sin(a), 0.014, r*Math.cos(a), 1.2, 0.35+i%4*0.11, 1);
+    }
+    // A dive boat and wake give the sinkhole scale.
+    addBox(ctx, 0.017, 0.009, 0.038, 'whitewash', 0.055, 0.019, 0.038, 0, -0.52);
+    addBox(ctx, 0.013, 0.008, 0.018, 'vermilion', 0.055, 0.028, 0.038, 0, -0.52);
+    for (const x of [0.062, 0.076]) addStrut(ctx, [0.06, 0.021, 0.024], [x, 0.021, 0.003], 0.003, 0.003, 'waterFoam');
+  },
+
+  torres_del_paine(ctx) {
+    terrain(ctx, 'turquoise');
+    addCyl(ctx, 0.077, 0.103, 0.065, 8, 'basalt', 0, 0.012, -0.035).scale.x = 1.24;
+    for (const [x, h, lean] of [[-0.063, 0.171, 0.08], [0, 0.221, -0.035], [0.065, 0.19, -0.07]]) {
+      addCyl(ctx, 0.018, 0.039, h, 5, 'dolomitePink', x, 0.055, -0.033, 0, 0.3, lean);
+      addCone(ctx, 0.019, 0.031, 5, 'granite', x-h*lean, 0.054+h, -0.033, 0, 0.3, -0.24);
+      addCone(ctx, 0.036, h*0.86, 5, 'graniteLt', x+0.014, 0.033, -0.004, 0, 0.8, 0.09);
+      if (ctx.hi) addCone(ctx, 0.026, h*0.56, 4, 'snow', x-0.016, 0.047, 0.018, -0.16);
+    }
+    for (let i = -3; i <= 3; i++) addPoly(ctx, 'icosa', 0.032, i%2 ? 'snow' : 'iceBlue', i*0.034, 0.025, 0.039-i*i*0.004, 1.2, 0.9, 1);
+  },
+
+  galapagos(ctx) {
+    terrain(ctx, 'turquoise');
+    // Bartolomé's Pinnacle Rock and crescent beach.
+    addDome(ctx, 0.102, 0.33, 12, 5, 'sandLight', -0.031, 0.011, -0.014);
+    addDome(ctx, 0.086, 0.56, 10, 4, 'volcanicAsh', -0.036, 0.012, -0.04);
+    addCone(ctx, 0.047, 0.194, 5, 'cocoaHillLt', 0.078, 0.011, -0.05, 0, 0.4, 0.13);
+    addCone(ctx, 0.039, 0.119, 5, 'basalt', 0.088, 0.011, -0.025);
+    // Giant tortoise with a high domed, plated carapace.
+    addDome(ctx, 0.058, 0.98, 9, 5, 'woodDark', -0.035, 0.059, 0.025).scale.x = 1.17;
+    for (const x of [-0.072, 0.003]) for (const z of [-0.001, 0.057]) {
+      addCyl(ctx, 0.011, 0.014, 0.033, 6, 'olive', x, 0.032, z);
+      if (ctx.hi) addPoly(ctx, 'icosa', 0.022, 'cocoaHill', x, 0.092, z, 1.1, 0.54, 1);
+    }
+    addStrut(ctx, [0.018, 0.061, 0.032], [0.052, 0.091, 0.05], 0.02, 0.022, 'olive');
+    addPoly(ctx, 'icosa', 0.018, 'olive', 0.056, 0.092, 0.05, 1.23, 0.9, 1);
+    addSphere(ctx, 0.004, 6, 4, 'pitchTar', 0.063, 0.098, 0.064);
+  },
+
+  niagara_falls(ctx) {
+    terrain(ctx, 'oceanDeep');
+    // Concave Horseshoe Falls, with continuous water from the lip to the basin.
+    const n = ctx.hi ? 22 : 12;
+    const rim = Array.from({ length: n+1 }, (_, i) => {
+      const a = i*Math.PI/n;
+      return [0.091*Math.cos(a), 0.057-0.103*Math.sin(a)];
+    });
+    const bank = [...rim, [-0.128,0.058], [-0.132,-0.047], [-0.085,-0.112], [0,-0.142], [0.085,-0.112], [0.132,-0.047], [0.128,0.058]];
+    shelf(ctx, 'horseshoe_'+n, bank, 0.012, 0.113, 'basalt');
+    shelf(ctx, 'horseshoe_water_'+n, bank, 0.125, 0.009, 'turquoise');
+    for (let i = 0; i < n; i++) {
+      const [x,z] = rim[i], [u,v] = rim[i+1];
+      const yaw = Math.atan2(z-v, u-x);
+      addBox(ctx, Math.hypot(u-x,v-z)+0.004, 0.122, 0.014, i%3 ? 'saltMirror' : 'waterFoam', (x+u)/2, 0.013, (z+v)/2, 0, yaw);
+      addPoly(ctx, 'icosa', 0.019, 'waterFoam', x, 0.021, z, 1.17, 0.66+i%3*0.25, 1.18);
+    }
+    for (const x of [-0.112,0.112]) addTree(ctx, 'pine', x, 0.134, 0.026, 0.68);
+    addBox(ctx, 0.034, 0.012, 0.056, 'whitewash', 0, 0.012, 0.082);
+    addBox(ctx, 0.027, 0.012, 0.032, 'cobalt', 0, 0.024, 0.086);
+  },
+
+  iguazu_falls(ctx) {
+    terrain(ctx, 'turquoise');
+    // Broken jungle rim, with cascades splitting around the lower rock shelves.
+    for (const [x,z,r,h] of [[-0.079,-0.041,0.056,0.123],[0,-0.064,0.071,0.154],[0.081,-0.032,0.057,0.112],[-0.086,0.033,0.047,0.061],[0.069,0.048,0.052,0.048]]) {
+      addCyl(ctx, r, r*1.09, h, 8, 'cocoaHill', x, 0.012, z);
+      addCyl(ctx, r, r, 0.006, 8, 'emerald', x, h+0.012, z);
+      foliage(ctx, x-r*0.44, h+0.026, z, r*0.47);
+      foliage(ctx, x+r*0.36, h+0.021, z-r*0.3, r*0.46);
+      for (const dir of [-1,1]) {
+        const xx = x+dir*r*0.22, zz = z+r*0.93;
+        addBox(ctx, r*0.37, 0.006, r*0.83, 'turquoise', xx, h+0.018, zz-r*0.36);
+        addBox(ctx, r*0.37, h+0.012, 0.013, dir<0 ? 'waterFoam' : 'saltMirror', xx, 0.012, zz);
+        addPoly(ctx, 'icosa', 0.021, 'waterFoam', xx, 0.019, zz+0.006, 1.3, 0.77, 1);
+        if (ctx.hi) addBox(ctx, 0.005, h, 0.005, 'waterFoam', xx+0.005, 0.021, zz+0.007);
+      }
+    }
+  },
+
+  angel_falls(ctx) {
+    terrain(ctx, 'forestDark');
+    const tepui = [[-0.115,0.013],[-0.112,-0.071],[-0.043,-0.122],[0.064,-0.11],[0.112,-0.046],[0.097,0.024],[0.041,0.048],[-0.049,0.039]];
+    shelf(ctx, 'tepui', tepui, 0.012, 0.235, 'cocoaHill');
+    shelf(ctx, 'tepui_cap', tepui, 0.247, 0.015, 'emerald');
+    for (const x of [-0.087,-0.055,0.057,0.084]) {
+      addCyl(ctx, 0.021, 0.039, 0.235-Math.abs(x)*0.6, 5, 'cocoaHillLt', x, 0.012, 0.042);
+      foliage(ctx, x, 0.039, 0.063, 0.04);
+    }
+    addBox(ctx, 0.018, 0.004, 0.122, 'turquoise', 0, 0.262, -0.01);
+    addStrut(ctx, [0,0.265,0.046], [0.004,0.041,0.068], 0.014, 0.009, 'waterFoam');
+    addStrut(ctx, [-0.004,0.152,0.058], [-0.013,0.042,0.069], 0.008, 0.006, 'saltMirror');
+    addDome(ctx, 0.052, 0.42, 10, 4, 'turquoise', 0, 0.012, 0.091);
+    for (let i = -2; i <= 2; i++) addPoly(ctx, 'icosa', 0.016, 'waterFoam', i*0.013, 0.037, 0.072, 1, 2.4-Math.abs(i)*0.7, 1);
+    if (ctx.hi) for (const x of [-0.08,-0.044,0.034,0.072]) foliage(ctx, x, 0.262, -0.046, 0.019);
+  },
+
+  perito_moreno(ctx) {
+    terrain(ctx, 'oceanDeep');
+    addCone(ctx, 0.053, 0.153, 6, 'granite', -0.055, 0.012, -0.076);
+    addCone(ctx, 0.028, 0.078, 6, 'snow', -0.055, 0.087, -0.076);
+    addCone(ctx, 0.061, 0.121, 5, 'basalt', 0.046, 0.012, -0.074);
+    // Uneven calving front with deep blue crevasses and floating ice.
+    const n = ctx.hi ? 15 : 9;
+    for (let i = 0; i < n; i++) {
+      const x = 0.226*(i/(n-1)-0.5), h = 0.083+0.018*Math.sin(i*4);
+      const z = 0.012+0.017*Math.cos(i*2);
+      addBox(ctx, 0.24/n, h, 0.104, i%3 ? 'iceBlue' : 'glacierDeep', x, 0.012, z);
+      addBox(ctx, 0.233/n, 0.013, 0.103, 'snow', x, h+0.011, z, -0.06);
+    }
+    for (let i = -2; i <= 2; i++) addPoly(ctx, 'icosa', 0.014, 'iceBlue', i*0.037, 0.019, 0.101+i%2*0.01, 1.3, 1+i*0.25, 1);
+  },
+
+  hopewell_rocks(ctx) {
+    terrain(ctx, 'oceanDeep');
+    for (const [x,z,r,h] of [[-0.062,-0.015,0.057,0.151],[0.048,-0.043,0.054,0.127],[0.067,0.058,0.036,0.081]]) {
+      // Tidal erosion leaves a narrow neck below each wooded flowerpot.
+      addCyl(ctx, r*0.41, r, h*0.29, 7, 'cocoaHill', x, 0.012, z);
+      addCyl(ctx, r, r*0.41, h*0.49, 7, 'brick', x, 0.012+h*0.29, z);
+      addCyl(ctx, r*0.85, r, h*0.22, 7, 'roseStone', x, 0.012+h*0.78, z);
+      addCyl(ctx, r*0.92, r*0.85, 0.009, 7, 'olive', x, 0.012+h, z);
+      addTree(ctx, 'pine', x, h+0.02, z, r*16);
+      if (ctx.hi) for (const side of [-1,1]) addTree(ctx, 'pine', x+side*r*0.48, h+0.02, z+0.008, r*10);
+      addTorus(ctx, r*0.96, 0.003, 4, 12, 'waterFoam', x, 0.015, z, HALF_PI);
+    }
+  },
+
+  mitad_del_mundo(ctx) {
+    terrain(ctx, 'ochrePlaza');
+    addBox(ctx, 0.012, 0.005, 0.289, 'gold', 0, 0.012);
+    for (let i = 0; i < 3; i++) addBox(ctx, 0.149-i*0.024, 0.014, 0.149-i*0.024, 'travertine', 0, 0.014+i*0.014);
+    addCyl(ctx, 0.046, 0.065, 0.121, 4, 'adobe', 0, 0.056, 0, 0, Math.PI/4);
+    addBox(ctx, 0.084, 0.016, 0.084, 'limestone', 0, 0.177);
+    addCyl(ctx, 0.022, 0.03, 0.016, 8, 'ironBronze', 0, 0.193);
+    addSphere(ctx, 0.048, ctx.hi ? 18 : 10, 10, 'ironBronze', 0, 0.251, 0);
+    addTorus(ctx, 0.048, 0.003, 4, 18, 'gold', 0, 0.251, 0, HALF_PI, 0.4);
+    for (const side of [-1,1]) {
+      addBox(ctx, 0.021, 0.038, 0.009, 'archShadow', 0, 0.056, side*0.043);
+      if (ctx.hi) for (let i = -2; i <= 2; i++) addBox(ctx, 0.012, 0.021, 0.012, 'travertine', side*0.103, 0.012, i*0.039);
+    }
   }
 };
 
-export const rules = [];
+function site(modelId, archetype, label, countries, pattern) {
+  return { modelId, archetype, label, match: (name, iso) => (!iso || countries.includes(iso)) && pattern.test(name) };
+}
+
+export const rules = [
+  site('tikal', 'stepped_pyramid', 'Tikal Temple I', ['GT'], /\btikal\b/),
+  site('teotihuacan', 'stepped_pyramid', 'Teotihuacán Sun & Moon Pyramids', ['MX'], /teotihuacan/),
+  site('panama_canal', 'aqueduct_bridge', 'Panama Canal Locks', ['PA'], /panama canal|canal de panama/),
+  site('yellowstone', 'geothermal_springs', 'Yellowstone & Old Faithful', ['US'], /yellowstone|old faithful/),
+  site('great_blue_hole', 'coral_atoll', 'Great Blue Hole', ['BZ'], /great blue hole|belize blue hole/),
+  site('torres_del_paine', 'alpine_peak', 'Torres del Paine', ['CL'], /torres del paine/),
+  site('galapagos', 'volcano_peak', 'Galápagos & Pinnacle Rock', ['EC'], /galapagos/),
+  site('niagara_falls', 'waterfall_canyon', 'Niagara Horseshoe Falls', ['CA','US'], /niagara falls|horseshoe falls/),
+  site('iguazu_falls', 'waterfall_canyon', 'Iguazú Falls', ['AR','BR'], /iguazu|iguacu|garganta del diablo/),
+  site('angel_falls', 'waterfall_canyon', 'Angel Falls', ['VE'], /angel falls|salto angel|kerepakupai/),
+  site('perito_moreno', 'glacier_fjord', 'Perito Moreno Glacier', ['AR'], /perito moreno/),
+  site('hopewell_rocks', 'coastal_lighthouse', 'Hopewell Rocks', ['CA'], /hopewell rocks/),
+  site('mitad_del_mundo', 'megalith_monoliths', 'Mitad del Mundo', ['EC'], /mitad del mundo/)
+];

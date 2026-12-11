@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { mergeMeshBucketToGeometry } from './models/batching.js';
 
+import { resolveLandmarkPlinthBiome } from './models/plinths.js';
 import { BESPOKE_BUILDERS, ARCHETYPE_BUILDERS } from './models/registry.js';
 import { getPoolName, makeCtx } from './models/primitives.js';
 import { getLandmarkModelInfo } from './models/classifier.js';
 
-export { getLandmarkModelInfo };
-export { createBiomePlinth, resolveLandmarkPlinthBiome } from './models/plinths.js';
+export { getLandmarkModelInfo, resolveLandmarkPlinthBiome };
+export { createBiomePlinth } from './models/plinths.js';
 
 // Cached exact { topY, radius } metadata per detail+modelId(+biome) at scale=1
 const MODEL_METRICS_CACHE = new Map();
@@ -67,30 +69,14 @@ function measureModelGroup(group) {
   if (maxY <= 0) {
     return { topY: 0.28, radius: 0.13 };
   }
+  const fit = Math.min(1, 0.16 / maxRad);
   return {
-    topY: Math.max(0.14, maxY),
-    radius: Math.min(0.16, Math.max(0.06, maxRad))
+    fit,
+    topY: Math.max(0.14, maxY * fit),
+    radius: Math.max(0.06, maxRad * fit)
   };
 }
 
-/**
- * Build a sculpted 3D miniature architectural or natural landmark model.
- * Seated at y = 0 (+Y up), generously scaled to radius ~0.12–0.155, topY ~0.14–0.36.
- *
- * @param {object} landmark
- * @param {object} [country]
- * @param {{ detail?: 'globe' | 'diorama', scale?: number }} [opts]
- * @returns {{
- *   group: THREE.Group,
- *   modelId: string,
- *   archetype: string,
- *   label: string,
- *   isBespoke: boolean,
- *   topY: number,
- *   radius: number,
- *   nightMaterials: THREE.MeshStandardMaterial[]
- * }}
- */
 const GLOBE_MERGED_CACHE = new Map();
 let _globeOpaqueVertexMat = null;
 
@@ -106,75 +92,6 @@ function getGlobeOpaqueVertexMaterial() {
     _globeOpaqueVertexMat.userData.sharedAsset = true;
   }
   return _globeOpaqueVertexMat;
-}
-
-function mergeMeshBucketToGeometry(meshes) {
-  let totalVerts = 0;
-  for (let i = 0; i < meshes.length; i++) {
-    const g = meshes[i].geometry;
-    if (!g || !g.attributes?.position) continue;
-    totalVerts += g.index ? g.index.count : g.attributes.position.count;
-  }
-  if (totalVerts === 0) return null;
-
-  const posOut = new Float32Array(totalVerts * 3);
-  const normOut = new Float32Array(totalVerts * 3);
-  const colOut = new Float32Array(totalVerts * 3);
-  const vPos = new THREE.Vector3();
-  const vNorm = new THREE.Vector3();
-  const normMat = new THREE.Matrix3();
-  let cursor = 0;
-
-  for (let i = 0; i < meshes.length; i++) {
-    const mesh = meshes[i];
-    const g = mesh.geometry;
-    if (!g || !g.attributes?.position) continue;
-    if (!g.attributes.normal) g.computeVertexNormals();
-
-    const posAttr = g.attributes.position;
-    const normAttr = g.attributes.normal;
-    const idxAttr = g.index;
-    const count = idxAttr ? idxAttr.count : posAttr.count;
-    const mat = mesh.material;
-    const col = mat?.color || { r: 0.85, g: 0.82, b: 0.76 };
-    const cr = col.r;
-    const cg = col.g;
-    const cb = col.b;
-    const flipped = mesh.matrixWorld.determinant() < 0;
-    normMat.getNormalMatrix(mesh.matrixWorld);
-
-    for (let k = 0; k < count; k += 3) {
-      const i0 = idxAttr ? idxAttr.getX(k) : k;
-      const i1 = idxAttr ? idxAttr.getX(flipped ? k + 2 : k + 1) : (flipped ? k + 2 : k + 1);
-      const i2 = idxAttr ? idxAttr.getX(flipped ? k + 1 : k + 2) : (flipped ? k + 1 : k + 2);
-      const tri = [i0, i1, i2];
-      for (let t = 0; t < 3; t++) {
-        const vi = tri[t];
-        vPos.fromBufferAttribute(posAttr, vi).applyMatrix4(mesh.matrixWorld);
-        vNorm.fromBufferAttribute(normAttr, vi).applyMatrix3(normMat).normalize();
-        const o = cursor * 3;
-        posOut[o] = vPos.x;
-        posOut[o + 1] = vPos.y;
-        posOut[o + 2] = vPos.z;
-        normOut[o] = vNorm.x;
-        normOut[o + 1] = vNorm.y;
-        normOut[o + 2] = vNorm.z;
-        colOut[o] = cr;
-        colOut[o + 1] = cg;
-        colOut[o + 2] = cb;
-        cursor++;
-      }
-    }
-  }
-
-  const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normOut, 3));
-  merged.setAttribute('color', new THREE.BufferAttribute(colOut, 3));
-  merged.computeBoundingBox();
-  merged.computeBoundingSphere();
-  merged.userData.sharedAsset = true;
-  return merged;
 }
 
 function bakeMergedGlobeModel(rawGroup, nightMaterials, cacheKey) {
@@ -238,13 +155,32 @@ function bakeMergedGlobeModel(rawGroup, nightMaterials, cacheKey) {
   return { group: bakedGroup, nightMaterials: bakedNightMats };
 }
 
+/**
+ * Build a sculpted 3D miniature architectural or natural landmark model.
+ * Seated at y = 0 (+Y up), generously scaled to radius ~0.12–0.155, topY ~0.14–0.36.
+ *
+ * @param {object} landmark
+ * @param {object} [country]
+ * @param {{ detail?: 'globe' | 'diorama', scale?: number }} [opts]
+ * @returns {{
+ *   group: THREE.Group,
+ *   modelId: string,
+ *   archetype: string,
+ *   label: string,
+ *   isBespoke: boolean,
+ *   topY: number,
+ *   radius: number,
+ *   nightMaterials: THREE.MeshStandardMaterial[]
+ * }}
+ */
 export function createLandmarkModel(landmark, country = null, opts = {}) {
   const detail = opts?.detail === 'diorama' ? 'diorama' : 'globe';
   const scale = Number.isFinite(Number(opts?.scale)) && Number(opts.scale) > 0 ? Number(opts.scale) : 1;
   const poolName = getPoolName(detail);
 
   const info = getLandmarkModelInfo(landmark, country);
-  const biome = String(country?.biome || landmark?.biome || 'temperate').toLowerCase();
+  const biome = info.archetype === 'waterfall_canyon' ? resolveLandmarkPlinthBiome(landmark, country)
+    : String(country?.biome || landmark?.biome || 'temperate').toLowerCase();
   const variant = info.variant || '';
   const metricKey = `${detail}_${info.isBespoke ? info.modelId : `${info.archetype}_${biome}${variant ? `_${variant}` : ''}`}`;
 
@@ -259,11 +195,20 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   } else {
     const ctx = makeCtx(poolName, detail);
     const builder = BESPOKE_BUILDERS[info.modelId] || ARCHETYPE_BUILDERS[info.archetype] || ARCHETYPE_BUILDERS.ancient_ruins;
-    builder(ctx, { landmark, country, biome, detail });
+    builder(ctx, { landmark, country, biome, detail, variant });
 
     if (!metrics) {
       metrics = measureModelGroup(ctx.group);
       MODEL_METRICS_CACHE.set(metricKey, metrics);
+    }
+
+    // Enforce the measured footprint before baking, preserving proportions
+    // and keeping the model clear of the plinth's perimeter planting.
+    if (metrics.fit < 1) {
+      for (const child of ctx.group.children) {
+        child.position.multiplyScalar(metrics.fit);
+        child.scale.multiplyScalar(metrics.fit);
+      }
     }
 
     if (detail === 'globe') {
@@ -296,4 +241,3 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     nightMaterials: outNightMaterials
   };
 }
-

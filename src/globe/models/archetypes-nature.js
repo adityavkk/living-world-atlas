@@ -1,14 +1,151 @@
-import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addAlpineMassifPeak, addGableRoof, addCactus, addTree } from './primitives.js';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { attachMesh, TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addAlpineMassifPeak, addGableRoof, addCactus, addTree } from './primitives.js';
 import { getAlpinePeakVariant, getTerracedHillsVariant, getGlacierFjordVariant } from './variants.js';
 
-export const builders = {
-  // --- 6 BRAND-NEW SPECIALIZED ARCHETYPES ---
+// A windswept crest with tapering horns. Cache the unit surface per LOD,
+// then scale each instance to vary the height and depth of the slip face.
+function addDune(ctx, x, z, span, height, depth, yaw, mat) {
+  const steps = ctx.hi ? 18 : 9;
+  attachMesh(ctx, `dune_${steps}`, () => {
+    const vertices = [];
+    let prev;
+    for (let i = 0; i <= steps; i++) {
+      const u = i * 2 / steps - 1;
+      const taper = 1 - u * u;
+      const crest = 0.64 * u * u - 0.12 * Math.sin(4 * u);
+      const h = taper * (0.88 - 0.25 * u);
+      const row = [
+        [u, 0, crest - taper],
+        [u, h * 0.38, crest - taper * 0.46],
+        [u, h, crest],
+        [u, h * 0.18, crest + taper * 0.3],
+        [u, 0, crest + taper * 0.52]
+      ];
+      if (prev) {
+        for (let j = 0; j < row.length - 1; j++) {
+          if (i > 1) vertices.push(...prev[j], ...prev[j + 1], ...row[j]);
+          if (i < steps) vertices.push(...row[j], ...prev[j + 1], ...row[j + 1]);
+        }
+      }
+      prev = row;
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    geometry.computeVertexNormals();
+    return geometry;
+  }, mat, x, 0.01, z, 0, yaw, 0, span, height, depth);
+}
 
+// Eroded ledges share a footprint, with a narrow notch under the caprock.
+function addBluff(ctx, x, z, radius, height, yaw, rock, seam, cap) {
+  const n = ctx.hi ? 16 : 9;
+  // Width, height and exposed layer. Vary the strata with azimuth so
+  // neighboring spurs have continuous seams and broken, sloping rims.
+  const rows = [[1, 0, rock], [0.97, 0.17, rock], [0.81, 0.32, seam],
+    [0.83, 0.37, rock], [0.79, 0.54, rock], [0.68, 0.72, seam],
+    [0.71, 0.75, rock], [0.63, 0.92, cap], [0.61, 0.95, cap], [0, 1]];
+  function point(i, row) {
+    const a = TWO_PI * (i % n) / n;
+    const [width, level] = rows[row];
+    const rib = Math.sin(a * 5 + yaw) + 0.62 * Math.cos(a * 3) + 0.42 * Math.sin(a * 7 + row * 0.42);
+    const r = width * (1 + rib * 0.113);
+    return [Math.cos(a) * r + 0.1 * level * Math.sin(yaw),
+      level * (1 + width * (0.083 * Math.sin(2 * a) + 0.04 * rib)),
+      Math.sin(a) * r * 0.9];
+  }
+  for (const material of new Set([rock, seam, cap])) {
+    const bands = rows.map((r, i) => r[2] === material ? i : -1).filter(i => i >= 0);
+    attachMesh(ctx, `bluff_${n}_${yaw}_${bands.join('_')}`, () => {
+      const vertices = [];
+      for (const j of bands) for (let i = 0; i < n; i++) {
+        const a = point(i, j), b = point(i + 1, j), c = point(i, j + 1);
+        vertices.push(...a, ...c, ...b);
+        if (j + 2 < rows.length) vertices.push(...b, ...c, ...point(i + 1, j + 1));
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }, material, x, 0.01, z, 0, yaw, 0, radius, height, radius);
+  }
+}
+
+function addSurf(ctx, x, z, radius, yaw, arc) {
+  addTorus(ctx, radius, 0.002, 4, ctx.hi ? 14 : 8, 'waterFoam', x, 0.0138, z, HALF_PI, 0, yaw, arc);
+}
+
+// Cross sections from talus to crest: radius, elevation, lateral drift, relief.
+// The caldera continues down the inside of the rim to meet the lake.
+const profiles = {
+  snowy: [[1, 0, 0, 0], [0.76, 0.26, -0.04, 0.09], [0.56, 0.47, 0.06, 0.08],
+    [0.48, 0.62, 0.09, 0.13], [0.29, 0.76, 0.21, 0.08], [0.16, 0.91, 0.19, 0.06], [0, 1, 0.29, 0]],
+  arid: [[1, 0, 0, 0], [0.72, 0.24, -0.08, 0.06], [0.66, 0.5, -0.04, 0.06],
+    [0.49, 0.56, 0.08, 0.06], [0.44, 0.84, 0.12, 0.09], [0.32, 0.95, 0.16, 0.05], [0, 1, 0.21, 0]],
+  tropical: [[1, 0, 0, 0], [0.79, 0.19, 0.04, 0.06], [0.64, 0.42, -0.06, 0.11],
+    [0.53, 0.68, -0.12, 0.1], [0.39, 0.86, -0.05, 0.09], [0.21, 0.96, 0.04, 0.04], [0, 1, 0.13, 0]],
+  cone: [[1, 0, 0, 0], [0.82, 0.12, 0, 0.055], [0.67, 0.26, -0.055, 0.08],
+    [0.49, 0.48, -0.08, 0.14], [0.35, 0.71, -0.075, 0.085], [0.24, 0.93, -0.086, 0.072],
+    [0.17, 0.92, -0.086, 0.067], [0.09, 0.78, -0.09, 0.04], [0, 0.74, -0.09, 0]],
+  caldera: [[1, 0, 0, 0], [0.84, 0.46, 0, 0.1], [0.69, 0.78, 0, 0.2],
+    [0.61, 0.73, 0, 0.18], [0.54, 0.23, 0, 0]]
+};
+
+function addRelief(ctx, kind, x, z, radius, height, yaw, rock, cap, lean = 1) {
+  const rows = profiles[kind];
+  const crater = kind === 'caldera';
+  const count = ctx.hi ? 24 : 12;
+  function point(row, i) {
+    const [width, level, drift, relief] = rows[row];
+    const a = TWO_PI * (i % count) / count;
+    const rib = Math.cos(5 * a + yaw) * 0.6 + Math.sin(3 * a) * 0.4;
+    const r = width * (1 + (crater ? 0.055 : 0.18) * rib + 0.035 * Math.sin(7 * a + row));
+    const angle = a + 0.09 * Math.sin(row);
+    const ridge = crater ? -0.72 * Math.sin(a) + 0.28 * rib : 0.65 * rib + 0.35 * Math.cos(2 * a + row);
+    return [r * Math.cos(angle) + drift * lean, level + relief * ridge, r * Math.sin(angle)];
+  }
+
+  // Both materials meet along the same broken contour, including the snow fingers.
+  function band(start, end, material) {
+    attachMesh(ctx, `relief_${kind}_${count}_${yaw}_${lean}_${start}_${end}`, () => {
+      const vertices = [];
+      for (let row = start; row < end; row++) {
+        for (let i = 0; i < count; i++) {
+          const a = point(row, i), b = point(row, i + 1);
+          const c = point(row + 1, i), d = point(row + 1, i + 1);
+          vertices.push(...a, ...c, ...b);
+          if (rows[row + 1][0]) vertices.push(...b, ...c, ...d);
+        }
+      }
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    }, material, x, 0.01, z, 0, yaw, 0, radius, height, radius * (crater ? 1 : 0.82));
+  }
+  band(0, 3, rock);
+  if (kind === 'cone') {
+    band(3, 6, cap);
+    band(6, rows.length - 1, 'basalt');
+  } else {
+    band(3, rows.length - 1, cap);
+  }
+}
+
+export const builders = {
   // 1. Glacier & Ice Fjord (Coastal: Vatnajökull, Perito Moreno, Geirangerfjord, Milford Sound)
   //    OR Landlocked/Inland 'alpine' Variant: Alpine Glacier & Icefield (Jungfrau-Aletsch CH, Karakoram PK — ZERO sea / oceanDeep!)
-  glacier_fjord(ctx, { biome, country, landmark } = {}) {
+  glacier_fjord(ctx, { biome, country, landmark, variant = getGlacierFjordVariant({ biome, country, landmark }) } = {}) {
     const hi = ctx.hi;
-    const variant = getGlacierFjordVariant({ biome, country, landmark });
+    if (variant === 'tundra') {
+      addCyl(ctx, 0.146, 0.15, 0.012, hi ? 24 : 14, 'snow');
+      addCyl(ctx, 0.056, 0.06, 0.003, 12, 'iceBlue', -0.016, 0.012, 0.039).scale.x = 1.54;
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 0.042, z = -0.057 + i * i * 0.008;
+        addRelief(ctx, 'snowy', x, z, 0.051, 0.087 + 0.029 * Math.cos(i * 3), i * 0.3, 'iceBlue', 'snow');
+        addTree(ctx, 'snowPine', x, 0.022, z + 0.049, 0.89 + 0.18 * Math.sin(i));
+      }
+      return;
+    }
 
     if (variant === 'alpine') {
       // 1. Warm Granite-and-Emerald Alpine Valley Base (ZERO oceanDeep sea water!)
@@ -99,18 +236,26 @@ export const builders = {
 
     // Default 'fjord': Deep Arctic-indigo fjord waters + calving sea-glacier + floating icebergs
     addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'oceanDeep', 0, 0, 0);
-    // Flanking towering sheer snow-mantled fjord granite cliff walls
-    addCone(ctx, 0.074, 0.244, 6, 'basalt',    -0.072, 0.010, -0.036);
-    addCone(ctx, 0.052, 0.172, 6, 'snow',      -0.070, 0.088, -0.034);
-    addCone(ctx, 0.070, 0.224, 6, 'granite',    0.074, 0.010, -0.032);
-    addCone(ctx, 0.048, 0.156, 6, 'snow',       0.072, 0.082, -0.030);
-    // Sweeping luminous glacial ice tongue descending between the mountains right into the fjord!
-    addBox(ctx, 0.082, 0.118, 0.094, 'glacierDeep', 0, 0.012, -0.048, 0.34, 0, 0);
-    addBox(ctx, 0.074, 0.072, 0.078, 'iceBlue',     0, 0.012,  0.008, 0.20, 0, 0);
-    addBox(ctx, 0.068, 0.018, 0.072, 'snow',        0, 0.082,  0.004, 0.20, 0, 0);
-    // Calving jagged glacier wall face + floating shimmering turquoise-white icebergs in foreground lagoon!
-    addCone(ctx, 0.024, 0.062, 5, 'iceBlue',    -0.022, 0.012,  0.032, 0.12, 0.3, -0.10);
-    addCone(ctx, 0.020, 0.054, 5, 'glacierDeep', 0.022, 0.012,  0.028, 0.08, 0.9,  0.12);
+    // Glacial horns and steep banks flank a broken ice front.
+    addAlpineMassifPeak(ctx, 0.062, 0.254, 5, 0.18, 'basalt', 0.58, -0.068, 0.01, -0.04, 0.36);
+    addAlpineMassifPeak(ctx, 0.058, 0.216, 4, -0.16, 'granite', 0.64, 0.072, 0.01, -0.032, -0.2);
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'dodeca', 0.036, 'granite', side * 0.078, 0.058, 0.006, 1, 1.6, 1.46);
+      addPoly(ctx, 'icosa', 0.028, 'basalt', side * 0.084, 0.028, 0.05, 0.9, 1, 1.3);
+    }
+    addPoly(ctx, 'dodeca', 0.066, 'glacierDeep', 0, 0.076, -0.05, 0.94, 1.18, 1.24);
+    addPoly(ctx, 'icosa', 0.058, 'snow', 0, 0.11, -0.054, 1.06, 0.84, 1.3);
+    const count = hi ? 11 : 7;
+    for (let i = 0; i < count; i++) {
+      const t = 2 * i / (count - 1) - 1;
+      const z = 0.03 - 0.012 * t * t + 0.004 * Math.sin(i * 4);
+      const h = 0.071 + 0.013 * Math.cos(i * 2.3);
+      const r = 0.084 / count;
+      addCyl(ctx, r * 0.8, r, h, 5, i % 3 ? 'iceBlue' : 'glacierDeep',
+        t * 0.046, 0.012, z, -0.16, 0, t * 0.07).scale.z = 2;
+      addPoly(ctx, 'icosa', r, 'snow', t * 0.042, h + 0.011, z - 0.012, 1, 0.62, 1.6);
+    }
+    addSurf(ctx, 0, -0.018, 0.08, 0.99, 1.25);
     addPoly(ctx, 'icosa', 0.020, 'snow',       -0.038, 0.020,  0.084, 1.35, 0.62, 1.0);
     addPoly(ctx, 'icosa', 0.018, 'iceBlue',     0.036, 0.018,  0.088, 1.25, 0.56, 0.95);
     addSphere(ctx, 0.007, 6, 4, 'beaconCyan', 0, 0.024, 0.074);
@@ -121,16 +266,19 @@ export const builders = {
     const hi = ctx.hi;
     // Mirror-flat crystalline cyan-white salt pan plain
     addCyl(ctx, 0.144, 0.150, 0.010, hi ? 22 : 12, 'saltMirror', 0, 0, 0);
-    // Raised hexagonal salt polygon crust ridges
-    const hexes = hi ? [[-0.044, 0.052], [0.046, 0.048], [0, 0.088], [-0.074, -0.006]] : [[-0.042, 0.052], [0.046, 0.050]];
-    for (const [hx, hz] of hexes) {
-      addTorus(ctx, 0.028, 0.0024, 4, 6, 'saltCrust', hx, 0.011, hz, HALF_PI, 0, 0);
+    // Interlocking salt polygons dwindle into the shallow mirror.
+    for (let row = 0; row < (hi ? 4 : 3); row++) {
+      for (let col = -2; col <= 2; col++) {
+        const x = (col + (row % 2) * 0.5) * 0.038;
+        const z = 0.016 + row * 0.033;
+        if (Math.hypot(x, z) < 0.122) {
+          addTorus(ctx, 0.022, 0.0015, 3, 6, 'saltCrust', x, 0.01, z, HALF_PI, 0, Math.PI / 6);
+        }
+      }
     }
-    // Distant sun-baked sandstone desert mesa horizon along the back edge
-    addBox(ctx, 0.124, 0.068, 0.052, 'sandstone', -0.020, 0.008, -0.072, 0, 0.14, 0);
-    addBox(ctx, 0.088, 0.042, 0.042, 'roseStone',  0.056, 0.008, -0.064, 0, -0.22, 0);
-    // Gleaming conical white salt crystal harvest mounds + rocky desert islet with hardy cacti
-    addDome(ctx, 0.046, 0.42, 10, 5, 'adobe', -0.036, 0.008, -0.008);
+    addBluff(ctx, -0.048, -0.065, 0.068, 0.092, 0.26, 'sandstone', 'roseStone', 'sandLight');
+    addBluff(ctx, 0.046, -0.068, 0.058, 0.058, -0.4, 'adobe', 'sandstone', 'travertineLt');
+    addPoly(ctx, 'dodeca', 0.032, 'adobe', -0.042, 0.015, -0.014, 1.7, 0.44, 0.92);
     addCactus(ctx, -0.034, 0.026, -0.008, 1.12, 0.5);
     addCone(ctx, 0.026, 0.044, 7, 'saltCrust', 0.042, 0.010, 0.010);
     addCone(ctx, 0.018, 0.030, 7, 'saltCrust', 0.072, 0.010, 0.028);
@@ -138,8 +286,28 @@ export const builders = {
   },
 
   // 3. Limestone Karst Towers & Luminous Cavern Arch (Mulu, Škocjan, Ha Long, Postojna, Jeita, Marble Caves)
-  karst_caves(ctx) {
+  karst_caves(ctx, { variant } = {}) {
     const hi = ctx.hi;
+    if (variant === 'inland') {
+      addCyl(ctx, 0.144, 0.15, 0.012, hi ? 22 : 12, 'sandLight', 0, 0, 0);
+      addArchedWall(ctx, 0.166, 0.128, 0.104, 0.088, 0.082, 'sandstone', 0, 0.01, -0.012);
+      addBox(ctx, 0.098, 0.09, 0.012, 'archShadow', 0, 0.011, -0.055);
+      // Overlapping ledges and fractured jambs break up the regular arch.
+      addPoly(ctx, 'dodeca', 0.068, 'travertine', -0.022, 0.139, -0.018, 1.48, 0.69, 1.12);
+      addPoly(ctx, 'icosa', 0.056, 'sandstone', -0.038, 0.174, -0.034, 1.24, 0.8, 1.18);
+      addPoly(ctx, 'dodeca', 0.046, 'limestone', 0.052, 0.132, -0.022, 1.3, 0.92, 1.3);
+      for (const side of [-1, 1]) {
+        addPoly(ctx, 'dodeca', 0.045, 'sandstone', side * 0.084, 0.074, -0.016, 1, 1.72, 1.48);
+        addPoly(ctx, 'icosa', 0.036, 'travertine', side * 0.066, 0.052, 0.038, 0.91, 1.52, 1);
+        addPoly(ctx, 'dodeca', 0.021, 'roseStone', side * 0.064, 0.018, 0.081, 1.2, 0.69, 0.9);
+        if (hi) {
+          addCone(ctx, 0.009, 0.026, 5, 'limestone', side * 0.024, 0.062, 0.026, Math.PI);
+          addCone(ctx, 0.011, 0.023, 5, 'travertine', side * 0.029, 0.012, 0.041);
+        }
+      }
+      return;
+    }
+
     // Glowing emerald-turquoise subterranean river emerging from the cavern!
     addCyl(ctx, 0.144, 0.150, 0.012, hi ? 20 : 12, 'turquoise', 0, 0, 0);
     // Dramatic real hollowed limestone CAVERN ARCH rock massif!
@@ -159,13 +327,21 @@ export const builders = {
     addCyl(ctx, 0.022, 0.036, 0.094, hi ? 10 : 6, 'granite',    0.048, 0.148, -0.018);
     addDome(ctx, 0.024, 1.30, hi ? 10 : 6, 5, 'forestDark', 0.048, 0.236, -0.018);
     addDome(ctx, 0.058, 0.55, hi ? 12 : 7, 5, 'emeraldLt',  0.000, 0.156, -0.012);
-    // Foreground karst sea-stack islet & lush foliage
-    addTree(ctx, 'tropical', -0.086, 0.012, 0.064, 0.92);
-    addTree(ctx, 'tropical',  0.084, 0.012, 0.060, 0.88);
+    // Fluted outcrops soften the arch silhouette and anchor the island trees.
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'dodeca', 0.038, 'granite', side * 0.083, 0.081, -0.018, 0.94, 2.1, 1.42);
+      addPoly(ctx, 'icosa', 0.032, 'emerald', side * 0.086, 0.148, -0.02, 1, 0.76, 1.36);
+      addPoly(ctx, 'dodeca', 0.028, 'graniteLt', side * 0.068, 0.056, 0.038, 0.96, 1.94, 0.85);
+      addPoly(ctx, 'icosa', 0.032, 'olive', side * 0.082, 0.014, 0.058, 1.08, 0.36, 1.1);
+      if (hi) addCone(ctx, 0.009, 0.046, 5, 'travertineLt', side * 0.03, 0.01, 0.026);
+    }
+    addSurf(ctx, 0, 0.012, 0.062, 0.68, 1.7);
+    addTree(ctx, 'tropical', -0.086, 0.022, 0.064, 0.92);
+    addTree(ctx, 'tropical',  0.084, 0.022, 0.060, 0.88);
   },
 
   // 14. Dramatic Sculpted Smoking Stratovolcano & Glowing Magma Caldera (Mount Etna / Vesuvius / Mayon!)
-  volcano_peak(ctx, { biome }) {
+  volcano_peak(ctx, { biome, variant } = {}) {
     const hi = ctx.hi;
     const isMed = biome === 'mediterranean';
     const isTrop = biome === 'tropical' || biome === 'island';
@@ -173,6 +349,27 @@ export const builders = {
     const isDesert = biome === 'desert';
     const baseMat = isTrop ? 'emerald' : (isCold ? 'snow' : (isDesert ? 'sandstone' : 'olive'));
     const skirtMat = isTrop ? 'emeraldLt' : (isCold ? 'snow' : (isDesert ? 'terracotta' : 'olive'));
+
+    if (variant === 'caldera') {
+      addCyl(ctx, 0.144, 0.15, 0.012, hi ? 24 : 12, baseMat, 0, 0, 0);
+      addRelief(ctx, 'caldera', 0, 0, 0.142, 0.106, 0, 'granite', 'basalt');
+      addCyl(ctx, 0.086, 0.086, 0.006, hi ? 24 : 14, 'turquoise', 0, 0.036, 0);
+      addPoly(ctx, 'dodeca', 0.017, 'basalt', -0.032, 0.042, -0.014, 1.3, 0.7, 1);
+      if (hi) addTorus(ctx, 0.056, 0.0014, 4, 16, 'waterFoam', 0, 0.0425, 0, HALF_PI, 0, 0.4, 1.5);
+      return;
+    }
+
+    if (variant === 'quiet') {
+      addCyl(ctx, 0.145, 0.15, 0.013, hi ? 24 : 14, baseMat);
+      addRelief(ctx, 'cone', 0, -0.016, 0.135, 0.223, -0.24, skirtMat, 'volcanicAsh');
+      addRelief(ctx, 'cone', 0.065, 0.046, 0.064, 0.093, 0.65, baseMat, 'basalt');
+      for (let i = 0; i < 5; i++) {
+        const a = 1.54 + i * 0.38;
+        addPoly(ctx, 'icosa', 0.021, i % 2 ? 'basalt' : 'granite',
+          0.112 * Math.cos(a), 0.017, 0.109 * Math.sin(a), 1.43, 0.59, 1.07, a);
+      }
+      return;
+    }
 
     // 1. Biome-colored foothill terrace base
     addCyl(ctx, 0.144, 0.148, 0.012, hi ? 22 : 12, baseMat, 0, 0, 0);
@@ -196,6 +393,15 @@ export const builders = {
       addStrut(ctx, pMid, pBot, 0.021, 0.018, ribMat);
     }
 
+    if (hi) {
+      // Small scree fans mark the toes of the ridges.
+      for (let i = 0; i < ribCount; i++) {
+        const a = i * TWO_PI / ribCount + 0.28;
+        addPoly(ctx, 'icosa', 0.014, i % 2 ? 'volcanicAsh' : 'basalt',
+          0.125 * Math.cos(a), 0.02, 0.125 * Math.sin(a), 1.34, 0.7, 1, -a);
+      }
+    }
+
     // 4. Flanking parasitic cinder cone (classic Mount Etna side crater!)
     addVolcanoCone(ctx, 0.048, 0.012, 0.098, hi ? 14 : 9, 'granite', 0.068, 0.010, 0.044);
     addCyl(ctx, 0.010, 0.008, 0.008, 8, 'lavaEmber', 0.068, 0.104, 0.044);
@@ -213,7 +419,7 @@ export const builders = {
       }
     } else if (isTrop) {
       addTree(ctx, 'tropical', -0.086, 0.012,  0.064, 1.15);
-      addTree(ctx, 'palm',     -0.042, 0.012,  0.102, 1.10);
+      addTree(ctx, 'palm',     -0.042, 0.012,  0.094, 1.10);
       addTree(ctx, 'tropical',  0.024, 0.012,  0.104, 1.05);
       addTree(ctx, 'palm',     -0.104, 0.012, -0.028, 1.05);
     } else if (isCold) {
@@ -272,40 +478,36 @@ export const builders = {
   //     - 'arid':     Sunlit red-ochre / terracotta / sandstone desert peaks & rocky crags (NO snow, NO pine, NO chalet!)
   //     - 'tropical': Lush emerald-green granite island/jungle peaks rising from tropical vegetation (NO snow, NO chalet!)
   //     - 'snowy':    Crisp jagged granite massif with cascading snowfields, glacial tarn & alpine pines!
-  alpine_peak(ctx, { biome, country, landmark } = {}) {
+  alpine_peak(ctx, { biome, country, landmark, variant = getAlpinePeakVariant({ biome, country, landmark }) } = {}) {
     const hi = ctx.hi;
-    const variant = getAlpinePeakVariant({ biome, country, landmark });
 
+
+    if (variant === 'highland') {
+      addCyl(ctx, 0.145, 0.15, 0.013, hi ? 24 : 14, 'olive');
+      addBluff(ctx, -0.024, -0.036, 0.098, 0.168, 0.21, 'granite', 'graniteLt', 'olive');
+      addBluff(ctx, 0.065, 0.008, 0.063, 0.108, -0.35, 'basalt', 'granite', 'emerald');
+      addBluff(ctx, -0.078, 0.027, 0.055, 0.081, 0.86, 'granite', 'graniteLt', 'olive');
+      addDome(ctx, 0.062, 0.54, 10, 4, 'emerald', -0.007, 0.011, 0.063);
+      return;
+    }
     if (variant === 'arid') {
       // Sun-baked Saharan / Namib / Sinai sandy wadi floor + ochre strata ledges
       addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'sandLight', 0, 0, 0);
       addDome(ctx, 0.072, 0.24, hi ? 12 : 7, 4, 'sandstone', -0.056, 0.010,  0.052);
       addDome(ctx, 0.064, 0.22, hi ? 12 : 7, 4, 'sandLight',  0.062, 0.010,  0.048);
 
-      // Sculpted multi-faceted red-ochre / terracotta / sandstone desert peaks (ZERO snow!)
-      addAlpineMassifPeak(ctx, 0.094, 0.284, 5,  0.22, 'terracotta', 0, -0.008, 0.010, -0.022,  0.20);
-      addAlpineMassifPeak(ctx, 0.068, 0.208, 4, -0.18, 'roseStone',  0,  0.066, 0.010,  0.006, -0.35);
-      addAlpineMassifPeak(ctx, 0.064, 0.178, 4,  0.16, 'sandstone',  0, -0.070, 0.010,  0.018,  0.58);
-
-      // Warm horizontal sandstone geological strata ledges wrapping the lower desert cliffs
-      addBox(ctx, 0.128, 0.014, 0.052, 'adobe',     -0.010, 0.022,  0.022, 0,  0.12, 0);
-      addBox(ctx, 0.096, 0.012, 0.044, 'ochrePlaza', 0.036, 0.038,  0.016, 0, -0.24, 0);
-      if (hi) {
-        addBox(ctx, 0.078, 0.011, 0.036, 'sandstone', -0.052, 0.052, 0.012, 0, 0.34, 0);
-      }
+      addRelief(ctx, 'arid', -0.012, -0.028, 0.098, 0.254, 0.2, 'terracotta', 'roseStone');
+      addRelief(ctx, 'arid', 0.064, 0.006, 0.068, 0.158, -0.6, 'roseStone', 'sandstone', -1);
+      addRelief(ctx, 'arid', -0.073, 0.018, 0.062, 0.126, 0.8, 'terracotta', 'sandstone');
 
       // Desert sandstone boulders scattered across the dry sandy wadi
       addPoly(ctx, 'dodeca', 0.020, 'roseStone', -0.080, 0.018,  0.068, 1.35, 0.65, 1.15);
       addPoly(ctx, 'icosa',  0.017, 'terracotta', 0.078, 0.016,  0.062, 1.25, 0.58, 1.10);
       addPoly(ctx, 'dodeca', 0.014, 'sandstone', -0.036, 0.015,  0.092, 1.20, 0.55, 1.05);
 
-      // Tiny hidden desert wadi spring (guelta) + single oasis date palm & hardy desert scrub!
-      addCyl(ctx, 0.028, 0.030, 0.004, hi ? 14 : 8, 'turquoise', 0.024, 0.010, 0.078);
-      addTree(ctx, 'palm', 0.044, 0.012, 0.082, 0.92);
+      // Sparse scrub along the dry wash.
       addPoly(ctx, 'icosa', 0.011, 'olive', -0.014, 0.015, 0.084, 1.25, 0.55, 1.15);
       addPoly(ctx, 'icosa', 0.009, 'olive',  0.004, 0.014, 0.098, 1.20, 0.50, 1.10);
-      // Warm desert camp lantern glint at dusk
-      addSphere(ctx, 0.0065, 6, 4, 'lanternWarm', -0.008, 0.018, 0.078);
       return;
     }
 
@@ -316,13 +518,9 @@ export const builders = {
       addDome(ctx, 0.074, 0.34, hi ? 12 : 8, 4, 'emeraldLt',  -0.062, 0.010, 0.044);
       addDome(ctx, 0.066, 0.30, hi ? 12 : 8, 4, 'forestDark',  0.066, 0.010, 0.036);
 
-      // Towering lush emerald-draped sculpted granite island peaks (ZERO snow, ZERO chalet!)
-      addAlpineMassifPeak(ctx, 0.092, 0.292, 5,  0.22, 'emerald',    0, -0.008, 0.010, -0.020,  0.16);
-      addAlpineMassifPeak(ctx, 0.066, 0.214, 4, -0.18, 'forestDark', 0,  0.062, 0.010,  0.006, -0.34);
-      addAlpineMassifPeak(ctx, 0.060, 0.182, 4,  0.16, 'granite',    0, -0.068, 0.010,  0.018,  0.60);
-      // Exposed tropical granite cliff buttress shoulders peeking through the emerald canopy
-      addPoly(ctx, 'dodeca', 0.030, 'graniteLt', -0.018, 0.132,  0.022, 0.95, 1.35, 0.85);
-      addPoly(ctx, 'dodeca', 0.024, 'granite',    0.042, 0.096,  0.028, 1.05, 1.15, 0.90);
+      addRelief(ctx, 'tropical', -0.012, -0.024, 0.098, 0.272, 0.16, 'granite', 'emerald');
+      addRelief(ctx, 'tropical', 0.063, 0.006, 0.068, 0.194, -0.4, 'forestDark', 'emeraldLt', -1);
+      addRelief(ctx, 'tropical', -0.068, 0.018, 0.064, 0.142, 0.65, 'graniteLt', 'forestDark');
 
       // Tropical rainforest palms & lush broadleaf canopy trees around the emerald foothills
       addTree(ctx, 'palm',     -0.078, 0.012,  0.072, 1.15);
@@ -342,14 +540,17 @@ export const builders = {
     addCyl(ctx, 0.056, 0.058, 0.005, hi ? 16 : 10, 'turquoise', 0.018, 0.010, 0.074);
     addTorus(ctx, 0.056, 0.0032, 4, hi ? 16 : 10, 'iceBlue', 0.018, 0.014, 0.074, HALF_PI, 0, 0);
 
-    // Hero Central Faceted Massif (asymmetric arête ribs + cascading snowfield mantle!)
-    addAlpineMassifPeak(ctx, 0.096, 0.306, 5, 0.24, 'granite',   0.62, -0.008, 0.010, -0.022,  0.18);
-    // Twin Flanking Sculpted Buttress Peaks
-    addAlpineMassifPeak(ctx, 0.068, 0.218, 4, -0.20, 'basalt',   0.56,  0.064, 0.010,  0.008, -0.35);
-    addAlpineMassifPeak(ctx, 0.064, 0.186, 4,  0.18, 'graniteLt', 0.50, -0.072, 0.010,  0.018,  0.62);
+    addRelief(ctx, 'snowy', -0.012, -0.026, 0.102, 0.306, 0.18, 'granite', 'snow');
+    addRelief(ctx, 'snowy', 0.064, 0.008, 0.068, 0.207, -0.5, 'basalt', 'snow', -1);
+    addRelief(ctx, 'snowy', -0.072, 0.018, 0.064, 0.165, 0.62, 'graniteLt', 'snow', -1);
 
     // Sculpted glacial ice tongue winding down the saddle into the turquoise tarn
     addBox(ctx, 0.024, 0.014, 0.068, 'iceBlue', 0.024, 0.026, 0.034, 0.42, -0.18, 0);
+
+    for (const [x, z, r] of [[-0.038, 0.068, 0.019], [0.06, 0.08, 0.016], [0.054, 0.106, 0.011]]) {
+      addPoly(ctx, 'dodeca', r, 'graniteLt', x, 0.017, z, 1, 0.65, 1.24);
+    }
+    if (hi) addSurf(ctx, 0.018, 0.074, 0.042, 0.98, 1.2);
 
     // Alpine snow-dusted foothill pines + cozy timber mountain chalet refuge
     addTree(ctx, 'snowPine', -0.076, 0.012,  0.074, 0.95);
@@ -364,71 +565,229 @@ export const builders = {
     addBox(ctx, 0.010, 0.008, 0.020, 'windowAmber', -0.024, 0.016, 0.084);
   },
 
-  // 16. Tropical Coral Atoll & Lagoon (STRICTLY Tropical / Subtropical!)
-  coral_atoll(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.140, 0.146, 0.014, hi ? 20 : 12, 'turquoise', 0, 0, 0);
-    addTorus(ctx, 0.114, 0.004, 4, hi ? 20 : 12, 'waterFoam', 0, 0.015, 0, HALF_PI, 0, 0);
-    addDome(ctx, 0.094, 0.34, hi ? 12 : 8, 5, 'sandLight', -0.012, 0.012, -0.006);
-    addCone(ctx, 0.062, 0.204, 7, 'emerald',   -0.024, 0.024, -0.018);
-    addCone(ctx, 0.038, 0.118, 6, 'emeraldLt',  0.028, 0.022, -0.038);
-    addPoly(ctx, 'icosa', 0.020, 'coralPink', 0.072, 0.018,  0.048, 1.2, 0.7, 1.0);
-    addPoly(ctx, 'icosa', 0.018, 'coralPink', 0.082, 0.016, -0.026, 1.0, 0.7, 1.2);
-    addTree(ctx, 'palm',  0.026, 0.024,  0.038, 1.85);
-    addTree(ctx, 'palm', -0.052, 0.034,  0.042, 1.65);
-    addTree(ctx, 'palm', -0.018, 0.164, -0.016, 1.45);
-    addSphere(ctx, 0.008, 5, 4, 'lanternWarm', 0.052, 0.028, 0.064);
-  },
-
-  // 17. Waterfall Canyon & Gorge
-  waterfall_canyon(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.140, 0.146, 0.016, hi ? 20 : 12, 'turquoise', 0, 0, 0);
-    addBox(ctx, 0.184, 0.202, 0.090, 'granite', 0, 0.014, -0.042);
-    addBox(ctx, 0.190, 0.026, 0.094, 'emerald', 0, 0.214, -0.042);
-    addBox(ctx, 0.064, 0.164, 0.074, 'travertine', -0.072, 0.014, 0.026);
-    addBox(ctx, 0.064, 0.164, 0.074, 'travertine',  0.072, 0.014, 0.026);
-    addBox(ctx, 0.054, 0.218, 0.018, 'turquoise', 0, 0.016, 0.004);
-    addBox(ctx, 0.030, 0.216, 0.022, 'waterFoam', 0, 0.016, 0.006);
-    addPoly(ctx, 'icosa', 0.028, 'waterFoam', 0, 0.028, 0.040, 1.5, 0.6, 1.0);
-    addTree(ctx, 'pine', -0.066, 0.238, -0.038, 0.90);
-    addTree(ctx, 'pine',  0.066, 0.238, -0.038, 0.90);
-    addSphere(ctx, 0.008, 6, 4, 'beaconCyan', 0, 0.028, 0.064);
-  },
-
-  // 18. Desert Rock Arch & Golden Dunes
-  desert_arch_dunes(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.138, 0.144, 0.014, hi ? 18 : 10, 'sandLight', 0, 0, 0);
-    addDome(ctx, 0.076, 0.65, hi ? 12 : 8, 5, 'sandstone', -0.052, 0.012, 0.040);
-    addDome(ctx, 0.068, 0.55, hi ? 12 : 8, 5, 'sandLight',  0.058, 0.012, 0.046);
-    addCyl(ctx, 0.021, 0.032, 0.172, 7, 'roseStone', -0.062, 0.012, -0.014, 0, 0, -0.10);
-    addCyl(ctx, 0.021, 0.032, 0.172, 7, 'roseStone',  0.062, 0.012, -0.014, 0, 0,  0.10);
-    addTorus(ctx, 0.060, 0.022, 6, hi ? 14 : 10, 'terracotta', 0, 0.178, -0.014, 0, 0, 0, Math.PI);
-    addTree(ctx, 'palm', 0.012, 0.014, 0.060, 1.40);
-    addSphere(ctx, 0.008, 5, 4, 'lanternWarm', -0.022, 0.022, 0.072);
-  },
-
-  // 19. Baobab & Savanna Wildlife Sanctuary (STRICTLY Sub-Saharan Africa & Madagascar!)
-  baobab_savanna(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 12, 'savannaGrass', 0, 0, 0);
-    addCyl(ctx, 0.052, 0.054, 0.006, hi ? 14 : 10, 'turquoise', 0.052, 0.012, 0.056);
-    addCyl(ctx, 0.028, 0.050, 0.164, hi ? 12 : 9, 'adobe', -0.022, 0.014, -0.016);
-    const branches = [[-0.038, 0.020, 0.45], [0.036, 0.018, -0.45], [0, -0.034, 0.35]];
-    for (const [bx, bz, tilt] of branches) {
-      addCyl(ctx, 0.009, 0.016, 0.072, 6, 'woodWarm', -0.022 + bx * 0.5, 0.166, -0.016 + bz * 0.5, bz * 8, 0, tilt);
+  coastal_dunes(ctx, { variant = 'baltic' } = {}) {
+    const lagoon = variant === 'lagoon';
+    const fog = variant === 'fog';
+    const pacific = variant === 'pacific';
+    const light = lagoon ? 'saltCrust' : fog ? 'sandstone' : 'sandLight';
+    const shade = lagoon ? 'marbleWarm' : fog ? 'adobe' : 'ochrePlaza';
+    addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 26 : 14, lagoon ? 'travertineLt' : 'oceanDeep');
+    if (lagoon) {
+      for (const [x, z, r] of [[-0.03, 0.077, 0.074], [0.046, 0.004, 0.078], [-0.052, -0.06, 0.065]]) {
+        addCyl(ctx, r, r, 0.003, 12, 'turquoise', x, 0.011, z, 0, 0.22).scale.z = 0.47;
+        addCyl(ctx, r * 0.8, r * 0.8, 0.002, 10, 'saltMirror', x, 0.013, z, 0, 0.22).scale.z = 0.34;
+      }
+      addDune(ctx, 0.028, 0.097, 0.072, 0.032, 0.028, 0.32, light);
+    } else {
+      addCyl(ctx, 0.131, 0.135, 0.005, 16, pacific ? 'turquoise' : 'verdigris', 0, 0.008, 0).scale.z = 0.76;
+      addCyl(ctx, 0.126, 0.13, 0.006, 16, light, 0, 0.008, -0.012, 0, 0.14).scale.z = 0.72;
+      addSurf(ctx, 0, -0.047, 0.14, 0.86, 1.38);
+      addSurf(ctx, 0.026, 0.008, 0.108, 1.32, 0.84);
     }
-    addPoly(ctx, 'dodeca', 0.074, 'emerald', -0.022, 0.242, -0.016, 1.35, 0.56, 1.25);
-    addPoly(ctx, 'icosa',  0.050, 'olive',    0.030, 0.228, -0.020, 1.15, 0.52, 1.10);
-    addTree(ctx, 'acacia', 0.068, 0.014, -0.028, 1.40);
-    addSphere(ctx, 0.008, 6, 4, 'lanternWarm', -0.066, 0.022, 0.068);
+    addDune(ctx, -0.005, -0.067, 0.102, 0.087, 0.062, -0.14, shade);
+    addDune(ctx, -0.016, -0.023, 0.116, fog ? 0.151 : 0.112, 0.074, 0.24, light);
+    addDune(ctx, 0.045, 0.03, 0.084, 0.065, 0.044, 0.34, shade);
+    addDune(ctx, -0.052, 0.043, 0.074, 0.049, 0.039, 0.18, light);
+    if (fog) {
+      // Low sea fog trailing inland above the surf and black rock skerries.
+      for (const [x, y, z] of [[-0.048, 0.046, 0.08], [0.014, 0.041, 0.086], [0.058, 0.033, 0.07]]) {
+        addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, y, z, 2.54, 0.32, 0.84);
+        addPoly(ctx, 'icosa', 0.014, 'basalt', x, 0.014, z + 0.022, 1.32, 0.66, 0.86);
+      }
+    } else if (!lagoon) {
+      const trees = [[-0.091, 0.014, 1.24], [-0.069, 0.036, 1.05], [0.084, 0.012, 1.1],
+        [0.065, 0.032, 0.85], [-0.046, 0.053, 0.88], [0.098, -0.014, 0.78]];
+      for (const [x, z, scale] of trees.slice(0, ctx.hi ? 6 : 4)) {
+        addPoly(ctx, 'icosa', 0.022, pacific ? 'emerald' : 'olive', x, 0.02, z, 1.36, 0.68, 1);
+        addTree(ctx, pacific ? 'palm' : 'pine', x, 0.03, z, scale);
+      }
+    }
+    addSphere(ctx, 0.0045, 5, 4, 'beaconCyan', 0.01, 0.016, lagoon ? 0.07 : 0.106);
   },
 
-  // 20. Dense Multi-Tiered "Impenetrable" Rainforest Canopy & Winding Jungle River (Bwindi / Amazon / Congo!)
-  rainforest_canopy(ctx) {
+  coral_atoll(ctx, { variant } = {}) {
+    addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 26 : 14, 'oceanDeep');
+    addCyl(ctx, 0.127, 0.134, 0.004, ctx.hi ? 24 : 14, 'turquoise', 0, 0.01, 0);
+    if (variant === 'beach') {
+      addCyl(ctx, 0.095, 0.103, 0.009, 15, 'sandLight', 0, 0.011, -0.042).scale.x = 1.27;
+      addDome(ctx, 0.08, 0.48, 12, 4, 'olive', -0.024, 0.016, -0.059);
+      for (const side of [-1, 1]) {
+        addTree(ctx, 'palm', side * 0.057, 0.019, -0.003, 1.46 + side * 0.25);
+        addPoly(ctx, 'dodeca', 0.027, 'graniteLt', side * 0.094, 0.023, 0.003, 1.16, 1.51, 1.26);
+        addPoly(ctx, 'icosa', 0.017, 'granite', side * 0.113, 0.018, 0.032, 1.2, 0.9, 1);
+        addSurf(ctx, 0, -0.042, 0.104 + 0.006 * side, 0.68, 1.8);
+      }
+      return;
+    }
+    if (variant === 'blue_hole') {
+      addCyl(ctx, 0.073, 0.076, 0.003, ctx.hi ? 24 : 12, 'oceanDeep', 0, 0.013, 0.01);
+      addCyl(ctx, 0.056, 0.06, 0.003, ctx.hi ? 24 : 12, 'pitchTar', 0, 0.016, 0.01);
+    } else {
+      addCyl(ctx, 0.071, 0.075, 0.003, 12, 'saltMirror', 0, 0.012, 0.01).scale.z = 0.8;
+    }
+    // Broken sandy reef enclosing an open lagoon with a pass to the southeast.
+    for (let i = 0; i < 10; i++) {
+      const a = i * 0.49 + 1.45;
+      const x = Math.cos(a) * 0.099;
+      const z = Math.sin(a) * 0.095;
+      addPoly(ctx, 'dodeca', 0.034, 'sandLight', x, 0.015, z, 0.75, 0.32, 1.29, -a);
+      if (i >= 3 && i <= 8) {
+        addPoly(ctx, 'icosa', 0.03, i % 2 ? 'emerald' : 'olive', x, 0.024, z, 0.7, 0.54, 1.25, -a);
+      }
+    }
+    addSurf(ctx, 0, 0, 0.129, 1.7, 2.18);
+    addSurf(ctx, 0, 0, 0.132, 4.22, 1.86);
+    addTree(ctx, 'palm', -0.076, 0.028, -0.052, 1.68);
+    addTree(ctx, 'palm', -0.031, 0.029, -0.086, 1.38);
+    addTree(ctx, 'palm', 0.05, 0.028, -0.079, 1.18);
+    for (const [x, z] of [[0.081, 0.047], [-0.06, 0.061], [0.049, 0.088]]) {
+      addPoly(ctx, 'icosa', 0.012, 'coralPink', x, 0.018, z, 1.42, 0.62, 1);
+      for (const side of [-1, 1]) {
+        addStrut(ctx, [x, 0.018, z], [x + side * 0.01, 0.034, z], 0.006, 0.006, 'pastelCoral');
+        if (ctx.hi) addCyl(ctx, 0.002, 0.003, 0.009, 5, 'coralPink', x + side * 0.01, 0.032, z);
+      }
+    }
+    if (variant !== 'blue_hole') addSphere(ctx, 0.006, 5, 4, 'beaconCyan', 0.024, 0.016, 0.034);
+  },
+
+  waterfall_canyon(ctx, { variant, biome } = {}) {
+    const dry = biome === 'desert';
+    const warm = ['island', 'tropical', 'savanna'].includes(biome);
+    const bare = dry || biome === 'arctic' || biome === 'polar';
+    const cap = dry ? 'sandLight' : warm ? 'emerald' : bare ? 'basalt' : 'olive';
+    const gorge = variant === 'gorge';
+    addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 24 : 14, 'turquoise');
+    // Staggered spurs pinch the channel on alternating sides.
+    for (const side of [-1, 1]) {
+      const left = side < 0;
+      const heights = left ? [0.215, 0.137, 0.057] : [0.188, 0.154, 0.078];
+      if (gorge) for (let i = 0; i < heights.length; i++) heights[i] *= dry ? 0.81 : 0.65;
+      const banks = [[side * 0.066 + (gorge ? 0.01 : 0), -0.052, 0.058],
+        [side * 0.076 - (gorge ? 0.012 : 0), 0.014, 0.062],
+        [side * 0.064 + (gorge ? 0.014 : 0), 0.072, 0.046]];
+      banks.forEach(([x, z, r], i) => {
+        addBluff(ctx, x, z, r, heights[i], side * (0.23 + i * 0.34),
+          dry ? 'roseStone' : 'granite', dry ? 'sandstone' : 'graniteLt', cap);
+        if (i < 2) {
+          addBluff(ctx, side * 0.086, z + 0.025, 0.054, heights[i] * 0.78, side * (0.13 + 0.23 * i),
+            dry ? 'adobe' : 'basalt', dry ? 'sandstone' : 'granite', cap);
+        }
+        if (!bare && (i === 0 || (ctx.hi && i === 1))) {
+          addTree(ctx, warm ? 'tropical' : 'pine', x, heights[i] * 0.97 + 0.009, z, 0.71 - i * 0.2);
+        }
+        addPoly(ctx, 'icosa', 0.021, dry ? 'adobe' : 'basalt', x * 0.7, 0.022, z + 0.023, 1, 0.91, 1.3);
+      });
+    }
+    if (gorge) {
+      for (const [x, z, yaw] of [[0.006, -0.086, -0.08], [-0.005, -0.025, -0.28],
+        [-0.002, 0.033, 0.38], [0.013, 0.094, 0.08]]) {
+        addCyl(ctx, 0.013, 0.014, 0.002, 10, 'oceanDeep', x, 0.013, z, 0, yaw).scale.z = 3.12;
+        if (ctx.hi) addBox(ctx, 0.002, 0.0015, 0.024, 'waterFoam', x + 0.006, 0.015, z, 0, yaw);
+      }
+    } else {
+      addBluff(ctx, 0, -0.053, 0.075, 0.208, 0, 'basalt', 'granite', cap);
+      addBox(ctx, 0.054, 0.035, 0.088, 'turquoise', 0, 0.187, -0.042);
+      // Separate streams roll over the lip, then flare into the plunge pool.
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 0.011;
+        const z = 0.014 - i * i * 0.001;
+        const mat = i % 2 ? 'iceBlue' : 'waterFoam';
+        addStrut(ctx, [x, 0.218, 0], [x, 0.202, z], 0.012, 0.012, mat);
+        addStrut(ctx, [x, 0.206, z], [x * 1.32, 0.02, z + 0.02], 0.012, 0.014, mat);
+        addPoly(ctx, 'icosa', 0.016, 'waterFoam', x * 1.38, 0.022, z + 0.028, 1, 0.7 + 0.25 * Math.cos(i * 3), 1.34);
+        if (ctx.hi) addSphere(ctx, 0.0035, 5, 4, 'saltMirror', x * 1.6, 0.04 + 0.01 * Math.sin(i), 0.052);
+      }
+      addSurf(ctx, 0, 0.028, 0.055, 0.52, 2.1);
+    }
+    addSphere(ctx, 0.005, 6, 4, 'beaconCyan', 0.012, 0.016, 0.096);
+  },
+
+  desert_arch_dunes(ctx, { variant } = {}) {
+    addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 22 : 12, 'sandLight');
+    addDune(ctx, -0.014, -0.07, 0.1, 0.064, 0.055, -0.18, 'sandstone');
+    if (variant === 'oasis') {
+      addDune(ctx, 0.07, -0.014, 0.079, 0.117, 0.058, 0.84, 'ochrePlaza');
+      addDune(ctx, -0.077, -0.025, 0.069, 0.088, 0.042, -0.74, 'adobe');
+      addCyl(ctx, 0.081, 0.085, 0.004, 15, 'turquoise', -0.012, 0.014, 0.05, 0, -0.28).scale.z = 0.56;
+      addCyl(ctx, 0.063, 0.066, 0.002, 13, 'oceanDeep', -0.012, 0.018, 0.05, 0, -0.28).scale.z = 0.47;
+      for (const [x, z, scale] of [[0.065, 0.043, 1.22], [0.076, 0.082, 0.86], [-0.08, 0.006, 1.04]]) {
+        addTree(ctx, 'palm', x, 0.013, z, scale);
+      }
+      return;
+    }
+    addDune(ctx, 0.022, 0.062, 0.108, 0.048, 0.064, 0.32, 'ochrePlaza');
+    if (variant === 'sand_sea') {
+      addDune(ctx, 0.012, -0.009, 0.124, 0.131, 0.076, 0.26, 'adobe');
+      addDune(ctx, -0.059, 0.036, 0.081, 0.074, 0.057, -0.62, 'sandstone');
+      addDune(ctx, 0.036, 0.096, 0.069, 0.03, 0.034, 0.25, 'sandLight');
+      return;
+    }
+    addDune(ctx, -0.046, 0.082, 0.074, 0.034, 0.036, -0.12, 'sandLight');
+    for (const side of [-1, 1]) {
+      addBluff(ctx, side * 0.068, -0.016, 0.049, side < 0 ? 0.184 : 0.157, side * 0.26,
+        'roseStone', 'adobe', 'terracotta');
+      addPoly(ctx, 'dodeca', 0.032, 'terracotta', side * 0.088, 0.046, 0.01, 0.85, 1.42, 1.15);
+      if (ctx.hi) addPoly(ctx, 'icosa', 0.018, 'adobe', side * 0.102, 0.018, 0.04, 1.25, 0.7, 1);
+    }
+    if (variant === 'badlands') {
+      addBluff(ctx, 0, -0.055, 0.055, 0.11, 0.13, 'adobe', 'limestone', 'roseStone');
+      addBluff(ctx, -0.04, 0.039, 0.032, 0.094, 0.27, 'roseStone', 'adobe', 'sandstone');
+      return;
+    }
+    addTorus(ctx, 0.064, 0.023, 7, ctx.hi ? 15 : 9, 'terracotta', 0, 0.158, -0.016, 0, 0, 0, Math.PI);
+    addPoly(ctx, 'dodeca', 0.032, 'roseStone', -0.023, 0.229, -0.016, 1.48, 0.7, 0.88);
+  },
+
+  baobab_savanna(ctx, { variant } = {}) {
+    if (variant === 'grassland' || variant === 'dry_scrub') {
+      const dry = variant === 'dry_scrub';
+      addCyl(ctx, 0.144, 0.15, 0.013, ctx.hi ? 24 : 14, dry ? 'sandLight' : 'savannaGrass');
+      addDome(ctx, 0.076, 0.42, 10, 4, dry ? 'sandstone' : 'olive', -0.031, 0.012, -0.059);
+      addDome(ctx, 0.05, 0.39, 9, 4, dry ? 'adobe' : 'steppeGrass', 0.06, 0.012, -0.047);
+      addTree(ctx, 'acacia', -0.04, 0.014, 0.017, dry ? 1.6 : 2.44);
+      addTree(ctx, 'acacia', 0.073, 0.015, -0.006, 1.29);
+      if (!dry) addCyl(ctx, 0.06, 0.061, 0.002, 11, 'turquoise', 0.03, 0.013, 0.077).scale.z = 0.45;
+      for (let i = 0; i < 10; i++) {
+        addPoly(ctx, 'icosa', 0.012, i % 2 ? 'olive' : 'steppeGrass', 0.113 * Math.cos(i * 2.4),
+          0.015, 0.113 * Math.sin(i * 2.4), 1.24, 0.6, 0.89);
+      }
+      return;
+    }
+    addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 22 : 12, 'savannaGrass');
+    addCyl(ctx, 0.058, 0.063, 0.005, 12, 'sandLight', 0.048, 0.011, 0.062, 0, 0.25).scale.z = 0.68;
+    addCyl(ctx, 0.049, 0.052, 0.004, 12, 'turquoise', 0.048, 0.014, 0.062, 0, 0.25).scale.z = 0.64;
+    const x = -0.024, z = -0.016;
+    // Flared roots, swollen trunk and narrow neck with radiating forked limbs.
+    addCyl(ctx, 0.042, 0.052, 0.038, 9, 'adobe', x, 0.013, z);
+    addCyl(ctx, 0.038, 0.042, 0.082, 9, 'adobe', x, 0.051, z);
+    addCyl(ctx, 0.024, 0.038, 0.046, 9, 'adobe', x, 0.133, z);
+    for (let i = 0; i < 7; i++) {
+      const a = i * TWO_PI / 7 + 0.13;
+      const point = (r, y, angle = a) => [x + Math.cos(angle) * r, y, z + Math.sin(angle) * r];
+      const elbow = point(0.053, 0.191 + 0.014 * Math.sin(4 * a));
+      const tip = point(0.072, 0.24 + 0.016 * Math.cos(3 * a), a + 0.12);
+      addStrut(ctx, point(0.032, 0.074), point(0.064, 0.018), 0.016, 0.015, 'adobe');
+      addStrut(ctx, point(0.01, 0.156), elbow, 0.022, 0.021, 'woodWarm');
+      addStrut(ctx, elbow, tip, 0.013, 0.013, 'woodWarm');
+      addPoly(ctx, 'dodeca', 0.03, i % 2 ? 'olive' : 'emerald', ...tip, 1.22, 0.52, 1.02, a);
+      if (ctx.hi) {
+        const fork = point(0.05, tip[1] + 0.01, a - 0.32);
+        addStrut(ctx, elbow, fork, 0.008, 0.008, 'woodWarm');
+        addPoly(ctx, 'icosa', 0.021, 'olive', ...fork, 1.34, 0.6, 1);
+      }
+    }
+    addTree(ctx, 'acacia', 0.068, 0.014, -0.048, 1.48);
+    addTree(ctx, 'acacia', -0.084, 0.014, 0.048, 0.92);
+    for (const [px, pz] of [[-0.048, 0.072], [0.092, 0.019], [0.012, 0.102]]) {
+      addPoly(ctx, 'icosa', 0.014, 'olive', px, 0.017, pz, 1.3, 0.64, 1);
+      if (ctx.hi) addCone(ctx, 0.005, 0.028, 4, 'steppeGrass', px + 0.014, 0.014, pz, -0.24);
+    }
+    addSphere(ctx, 0.006, 6, 4, 'lanternWarm', -0.066, 0.022, 0.068);
+  },
+
+  rainforest_canopy(ctx, { variant } = {}) {
     const hi = ctx.hi;
-    // 1. Rolling moss-green rainforest hills bisected by a shimmering winding turquoise jungle river
+    // Rolling mossy banks shared by both forest types.
     addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'forestDark', 0, 0, 0);
     addDome(ctx, 0.082, 0.56, hi ? 12 : 8, 5, 'forestDark', -0.054, 0.008, -0.042);
     addDome(ctx, 0.076, 0.52, hi ? 12 : 8, 5, 'emerald',     0.062, 0.008, -0.034);
@@ -441,6 +800,32 @@ export const builders = {
     addBox(ctx, 0.038, 0.0055, 0.072, 'turquoise',  0.006, 0.010,  0.082, 0, -0.22, 0);
     addBox(ctx, 0.018, 0.022,  0.012, 'waterFoam',  0.002, 0.014, -0.068, 0.35, -0.10, 0);
     addPoly(ctx, 'icosa', 0.015, 'waterFoam', 0.006, 0.016, -0.052, 1.35, 0.40, 1.15);
+
+    // A wider mouth and moss-covered stream boulders below the canopy.
+    addCyl(ctx, 0.026, 0.028, 0.005, 10, 'turquoise', 0, 0.011, 0.11).scale.z = 1.26;
+    for (const [x, z, r] of [[-0.03, 0.098, 0.014], [0.032, 0.074, 0.018], [0.025, 0.112, 0.009]]) {
+      addPoly(ctx, 'dodeca', r, 'granite', x, 0.018, z, 1.12, 0.74, 1.14);
+      if (hi) addPoly(ctx, 'icosa', r, 'olive', x, 0.018 + r * 0.58, z, 0.94, 0.34, 1);
+    }
+    if (variant === 'temperate') {
+      // Narrow, tiered conifers rise above a mixed deciduous understory.
+      for (const [x, z, h] of [[-0.052, -0.036, 0.28], [0.034, -0.068, 0.246],
+        [0.079, 0.002, 0.196], [-0.084, 0.034, 0.168], [-0.009, -0.088, 0.184],
+        [-0.036, 0.023, 0.21], [0.052, 0.055, 0.135]]) {
+        addCyl(ctx, 0.005, h * 0.058, h * 0.7, 6, 'woodDark', x, 0.012, z);
+        for (let i = 0; i < 3; i++) {
+          addCone(ctx, h * (0.2 - i * 0.037), h * 0.4, hi ? 9 : 6,
+            i === 2 ? 'emerald' : 'forestDark', x, 0.012 + h * (0.26 + i * 0.17), z, 0, i * 0.58);
+        }
+      }
+      for (const [x, z] of [[-0.103, -0.028], [-0.064, 0.074], [0.1, 0.042], [0.078, -0.066]]) {
+        addTree(ctx, 'deciduous', x, 0.018, z, 1.54);
+        if (hi) addTree(ctx, 'pine', x * 0.76, 0.018, z + 0.024, 0.92);
+      }
+      addStrut(ctx, [-0.088, 0.032, 0.078], [-0.018, 0.021, 0.086], 0.012, 0.014, 'woodWarm');
+      addSphere(ctx, 0.005, 6, 4, 'beaconCyan', 0.009, 0.017, 0.084);
+      return;
+    }
 
     // 2. Three towering emergent kapok / mahogany canopy giants with flared buttress trunks
     //    and wide overlapping layered umbrella crowns (y = 0.19 .. 0.26!)
@@ -505,16 +890,45 @@ export const builders = {
   },
 
   // 22. Coastal Lighthouse & Headland
-  coastal_lighthouse(ctx) {
+  coastal_lighthouse(ctx, { variant } = {}) {
+    if (variant === 'cliffs') {
+      addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 26 : 14, 'oceanDeep');
+      for (let i = -2; i <= 2; i++) {
+        const x = i * 0.045, z = -0.039 + i * i * 0.013;
+        addBluff(ctx, x, z, 0.061, 0.131 - i * 0.021, i * 0.38, 'granite', 'limestone', 'olive');
+        addPoly(ctx, 'icosa', 0.017, 'basalt', x, 0.016, z + 0.057, 1.38, 1.36, 1);
+        addSurf(ctx, x, z + 0.057, 0.021, 0.25, 2.38);
+      }
+      return;
+    }
     const hi = ctx.hi;
     addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 14, 'oceanDeep', 0, 0, 0);
     addVolcanoCone(ctx, 0.116, 0.072, 0.056, hi ? 14 : 9, 'granite', 0, 0.012, 0);
+    addCyl(ctx, 0.074, 0.083, 0.012, 11, 'olive', 0, 0.056, 0);
+    for (let i = 0; i < 9; i++) {
+      const a = i * TWO_PI / 9;
+      const r = 0.094 + 0.009 * Math.sin(4 * a);
+      addPoly(ctx, 'dodeca', 0.026, i % 2 ? 'basalt' : 'graniteLt',
+        r * Math.cos(a), 0.026, r * Math.sin(a), 1.08, 0.82 + 0.21 * Math.sin(a * 3), 1.44, -a);
+    }
+    addSurf(ctx, 0, 0, 0.128, 0.22, 1.88);
+    addSurf(ctx, 0, 0, 0.124, 2.56, 1.36);
     const lSegs = hi ? 14 : 10;
     addCyl(ctx, 0.030, 0.038, 0.058, lSegs, 'whitewash', -0.014, 0.062, -0.006);
     addCyl(ctx, 0.025, 0.030, 0.052, lSegs, 'vermilion', -0.014, 0.120, -0.006);
     addCyl(ctx, 0.020, 0.025, 0.052, lSegs, 'whitewash', -0.014, 0.172, -0.006);
     addCyl(ctx, 0.030, 0.030, 0.009, lSegs, 'ironDark',  -0.014, 0.224, -0.006);
     addCyl(ctx, 0.020, 0.020, 0.030, lSegs, 'torchGold', -0.014, 0.233, -0.006);
+    addTorus(ctx, 0.029, 0.0018, 4, lSegs, 'ironDark', -0.014, 0.244, -0.006, HALF_PI);
+    for (let i = 0; i < (hi ? 8 : 4); i++) {
+      const a = i * TWO_PI / (hi ? 8 : 4);
+      addCyl(ctx, 0.0016, 0.0016, 0.014, 4, 'ironDark',
+        -0.014 + Math.cos(a) * 0.028, 0.23, -0.006 + Math.sin(a) * 0.028);
+      if (hi) addCyl(ctx, 0.0015, 0.0015, 0.03, 4, 'ironDark',
+        -0.014 + Math.cos(a) * 0.02, 0.233, -0.006 + Math.sin(a) * 0.02);
+    }
+    addBox(ctx, 0.013, 0.026, 0.009, 'woodDark', -0.014, 0.068, 0.03);
+    addBox(ctx, 0.01, 0.014, 0.008, 'windowAmber', -0.014, 0.185, 0.017);
     addCone(ctx, 0.025, 0.038, lSegs, 'vermilion', -0.014, 0.263, -0.006);
     addBox(ctx, 0.056, 0.034, 0.042, 'whitewash', 0.040, 0.062, 0.016);
     addGableRoof(ctx, 0.060, 0.046, 0.022, 'terracotta', 0.040, 0.096, 0.016, 0);
@@ -553,6 +967,14 @@ export const builders = {
         addBox(ctx, row.w * 0.96, row.h * 0.55, 0.013, row.mat, 0, 0.012 + row.h * 0.50, row.z);
       }
 
+      if (hi) {
+        for (const row of tulipRows) {
+          for (const side of [-1, 1]) {
+            addBox(ctx, 0.004, row.h + 0.001, 0.014, 'emerald', side * row.w * 0.28, 0.012, row.z);
+          }
+        }
+      }
+
       // Charming Dutch brick & terracotta garden pavilion overlooking the blooming fields
       addBox(ctx, 0.052, 0.044, 0.038, 'brick', 0.054, 0.014, -0.066, 0, -0.24, 0);
       addGableRoof(ctx, 0.058, 0.044, 0.026, 'terracotta', 0.054, 0.058, -0.066, -0.24);
@@ -583,6 +1005,11 @@ export const builders = {
         addCyl(ctx, t.r - 0.006, t.r - 0.006, 0.004, hi ? 18 : 10, t.water, 0, t.y + t.h - 0.001, t.z);
         // Crisp emerald young rice-shoot rim crowning the terrace lip
         addTorus(ctx, t.r - 0.003, 0.0036, 4, hi ? 18 : 10, t.crop, 0, t.y + t.h + 0.002, t.z, HALF_PI, 0, 0);
+      }
+      if (hi) {
+        for (const t of tiers.slice(0, -1)) {
+          addTorus(ctx, t.r - 0.016, 0.0018, 3, 12, 'emeraldLt', 0, t.y + t.h + 0.003, t.z, HALF_PI, 0, 0.76, 1.54);
+        }
       }
       // Verdant misty emerald hill crown behind the upper rice steps
       addDome(ctx, 0.054, 0.92, hi ? 12 : 8, 5, 'emerald',    -0.014, 0.126, -0.076);
@@ -632,6 +1059,12 @@ export const builders = {
     ];
     for (const [vx, vy, vz, vw, vry, vmat] of vineRows) {
       addBox(ctx, vw, 0.010, 0.010, vmat, vx, vy, vz, 0, vry, 0);
+      if (hi) {
+        for (const side of [-1, 1]) {
+          addCyl(ctx, 0.0016, 0.002, 0.015, 4, 'woodWarm',
+            vx + side * vw * 0.46 * Math.cos(vry), vy, vz - side * vw * 0.46 * Math.sin(vry));
+        }
+      }
     }
 
     // Rounded silvery-green Mediterranean olive trees along the stone terrace benches
@@ -665,9 +1098,39 @@ export const builders = {
   },
 
   // 24. Serene Lake, Marsh & Reed Sanctuary (Uros, Inle Lake, Maracaibo, Turkana, Balaton, Okavango, Pantanal, Giethoorn!)
-  lake_wetland(ctx) {
+  lake_wetland(ctx, { variant, biome } = {}) {
     const hi = ctx.hi;
     const segs = hi ? 24 : 14;
+
+    if (variant === 'wooded') {
+      addCyl(ctx, 0.145, 0.15, 0.012, segs, 'oceanDeep');
+      for (const [x, z, r] of [[-0.047, -0.053, 0.077], [0.051, -0.058, 0.067], [0.074, 0.025, 0.045], [-0.063, 0.049, 0.033]]) {
+        addDome(ctx, r, 0.45, 10, 4, 'olive', x, 0.01, z);
+        for (let i = 0; i < (hi ? 5 : 3); i++) {
+          const a = i * 2.4;
+          const warm = biome === 'tropical' || biome === 'island';
+          addTree(ctx, warm ? 'tropical' : i % 3 ? 'pine' : 'broadleaf', x + r * 0.53 * Math.cos(a),
+            0.01 + r * 0.32, z + r * 0.53 * Math.sin(a), 0.53 + r * 6);
+        }
+      }
+      addSurf(ctx, -0.063, 0.049, 0.037, 0.26, 2.06);
+      return;
+    }
+    if (variant === 'upland') {
+      addCyl(ctx, 0.144, 0.15, 0.012, segs, 'turquoise', 0, 0, 0);
+      addCyl(ctx, 0.084, 0.086, 0.002, segs, 'saltMirror', 0, 0.011, 0.022);
+      addRelief(ctx, 'snowy', -0.034, -0.058, 0.078, 0.159, 0.24, 'granite', 'snow');
+      addRelief(ctx, 'snowy', 0.054, -0.054, 0.067, 0.106, -0.38, 'graniteLt', 'snow', -1);
+      for (const side of [-1, 1]) {
+        addPoly(ctx, 'dodeca', 0.048, 'olive', side * 0.089, 0.012, 0.004, 0.88, 0.45, 1.65);
+        addTree(ctx, 'pine', side * 0.084, 0.029, 0.008, 1.12);
+        addTree(ctx, 'pine', side * 0.098, 0.022, 0.044, 0.8);
+        if (hi) addTree(ctx, 'pine', side * 0.064, 0.024, 0.032, 0.67);
+        addPoly(ctx, 'icosa', 0.014, 'graniteLt', side * 0.073, 0.014, 0.066, 1.3, 0.69, 1);
+      }
+      addSurf(ctx, 0, 0.022, 0.065, 0.88, 1.32);
+      return;
+    }
 
     // 1. Wide glistening turquoise-azure freshwater lake & wetland mirror
     addCyl(ctx, 0.144, 0.150, 0.012, segs, 'oceanDeep', 0, 0, 0);
@@ -697,6 +1160,14 @@ export const builders = {
     // Dockside warm lantern post
     addCyl(ctx, 0.0022, 0.0026, 0.024, 5, 'woodDark', 0.034, 0.024, -0.002);
     addSphere(ctx, 0.0062, 6, 4, 'lanternWarm', 0.034, 0.050, -0.002);
+
+    if (hi) {
+      for (let i = -3; i <= 3; i++) {
+        addBox(ctx, 0.002, 0.0015, 0.022, 'woodDark', 0.066 + i * 0.0095, 0.026, -0.012 + i * 0.003, 0, -0.32);
+      }
+    }
+    addSurf(ctx, -0.002, 0.048, 0.034, 0.32, 1.14);
+    addSurf(ctx, 0.006, 0.052, 0.034, 2.28, 1.1);
 
     // 5. Handcrafted miniature wooden reed/stilt boat gliding serenely across the foreground lake!
     const bx = 0.004;
@@ -770,6 +1241,16 @@ export const builders = {
     addCyl(ctx, 0.046, 0.048, 0.005, hi ? 18 : 12, 'verdigris',   px, 0.020, pz);
     addCyl(ctx, 0.036, 0.038, 0.005, hi ? 18 : 10, 'turquoise',   px, 0.022, pz);
     addCyl(ctx, 0.018, 0.018, 0.004, hi ? 14 : 8,  'beaconCyan',  px, 0.024, pz);
+
+    if (hi) {
+      // Rust-coloured runoff channels radiate over the outer mineral apron.
+      for (let i = 0; i < 8; i++) {
+        const a = -0.34 + i * 0.28;
+        const r = 0.078 + 0.008 * Math.sin(i * 4);
+        addStrut(ctx, [px + 0.057 * Math.cos(a), 0.022, pz + 0.057 * Math.sin(a)],
+          [px + r * Math.cos(a), 0.014, pz + r * Math.sin(a)], 0.004, 0.004, i % 2 ? 'terracotta' : 'ochrePlaza');
+      }
+    }
 
     // 4. Cascading Pamukkale-style snowy-ivory travertine shelf pools stepping down front-left!
     const shelves = [

@@ -2,6 +2,8 @@ import { REGIONAL_RULES } from './registry.js';
 import { stripDiacritics, getArchetypeVariant } from './variants.js';
 
 const ARCHETYPE_LABELS = {
+  lowland_palace:     'Baroque Palace & Formal Gardens',
+  coastal_dunes:      'Coastal Dune Field',
   glacier_fjord:      'Glacier & Ice Fjord',
   salt_flat_mirror:   'Crystalline Salt Flat Mirror',
   karst_caves:        'Karst Spires & Cavern',
@@ -33,6 +35,37 @@ const ARCHETYPE_LABELS = {
 };
 
 const ARCHETYPE_VARIANT_LABELS = {
+  'mosque_minaret:sahel':          'Sahelian Earthen Mosque',
+  'pagoda_temple:dzong':           'Bhutanese Dzong',
+  'pagoda_temple:temple_hall':     'Tiered Temple Hall',
+  'coastal_lighthouse:cliffs':     'Coastal Escarpment',
+  'coral_atoll:blue_hole':         'Blue Hole & Reef',
+  'coral_atoll:beach':             'Sheltered Island Beach',
+  'baobab_savanna:dry_scrub':      'Desert Scrub',
+  'baobab_savanna:grassland':      'Open Grassland',
+  'alpine_peak:highland':          'Rocky Highland Plateau',
+  'glacier_fjord:tundra':          'Subarctic Wilderness',
+  'lake_wetland:wooded':           'Wooded Lakeshore',
+  'volcano_peak:quiet':            'Volcanic Cone & Crater',
+  'fortress_castle:bastion':       'Bastioned Fortress',
+  'fortress_castle:citadel':       'Walled Stone Citadel',
+  'colonial_plaza:old_town':       'Old Town Square',
+  'aqueduct_bridge:dam':           'Dam & Reservoir',
+  'karst_caves:inland':            'Limestone Caverns',
+  'lake_wetland:upland':           'Mountain & Northern Lakes',
+  'volcano_peak:caldera':          'Volcanic Crater Lake',
+  'lowland_palace:roman':          'Roman Palace & Peristyle',
+  'lowland_palace:renaissance':    'Renaissance Courtyard Palace',
+  'coastal_dunes:baltic':          'Baltic Dunes & Maritime Pines',
+  'coastal_dunes:lagoon':          'White Dunes & Seasonal Lagoons',
+  'coastal_dunes:fog':             'Atlantic Fog Dunes',
+  'desert_arch_dunes:oasis':       'Desert Oasis',
+  'desert_arch_dunes:sand_sea':    'Wind-Sculpted Desert',
+  'desert_arch_dunes:badlands':    'Eroded Desert Escarpment',
+  'coastal_dunes:pacific':         'Pacific Coastal Dunes',
+  'lowland_palace:baroque':        'Baroque Palace & Gardens',
+  'waterfall_canyon:gorge':        'River Gorge',
+  'rainforest_canopy:temperate':   'Temperate Forest',
   'glacier_fjord:alpine':          'Alpine Glacier & Icefield',
   'alpine_peak:arid':              'Desert Sandstone Massif',
   'alpine_peak:tropical':          'Tropical Mountain Peaks',
@@ -56,7 +89,7 @@ export const BESPOKE_RULES = [
   { modelId: 'floating_torii',        archetype: 'pagoda_temple',     label: 'Itsukushima Floating Torii',     match: (n, iso) => n.includes('itsukushima') || n.includes('miyajima') || (iso === 'JP' && n.includes('floating torii')) },
   { modelId: 'japanese_pagoda',       archetype: 'pagoda_temple',     label: 'Kyoto Pagoda & Torii',           match: (n, iso) => (iso === 'JP' && (n.includes('fushimi') || n.includes('kyoto') || n.includes('himeji') || n.includes('pagoda') || n.includes('kinkaku'))) || n.includes('fushimi inari') || n.includes('himeji') },
   { modelId: 'colosseum',             archetype: 'ancient_ruins',     label: 'Roman Colosseum',                match: (n) => n.includes('colosseum') || n.includes('coliseum') },
-  { modelId: 'vatican_dome',          archetype: 'cathedral_spire',   label: "St. Peter's Basilica",           match: (n, iso) => ((/\b(st\.?\s*peter|saint\s+peter)\b/.test(n) && !n.includes('petersburg')) || (iso === 'VA' && (n.includes('basilica') || n.includes('vatican')))) },
+  { modelId: 'vatican_dome',          archetype: 'cathedral_spire',   label: "St. Peter's Basilica",           match: (n, iso) => ((/\b(st\.?\s*peter|saint\s+peter)\b/.test(n) && !n.includes('petersburg')) || (iso === 'VA' && n.includes('basilica'))) },
   { modelId: 'florence_duomo',        archetype: 'cathedral_spire',   label: 'Florence Duomo',                 match: (n, iso) => n.includes('florence duomo') || (iso === 'IT' && n.includes('duomo')) },
   { modelId: 'venice_campanile',      archetype: 'cathedral_spire',   label: 'Venice Grand Canal & San Marco', match: (n, iso) => n.includes('venice') || (iso === 'IT' && n.includes('san marco')) },
   { modelId: 'dolomites_peaks',       archetype: 'alpine_peak',       label: 'Dolomites (Tre Cime)',           match: (n) => n.includes('dolomites') || n.includes('tre cime') },
@@ -97,7 +130,7 @@ export const BESPOKE_RULES = [
   { modelId: 'korean_palace',         archetype: 'pagoda_temple',     label: 'Gyeongbokgung Palace',           match: (n, iso) => n.includes('gyeongbokgung') || (iso === 'KR' && n.includes('hanok')) },
   { modelId: 'kilimanjaro',           archetype: 'volcano_peak',      label: 'Mount Kilimanjaro',              match: (n, iso) => n.includes('kilimanjaro') && (!iso || iso === 'TZ') },
   { modelId: 'marina_bay_sands',      archetype: 'modern_skyline',    label: 'Marina Bay Waterfront',          match: (n, iso) => n.includes('marina bay') || (iso === 'SG' && (n.includes('marina waterfront') || n.includes('gardens by the bay'))) },
-  { modelId: 'victoria_iguazu_falls', archetype: 'waterfall_canyon',  label: 'Grand Cataract Falls',           match: (n) => n.includes('victoria falls') || n.includes('mosi-oa-tunya') || n.includes('iguazu') || n.includes('niagara falls') },
+  { modelId: 'victoria_iguazu_falls', archetype: 'waterfall_canyon',  label: 'Victoria Falls',                match: (n) => n.includes('victoria falls') || n.includes('mosi-oa-tunya') },
   { modelId: 'table_mountain',        archetype: 'alpine_peak',       label: 'Table Mountain',                 match: (n) => n.includes('table mountain') },
   { modelId: 'dutch_windmill',        archetype: 'fortress_castle',   label: 'Kinderdijk Windmills',           match: (n) => n.includes('kinderdijk') || n.includes('windmill') },
   { modelId: 'borobudur',             archetype: 'stepped_pyramid',   label: 'Borobudur Temple',               match: (n) => n.includes('borobudur') },
@@ -158,6 +191,32 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   const isSteppeAsia = STEPPE_CENTRAL_ASIA_ISOS.has(iso);
   const isColonialRegion = COLONIAL_PLAZA_ISOS.has(iso);
   const isUrbanOrCultural = kind === 'city' || kind === 'culture' || kind === 'cultural' || kind === 'heritage';
+
+  // The named feature takes precedence over a secondary attraction in
+  // the tagline and over a country's prevailing climate.
+  if (/\b(curonian spit|lencois maranhenses|skeleton coast|sigatoka sand dunes|grenen sandbar|cape kolka|banc d'arguin|ras al jinz|khor al adaid)\b/.test(name)) return 'coastal_dunes';
+  if (/\b(schonbrunn|rundale|nesvizh|diocletian|drottningholm|lednice.valtice|winter palace|state hermitage|palacio de lopez|prince's palace of monaco)\b/.test(name)) return 'lowland_palace';
+  if (/\b(tristaina|rila glacial|morskie oko|big almaty lake|sary-chelek|upper sure lake)\b/.test(name)) return 'lake_wetland';
+  if (/\b(belize barrier)\b/.test(name)) return 'coral_atoll';
+  if (/\b(kasubi|nyanza|royal palaces of abomey|tata somba|foumban royal)\b/.test(name)) return 'adobe_citadel';
+  if (/\b(cotopaxi|chimborazo|mount damavand)\b/.test(name)) return 'alpine_peak';
+  if (/\b(mole national park|zakouma|sir bani yas|yala national park)\b/.test(name)) return 'baobab_savanna';
+  if (/\b(lake (saimaa|issyk-kul|baikal|chad)|upper sure lake|buada inland|inagua national|band-e-amir|juba white nile|korgalzhyn|tonle sap)\b/.test(name)) return 'lake_wetland';
+  if (/\b(black forest|shouf cedar|khosrov forest|day forest|wolong|sutjeska|monarch butterfly)\b/.test(name)) return 'rainforest_canopy';
+  if (/\b(hkakabo razi|mount toubkal)\b/.test(name)) return 'alpine_peak';
+  if (/siwa oasis/.test(name)) return 'desert_arch_dunes';
+  if (/tundavala|hell.s gate gorge/.test(name)) return 'waterfall_canyon';
+  if (/rhumsiki|vinicunca/.test(name)) return 'alpine_peak';
+  if (/baucau old town|george town|hoi an ancient town|hanoi old quarter|historic cusco/.test(name)) return 'colonial_plaza';
+  if (/bohemian switzerland|to-sua ocean trench|mullerthal trail/.test(name)) return 'karst_caves';
+  if (name.includes('herat citadel')) return 'adobe_citadel';
+  if (name.includes('robben island')) return 'historic_hall';
+  if (/\b(alhambra|grand-place|casa de la vall|manhyia palace|vatican museums|prado museum|oceanographic museum)\b/.test(name)) return 'historic_hall';
+  if (/\b(malwiya|naqsh-e jahan|kampong glam)\b/.test(name)) return 'mosque_minaret';
+  if (/\b(belogradchik|olumo rock|matobo hills|gobustan|ngwenya ancient|chongoni|dilmun burial|rock engravings)\b/.test(name)) return 'megalith_monoliths';
+  if (/\b(mount paektu)\b/.test(name)) return 'volcano_peak';
+  if (/\b(shirvan national|hustai national|song-kul)\b/.test(name)) return 'steppe_yurt';
+  if (/\b(upper middle rhine|wachau danube|charyn canyon|fish river canyon|copper canyon|olduvai gorge|uvac river|rugova canyon)\b/.test(name)) return 'waterfall_canyon';
 
   // =========================================================================
   // RULE GROUP 1: SPECIFIC NATURAL GEOLOGY, WATER, GEOTHERMAL & TERRACES
@@ -396,7 +455,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     return 'baobab_savanna';
   }
 
-  // 3c. Desert Rock Arch & Golden Dunes (Curonian Spit drifting sand dunes INCLUDED; exclude Baltic headland Cape Kolka & concrete arch dams!)
+  // 3c. Desert Rock Arch & Golden Dunes (coastal sites handled above)
   if (/\b(dune|dunes|desert|sahara|wadi|oasis|erg\b|sossusvlei|deadvlei|atacama|namib|gobi|rub\s+al|kalut|badland|monolith|natural\s+arch|limestone\s+arch|arches|mesa|monument\s+valley|flaming\s+cliffs|bayanzag|lencois|karakum|miradouro\s+da\s+lua|khor\s+al\s+adaid)\b/.test(name)) {
     if (!/\b(cape\s+kolka|coastal\s+pine\s+dunes|dam)\b/.test(name)) {
       return 'desert_arch_dunes';

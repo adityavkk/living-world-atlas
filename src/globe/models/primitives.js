@@ -747,39 +747,76 @@ export function addCactus(ctx, x, yBottom, z, s = 1, ry = 0) {
 }
 
 /** Reusable stylized miniature tree seated at yBottom */
+// Folded blades follow a curved midrib. Both faces close over the same
+// silhouette, keeping the crown visible from below on the oblique globe.
+function palmLeaf(segments) {
+  const vertices = [];
+  const point = (t, side) => [
+    0.032 * t,
+    0.013 * Math.sin(Math.PI * t) - 0.008 * t - Math.abs(side) * 0.0025,
+    0.006 * side * Math.sin(Math.PI * t)
+  ];
+  const face = (a, b, c) => vertices.push(...a, ...b, ...c, ...a, ...c, ...b);
+  for (let i = 0; i < segments; i++) {
+    const t = i / segments, next = (i + 1) / segments;
+    for (const side of [-1, 1]) {
+      face(point(t, 0), point(next, side), point(next, 0));
+      face(point(t, 0), point(t, side), point(next, side));
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function addTree(ctx, style, x, yBottom, z, s = 1) {
-  if (style === 'pine') {
-    addCyl(ctx, 0.004 * s, 0.005 * s, 0.018 * s, 5, 'woodDark', x, yBottom, z);
-    addCone(ctx, 0.022 * s, 0.045 * s, 6, 'forestDark', x, yBottom + 0.014 * s, z);
-    addCone(ctx, 0.016 * s, 0.036 * s, 6, 'emerald', x, yBottom + 0.036 * s, z);
-  } else if (style === 'snowPine') {
-    addCyl(ctx, 0.004 * s, 0.005 * s, 0.016 * s, 5, 'woodDark', x, yBottom, z);
-    addCone(ctx, 0.021 * s, 0.042 * s, 6, 'forestDark', x, yBottom + 0.013 * s, z);
-    addCone(ctx, 0.015 * s, 0.032 * s, 6, 'snow', x, yBottom + 0.035 * s, z);
-  } else if (style === 'cypress') {
-    addCyl(ctx, 0.003 * s, 0.004 * s, 0.014 * s, 5, 'woodDark', x, yBottom, z);
-    addCone(ctx, 0.0105 * s, 0.060 * s, 6, 'forestDark', x, yBottom + 0.012 * s, z);
-  } else if (style === 'sakura') {
-    addCyl(ctx, 0.004 * s, 0.006 * s, 0.024 * s, 5, 'woodDark', x, yBottom, z, 0.08, 0, 0.06);
-    addPoly(ctx, 'icosa', 0.021 * s, 'cherryBlossom', x - 0.002 * s, yBottom + 0.034 * s, z, 1.25, 0.80, 1.18);
-    if (ctx.hi) {
-      addPoly(ctx, 'icosa', 0.014 * s, 'cherryBlossom', x + 0.012 * s, yBottom + 0.028 * s, z + 0.008 * s, 1.1, 0.78, 1.1);
+  const yaw = 31 * x + 17 * z;
+  const y = h => yBottom + h * s;
+  if (style === 'pine' || style === 'snowPine' || style === 'cypress') {
+    const slender = style === 'cypress';
+    const width = (slender ? 0.010 : 0.021) * s;
+    addCyl(ctx, 0.002 * s, 0.004 * s, 0.029 * s, 5, 'woodDark', x, yBottom, z);
+    if (slender) {
+      addSphere(ctx, width, 7, 5, 'forestDark', x, y(0.041), z, 1, 3.1, 1);
+      return;
     }
-  } else if (style === 'palm') {
-    addCyl(ctx, 0.0035 * s, 0.006 * s, 0.054 * s, 5, 'woodWarm', x, yBottom, z, 0.14, 0, 0.08);
-    const tx = x - 0.004 * s;
-    const ty = yBottom + 0.052 * s;
-    const tz = z + 0.006 * s;
-    for (let i = 0; i < 4; i++) {
-      const a = i * HALF_PI + 0.35;
-      addCone(ctx, 0.008 * s, 0.032 * s, 4, 'emeraldLt', tx + Math.cos(a) * 0.012 * s, ty, tz + Math.sin(a) * 0.012 * s, 1.15, a, 0);
+    const tiers = ctx.hi ? 4 : 2;
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1);
+      const mat = i === 0 ? 'forestDark' : style === 'snowPine' ? 'snow' : 'emerald';
+      addCone(ctx, width * (1 - t * 0.46), (0.042 - 0.012 * t) * s, ctx.hi ? 9 : 5,
+        mat, x, y(0.013 + 0.029 * t), z, 0, yaw + i * 0.42);
     }
-  } else if (style === 'acacia') {
-    addCyl(ctx, 0.004 * s, 0.006 * s, 0.042 * s, 5, 'woodDark', x, yBottom, z);
-    addCyl(ctx, 0.034 * s, 0.020 * s, 0.014 * s, 7, 'olive', x, yBottom + 0.038 * s, z);
-  } else {
-    addCyl(ctx, 0.0045 * s, 0.006 * s, 0.022 * s, 5, 'woodWarm', x, yBottom, z);
-    addPoly(ctx, 'icosa', 0.022 * s, style === 'tropical' ? 'emerald' : 'emeraldLt', x, yBottom + 0.036 * s, z, 1.05, 0.92, 1.05);
+    return;
+  }
+  if (style === 'palm') {
+    addCyl(ctx, 0.0028 * s, 0.005 * s, 0.054 * s, 6, 'woodWarm', x, yBottom, z, 0.14, 0, 0.08);
+    const segments = ctx.hi ? 5 : 2;
+    const count = ctx.hi ? 9 : 5;
+    for (let i = 0; i < count; i++) {
+      attachMesh(ctx, `palm_${segments}`, () => palmLeaf(segments),
+        i % 2 ? 'emeraldLt' : 'emerald', x - 0.0043 * s, y(0.053), z + 0.0075 * s,
+        0, yaw + i * TWO_PI / count, i % 2 ? 0.36 : 0, s, s, s);
+    }
+    return;
+  }
+  const acacia = style === 'acacia';
+  const blossom = style === 'sakura';
+  const canopy = acacia ? 'olive' : blossom ? 'cherryBlossom' : style === 'tropical' ? 'emerald' : 'emeraldLt';
+  const height = acacia ? 0.044 : 0.032;
+  addCyl(ctx, 0.003 * s, 0.0055 * s, height * s, 5, 'woodWarm', x, yBottom, z);
+  const crown = acacia ? 0.033 : 0.022;
+  addPoly(ctx, 'icosa', crown * s, canopy, x, y(height + 0.003), z, 1.04, acacia ? 0.3 : 0.93, 1, yaw);
+  if (!ctx.hi) return;
+  for (let i = 0; i < 4; i++) {
+    const a = yaw + i * HALF_PI;
+    const dx = Math.cos(a) * crown * 0.61 * s;
+    const dz = Math.sin(a) * crown * 0.61 * s;
+    const cy = y(height + (i % 2 ? 0.006 : 0));
+    addStrut(ctx, [x, y(height * 0.56), z], [x + dx, cy, z + dz], 0.002 * s, 0.002 * s, 'woodDark');
+    addPoly(ctx, 'icosa', crown * 0.62 * s, i % 2 || blossom || acacia ? canopy : 'emerald',
+      x + dx, cy, z + dz, 1, acacia ? 0.42 : 0.94, 0.86, a);
   }
 }
 

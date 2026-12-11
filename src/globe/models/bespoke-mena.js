@@ -1,8 +1,43 @@
 import * as THREE from 'three';
 
-import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addPyramid, addDome, addSphere, addTorus, addPoly, addStrut } from './primitives.js';
+import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addPyramid, addDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addOnionDome, addTree } from './primitives.js';
+
+function plateau(ctx, material = 'sandLight') {
+  addCyl(ctx, 0.146, 0.151, 0.012, ctx.hi ? 24 : 12, material);
+}
+
+// Rectangular battered walls with independently scaled depth.
+function batter(ctx, x, y, z, width, height, depth, taper, material) {
+  const radius = width / Math.SQRT2;
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.scale.z = depth / width;
+  ctx.group.add(group);
+  addCyl({ ...ctx, group }, radius * taper, radius, height, 4, material, 0, 0, 0, 0, Math.PI / 4);
+}
 
 export const builders = {
+  tree_of_life(ctx) {
+    plateau(ctx);
+    addDome(ctx, 0.125, 0.19, 17, 5, 'sandstone', 0, 0.011, 0);
+    // Low split trunk, exposed roots and long horizontal branches of the mesquite.
+    addCyl(ctx, 0.012, 0.024, 0.051, 8, 'woodDark', 0, 0.031, 0, -0.12, 0, 0.19);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, r = 0.068 + (i % 3) * 0.015;
+      const y = 0.113 + 0.024 * Math.sin(4 * a);
+      const point = (r, y, t = a) => [Math.cos(t) * r, y, Math.sin(t) * r];
+      addStrut(ctx, [0, 0.051, 0], point(0.069, 0.027), 0.009, 0.009, 'woodWarm');
+      const fork = point(r * 0.55, y - 0.026, a - 0.19);
+      addStrut(ctx, [-0.007, 0.062, -0.004], fork, 0.013, 0.013, 'woodDark');
+      for (const side of [-1, 1]) {
+        const tip = point(r, y + 0.009 * side, a + 0.21 * side);
+        addStrut(ctx, fork, tip, 0.007, 0.007, 'woodWarm');
+        addPoly(ctx, 'icosa', 0.038, side < 0 ? 'olive' : 'emerald', ...tip, 1.22, 0.54, 1.04, a);
+      }
+    }
+    addPoly(ctx, 'dodeca', 0.051, 'olive', -0.01, 0.14, -0.011, 1.41, 0.59, 1.17);
+  },
+
   // 4. GREAT PYRAMIDS OF GIZA & SPHINX (EG) — TRUE 51.8° Broad Egyptian Proportions!
   giza_pyramids(ctx) {
     const hi = ctx.hi;
@@ -12,8 +47,8 @@ export const builders = {
     addBox(ctx, 0.195, 0.008, 0.130, 'sandstone', 0.006, 0.010, -0.022, 0, 0.18, 0);
 
     // 1. GREAT PYRAMID OF KHUFU — TRUE 51.8° slope! (halfWidth=0.086, height=0.110 -> atan(110/86)=51.98 deg!)
-    const khufuX = -0.032;
-    const khufuZ = -0.028;
+    const khufuX = -0.028;
+    const khufuZ = -0.024;
     const khufuHW = 0.086;
     const khufuH = 0.110;
     addPyramid(ctx, khufuHW, khufuH, 'sandstone', khufuX, 0.016, khufuZ);
@@ -147,6 +182,24 @@ export const builders = {
     addCyl(ctx, 0.062, 0.062, 0.012, dSegs, 'windowAmber', 0, 0.116, 0);
     addDome(ctx, 0.060, 0.92, dSegs, 6, 'slateRoof', 0, 0.138, 0);
     addCyl(ctx, 0.0025, 0.004, 0.028, 5, 'gold', 0, 0.194, 0);
+    // Buttressed side aisles and smaller exedrae below the two half-domes.
+    for (const side of [-1, 1]) {
+      for (const z of [-0.042, 0.042]) {
+        addBox(ctx, 0.034, 0.074, 0.042, 'brick', side * 0.065, 0.016, z);
+        addDome(ctx, 0.026, 0.8, dSegs, 4, 'slateRoof', side * 0.058, 0.09, z);
+      }
+      addBox(ctx, 0.022, 0.101, 0.03, 'travertine', side * 0.068, 0.016, 0);
+    }
+    addBox(ctx, 0.109, 0.042, 0.024, 'archShadow', 0, 0.016, 0.065);
+    for (let i = -2; i <= 2; i++) {
+      addArchedWall(ctx, 0.022, 0.045, 0.012, 0.015, 0.034, 'roseStone', i * 0.022, 0.016, 0.08);
+    }
+    if (hi) {
+      for (let i = 0; i < 20; i++) {
+        const a = i * TWO_PI / 20;
+        addCyl(ctx, 0.003, 0.004, 0.023, 5, 'marbleWarm', Math.cos(a) * 0.061, 0.111, Math.sin(a) * 0.061);
+      }
+    }
     const corners = [[-0.082, -0.072], [0.082, -0.072], [-0.082, 0.072], [0.082, 0.072]];
     for (const [mx, mz] of corners) {
       addCyl(ctx, 0.0085, 0.0115, 0.196, hi ? 8 : 5, 'marbleWarm', mx, 0.016, mz);
@@ -162,12 +215,21 @@ export const builders = {
     addBox(ctx, 0.196, 0.264, 0.086, 'roseStone', 0, 0.012, -0.036);
     addPoly(ctx, 'icosa', 0.062, 'terracotta', -0.080, 0.248, -0.034, 1.0, 0.85, 0.75);
     addPoly(ctx, 'icosa', 0.060, 'terracotta',  0.080, 0.242, -0.034, 1.0, 0.85, 0.75);
-    for (const cx of [-0.052, -0.020, 0.020, 0.052]) {
-      addCyl(ctx, 0.007, 0.008, 0.098, hi ? 8 : 6, 'sandstone', cx, 0.016, 0.018);
+    for (const cx of [-0.065, -0.043, -0.021, 0.021, 0.043, 0.065]) {
+      addCyl(ctx, 0.007, 0.008, 0.098, hi ? 8 : 6, 'sandstone', cx, 0.016, 0.024);
+      if (hi) addCyl(ctx, 0.011, 0.007, 0.012, 8, 'travertine', cx, 0.101, 0.024);
     }
-    addBox(ctx, 0.130, 0.015, 0.024, 'roseStone', 0, 0.112, 0.016);
-    addPyramid(ctx, 0.048, 0.028, 'sandstone', 0, 0.126, 0.016);
-    addCyl(ctx, 0.023, 0.025, 0.068, hi ? 12 : 8, 'sandstone', 0, 0.138, 0.016);
+    addBox(ctx, 0.154, 0.015, 0.034, 'adobe', 0, 0.112, 0.019);
+    addGableRoof(ctx, 0.022, 0.106, 0.024, 'sandstone', 0, 0.127, 0.029, HALF_PI);
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'dodeca', 0.039, 'terracotta', side * 0.101, 0.139, -0.019, 0.88, 3.7, 1.43);
+      addStrut(ctx, [side * 0.071, 0.208, 0.028], [side * 0.032, 0.233, 0.028], 0.01, 0.027, 'sandstone');
+      for (const x of [0.037, 0.061]) {
+        addCyl(ctx, 0.006, 0.007, 0.077, 6, 'sandstone', side * x, 0.131, 0.034);
+      }
+    }
+    addSphere(ctx, 0.009, 7, 5, 'travertine', 0, 0.247, 0.016, 1, 1.4, 1);
+    addCyl(ctx, 0.023, 0.025, 0.068, hi ? 12 : 8, 'adobe', 0, 0.138, 0.016);
     addCone(ctx, 0.025, 0.038, hi ? 12 : 8, 'roseStone', 0, 0.206, 0.016);
     addBox(ctx, 0.030, 0.068, 0.020, 'roseStone', -0.048, 0.138, 0.016);
     addBox(ctx, 0.030, 0.068, 0.020, 'roseStone',  0.048, 0.138, 0.016);
@@ -225,7 +287,322 @@ export const builders = {
 
     // Warm golden limestone canyon glow
     addSphere(ctx, 0.0075, 6, 4, 'lanternWarm', 0.004, 0.054, 0.048);
+  },
+
+  abu_simbel(ctx) {
+    plateau(ctx);
+    batter(ctx, 0, 0.012, -0.031, 0.234, 0.174, 0.105, 0.83, 'adobe');
+    addBox(ctx, 0.207, 0.014, 0.035, 'sandstone', 0, 0.18, 0.008);
+    addBox(ctx, 0.225, 0.016, 0.082, 'travertine', 0, 0.012, 0.042);
+    addBox(ctx, 0.032, 0.077, 0.018, 'archShadow', 0, 0.028, 0.02);
+    addSphere(ctx, 0.01, 8, 5, 'gold', 0, 0.144, 0.021);
+    // The second colossus has lost its upper body. Its head lies at the feet.
+    for (const x of [-0.084, -0.035, 0.035, 0.084]) {
+      addBox(ctx, 0.042, 0.05, 0.052, 'sandstone', x, 0.028, 0.039);
+      for (const side of [-1, 1]) {
+        addCyl(ctx, 0.011, 0.009, 0.051, 6, 'travertine', x + side * 0.011, 0.028, 0.063);
+        if (ctx.hi) addBox(ctx, 0.017, 0.009, 0.029, 'travertineLt', x + side * 0.011, 0.028, 0.068);
+      }
+      if (x < 0 && x > -0.05) {
+        addPoly(ctx, 'dodeca', 0.019, 'sandstone', x, 0.03, 0.096);
+        continue;
+      }
+      batter(ctx, x, 0.077, 0.033, 0.035, 0.046, 0.032, 1.27, 'travertine');
+      batter(ctx, x, 0.121, 0.034, 0.043, 0.033, 0.029, 0.64, 'sandstone');
+      addSphere(ctx, 0.013, 7, 5, 'travertineLt', x, 0.136, 0.046, 1, 1.22, 0.82);
+      if (ctx.hi) addCyl(ctx, 0.011, 0.013, 0.018, 7, 'travertine', x, 0.153, 0.034);
+    }
+  },
+
+  meroe_pyramids(ctx) {
+    plateau(ctx);
+    // Steep Nubian tombs with small east-facing funerary chapels.
+    for (const [x, z, w, h] of [
+      [-0.081, -0.045, 0.033, 0.117], [0, -0.052, 0.043, 0.168],
+      [0.082, -0.028, 0.031, 0.106], [-0.048, 0.045, 0.029, 0.09],
+      [0.035, 0.052, 0.024, 0.061]
+    ]) {
+      addPyramid(ctx, w, h, x < 0 ? 'adobe' : 'sandstone', x, 0.012, z);
+      const front = z + w;
+      addBox(ctx, w, w * 0.72, 0.026, 'roseStone', x, 0.012, front);
+      addBox(ctx, w * 0.4, w * 0.6, 0.005, 'archShadow', x, 0.012, front + 0.013);
+      if (ctx.hi) {
+        for (const side of [-1, 1]) {
+          batter(ctx, x + side * w * 0.4, 0.012, front + 0.014, w * 0.45, w, 0.012, 0.78, 'travertine');
+        }
+      }
+    }
+  },
+
+  samarra_minaret(ctx) {
+    plateau(ctx);
+    addBox(ctx, 0.179, 0.023, 0.179, 'adobe', 0, 0.012, -0.012);
+    addCyl(ctx, 0.021, 0.068, 0.206, ctx.hi ? 24 : 12, 'adobe', 0, 0.035, -0.012);
+    // Tangent blocks overlap to form one continuous five-turn spiral ramp.
+    const steps = ctx.hi ? 24 : 12;
+    for (let i = 0; i < steps * 5; i++) {
+      const t = i / (steps * 5);
+      const a = t * TWO_PI * 5;
+      const r = 0.069 - t * 0.047;
+      addBox(ctx, r * 7 / steps, 0.019, 0.02, 'sandstone',
+        Math.sin(a) * r, 0.03 + t * 0.202, Math.cos(a) * r - 0.012, 0, a, 0.04 / (TWO_PI * r));
+    }
+    addCyl(ctx, 0.023, 0.023, 0.032, 12, 'travertine', 0, 0.237, -0.012);
+    addCyl(ctx, 0.026, 0.026, 0.007, 12, 'sandstone', 0, 0.267, -0.012);
+    if (ctx.hi) {
+      for (let i = 0; i < 8; i++) {
+        const a = i * TWO_PI / 8;
+        addBox(ctx, 0.008, 0.016, 0.004, 'woodWarm', Math.sin(a) * 0.022, 0.248, Math.cos(a) * 0.022 - 0.012, 0, a);
+      }
+    }
+  },
+
+  ziggurat_ur(ctx) {
+    plateau(ctx);
+    batter(ctx, 0, 0.012, -0.022, 0.218, 0.069, 0.157, 0.88, 'adobe');
+    batter(ctx, 0, 0.081, -0.034, 0.149, 0.042, 0.1, 0.85, 'sandstone');
+    batter(ctx, 0, 0.123, -0.043, 0.093, 0.025, 0.062, 0.89, 'adobe');
+    // Three stairs meet at a single gate on the first terrace.
+    const steps = ctx.hi ? 12 : 6;
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const rise = (i + 1) * 0.069 / steps;
+      addBox(ctx, 0.033, rise, 0.084 / steps, 'travertine', 0, 0.012, 0.137 - t * 0.084);
+      for (const side of [-1, 1]) {
+        addBox(ctx, 0.105 / steps, rise, 0.023, 'sandstone', side * (0.105 - t * 0.105), 0.012, 0.062);
+      }
+    }
+    addArchedWall(ctx, 0.045, 0.034, 0.03, 0.021, 0.026, 'roseStone', 0, 0.078, 0.053);
+    if (ctx.hi) {
+      for (const side of [-1, 1]) {
+        for (let i = 1; i <= 4; i++) {
+          addBox(ctx, 0.01, 0.068, 0.014, 'sandstone', side * i * 0.022, 0.012, 0.051, -0.13);
+        }
+        addStrut(ctx, [side * 0.014, 0.023, 0.137], [side * 0.014, 0.089, 0.055], 0.005, 0.014, 'roseStone');
+      }
+    }
+  },
+
+  kuwait_towers(ctx) {
+    plateau(ctx, 'turquoise');
+    addCyl(ctx, 0.117, 0.124, 0.014, 12, 'limestone', 0, 0.012, -0.012);
+    const segs = ctx.hi ? 20 : 10;
+    for (const [x, z, h, r] of [[-0.046, 0.022, 0.325, 0.019], [0.055, -0.02, 0.26, 0.016], [0, -0.079, 0.192, 0.009]]) {
+      addCone(ctx, r, h, segs, 'marble', x, 0.026, z);
+      addSphere(ctx, 0.003, 5, 4, 'beaconCyan', x, h + 0.024, z);
+    }
+    for (const [x, z, y, r] of [[-0.046, 0.022, 0.149, 0.047], [-0.046, 0.022, 0.247, 0.026], [0.055, -0.02, 0.13, 0.044]]) {
+      addSphere(ctx, r, segs, ctx.hi ? 12 : 7, 'oceanDeep', x, y, z);
+      addDome(ctx, r * 1.012, 1, segs, 5, 'turquoise', x, y, z);
+      if (x < 0) addCyl(ctx, r * 0.98, r * 1.03, r * 0.3, segs, 'glassSky', x, y, z);
+      if (ctx.hi) addTorus(ctx, r, 0.002, 4, segs, 'titanium', x, y, z, HALF_PI);
+    }
+  },
+
+  sheikh_zayed(ctx) {
+    addBox(ctx, 0.221, 0.013, 0.207, 'turquoise');
+    addBox(ctx, 0.203, 0.009, 0.187, 'marbleWarm', 0, 0.013);
+    addBox(ctx, 0.162, 0.06, 0.088, 'marble', 0, 0.022, -0.033);
+    const segs = ctx.hi ? 16 : 8;
+    for (const [x, r] of [[0, 0.041], [-0.061, 0.023], [0.061, 0.023]]) {
+      addCyl(ctx, r * 0.87, r, 0.016, segs, 'marbleWarm', x, 0.082, -0.033);
+      addOnionDome(ctx, r, r * 1.46, segs, 'whitewash', x, 0.098, -0.033);
+      addCone(ctx, 0.004, 0.018, 6, 'gold', x, 0.097 + r * 1.46, -0.033);
+    }
+    for (const x of [-0.093, 0.093]) {
+      for (const z of [-0.084, 0.084]) {
+        addCyl(ctx, 0.006, 0.012, 0.178, 8, 'marble', x, 0.022, z);
+        for (const y of [0.121, 0.175]) addCyl(ctx, 0.012, 0.008, 0.009, 8, 'gold', x, y, z);
+        addOnionDome(ctx, 0.008, 0.023, 8, 'gold', x, 0.198, z);
+      }
+      for (let i = 0; i < 3; i++) {
+        const z = 0.022 + i * 0.024;
+        addArchedWall(ctx, 0.024, 0.04, 0.017, 0.017, 0.032, 'marble', x * 0.86, 0.022, z, HALF_PI);
+        addDome(ctx, 0.011, 1, segs, 4, 'whitewash', x * 0.86, 0.062, z);
+      }
+    }
+    addBox(ctx, 0.138, 0.047, 0.006, 'operaGlass', 0, 0.022, 0.012);
+    for (let i = -3; i <= 3; i++) {
+      addArchedWall(ctx, 0.02, 0.05, 0.014, 0.014, 0.043, 'whitewash', 0.02 * i, 0.022, 0.021, 0, 1, 1, 1, { pointed: true });
+      if (ctx.hi) addDome(ctx, 0.009, 1.2, 10, 4, 'marble', 0.02 * i, 0.072, 0.021);
+    }
+  },
+
+  persepolis(ctx) {
+    plateau(ctx);
+    addBox(ctx, 0.224, 0.027, 0.164, 'travertine', 0, 0.012, -0.009);
+    for (const x of [-0.075, -0.025, 0.025, 0.075]) {
+      for (const z of [-0.066, -0.016]) {
+        const h = x === 0.025 && z < -0.05 ? 0.046 : 0.133;
+        addCyl(ctx, 0.007, 0.009, h, ctx.hi ? 12 : 6, 'limestone', x, 0.039, z);
+        if (ctx.hi) addCyl(ctx, 0.011, 0.015, 0.013, 8, 'graniteLt', x, 0.039, z);
+        if (h < 0.1) continue;
+        addCyl(ctx, 0.014, 0.007, 0.014, 7, 'travertine', x, 0.172, z);
+        // Opposed bull protomes on the Apadana columns.
+        for (const side of [-1, 1]) {
+          addPoly(ctx, 'icosa', 0.009, 'granite', x + side * 0.009, 0.19, z, 1.28, 1, 0.82);
+        }
+      }
+    }
+    for (const side of [-1, 1]) {
+      const x = side * 0.036;
+      addBox(ctx, 0.026, 0.091, 0.036, 'graniteLt', x, 0.039, 0.044);
+      addBox(ctx, 0.019, 0.047, 0.028, 'travertine', x, 0.039, 0.069);
+      addPoly(ctx, 'dodeca', 0.012, 'limestone', x, 0.093, 0.077, 1, 1.46, 1);
+    }
+    addBox(ctx, 0.102, 0.014, 0.041, 'limestone', 0, 0.129, 0.044);
+    for (let i = 0; i < 4; i++) addBox(ctx, 0.065, 0.007, 0.046 - i * 0.01, 'travertineLt', 0, 0.012 + i * 0.007, 0.095 - i * 0.005);
+  },
+
+  cappadocia(ctx) {
+    plateau(ctx);
+    for (const [x, z, h, r] of [
+      [-0.085, -0.022, 0.122, 0.044], [-0.008, -0.049, 0.169, 0.055],
+      [0.077, -0.014, 0.093, 0.047], [-0.043, 0.051, 0.076, 0.041],
+      [0.036, 0.072, 0.054, 0.034]
+    ]) {
+      const segs = ctx.hi ? 9 : 6;
+      addCyl(ctx, r * 0.32, r, h, segs, 'travertine', x, 0.012, z);
+      addCyl(ctx, r * 0.45, r * 0.31, h * 0.16, segs, 'adobe', x, h + 0.012, z);
+      addPoly(ctx, 'dodeca', r * 0.68, 'cocoaHillLt', x, h * 1.16 + 0.013, z, 1.1, 0.65, 0.94);
+      addBox(ctx, 0.011, 0.019, 0.012, 'archShadow', x, 0.012 + h * 0.24, z + r * 0.76, -0.21);
+      if (ctx.hi) addSphere(ctx, 0.004, 6, 4, 'windowAmber', x, 0.012 + h * 0.55, z + r * 0.59);
+    }
+    // A banded balloon above the valley.
+    addSphere(ctx, 0.036, ctx.hi ? 16 : 8, 8, 'vermilion', 0.078, 0.239, 0.015, 1, 1.12, 1);
+    addCyl(ctx, 0.036, 0.036, 0.013, ctx.hi ? 16 : 8, 'gold', 0.078, 0.232, 0.015);
+    addCyl(ctx, 0.028, 0.008, 0.032, 8, 'terracotta', 0.078, 0.184, 0.015);
+    addBox(ctx, 0.015, 0.014, 0.015, 'woodWarm', 0.078, 0.171, 0.015);
+  },
+
+  ait_benhaddou(ctx) {
+    plateau(ctx);
+    addCyl(ctx, 0.057, 0.123, 0.101, 9, 'adobe', 0, 0.012, -0.023);
+    addBox(ctx, 0.071, 0.046, 0.053, 'roseStone', 0, 0.112, -0.044);
+    for (const [x, z, y] of [[-0.052, -0.014, 0.055], [0.059, -0.01, 0.043], [-0.012, 0.062, 0.012]]) {
+      addBox(ctx, 0.085, y + 0.055, 0.053, 'terracotta', x, 0.012, z);
+      for (const side of [-1, 1]) {
+        const tx = x + side * 0.036;
+        const top = y + 0.092;
+        batter(ctx, tx, 0.012, z + 0.021, 0.034, top - 0.012, 0.035, 0.72, 'roseStone');
+        addBox(ctx, 0.027, 0.007, 0.028, 'sandstone', tx, top - 0.008, z + 0.021);
+        addBox(ctx, 0.006, 0.015, 0.005, 'woodDark', tx, top - 0.031, z + 0.034);
+        if (ctx.hi) {
+          for (const dx of [-0.01, 0.01]) addBox(ctx, 0.006, 0.009, 0.007, 'terracotta', tx + dx, top - 0.001, z + 0.031);
+        }
+      }
+    }
+    addArchedWall(ctx, 0.04, 0.045, 0.012, 0.022, 0.032, 'adobe', -0.012, 0.012, 0.095);
+    addBox(ctx, 0.024, 0.033, 0.005, 'archShadow', -0.012, 0.012, 0.09);
+    addTree(ctx, 'palm', 0.074, 0.012, 0.074, 0.96);
+  },
+
+  mzab_valley(ctx) {
+    plateau(ctx);
+    addCyl(ctx, 0.046, 0.128, 0.092, 10, 'adobe', 0, 0.012, -0.009);
+    // Concentric tiers of flat-roofed houses below Ghardaïa's tapered minaret.
+    for (const [count, radius, y] of [[14, 0.104, 0.012], [10, 0.068, 0.048]]) {
+      for (let i = 0; i < count; i++) {
+        const a = i * TWO_PI / count + y * 9;
+        const x = radius * Math.sin(a);
+        const z = radius * Math.cos(a) - 0.009;
+        const h = 0.037 + (i % 3) * 0.009;
+        addBox(ctx, 0.044, h, 0.038, ['roseStone', 'travertine', 'sandstone'][i % 3], x, y, z, 0, a);
+        if (ctx.hi) addBox(ctx, 0.009, 0.016, 0.005, 'woodDark', x + 0.019 * Math.sin(a), y + 0.008, z + 0.019 * Math.cos(a), 0, a);
+      }
+    }
+    addBox(ctx, 0.08, 0.04, 0.07, 'marbleWarm', 0, 0.084, -0.01);
+    batter(ctx, 0, 0.124, -0.01, 0.054, 0.111, 0.054, 0.5, 'sandstone');
+    for (const x of [-0.011, 0.011]) {
+      for (const z of [-0.021, 0.001]) addCone(ctx, 0.005, 0.019, 5, 'adobe', x, 0.234, z);
+    }
+    addBox(ctx, 0.007, 0.021, 0.005, 'archShadow', 0, 0.204, 0.006, -0.12);
+  },
+
+  el_jem(ctx) {
+    plateau(ctx);
+    // Open arena and broken upper galleries. Scale the whole ring into an ellipse.
+    const group = new THREE.Group();
+    ctx.group.add(group);
+    group.scale.z = 0.76;
+    const arena = { ...ctx, group };
+    const count = ctx.hi ? 24 : 16;
+    const span = 0.242 * Math.tan(Math.PI / count);
+    for (let i = 0; i < count; i++) {
+      const a = i * TWO_PI / count;
+      const tiers = Math.cos(a) > 0.58 ? 1 : Math.sin(a) > 0.77 ? 2 : 3;
+      for (let j = 0; j < tiers; j++) {
+        addArchedWall(arena, span, 0.042, 0.027, span * 0.65, 0.033,
+          j === 1 ? 'travertine' : 'sandstone', 0.12 * Math.sin(a), 0.012 + j * 0.042, 0.12 * Math.cos(a), a);
+      }
+      if (ctx.hi) addBox(arena, span, 0.006, 0.032, 'travertineLt', 0.12 * Math.sin(a), 0.012 + tiers * 0.042, 0.12 * Math.cos(a), 0, a);
+    }
+    for (let i = 0; i < 3; i++) addTorus(arena, 0.077 + i * 0.012, 0.009, 4, count, 'adobe', 0, 0.016 + i * 0.009, 0, HALF_PI);
+    addBox(arena, 0.025, 0.003, 0.119, 'woodWarm', 0, 0.012, 0);
+  },
+
+  leptis_magna(ctx) {
+    plateau(ctx);
+    // Severan quadrifrons over the crossing of two paved roads.
+    for (const a of [0, HALF_PI]) {
+      addBox(ctx, 0.059, 0.005, 0.27, 'travertine', 0, 0.012, 0, 0, a);
+      for (const side of [-1, 1]) {
+        addArchedWall(ctx, 0.125, 0.112, 0.029, 0.067, 0.097, 'limestone',
+          Math.sin(a) * side * 0.048, 0.017, Math.cos(a) * side * 0.048, a);
+      }
+    }
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        for (const [x, z] of [[0.048, 0.068], [0.068, 0.048]]) {
+          addCyl(ctx, 0.006, 0.008, 0.106, ctx.hi ? 10 : 6, 'travertine', x * sx, 0.017, z * sz);
+          if (ctx.hi) addCyl(ctx, 0.011, 0.006, 0.012, 8, 'marble', x * sx, 0.117, z * sz);
+        }
+        addStrut(ctx, [sx * 0.068, 0.138, sz * 0.07], [sx * 0.027, 0.16, sz * 0.07], 0.009, 0.016, 'marble');
+      }
+    }
+    addBox(ctx, 0.153, 0.01, 0.153, 'travertineLt', 0, 0.129, 0);
+    addBox(ctx, 0.13, 0.029, 0.13, 'sandstone', 0, 0.139, 0);
+    addBox(ctx, 0.142, 0.008, 0.142, 'limestone', 0, 0.168, 0);
+  },
+
+  hegra(ctx) {
+    plateau(ctx);
+    // Qasr al-Farid, an isolated sandstone outcrop with a stepped tomb crown.
+    batter(ctx, 0, 0.012, -0.02, 0.185, 0.203, 0.126, 0.81, 'adobe');
+    addPoly(ctx, 'dodeca', 0.084, 'adobe', -0.006, 0.194, -0.023, 1.1, 0.69, 0.74);
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'icosa', 0.049, 'roseStone', side * 0.084, 0.108, -0.025, 0.94, 2.31, 1.18);
+      for (let i = 0; i < 5; i++) {
+        const w = 0.067 - i * 0.012;
+        addBox(ctx, w, 0.011, 0.021, 'sandstone', side * (0.067 - w / 2), 0.151 + i * 0.011, 0.04);
+      }
+      for (const x of [0.029, 0.058]) {
+        addBox(ctx, 0.012, 0.125, 0.018, 'travertine', x * side, 0.012, 0.048);
+        if (ctx.hi) addBox(ctx, 0.019, 0.012, 0.022, 'travertineLt', x * side, 0.125, 0.048);
+      }
+    }
+    addBox(ctx, 0.139, 0.014, 0.032, 'travertine', 0, 0.137, 0.044);
+    addBox(ctx, 0.031, 0.057, 0.011, 'archShadow', 0, 0.012, 0.044);
+    addGableRoof(ctx, 0.021, 0.053, 0.019, 'sandstone', 0, 0.069, 0.045, HALF_PI);
   }
 };
 
-export const rules = [];
+export const rules = [
+  ['BH', /tree of life/, 'tree_of_life', 'desert_arch_dunes', 'Tree of Life'],
+  ['EG', /abu simbel/, 'abu_simbel', 'ancient_ruins', 'Abu Simbel Rock Temples'],
+  ['SD', /meroe/, 'meroe_pyramids', 'stepped_pyramid', 'Nubian Pyramids of Meroë'],
+  ['IQ', /samarra|malwiya/, 'samarra_minaret', 'mosque_minaret', 'Malwiya Spiral Minaret'],
+  ['IQ', /ziggurat of ur\b/, 'ziggurat_ur', 'stepped_pyramid', 'Great Ziggurat of Ur'],
+  ['KW', /kuwait towers/, 'kuwait_towers', 'modern_skyline', 'Kuwait Towers'],
+  ['AE', /sheikh zayed grand mosque/, 'sheikh_zayed', 'mosque_minaret', 'Sheikh Zayed Grand Mosque'],
+  ['IR', /persepolis|takht-e jamshid/, 'persepolis', 'ancient_ruins', 'Persepolis'],
+  ['TR', /cappadocia|goreme/, 'cappadocia', 'karst_caves', 'Cappadocia & Göreme'],
+  ['MA', /ait ben[ -]?haddou/, 'ait_benhaddou', 'adobe_citadel', 'Ksar of Aït Benhaddou'],
+  ['DZ', /m[’' -]?zab/, 'mzab_valley', 'adobe_citadel', 'M’Zab Valley Pentapolis'],
+  ['TN', /el d?jem\b/, 'el_jem', 'ancient_ruins', 'Amphitheatre of El Jem'],
+  ['LY', /leptis magna/, 'leptis_magna', 'ancient_ruins', 'Leptis Magna · Arch of Septimius Severus'],
+  ['SA', /hegra|madain salih/, 'hegra', 'ancient_ruins', 'Hegra · Qasr al-Farid']
+].map(([iso2, pattern, modelId, archetype, label]) => ({
+  modelId, archetype, label,
+  match: (name, iso) => (!iso || iso === iso2) && pattern.test(name)
+}));

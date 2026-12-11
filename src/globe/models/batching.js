@@ -1,0 +1,96 @@
+import * as THREE from 'three';
+
+// Flatten local transforms, including mirrored components. Globe batches share a
+// vertex palette, while the viewer retains an independent PBR finish per batch.
+export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
+  let totalVerts = 0;
+  for (let i = 0; i < meshes.length; i++) {
+    const g = meshes[i].geometry;
+    if (!g || !g.attributes?.position) continue;
+    totalVerts += g.index ? g.index.count : g.attributes.position.count;
+  }
+  if (totalVerts === 0) return null;
+
+  const posOut = new Float32Array(totalVerts * 3);
+  const normOut = new Float32Array(totalVerts * 3);
+  const colOut = vertexColors ? new Float32Array(totalVerts * 3) : null;
+  const vPos = new THREE.Vector3();
+  const vNorm = new THREE.Vector3();
+  const normMat = new THREE.Matrix3();
+  let cursor = 0;
+
+  for (let i = 0; i < meshes.length; i++) {
+    const mesh = meshes[i];
+    const g = mesh.geometry;
+    if (!g || !g.attributes?.position) continue;
+    if (!g.attributes.normal) g.computeVertexNormals();
+
+    const posAttr = g.attributes.position;
+    const normAttr = g.attributes.normal;
+    const idxAttr = g.index;
+    const count = idxAttr ? idxAttr.count : posAttr.count;
+    const mat = mesh.material;
+    const col = mat?.color || { r: 0.85, g: 0.82, b: 0.76 };
+    const cr = col.r;
+    const cg = col.g;
+    const cb = col.b;
+    const flipped = mesh.matrixWorld.determinant() < 0;
+    normMat.getNormalMatrix(mesh.matrixWorld);
+
+    for (let k = 0; k < count; k += 3) {
+      const i0 = idxAttr ? idxAttr.getX(k) : k;
+      const i1 = idxAttr ? idxAttr.getX(flipped ? k + 2 : k + 1) : (flipped ? k + 2 : k + 1);
+      const i2 = idxAttr ? idxAttr.getX(flipped ? k + 1 : k + 2) : (flipped ? k + 1 : k + 2);
+
+      for (let t = 0; t < 3; t++) {
+        const vi = t === 0 ? i0 : t === 1 ? i1 : i2;
+        vPos.fromBufferAttribute(posAttr, vi).applyMatrix4(mesh.matrixWorld);
+        vNorm.fromBufferAttribute(normAttr, vi).applyMatrix3(normMat).normalize();
+        const o = cursor * 3;
+        posOut[o] = vPos.x;
+        posOut[o + 1] = vPos.y;
+        posOut[o + 2] = vPos.z;
+        normOut[o] = vNorm.x;
+        normOut[o + 1] = vNorm.y;
+        normOut[o + 2] = vNorm.z;
+        if (colOut) {
+          colOut[o] = cr;
+          colOut[o + 1] = cg;
+          colOut[o + 2] = cb;
+        }
+        cursor++;
+      }
+    }
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normOut, 3));
+  if (colOut) merged.setAttribute('color', new THREE.BufferAttribute(colOut, 3));
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  merged.userData.sharedAsset = vertexColors;
+  return merged;
+}
+
+// A turntable owns its transient buffers. Source geometries and static materials
+// stay in their pools, and window emission remains independent between viewers.
+export function batchTurntable(group) {
+  group.updateMatrixWorld(true);
+  const buckets = new Map();
+  group.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    if (!buckets.has(mesh.material)) buckets.set(mesh.material, []);
+    buckets.get(mesh.material).push(mesh);
+  });
+  group.clear();
+  for (const [material, meshes] of buckets) {
+    const geometry = mergeMeshBucketToGeometry(meshes, false);
+    if (!geometry) continue;
+    const batch = new THREE.Mesh(geometry, material);
+    batch.castShadow = !material.userData.isNightGlow;
+    batch.receiveShadow = true;
+    group.add(batch);
+  }
+  return group;
+}

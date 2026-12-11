@@ -7,9 +7,11 @@
 // + document visibility gating.
 
 import * as THREE from 'three';
+import { batchTurntable } from '../globe/models/batching.js';
 import {
   createLandmarkModel,
   createBiomePlinth,
+  resolveLandmarkPlinthBiome,
   getLandmarkModelInfo
 } from '../globe/landmark-models.js';
 
@@ -19,7 +21,7 @@ const BASE_EMISSIVE_INTENSITY = new WeakMap();
 
 const DEG2RAD = Math.PI / 180;
 const CAMERA_FOV = 34;
-const CAMERA_ELEVATION_RAD = Math.atan2(0.28, 1.05); // ~14.93 deg sculptural 3/4 gallery angle
+const CAMERA_ELEVATION_RAD = Math.PI / 7.5; // Reveal courtyards, riverbeds and planted terraces.
 const SIN_ELEV = Math.sin(CAMERA_ELEVATION_RAD);
 const COS_ELEV = Math.cos(CAMERA_ELEVATION_RAD);
 const TAN_HALF_FOV_Y = Math.tan((CAMERA_FOV * 0.5) * DEG2RAD);
@@ -29,13 +31,13 @@ const DEFAULT_PLINTH_BOTTOM_Y = -0.068;
 
 // Warm Museum Gallery Day & Moonlit Night Lighting Palettes (pre-allocated for zero per-frame GC)
 const DAY_KEY_COLOR = new THREE.Color(0xfff6e2);
-const NIGHT_KEY_COLOR = new THREE.Color(0x6c8fd4);
+const NIGHT_KEY_COLOR = new THREE.Color(0x9dbbff);
 const DAY_HEMI_SKY = new THREE.Color(0xf2f7ff);
-const NIGHT_HEMI_SKY = new THREE.Color(0x32508a);
-const DAY_HEMI_GROUND = new THREE.Color(0x3a4a68);
-const NIGHT_HEMI_GROUND = new THREE.Color(0x16223b);
+const NIGHT_HEMI_SKY = new THREE.Color(0x5875a9);
+const DAY_HEMI_GROUND = new THREE.Color(0xbd9677);
+const NIGHT_HEMI_GROUND = new THREE.Color(0x463c50);
 const DAY_FILL_COLOR = new THREE.Color(0xd8e8ff);
-const NIGHT_FILL_COLOR = new THREE.Color(0x5274b8);
+const NIGHT_FILL_COLOR = new THREE.Color(0x7894ce);
 const DAY_RIM_COLOR = new THREE.Color(0xffe1a8);
 const NIGHT_RIM_COLOR = new THREE.Color(0x7aa8f5);
 const NIGHT_AURA_TINT = new THREE.Color(0x7aa8f5);
@@ -60,9 +62,9 @@ const BOUNCE_DURATION_MS = 460;
 const DIORAMA_DPR_CAP = 1.25; // Crisp 1.25x MSAA on Desktop & iPad Pro 13" (>=1024px): ~61% less fillrate vs DPR 2
 const DIORAMA_DPR_CAP_COMPACT = 1.35; // Slightly higher cap on compact screens (<1024px)
 const COMPACT_VIEWPORT_BREAKPOINT = 1024;
-const IDLE_FRAME_INTERVAL_MS = 52; // ~15-19 Hz steady passive turntable pacing (submits GPU work only every 3rd-4th vsync)
+const IDLE_FRAME_INTERVAL_MS = 0; // Follow display refresh while the globe has frame time to spare.
 const CONTENTION_RAF_GAP_MS = 17.5; // Main frame delta > 17.5ms (< 57.1 FPS) triggers immediate GPU contention backoff
-const CONTENTION_IDLE_INTERVAL_MS = 112; // ~9 Hz gentle idle revolve under contention or while globe camera is flying/dragging
+const CONTENTION_IDLE_INTERVAL_MS = 32; // Back off passive spin during camera flights or GPU contention.
 const CONTENTION_HOLD_MS = 650; // Hysteresis window so backoff persists across skipped frames until 60 FPS locks in
 const GLOBE_FLY_HOLD_MS = 1300; // Matches main globe flyToLatLon duration after country/landmark selection
 const GLOBE_INTERACT_HOLD_MS = 900; // Covers main globe drag/wheel + inertia settle
@@ -80,7 +82,7 @@ function lerp(a, b, t) {
 
 function resolveBiomeKey(landmark, country) {
   const raw = country?.biome || country?.primaryBiome || landmark?.biome || 'temperate';
-  return String(raw).trim().toLowerCase() || 'temperate';
+  return resolveLandmarkPlinthBiome(landmark, country, raw);
 }
 
 function measurePlinthBounds(plinth) {
@@ -617,6 +619,7 @@ export class LandmarkDioramaViewer {
     this._clearGroupChildren(this._plinthSlot);
 
     // Dispose ONLY studio assets privately owned by this viewer
+    this._keyLight?.shadow.dispose();
     if (this._shadowMesh) {
       this._shadowMesh.geometry?.dispose?.();
       this._shadowMesh.material?.dispose?.();
@@ -720,9 +723,11 @@ export class LandmarkDioramaViewer {
       renderer.setPixelRatio(this._dpr);
       renderer.setSize(this._width, this._height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.02;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.setClearColor(0x000000, 0);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const dom = renderer.domElement;
       dom.className = 'landmark-diorama-canvas';
@@ -770,9 +775,16 @@ export class LandmarkDioramaViewer {
     // Warm museum gallery lighting rig (key + luminous hemisphere + cool front-fill + golden rim)
     this._keyLight = new THREE.DirectionalLight(0xfff6e2, 2.0);
     this._keyLight.position.set(1.45, 2.25, 1.65);
+    this._keyLight.castShadow = true;
+    const shadow = this._keyLight.shadow;
+    shadow.mapSize.set(512, 512);
+    Object.assign(shadow.camera, { left: -0.27, right: 0.27, bottom: -0.27, top: 0.39, near: 2.5, far: 3.6 });
+    shadow.camera.updateProjectionMatrix();
+    shadow.bias = -0.0003;
+    shadow.normalBias = 0.0007;
     this._scene.add(this._keyLight);
 
-    this._hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0x3a4a68, 1.15);
+    this._hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xbd9677, 1.15);
     this._scene.add(this._hemiLight);
 
     this._fillLight = new THREE.DirectionalLight(0xd8e8ff, 0.55);
@@ -785,7 +797,7 @@ export class LandmarkDioramaViewer {
 
     // Subtle warm monument spill that gently wakes in moonlit night mode
     this._nightGlowLight = new THREE.PointLight(0xffbe6b, 0, 0.95, 2);
-    this._nightGlowLight.position.set(0, 0.12, 0.16);
+    this._nightGlowLight.position.set(0, 0.13, 0.29);
     this._scene.add(this._nightGlowLight);
 
     // Diorama stage hierarchy
@@ -855,10 +867,12 @@ export class LandmarkDioramaViewer {
 
   _clearGroupChildren(group) {
     if (!group) return;
-    while (group.children.length > 0) {
-      // Shared/pooled geometries and materials belong to landmark-models.js — NEVER dispose them here.
-      group.remove(group.children[group.children.length - 1]);
-    }
+    group.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      if (!mesh.geometry.userData.sharedAsset) mesh.geometry.dispose();
+      if (!mesh.material.userData.sharedAsset) mesh.material.dispose();
+    });
+    group.clear();
   }
 
   _restoreNightMaterialsToBase() {
@@ -885,7 +899,7 @@ export class LandmarkDioramaViewer {
       try {
         const plinth = createBiomePlinth(biome, this._country, { detail: 'diorama' });
         if (plinth && plinth.isObject3D) {
-          this._plinthSlot.add(plinth);
+          this._plinthSlot.add(batchTurntable(plinth));
           builtPlinth = plinth;
         }
       } catch {
@@ -914,7 +928,7 @@ export class LandmarkDioramaViewer {
     }
 
     if (built && built.group && built.group.isObject3D) {
-      this._modelSlot.add(built.group);
+      this._modelSlot.add(batchTurntable(built.group));
     }
 
     const fallbackInfo = safeModelInfo(this._landmark, this._country);
@@ -1013,11 +1027,15 @@ export class LandmarkDioramaViewer {
         zTop * (SIN_ELEV - k * COS_ELEV) -
         zBot * (SIN_ELEV + k * COS_ELEV)
       ) / (coeffTop + coeffBot),
-      0.0,
+      -0.04,
       0.28
     );
 
     const distY = ((topY - idealTargetY) * coeffTop - zTop * (SIN_ELEV - k * COS_ELEV)) / k;
+
+    // When the look-at point is clamped, the near edge can constrain the
+    // distance more than the summit, especially for low-lying terrain.
+    const distBottom = ((idealTargetY - plinthBottomY) * coeffBot + zBot * (SIN_ELEV + k * COS_ELEV)) / k;
 
     // Horizontal safety framing for narrower stages so plinth & wide facades never clip sideways
     const halfWidth = Math.max(plinthRadius * 1.08, radius * 1.18);
@@ -1025,7 +1043,7 @@ export class LandmarkDioramaViewer {
     const fillX = 0.78;
     const distX = halfWidth / (tanHalfFovX * fillX) + plinthRadius * COS_ELEV * 0.35;
 
-    const idealDist = clamp(Math.max(distY, distX), 0.62, 1.85);
+    const idealDist = clamp(Math.max(distY, distBottom, distX), 0.62, 1.85);
     return { dist: idealDist, targetY: idealTargetY };
   }
 
@@ -1069,7 +1087,7 @@ export class LandmarkDioramaViewer {
 
     if (this._keyLight) {
       this._keyLight.color.copy(DAY_KEY_COLOR).lerp(NIGHT_KEY_COLOR, t);
-      this._keyLight.intensity = lerp(2.0, 0.92, t);
+      this._keyLight.intensity = lerp(2.35, 1.1, t);
     }
 
     if (this._hemiLight) {
@@ -1080,17 +1098,17 @@ export class LandmarkDioramaViewer {
 
     if (this._fillLight) {
       this._fillLight.color.copy(DAY_FILL_COLOR).lerp(NIGHT_FILL_COLOR, t);
-      this._fillLight.intensity = lerp(0.55, 0.30, t);
+      this._fillLight.intensity = lerp(0.48, 0.36, t);
     }
 
     if (this._rimLight) {
       this._rimLight.color.copy(DAY_RIM_COLOR).lerp(NIGHT_RIM_COLOR, t);
-      this._rimLight.intensity = lerp(0.72, 0.60, t);
+      this._rimLight.intensity = lerp(1.22, 1.05, t);
     }
 
     if (this._nightGlowLight) {
       const hasGlowingWindows = this._nightMaterials.length > 0;
-      this._nightGlowLight.intensity = t * (hasGlowingWindows ? 0.26 : 0.16);
+      this._nightGlowLight.intensity = t * (hasGlowingWindows ? 0.012 : 0.002);
     }
 
     if (this._renderer) {
@@ -1111,7 +1129,7 @@ export class LandmarkDioramaViewer {
     for (const mat of this._nightMaterials) {
       if (!mat || !('emissiveIntensity' in mat)) continue;
       const base = BASE_EMISSIVE_INTENSITY.has(mat) ? BASE_EMISSIVE_INTENSITY.get(mat) : 0;
-      const nightTarget = Math.max(base, 1.15);
+      const nightTarget = Math.max(base, mat.userData.nightEmissive ?? 1.15);
       mat.emissiveIntensity = lerp(base, nightTarget, t);
     }
   }
@@ -1309,6 +1327,8 @@ export class LandmarkDioramaViewer {
     this._renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this._renderer.outputColorSpace = THREE.SRGBColorSpace;
     this._renderer.setClearColor(0x000000, 0);
+    this._renderer.shadowMap.enabled = true;
+    this._renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     if (this._shadowTexture) this._shadowTexture.needsUpdate = true;
     if (this._auraTexture) this._auraTexture.needsUpdate = true;
@@ -1554,7 +1574,7 @@ export class LandmarkDioramaViewer {
   }
 
   // ---------------------------------------------------------------------------
-  // Animation Loop (60 Hz Active / ~18 Hz Idle / ~9 Hz Contention & Globe-Motion Backoff / 0% When Hidden)
+  // Animation Loop (Display refresh / adaptive passive spin / 0% When Hidden)
   // ---------------------------------------------------------------------------
 
   _isHighActivity() {
@@ -1682,10 +1702,8 @@ export class LandmarkDioramaViewer {
       }
     }
 
-    // Zero-stall dual-context pacing: full 60 Hz (0ms gate) during active drag/flick/bounce/pop-in,
-    // >= 52ms (~15-19 Hz, every 3rd-4th vsync) during passive idle spin, and >= 112ms (~9 Hz)
-    // whenever main-thread contention (dt > 17.5ms) or globe camera motion is active.
-    // Skipped ticks execute zero WebGL calls and zero DOM layout reads (< 0.02ms JS cost).
+    // Only throttle passive rotation. A drag, bounce or lighting transition
+    // always gets the next display frame.
     if (!this._isHighActivity()) {
       const elapsedSinceRender = now - this._lastRenderMs;
       const idleIntervalMs = this._getIdleRenderIntervalMs(now, rafGapMs);

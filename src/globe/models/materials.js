@@ -34,7 +34,7 @@ export const MATERIAL_SPECS = {
   brick:           { color: 0xb05240, roughness: 0.68, metalness: 0.03 },
   ironDark:        { color: 0x525a66, roughness: 0.48, metalness: 0.28, emissive: 0x1a1e26, emissiveIntensity: 0.14 },
   ironBronze:      { color: 0x7e6652, roughness: 0.42, metalness: 0.30, emissive: 0x2b2016, emissiveIntensity: 0.16 },
-  verdigris:       { color: 0x56b5a3, roughness: 0.44, metalness: 0.18 },
+  verdigris:       { color: 0x519e8e, roughness: 0.44, metalness: 0.18 },
   vermilion:       { color: 0xd64030, roughness: 0.40, metalness: 0.06 },
   crimson:         { color: 0xb53238, roughness: 0.46, metalness: 0.06 },
   gold:            { color: 0xefc255, roughness: 0.28, metalness: 0.38, emissive: 0x594210, emissiveIntensity: 0.18 },
@@ -56,9 +56,9 @@ export const MATERIAL_SPECS = {
   snow:            { color: 0xf4f8fd, roughness: 0.46, metalness: 0.04 },
   iceBlue:         { color: 0x9edcf8, roughness: 0.24, metalness: 0.14, emissive: 0x1d4b66, emissiveIntensity: 0.12 },
   glacierDeep:     { color: 0x56b2e0, roughness: 0.22, metalness: 0.14, emissive: 0x154766, emissiveIntensity: 0.14 },
-  emerald:         { color: 0x33965e, roughness: 0.68, metalness: 0.02 },
-  emeraldLt:       { color: 0x52b56e, roughness: 0.66, metalness: 0.02 },
-  forestDark:      { color: 0x266e49, roughness: 0.72, metalness: 0.02 },
+  emerald:         { color: 0x3c845c, roughness: 0.68, metalness: 0.02 },
+  emeraldLt:       { color: 0x70a658, roughness: 0.66, metalness: 0.02 },
+  forestDark:      { color: 0x205d43, roughness: 0.72, metalness: 0.02 },
   cactusGreen:     { color: 0x45864c, roughness: 0.72, metalness: 0.02 },
   olive:           { color: 0x76914c, roughness: 0.72, metalness: 0.02 },
   savannaGrass:    { color: 0xc2a24f, roughness: 0.76, metalness: 0.02 },
@@ -87,6 +87,60 @@ export const NIGHT_GLOW_SPECS = {
   beaconCyan:  { color: 0xcbf4ff, emissive: 0x38bdf8, dayEmissive: 0.28, nightEmissive: 1.95, roughness: 0.20, metalness: 0.20 },
   lavaEmber:   { color: 0xff8b42, emissive: 0xff4512, dayEmissive: 0.40, nightEmissive: 2.20, roughness: 0.45, metalness: 0.05 }
 };
+
+// A few shader variants share the same studio lights and shadow pass. Local
+// coordinates stay fixed to the sculpture as it turns, including across the
+// boundaries between adjoining stone courses.
+const WATER = new Set(['turquoise', 'oceanDeep', 'saltMirror', 'glacierDeep']);
+const MASONRY = new Set([
+  'marbleWarm', 'travertine', 'travertineLt', 'limestone', 'sandstone', 'roseStone',
+  'adobe', 'terracotta', 'brick', 'granite', 'graniteLt', 'basalt', 'dolomitePink'
+]);
+
+function applyStudioFinish(mat, key) {
+  const water = WATER.has(key);
+  if (!water && !MASONRY.has(key) && key !== 'verdigris') return;
+  const finish = water ? 'water' : key === 'verdigris' ? 'copper' : 'stone';
+  const phase = { value: 0 };
+  if (water) {
+    mat.roughness = 0.18;
+    mat.onBeforeRender = () => { phase.value = performance.now() * 0.001; };
+  }
+  mat.customProgramCacheKey = () => finish;
+  mat.onBeforeCompile = shader => {
+    const varying = 'varying vec3 vStonePosition;\n';
+    shader.vertexShader = varying + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nvStonePosition = position;'
+    );
+    shader.fragmentShader = varying + shader.fragmentShader;
+    if (water) {
+      shader.uniforms.uRipplePhase = phase;
+      shader.fragmentShader = 'uniform mat3 normalMatrix; uniform float uRipplePhase;\n' + shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        vec2 p = vStonePosition.xz;
+        float crest = sin(225.0 * p.y + 2.4 * sin(p.x * 72.0 + uRipplePhase) + uRipplePhase);
+        float swell = sin(128.0 * p.x - 83.0 * p.y - 1.35 * uRipplePhase);
+        normal = normalize(normal + normalMatrix * vec3(0.065 * swell, 0., 0.095 * crest));
+        float fresnel = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53,.79,.94), .34 * fresnel);
+        diffuseColor.rgb *= .96 + .08 * swell + .08 * crest;`
+      );
+    } else {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 p = vStonePosition * vec3(72., 163., 79.);
+        float weather = sin(p.x + sin(p.z)) * sin(p.y + cos(p.z)) * sin(p.z * .72 + p.y);
+        float bedding = sin(p.y * 3.1 + 1.6 * weather + .32 * sin(p.x));
+        ${finish === 'copper'
+          ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17,.095,.045), .46 * smoothstep(.12,.72,weather));'
+          : 'diffuseColor.rgb *= .97 + .14 * weather + .045 * bedding;'}`
+      );
+    }
+  };
+}
+
 export function getMat(poolName, matKey) {
   const pool = MAT_POOLS[poolName];
   let mat = pool.get(matKey);
@@ -103,6 +157,8 @@ export function getMat(poolName, matKey) {
       opts.emissiveIntensity = spec.emissiveIntensity ?? 0.12;
     }
     mat = new THREE.MeshStandardMaterial(opts);
+    mat.name = matKey;
+    if (poolName === 'diorama') applyStudioFinish(mat, matKey);
     mat.userData.sharedAsset = true;
     pool.set(matKey, mat);
   }
@@ -119,6 +175,7 @@ export function createNightMat(kind, nightList) {
     metalness: spec.metalness
   });
   mat.userData.sharedAsset = false;
+  mat.name = kind;
   mat.userData.isNightGlow = true;
   mat.userData.dayEmissive = spec.dayEmissive;
   mat.userData.nightEmissive = spec.nightEmissive;
