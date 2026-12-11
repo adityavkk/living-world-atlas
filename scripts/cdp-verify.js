@@ -1116,7 +1116,7 @@ async function main() {
           }
           if (
             info.archetype === 'coral_atoll' &&
-            (Math.abs(lat) > 36 || /glacier|volcan|jeddah|al-balad|historic/i.test(nm))
+            (Math.abs(lat) > 36 || (/glacier|volcan|jeddah|al-balad|historic/i.test(nm) && !/\batoll\b/i.test(nm)))
           ) {
             coralViolations.push({ iso2: c.iso2, name: nm, lat });
           }
@@ -1184,7 +1184,18 @@ async function main() {
         { iso2: 'TM', re: /darvaza/i, expectModel: 'darvaza_crater' },
         { iso2: 'HT', re: /citadelle/i, expectArch: 'fortress_castle' },
         { iso2: 'UA', re: /kamianets/i, expectArch: 'fortress_castle' },
-        { iso2: 'ER', re: /filfil/i, expectArch: 'rainforest_canopy' }
+        { iso2: 'ER', re: /filfil/i, expectArch: 'rainforest_canopy' },
+        // V17 Round 16 P1-2 specific landmark regression assertions
+        { iso2: 'PS', re: /battir/i, expectArch: 'rainforest_canopy' },
+        { iso2: 'GH', re: /cape coast|elmina/i, expectArch: 'fortress_castle' },
+        { iso2: 'NE', re: /w national park/i, expectArch: 'baobab_savanna' },
+        { iso2: 'AU', re: /kakadu/i, bad: ['desert_arch_dunes'] },
+        { iso2: 'GM', re: /abuko/i, expectArch: 'rainforest_canopy' },
+        { iso2: 'EC', re: /gal[aá]pagos/i, expectArch: 'volcano_peak' },
+        { iso2: 'WS', re: /to-sua|alofaaga/i, bad: ['coral_atoll'] },
+        { iso2: 'UZ', re: /margilan/i, bad: ['steppe_yurt'] },
+        { iso2: 'PW', re: /belau national museum/i, bad: ['coastal_lighthouse'] },
+        { iso2: 'SM', re: /cesta tower|three towers/i, expectArch: 'fortress_castle' }
       ];
       const v16ArchetypeFails = [];
       for (const spec of v16SpotlightExpect) {
@@ -1279,14 +1290,15 @@ async function main() {
       await cdp.eval(`window.__ATLAS__.closeLandmarkSpotlight?.()`);
       await sleep(200);
 
-      // V16 Close-Up Oblique Landmark & Rebuilt Sculpture Captures (Cairo/Giza, Paris/Eiffel, Rome/Colosseum, Great Wall, Stonehenge, Darvaza, Bwindi)
+      // V16/V17 Close-Up Oblique Landmark & Rebuilt Sculpture Captures (Cairo/Giza, Paris/Eiffel, Rome/Colosseum, Etna, Great Wall, Stonehenge, Darvaza, Bwindi)
       for (const cap of [
         { iso2: 'EG', selectLm: 0, shot: 'v16-desktop-egypt-giza-landmark' },
         { iso2: 'FR', selectLm: 0, shot: 'v16-desktop-france-eiffel-landmark' },
         { iso2: 'IT', selectLm: 0, shot: 'v16-desktop-italy-colosseum-landmark' },
+        { iso2: 'IT', selectLm: 4, shot: 'v17-desktop-mount-etna' },
         { iso2: 'CN', selectLm: null, shot: 'v16-desktop-great-wall' },
         { iso2: 'GB', selectLm: null, shot: 'v16-desktop-stonehenge' },
-        { iso2: 'TM', selectLm: null, shot: 'v16-desktop-darvaza-crater' },
+        { iso2: 'TM', selectLm: 1, shot: 'v16-desktop-darvaza-crater' },
         { iso2: 'UG', selectLm: null, shot: 'v16-desktop-bwindi-rainforest' }
       ]) {
         await cdp.eval(`(() => {

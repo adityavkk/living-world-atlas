@@ -58,7 +58,9 @@ const DEFAULT_AURA_HEX = 0xe5b869;
 const POP_DURATION_MS = 360;
 const BOUNCE_DURATION_MS = 460;
 const DIORAMA_DPR_CAP = 1.5; // Razor-sharp on 214–288px diorama card with 44% less DPR 2 fill rate
-const IDLE_FRAME_INTERVAL_MS = 36; // 24–30 Hz adaptive pacing during passive idle spin (0ms skip during active interaction)
+const IDLE_FRAME_INTERVAL_MS = 48; // ~20 Hz steady adaptive pacing during passive idle spin (0ms skip during active interaction)
+const CONTENTION_RAF_GAP_MS = 24; // Previous rAF gap > 24ms (< 42 FPS) signals host contention
+const CONTENTION_IDLE_INTERVAL_MS = 80; // ~12 Hz gentle idle revolve under contention so the main 3D Globe keeps Metal GPU priority
 const INERTIA_DAMPING = 4.2;
 const NIGHT_TRANSITION_SPEED = 3.2; // ~350–450ms smooth studio lighting transition
 const HERO_SHOWCASE_YAW = -0.32;
@@ -234,6 +236,7 @@ export class LandmarkDioramaViewer {
     this._idleFrameIntervalMs = Number.isFinite(opts.idleFps) && opts.idleFps > 0
       ? Math.max(16, Math.round(1000 / opts.idleFps))
       : IDLE_FRAME_INTERVAL_MS;
+    this._contentionIdleIntervalMs = Math.max(this._idleFrameIntervalMs, CONTENTION_IDLE_INTERVAL_MS);
 
     // Lifecycle & rendering state
     this._disposed = false;
@@ -333,6 +336,8 @@ export class LandmarkDioramaViewer {
     this._rafId = null;
     this._lastStepMs = 0;
     this._lastRenderMs = 0;
+    this._lastRafMs = 0;
+    this._lastRafGapMs = 0;
     this._needsRender = true;
 
     // Pre-bound handlers
@@ -1465,7 +1470,7 @@ export class LandmarkDioramaViewer {
   }
 
   // ---------------------------------------------------------------------------
-  // Animation Loop (60 FPS Active / Adaptive 24–30 Hz Idle / 0% When Hidden)
+  // Animation Loop (60 FPS Active / Adaptive 20 Hz Idle / 12 Hz Contention Backoff / 0% When Hidden)
   // ---------------------------------------------------------------------------
 
   _isHighActivity() {
@@ -1478,6 +1483,12 @@ export class LandmarkDioramaViewer {
       this._camTransitionActive ||
       this._needsRender
     );
+  }
+
+  _getIdleRenderIntervalMs(rafGapMs = this._lastRafGapMs) {
+    return rafGapMs > CONTENTION_RAF_GAP_MS
+      ? this._contentionIdleIntervalMs
+      : this._idleFrameIntervalMs;
   }
 
   _canRunLoop() {
@@ -1507,6 +1518,8 @@ export class LandmarkDioramaViewer {
 
     if (this._rafId === null) {
       this._lastStepMs = performance.now();
+      this._lastRafMs = 0;
+      this._lastRafGapMs = 0;
       this._rafId = requestAnimationFrame(this._onRaf);
     }
   }
@@ -1516,23 +1529,34 @@ export class LandmarkDioramaViewer {
       cancelAnimationFrame(this._rafId);
     }
     this._rafId = null;
+    this._lastRafMs = 0;
+    this._lastRafGapMs = 0;
   }
 
   _onRaf(now) {
     this._rafId = null;
     if (!this._canRunLoop()) return;
 
+    const rafGapMs = this._lastRafMs > 0 ? Math.max(0, now - this._lastRafMs) : 0;
+    this._lastRafMs = now;
+    this._lastRafGapMs = rafGapMs;
+
     const highActivity = this._isHighActivity();
 
-    // Smart adaptive pacing: full 60 Hz during active drag/flick/bounce/transitions,
-    // and 36ms (~24–30 Hz) during passive idle auto-rotation so the 2nd WebGL context
-    // keeps the main 3D Globe solidly locked at 60 FPS on Desktop DPR 2 & iPad.
-    if (!highActivity && (now - this._lastRenderMs) < this._idleFrameIntervalMs) {
-      this._rafId = requestAnimationFrame(this._onRaf);
-      return;
+    // Smart adaptive pacing: full 60 Hz (0ms skip) during active drag/flick/bounce/transitions,
+    // 48ms (~20 Hz) during normal passive idle auto-rotation, and automatic 80ms (~12 Hz)
+    // frame-budget backoff if the previous rAF gap exceeds 24ms (< 42 FPS host contention)
+    // so the main 3D Globe retains maximum GPU priority — snapping straight back to 48ms/60 Hz
+    // the moment the host clears or the user touches the diorama.
+    if (!highActivity) {
+      const idleIntervalMs = this._getIdleRenderIntervalMs(rafGapMs);
+      if ((now - this._lastRenderMs) < idleIntervalMs) {
+        this._rafId = requestAnimationFrame(this._onRaf);
+        return;
+      }
     }
 
-    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.08);
+    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.1);
     this._lastStepMs = now;
 
     this._stepSimulation(now, dt);

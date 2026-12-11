@@ -25,12 +25,31 @@ const wondersManifestPath = path.join(photosDir, 'wonders-manifest.json');
 fs.mkdirSync(photosDir, { recursive: true });
 fs.mkdirSync(wondersDir, { recursive: true });
 
-const USER_AGENT = 'LivingWorldAtlas/1.5 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
+const USER_AGENT = 'LivingWorldAtlas/1.0 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
 const THUMB_PRIMARY = 960;
 const THUMB_FALLBACK = 500;
+const THUMB_RETINA_HERO = 1280;
+const THUMB_RETINA_WONDER = 960;
 const BATCH_SIZE = 25;
 const API_DELAY_MS = 650;
 const IMG_DELAY_MS = 380;
+const RETINA_IMG_DELAY_MS = 200;
+
+// Flagship countries targeted for V17 Retina 1280px hero upgrade (32 core + 6 iconic high-traffic
+// nations so >= 32 heroes are strictly >= 1200px even where native Commons source < 1280px).
+const RETINA_FLAGSHIP_HEROES = [
+  'FR', 'IT', 'JP', 'EG', 'PE', 'AU', 'GB', 'CN',
+  'US', 'BR', 'IN', 'ES', 'DE', 'GR', 'IS', 'MA',
+  'MX', 'TH', 'TR', 'CA', 'CH', 'NO', 'ZA', 'KE',
+  'NZ', 'ID', 'PT', 'VN', 'AR', 'UY', 'UG', 'TM',
+  'KR', 'AT', 'SE', 'NL', 'SG', 'AE'
+];
+const RETINA_FLAGSHIP_WONDERS = new Set([
+  'FR', 'IT', 'JP', 'EG', 'PE', 'AU', 'GB', 'CN',
+  'US', 'BR', 'IN', 'ES', 'DE', 'GR', 'IS', 'MA',
+  'MX', 'TH', 'TR', 'CA', 'CH', 'NO', 'ZA', 'KE',
+  'NZ', 'ID', 'PT', 'VN', 'AR', 'UY', 'UG', 'TM'
+]);
 
 const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor|n\/a|none|various)$/i;
 const VALID_FREE_LICENSE_RE = /^(?:CC\s*(?:BY(?:-SA)?|0)|Public\s*domain|GFDL|FAL|KOGL|Wikimedia\s+Attribution|Free\s*Art|PD-)/i;
@@ -2227,12 +2246,226 @@ async function upgradeLandscapeHeroes() {
   return manifest;
 }
 
+// =============================================================================
+// Phase 4 (V17): Targeted Retina Upgrade (1280px Flagship Heroes / 960px Wonders)
+// Re-fetches the EXACT SAME verified Wikimedia sourceFile via official
+// $wgThumbnailSteps (1280px heroes / 960px wonders, native full-width fallback)
+// and re-encodes cleanly with ffmpeg-static at crisp -q:v 4 while strictly
+// preserving all existing credits, licenses, captions, and aspect-ratio gates.
+// =============================================================================
+async function downloadAndEncodeRetina(ii, sourceFile, destPath, {
+  maxWidth,
+  qSteps = ['4'],
+  maxBytes = Infinity,
+  minAspect = 1.0
+}) {
+  const urlsToTry = [];
+  if (ii.thumburl) urlsToTry.push(ii.thumburl);
+  if (ii.url && ii.url !== ii.thumburl) urlsToTry.push(ii.url);
+
+  let rawBuf = null;
+  for (const u of urlsToTry) {
+    if (!u) continue;
+    const res = await fetchWithRetry(u, 'image/*');
+    if (!res.ok) continue;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length >= 10000) {
+      rawBuf = buf;
+      break;
+    }
+  }
+  if (!rawBuf) {
+    throw new Error(`Failed to download Retina image for ${sourceFile}`);
+  }
+
+  const mime = String(ii.mime || 'image/jpeg').toLowerCase();
+  const tmpExt = mime.includes('png') ? '.png' : mime.includes('webp') ? '.webp' : '.jpg';
+  const tmpRaw = path.join(os.tmpdir(), `lwa-retina-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${tmpExt}`);
+  const tmpOut = `${destPath}.v17tmp.jpg`;
+  fs.writeFileSync(tmpRaw, rawBuf);
+  try {
+    const vf = `scale='trunc(min(${maxWidth},iw)/2)*2':-2`;
+    let usedQ = qSteps[0];
+    for (const qv of qSteps) {
+      usedQ = qv;
+      execFileSync(
+        ffmpegPath,
+        ['-y', '-loglevel', 'error', '-i', tmpRaw, '-vf', vf, '-q:v', String(qv), '-huffman', 'optimal', '-pix_fmt', 'yuvj420p', tmpOut],
+        { stdio: 'pipe' }
+      );
+      if (fs.existsSync(tmpOut) && fs.statSync(tmpOut).size <= maxBytes) break;
+    }
+    const outBuf = fs.readFileSync(tmpOut);
+    if (outBuf.length <= 8192 || outBuf[0] !== 0xff || outBuf[1] !== 0xd8) {
+      throw new Error(`Encoded JPEG invalid or too small (${outBuf.length} B) for ${sourceFile}`);
+    }
+    const dims = readJpegDimensions(outBuf);
+    if (!dims || dims.height > dims.width) {
+      throw new Error(`Invalid or portrait output (${dims?.width}x${dims?.height}) for ${sourceFile}`);
+    }
+    const ar = dims.width / dims.height;
+    if (ar < minAspect) {
+      throw new Error(`Aspect ratio ${ar.toFixed(2)} below ${minAspect} for ${sourceFile}`);
+    }
+    fs.renameSync(tmpOut, destPath);
+    return { bytes: outBuf.length, width: dims.width, height: dims.height, usedQ };
+  } catch (err) {
+    try { fs.unlinkSync(tmpOut); } catch {}
+    throw err;
+  } finally {
+    try { fs.unlinkSync(tmpRaw); } catch {}
+  }
+}
+
+async function upgradeRetinaFlagshipAndWonders({ recompressOverBudget = false } = {}) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const wondersManifest = JSON.parse(fs.readFileSync(wondersManifestPath, 'utf8'));
+  const HERO_MAX_BYTES = 200000;
+  const WONDER_MAX_BYTES = 90000;
+
+  // --- Part A: Flagship Heroes -> 1280px (fallback to native full width if < 1280px) ---
+  const heroTargets = [];
+  for (const id of RETINA_FLAGSHIP_HEROES) {
+    const entry = manifest[id];
+    if (!entry || !entry.sourceFile) continue;
+    const fp = path.join(rootDir, entry.file);
+    if (!fs.existsSync(fp)) continue;
+    const buf = fs.readFileSync(fp);
+    const dims = readJpegDimensions(buf);
+    if (!dims) continue;
+    heroTargets.push({ id, entry, curW: dims.width, curH: dims.height, curBytes: buf.length });
+  }
+
+  console.log(`\n=== Phase 4A (V17): Upgrading ${heroTargets.length} flagship hero photos to 1280px Retina (-q:v 4..7, <=200KB target) ===`);
+  const heroInfoMap = await batchCommonsImageInfo(
+    heroTargets.map((x) => x.entry.sourceFile),
+    THUMB_RETINA_HERO
+  );
+
+  let heroUpgraded = 0;
+  let heroSkipped = 0;
+  let heroFailed = 0;
+
+  for (const item of heroTargets) {
+    const ii = heroInfoMap.get(item.entry.sourceFile)?.imageinfo?.[0];
+    if (!ii) {
+      console.log(`  ✗ ${item.id}: missing imageinfo for ${item.entry.sourceFile}`);
+      heroFailed++;
+      continue;
+    }
+    const targetMaxW = Math.floor(Math.min(THUMB_RETINA_HERO, Number(ii.width || 0)) / 2) * 2;
+    const needsResize = targetMaxW > item.curW;
+    const needsTrim = recompressOverBudget && item.curBytes > HERO_MAX_BYTES;
+    if (!needsResize && !needsTrim) {
+      heroSkipped++;
+      continue;
+    }
+
+    try {
+      const destPath = path.join(rootDir, item.entry.file);
+      const { bytes, width, height, usedQ } = await downloadAndEncodeRetina(ii, item.entry.sourceFile, destPath, {
+        maxWidth: THUMB_RETINA_HERO,
+        qSteps: ['4', '5', '6', '7'],
+        maxBytes: HERO_MAX_BYTES,
+        minAspect: 1.25
+      });
+      item.entry.bytes = bytes;
+      item.entry.width = width;
+      item.entry.height = height;
+      heroUpgraded++;
+      console.log(`  ↑ HERO ${item.id}: ${item.curW}x${item.curH} (${(item.curBytes / 1024).toFixed(1)}KB) → ${width}x${height} (${(bytes / 1024).toFixed(1)}KB, q=${usedQ})`);
+      if (heroUpgraded % 10 === 0) {
+        fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+      }
+    } catch (err) {
+      heroFailed++;
+      console.log(`  ✗ HERO ${item.id}: kept ${item.curW}x${item.curH} (${err.message})`);
+    }
+    await sleep(RETINA_IMG_DELAY_MS);
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(`Phase 4A complete: processed ${heroUpgraded} flagship heroes (${heroSkipped} already optimal, ${heroFailed} failed).`);
+
+  // --- Part B: Flagship & sub-600px Wonders -> 960px (fallback to native full width if < 960px) ---
+  const wonderTargets = [];
+  for (const [iso2, pair] of Object.entries(wondersManifest)) {
+    for (const kind of ['wildlife', 'cuisine']) {
+      const entry = pair?.[kind];
+      if (!entry || !entry.sourceFile) continue;
+      const fp = path.join(rootDir, entry.file);
+      if (!fs.existsSync(fp)) continue;
+      const buf = fs.readFileSync(fp);
+      const dims = readJpegDimensions(buf);
+      if (!dims) continue;
+      if (RETINA_FLAGSHIP_WONDERS.has(iso2) || dims.width < 600 || (recompressOverBudget && buf.length > WONDER_MAX_BYTES)) {
+        wonderTargets.push({ iso2, kind, entry, curW: dims.width, curH: dims.height, curBytes: buf.length });
+      }
+    }
+  }
+
+  console.log(`\n=== Phase 4B (V17): Upgrading ${wonderTargets.length} flagship & sub-600px wonder photos to 960px Retina (-q:v 4..8, <=90KB target) ===`);
+  const wonderInfoMap = await batchCommonsImageInfo(
+    wonderTargets.map((x) => x.entry.sourceFile),
+    THUMB_RETINA_WONDER
+  );
+
+  let wonderUpgraded = 0;
+  let wonderSkipped = 0;
+  let wonderFailed = 0;
+
+  for (const item of wonderTargets) {
+    const ii = wonderInfoMap.get(item.entry.sourceFile)?.imageinfo?.[0];
+    if (!ii) {
+      console.log(`  ✗ ${item.iso2}:${item.kind}: missing imageinfo for ${item.entry.sourceFile}`);
+      wonderFailed++;
+      continue;
+    }
+    const targetMaxW = Math.floor(Math.min(THUMB_RETINA_WONDER, Number(ii.width || 0)) / 2) * 2;
+    const needsResize = targetMaxW > item.curW;
+    const needsTrim = recompressOverBudget && item.curBytes > WONDER_MAX_BYTES;
+    if (!needsResize && !needsTrim) {
+      wonderSkipped++;
+      continue;
+    }
+
+    try {
+      const destPath = path.join(rootDir, item.entry.file);
+      const { bytes, width, height, usedQ } = await downloadAndEncodeRetina(ii, item.entry.sourceFile, destPath, {
+        maxWidth: THUMB_RETINA_WONDER,
+        qSteps: ['4', '5', '6', '7', '8'],
+        maxBytes: WONDER_MAX_BYTES,
+        minAspect: 1.0
+      });
+      item.entry.bytes = bytes;
+      item.entry.width = width;
+      item.entry.height = height;
+      wonderUpgraded++;
+      console.log(`  ↑ WONDER ${item.iso2}:${item.kind}: ${item.curW}x${item.curH} (${(item.curBytes / 1024).toFixed(1)}KB) → ${width}x${height} (${(bytes / 1024).toFixed(1)}KB, q=${usedQ})`);
+      if (wonderUpgraded % 15 === 0) {
+        fs.writeFileSync(wondersManifestPath, JSON.stringify(wondersManifest, null, 2) + '\n', 'utf8');
+      }
+    } catch (err) {
+      wonderFailed++;
+      console.log(`  ✗ WONDER ${item.iso2}:${item.kind}: kept ${item.curW}x${item.curH} (${err.message})`);
+    }
+    await sleep(RETINA_IMG_DELAY_MS);
+  }
+  fs.writeFileSync(wondersManifestPath, JSON.stringify(wondersManifest, null, 2) + '\n', 'utf8');
+  console.log(`Phase 4B complete: processed ${wonderUpgraded} wonders (${wonderSkipped} already optimal, ${wonderFailed} failed).`);
+}
+
 async function main() {
   const args = new Set(process.argv.slice(2));
   const countriesOnly = args.has('--countries-only');
   const wondersOnly = args.has('--wonders-only');
   const upgradeHeroes = args.has('--upgrade-heroes');
+  const upgradeRetina = args.has('--upgrade-retina');
+  const recompressOverBudget = args.has('--recompress-retina');
 
+  if (upgradeRetina) {
+    await upgradeRetinaFlagshipAndWonders({ recompressOverBudget });
+    return;
+  }
   if (upgradeHeroes) {
     await upgradeLandscapeHeroes();
     return;

@@ -3444,10 +3444,12 @@ export class GlobeEngine {
   }
 
   /**
-   * Return true 5-point projected CSS screen-space silhouette bounding boxes for all visible
-   * 3D landmark models (active country monuments + visible ambient world anchors), covering
-   * the full circular plinth disc, selection halo, vertical spire relief, and +8px padding so
-   * LabelEngine keeps titles, capitals, enclave pearls, and landmark pills strictly clear.
+   * Return true projected CSS screen-space silhouette bounding boxes AND exact visible plinth rim
+   * ellipses (`plinthX1..plinthY2`, `plinthRx`, `plinthRy`) for all visible 3D landmark models
+   * (active country monuments + visible ambient world anchors). The collision box covers the full
+   * circular plinth disc, selection halo, vertical spire relief, and crisp +6px padding so
+   * LabelEngine keeps titles, capitals, enclave pearls, and landmark pills strictly clear while
+   * capital tethers anchor directly onto the visible plinth rim.
    */
   getLandmarkScreenSilhouettes() {
     if (!this.camera || this._width <= 0 || this._height <= 0) return [];
@@ -3501,16 +3503,72 @@ export class GlobeEngine {
       }
       const north = this._silNorth.crossVectors(normal, east).normalize();
 
-      // True world-space outer footprint radius covering plinth + kind/selection halo ring
-      const baseDiscR =
-        Math.max(item.modelRadius || 0.13, 0.145) *
-        effScale *
-        (isSelectedOrHovered ? 1.24 : 1.12);
+      // Guard only against extreme near-plane singularity (96px max half-extent, never 28px!)
+      const maxHalfPx = 96;
 
-      let minX = baseS.x;
-      let maxX = baseS.x;
-      let minY = baseS.y;
-      let maxY = baseS.y;
+      // 1. Exact visible plinth rim ellipse/box (NO +6px/+8px padding, NO 1.15x lift)
+      // so capital tether lines anchor physically onto the visible plinth edge.
+      const visiblePlinthR = Math.max(item.modelRadius || 0.13, 0.145) * effScale;
+      const diagPlinthR = visiblePlinthR * Math.SQRT1_2;
+      let pMinX = baseS.x;
+      let pMaxX = baseS.x;
+      let pMinY = baseS.y;
+      let pMaxY = baseS.y;
+
+      const includePlinthSample = (pt) => {
+        const s = projectPointRaw(pt);
+        if (!s.valid) return null;
+        if (s.x < pMinX) pMinX = s.x;
+        if (s.x > pMaxX) pMaxX = s.x;
+        if (s.y < pMinY) pMinY = s.y;
+        if (s.y > pMaxY) pMaxY = s.y;
+        return s;
+      };
+
+      // Project 8 rim points (4 cardinal + 4 diagonal) of the visible plinth disc
+      includePlinthSample(this._silSamplePt.copy(basePt).addScaledVector(east, visiblePlinthR));
+      includePlinthSample(this._silSamplePt.copy(basePt).addScaledVector(east, -visiblePlinthR));
+      includePlinthSample(this._silSamplePt.copy(basePt).addScaledVector(north, visiblePlinthR));
+      includePlinthSample(this._silSamplePt.copy(basePt).addScaledVector(north, -visiblePlinthR));
+      includePlinthSample(
+        this._silSamplePt
+          .copy(basePt)
+          .addScaledVector(east, diagPlinthR)
+          .addScaledVector(north, diagPlinthR)
+      );
+      includePlinthSample(
+        this._silSamplePt
+          .copy(basePt)
+          .addScaledVector(east, -diagPlinthR)
+          .addScaledVector(north, diagPlinthR)
+      );
+      includePlinthSample(
+        this._silSamplePt
+          .copy(basePt)
+          .addScaledVector(east, diagPlinthR)
+          .addScaledVector(north, -diagPlinthR)
+      );
+      includePlinthSample(
+        this._silSamplePt
+          .copy(basePt)
+          .addScaledVector(east, -diagPlinthR)
+          .addScaledVector(north, -diagPlinthR)
+      );
+
+      const plinthX1 = Math.max(baseS.x - maxHalfPx, pMinX);
+      const plinthX2 = Math.min(baseS.x + maxHalfPx, pMaxX);
+      const plinthY1 = Math.max(baseS.y - maxHalfPx, pMinY);
+      const plinthY2 = Math.min(baseS.y + maxHalfPx, pMaxY);
+      const plinthRx = Math.max(3, (plinthX2 - plinthX1) * 0.5);
+      const plinthRy = Math.max(2.5, (plinthY2 - plinthY1) * 0.5);
+
+      // 2. Collision avoidance box covering full plinth + kind/selection halo ring + crown + crisp 6px pad
+      const baseDiscR = visiblePlinthR * (isSelectedOrHovered ? 1.24 : 1.12);
+
+      let minX = plinthX1;
+      let maxX = plinthX2;
+      let minY = plinthY1;
+      let maxY = plinthY2;
 
       const includeSample = (pt) => {
         const s = projectPointRaw(pt);
@@ -3522,7 +3580,7 @@ export class GlobeEngine {
         return s;
       };
 
-      // Project 4 cardinal plinth-rim points in local tangent space (±east, ±north)
+      // Project 4 cardinal plinth+ring outer points in local tangent space (±east, ±north)
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, baseDiscR));
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, -baseDiscR));
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
@@ -3553,17 +3611,15 @@ export class GlobeEngine {
         this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, -crownR)
       );
 
-      // Guard only against extreme near-plane singularity (96px max half-extent, never 28px!)
-      const maxHalfPx = 96;
       const rawMinX = Math.max(baseS.x - maxHalfPx, minX);
       const rawMaxX = Math.min(baseS.x + maxHalfPx, maxX);
       const rawMinY = Math.max(baseS.y - maxHalfPx * 1.4, minY);
       const rawMaxY = Math.min(baseS.y + maxHalfPx, maxY);
 
-      const x1 = rawMinX - 8;
-      const x2 = rawMaxX + 8;
-      const y1 = rawMinY - 8;
-      const y2 = rawMaxY + 8;
+      const x1 = rawMinX - 6;
+      const x2 = rawMaxX + 6;
+      const y1 = rawMinY - 6;
+      const y2 = rawMaxY + 6;
       const discRadiusPx = Math.max((rawMaxX - rawMinX) * 0.5, (rawMaxY - rawMinY) * 0.5);
 
       results.push({
@@ -3575,6 +3631,12 @@ export class GlobeEngine {
         baseY: baseS.y,
         centerX: baseS.x,
         centerY: baseS.y,
+        plinthX1,
+        plinthY1,
+        plinthX2,
+        plinthY2,
+        plinthRx,
+        plinthRy,
         discRadiusPx,
         topX: topScreenX,
         topY: y1,
@@ -4729,13 +4791,13 @@ export class GlobeEngine {
   }
 
   _computeTargetTiltRad() {
-    if (this._customCameraPose || this.camDist >= 20.5) return 0;
-    const zoomT = smoothstep(20.5, 13.0, this.camDist);
+    if (this._customCameraPose || this.camDist >= 21.8) return 0;
+    const zoomT = smoothstep(21.8, 13.0, this.camDist);
     let maxTilt;
     if (this.selectedLandmark) {
       maxTilt = 37 * DEG2RAD;
     } else if (this._detailIso2 || this.selectedIso2) {
-      maxTilt = 25 * DEG2RAD;
+      maxTilt = 26.5 * DEG2RAD;
     } else {
       maxTilt = 18 * DEG2RAD;
     }
