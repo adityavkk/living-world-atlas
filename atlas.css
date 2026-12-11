@@ -6437,6 +6437,15 @@ html.keyboard-open .atlas-lens-legend {
     height: 80dvh;
   }
 
+  /* When a top Quest Banner (Mystery, Daily, Border Hop, Trail) is active on Portrait tablets,
+     cap the expanded Dossier & Compare sheet height strictly below the measured banner bottom +
+     a guaranteed 76px breathing strip for the horizontal nav bar & compact Spotlight bar. */
+  body.quest-active:not(.expedition-active):not(.tour-active) .dossier-drawer.is-expanded,
+  body.quest-active:not(.expedition-active):not(.tour-active) .compare-panel.is-expanded {
+    height: min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
+    height: min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
+  }
+
   .dossier-sheet-handle {
     display: flex;
     min-height: 44px;
@@ -6532,6 +6541,14 @@ html.keyboard-open .atlas-lens-legend {
     bottom: calc(80dvh + max(18px, env(safe-area-inset-bottom) + 12px));
   }
 
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .atlas-nav-controls,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .atlas-nav-controls {
+    flex-direction: row;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
+  }
+
   body.expedition-active .atlas-lens-legend {
     top: calc(var(--topbar-h) + max(14px, env(safe-area-inset-top)));
     bottom: auto;
@@ -6610,6 +6627,19 @@ html.keyboard-open .atlas-lens-legend {
     right: auto;
     transform: none;
     width: min(310px, calc(100vw - 284px));
+    max-width: 310px;
+  }
+
+  /* When a compact Spotlight bar sits above an expanded portrait sheet (no Quest Banner),
+     lift celebratory Passport Toasts cleanly right under the topbar (0px overlap with Spotlight). */
+  body.spotlight-open.dossier-open.dossier-expanded:not(.quest-active) .atlas-toast-stack,
+  body.spotlight-open.compare-open.compare-expanded:not(.quest-active) .atlas-toast-stack {
+    top: calc(var(--topbar-h) + max(10px, env(safe-area-inset-top)));
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(310px, calc(100vw - 32px));
     max-width: 310px;
   }
 
@@ -6865,6 +6895,16 @@ html.keyboard-open .atlas-lens-legend {
     align-items: center;
     column-gap: 6px;
     row-gap: 0;
+  }
+
+  /* With a top Quest Banner active, anchor the compact Spotlight bar strictly above the
+     quest-capped expanded sheet (guaranteed >= 12px below Quest Banner & 6px above sheet!). */
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight-card,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight-card {
+    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
   }
 
   body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title-row,
