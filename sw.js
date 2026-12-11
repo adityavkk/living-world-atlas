@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-1a28e474';
+const CACHE_NAME = 'lwa-cache-e99f6b82';
 
 const PRECACHE_URLS = [
   './',
@@ -963,8 +963,12 @@ function isNavigationOrHtml(request, url) {
   return accept.includes('text/html');
 }
 
+function isNetworkFirstCodeAsset(url) {
+  return /\.(?:js|mjs|css)$/i.test(url.pathname);
+}
+
 function isStaleWhileRevalidateAsset(url) {
-  return /\.(?:js|mjs|css|json)$/i.test(url.pathname);
+  return /\.json$/i.test(url.pathname);
 }
 
 function isImmutableMedia(url) {
@@ -1012,7 +1016,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Stale-while-revalidate for JS, CSS, and JSON datasets (instant load + automatic fresh redeploy)
+  // 2a. Network-first for JS & CSS bundles so online users NEVER hit CSS/JS version skew across deploys
+  if (isNetworkFirstCodeAsset(url)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches.open(CACHE_NAME)
+            .then((cache) => cache.match(request).then((hit) => hit || cache.match(request, { ignoreSearch: true })))
+            .then((cached) => cached || caches.match(request, { ignoreSearch: true }))
+            .then((fallback) => fallback || new Response('', { status: 503, statusText: 'Offline' }))
+        )
+    );
+    return;
+  }
+
+  // 2b. Stale-while-revalidate for JSON datasets (instant load + automatic fresh redeploy)
   if (isStaleWhileRevalidateAsset(url)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
