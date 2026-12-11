@@ -204,7 +204,24 @@ export class VoyageCamera {
     this._worldNorthUp = new THREE.Vector3(0, 1, 0);
 
     this._scratchLL = { lat: 0, lon: 0 };
-    this._camMeta = { camLat: 0, camLon: 0, camDist: MIN_CAMERA_RADIUS };
+    this._orbitViewLat = 0;
+    this._orbitViewLon = 0;
+    this._orbitEffDist = ORBIT_DIST_DEFAULT;
+    this._orbitTiltRad = 0;
+    this._orbitSurfacePt = new THREE.Vector3();
+    this._orbitViewDir = new THREE.Vector3();
+    this._orbitEast = new THREE.Vector3();
+    this._orbitNorth = new THREE.Vector3();
+    this._camMeta = {
+      camLat: 0,
+      camLon: 0,
+      camDist: MIN_CAMERA_RADIUS,
+      lat: null,
+      lon: null,
+      dist: null,
+      tiltRad: 0,
+      allowAmbientLandmarks: false
+    };
   }
 
   /**
@@ -620,6 +637,19 @@ export class VoyageCamera {
     this._camMeta.camLat = this._scratchLL.lat;
     this._camMeta.camLon = this._scratchLL.lon;
     this._camMeta.camDist = this._camPos.length();
+    if (this._mode === 'orbit') {
+      this._camMeta.lat = this._orbitViewLat;
+      this._camMeta.lon = this._orbitViewLon;
+      this._camMeta.dist = this._orbitEffDist;
+      this._camMeta.tiltRad = this._orbitTiltRad;
+      this._camMeta.allowAmbientLandmarks = true;
+    } else {
+      this._camMeta.lat = null;
+      this._camMeta.lon = null;
+      this._camMeta.dist = null;
+      this._camMeta.tiltRad = 0;
+      this._camMeta.allowAmbientLandmarks = false;
+    }
 
     if (this._globe && typeof this._globe.setCustomCameraPose === 'function') {
       this._globe.setCustomCameraPose(
@@ -717,10 +747,42 @@ export class VoyageCamera {
       }
     }
 
-    latLonToVec3Into(viewLat, viewLon, effDist, this._desiredPos);
-    this._desiredTarget.set(0, 0, 0);
-    // North-up cartographic framing in Orbital Chart mode
-    this._desiredUp.copy(this._worldNorthUp);
+    this._orbitViewLat = viewLat;
+    this._orbitViewLon = viewLon;
+    this._orbitEffDist = effDist;
+
+    // C-infinity smooth oblique 3/4 aerial tilt below effDist 21.8 (matching Living World Atlas v17!)
+    // Strictly 0° at orbital distance (>= 21.8), ramping to 37° landmark / 26.5° country / 18° free zoom
+    let tiltRad = 0;
+    if (effDist < 21.8) {
+      const u = clamp((21.8 - effDist) / (21.8 - 13.0), 0, 1);
+      const t = u * u * (3 - 2 * u);
+      const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
+      const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
+      const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
+      const maxTiltDeg = hasSelectedLm ? 37.0 : (hasDetailCountry ? 26.5 : 18.0);
+      tiltRad = t * polarDamp * maxTiltDeg * DEG2RAD;
+    }
+    this._orbitTiltRad = tiltRad;
+
+    if (tiltRad < 1e-4) {
+      latLonToVec3Into(viewLat, viewLon, effDist, this._desiredPos);
+      this._desiredTarget.set(0, 0, 0);
+      this._desiredUp.copy(this._worldNorthUp);
+      return;
+    }
+
+    latLonToVec3Into(viewLat, viewLon, 1, this._orbitViewDir).normalize();
+    buildTangentFrame(this._orbitViewDir, this._orbitEast, this._orbitNorth);
+    this._orbitSurfacePt.copy(this._orbitViewDir).multiplyScalar(GLOBE_RADIUS);
+
+    const alt = Math.max(0.65, effDist - GLOBE_RADIUS);
+    this._desiredPos
+      .copy(this._orbitSurfacePt)
+      .addScaledVector(this._orbitViewDir, alt * Math.cos(tiltRad))
+      .addScaledVector(this._orbitNorth, -alt * Math.sin(tiltRad));
+    this._desiredTarget.copy(this._orbitSurfacePt);
+    this._desiredUp.copy(this._orbitNorth);
   }
 
   _enforceMinRadius(vec, fallbackDir) {

@@ -2415,7 +2415,7 @@ export class GlobeEngine {
    */
   _updateAmbientLandmarks() {
     if (!this._ambientLandmarksGroup || this._ambientLandmarkItems.length === 0) return;
-    if (this._customCameraPose || this.camDist >= 24.5) {
+    if ((this._customCameraPose && !this._customAllowAmbient) || this.camDist >= 24.5) {
       this._ambientLandmarksGroup.visible = false;
       return;
     }
@@ -3455,8 +3455,9 @@ export class GlobeEngine {
     if (!this.camera || this._width <= 0 || this._height <= 0) return [];
     const results = [];
     const basePinScale = this._computeLandmarkPinScale();
-    const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
-    const minDot = this._customCameraPose ? 0.01 : 0.05;
+    const isLowAltCustom = Boolean(this._customCameraPose && !this._customAllowAmbient);
+    const customPoseScale = isLowAltCustom ? 0.78 : 1.0;
+    const minDot = isLowAltCustom ? 0.01 : 0.05;
 
     const projectBase = (worldPt) => {
       const normal = this._tempVec.copy(worldPt).normalize();
@@ -3671,7 +3672,7 @@ export class GlobeEngine {
     if (
       this._ambientLandmarksGroup?.visible &&
       this._ambientLandmarkItems.length > 0 &&
-      !this._customCameraPose &&
+      (!this._customCameraPose || this._customAllowAmbient) &&
       this.camDist < 21.5
     ) {
       const ambientT = smoothstep(24.5, 16.0, this.camDist);
@@ -3690,7 +3691,7 @@ export class GlobeEngine {
 
   _computeLandmarkPinScale() {
     const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
-    if (!this._customCameraPose) return baseScale;
+    if (!this._customCameraPose || this._customAllowAmbient) return baseScale;
     return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.32, 0.82);
   }
 
@@ -4673,6 +4674,12 @@ export class GlobeEngine {
     }
 
     this._customCameraPose = this._customCameraPoseObj;
+    this._customAllowAmbient = Boolean(meta?.allowAmbientLandmarks);
+    if (meta?.tiltRad != null && Number.isFinite(Number(meta.tiltRad))) {
+      this._tiltCurrentRad = Number(meta.tiltRad);
+    } else if (!this._customAllowAmbient) {
+      this._tiltCurrentRad = 0;
+    }
     if (!wasCustom) {
       this._flyAnim = null;
       this.velLat = 0;
@@ -4708,6 +4715,7 @@ export class GlobeEngine {
    */
   clearCustomCameraPose() {
     const hadCustom = Boolean(this._customCameraPose);
+    this._customAllowAmbient = false;
     this._customCameraPose = null;
     if (this.camera && this.camera.near !== 0.25) {
       this.camera.near = 0.25;

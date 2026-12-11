@@ -51,7 +51,15 @@ const UI_PANEL_SINGLE_SELECTORS = [
   '.tour-banner',
   '.tour-card',
   '.atlas-lens-legend:not([hidden])',
-  '.radio-tuner-pill:not([hidden])'
+  '.radio-tuner-pill:not([hidden])',
+  // Unified 4-Vantage World Voyage Odyssey & Satellite HUD floating panels
+  '.v-orbital-strip',
+  '.v-lens-legend:not([hidden])',
+  '.v-arrival-pill',
+  '.v-craft-bar',
+  '.v-port-banner',
+  '.v-voyage-tracker',
+  '.v-sighting-toast'
 ];
 
 const FONT_SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif';
