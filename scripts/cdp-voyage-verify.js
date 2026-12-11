@@ -515,16 +515,16 @@ async function main() {
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       const beforeExpanded = root.classList.contains('is-expanded');
-      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy, bubbles: true }));
-      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy - 90, bubbles: true }));
-      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy - 90, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy - 160, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy - 160, bubbles: true }));
       const afterUpExpanded = root.classList.contains('is-expanded');
       // Now swipe down to collapse
       const r2 = handle.getBoundingClientRect();
       const cy2 = r2.top + r2.height / 2;
-      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy2, bubbles: true }));
-      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy2 + 120, bubbles: true }));
-      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, pointerType: 'touch', clientX: cx, clientY: cy2 + 120, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy2, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy2 + 220, bubbles: true }));
+      handle.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy2 + 220, bubbles: true }));
       const afterDownExpanded = root.classList.contains('is-expanded');
       return { ok: !beforeExpanded && afterUpExpanded && !afterDownExpanded, beforeExpanded, afterUpExpanded, afterDownExpanded };
     })()`);

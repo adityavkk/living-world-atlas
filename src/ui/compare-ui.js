@@ -19,6 +19,16 @@ const RTL_SCRIPT_RE = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u07
 const RTL_LANG_PREFIX_RE = /^(ar|fa|ur|ps|dv|he|yi|ug|sd|ckb|ku-arab)(?:[-_]|$)/i;
 const PURE_LATIN_RE = /^[\u0000-\u024F\u1E00-\u1EFF\s\p{P}\p{N}]+$/u;
 
+function isBottomSheetViewport() {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth <= 860 || (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+}
+
+function getViewportHeight() {
+  if (typeof window === 'undefined') return 900;
+  return window.visualViewport?.height || window.innerHeight || 900;
+}
+
 const MUSIC_REGION_DISPLAY = {
   south_asian_raga: 'South Asian Raga',
   middle_east_maqam: 'Middle Eastern & Maghreb Maqam',
@@ -723,6 +733,7 @@ export class CompareUI {
     this.onExploreCountry = typeof opts.onExploreCountry === 'function' ? opts.onExploreCountry : null;
     this.onBridgeChange = typeof opts.onBridgeChange === 'function' ? opts.onBridgeChange : null;
     this.onExpandedChange = typeof opts.onExpandedChange === 'function' ? opts.onExpandedChange : null;
+    this.onLayoutChange = typeof opts.onLayoutChange === 'function' ? opts.onLayoutChange : null;
 
     this._countryByIso2 = new Map();
     this._countries = [];
@@ -732,6 +743,12 @@ export class CompareUI {
     // Core UI state
     this._open = false;
     this._expanded = false;
+    this._sheetDrag = null;
+    this._isSheetDragging = false;
+    this._suppressHandleClickUntil = 0;
+    this._suppressHeaderClickUntil = 0;
+    this._sheetSnapUntil = 0;
+    this._sheetSnapTimer = null;
     this._isoA = null;
     this._isoB = null;
     this._previousIsoB = null;
@@ -751,13 +768,24 @@ export class CompareUI {
     this._disposed = false;
 
     // Bound event handlers for clean disposal
+    this._boundPanelClickCapture = this._handlePanelClickCapture.bind(this);
     this._boundPanelClick = this._handlePanelClick.bind(this);
     this._boundPanelInput = this._handlePanelInput.bind(this);
     this._boundPanelKeydown = this._handlePanelKeydown.bind(this);
+    this._boundPanelPointerDown = this._handlePanelPointerDown.bind(this);
+    this._boundPanelTransitionEnd = this._handlePanelTransitionEnd.bind(this);
     this._boundDocKeydown = this._handleDocumentKeydown.bind(this);
 
     this.panelEl = null;
     this._mountShell();
+  }
+
+  get sheetExpanded() {
+    return this._expanded;
+  }
+
+  set sheetExpanded(val) {
+    this._expanded = Boolean(val);
   }
 
   // --------------------------------------------------------------------------
@@ -848,9 +876,12 @@ export class CompareUI {
     panel.setAttribute('aria-label', 'Compare Two Nations');
     panel.setAttribute('aria-hidden', 'true');
 
+    panel.addEventListener('click', this._boundPanelClickCapture, true);
     panel.addEventListener('click', this._boundPanelClick);
     panel.addEventListener('input', this._boundPanelInput);
     panel.addEventListener('keydown', this._boundPanelKeydown);
+    panel.addEventListener('pointerdown', this._boundPanelPointerDown);
+    panel.addEventListener('transitionend', this._boundPanelTransitionEnd);
     document.addEventListener?.('keydown', this._boundDocKeydown);
 
     this.container.appendChild(panel);
@@ -911,6 +942,13 @@ export class CompareUI {
     const rawCodeB = this._normalizeIso(isoB);
     const codeB = rawCodeB && rawCodeB !== codeA && this._getCountry(rawCodeB) ? rawCodeB : null;
 
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
+    this._sheetSnapUntil = 0;
+
     this._stopPlayback();
     this._stopTimers();
 
@@ -924,6 +962,9 @@ export class CompareUI {
     this._distanceKm = this._computeCurrentDistance();
 
     if (this.panelEl) {
+      this.panelEl.classList.remove('is-sheet-dragging');
+      this.panelEl.style.height = '';
+      this.panelEl.style.transition = '';
       this.panelEl.classList.add('is-open');
       this.panelEl.classList.toggle('is-expanded', this._expanded);
       this.panelEl.classList.toggle('is-picking', this._awaitingSecond);
@@ -1006,6 +1047,12 @@ export class CompareUI {
    * Close comparison panel cleanly, clear the 3D geodesic bridge, and stop active audition audio.
    */
   close() {
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
+    this._sheetSnapUntil = 0;
     this._stopPlayback();
     this._stopTimers();
 
@@ -1022,8 +1069,12 @@ export class CompareUI {
     this._highlightIdx = 0;
 
     if (this.panelEl) {
-      this.panelEl.classList.remove('is-open', 'is-expanded', 'is-picking', 'is-swapping');
+      this.panelEl.classList.remove('is-open', 'is-expanded', 'is-picking', 'is-swapping', 'is-sheet-dragging');
+      this.panelEl.style.height = '';
+      this.panelEl.style.transition = '';
       this.panelEl.setAttribute('aria-hidden', 'true');
+      const handle = this.panelEl.querySelector?.('.compare-sheet-handle');
+      if (handle) handle.setAttribute('aria-expanded', 'false');
     }
     this._setBodyClasses(false, false);
 
@@ -1059,6 +1110,21 @@ export class CompareUI {
     };
   }
 
+  _getBottomSheetHeight(vh) {
+    const fallback = Math.round(vh * (this.sheetExpanded ? 0.78 : 0.46));
+    if (!this._open || !this.panelEl) return fallback;
+    if (!this._isSheetDragging && this._sheetSnapUntil && performance.now() < this._sheetSnapUntil) {
+      return fallback;
+    }
+    if (typeof this.panelEl.getBoundingClientRect === 'function') {
+      const rect = this.panelEl.getBoundingClientRect();
+      if (rect && Number.isFinite(rect.height) && rect.height >= 80 && rect.height <= vh * 0.90) {
+        return Math.round(rect.height);
+      }
+    }
+    return fallback;
+  }
+
   /**
    * Viewport camera offset matching DossierUI.getLayoutOffsets() so the 3D globe frames
    * the glowing geodesic bridge cleanly in the unobstructed canvas area.
@@ -1066,10 +1132,10 @@ export class CompareUI {
   getLayoutOffsets() {
     if (!this._open) return { dxPx: 0, dyPx: 0 };
     const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
-    if (w <= 860) {
-      const sheetFrac = this._expanded ? 0.72 : 0.47;
-      return { dxPx: 0, dyPx: Math.round(h * sheetFrac * 0.45) };
+    const vh = getViewportHeight();
+    if (isBottomSheetViewport()) {
+      const sheetH = this._getBottomSheetHeight(vh);
+      return { dxPx: 0, dyPx: Math.round(sheetH * 0.45) };
     }
     if (w <= 1100) {
       return { dxPx: 186, dyPx: -14 };
@@ -1082,25 +1148,25 @@ export class CompareUI {
    */
   getSafeViewportRect() {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const vh = getViewportHeight();
     const top = 74;
 
     if (!this._open) {
-      return { left: 14, top, right: Math.max(14, w - 14), bottom: Math.max(top, h - 18) };
+      return { left: 14, top, right: Math.max(14, w - 14), bottom: Math.max(top, Math.round(vh) - 18) };
     }
-    if (w <= 860) {
-      const sheetFrac = this._expanded ? 0.72 : 0.47;
+    if (isBottomSheetViewport()) {
+      const sheetH = this._getBottomSheetHeight(vh);
       return {
         left: 12,
         top,
         right: Math.max(12, w - 12),
-        bottom: Math.max(top + 20, Math.round(h * (1 - sheetFrac)) - 14)
+        bottom: Math.max(top + 20, Math.round(vh - sheetH) - 14)
       };
     }
     if (w <= 1100) {
-      return { left: 14, top, right: Math.max(14, w - 384), bottom: Math.max(top, h - 18) };
+      return { left: 14, top, right: Math.max(14, w - 384), bottom: Math.max(top, Math.round(vh) - 18) };
     }
-    return { left: 14, top, right: Math.max(14, w - 434), bottom: Math.max(top, h - 18) };
+    return { left: 14, top, right: Math.max(14, w - 434), bottom: Math.max(top, Math.round(vh) - 18) };
   }
 
   /**
@@ -1251,6 +1317,11 @@ export class CompareUI {
    */
   dispose() {
     if (this._disposed) return;
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
     this._stopPlayback();
     this._stopTimers();
     this._open = false;
@@ -1259,9 +1330,12 @@ export class CompareUI {
     this._setBodyClasses(false, false);
 
     if (this.panelEl) {
+      this.panelEl.removeEventListener?.('click', this._boundPanelClickCapture, true);
       this.panelEl.removeEventListener?.('click', this._boundPanelClick);
       this.panelEl.removeEventListener?.('input', this._boundPanelInput);
       this.panelEl.removeEventListener?.('keydown', this._boundPanelKeydown);
+      this.panelEl.removeEventListener?.('pointerdown', this._boundPanelPointerDown);
+      this.panelEl.removeEventListener?.('transitionend', this._boundPanelTransitionEnd);
       this.panelEl.remove?.();
       this.panelEl = null;
     }
@@ -1301,20 +1375,291 @@ export class CompareUI {
     this._startClockTimer();
   }
 
-  _toggleExpanded() {
-    if (!this._open) return;
-    this._expanded = !this._expanded;
-    this.panelEl?.classList.toggle('is-expanded', this._expanded);
-    this._setBodyClasses(true, this._expanded);
-    const btn = this.panelEl?.querySelector('[data-action="toggle-expand"]');
-    if (btn) {
-      btn.textContent = this._expanded ? '⌄' : '⌃';
-      btn.setAttribute('aria-label', this._expanded ? 'Compact comparison panel' : 'Expand comparison panel');
-    }
+  _notifyLayoutChange() {
     try {
       this.onExpandedChange?.(this._expanded);
     } catch {
       // Ignore callback error
+    }
+    try {
+      this.onLayoutChange?.({
+        open: this._open,
+        expanded: this._expanded,
+        dragging: this._isSheetDragging,
+        offsets: this.getLayoutOffsets(),
+        safeRect: this.getSafeViewportRect()
+      });
+    } catch {
+      // Ignore callback error
+    }
+  }
+
+  _setExpanded(nextExpanded, { notify = true } = {}) {
+    if (!this._open) return;
+    const expanded = Boolean(nextExpanded);
+    this._expanded = expanded;
+    this.panelEl?.classList.toggle('is-expanded', expanded);
+    this._setBodyClasses(true, expanded);
+
+    const handle = this.panelEl?.querySelector?.('.compare-sheet-handle');
+    if (handle) {
+      handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+    const btn = this.panelEl?.querySelector?.('.compare-expand-btn');
+    if (btn) {
+      btn.textContent = expanded ? '⌄' : '⌃';
+      btn.setAttribute('aria-label', expanded ? 'Compact comparison panel' : 'Expand comparison panel');
+      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      btn.title = expanded ? 'Compact' : 'Expand';
+    }
+    if (notify) {
+      this._sheetSnapUntil = performance.now() + 340;
+      if (this._sheetSnapTimer) clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = setTimeout(() => {
+        this._sheetSnapTimer = null;
+        this._sheetSnapUntil = 0;
+        if (this._open && !this._isSheetDragging) {
+          this._notifyLayoutChange();
+        }
+      }, 340);
+      this._notifyLayoutChange();
+    }
+  }
+
+  _toggleExpanded() {
+    if (!this._open) return;
+    this._setExpanded(!this._expanded);
+  }
+
+  _cancelSheetDrag() {
+    const drag = this._sheetDrag;
+    this._sheetDrag = null;
+    this._isSheetDragging = false;
+    if (drag) {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pointermove', drag.onMove);
+        window.removeEventListener('pointerup', drag.onEnd);
+        window.removeEventListener('pointercancel', drag.onEnd);
+      }
+      if (drag.captureEl) {
+        drag.captureEl.removeEventListener('pointermove', drag.onMove);
+        drag.captureEl.removeEventListener('pointerup', drag.onEnd);
+        drag.captureEl.removeEventListener('pointercancel', drag.onEnd);
+        try {
+          if (drag.pointerId != null && drag.captureEl.hasPointerCapture?.(drag.pointerId)) {
+            drag.captureEl.releasePointerCapture(drag.pointerId);
+          }
+        } catch {}
+      }
+    }
+    if (this.panelEl) {
+      this.panelEl.classList.remove('is-sheet-dragging');
+      this.panelEl.style.height = '';
+      this.panelEl.style.transition = '';
+    }
+  }
+
+  _handlePanelTransitionEnd(event) {
+    if (event?.target === this.panelEl && event?.propertyName === 'height' && this._open && !this._isSheetDragging) {
+      this._sheetSnapUntil = 0;
+      this._notifyLayoutChange();
+    }
+  }
+
+  _handlePanelPointerDown(event) {
+    if (!this._open || !this.panelEl || !isBottomSheetViewport()) return;
+    if (event.isPrimary === false) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    const handle = event.target?.closest?.('.compare-sheet-handle');
+    let startedOnHandle = Boolean(handle && this.panelEl.contains(handle));
+    let captureEl = startedOnHandle ? handle : null;
+
+    if (!startedOnHandle) {
+      const header = event.target?.closest?.('.compare-header');
+      if (!header || !this.panelEl.contains(header)) return;
+      if (event.target?.closest?.('button, a, input, select, textarea, [role="button"], [data-action]')) {
+        return;
+      }
+      captureEl = header;
+    }
+
+    this._cancelSheetDrag();
+
+    const vh = getViewportHeight();
+    const rectH = this.panelEl.getBoundingClientRect?.().height || 0;
+    const startHeight = rectH >= 80 && rectH <= vh * 0.92 ? rectH : this._getBottomSheetHeight(vh);
+    const now = performance.now();
+
+    const drag = {
+      pointerId: event.pointerId,
+      captureEl,
+      startedOnHandle,
+      startX: event.clientX,
+      startY: event.clientY,
+      startHeight,
+      currentHeight: startHeight,
+      lastY: event.clientY,
+      lastTime: now,
+      velocityY: 0,
+      totalTravel: 0,
+      engaged: false,
+      lastMoveEvent: null,
+      onMove: null,
+      onEnd: null
+    };
+
+    const onMove = (moveEvt) => {
+      if (this._sheetDrag !== drag || !this.panelEl) return;
+      if (moveEvt === drag.lastMoveEvent) return;
+      drag.lastMoveEvent = moveEvt;
+      if (drag.pointerId != null && moveEvt.pointerId != null && moveEvt.pointerId !== drag.pointerId) return;
+
+      const dx = moveEvt.clientX - drag.startX;
+      const dy = moveEvt.clientY - drag.startY;
+      drag.totalTravel = Math.max(drag.totalTravel, Math.hypot(dx, dy));
+
+      if (!drag.engaged) {
+        if (!drag.startedOnHandle && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          this._cancelSheetDrag();
+          return;
+        }
+        if (Math.abs(dy) <= 6) return;
+        drag.engaged = true;
+        this._isSheetDragging = true;
+        this._sheetSnapUntil = 0;
+        this.panelEl.classList.add('is-sheet-dragging');
+        this.panelEl.style.transition = 'none';
+      }
+
+      const moveNow = performance.now();
+      const stepDy = moveEvt.clientY - drag.lastY;
+      const dt = moveNow - drag.lastTime;
+      if (dt >= 4) {
+        const instV = stepDy / dt;
+        drag.velocityY = drag.velocityY * 0.35 + instV * 0.65;
+        drag.lastY = moveEvt.clientY;
+        drag.lastTime = moveNow;
+      } else if (Math.abs(stepDy) > 0) {
+        drag.velocityY = stepDy / 16;
+        drag.lastY = moveEvt.clientY;
+        drag.lastTime = moveNow;
+      }
+
+      const curVh = getViewportHeight();
+      const defaultMax = Math.round(curVh * 0.88);
+      let maxH = defaultMax;
+      if (
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('quest-active') &&
+        !document.body.classList.contains('expedition-active') &&
+        !document.body.classList.contains('tour-active')
+      ) {
+        const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+        const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+        maxH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
+      }
+      const clampedH = Math.max(110, Math.min(maxH, Math.round(drag.startHeight - dy)));
+      drag.currentHeight = clampedH;
+      this.panelEl.style.height = `${clampedH}px`;
+      if (moveEvt.cancelable) moveEvt.preventDefault();
+    };
+
+    const onEnd = (endEvt) => {
+      if (this._sheetDrag !== drag) return;
+      if (drag.pointerId != null && endEvt.pointerId != null && endEvt.pointerId !== drag.pointerId) return;
+
+      const endNow = performance.now();
+      const curVh = getViewportHeight();
+      const defaultMax = Math.round(curVh * 0.88);
+      let maxDragH = defaultMax;
+      if (
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('quest-active') &&
+        !document.body.classList.contains('expedition-active') &&
+        !document.body.classList.contains('tour-active')
+      ) {
+        const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+        const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+        maxDragH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
+      }
+      const expandThreshold = Math.min(curVh * 0.60, Math.round((curVh * 0.46 + maxDragH) * 0.5));
+      if (Number.isFinite(endEvt.clientY)) {
+        const dy = endEvt.clientY - drag.startY;
+        const dx = Number.isFinite(endEvt.clientX) ? endEvt.clientX - drag.startX : 0;
+        drag.totalTravel = Math.max(drag.totalTravel, Math.hypot(dx, dy));
+        if (drag.engaged || Math.abs(dy) > 6) {
+          const stepDy = endEvt.clientY - drag.lastY;
+          const dt = endNow - drag.lastTime;
+          if (dt >= 4 && Math.abs(stepDy) > 0) {
+            const instV = stepDy / dt;
+            drag.velocityY = drag.velocityY * 0.35 + instV * 0.65;
+          } else if (dt > 120) {
+            drag.velocityY = 0;
+          }
+          drag.currentHeight = Math.max(110, Math.min(maxDragH, Math.round(drag.startHeight - dy)));
+        }
+      } else if (endNow - drag.lastTime > 120) {
+        drag.velocityY = 0;
+      }
+
+      const wasCancelled = endEvt.type === 'pointercancel';
+      const finalHeight = drag.currentHeight;
+      const velocityY = drag.velocityY;
+      const totalTravel = drag.totalTravel;
+      const engaged = drag.engaged;
+
+      this._cancelSheetDrag();
+
+      if (drag.startedOnHandle || totalTravel >= 8) {
+        this._suppressHandleClickUntil = performance.now() + 420;
+      }
+      if (totalTravel >= 8) {
+        this._suppressHeaderClickUntil = performance.now() + 420;
+      }
+
+      if (totalTravel < 8) {
+        if (!wasCancelled && drag.startedOnHandle) {
+          this._setExpanded(!this._expanded);
+        }
+        return;
+      }
+
+      if (wasCancelled) {
+        if (engaged) {
+          this._setExpanded(finalHeight > expandThreshold);
+        }
+        return;
+      }
+
+      if (finalHeight < curVh * 0.25 || (velocityY > 0.65 && finalHeight < curVh * 0.56)) {
+        this.close();
+      } else if (finalHeight > expandThreshold || velocityY < -0.55) {
+        this._setExpanded(true);
+      } else {
+        this._setExpanded(false);
+      }
+    };
+
+    drag.onMove = onMove;
+    drag.onEnd = onEnd;
+    this._sheetDrag = drag;
+
+    try {
+      if (drag.pointerId != null) {
+        captureEl?.setPointerCapture?.(drag.pointerId);
+      }
+    } catch {}
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+    }
+    if (captureEl) {
+      captureEl.addEventListener('pointermove', onMove, { passive: false });
+      captureEl.addEventListener('pointerup', onEnd);
+      captureEl.addEventListener('pointercancel', onEnd);
     }
   }
 
@@ -1526,6 +1871,7 @@ export class CompareUI {
 
   _render() {
     if (!this.panelEl || !this._open) return;
+    if (this._sheetDrag) this._cancelSheetDrag();
     const countryA = this._getCountry(this._isoA);
     if (!countryA) return;
     const countryB = !this._awaitingSecond ? this._getCountry(this._isoB) : null;
@@ -1537,7 +1883,7 @@ export class CompareUI {
     const footerHtml = this._renderFooterHtml(countryA, countryB);
 
     this.panelEl.innerHTML = `
-      <div class="compare-sheet-handle" data-action="toggle-expand" aria-hidden="true"><span></span></div>
+      <div class="compare-sheet-handle" role="button" tabindex="0" data-action="toggle-expand" aria-label="Drag or tap to resize sheet" aria-expanded="${this._expanded ? 'true' : 'false'}" style="touch-action: none;"><span></span></div>
       ${headerHtml}
       <div class="compare-body">
         ${bodyHtml}
@@ -1576,10 +1922,10 @@ export class CompareUI {
 
     return `
       <header class="compare-header">
-        <div class="compare-header-top">
+        <div class="compare-header-top" style="touch-action: none;">
           <div class="compare-eyebrow">⚖ Compare Two Nations</div>
           <div class="compare-header-controls">
-            <button type="button" class="compare-icon-btn compare-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact comparison panel' : 'Expand comparison panel'}" title="${this._expanded ? 'Compact' : 'Expand'}">${this._expanded ? '⌄' : '⌃'}</button>
+            <button type="button" class="compare-icon-btn compare-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact comparison panel' : 'Expand comparison panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">${this._expanded ? '⌄' : '⌃'}</button>
             <button type="button" class="compare-icon-btn compare-close-btn" data-action="close" aria-label="Close nation comparison" title="Close">×</button>
           </div>
         </div>
@@ -1643,7 +1989,9 @@ export class CompareUI {
             placeholder="Search country or capital…"
             autocomplete="off"
             autocorrect="off"
+            autocapitalize="off"
             spellcheck="false"
+            enterkeyhint="search"
             aria-label="Search for a second nation"
           />
           <button type="button" class="compare-search-clear" data-action="clear-search" aria-label="Clear search" ${this._searchQuery ? '' : 'hidden'}>×</button>
@@ -2006,12 +2354,27 @@ export class CompareUI {
   // Delegated Event Handlers
   // --------------------------------------------------------------------------
 
+  _handlePanelClickCapture(event) {
+    if (performance.now() < this._suppressHeaderClickUntil) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
+
   _handlePanelClick(event) {
     const target = event?.target?.closest?.('[data-action]');
     if (!target || !this.panelEl?.contains?.(target)) return;
 
     const action = target.dataset?.action;
     if (!action) return;
+
+    if (
+      action === 'toggle-expand' &&
+      target.classList?.contains?.('compare-sheet-handle') &&
+      performance.now() < this._suppressHandleClickUntil
+    ) {
+      return;
+    }
 
     switch (action) {
       case 'close':
@@ -2078,6 +2441,14 @@ export class CompareUI {
   }
 
   _handlePanelKeydown(event) {
+    if (event?.target?.classList?.contains?.('compare-sheet-handle')) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        this._toggleExpanded();
+      }
+      return;
+    }
+
     const input = event?.target;
     if (!input || !input.classList?.contains?.('compare-search-input')) return;
 

@@ -1060,10 +1060,106 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function hasBalancedParens(str) {
+  let depth = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') {
+      depth--;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+/**
+ * Split a comma/ampersand heritage list strictly at parenthesis depth 0 so
+ * parenthetical annotations like "(15,000+ Ancient Paintings)" or "(Mesopotamian Marshes & Ur)"
+ * are never fractured into orphan unmatched-paren fragments.
+ */
+function splitTopLevelList(rawStr) {
+  const s = String(rawStr ?? '').trim();
+  if (!s) return [];
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '(') {
+      depth++;
+    } else if (ch === ')') {
+      depth = Math.max(0, depth - 1);
+    } else if (depth === 0 && (ch === ',' || ch === '&')) {
+      const piece = s.slice(start, i).trim();
+      if (piece) parts.push(piece);
+      start = i + 1;
+    }
+  }
+  const tail = s.slice(start).trim();
+  if (tail) parts.push(tail);
+  return parts.filter((p) => hasBalancedParens(p));
+}
+
+function cleanUnescoFragment(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s || !hasBalancedParens(s)) return '';
+  s = s.replace(/^and\s+/i, '').trim();
+  // Strip any leading UNESCO prefix variants ("UNESCO ", "UNESCO: ", "UNESCO-Inscribed ")
+  s = s.replace(/^(?:UNESCO(?:[\s\-–—]+Inscribed)?\s*[:\-–—]?\s*)+/i, '').trim();
+  // Drop redundant trailing "(UNESCO ...)" tag when a clear heritage title precedes it
+  const withoutUnescoTag = s.replace(/\s*\([^()]*\bUNESCO\b[^()]*\)\s*$/i, '').trim();
+  if (withoutUnescoTag.length >= 4) {
+    s = withoutUnescoTag;
+  }
+  // If still longer than the clue budget and ends with a parenthetical qualifier, use the clean title
+  if (s.length > 36) {
+    const withoutTrailingParen = s.replace(/\s*\([^()]*\)\s*$/, '').trim();
+    if (withoutTrailingParen.length >= 4) {
+      s = withoutTrailingParen;
+    }
+  }
+  return hasBalancedParens(s) ? s : '';
+}
+
 function truncateText(str, maxLen) {
   const s = String(str ?? '').trim();
   if (s.length <= maxLen) return s;
-  return s.slice(0, Math.max(1, maxLen - 1)).trimEnd() + '…';
+  let cut = s.slice(0, Math.max(1, maxLen - 1));
+  // Never slice mid-word: step back to the nearest whitespace or punctuation boundary
+  const nextCh = s[cut.length] || '';
+  if (/[\p{L}\p{N}]/u.test(nextCh)) {
+    const lastBreak = cut.search(/[\s,;:\-–—\/][^\s,;:\-–—\/]*$/);
+    if (lastBreak >= Math.floor(maxLen * 0.4)) {
+      cut = cut.slice(0, lastBreak);
+    }
+  }
+  cut = cut.replace(/[\s,;:\-–—\/]+$/, '');
+  // Avoid stranding a lone trailing preposition/article/conjunction before ellipsis
+  const strippedTrailingStop = cut
+    .replace(/\s+(?:and|or|of|in|on|at|to|for|the|a|an|with|by|de|del|la|le|les|du|des|et|y|&)$/i, '')
+    .replace(/[\s,;:\-–—\/]+$/, '');
+  if (strippedTrailingStop.length >= Math.floor(maxLen * 0.35)) {
+    cut = strippedTrailingStop;
+  }
+  let depth = 0;
+  let lastUnclosedIdx = -1;
+  for (let i = 0; i < cut.length; i++) {
+    if (cut[i] === '(') {
+      if (depth === 0) lastUnclosedIdx = i;
+      depth++;
+    } else if (cut[i] === ')') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) lastUnclosedIdx = -1;
+    }
+  }
+  if (depth > 0 && lastUnclosedIdx > 0) {
+    const beforeParen = cut.slice(0, lastUnclosedIdx).replace(/[\s,;:\-–—]+$/, '');
+    if (beforeParen.length >= 3) {
+      return beforeParen;
+    }
+  }
+  return cut.length < s.length ? cut + '…' : cut;
 }
 
 function hashString(str) {
@@ -1425,7 +1521,7 @@ export function extractLandmarkHeritageClue(country) {
     }
   }
   if (!landmarkText && country?.wonder?.landmark) {
-    const parts = String(country.wonder.landmark).split(/[,&]/).map((s) => s.trim()).filter(Boolean);
+    const parts = splitTopLevelList(country.wonder.landmark);
     landmarkText = parts.find((p) => !containsCountrySpoiler(p, country)) || parts[0] || '';
   }
   if (!landmarkText && landmarks.length) {
@@ -1433,23 +1529,47 @@ export function extractLandmarkHeritageClue(country) {
     landmarkText = typeof first === 'string' ? first : (first?.name || '');
   }
 
-  // Optional UNESCO wonder snippet (strictly spoiler-sanitized)
+  // Optional UNESCO / heritage wonder snippet (paren-depth-aware, word-boundary safe, zero mid-word cuts)
+  const iso2 = getCountryIso2(country);
+  const rawUnescoStr = String(country?.wonder?.unesco || '').trim();
+  const isNonUnescoPotential =
+    iso2 === 'TW' || /potential world heritage|non-unesco/i.test(rawUnescoStr);
   let unescoText = '';
-  if (country?.wonder?.unesco) {
-    const uParts = String(country.wonder.unesco).split(/[,&]/).map((s) => s.trim()).filter(Boolean);
-    const cleanU = uParts.find(
-      (u) =>
-        !containsCountrySpoiler(u, country) &&
-        (!landmarkText || !landmarkText.toLowerCase().includes(u.toLowerCase().slice(0, 10)))
-    );
-    if (cleanU) unescoText = truncateText(cleanU, 36);
+  if (rawUnescoStr) {
+    const strippedLead = rawUnescoStr
+      .replace(/^Potential World Heritage(?: Sites)?(?:\s*\([^)]*\))?\s*[:\-–—]\s*/i, '')
+      .trim();
+    const uParts = splitTopLevelList(strippedLead);
+    const candidates = [];
+    for (const rawPart of uParts) {
+      if (containsCountrySpoiler(rawPart, country)) continue;
+      const cleaned = cleanUnescoFragment(rawPart);
+      if (!cleaned || containsCountrySpoiler(cleaned, country)) continue;
+      const prefixKey = cleaned.toLowerCase().slice(0, 10);
+      if (landmarkText && prefixKey.length >= 6 && landmarkText.toLowerCase().includes(prefixKey)) {
+        continue;
+      }
+      candidates.push(cleaned);
+    }
+    if (candidates.length) {
+      // Prefer the first whole site that fits cleanly within 44 chars without truncation,
+      // otherwise pick the shortest candidate and break cleanly on a word boundary.
+      const wholeFit = candidates.find((c) => c.length <= 44);
+      const chosen = wholeFit || [...candidates].sort((a, b) => a.length - b.length)[0];
+      unescoText = truncateText(chosen, 44);
+    }
   }
 
   const bits = [];
   if (landmarkText) bits.push(truncateText(sanitizeMysteryClue(landmarkText, country), 44));
   bits.push(biomeLabel);
   if (unescoText && bits.join(' · ').length < 64) {
-    bits.push(`UNESCO: ${sanitizeMysteryClue(unescoText, country)}`);
+    const sanitizedUnesco = sanitizeMysteryClue(unescoText, country)
+      .replace(/^(?:UNESCO(?:[\s\-–—]+Inscribed)?\s*[:\-–—]?\s*)+/i, '')
+      .trim();
+    if (sanitizedUnesco && hasBalancedParens(sanitizedUnesco)) {
+      bits.push(`${isNonUnescoPotential ? 'Heritage' : 'UNESCO'}: ${sanitizedUnesco}`);
+    }
   }
   return sanitizeMysteryClue(bits.join(' · '), country);
 }
@@ -2733,6 +2853,7 @@ export class PassportQuestsController {
     ethnoAudio = null,
     speechEngine = null,
     onSelectCountry = null,
+    onClearSelection = null,
     onPassportChange = null,
     onExpeditionRoute = null,
     onToast = null
@@ -2747,6 +2868,7 @@ export class PassportQuestsController {
     this.ethnoAudio = ethnoAudio;
     this.speechEngine = speechEngine;
     this.onSelectCountry = typeof onSelectCountry === 'function' ? onSelectCountry : null;
+    this.onClearSelection = typeof onClearSelection === 'function' ? onClearSelection : null;
     this.onPassportChange = typeof onPassportChange === 'function' ? onPassportChange : null;
     this.onExpeditionRoute = typeof onExpeditionRoute === 'function' ? onExpeditionRoute : null;
     this.onToast = typeof onToast === 'function' ? onToast : null;
@@ -4078,6 +4200,7 @@ export class PassportQuestsController {
     this.activeExpedition = null;
     this._stopAudio();
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
     if (!silent) {
       this._renderBanner();
     }
@@ -4289,6 +4412,7 @@ export class PassportQuestsController {
     if (this.tourState.active) this.stopTour();
     if (this.activeExpedition) this.exitExpedition({ silent: true });
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
 
     const dateKey = String(dateStr || getTodayDateKey()).trim();
     const dailyState = this.getDailyState(dateKey);
@@ -4600,6 +4724,7 @@ export class PassportQuestsController {
     if (this.tourState.active) this.stopTour();
     if (this.activeExpedition) this.exitExpedition({ silent: true });
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
 
     const pool = ICONIC_MYSTERY_POOL
       .map(code => this.byIso2.get(code))

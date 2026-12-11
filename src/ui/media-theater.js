@@ -670,6 +670,8 @@ export class MediaTheater {
     this._container = null;
     this._lightboxEl = null;
     this._keyHandler = null;
+    this._stageSwipe = null;
+    this._lightboxSwipe = null;
   }
 
   stop() {
@@ -682,11 +684,14 @@ export class MediaTheater {
       cancelAnimationFrame(this._rafId);
       this._rafId = null;
     }
+    this._stageSwipe?.abort?.();
     this._closeLightbox();
   }
 
   renderInto(containerEl, country, geoEntry, depthTier = 'navigator', opts = {}) {
     this.stop();
+    this._stageSwipe?.destroy?.();
+    this._stageSwipe = null;
     if (!containerEl || !country) return;
 
     const selectLandmarkCb = opts.onSelectLandmark || this.onSelectLandmark;
@@ -766,11 +771,13 @@ export class MediaTheater {
     // 1. Main visual stage
     const stage = document.createElement('div');
     stage.className = 'media-stage';
+    stage.style.touchAction = 'pan-y';
 
     const img = document.createElement('img');
     img.className = 'media-stage-img';
     img.alt = this._slides[0].title;
     img.decoding = 'async';
+    img.draggable = false;
     this._attachSafeFallback(img, () => this._handleSlideOfflineFallback(this._activeSlideIndex));
 
     const badge = document.createElement('div');
@@ -780,6 +787,7 @@ export class MediaTheater {
     const zoomBtn = document.createElement('button');
     zoomBtn.type = 'button';
     zoomBtn.className = 'media-zoom-btn';
+    zoomBtn.style.touchAction = 'manipulation';
     zoomBtn.title = 'Expand photograph';
     zoomBtn.setAttribute('aria-label', 'Expand photograph');
     zoomBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
@@ -797,6 +805,21 @@ export class MediaTheater {
     subtitleOverlay.append(chapterTag, subtitleText);
 
     stage.append(img, badge, zoomBtn, subtitleOverlay);
+
+    // 1-finger horizontal swipe navigation on inline gallery stage (preserves vertical dossier scroll)
+    this._stageSwipe = this._attachHorizontalSwipe(stage, {
+      getImageEl: () => (this._playing ? null : img),
+      canSwipe: () => this._slides.length > 1,
+      onSwipeNext: () => this._stepInlineSlide(1),
+      onSwipePrev: () => this._stepInlineSlide(-1)
+    });
+
+    // Clean tap on gallery photograph opens fullscreen lightbox (capture guard blocks tap right after swipe)
+    stage.addEventListener('click', (e) => {
+      if (e.target === img) {
+        this._openLightbox(this._activeSlideIndex);
+      }
+    });
 
     // Caption & attribution bar
     const captionBar = document.createElement('div');
@@ -819,7 +842,10 @@ export class MediaTheater {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'media-thumb-btn' + (idx === 0 ? ' is-active' : '');
+      btn.style.touchAction = 'manipulation';
       btn.dataset.slideIndex = String(idx);
+      btn.setAttribute('aria-label', `View slide ${idx + 1} of ${this._slides.length}: ${slide.shortLabel} — ${slide.title}`);
+      btn.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
 
       const tImg = document.createElement('img');
       tImg.className = 'media-thumb-img';
@@ -867,12 +893,15 @@ export class MediaTheater {
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 'filmstrip-play-btn';
+    playBtn.style.touchAction = 'manipulation';
     playBtn.dataset.action = 'watch-showcase';
+    playBtn.setAttribute('aria-label', `Watch cultural showcase for ${country.name}`);
     playBtn.innerHTML = '<span class="btn-icon">▶</span><span>Watch Showcase</span>';
 
     const replayBtn = document.createElement('button');
     replayBtn.type = 'button';
     replayBtn.className = 'filmstrip-icon-btn';
+    replayBtn.style.touchAction = 'manipulation';
     replayBtn.title = 'Replay Showcase';
     replayBtn.setAttribute('aria-label', 'Replay Showcase');
     replayBtn.innerHTML = '↺';
@@ -933,7 +962,9 @@ export class MediaTheater {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'media-landmark-btn';
+        btn.style.touchAction = 'manipulation';
         btn.dataset.landmarkIndex = String(idx);
+        btn.setAttribute('aria-label', `Fly to ${lm.name || `Landmark ${idx + 1}`} on 3D globe`);
         const icon = lm.icon || getLandmarkCategoryIcon(lm.category || lm.type);
         const subtitle = depthTier === 'explorer'
           ? (lm.explorerFact || lm.tagline || lm.region || lm.category || 'Tap to fly here on the 3D globe')
@@ -1085,7 +1116,10 @@ export class MediaTheater {
     capDesc.textContent = display.caption;
     capCredit.textContent = display.credit;
 
-    thumbBtns.forEach((b, i) => b.classList.toggle('is-active', i === index));
+    thumbBtns.forEach((b, i) => {
+      b.classList.toggle('is-active', i === index);
+      b.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+    });
     const chapterIdx = this._playing
       ? Math.min(this._chapters.length - 1, Math.floor((this._elapsedMs / this._durationMs) * this._chapters.length))
       : index;
@@ -1099,6 +1133,230 @@ export class MediaTheater {
     }
   }
 
+  _stepInlineSlide(delta) {
+    if (!this._slides.length || this._slides.length <= 1) return;
+    const nextIdx = (this._activeSlideIndex + delta + this._slides.length) % this._slides.length;
+    if (this._playing) {
+      this._elapsedMs = nextIdx * (this._durationMs / this._slides.length);
+      this._lastTick = performance.now();
+    }
+    this._selectSlide(nextIdx);
+    if (!this._playing && this._els?.img) {
+      this._animateSwipeEntrance(this._els.img, delta);
+    }
+  }
+
+  _animateSwipeEntrance(imgEl, direction) {
+    if (!imgEl) return;
+    if (imgEl._swipeAnimTimer) {
+      clearTimeout(imgEl._swipeAnimTimer);
+      imgEl._swipeAnimTimer = null;
+    }
+    const startOffset = direction > 0 ? 22 : -22;
+    imgEl.style.transition = 'none';
+    imgEl.style.transform = `translate3d(${startOffset}px, 0, 0)`;
+    imgEl.style.opacity = '0.84';
+    void imgEl.offsetWidth;
+    imgEl.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease';
+    imgEl.style.transform = 'translate3d(0, 0, 0)';
+    imgEl.style.opacity = '';
+    imgEl._swipeAnimTimer = setTimeout(() => {
+      imgEl._swipeAnimTimer = null;
+      imgEl.style.transition = '';
+      imgEl.style.transform = '';
+      imgEl.style.opacity = '';
+    }, 220);
+  }
+
+  _attachHorizontalSwipe(surfaceEl, {
+    onSwipeNext,
+    onSwipePrev,
+    getImageEl = null,
+    canSwipe = () => true,
+    onSwipeCommitted = null
+  } = {}) {
+    if (!surfaceEl) return { abort: () => {}, destroy: () => {} };
+
+    let swipe = null;
+    let suppressClickUntil = 0;
+
+    const resetImageOffset = (imgEl, animate = false) => {
+      if (!imgEl) return;
+      if (imgEl._swipeResetTimer) {
+        clearTimeout(imgEl._swipeResetTimer);
+        imgEl._swipeResetTimer = null;
+      }
+      if (animate) {
+        imgEl.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+        imgEl.style.transform = 'translate3d(0, 0, 0)';
+        imgEl._swipeResetTimer = setTimeout(() => {
+          imgEl._swipeResetTimer = null;
+          imgEl.style.transition = '';
+          imgEl.style.transform = '';
+        }, 190);
+      } else {
+        imgEl.style.transition = '';
+        imgEl.style.transform = '';
+      }
+    };
+
+    const detachActiveListeners = () => {
+      if (!swipe) return;
+      const s = swipe;
+      swipe = null;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pointermove', s.onMove);
+        window.removeEventListener('pointerup', s.onEnd);
+        window.removeEventListener('pointercancel', s.onEnd);
+      }
+      surfaceEl.removeEventListener('pointermove', s.onMove);
+      surfaceEl.removeEventListener('pointerup', s.onEnd);
+      surfaceEl.removeEventListener('pointercancel', s.onEnd);
+      try {
+        if (s.pointerId != null && surfaceEl.hasPointerCapture?.(s.pointerId)) {
+          surfaceEl.releasePointerCapture(s.pointerId);
+        }
+      } catch {}
+    };
+
+    const onClickCapture = (e) => {
+      if (performance.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const onPointerDown = (e) => {
+      if (!canSwipe()) return;
+      // If a second finger touches down (e.g. pinch), cancel 1-finger swipe cleanly
+      if (swipe) {
+        const imgEl = getImageEl?.() || null;
+        if (swipe.isHorizontal) resetImageOffset(imgEl, true);
+        detachActiveListeners();
+        return;
+      }
+      if (e.isPrimary === false) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target?.closest?.('button, a, input, select, textarea, [role="button"]')) return;
+
+      const s = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        isHorizontal: false,
+        lastMoveEvent: null,
+        onMove: null,
+        onEnd: null
+      };
+
+      const onMove = (moveEvt) => {
+        if (swipe !== s) return;
+        if (moveEvt === s.lastMoveEvent) return;
+        s.lastMoveEvent = moveEvt;
+        if (s.pointerId != null && moveEvt.pointerId != null && moveEvt.pointerId !== s.pointerId) return;
+
+        const dx = moveEvt.clientX - s.startX;
+        const dy = moveEvt.clientY - s.startY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+
+        if (!s.isHorizontal) {
+          // Vertical movement dominates — abort immediately so dossier scroll is never hijacked
+          if (absY > 12 && absY >= absX) {
+            detachActiveListeners();
+            return;
+          }
+          if (absX > 10 && absX > absY * 1.35) {
+            s.isHorizontal = true;
+            try {
+              if (s.pointerId != null) surfaceEl.setPointerCapture?.(s.pointerId);
+            } catch {}
+          } else {
+            return;
+          }
+        }
+
+        const imgEl = getImageEl?.() || null;
+        if (imgEl) {
+          if (imgEl._swipeAnimTimer) {
+            clearTimeout(imgEl._swipeAnimTimer);
+            imgEl._swipeAnimTimer = null;
+          }
+          if (imgEl._swipeResetTimer) {
+            clearTimeout(imgEl._swipeResetTimer);
+            imgEl._swipeResetTimer = null;
+          }
+          const dampDx = Math.max(-72, Math.min(72, dx * 0.35));
+          imgEl.style.transition = 'none';
+          imgEl.style.transform = `translate3d(${dampDx.toFixed(1)}px, 0, 0)`;
+        }
+        if (moveEvt.cancelable) moveEvt.preventDefault();
+      };
+
+      const onEnd = (endEvt) => {
+        if (swipe !== s) return;
+        if (s.pointerId != null && endEvt.pointerId != null && endEvt.pointerId !== s.pointerId) return;
+
+        const dx = Number.isFinite(endEvt.clientX) ? endEvt.clientX - s.startX : 0;
+        const dy = Number.isFinite(endEvt.clientY) ? endEvt.clientY - s.startY : 0;
+        const wasHorizontal = s.isHorizontal;
+        const wasCancelled = endEvt.type === 'pointercancel';
+        const imgEl = getImageEl?.() || null;
+
+        detachActiveListeners();
+
+        const committed = !wasCancelled && Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.35;
+        if (committed) {
+          suppressClickUntil = performance.now() + 420;
+          resetImageOffset(imgEl, false);
+          onSwipeCommitted?.();
+          if (dx < -42) {
+            onSwipeNext?.();
+          } else if (dx > 42) {
+            onSwipePrev?.();
+          }
+          return;
+        }
+
+        if (wasHorizontal) {
+          suppressClickUntil = performance.now() + 260;
+          resetImageOffset(imgEl, true);
+        }
+      };
+
+      s.onMove = onMove;
+      s.onEnd = onEnd;
+      swipe = s;
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+      }
+      surfaceEl.addEventListener('pointermove', onMove, { passive: false });
+      surfaceEl.addEventListener('pointerup', onEnd);
+      surfaceEl.addEventListener('pointercancel', onEnd);
+    };
+
+    surfaceEl.addEventListener('click', onClickCapture, true);
+    surfaceEl.addEventListener('pointerdown', onPointerDown);
+
+    const abort = () => {
+      if (swipe?.isHorizontal) {
+        resetImageOffset(getImageEl?.() || null, false);
+      }
+      detachActiveListeners();
+    };
+
+    const destroy = () => {
+      abort();
+      surfaceEl.removeEventListener('click', onClickCapture, true);
+      surfaceEl.removeEventListener('pointerdown', onPointerDown);
+    };
+
+    return { abort, destroy };
+  }
+
   _startFilmstrip(fromStart = false) {
     if (!this._els) return;
     if (fromStart) {
@@ -1109,6 +1367,7 @@ export class MediaTheater {
 
     const { playBtn, subtitleOverlay, stage, img } = this._els;
     playBtn.innerHTML = '<span class="btn-icon">❚❚</span><span>Pause</span>';
+    playBtn.setAttribute('aria-label', 'Pause cultural showcase');
     playBtn.classList.add('is-playing');
     stage.classList.add('is-filmstrip-active');
     subtitleOverlay.hidden = false;
@@ -1171,6 +1430,7 @@ export class MediaTheater {
     }
     if (!this._els) return;
     this._els.playBtn.innerHTML = '<span class="btn-icon">▶</span><span>Resume</span>';
+    this._els.playBtn.setAttribute('aria-label', 'Resume cultural showcase');
     this._els.playBtn.classList.remove('is-playing');
     this._els.img.style.animationPlayState = 'paused';
   }
@@ -1183,6 +1443,7 @@ export class MediaTheater {
     }
     if (!this._els) return;
     this._els.playBtn.innerHTML = '<span class="btn-icon">↺</span><span>Replay Showcase</span>';
+    this._els.playBtn.setAttribute('aria-label', 'Replay cultural showcase');
     this._els.playBtn.classList.remove('is-playing');
     this._els.stage.classList.remove('is-filmstrip-active');
     this._els.img.classList.remove('kb-pan-right', 'kb-zoom-in', 'kb-pan-left');
@@ -1192,11 +1453,13 @@ export class MediaTheater {
   _openLightbox(startIndex) {
     this._closeLightbox();
     let idx = startIndex;
+    let suppressBackdropCloseUntil = 0;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'atlas-lightbox-backdrop';
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', `${this._country?.name || 'Atlas'} photograph viewer`);
 
     const card = document.createElement('div');
     card.className = 'atlas-lightbox-card';
@@ -1204,13 +1467,17 @@ export class MediaTheater {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'atlas-lightbox-close';
+    closeBtn.style.touchAction = 'manipulation';
+    closeBtn.title = 'Close lightbox';
     closeBtn.setAttribute('aria-label', 'Close lightbox');
     closeBtn.textContent = '×';
 
     const imgWrap = document.createElement('div');
     imgWrap.className = 'atlas-lightbox-img-wrap';
+    imgWrap.style.touchAction = 'pan-y';
     const img = document.createElement('img');
     img.className = 'atlas-lightbox-img';
+    img.draggable = false;
     imgWrap.appendChild(img);
 
     const footer = document.createElement('div');
@@ -1232,21 +1499,30 @@ export class MediaTheater {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'atlas-lightbox-nav-btn';
+    prevBtn.style.touchAction = 'manipulation';
+    prevBtn.title = 'Previous photo';
     prevBtn.setAttribute('aria-label', 'Previous slide');
     prevBtn.textContent = '‹';
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'atlas-lightbox-nav-btn';
+    nextBtn.style.touchAction = 'manipulation';
+    nextBtn.title = 'Next photo';
     nextBtn.setAttribute('aria-label', 'Next slide');
     nextBtn.textContent = '›';
+    if (this._slides.length <= 1) {
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+    }
     nav.append(prevBtn, nextBtn);
 
     footer.append(info, nav);
     card.append(closeBtn, imgWrap, footer);
     backdrop.appendChild(card);
 
-    const renderSlide = () => {
+    const renderSlide = (direction = 0) => {
       const s = this._slides[idx];
+      if (!s) return;
       const display = this._getSlideDisplay(s);
       img.dataset.fallbackApplied = (s.id === 'postcard' || s._offlineFallback) ? '1' : '0';
       img.src = display.src;
@@ -1254,28 +1530,46 @@ export class MediaTheater {
       titleEl.textContent = `${display.title} (${idx + 1}/${this._slides.length})`;
       descEl.textContent = display.caption;
       creditEl.textContent = display.credit;
+      if (direction !== 0) {
+        this._animateSwipeEntrance(img, direction);
+      }
+    };
+
+    const goStep = (delta, animate = false) => {
+      if (this._slides.length <= 1) return;
+      idx = (idx + delta + this._slides.length) % this._slides.length;
+      renderSlide(animate ? delta : 0);
+      if (!this._playing) {
+        this._selectSlide(idx);
+      }
     };
 
     this._attachSafeFallback(img, () => {
       const s = this._slides[idx];
       if (s && s.id !== 'postcard') {
         this._handleSlideOfflineFallback(idx);
-        renderSlide();
+        renderSlide(0);
       }
     });
 
-    renderSlide();
+    renderSlide(0);
 
-    prevBtn.addEventListener('click', () => {
-      idx = (idx - 1 + this._slides.length) % this._slides.length;
-      renderSlide();
+    // 1-finger horizontal swipe navigation across fullscreen lightbox
+    this._lightboxSwipe = this._attachHorizontalSwipe(card, {
+      getImageEl: () => img,
+      canSwipe: () => this._slides.length > 1,
+      onSwipeCommitted: () => {
+        suppressBackdropCloseUntil = performance.now() + 420;
+      },
+      onSwipeNext: () => goStep(1, true),
+      onSwipePrev: () => goStep(-1, true)
     });
-    nextBtn.addEventListener('click', () => {
-      idx = (idx + 1) % this._slides.length;
-      renderSlide();
-    });
+
+    prevBtn.addEventListener('click', () => goStep(-1, false));
+    nextBtn.addEventListener('click', () => goStep(1, false));
     closeBtn.addEventListener('click', () => this._closeLightbox());
     backdrop.addEventListener('click', (e) => {
+      if (performance.now() < suppressBackdropCloseUntil) return;
       if (e.target === backdrop) this._closeLightbox();
     });
 
@@ -1291,6 +1585,10 @@ export class MediaTheater {
   }
 
   _closeLightbox() {
+    if (this._lightboxSwipe) {
+      this._lightboxSwipe.destroy();
+      this._lightboxSwipe = null;
+    }
     if (this._keyHandler) {
       window.removeEventListener('keydown', this._keyHandler);
       this._keyHandler = null;

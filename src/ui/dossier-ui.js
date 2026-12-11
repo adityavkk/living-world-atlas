@@ -15,6 +15,16 @@ const NUMBER_FMT = typeof Intl !== 'undefined' ? new Intl.NumberFormat('en-US') 
 
 const DEFAULT_SCALE_NOTES = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
 
+function isBottomSheetViewport() {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth <= 860 || (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+}
+
+function getViewportHeight() {
+  if (typeof window === 'undefined') return 900;
+  return window.visualViewport?.height || window.innerHeight || 900;
+}
+
 const MUSIC_REGION_DISPLAY = {
   south_asian_raga: 'South Asian Raga',
   middle_east_maqam: 'Middle Eastern & Maghreb Maqam',
@@ -888,7 +898,7 @@ function buildNarrativeSections(country, depthTier) {
       highlights: [
         { label: 'Demographics & Spatial Profile', text: geopolitics || demoNote },
         history ? { label: 'Cultural Legacy & Innovations', text: history } : null,
-        unesco ? { label: 'UNESCO Heritage & Recognition', text: unesco } : null
+        unesco ? { label: String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO Heritage & Recognition', text: unesco } : null
       ].filter(Boolean)
     };
   }
@@ -950,7 +960,7 @@ function buildWonderCards(country, depthTier) {
     {
       icon: '🌐',
       accent: 'gold',
-      label: 'UNESCO Heritage',
+      label: String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential Heritage' : 'UNESCO Heritage',
       value: unesco || `Celebrated sites of universal cultural and natural value in ${country?.name || 'the nation'}.`
     },
     {
@@ -982,7 +992,8 @@ export class DossierUI {
     onCompareCountry = null,
     onClose = null,
     onStampClick = null,
-    onExpandedChange = null
+    onExpandedChange = null,
+    onLayoutChange = null
   } = {}) {
     this.rootEl = rootEl;
     this.flagsMap = flagsMap || {};
@@ -995,6 +1006,7 @@ export class DossierUI {
     this.onClose = onClose;
     this.onStampClick = onStampClick;
     this.onExpandedChange = onExpandedChange;
+    this.onLayoutChange = onLayoutChange;
 
     this.mediaTheater = new MediaTheater({
       ethnoAudio,
@@ -1014,6 +1026,12 @@ export class DossierUI {
     this._isVisited = false;
     this._open = false;
     this._expanded = false;
+    this._sheetDrag = null;
+    this._isSheetDragging = false;
+    this._suppressHandleClickUntil = 0;
+    this._suppressHeaderClickUntil = 0;
+    this._sheetSnapUntil = 0;
+    this._sheetSnapTimer = null;
     this._melodyPlaying = false;
     this._melodyStartTime = 0;
     this._currentTrackDurationSec = 12;
@@ -1050,12 +1068,34 @@ export class DossierUI {
 
     this._onKeyDown = this._handleKeyDown.bind(this);
     this._onVoiceFallback = this._handleVoiceFallback.bind(this);
+    this._onRootTransitionEnd = (e) => {
+      if (e.target === this.rootEl && e.propertyName === 'height' && this._open && !this._isSheetDragging) {
+        this._sheetSnapUntil = 0;
+        this._notifyLayoutChange();
+      }
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('keydown', this._onKeyDown);
       window.addEventListener('atlas:voice-fallback', this._onVoiceFallback);
     }
 
     this._initShell();
+  }
+
+  get sheetExpanded() {
+    return this._expanded;
+  }
+
+  set sheetExpanded(val) {
+    this._expanded = Boolean(val);
+  }
+
+  get isExpanded() {
+    return this._expanded;
+  }
+
+  setExpanded(nextExpanded, opts = {}) {
+    this._setExpanded(Boolean(nextExpanded), opts);
   }
 
   get currentCountry() {
@@ -1074,9 +1114,16 @@ export class DossierUI {
   }
 
   dispose() {
-    this._cleanupSheetDrag?.();
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
+    if (this.rootEl) {
+      this.rootEl.removeEventListener('transitionend', this._onRootTransitionEnd);
+    }
     if (typeof window !== 'undefined') {
       window.removeEventListener('keydown', this._onKeyDown);
       window.removeEventListener('atlas:voice-fallback', this._onVoiceFallback);
@@ -1165,20 +1212,36 @@ export class DossierUI {
     if (!this.rootEl) return;
     this.rootEl.classList.add('dossier-drawer');
     this.rootEl.setAttribute('aria-hidden', 'true');
+    this.rootEl.addEventListener('transitionend', this._onRootTransitionEnd);
   }
 
   isOpen() {
     return this._open;
   }
 
+  _getBottomSheetHeight(vh) {
+    const fallback = Math.round(vh * (this.sheetExpanded ? 0.78 : 0.46));
+    if (!this._open || !this.rootEl) return fallback;
+    if (!this._isSheetDragging && this._sheetSnapUntil && performance.now() < this._sheetSnapUntil) {
+      return fallback;
+    }
+    if (typeof this.rootEl.getBoundingClientRect === 'function') {
+      const rect = this.rootEl.getBoundingClientRect();
+      if (rect && Number.isFinite(rect.height) && rect.height >= 80 && rect.height <= vh * 0.90) {
+        return Math.round(rect.height);
+      }
+    }
+    return fallback;
+  }
+
   getLayoutOffsets() {
     if (!this._open) return { dxPx: 0, dyPx: 0 };
     const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const vh = getViewportHeight();
     // Three.js camera.setViewOffset(+dx, +dy) shifts the rendered globe LEFT (+dx) and UP (+dy)
-    if (w <= 860) {
-      const sheetFrac = this._expanded ? 0.72 : 0.47;
-      return { dxPx: 0, dyPx: Math.round(h * sheetFrac * 0.45) };
+    if (isBottomSheetViewport()) {
+      const sheetH = this._getBottomSheetHeight(vh);
+      return { dxPx: 0, dyPx: Math.round(sheetH * 0.45) };
     }
     if (w <= 1100) {
       return { dxPx: 186, dyPx: -14 };
@@ -1192,25 +1255,25 @@ export class DossierUI {
    */
   getSafeViewportRect() {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const vh = getViewportHeight();
     const top = 74;
 
     if (!this._open) {
-      return { left: 14, top, right: Math.max(14, w - 14), bottom: Math.max(top, h - 18) };
+      return { left: 14, top, right: Math.max(14, w - 14), bottom: Math.max(top, Math.round(vh) - 18) };
     }
-    if (w <= 860) {
-      const sheetFrac = this._expanded ? 0.72 : 0.47;
+    if (isBottomSheetViewport()) {
+      const sheetH = this._getBottomSheetHeight(vh);
       return {
         left: 12,
         top,
         right: Math.max(12, w - 12),
-        bottom: Math.max(top + 20, Math.round(h * (1 - sheetFrac)) - 14)
+        bottom: Math.max(top + 20, Math.round(vh - sheetH) - 14)
       };
     }
     if (w <= 1100) {
-      return { left: 14, top, right: Math.max(14, w - 384), bottom: Math.max(top, h - 18) };
+      return { left: 14, top, right: Math.max(14, w - 384), bottom: Math.max(top, Math.round(vh) - 18) };
     }
-    return { left: 14, top, right: Math.max(14, w - 434), bottom: Math.max(top, h - 18) };
+    return { left: 14, top, right: Math.max(14, w - 434), bottom: Math.max(top, Math.round(vh) - 18) };
   }
 
   _isLoopEnabled() {
@@ -1223,6 +1286,13 @@ export class DossierUI {
   open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false, travelIcon = '✈' } = {}) {
     if (!country || !this.rootEl) return;
     const isNewCountry = this._country?.iso2 !== country.iso2;
+
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
+    this._sheetSnapUntil = 0;
 
     this._stopTimersAndAudio(isNewCountry);
     this._country = country;
@@ -1243,6 +1313,9 @@ export class DossierUI {
 
     this._renderAll();
     this.rootEl.dataset.tier = this._depthTier;
+    this.rootEl.classList.remove('is-sheet-dragging');
+    this.rootEl.style.height = '';
+    this.rootEl.style.transition = '';
     this.rootEl.classList.add('is-open');
     this.rootEl.classList.toggle('is-expanded', this._expanded);
     this.rootEl.setAttribute('aria-hidden', 'false');
@@ -1368,15 +1441,23 @@ export class DossierUI {
   }
 
   _closeInternal(userInitiated) {
-    this._cleanupSheetDrag?.();
+    this._cancelSheetDrag();
+    if (this._sheetSnapTimer) {
+      clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = null;
+    }
+    this._sheetSnapUntil = 0;
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
     this._open = false;
     this._expanded = false;
     if (this.rootEl) {
-      this.rootEl.classList.remove('is-open', 'is-expanded', 'is-dragging');
-      this.rootEl.style.transform = '';
+      this.rootEl.classList.remove('is-open', 'is-expanded', 'is-sheet-dragging');
+      this.rootEl.style.height = '';
+      this.rootEl.style.transition = '';
       this.rootEl.setAttribute('aria-hidden', 'true');
+      const handle = this.rootEl.querySelector('.dossier-sheet-handle');
+      if (handle) handle.setAttribute('aria-expanded', 'false');
     }
     if (typeof document !== 'undefined') {
       document.body.classList.remove('dossier-open', 'dossier-expanded');
@@ -1456,10 +1537,8 @@ export class DossierUI {
     const country = this._country;
     if (!country || !this.rootEl) return;
 
-    // Cleanly dispose any prior live visualizers, sheet drag listeners & motif timers before replacing DOM
-    this._cleanupSheetDrag?.();
-    this.rootEl.classList.remove('is-dragging');
-    this.rootEl.style.transform = '';
+    // Cleanly cancel any in-flight sheet drag and dispose prior live visualizers & motif timers before replacing DOM
+    this._cancelSheetDrag();
     this._disposeVisualizers();
     this._stopProgressLoop();
     this._stopMotifDemo();
@@ -1500,7 +1579,7 @@ export class DossierUI {
     this.rootEl.dataset.tier = this._depthTier;
 
     this.rootEl.innerHTML = `
-      <div class="dossier-sheet-handle" aria-hidden="true"><span></span></div>
+      <div class="dossier-sheet-handle" role="button" tabindex="0" aria-label="Drag or tap to resize sheet" aria-expanded="${this._expanded ? 'true' : 'false'}" style="touch-action: none;"><span></span></div>
 
       <header class="dossier-header">
         <div class="dossier-hero-top">
@@ -1516,7 +1595,7 @@ export class DossierUI {
           </div>
 
           <div class="dossier-header-controls">
-            <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" title="${this._expanded ? 'Compact' : 'Expand'}">
+            <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">
               ${this._expanded ? '⌄' : '⌃'}
             </button>
             <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country dossier" title="Close">
@@ -1838,7 +1917,7 @@ export class DossierUI {
             </div>
           </dl>
           <div class="scholar-unesco-citation">
-            <span class="scholar-note-tag">UNESCO World Heritage Citation</span>
+            <span class="scholar-note-tag">${String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO World Heritage Citation'}</span>
             <p>${this._escapeHtml(unescoCitation)}</p>
           </div>
         </article>
@@ -2297,64 +2376,63 @@ export class DossierUI {
       this._startMotifPractice();
     });
 
-    // 8 Scale Pads — zero-latency multi-touch chords via pointerdown, with keyboard & programmatic click support
+    // 8 Scale Pads — zero-latency multi-touch Pointer Events + keyboard fallback
     panel.querySelectorAll('.scale-pad-btn').forEach((btn) => {
       const idx = Number(btn.dataset.padIndex || 0);
-      let lastPointerDownAt = -Infinity;
-      let lastPointerUpAt = -Infinity;
-      let suppressNextClick = false;
-      const activePointerIds = new Set();
+      btn.style.touchAction = 'manipulation';
+      btn.style.userSelect = 'none';
+      btn.style.webkitUserSelect = 'none';
 
-      const releaseHeld = (pointerId) => {
-        if (activePointerIds.has(pointerId)) {
-          activePointerIds.delete(pointerId);
-          if (activePointerIds.size === 0) {
-            btn.classList.remove('is-touch-held');
-          }
+      let lastPointerDownTs = -Infinity;
+      const activePointers = new Set();
+
+      const clearPressed = () => {
+        if (btn._pressTimer) {
+          clearTimeout(btn._pressTimer);
+          btn._pressTimer = null;
+        }
+        btn.classList.remove('is-pressed');
+      };
+
+      const releasePointer = (e) => {
+        if (e?.pointerId != null) {
+          activePointers.delete(e.pointerId);
+        } else {
+          activePointers.clear();
+        }
+        if (activePointers.size === 0) {
+          clearPressed();
         }
       };
 
       btn.addEventListener('pointerdown', (e) => {
-        // Allow all touch/pen pointers simultaneously (multi-touch chords); ignore non-primary mouse buttons
+        // Accept primary mouse button OR any touch/pen pointer (supports simultaneous multi-finger chords!)
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        lastPointerDownAt = performance.now();
-        suppressNextClick = true;
-        activePointerIds.add(e.pointerId);
-        btn.classList.add('is-touch-held');
-        this._playPad(idx, btn);
+        lastPointerDownTs = performance.now();
+        if (e.pointerId != null) activePointers.add(e.pointerId);
+
+        if (btn._pressTimer) {
+          clearTimeout(btn._pressTimer);
+          btn._pressTimer = null;
+        }
+        btn.classList.add('is-pressed');
+        btn._pressTimer = setTimeout(() => {
+          btn._pressTimer = null;
+          activePointers.clear();
+          btn.classList.remove('is-pressed');
+        }, 220);
+
+        this._playPad(idx, btn, { skipFlash: true });
       });
 
-      btn.addEventListener('pointerup', (e) => {
-        lastPointerUpAt = performance.now();
-        releaseHeld(e.pointerId);
-      });
-
-      btn.addEventListener('pointercancel', (e) => {
-        lastPointerUpAt = performance.now();
-        suppressNextClick = false;
-        releaseHeld(e.pointerId);
-      });
-
-      btn.addEventListener('pointerleave', (e) => {
-        releaseHeld(e.pointerId);
-      });
+      btn.addEventListener('pointerup', releasePointer);
+      btn.addEventListener('pointercancel', releasePointer);
+      btn.addEventListener('pointerleave', releasePointer);
 
       btn.addEventListener('click', (e) => {
-        // Programmatic btn.click() (e.g. automated verification) always plays cleanly
-        if (!e.isTrusted) {
-          this._playPad(idx, btn);
-          return;
-        }
-        const now = performance.now();
-        const isKeyboardClick = e.detail === 0 && (!e.pointerType || e.pointerType === '');
-        if (suppressNextClick) {
-          suppressNextClick = false;
-          // Suppress synthetic click following pointerdown/pointerup (including long-press release)
-          if (!isKeyboardClick || now - lastPointerDownAt < 500 || now - lastPointerUpAt < 500) {
-            return;
-          }
-        }
-        if (now - lastPointerDownAt < 450 && e.detail > 0) {
+        const sincePointerDown = performance.now() - lastPointerDownTs;
+        const isPointerClick = e.detail > 0 || (typeof e.pointerType === 'string' && e.pointerType !== '');
+        if (sincePointerDown < 500 && isPointerClick) {
           return;
         }
         this._playPad(idx, btn);
@@ -2371,7 +2449,7 @@ export class DossierUI {
     const tier = this._depthTier;
     const allCards = buildWonderCards(country, tier);
     const cards = tier === 'explorer'
-      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Cultural Gift')
+      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Potential Heritage' && c.label !== 'Cultural Gift')
       : allCards;
 
     const density = fmtDensity(country.population, country.area);
@@ -2424,209 +2502,321 @@ export class DossierUI {
     `;
   }
 
-  _setExpanded(expanded) {
-    const next = Boolean(expanded);
-    const changed = next !== this._expanded;
-    this._expanded = next;
+  _notifyLayoutChange() {
+    try {
+      this.onExpandedChange?.(this._expanded);
+    } catch {}
+    try {
+      this.onLayoutChange?.({
+        open: this._open,
+        expanded: this._expanded,
+        dragging: this._isSheetDragging,
+        offsets: this.getLayoutOffsets(),
+        safeRect: this.getSafeViewportRect()
+      });
+    } catch {}
+  }
+
+  _setExpanded(nextExpanded, { notify = true } = {}) {
+    const expanded = Boolean(nextExpanded);
+    this._expanded = expanded;
     if (this.rootEl) {
-      this.rootEl.classList.toggle('is-expanded', this._expanded);
+      this.rootEl.classList.toggle('is-expanded', expanded);
+      const handle = this.rootEl.querySelector('.dossier-sheet-handle');
+      if (handle) {
+        handle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
       const btn = this.rootEl.querySelector('[data-action="toggle-expand"]');
       if (btn) {
-        btn.textContent = this._expanded ? '⌄' : '⌃';
-        btn.setAttribute('aria-label', this._expanded ? 'Compact panel' : 'Expand panel');
-        btn.title = this._expanded ? 'Compact' : 'Expand';
+        btn.textContent = expanded ? '⌄' : '⌃';
+        btn.setAttribute('aria-label', expanded ? 'Compact panel' : 'Expand panel');
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        btn.title = expanded ? 'Compact' : 'Expand';
       }
     }
     if (typeof document !== 'undefined') {
-      document.body.classList.toggle('dossier-expanded', this._expanded);
+      document.body.classList.toggle('dossier-expanded', this._open && expanded);
     }
-    if (changed) {
-      this.onExpandedChange?.(this._expanded);
-      this.callbacks?.onExpandedChange?.(this._expanded);
+    if (notify) {
+      this._sheetSnapUntil = performance.now() + 340;
+      if (this._sheetSnapTimer) clearTimeout(this._sheetSnapTimer);
+      this._sheetSnapTimer = setTimeout(() => {
+        this._sheetSnapTimer = null;
+        this._sheetSnapUntil = 0;
+        if (this._open && !this._isSheetDragging) {
+          this._notifyLayoutChange();
+        }
+      }, 340);
+      this._notifyLayoutChange();
     }
   }
 
-  _bindSheetDragGestures() {
-    this._cleanupSheetDrag?.();
-    if (!this.rootEl) return;
-
-    const handleEl = this.rootEl.querySelector('.dossier-sheet-handle');
-    const headerEl = this.rootEl.querySelector('.dossier-header');
-    if (!handleEl && !headerEl) return;
-
-    const isPortraitSheet = () =>
-      typeof window !== 'undefined' &&
-      (window.innerWidth <= 860 || Boolean(window.matchMedia?.('(max-width: 860px)')?.matches));
-
-    let drag = null;
-    let lastMoveEvent = null;
-
-    const detachActiveWindowListeners = () => {
+  _cancelSheetDrag() {
+    const drag = this._sheetDrag;
+    this._sheetDrag = null;
+    this._isSheetDragging = false;
+    if (drag) {
       if (typeof window !== 'undefined') {
-        window.removeEventListener('pointermove', onPointerMove);
-        window.removeEventListener('pointerup', onPointerEnd);
-        window.removeEventListener('pointercancel', onPointerEnd);
+        window.removeEventListener('pointermove', drag.onMove);
+        window.removeEventListener('pointerup', drag.onEnd);
+        window.removeEventListener('pointercancel', drag.onEnd);
       }
-      if (drag?.targetEl) {
-        drag.targetEl.removeEventListener('pointermove', onPointerMove);
-        drag.targetEl.removeEventListener('pointerup', onPointerEnd);
-        drag.targetEl.removeEventListener('pointercancel', onPointerEnd);
-      }
-    };
-
-    const onPointerMove = (e) => {
-      if (!drag || e.pointerId !== drag.pointerId) return;
-      if (e === lastMoveEvent) return;
-      lastMoveEvent = e;
-
-      const dy = e.clientY - drag.startY;
-      const dx = e.clientX - drag.startX;
-      drag.dy = dy;
-      drag.dx = dx;
-      if (!drag.moved && (Math.abs(dy) > 4 || Math.abs(dx) > 4)) {
-        drag.moved = true;
-      }
-
-      let visualDy = dy;
-      if (dy < 0) {
-        const absUp = -dy;
-        if (this._expanded) {
-          // Gentle rubber-band resistance upward when already expanded
-          visualDy = -Math.min(44, (absUp * 0.28) / (1 + absUp / 200));
-        } else {
-          // 1:1 finger follow upward up to 110px, then gentle rubber-band resistance
-          const freeUp = 110;
-          if (absUp <= freeUp) {
-            visualDy = dy;
-          } else {
-            const extra = absUp - freeUp;
-            visualDy = -(freeUp + Math.min(46, (extra * 0.3) / (1 + extra / 180)));
+      if (drag.captureEl) {
+        drag.captureEl.removeEventListener('pointermove', drag.onMove);
+        drag.captureEl.removeEventListener('pointerup', drag.onEnd);
+        drag.captureEl.removeEventListener('pointercancel', drag.onEnd);
+        try {
+          if (drag.pointerId != null && drag.captureEl.hasPointerCapture?.(drag.pointerId)) {
+            drag.captureEl.releasePointerCapture(drag.pointerId);
           }
-        }
-      } else {
-        const maxDown = typeof window !== 'undefined' ? window.innerHeight : 900;
-        visualDy = Math.min(maxDown, dy);
+        } catch {}
       }
+    }
+    if (this.rootEl) {
+      this.rootEl.classList.remove('is-sheet-dragging');
+      this.rootEl.style.height = '';
+      this.rootEl.style.transition = '';
+    }
+  }
 
-      if (this.rootEl) {
-        this.rootEl.style.transform = `translate3d(0, ${visualDy.toFixed(1)}px, 0)`;
-      }
-    };
+  _bindSheetDrag() {
+    if (!this.rootEl) return;
+    const handle = this.rootEl.querySelector('.dossier-sheet-handle');
+    const header = this.rootEl.querySelector('.dossier-header');
+    const heroTop = header?.querySelector('.dossier-hero-top');
+    if (heroTop) {
+      heroTop.style.touchAction = 'none';
+    }
 
-    const onPointerEnd = (e) => {
-      if (!drag || e.pointerId !== drag.pointerId) return;
-      const activeDrag = drag;
-      detachActiveWindowListeners();
-      drag = null;
-      lastMoveEvent = null;
-
-      try {
-        if (activeDrag.targetEl?.hasPointerCapture?.(e.pointerId)) {
-          activeDrag.targetEl.releasePointerCapture(e.pointerId);
-        }
-      } catch {}
-
-      if (this.rootEl) {
-        this.rootEl.classList.remove('is-dragging');
-        this.rootEl.style.transform = '';
-      }
-
-      if (e.type === 'pointercancel') {
-        return;
-      }
-
-      const dy = Number.isFinite(e.clientY) ? (e.clientY - activeDrag.startY) : activeDrag.dy;
-      const dx = Number.isFinite(e.clientX) ? (e.clientX - activeDrag.startX) : activeDrag.dx;
-      const elapsedMs = Math.max(1, performance.now() - activeDrag.startTime);
-      const vy = dy / elapsedMs;
-
-      // Quick tap on the grab handle toggles compact <-> expanded
-      if (activeDrag.fromHandle && Math.abs(dy) < 10 && Math.abs(dx) < 10 && elapsedMs < 350) {
-        this._setExpanded(!this._expanded);
-        return;
-      }
-
-      // Strong swipe UP expands the bottom sheet
-      if (dy < -42 || (dy < -14 && vy < -0.35)) {
-        this._setExpanded(true);
-        return;
-      }
-
-      // Strong swipe DOWN collapses expanded -> compact, or dismisses compact -> closed
-      if (this._expanded) {
-        if (dy > 55 || (dy > 16 && vy > 0.4)) {
-          this._setExpanded(false);
-        }
-      } else if (dy > 75 || (dy > 20 && vy > 0.5)) {
-        this._closeInternal(true);
-      }
-    };
-
-    const onPointerDown = (e) => {
-      if (!this._open || !this.rootEl || !isPortraitSheet()) return;
+    const startDrag = (e, startedOnHandle) => {
+      if (!this._open || !this.rootEl || !isBottomSheetViewport()) return;
+      if (e.isPrimary === false) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (drag) return;
 
-      const fromHandle = Boolean(
-        handleEl && (e.currentTarget === handleEl || e.target?.closest?.('.dossier-sheet-handle'))
-      );
-      if (
-        !fromHandle &&
-        e.target?.closest?.('button, a, input, select, textarea, [role="button"], [role="tab"]')
-      ) {
-        return;
-      }
+      this._cancelSheetDrag();
 
-      const targetEl = e.currentTarget;
-      try {
-        targetEl.setPointerCapture?.(e.pointerId);
-      } catch {}
+      const vh = getViewportHeight();
+      const rectH = this.rootEl.getBoundingClientRect?.().height || 0;
+      const startHeight = rectH >= 80 && rectH <= vh * 0.92 ? rectH : this._getBottomSheetHeight(vh);
+      const captureEl = startedOnHandle ? handle : header;
+      const now = performance.now();
 
-      drag = {
+      const drag = {
         pointerId: e.pointerId,
-        targetEl,
-        fromHandle,
+        captureEl,
+        startedOnHandle,
         startX: e.clientX,
         startY: e.clientY,
-        startTime: performance.now(),
-        moved: false,
-        dy: 0,
-        dx: 0
+        startHeight,
+        currentHeight: startHeight,
+        lastY: e.clientY,
+        lastTime: now,
+        velocityY: 0,
+        totalTravel: 0,
+        engaged: false,
+        lastMoveEvent: null,
+        onMove: null,
+        onEnd: null
       };
-      lastMoveEvent = null;
 
-      this.rootEl.classList.add('is-dragging');
-      targetEl.addEventListener('pointermove', onPointerMove);
-      targetEl.addEventListener('pointerup', onPointerEnd);
-      targetEl.addEventListener('pointercancel', onPointerEnd);
+      const onMove = (moveEvt) => {
+        if (this._sheetDrag !== drag || !this.rootEl) return;
+        if (moveEvt === drag.lastMoveEvent) return;
+        drag.lastMoveEvent = moveEvt;
+        if (drag.pointerId != null && moveEvt.pointerId != null && moveEvt.pointerId !== drag.pointerId) return;
+
+        const dx = moveEvt.clientX - drag.startX;
+        const dy = moveEvt.clientY - drag.startY;
+        drag.totalTravel = Math.max(drag.totalTravel, Math.hypot(dx, dy));
+
+        if (!drag.engaged) {
+          if (!drag.startedOnHandle && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            this._cancelSheetDrag();
+            return;
+          }
+          if (Math.abs(dy) <= 6) return;
+          drag.engaged = true;
+          this._isSheetDragging = true;
+          this._sheetSnapUntil = 0;
+          this.rootEl.classList.add('is-sheet-dragging');
+          this.rootEl.style.transition = 'none';
+        }
+
+        const moveNow = performance.now();
+        const stepDy = moveEvt.clientY - drag.lastY;
+        const dt = moveNow - drag.lastTime;
+        if (dt >= 4) {
+          const instV = stepDy / dt;
+          drag.velocityY = drag.velocityY * 0.35 + instV * 0.65;
+          drag.lastY = moveEvt.clientY;
+          drag.lastTime = moveNow;
+        } else if (Math.abs(stepDy) > 0) {
+          drag.velocityY = stepDy / 16;
+          drag.lastY = moveEvt.clientY;
+          drag.lastTime = moveNow;
+        }
+
+        const curVh = getViewportHeight();
+        const getMaxSheetH = (vh) => {
+          const defaultMax = Math.round(vh * 0.88);
+          if (
+            typeof document !== 'undefined' &&
+            document.body?.classList?.contains('quest-active') &&
+            !document.body.classList.contains('expedition-active') &&
+            !document.body.classList.contains('tour-active')
+          ) {
+            const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+            const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+            return Math.max(260, Math.min(defaultMax, vh - bannerBottom - 86));
+          }
+          return defaultMax;
+        };
+        const maxH = getMaxSheetH(curVh);
+        const clampedH = Math.max(110, Math.min(maxH, Math.round(drag.startHeight - dy)));
+        drag.currentHeight = clampedH;
+        this.rootEl.style.height = `${clampedH}px`;
+        if (moveEvt.cancelable) moveEvt.preventDefault();
+      };
+
+      const onEnd = (endEvt) => {
+        if (this._sheetDrag !== drag) return;
+        if (drag.pointerId != null && endEvt.pointerId != null && endEvt.pointerId !== drag.pointerId) return;
+
+        const endNow = performance.now();
+        const curVh = getViewportHeight();
+        const defaultMax = Math.round(curVh * 0.88);
+        let maxDragH = defaultMax;
+        if (
+          typeof document !== 'undefined' &&
+          document.body?.classList?.contains('quest-active') &&
+          !document.body.classList.contains('expedition-active') &&
+          !document.body.classList.contains('tour-active')
+        ) {
+          const br = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect();
+          const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
+          maxDragH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
+        }
+        const expandThreshold = Math.min(curVh * 0.60, Math.round((curVh * 0.46 + maxDragH) * 0.5));
+        if (Number.isFinite(endEvt.clientY)) {
+          const dy = endEvt.clientY - drag.startY;
+          const dx = Number.isFinite(endEvt.clientX) ? endEvt.clientX - drag.startX : 0;
+          drag.totalTravel = Math.max(drag.totalTravel, Math.hypot(dx, dy));
+          if (drag.engaged || Math.abs(dy) > 6) {
+            const stepDy = endEvt.clientY - drag.lastY;
+            const dt = endNow - drag.lastTime;
+            if (dt >= 4 && Math.abs(stepDy) > 0) {
+              const instV = stepDy / dt;
+              drag.velocityY = drag.velocityY * 0.35 + instV * 0.65;
+            } else if (dt > 120) {
+              drag.velocityY = 0;
+            }
+            drag.currentHeight = Math.max(110, Math.min(maxDragH, Math.round(drag.startHeight - dy)));
+          }
+        } else if (endNow - drag.lastTime > 120) {
+          drag.velocityY = 0;
+        }
+
+        const wasCancelled = endEvt.type === 'pointercancel';
+        const finalHeight = drag.currentHeight;
+        const velocityY = drag.velocityY;
+        const totalTravel = drag.totalTravel;
+        const engaged = drag.engaged;
+
+        this._cancelSheetDrag();
+
+        if (drag.startedOnHandle || totalTravel >= 8) {
+          this._suppressHandleClickUntil = performance.now() + 420;
+        }
+        if (totalTravel >= 8) {
+          this._suppressHeaderClickUntil = performance.now() + 420;
+        }
+
+        if (totalTravel < 8) {
+          if (!wasCancelled && drag.startedOnHandle) {
+            this._setExpanded(!this._expanded);
+          }
+          return;
+        }
+
+        if (wasCancelled) {
+          if (engaged) {
+            this._setExpanded(finalHeight > expandThreshold);
+          }
+          return;
+        }
+
+        if (finalHeight < curVh * 0.25 || (velocityY > 0.65 && finalHeight < curVh * 0.56)) {
+          this._closeInternal(true);
+        } else if (finalHeight > expandThreshold || velocityY < -0.55) {
+          this._setExpanded(true);
+        } else {
+          this._setExpanded(false);
+        }
+      };
+
+      drag.onMove = onMove;
+      drag.onEnd = onEnd;
+      this._sheetDrag = drag;
+
+      try {
+        if (drag.pointerId != null) {
+          captureEl?.setPointerCapture?.(drag.pointerId);
+        }
+      } catch {}
+
       if (typeof window !== 'undefined') {
-        window.addEventListener('pointermove', onPointerMove);
-        window.addEventListener('pointerup', onPointerEnd);
-        window.addEventListener('pointercancel', onPointerEnd);
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+      }
+      if (captureEl) {
+        captureEl.addEventListener('pointermove', onMove, { passive: false });
+        captureEl.addEventListener('pointerup', onEnd);
+        captureEl.addEventListener('pointercancel', onEnd);
       }
     };
 
-    handleEl?.addEventListener('pointerdown', onPointerDown);
-    headerEl?.addEventListener('pointerdown', onPointerDown);
+    if (handle) {
+      handle.addEventListener('pointerdown', (e) => startDrag(e, true));
+      handle.addEventListener('click', (e) => {
+        if (performance.now() < this._suppressHandleClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (isBottomSheetViewport()) {
+          this._setExpanded(!this._expanded);
+        }
+      });
+      handle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this._setExpanded(!this._expanded);
+        }
+      });
+    }
 
-    this._cleanupSheetDrag = () => {
-      detachActiveWindowListeners();
-      handleEl?.removeEventListener('pointerdown', onPointerDown);
-      headerEl?.removeEventListener('pointerdown', onPointerDown);
-      drag = null;
-      lastMoveEvent = null;
-      if (this.rootEl) {
-        this.rootEl.classList.remove('is-dragging');
-        this.rootEl.style.transform = '';
-      }
-      this._cleanupSheetDrag = null;
-    };
+    if (header) {
+      header.addEventListener('pointerdown', (e) => {
+        if (!isBottomSheetViewport()) return;
+        if (e.target?.closest?.('button, a, input, select, textarea, [role="tab"], [role="button"], .dossier-tabs, .dossier-quick-actions')) {
+          return;
+        }
+        startDrag(e, false);
+      });
+      header.addEventListener('click', (e) => {
+        if (performance.now() < this._suppressHeaderClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+    }
   }
 
   _bindHeaderEvents(country) {
     if (!this.rootEl) return;
 
-    this._bindSheetDragGestures();
+    this._bindSheetDrag();
 
     this.rootEl.querySelector('[data-action="close-dossier"]')?.addEventListener('click', () => {
       this._closeInternal(true);
@@ -3030,28 +3220,32 @@ export class DossierUI {
   _flashPad(index, btnEl = null) {
     const targetBtn = btnEl || this.rootEl?.querySelector(`.scale-pad-btn[data-pad-index="${index}"]`);
     if (targetBtn) {
-      if (targetBtn._flashTimer) {
-        clearTimeout(targetBtn._flashTimer);
+      if (targetBtn._pressTimer) {
+        clearTimeout(targetBtn._pressTimer);
+        targetBtn._pressTimer = null;
       }
       targetBtn.classList.remove('is-pressed');
       void targetBtn.offsetWidth;
       targetBtn.classList.add('is-pressed');
-      targetBtn._flashTimer = setTimeout(() => {
+      targetBtn._pressTimer = setTimeout(() => {
+        targetBtn._pressTimer = null;
         targetBtn.classList.remove('is-pressed');
-        targetBtn._flashTimer = null;
-      }, 260);
+      }, 220);
     }
   }
 
-  _playPad(index, btnEl = null, { fromMotifDemo = false } = {}) {
+  _playPad(index, btnEl = null, { fromMotifDemo = false, skipFlash = false } = {}) {
     if (!this._country) return;
     const safeIdx = Math.max(0, Math.min(7, Math.floor(Number(index) || 0)));
-    this._flashPad(safeIdx, btnEl);
+    if (!skipFlash) {
+      this._flashPad(safeIdx, btnEl);
+    }
 
     const activeIdx = Math.max(0, this._instruments.findIndex((i) => i.id === this._selectedInstrumentId));
     let padResult = null;
 
     try {
+      this.ethnoAudio?.unlock?.();
       if (typeof this.ethnoAudio?.playScalePad === 'function') {
         padResult = this.ethnoAudio.playScalePad(this._country, safeIdx, activeIdx);
       } else if (typeof this.ethnoAudio?.playScaleNote === 'function') {

@@ -454,6 +454,28 @@ async function bootAtlas() {
   };
   document.addEventListener('pointerdown', unlockOnce, { capture: true, once: true });
 
+  // Sync html.is-touch-device class on coarse-pointer / touch-capable hardware & live touch pointerdowns
+  const syncTouchDeviceClass = (forceTouch = false) => {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const isTouchHardware =
+      forceTouch ||
+      Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) ||
+      (typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0);
+    if (isTouchHardware) {
+      document.documentElement.classList.add('is-touch-device');
+    }
+  };
+  syncTouchDeviceClass();
+  const handleTouchDevicePointerDown = (e) => {
+    if (e?.pointerType === 'touch') {
+      syncTouchDeviceClass(true);
+    }
+  };
+  document.addEventListener('pointerdown', handleTouchDevicePointerDown, {
+    capture: true,
+    passive: true
+  });
+
   // Late-bound module references for clean cross-callbacks
   let globe = null;
   let labelEngine = null;
@@ -488,14 +510,21 @@ async function bootAtlas() {
     }
     let { dxPx = 0, dyPx = 0 } = activePanel.getLayoutOffsets();
 
-    // On Portrait (<= 860px), compute the exact unobstructed vertical globe strip
-    // between any top Quest Banner and either a bottom-anchored Spotlight bar (when Quest +
-    // Spotlight are both open) or a top-anchored Spotlight card (no Quest Banner).
-    if (window.innerWidth <= 860) {
-      const h = window.innerHeight;
+    // On ALL Portrait tablets (Mini 744 -> Pro 13" 1024), compute the exact unobstructed vertical
+    // globe strip between any top Quest Banner and either a bottom-anchored Spotlight bar (Quest
+    // active OR expanded bottom sheet) or a top-anchored Spotlight card (half-peek without Quest).
+    const isPortraitSheetVp =
+      window.innerWidth <= 860 ||
+      (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+    if (isPortraitSheetVp) {
+      const h = Math.round(window.visualViewport?.height || window.innerHeight);
       const questBannerEl = document.querySelector('#quest-banner-root .quest-banner');
       const questRect = questBannerEl ? questBannerEl.getBoundingClientRect() : null;
       const hasTopQuest = Boolean(questRect && questRect.height > 0);
+      const isSheetExpanded = Boolean(
+        document.body?.classList?.contains('dossier-expanded') ||
+        document.body?.classList?.contains('compare-expanded')
+      );
       const spotOpen = Boolean(
         atlasUI?.isLandmarkSpotlightOpen?.() ||
         document.body?.classList?.contains('spotlight-open')
@@ -514,7 +543,7 @@ async function bootAtlas() {
       if (hasSpotRect) {
         const spotCenterY = (spotRect.top + spotRect.bottom) * 0.5;
         const midY = (openTop + openBottom) * 0.5;
-        spotIsBottomAnchored = hasTopQuest || spotCenterY >= midY;
+        spotIsBottomAnchored = hasTopQuest || isSheetExpanded || spotCenterY >= midY;
         if (spotIsBottomAnchored) {
           openBottom = Math.min(openBottom, Math.round(spotRect.top) - 12);
         } else {
@@ -525,27 +554,26 @@ async function bootAtlas() {
       if (hasTopQuest || hasSpotRect) {
         effectiveSafeRect = {
           ...safeRect,
-          top: Math.min(openTop, Math.max(safeRect.top, openBottom - 48)),
-          bottom: Math.max(openBottom, openTop + 48)
+          top: Math.min(openTop, Math.max(safeRect.top, openBottom - 40)),
+          bottom: Math.max(openBottom, openTop + 40)
         };
       }
 
       if (spotOpen) {
-        const bandTop = Math.min(openTop, Math.max(safeRect.top, openBottom - 40));
-        const bandBottom = Math.max(bandTop + 40, openBottom);
+        const bandTop = Math.min(openTop, Math.max(safeRect.top, openBottom - 36));
+        const bandBottom = Math.max(bandTop + 36, openBottom);
         // Aim the focused landmark pin + floating label right into the open center strip
         // (globe center projects to screenY = h * 0.5 - dyPx).
         const targetPinY = Math.round((bandTop + bandBottom) * 0.5);
         const desiredDy = Math.round(h * 0.5 - targetPinY);
-        if (hasTopQuest && spotIsBottomAnchored) {
-          // Bottom-anchored compact Spotlight bar + top Quest Banner:
-          // center the landmark cleanly inside [questBottom .. spotlightTop]
-          // (bump vertical offset cleanly if spotlight rect hasn't settled yet).
+        if (spotIsBottomAnchored) {
+          // Bottom-anchored compact Spotlight bar (Quest active OR manually expanded sheet):
+          // center the landmark pin cleanly ABOVE the Spotlight bar!
           dyPx = hasSpotRect
-            ? Math.max(-120, Math.min(Math.round(h * 0.38), desiredDy))
-            : Math.min(Math.round(h * 0.38), dyPx + 75);
+            ? Math.max(-120, Math.min(Math.round(h * 0.42), desiredDy))
+            : Math.min(Math.round(h * 0.42), dyPx + 75);
         } else {
-          // Top-anchored Spotlight card (no top Quest Banner): give downward breathing space
+          // Top-anchored Spotlight card (no top Quest Banner, half-peek sheet): give downward breathing space
           dyPx = Math.max(0, Math.min(dyPx, desiredDy));
         }
       }
@@ -642,6 +670,16 @@ async function bootAtlas() {
       if (idx < 0) idx = 0;
     }
     if (!landmark) return null;
+
+    // On portrait tablets (iPad Mini -> iPad Pro 13" Portrait), smoothly glide an expanded
+    // Dossier bottom sheet back to half-peek whenever a landmark is tapped/focused so the
+    // 3D landmark pin and Spotlight card both enjoy full unobstructed framing.
+    const isPortraitSheet =
+      window.innerWidth <= 860 ||
+      (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+    if (isPortraitSheet && dossierUI?.isOpen?.() && dossierUI?.sheetExpanded) {
+      dossierUI.setExpanded(false);
+    }
 
     currentCountryDetail.activeLandmarkIndex = idx;
     currentCountryDetail.activeLandmark = landmark;
@@ -1079,9 +1117,7 @@ async function bootAtlas() {
     if (compareUI?.isOpen?.()) {
       compareUI.close();
     }
-    if (dossierUI?.isOpen()) {
-      closeDossier();
-    }
+    closeDossier();
     const target = String(mode || 'mystery').toLowerCase();
     if (target === 'borderhop' || target === 'border-hop') {
       passportQuests?.startBorderHopQuest();
@@ -1293,6 +1329,9 @@ async function bootAtlas() {
     onSelectCountry: (iso2, opts) => {
       selectCountryByIso2(iso2, opts);
     },
+    onClearSelection: () => {
+      closeDossier();
+    },
     onExpeditionRoute: (stops, activeIdx) => {
       if (Array.isArray(stops) && stops.length) {
         if (compareUI?.isOpen?.()) {
@@ -1393,6 +1432,9 @@ async function bootAtlas() {
     },
     onPinch: (ratio) => {
       globe.applyPinchScale(ratio);
+    },
+    onPinchPan: (dx, dy) => {
+      globe.applyPinchPan?.(dx, dy);
     },
     onWheel: (deltaY) => {
       globe.applyWheelDelta(deltaY);
@@ -1522,16 +1564,63 @@ async function bootAtlas() {
     }
   });
 
-  // 10. Responsive Resize & iPad Rotation Handling
-  const handleResize = () => {
-    globe.resize();
-    labelEngine.resize();
+  // 10. Dynamic visualViewport, iPadOS Orientation, Keyboard Offset & DPR Reflow Handling
+  let viewportRafId = null;
+  let orientationTimerId = null;
+  let orientationLateTimerId = null;
+
+  const syncGlobeLayoutOffsets = () => {
     syncViewportOffset();
   };
-  window.addEventListener('resize', handleResize);
-  window.addEventListener('orientationchange', () => {
-    setTimeout(handleResize, 120);
-  });
+
+  const applyViewportMetricsNow = () => {
+    const vv = window.visualViewport;
+    const innerH = Math.max(1, Math.round(window.innerHeight || 800));
+    const vvH = Math.max(1, Math.round(vv?.height || innerH));
+    const kbOffset = Math.max(0, Math.round(innerH - vvH));
+
+    if (typeof document !== 'undefined' && document.documentElement) {
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--app-height', `${vvH}px`);
+      rootStyle.setProperty('--keyboard-offset', `${kbOffset}px`);
+      document.documentElement.classList.toggle('keyboard-open', kbOffset > 120);
+    }
+
+    globe.resize();
+    labelEngine.resize();
+    syncGlobeLayoutOffsets();
+  };
+
+  const syncViewportMetrics = () => {
+    if (viewportRafId !== null) return;
+    viewportRafId = requestAnimationFrame(() => {
+      viewportRafId = null;
+      applyViewportMetricsNow();
+    });
+  };
+
+  const handleOrientationChange = () => {
+    syncViewportMetrics();
+    if (orientationTimerId !== null) clearTimeout(orientationTimerId);
+    if (orientationLateTimerId !== null) clearTimeout(orientationLateTimerId);
+    // iPadOS Safari settles innerHeight & visualViewport slightly after orientationchange
+    orientationTimerId = setTimeout(() => {
+      orientationTimerId = null;
+      applyViewportMetricsNow();
+    }, 150);
+    orientationLateTimerId = setTimeout(() => {
+      orientationLateTimerId = null;
+      applyViewportMetricsNow();
+    }, 360);
+  };
+
+  applyViewportMetricsNow();
+  window.addEventListener('resize', syncViewportMetrics, { passive: true });
+  window.addEventListener('orientationchange', handleOrientationChange, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncViewportMetrics, { passive: true });
+    window.visualViewport.addEventListener('scroll', syncViewportMetrics, { passive: true });
+  }
 
   // 11. Register Service Worker cleanly on HTTPS / localhost only
   registerServiceWorker();
@@ -1600,6 +1689,7 @@ async function bootAtlas() {
       globe.focusLatLonImmediate(lat, lon, distance),
     projectLatLon: (lat, lon) => globe.projectLatLon(lat, lon),
     pickAtScreen: (x, y, opts) => globe.pickAtScreen(x, y, opts),
+    pickLandmarkAtScreen: (x, y, opts) => globe.pickLandmarkAtScreen(x, y, opts),
     pickDisputedAtScreen: (x, y) => globe.pickDisputedAtScreen(x, y),
     triggerDiscoveryRipple: (lat, lon) => globe.triggerDiscoveryRipple(lat, lon),
     compareCountries: (isoA, isoB = null) => openCompare(isoA, isoB),
@@ -1610,18 +1700,21 @@ async function bootAtlas() {
       ethnoAudio.unlock();
       atlasUI?.dismissWelcome?.();
       if (compareUI?.isOpen?.()) compareUI.close();
-      if (dossierUI?.isOpen?.()) closeDossier();
+      closeDossier();
       return passportQuests.startExpedition(id);
     },
     advanceExpedition: () => passportQuests.advanceExpedition(),
     prevExpeditionStop: () => passportQuests.prevExpeditionStop(),
-    exitExpedition: () => passportQuests.exitExpedition(),
+    exitExpedition: () => {
+      passportQuests.exitExpedition();
+      closeDossier();
+    },
     getActiveExpedition: () => passportQuests.getActiveExpeditionState(),
     startDailyChallenge: (dateStr, opts) => {
       ethnoAudio.unlock();
       atlasUI?.dismissWelcome?.();
       if (compareUI?.isOpen?.()) compareUI.close();
-      if (dossierUI?.isOpen?.()) closeDossier();
+      closeDossier();
       const res = passportQuests.startDailyChallenge(dateStr, opts);
       syncViewportOffset();
       return res;
@@ -1637,7 +1730,27 @@ async function bootAtlas() {
       speech: speechEngine.getStatus()
     }),
     _dispose: () => {
+      if (viewportRafId !== null) {
+        cancelAnimationFrame(viewportRafId);
+        viewportRafId = null;
+      }
+      if (orientationTimerId !== null) {
+        clearTimeout(orientationTimerId);
+        orientationTimerId = null;
+      }
+      if (orientationLateTimerId !== null) {
+        clearTimeout(orientationLateTimerId);
+        orientationLateTimerId = null;
+      }
+      window.removeEventListener('resize', syncViewportMetrics);
+      window.removeEventListener('orientationchange', handleOrientationChange);
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', syncViewportMetrics);
+        window.visualViewport.removeEventListener('scroll', syncViewportMetrics);
+      }
+      document.removeEventListener('pointerdown', handleTouchDevicePointerDown, { capture: true });
       touchController?.dispose();
+      ethnoAudio?.dispose?.();
       compareUI?.dispose?.();
       dossierUI?.dispose?.();
       atlasUI?.dispose?.();

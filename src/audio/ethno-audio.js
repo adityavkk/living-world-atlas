@@ -1639,44 +1639,14 @@ export class EthnoAudioEngine {
     this._padAnalysisBuf = new Uint8Array(64);
     this._timeDomainBuf = new Uint8Array(256);
 
-    // iPadOS / iOS Safari AudioContext 'interrupted' & 'suspended' auto-recovery hooks
-    this._recoveryHooksAttached = false;
-    this._ctxStateChangeAttached = null;
-    this._needsRecoveryPulse = false;
-    this._lastAutoResumeAt = -Infinity;
-
-    this._onVisibilityChange = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        this._attemptAutoResume(false);
-      }
-    };
-    this._onPageShow = () => {
-      this._attemptAutoResume(false);
-    };
-    this._onTouchEndRecovery = () => {
-      if (!this.ctx || this.ctx.state === 'closed') return;
-      if (
-        this.ctx.state === 'suspended' ||
-        this.ctx.state === 'interrupted' ||
-        this._needsRecoveryPulse
-      ) {
-        this._attemptAutoResume(true);
-      }
-    };
-    this._onCtxStateChange = () => {
-      const ctx = this.ctx;
-      if (!ctx || ctx.state === 'closed') return;
-      if (ctx.state === 'interrupted' || ctx.state === 'suspended') {
-        this._needsRecoveryPulse = true;
-        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-          this._attemptAutoResume(false);
-        }
-      } else if (ctx.state === 'running') {
-        this._needsRecoveryPulse = false;
-      }
-    };
-
-    this._attachRecoveryHooks();
+    // iPadOS / iOS Safari AudioContext 'interrupted' lifecycle auto-recovery
+    this._lifecycleBound = false;
+    this._ctxStateChangeBound = false;
+    this._onCtxStateChange = null;
+    this._onVisibilityRecovery = null;
+    this._onPageshowRecovery = null;
+    this._onGestureRecovery = null;
+    this._bindLifecycleRecovery();
   }
 
   // --------------------------------------------------------------------------
@@ -1937,100 +1907,162 @@ export class EthnoAudioEngine {
   }
 
   // --------------------------------------------------------------------------
-  // Context Lifecycle & Master Studio Output Chain
+  // Context Lifecycle, iPadOS 'interrupted' Auto-Recovery & Master Output Chain
   // --------------------------------------------------------------------------
 
-  _attachRecoveryHooks() {
-    if (this._recoveryHooksAttached || typeof window === 'undefined') return;
-    this._recoveryHooksAttached = true;
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', this._onVisibilityChange);
-    }
-    window.addEventListener('pageshow', this._onPageShow);
-    window.addEventListener('touchend', this._onTouchEndRecovery, { passive: true, capture: true });
-  }
-
-  _detachRecoveryHooks() {
-    if (!this._recoveryHooksAttached || typeof window === 'undefined') return;
-    this._recoveryHooksAttached = false;
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', this._onVisibilityChange);
-    }
-    window.removeEventListener('pageshow', this._onPageShow);
-    window.removeEventListener('touchend', this._onTouchEndRecovery, { capture: true });
-  }
-
-  _attachCtxStateListener(ctx) {
-    if (!ctx || typeof ctx.addEventListener !== 'function') return;
-    if (this._ctxStateChangeAttached === ctx) return;
-    this._detachCtxStateListener();
-    try {
-      ctx.addEventListener('statechange', this._onCtxStateChange);
-      this._ctxStateChangeAttached = ctx;
-    } catch {}
-  }
-
-  _detachCtxStateListener() {
-    const prev = this._ctxStateChangeAttached;
-    this._ctxStateChangeAttached = null;
-    if (prev && typeof prev.removeEventListener === 'function') {
+  _resumeIfNeeded(ctx = this.ctx) {
+    if (!ctx) return null;
+    const state = ctx.state;
+    if (state === 'suspended' || state === 'interrupted') {
       try {
-        prev.removeEventListener('statechange', this._onCtxStateChange);
-      } catch {}
+        const res = ctx.resume();
+        if (res && typeof res.catch === 'function') {
+          res.catch(() => {});
+        }
+        return res;
+      } catch {
+        return null;
+      }
     }
+    return null;
   }
 
-  _fireSilentPulse(ctx) {
-    if (!ctx || ctx.state === 'closed') return;
+  _playSilentUnlatchImpulse(ctx = this.ctx) {
+    if (!ctx) return;
     try {
       const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
       const src = ctx.createBufferSource();
       src.buffer = silent;
       src.connect(ctx.destination);
       src.start(0);
-    } catch {}
+    } catch {
+      // Ignore if AudioContext cannot schedule while still resuming
+    }
   }
 
-  _attemptAutoResume(fromGesture = false) {
+  _attachContextStateListener() {
     const ctx = this.ctx;
-    if (!ctx || ctx.state === 'closed') return;
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (!fromGesture && now - this._lastAutoResumeAt < 250) return;
-    this._lastAutoResumeAt = now;
-    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    if (!ctx || this._ctxStateChangeBound) return;
+    this._ctxStateChangeBound = true;
+    this._onCtxStateChange = () => {
       try {
-        const res = ctx.resume();
-        if (res && typeof res.catch === 'function') res.catch(() => {});
-      } catch {}
+        if (!this.ctx) return;
+        const st = this.ctx.state;
+        if (st === 'running') {
+          this._unlocked = true;
+        } else if (st === 'interrupted') {
+          // On iPadOS Safari, app switching/notifications enter 'interrupted';
+          // immediately attempt safe resume if already visible, else recover on next touch/visibilitychange.
+          if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+            this._resumeIfNeeded(this.ctx);
+          }
+        }
+      } catch {
+        // Never allow statechange callbacks to throw
+      }
+    };
+    try {
+      if (typeof ctx.addEventListener === 'function') {
+        ctx.addEventListener('statechange', this._onCtxStateChange);
+      } else {
+        ctx.onstatechange = this._onCtxStateChange;
+      }
+    } catch {
+      // Ignore platforms without AudioContext.statechange listener support
     }
-    if (fromGesture && this._needsRecoveryPulse) {
-      this._fireSilentPulse(ctx);
-      this._needsRecoveryPulse = false;
+  }
+
+  _bindLifecycleRecovery() {
+    if (this._lifecycleBound || typeof window === 'undefined') return;
+    this._lifecycleBound = true;
+
+    this._onVisibilityRecovery = () => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
+      }
+    };
+
+    this._onPageshowRecovery = () => {
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
+      }
+    };
+
+    this._onGestureRecovery = () => {
+      if (!this.ctx) return;
+      const st = this.ctx.state;
+      if (st !== 'suspended' && st !== 'interrupted') return;
+      this._resumeIfNeeded(this.ctx);
+      if (st === 'interrupted' || !this._unlocked) {
+        this._playSilentUnlatchImpulse(this.ctx);
+        this._unlocked = true;
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityRecovery);
+    }
+    window.addEventListener('pageshow', this._onPageshowRecovery);
+    window.addEventListener('pointerdown', this._onGestureRecovery, { passive: true, capture: true });
+    window.addEventListener('touchend', this._onGestureRecovery, { passive: true, capture: true });
+  }
+
+  dispose() {
+    this.stop();
+    if (this._lifecycleBound && typeof window !== 'undefined') {
+      this._lifecycleBound = false;
+      if (typeof document !== 'undefined' && this._onVisibilityRecovery) {
+        document.removeEventListener('visibilitychange', this._onVisibilityRecovery);
+      }
+      if (this._onPageshowRecovery) {
+        window.removeEventListener('pageshow', this._onPageshowRecovery);
+      }
+      if (this._onGestureRecovery) {
+        window.removeEventListener('pointerdown', this._onGestureRecovery, { capture: true });
+        window.removeEventListener('touchend', this._onGestureRecovery, { capture: true });
+      }
+      this._onVisibilityRecovery = null;
+      this._onPageshowRecovery = null;
+      this._onGestureRecovery = null;
+    }
+    if (this.ctx && this._ctxStateChangeBound && this._onCtxStateChange) {
+      try {
+        if (typeof this.ctx.removeEventListener === 'function') {
+          this.ctx.removeEventListener('statechange', this._onCtxStateChange);
+        } else if (this.ctx.onstatechange === this._onCtxStateChange) {
+          this.ctx.onstatechange = null;
+        }
+      } catch {}
+      this._ctxStateChangeBound = false;
+      this._onCtxStateChange = null;
     }
   }
 
   unlock() {
     if (typeof window === 'undefined') return false;
+    this._bindLifecycleRecovery();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return false;
 
-    this._attachRecoveryHooks();
-
     try {
-      if (!this.ctx || this.ctx.state === 'closed') {
+      if (!this.ctx) {
         this.ctx = new AudioCtx();
+        this._ctxStateChangeBound = false;
         this._buildMasterChain();
+        this._attachContextStateListener();
       }
-      this._attachCtxStateListener(this.ctx);
-      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
-        const res = this.ctx.resume();
-        if (res && typeof res.catch === 'function') res.catch(() => {});
+      const prevState = this.ctx.state;
+      if (prevState === 'suspended' || prevState === 'interrupted') {
+        this._resumeIfNeeded(this.ctx);
       }
       // 1-sample silent impulse reliably unlatches iPad / iOS Safari WebKit audio
-      if ((!this._unlocked || this._needsRecoveryPulse) && this.ctx) {
-        this._fireSilentPulse(this.ctx);
+      // (both on initial unlock and when recovering from an 'interrupted' session)
+      if ((!this._unlocked || prevState === 'interrupted') && this.ctx) {
+        this._playSilentUnlatchImpulse(this.ctx);
         this._unlocked = true;
-        this._needsRecoveryPulse = false;
       }
       return true;
     } catch {
@@ -2470,6 +2502,7 @@ export class EthnoAudioEngine {
     }
 
     if (!this.ctx || !this.melodicBus) return;
+    this._resumeIfNeeded(this.ctx);
     const now = this.ctx.currentTime + 0.004;
 
     if (KS_PRESETS[voice]) {
@@ -3851,6 +3884,7 @@ export class EthnoAudioEngine {
   _launchBufferPass(token, buffer, targetVol, passStartCtxTime, isFirstPass, overlapSec) {
     if (token !== this._melodyToken || !this.ctx || !this.directBus) return;
     const ctx = this.ctx;
+    this._resumeIfNeeded(ctx);
     const dur = Math.max(0.5, buffer.duration);
     const startAt = Math.max(ctx.currentTime + 0.005, passStartCtxTime);
     const fadeInSec = isFirstPass ? 0.15 : Math.min(overlapSec, dur * 0.25);
@@ -4255,6 +4289,7 @@ export class EthnoAudioEngine {
     this.unlock();
     if (!this.ctx) return false;
     const ctx = this.ctx;
+    this._resumeIfNeeded(ctx);
     const out = this.directBus || this.melodicBus || this.masterGain;
     if (!out) return false;
 
@@ -4808,32 +4843,6 @@ export class EthnoAudioEngine {
       trackCount: Object.keys(this._musicManifest).length,
       scaleCount: Object.keys(SCALES).length
     };
-  }
-
-  dispose() {
-    this.stop();
-    this._detachRecoveryHooks();
-    this._detachCtxStateListener();
-    this._activityListeners.clear();
-    this._needsRecoveryPulse = false;
-    this._unlocked = false;
-    if (this.ctx) {
-      const ctx = this.ctx;
-      this.ctx = null;
-      this.melodicBus = null;
-      this.directBus = null;
-      this.percBus = null;
-      this.reverbNode = null;
-      this.compressor = null;
-      this.analyser = null;
-      this.masterGain = null;
-      if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
-        try {
-          const res = ctx.close();
-          if (res && typeof res.catch === 'function') res.catch(() => {});
-        } catch {}
-      }
-    }
   }
 }
 

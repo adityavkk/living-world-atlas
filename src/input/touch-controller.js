@@ -4,10 +4,15 @@
 
 const PINCH_RELEASE_GUARD_MS = 180;
 const TAP_MAX_TRAVEL_PX = 12;
+const TAP_MAX_TRAVEL_TOUCH_PX = 18;
 const TAP_MAX_DURATION_MS = 320;
+const TAP_MAX_DURATION_TOUCH_MS = 400;
 const DOUBLE_TAP_MAX_DELAY_MS = 360;
 const DOUBLE_TAP_MAX_DIST_PX = 40;
+const DOUBLE_TAP_MAX_DIST_TOUCH_PX = 52;
 const DRAG_ACTIVATION_PX = 2.5;
+const DRAG_ACTIVATION_TOUCH_PX = 5.5;
+const PINCH_PAN_MAX_JUMP_PX = 48;
 
 function clamp(v, min, max) {
   return v < min ? min : (v > max ? max : v);
@@ -58,6 +63,7 @@ export class TouchController {
    *   onDragMove?: (clientX: number, clientY: number, dx: number, dy: number) => void,
    *   onDragEnd?: () => void,
    *   onPinch?: (ratio: number, midX?: number, midY?: number) => void,
+   *   onPinchPan?: (dx: number, dy: number, midX?: number, midY?: number) => void,
    *   onWheel?: (deltaY: number, clientX?: number, clientY?: number) => void,
    *   onTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
    *   onDoubleTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
@@ -76,6 +82,8 @@ export class TouchController {
     this._wasPinching = false;
     this._arcballActive = false;
     this._prevPinchDist = 0;
+    this._prevPinchMidX = null;
+    this._prevPinchMidY = null;
     this._smoothPinchLog = 0;
     this._pinchGuardUntil = 0;
     this._tapCandidate = null;
@@ -96,6 +104,8 @@ export class TouchController {
     this._onGesturePrevent = this._handleGesturePrevent.bind(this);
     this._onWheel = this._handleWheel.bind(this);
     this._onKeyDown = this._handleKeyDown.bind(this);
+    this._onWindowBlur = this._handleSystemInterrupt.bind(this);
+    this._onVisibilityChange = this._handleVisibilityChange.bind(this);
 
     this._bindEvents();
   }
@@ -115,9 +125,48 @@ export class TouchController {
     el.addEventListener('touchmove', this._onTouchPrevent, { passive: false });
     el.addEventListener('gesturestart', this._onGesturePrevent, { passive: false });
     el.addEventListener('gesturechange', this._onGesturePrevent, { passive: false });
+    el.addEventListener('gestureend', this._onGesturePrevent, { passive: false });
 
     el.addEventListener('wheel', this._onWheel, { passive: false });
     window.addEventListener('keydown', this._onKeyDown);
+    window.addEventListener('blur', this._onWindowBlur);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+  }
+
+  _handleVisibilityChange() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      this._handleSystemInterrupt();
+    } else if (this.pointers.size > 0 || this._wasPinching || this._arcballActive) {
+      this._handleSystemInterrupt();
+    }
+  }
+
+  _handleSystemInterrupt() {
+    if (this._disposed) return;
+    if (this.canvasEl && typeof this.canvasEl.releasePointerCapture === 'function') {
+      for (const ptrId of this.pointers.keys()) {
+        try {
+          if (this.canvasEl.hasPointerCapture?.(ptrId)) {
+            this.canvasEl.releasePointerCapture(ptrId);
+          }
+        } catch {
+          // Ignore synthetic or already-released captures
+        }
+      }
+    }
+    this.pointers.clear();
+    this._wasPinching = false;
+    this._prevPinchDist = 0;
+    this._prevPinchMidX = null;
+    this._prevPinchMidY = null;
+    this._smoothPinchLog = 0;
+    this._tapCandidate = null;
+    if (this._arcballActive) {
+      this._arcballActive = false;
+      this.callbacks.onDragEnd?.();
+    }
   }
 
   _handleTouchPrevent(e) {
@@ -195,6 +244,8 @@ export class TouchController {
       this._smoothPinchLog = 0;
       const metrics = this._getTwoPointerMetrics();
       this._prevPinchDist = metrics ? metrics.dist : 0;
+      this._prevPinchMidX = metrics ? metrics.midX : null;
+      this._prevPinchMidY = metrics ? metrics.midY : null;
       for (const ptr of this.pointers.values()) {
         ptr.dragStarted = false;
       }
@@ -238,7 +289,7 @@ export class TouchController {
     ptr.y = e.clientY;
     ptr.totalTravel += stepDist;
 
-    // 2-finger pinch zoom
+    // 2-finger pinch zoom (+ optional gentle 2-finger midpoint pan)
     if (this.pointers.size >= 2) {
       this._wasPinching = true;
       this._tapCandidate = null;
@@ -253,23 +304,42 @@ export class TouchController {
           this._smoothPinchLog = smoothLog;
           this._prevPinchDist = metrics.dist;
           this.callbacks.onPinch?.(ratio, metrics.midX, metrics.midY);
+
+          if (
+            typeof this.callbacks.onPinchPan === 'function' &&
+            this._prevPinchMidX !== null &&
+            this._prevPinchMidY !== null
+          ) {
+            const panDx = metrics.midX - this._prevPinchMidX;
+            const panDy = metrics.midY - this._prevPinchMidY;
+            const panDist = Math.hypot(panDx, panDy);
+            if (panDist > 0.25 && panDist <= PINCH_PAN_MAX_JUMP_PX) {
+              this.callbacks.onPinchPan(panDx, panDy, metrics.midX, metrics.midY);
+            }
+          }
         } else {
           this._prevPinchDist = metrics.dist;
         }
+        this._prevPinchMidX = metrics.midX;
+        this._prevPinchMidY = metrics.midY;
       }
       return;
     }
 
     const now = performance.now();
 
-    // Update tap travel tracking
+    // Update tap travel tracking (forgiving coarse touch thresholds vs razor-sharp mouse)
     if (this._tapCandidate && this._tapCandidate.id === e.pointerId) {
       this._tapCandidate.totalTravel += stepDist;
       const disp = Math.hypot(
         e.clientX - this._tapCandidate.startX,
         e.clientY - this._tapCandidate.startY
       );
-      if (this._tapCandidate.totalTravel >= TAP_MAX_TRAVEL_PX || disp >= TAP_MAX_TRAVEL_PX) {
+      const tapMaxTravel =
+        this._tapCandidate.pointerType === 'touch'
+          ? TAP_MAX_TRAVEL_TOUCH_PX
+          : TAP_MAX_TRAVEL_PX;
+      if (this._tapCandidate.totalTravel >= tapMaxTravel || disp >= tapMaxTravel) {
         this._tapCandidate = null;
       }
     }
@@ -281,7 +351,9 @@ export class TouchController {
 
     // 1-finger or mouse drag (true arcball onDragStart/onDragMove + legacy onDrag)
     if (!ptr.dragStarted) {
-      if (ptr.totalTravel >= DRAG_ACTIVATION_PX) {
+      const dragActivationPx =
+        ptr.pointerType === 'touch' ? DRAG_ACTIVATION_TOUCH_PX : DRAG_ACTIVATION_PX;
+      if (ptr.totalTravel >= dragActivationPx) {
         ptr.dragStarted = true;
         this._notifyFirstInteraction('drag');
         if (!this._arcballActive) {
@@ -322,9 +394,19 @@ export class TouchController {
         this.callbacks.onDragEnd?.();
       }
       this._pinchGuardUntil = now + PINCH_RELEASE_GUARD_MS;
-      this._prevPinchDist = 0;
       this._smoothPinchLog = 0;
       this._tapCandidate = null;
+
+      if (this.pointers.size >= 2) {
+        const nextMetrics = this._getTwoPointerMetrics();
+        this._prevPinchDist = nextMetrics ? nextMetrics.dist : 0;
+        this._prevPinchMidX = nextMetrics ? nextMetrics.midX : null;
+        this._prevPinchMidY = nextMetrics ? nextMetrics.midY : null;
+      } else {
+        this._prevPinchDist = 0;
+        this._prevPinchMidX = null;
+        this._prevPinchMidY = null;
+      }
 
       for (const rem of this.pointers.values()) {
         rem.startX = rem.x;
@@ -354,20 +436,23 @@ export class TouchController {
       candidate.id === e.pointerId &&
       now >= this._pinchGuardUntil
     ) {
+      const isTouch = (e.pointerType || prevEntry?.pointerType || candidate.pointerType) === 'touch';
+      const tapMaxTravel = isTouch ? TAP_MAX_TRAVEL_TOUCH_PX : TAP_MAX_TRAVEL_PX;
+      const tapMaxDuration = isTouch ? TAP_MAX_DURATION_TOUCH_MS : TAP_MAX_DURATION_MS;
+      const doubleTapMaxDist = isTouch ? DOUBLE_TAP_MAX_DIST_TOUCH_PX : DOUBLE_TAP_MAX_DIST_PX;
       const duration = now - candidate.downTime;
       const disp = Math.hypot(e.clientX - candidate.startX, e.clientY - candidate.startY);
       if (
-        candidate.totalTravel < TAP_MAX_TRAVEL_PX &&
-        disp < TAP_MAX_TRAVEL_PX &&
-        duration < TAP_MAX_DURATION_MS
+        candidate.totalTravel < tapMaxTravel &&
+        disp < tapMaxTravel &&
+        duration < tapMaxDuration
       ) {
-        const isTouch = (e.pointerType || prevEntry?.pointerType || candidate.pointerType) === 'touch';
         this._notifyFirstInteraction('tap');
         const last = this._lastTap;
         if (
           last &&
           (now - last.time) < DOUBLE_TAP_MAX_DELAY_MS &&
-          Math.hypot(e.clientX - last.x, e.clientY - last.y) < DOUBLE_TAP_MAX_DIST_PX
+          Math.hypot(e.clientX - last.x, e.clientY - last.y) < doubleTapMaxDist
         ) {
           this._lastTap = null;
           this.callbacks.onDoubleTap?.(e.clientX, e.clientY, { isTouch });
@@ -439,6 +524,11 @@ export class TouchController {
     if (this._disposed) return;
     this._disposed = true;
     this._arcballActive = false;
+    this._wasPinching = false;
+    this._prevPinchDist = 0;
+    this._prevPinchMidX = null;
+    this._prevPinchMidY = null;
+    this._smoothPinchLog = 0;
     this.pointers.clear();
     this._tapCandidate = null;
     this._lastTap = null;
@@ -454,8 +544,13 @@ export class TouchController {
       el.removeEventListener('touchmove', this._onTouchPrevent);
       el.removeEventListener('gesturestart', this._onGesturePrevent);
       el.removeEventListener('gesturechange', this._onGesturePrevent);
+      el.removeEventListener('gestureend', this._onGesturePrevent);
       el.removeEventListener('wheel', this._onWheel);
     }
     window.removeEventListener('keydown', this._onKeyDown);
+    window.removeEventListener('blur', this._onWindowBlur);
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
   }
 }
