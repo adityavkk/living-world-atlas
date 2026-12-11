@@ -1,8 +1,8 @@
 {
-  "name": "Living World Atlas",
-  "short_name": "World Atlas",
-  "description": "Immersive 3D educational world globe, ethnomusicology studio, native language explorer, and cultural passport.",
-  "start_url": "./index.html",
+  "name": "World Voyage Odyssey",
+  "short_name": "World Odyssey",
+  "description": "Unified 3D Living Earth explorer — sail caravels, drift hot-air balloons, fly vintage seaplanes, and orbit by satellite across all 197 living nations.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
