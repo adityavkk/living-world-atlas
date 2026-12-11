@@ -483,14 +483,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_tr.jpg",
       "title": "Gaziantep Pistachio Baklava",
-      "sourceFile": "File:Baklava(1).png",
-      "artist": "Sakaman",
+      "sourceFile": "File:Fıstıklı Baklava.jpg",
+      "artist": "Garrett Ziegler",
       "license": "CC BY-SA 4.0",
-      "credit": "Sakaman · CC BY-SA 4.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Baklava(1).png",
-      "bytes": 45843,
-      "width": 772,
-      "height": 516
+      "credit": "Garrett Ziegler · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:F%C4%B1st%C4%B1kl%C4%B1_Baklava.jpg",
+      "bytes": 120208,
+      "width": 960,
+      "height": 640
     }
   },
   "JO": {
@@ -509,14 +509,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_jo.jpg",
       "title": "Mansaf",
-      "sourceFile": "File:Mansaf, the traditional dish of Jordan.jpg",
-      "artist": "Jktab",
+      "sourceFile": "File:Traditional Mansaf served on flatbread.jpg",
+      "artist": "EvanCarroll",
       "license": "CC BY-SA 4.0",
-      "credit": "Jktab · CC BY-SA 4.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mansaf,_the_traditional_dish_of_Jordan.jpg",
-      "bytes": 97966,
-      "width": 750,
-      "height": 750
+      "credit": "EvanCarroll · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Traditional_Mansaf_served_on_flatbread.jpg",
+      "bytes": 105626,
+      "width": 960,
+      "height": 640
     }
   },
   "IR": {
@@ -865,14 +865,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_it.jpg",
       "title": "Italian Grey Wolf",
-      "sourceFile": "File:Kolmården Wolf.jpg",
-      "artist": "Daniel Mott from Stockholm, Sweden; derivative work: Mariomassone",
-      "license": "CC BY-SA 2.0",
-      "credit": "Daniel Mott from Stockholm, Sweden; derivative work: Mariomassone · CC BY-SA 2.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kolm%C3%A5rden_Wolf.jpg",
-      "bytes": 61046,
-      "width": 634,
-      "height": 618
+      "sourceFile": "File:Lupo Appenninico.jpg",
+      "artist": "Guido Mastrobono",
+      "license": "CC BY 2.0",
+      "credit": "Guido Mastrobono · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lupo_Appenninico.jpg",
+      "bytes": 122169,
+      "width": 960,
+      "height": 643
     }
   },
   "ES": {
@@ -1073,14 +1073,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_ie.jpg",
       "title": "Irish Soda Bread",
-      "sourceFile": "File:Ben W Bell Soda Bread Farl 05 June 2007.jpg",
-      "artist": "Canterbury Tail",
-      "license": "CC BY-SA 3.0",
-      "credit": "Canterbury Tail · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ben_W_Bell_Soda_Bread_Farl_05_June_2007.jpg",
-      "bytes": 51583,
-      "width": 732,
-      "height": 480
+      "sourceFile": "File:Irish soda bread (25292114472).jpg",
+      "artist": "Jim Lukach",
+      "license": "CC BY 2.0",
+      "credit": "Jim Lukach · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Irish_soda_bread_(25292114472).jpg",
+      "bytes": 119452,
+      "width": 960,
+      "height": 640
     }
   },
   "RU": {
@@ -1283,14 +1283,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_br.jpg",
       "title": "Jaguar",
-      "sourceFile": "File:Standing jaguar.jpg",
-      "artist": "USFWS",
-      "license": "Public domain",
-      "credit": "USFWS · Public domain · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Standing_jaguar.jpg",
-      "bytes": 81850,
-      "width": 726,
-      "height": 500
+      "sourceFile": "File:Jaguar (Panthera onca palustris) male Three Brothers River.JPG",
+      "artist": "Charles J. Sharp",
+      "license": "CC BY-SA 4.0",
+      "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Jaguar_(Panthera_onca_palustris)_male_Three_Brothers_River.JPG",
+      "bytes": 133836,
+      "width": 960,
+      "height": 640
     },
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_br.jpg",
@@ -1799,14 +1799,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_ad.jpg",
       "title": "Pyrenean Chamois (Isard)",
-      "sourceFile": "File:Isard des pyrenees bigorre 2003.jpg",
-      "artist": "Bernard-Boehne",
-      "license": "CC BY-SA 3.0",
-      "credit": "Bernard-Boehne · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Isard_des_pyrenees_bigorre_2003.jpg",
-      "bytes": 36124,
-      "width": 540,
-      "height": 392
+      "sourceFile": "File:WLE - 2020 - Parque nacional de Ordesa y Monte Perdido - 03.jpg",
+      "artist": "Moahim",
+      "license": "CC BY-SA 4.0",
+      "credit": "Moahim · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:WLE_-_2020_-_Parque_nacional_de_Ordesa_y_Monte_Perdido_-_03.jpg",
+      "bytes": 122500,
+      "width": 960,
+      "height": 635
     }
   },
   "BY": {
@@ -1891,14 +1891,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_bg.jpg",
       "title": "Eastern Imperial Eagle",
-      "sourceFile": "File:Eastern Imperial Eagle cr.jpg",
-      "artist": "Sumeet Moghe",
-      "license": "CC BY-SA 3.0",
-      "credit": "Sumeet Moghe · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Eastern_Imperial_Eagle_cr.jpg",
-      "bytes": 57387,
-      "width": 660,
-      "height": 636
+      "sourceFile": "File:Imperial Eagle in Tal Chhapar Sanctuary November 2025 by Tisha Mukherjee 03.jpg",
+      "artist": "Tisha Mukherjee",
+      "license": "CC BY-SA 4.0",
+      "credit": "Tisha Mukherjee · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Imperial_Eagle_in_Tal_Chhapar_Sanctuary_November_2025_by_Tisha_Mukherjee_03.jpg",
+      "bytes": 114670,
+      "width": 960,
+      "height": 640
     },
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_bg.jpg",
@@ -2075,14 +2075,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_lt.jpg",
       "title": "Eurasian Beaver",
-      "sourceFile": "File:Beaver pho34.jpg",
-      "artist": "Per Harald Olsen",
-      "license": "CC BY-SA 3.0",
-      "credit": "Per Harald Olsen · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Beaver_pho34.jpg",
-      "bytes": 74516,
-      "width": 710,
-      "height": 554
+      "sourceFile": "File:Castor fiber (Bobr evropský), Prague, Rokytka river.jpg",
+      "artist": "Skot",
+      "license": "CC BY-SA 4.0",
+      "credit": "Skot · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Castor_fiber_(Bobr_evropsk%C3%BD),_Prague,_Rokytka_river.jpg",
+      "bytes": 161450,
+      "width": 960,
+      "height": 640
     },
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_lt.jpg",
@@ -2219,14 +2219,14 @@
     "wildlife": {
       "file": "assets/photos/wonders/wildlife_mk.jpg",
       "title": "Šarplaninac Shepherd Dog",
-      "sourceFile": "File:Sardog.jpg",
-      "artist": "Illyricum Scardus",
+      "sourceFile": "File:Murgjo Sharr Mountain Dog Nedi Limani.jpg",
+      "artist": "Nedih Limani",
       "license": "CC BY-SA 3.0",
-      "credit": "Illyricum Scardus · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sardog.jpg",
-      "bytes": 29386,
-      "width": 600,
-      "height": 486
+      "credit": "Nedih Limani · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Murgjo_Sharr_Mountain_Dog_Nedi_Limani.jpg",
+      "bytes": 141474,
+      "width": 960,
+      "height": 720
     },
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_mk.jpg",
@@ -3179,14 +3179,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_hn.jpg",
       "title": "Honduran Baleadas",
-      "sourceFile": "File:Baleada.jpg",
-      "artist": "Ipaz0185",
-      "license": "CC BY-SA 3.0",
-      "credit": "Ipaz0185 · CC BY-SA 3.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Baleada.jpg",
-      "bytes": 25056,
-      "width": 600,
-      "height": 406
+      "sourceFile": "File:Food 宏都拉斯豆泥起司餅, Super Baleada, 拉丁美洲小吃, Fiesta Cafeteria, 台北 (15803858497).jpg",
+      "artist": "bryan... from Taipei, Taiwan",
+      "license": "CC BY-SA 2.0",
+      "credit": "bryan... from Taipei, Taiwan · CC BY-SA 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Food_%E5%AE%8F%E9%83%BD%E6%8B%89%E6%96%AF%E8%B1%86%E6%B3%A5%E8%B5%B7%E5%8F%B8%E9%A4%85,_Super_Baleada,_%E6%8B%89%E4%B8%81%E7%BE%8E%E6%B4%B2%E5%B0%8F%E5%90%83,_Fiesta_Cafeteria,_%E5%8F%B0%E5%8C%97_(15803858497).jpg",
+      "bytes": 70678,
+      "width": 960,
+      "height": 720
     }
   },
   "PA": {
@@ -3219,14 +3219,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_py.jpg",
       "title": "Sopa Paraguaya",
-      "sourceFile": "File:Sopa Paraguaya 2.jpg",
-      "artist": "Aterovi",
-      "license": "Public domain",
-      "credit": "Aterovi · Public domain · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sopa_Paraguaya_2.jpg",
-      "bytes": 44699,
-      "width": 512,
-      "height": 442
+      "sourceFile": "File:Sopa paraguaya cortada en porciones.jpg",
+      "artist": "Horacio Cambeiro",
+      "license": "CC BY-SA 3.0",
+      "credit": "Horacio Cambeiro · CC BY-SA 3.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sopa_paraguaya_cortada_en_porciones.jpg",
+      "bytes": 128118,
+      "width": 960,
+      "height": 720
     }
   },
   "TT": {
@@ -3353,14 +3353,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_af.jpg",
       "title": "Kabuli Pulao",
-      "sourceFile": "File:Afghan Palo.jpg",
-      "artist": "Jost Wagner",
-      "license": "CC BY-SA 1.0",
-      "credit": "Jost Wagner · CC BY-SA 1.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Afghan_Palo.jpg",
-      "bytes": 41904,
-      "width": 584,
-      "height": 438
+      "sourceFile": "File:20240809 Kabab koobideh & Kabuli Pulao Restaurant Safrani Berlin anagoria.jpg",
+      "artist": "Anagoria",
+      "license": "CC BY-SA 4.0",
+      "credit": "Anagoria · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:20240809_Kabab_koobideh_%26_Kabuli_Pulao_Restaurant_Safrani_Berlin_anagoria.jpg",
+      "bytes": 117724,
+      "width": 960,
+      "height": 720
     }
   },
   "BD": {
@@ -3423,14 +3423,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_kp.jpg",
       "title": "Pyongyang Naengmyeon",
-      "sourceFile": "File:Naengmyeon (cold noodles).jpg",
-      "artist": "wjlee4284",
-      "license": "CC BY 2.5",
-      "credit": "wjlee4284 · CC BY 2.5 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Naengmyeon_(cold_noodles).jpg",
-      "bytes": 47307,
-      "width": 764,
-      "height": 430
+      "sourceFile": "File:Pyongyang Naengmyeon 20190608 001.jpg",
+      "artist": "Mobius6",
+      "license": "CC BY-SA 4.0",
+      "credit": "Mobius6 · CC BY-SA 4.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pyongyang_Naengmyeon_20190608_001.jpg",
+      "bytes": 86884,
+      "width": 960,
+      "height": 666
     }
   },
   "TJ": {
@@ -3577,14 +3577,14 @@
     "cuisine": {
       "file": "assets/photos/wonders/cuisine_ni.jpg",
       "title": "Nicaraguan Nacatamales",
-      "sourceFile": "File:Nicaraguan Nacatamal.jpg",
-      "artist": "MiguelRamirez77",
-      "license": "CC BY-SA 4.0",
-      "credit": "MiguelRamirez77 · CC BY-SA 4.0 · Wikimedia Commons",
-      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Nicaraguan_Nacatamal.jpg",
-      "bytes": 45644,
-      "width": 612,
-      "height": 612
+      "sourceFile": "File:Nacatamal y patacones con frijoles molidos.jpg",
+      "artist": "Arturo Sotillo",
+      "license": "CC BY 2.0",
+      "credit": "Arturo Sotillo · CC BY 2.0 · Wikimedia Commons",
+      "commonsUrl": "https://commons.wikimedia.org/wiki/File:Nacatamal_y_patacones_con_frijoles_molidos.jpg",
+      "bytes": 103145,
+      "width": 960,
+      "height": 720
     }
   },
   "SR": {

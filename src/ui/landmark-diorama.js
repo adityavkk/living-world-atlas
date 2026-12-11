@@ -57,10 +57,15 @@ const DEFAULT_AURA_HEX = 0xe5b869;
 
 const POP_DURATION_MS = 360;
 const BOUNCE_DURATION_MS = 460;
-const DIORAMA_DPR_CAP = 1.5; // Razor-sharp on 214–288px diorama card with 44% less DPR 2 fill rate
-const IDLE_FRAME_INTERVAL_MS = 48; // ~20 Hz steady adaptive pacing during passive idle spin (0ms skip during active interaction)
-const CONTENTION_RAF_GAP_MS = 24; // Previous rAF gap > 24ms (< 42 FPS) signals host contention
-const CONTENTION_IDLE_INTERVAL_MS = 80; // ~12 Hz gentle idle revolve under contention so the main 3D Globe keeps Metal GPU priority
+const DIORAMA_DPR_CAP = 1.25; // Crisp 1.25x MSAA on Desktop & iPad Pro 13" (>=1024px): ~61% less fillrate vs DPR 2
+const DIORAMA_DPR_CAP_COMPACT = 1.35; // Slightly higher cap on compact screens (<1024px)
+const COMPACT_VIEWPORT_BREAKPOINT = 1024;
+const IDLE_FRAME_INTERVAL_MS = 52; // ~15-19 Hz steady passive turntable pacing (submits GPU work only every 3rd-4th vsync)
+const CONTENTION_RAF_GAP_MS = 17.5; // Main frame delta > 17.5ms (< 57.1 FPS) triggers immediate GPU contention backoff
+const CONTENTION_IDLE_INTERVAL_MS = 112; // ~9 Hz gentle idle revolve under contention or while globe camera is flying/dragging
+const CONTENTION_HOLD_MS = 650; // Hysteresis window so backoff persists across skipped frames until 60 FPS locks in
+const GLOBE_FLY_HOLD_MS = 1300; // Matches main globe flyToLatLon duration after country/landmark selection
+const GLOBE_INTERACT_HOLD_MS = 900; // Covers main globe drag/wheel + inertia settle
 const INERTIA_DAMPING = 4.2;
 const NIGHT_TRANSITION_SPEED = 3.2; // ~350–450ms smooth studio lighting transition
 const HERO_SHOWCASE_YAW = -0.32;
@@ -223,12 +228,11 @@ let _sharedDioramaInstance = null;
 
 export class LandmarkDioramaViewer {
   constructor(opts = {}) {
-    const requestedDprMax = opts.dprMax != null && opts.dprMax !== '' ? Number(opts.dprMax) : DIORAMA_DPR_CAP;
-    this._dprMax = clamp(
-      Number.isFinite(requestedDprMax) && requestedDprMax > 0 ? requestedDprMax : DIORAMA_DPR_CAP,
-      1,
-      DIORAMA_DPR_CAP
-    );
+    const hasCustomDprMax = opts.dprMax != null && opts.dprMax !== '' && Number.isFinite(Number(opts.dprMax)) && Number(opts.dprMax) > 0;
+    this._hasCustomDprMax = hasCustomDprMax;
+    this._dprMax = hasCustomDprMax
+      ? clamp(Number(opts.dprMax), 1, DIORAMA_DPR_CAP_COMPACT)
+      : DIORAMA_DPR_CAP_COMPACT;
     this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.22;
     this._autoRotateResumeDelayMs = Number.isFinite(opts.autoRotateResumeDelayMs)
       ? Math.max(0, opts.autoRotateResumeDelayMs)
@@ -338,11 +342,19 @@ export class LandmarkDioramaViewer {
     this._lastRenderMs = 0;
     this._lastRafMs = 0;
     this._lastRafGapMs = 0;
+    this._contentionUntilMs = 0;
+    this._globeMotionUntilMs = 0;
+    this._globeMovingExplicit = false;
+    this._lastGlobeCamLat = NaN;
+    this._lastGlobeCamLon = NaN;
+    this._lastGlobeCamDist = NaN;
     this._needsRender = true;
 
     // Pre-bound handlers
     this._onRaf = this._onRaf.bind(this);
     this._onVisibilityChange = this._onVisibilityChange.bind(this);
+    this._onWindowResize = this._onWindowResize.bind(this);
+    this._onExternalGlobeActivity = this._onExternalGlobeActivity.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerMove = this._onPointerMove.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
@@ -378,7 +390,7 @@ export class LandmarkDioramaViewer {
       if (canvas.parentNode !== containerEl) {
         containerEl.insertBefore(canvas, containerEl.firstChild || null);
       }
-      this._measureAndResize(true);
+      this._measureAndResize(true, true);
 
       // Hydrate any landmark queued before initial mount
       if (this._pendingHydrateOpts) {
@@ -406,7 +418,10 @@ export class LandmarkDioramaViewer {
       this._applyLighting(this._nightBlend);
       this._applyNightMaterials(this._nightBlend);
       this._applyCamera(true);
-      this._renderOnceNow();
+      // Avoid a redundant synchronous WebGL draw of an empty stage right before setLandmark() runs
+      if (this._hasHydratedModel) {
+        this._renderOnceNow();
+      }
     }
 
     this._syncLoopState();
@@ -468,6 +483,13 @@ export class LandmarkDioramaViewer {
 
     this._pendingHydrateOpts = null;
     this._buildSceneForCurrentLandmark({ animatePop });
+
+    // Selecting a country or landmark usually triggers a ~750-1150ms main globe flyTo;
+    // once the 360ms spring-pop finishes, keep passive idle renders throttled while the globe settles.
+    const flyUntil = performance.now() + GLOBE_FLY_HOLD_MS;
+    if (flyUntil > this._globeMotionUntilMs) {
+      this._globeMotionUntilMs = flyUntil;
+    }
 
     if (this._mounted && !this._contextLost) {
       this._renderOnceNow();
@@ -548,6 +570,17 @@ export class LandmarkDioramaViewer {
     return this;
   }
 
+  setGlobeMoving(isMoving) {
+    this._globeMovingExplicit = Boolean(isMoving);
+    if (this._globeMovingExplicit) {
+      const until = performance.now() + GLOBE_INTERACT_HOLD_MS;
+      if (until > this._globeMotionUntilMs) {
+        this._globeMotionUntilMs = until;
+      }
+    }
+    return this;
+  }
+
   getStats() {
     const active = Boolean(
       this._rafId !== null &&
@@ -568,6 +601,7 @@ export class LandmarkDioramaViewer {
       isBespoke: Boolean(this._modelMeta.isBespoke),
       webglReady: Boolean(this._webglReady && !this._contextLost),
       nightMode: Boolean(this._nightMode),
+      dpr: this._dpr,
       yaw: Math.round((this._turntableYaw || 0) * 1000) / 1000
     };
   }
@@ -653,6 +687,16 @@ export class LandmarkDioramaViewer {
   // Lazy Single WebGL Context & Studio Scene Setup
   // ---------------------------------------------------------------------------
 
+  _computeTargetDpr() {
+    if (typeof window === 'undefined') return 1;
+    const viewportW = window.innerWidth || COMPACT_VIEWPORT_BREAKPOINT;
+    const viewportCap = viewportW >= COMPACT_VIEWPORT_BREAKPOINT
+      ? DIORAMA_DPR_CAP
+      : DIORAMA_DPR_CAP_COMPACT;
+    const cap = this._hasCustomDprMax ? Math.min(this._dprMax, viewportCap) : viewportCap;
+    return Math.min(window.devicePixelRatio || 1, cap);
+  }
+
   _ensureRenderer() {
     if (this._renderer && this._webglReady) return true;
     if (this._webglAttempted && !this._webglReady) return false;
@@ -672,7 +716,7 @@ export class LandmarkDioramaViewer {
         powerPreference: 'default'
       });
 
-      this._dpr = Math.min(window.devicePixelRatio || 1, this._dprMax);
+      this._dpr = this._computeTargetDpr();
       renderer.setPixelRatio(this._dpr);
       renderer.setSize(this._width, this._height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1128,6 +1172,16 @@ export class LandmarkDioramaViewer {
       );
       this._intersectionObserver.observe(containerEl);
     }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('resize', this._onWindowResize, { passive: true });
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('pointerdown', this._onExternalGlobeActivity, { passive: true, capture: true });
+      document.addEventListener('pointermove', this._onExternalGlobeActivity, { passive: true, capture: true });
+      document.addEventListener('wheel', this._onExternalGlobeActivity, { passive: true, capture: true });
+    }
   }
 
   _detachObservers() {
@@ -1147,24 +1201,56 @@ export class LandmarkDioramaViewer {
       }
       this._intersectionObserver = null;
     }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('resize', this._onWindowResize);
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', this._onExternalGlobeActivity, { capture: true });
+      document.removeEventListener('pointermove', this._onExternalGlobeActivity, { capture: true });
+      document.removeEventListener('wheel', this._onExternalGlobeActivity, { capture: true });
+    }
   }
 
-  _measureAndResize(snapCamera = false) {
+  _onWindowResize() {
+    if (this._disposed || !this._mounted) return;
+    if (!this._resizeObserver) {
+      this._measureAndResize(false);
+    } else {
+      // Re-evaluate smart DPR cap on orientation/viewport breakpoint changes without DOM layout reads
+      this._applyResize(this._width, this._height, false);
+    }
+  }
+
+  _onExternalGlobeActivity(event) {
+    if (this._disposed || !this._mounted) return;
+    // Only throttle passive spins for drags (button pressed/touch) or wheel zooms outside our diorama container
+    if (event.type === 'pointermove' && event.buttons === 0 && event.pointerType !== 'touch') {
+      return;
+    }
+    const target = event.target;
+    if (this._containerEl && target && typeof this._containerEl.contains === 'function' && this._containerEl.contains(target)) {
+      return;
+    }
+    const until = performance.now() + GLOBE_INTERACT_HOLD_MS;
+    if (until > this._globeMotionUntilMs) {
+      this._globeMotionUntilMs = until;
+    }
+  }
+
+  _measureAndResize(snapCamera = false, deferRender = false) {
     if (!this._containerEl) return;
     const rect = this._containerEl.getBoundingClientRect();
     const w = Math.round(rect.width || this._containerEl.clientWidth || 0);
     const h = Math.round(rect.height || this._containerEl.clientHeight || 0);
     if (w >= 2 && h >= 2) {
-      this._applyResize(w, h, snapCamera);
+      this._applyResize(w, h, snapCamera, deferRender);
     }
   }
 
-  _applyResize(width, height, snapCamera = false) {
+  _applyResize(width, height, snapCamera = false, deferRender = false) {
     const nextW = Math.max(2, Math.round(width));
     const nextH = Math.max(2, Math.round(height));
-    const nextDpr = typeof window !== 'undefined'
-      ? Math.min(window.devicePixelRatio || 1, this._dprMax)
-      : 1;
+    const nextDpr = this._computeTargetDpr();
 
     const changed = nextW !== this._width || nextH !== this._height || nextDpr !== this._dpr;
     if (!changed) return;
@@ -1182,7 +1268,7 @@ export class LandmarkDioramaViewer {
     this._applyCamera(true);
     this._needsRender = true;
 
-    if (this._mounted && this._inView && !this._paused && !this._pageHidden && !this._contextLost) {
+    if (!deferRender && this._mounted && this._inView && !this._paused && !this._pageHidden && !this._contextLost) {
       this._renderOnceNow();
       this._syncLoopState();
     }
@@ -1217,9 +1303,7 @@ export class LandmarkDioramaViewer {
   _onContextRestored() {
     if (this._disposed || !this._renderer) return;
     this._contextLost = false;
-    this._dpr = typeof window !== 'undefined'
-      ? Math.min(window.devicePixelRatio || 1, this._dprMax)
-      : 1;
+    this._dpr = this._computeTargetDpr();
     this._renderer.setPixelRatio(this._dpr);
     this._renderer.setSize(this._width, this._height, false);
     this._renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1470,7 +1554,7 @@ export class LandmarkDioramaViewer {
   }
 
   // ---------------------------------------------------------------------------
-  // Animation Loop (60 FPS Active / Adaptive 20 Hz Idle / 12 Hz Contention Backoff / 0% When Hidden)
+  // Animation Loop (60 Hz Active / ~18 Hz Idle / ~9 Hz Contention & Globe-Motion Backoff / 0% When Hidden)
   // ---------------------------------------------------------------------------
 
   _isHighActivity() {
@@ -1485,10 +1569,55 @@ export class LandmarkDioramaViewer {
     );
   }
 
-  _getIdleRenderIntervalMs(rafGapMs = this._lastRafGapMs) {
-    return rafGapMs > CONTENTION_RAF_GAP_MS
-      ? this._contentionIdleIntervalMs
-      : this._idleFrameIntervalMs;
+  _probeExternalGlobeMotion(now) {
+    if (typeof window === 'undefined') return false;
+    try {
+      const voyage = window.__voyageApp;
+      if (voyage) {
+        if (typeof voyage.getFps === 'function') {
+          const fps = voyage.getFps();
+          if (Number.isFinite(fps) && fps > 0 && fps < 58.8) {
+            const until = now + CONTENTION_HOLD_MS;
+            if (until > this._contentionUntilMs) this._contentionUntilMs = until;
+            return true;
+          }
+        }
+        if (typeof voyage.getCameraState === 'function') {
+          const cam = voyage.getCameraState();
+          if (cam && Number.isFinite(cam.lat) && Number.isFinite(cam.lon)) {
+            const dist = Number.isFinite(cam.distance) ? cam.distance : 0;
+            const moved = Number.isFinite(this._lastGlobeCamLat) && (
+              Math.abs(cam.lat - this._lastGlobeCamLat) > 0.015 ||
+              Math.abs(cam.lon - this._lastGlobeCamLon) > 0.015 ||
+              Math.abs(dist - this._lastGlobeCamDist) > 0.015
+            );
+            this._lastGlobeCamLat = cam.lat;
+            this._lastGlobeCamLon = cam.lon;
+            this._lastGlobeCamDist = dist;
+            if (moved) {
+              const until = now + 500;
+              if (until > this._globeMotionUntilMs) this._globeMotionUntilMs = until;
+              return true;
+            }
+          }
+        }
+      }
+    } catch {
+      // Never allow external telemetry probe to disrupt rendering
+    }
+    return false;
+  }
+
+  _getIdleRenderIntervalMs(now, rafGapMs = this._lastRafGapMs) {
+    if (
+      this._globeMovingExplicit ||
+      rafGapMs > CONTENTION_RAF_GAP_MS ||
+      now < this._contentionUntilMs ||
+      now < this._globeMotionUntilMs
+    ) {
+      return this._contentionIdleIntervalMs;
+    }
+    return this._idleFrameIntervalMs;
   }
 
   _canRunLoop() {
@@ -1531,6 +1660,9 @@ export class LandmarkDioramaViewer {
     this._rafId = null;
     this._lastRafMs = 0;
     this._lastRafGapMs = 0;
+    this._lastGlobeCamLat = NaN;
+    this._lastGlobeCamLon = NaN;
+    this._lastGlobeCamDist = NaN;
   }
 
   _onRaf(now) {
@@ -1541,22 +1673,37 @@ export class LandmarkDioramaViewer {
     this._lastRafMs = now;
     this._lastRafGapMs = rafGapMs;
 
-    const highActivity = this._isHighActivity();
+    // Detect even subtle frame-budget contention (dt > 17.5ms) and hold backoff cleanly
+    // across skipped vsyncs so the main 3D Globe stays locked at 60.0 FPS.
+    if (rafGapMs > CONTENTION_RAF_GAP_MS && rafGapMs < 250) {
+      const until = now + CONTENTION_HOLD_MS;
+      if (until > this._contentionUntilMs) {
+        this._contentionUntilMs = until;
+      }
+    }
 
-    // Smart adaptive pacing: full 60 Hz (0ms skip) during active drag/flick/bounce/transitions,
-    // 48ms (~20 Hz) during normal passive idle auto-rotation, and automatic 80ms (~12 Hz)
-    // frame-budget backoff if the previous rAF gap exceeds 24ms (< 42 FPS host contention)
-    // so the main 3D Globe retains maximum GPU priority — snapping straight back to 48ms/60 Hz
-    // the moment the host clears or the user touches the diorama.
-    if (!highActivity) {
-      const idleIntervalMs = this._getIdleRenderIntervalMs(rafGapMs);
-      if ((now - this._lastRenderMs) < idleIntervalMs) {
+    // Zero-stall dual-context pacing: full 60 Hz (0ms gate) during active drag/flick/bounce/pop-in,
+    // >= 52ms (~15-19 Hz, every 3rd-4th vsync) during passive idle spin, and >= 112ms (~9 Hz)
+    // whenever main-thread contention (dt > 17.5ms) or globe camera motion is active.
+    // Skipped ticks execute zero WebGL calls and zero DOM layout reads (< 0.02ms JS cost).
+    if (!this._isHighActivity()) {
+      const elapsedSinceRender = now - this._lastRenderMs;
+      const idleIntervalMs = this._getIdleRenderIntervalMs(now, rafGapMs);
+      if (elapsedSinceRender < idleIntervalMs) {
+        this._rafId = requestAnimationFrame(this._onRaf);
+        return;
+      }
+      if (
+        idleIntervalMs < this._contentionIdleIntervalMs &&
+        this._probeExternalGlobeMotion(now) &&
+        elapsedSinceRender < this._contentionIdleIntervalMs
+      ) {
         this._rafId = requestAnimationFrame(this._onRaf);
         return;
       }
     }
 
-    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.1);
+    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.16);
     this._lastStepMs = now;
 
     this._stepSimulation(now, dt);

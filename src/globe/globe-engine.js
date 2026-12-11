@@ -22,7 +22,7 @@ const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 const EARTH_MEAN_RADIUS_KM = 6371;
 
-const MIN_CAM_DIST = 12.6;
+const MIN_CAM_DIST = 11.5;
 const MAX_CAM_DIST = 42.0;
 const DEFAULT_CAM_LAT = 20;
 const DEFAULT_CAM_LON = 18;
@@ -44,8 +44,8 @@ const ENCLAVE_CALLOUT_OFFSETS = {
   VA: [-22, 18],  // SW toward Tyrrhenian Sea, clean away from Rome (E/SE)
   SM: [28, -8],   // ENE toward Adriatic Sea, clean away from Rimini (NE)
   MC: [2, 24],    // SSE into Mediterranean Sea, clean away from Nice (W) & VA (E)
-  LI: [-4, -27],  // NNW into open Lake Constance corridor, clear of Feldkirch, Zurich, Munich & CH
-  AD: [-24, -12]  // WNW away from Barcelona (SE) & Toulouse (N)
+  LI: [14, 10],   // ESE along Alpine Rhine border (CH/AT), NEVER north into Germany (DE)
+  AD: [10, -22]   // NNE into France (FR) clear of Spain (ES) & Barcelona (SE)
 };
 const DEFAULT_ENCLAVE_CALLOUT_OFFSET = [-22, -14];
 
@@ -3197,7 +3197,7 @@ export class GlobeEngine {
     const pinScale = this._computeLandmarkPinScale();
     this._currentLandmarkPinScale = pinScale;
     const scanDist = this._computeSmartFramingDist(code, country);
-    const scanPinScale = clamp((scanDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
+    const scanPinScale = clamp((scanDist - GLOBE_RADIUS) / 6.55, 0.25, 0.92);
     const nowMs = performance.now();
     this._landmarksSpawnStartMs = nowMs;
     if (!this._admin1FadeStartMs) this._admin1FadeStartMs = nowMs;
@@ -3357,16 +3357,27 @@ export class GlobeEngine {
   }
 
   /**
-   * P2-6: Lightweight iterative geodesic repulsion pass between landmarks of the same country
-   * so adjacent 3D plinths & oblique spires (e.g. Dolomites/Venice, Eiffel/Chambord) never overlap.
-   * Keeps capital/primary monuments anchored, strictly clamps nudged sites inside their own country
-   * polygon, and falls back to 0.86x pair scaling when border constraints leave residual contact.
+   * P2-6 / P2-7: Lightweight iterative geodesic repulsion + oblique-spire pair scaling between
+   * landmarks of the same country so adjacent 3D plinths & full oblique mesh boxes (e.g. JP Fuji
+   * vs Tokyo, IT Dolomites vs Venice, FR Eiffel vs Chambord) have 0px overlap with tight fidelity:
+   * - Non-capital landmarks strictly capped at <= 0.35° geodesic shift (~14–18px max, NEVER 37px!)
+   * - Capital landmarks stay anchored except a gentle <= 0.15° counter-nudge when a close neighbor
+   *   (< 1.3° away, e.g. Tokyo <-> Mount Fuji) sits right beside it
+   * - Tall nearby pairs (< 1.4°, topY > 0.22) that would still graze in projected oblique view
+   *   receive a refined <= 0.82x pairScale so BOTH plinths AND full 3D mesh boxes have 0px overlap!
    */
   _resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale) {
     const n = staged.length;
     if (n < 2) return;
 
     const effBaseScale = scanPinScale * compactScale;
+    const MAX_NON_CAPITAL_NUDGE_RAD = 0.35 * DEG2RAD;
+    const MAX_CAPITAL_NUDGE_RAD = 0.15 * DEG2RAD;
+    const CLOSE_NEIGHBOR_RAD = 1.3 * DEG2RAD;
+    const TALL_PAIR_DIST_RAD = 1.4 * DEG2RAD;
+    const OBLIQUE_COS = Math.cos(26.5 * DEG2RAD);
+    const OBLIQUE_SIN = Math.sin(26.5 * DEG2RAD);
+
     const tAB = new THREE.Vector3();
     const tBA = new THREE.Vector3();
     const perp = new THREE.Vector3();
@@ -3387,9 +3398,39 @@ export class GlobeEngine {
         const nsAlign = dLat / Math.max(1e-4, Math.hypot(dLat, dLon));
         const south = a.renderLat < b.renderLat ? a : b;
         const southTopH = (south.modelTopLocalY || 0.28) * effBaseScale * south.pairScale;
-        minArc += southTopH * 0.24 * nsAlign;
+        minArc += southTopH * 0.46 * nsAlign;
       }
       return minArc / LANDMARK_PIN_BASE_RADIUS;
+    };
+
+    // Exact 2D oblique-projected mesh+silhouette bounding-box grazing check in local tangent arc units
+    const wouldObliqueBoxesOverlap = (a, b, scaleMult = 1.0) => {
+      const midLat = (a.renderLat + b.renderLat) * 0.5;
+      const cosLat = Math.max(0.25, Math.cos(midLat * DEG2RAD));
+      const dEast = wrapDeltaLon(b.renderLon, a.renderLon) * cosLat * DEG2RAD * LANDMARK_PIN_BASE_RADIUS;
+      const dNorth = (b.renderLat - a.renderLat) * DEG2RAD * LANDMARK_PIN_BASE_RADIUS;
+
+      const sA = effBaseScale * a.pairScale * scaleMult;
+      const sB = effBaseScale * b.pairScale * scaleMult;
+      const rA = Math.max(a.modelRadius || 0.13, 0.145) * sA * 1.15;
+      const rB = Math.max(b.modelRadius || 0.13, 0.145) * sB * 1.15;
+      const hA = (a.modelTopLocalY || 0.28) * sA;
+      const hB = (b.modelTopLocalY || 0.28) * sB;
+
+      // Projected horizontal (East-West) intervals (with +5px silhouette breathing margin ~0.018 arc)
+      const padArc = 0.018;
+      const ax1 = -rA - padArc;
+      const ax2 = rA + padArc;
+      const bx1 = dEast - rB - padArc;
+      const bx2 = dEast + rB + padArc;
+      if (ax2 <= bx1 || bx2 <= ax1) return false;
+
+      // Projected vertical (Screen-Up / North-South) intervals under 26.5° oblique tilt
+      const ay1 = -rA * OBLIQUE_COS - padArc;
+      const ay2 = Math.max(rA * OBLIQUE_COS, hA * OBLIQUE_SIN) + padArc;
+      const by1 = dNorth - rB * OBLIQUE_COS - padArc;
+      const by2 = dNorth + Math.max(rB * OBLIQUE_COS, hB * OBLIQUE_SIN) + padArc;
+      return ay2 > by1 && by2 > ay1;
     };
 
     const canPlaceAt = (entry, candDir, maxNudgeRad, allowCoastalFallback) => {
@@ -3404,7 +3445,7 @@ export class GlobeEngine {
     };
 
     const tryNudgeEntry = (entry, tangent, stepRad, maxNudgeRad) => {
-      if (stepRad <= 1e-6) return false;
+      if (stepRad <= 1e-6 || maxNudgeRad <= 1e-6) return false;
       perp.crossVectors(entry.dir, tangent);
       if (perp.lengthSq() < 1e-10) {
         perp.crossVectors(entry.dir, fallbackAxis);
@@ -3412,7 +3453,7 @@ export class GlobeEngine {
       if (perp.lengthSq() < 1e-10) return false;
       perp.normalize();
 
-      const slideAnglesDeg = [0, 30, -30, 58, -58, 82, -82];
+      const slideAnglesDeg = [0, 28, -28, 56, -56, 80, -80];
       const stepScales = [1.0, 0.65, 0.35];
 
       // Pass 1: strictly inside own land polygon; Pass 2 (coastal sites only): own-country coastal snap
@@ -3449,6 +3490,7 @@ export class GlobeEngine {
     };
 
     // 8 lightweight iterations resolve pairwise plinth/spire contact cleanly while staying inside borders
+    // and strictly respecting the <= 0.35° non-capital / <= 0.15° close-neighbor capital caps!
     const MAX_ITERS = 8;
     for (let iter = 0; iter < MAX_ITERS; iter++) {
       let anyMoved = false;
@@ -3458,9 +3500,10 @@ export class GlobeEngine {
           const b = staged[j];
           const distRad = angBetween(a.dir, b.dir);
           const minSepRad = computePairMinSepRad(a, b, true);
-          if (distRad >= minSepRad) continue;
+          const obliqueOverlap = wouldObliqueBoxesOverlap(a, b, 1.0);
+          if (distRad >= minSepRad && !obliqueOverlap) continue;
 
-          const deficit = minSepRad - distRad;
+          const deficit = Math.max(minSepRad - distRad, obliqueOverlap ? 0.004 : 0);
           const dotAB = clamp(a.dir.dot(b.dir), -1, 1);
 
           // Unit tangent from a -> b at b
@@ -3479,45 +3522,84 @@ export class GlobeEngine {
             tBA.normalize();
           }
 
-          const maxNudge = Math.min(0.024, minSepRad * 0.72);
+          const origDistRad = angBetween(a.origDir, b.origDir);
+          const isCloseNeighbor = origDistRad < CLOSE_NEIGHBOR_RAD;
           let wa;
           let wb;
+          let maxNudgeA = Math.min(MAX_NON_CAPITAL_NUDGE_RAD, minSepRad * 0.55);
+          let maxNudgeB = Math.min(MAX_NON_CAPITAL_NUDGE_RAD, minSepRad * 0.55);
+
           if (a.isAnchored && !b.isAnchored) {
-            wa = 0.0;
-            wb = 1.0;
+            if (isCloseNeighbor) {
+              wa = 0.28;
+              wb = 0.72;
+              maxNudgeA = MAX_CAPITAL_NUDGE_RAD;
+              maxNudgeB = MAX_NON_CAPITAL_NUDGE_RAD;
+            } else {
+              wa = 0.0;
+              wb = 1.0;
+              maxNudgeA = 0;
+              maxNudgeB = MAX_NON_CAPITAL_NUDGE_RAD;
+            }
           } else if (b.isAnchored && !a.isAnchored) {
-            wa = 1.0;
-            wb = 0.0;
+            if (isCloseNeighbor) {
+              wa = 0.72;
+              wb = 0.28;
+              maxNudgeA = MAX_NON_CAPITAL_NUDGE_RAD;
+              maxNudgeB = MAX_CAPITAL_NUDGE_RAD;
+            } else {
+              wa = 1.0;
+              wb = 0.0;
+              maxNudgeA = MAX_NON_CAPITAL_NUDGE_RAD;
+              maxNudgeB = 0;
+            }
           } else if (a.isPrimary && !b.isPrimary) {
-            wa = 0.18;
-            wb = 0.82;
+            wa = 0.30;
+            wb = 0.70;
           } else if (b.isPrimary && !a.isPrimary) {
-            wa = 0.82;
-            wb = 0.18;
+            wa = 0.70;
+            wb = 0.30;
           } else {
             wa = 0.48;
             wb = 0.52;
           }
 
-          const movedB = wb > 0 ? tryNudgeEntry(b, tAB, deficit * wb * 0.65, maxNudge) : false;
-          const movedA = wa > 0 ? tryNudgeEntry(a, tBA, deficit * wa * 0.65, maxNudge) : false;
+          const movedB = wb > 0 ? tryNudgeEntry(b, tAB, deficit * wb * 0.65, maxNudgeB) : false;
+          const movedA = wa > 0 ? tryNudgeEntry(a, tBA, deficit * wa * 0.65, maxNudgeA) : false;
           if (movedA || movedB) anyMoved = true;
         }
       }
       if (!anyMoved) break;
     }
 
-    // Fallback: if border constraints still leave any pair closer than its separation target,
-    // gently scale the colliding pair by 0.86x so both plinths sit cleanly side-by-side!
+    // Post-nudge oblique mesh & plinth clearance pass:
+    // If two nearby same-country models (< 1.4° apart, tall topY > 0.22) or any border-constrained pair
+    // would still graze in projected oblique view after capped gentle separation, apply subtle <= 0.82x
+    // pairScale so BOTH plinths AND full 3D mesh bounding boxes have 0px overlap!
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
         const a = staged[i];
         const b = staged[j];
+        const origDistRad = angBetween(a.origDir, b.origDir);
         const distRad = angBetween(a.dir, b.dir);
         const minSepRad = computePairMinSepRad(a, b, true);
-        if (distRad < minSepRad) {
-          a.pairScale = Math.min(a.pairScale, 0.86);
-          b.pairScale = Math.min(b.pairScale, 0.86);
+        const bothTallNearby =
+          origDistRad < TALL_PAIR_DIST_RAD &&
+          ((a.modelTopLocalY || 0) > 0.22 || (b.modelTopLocalY || 0) > 0.22);
+        const grazing = distRad < minSepRad || wouldObliqueBoxesOverlap(a, b, 1.0);
+        if (grazing) {
+          let targetScale = bothTallNearby ? 0.82 : 0.86;
+          a.pairScale = Math.min(a.pairScale, targetScale);
+          b.pairScale = Math.min(b.pairScale, targetScale);
+          // If an ultra-tight pair still grazes in oblique silhouette at 0.82x, tighten gently down to 0.72x
+          if (wouldObliqueBoxesOverlap(a, b, 1.0)) {
+            a.pairScale = Math.min(a.pairScale, 0.76);
+            b.pairScale = Math.min(b.pairScale, 0.76);
+            if (wouldObliqueBoxesOverlap(a, b, 1.0)) {
+              a.pairScale = Math.min(a.pairScale, 0.72);
+              b.pairScale = Math.min(b.pairScale, 0.72);
+            }
+          }
         }
       }
     }
@@ -3638,7 +3720,7 @@ export class GlobeEngine {
     const focusLon = Number.isFinite(matchedPinItem?.renderLon) ? matchedPinItem.renderLon : target.lon;
 
     if (fly) {
-      const targetDist = clamp(Math.min(this.camDist * 0.88, 13.4), MIN_CAM_DIST + 0.4, 14.8);
+      const targetDist = clamp(Math.min(this.camDist * 0.88, 12.6), MIN_CAM_DIST + 0.15, 13.4);
       this.flyToLatLon(focusLat, focusLon, targetDist, { durationMs: 720 });
     }
 
@@ -3672,7 +3754,7 @@ export class GlobeEngine {
     const results = [];
     const basePinScale = this._computeLandmarkPinScale();
     const isLowAltCustom = Boolean(this._customCameraPose && !this._customAllowAmbient);
-    const customPoseScale = isLowAltCustom ? 0.78 : 1.0;
+    const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
     const minDot = isLowAltCustom ? 0.01 : 0.05;
 
     const projectBase = (worldPt) => {
@@ -3915,7 +3997,7 @@ export class GlobeEngine {
   }
 
   _computeLandmarkPinScale() {
-    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
+    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.25, 0.92);
     if (!this._customCameraPose || this._customAllowAmbient) return baseScale;
     return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.32, 0.82);
   }
@@ -4806,7 +4888,7 @@ export class GlobeEngine {
     const portraitBoost = aspect < 1 ? 1 / Math.max(aspect, 0.78) : 1;
 
     if (country?.isMicrostate || (country?.area && country.area < 4500)) {
-      return 13.5;
+      return 11.65;
     }
 
     let effSpan = null;
@@ -4819,17 +4901,17 @@ export class GlobeEngine {
     }
 
     if (effSpan !== null) {
-      // Crisp 8K-tuned country framing: microstates 13.5, Bhutan ~14.2, Fiji ~14.5,
-      // Italy ~16.2, Japan ~17.0, large continents capped cleanly at 19.2 (21.2 portrait)
-      const base = clamp(13.4 + effSpan * 0.24, 13.5, 19.2);
+      // Crisp 8K-tuned country framing: microstates 11.65, small EU (CH/MK/SK/CZ/AT) ~12.2–13.3,
+      // FR/IT/JP ~14.5, large continents capped cleanly at 19.2 (21.2 portrait)
+      const base = clamp(11.55 + effSpan * 0.34, 11.65, 19.2);
       if (aspect < 1) {
-        return clamp(13.4 + (base - 13.4) * portraitBoost, 13.5, 21.2);
+        return clamp(11.55 + (base - 11.55) * portraitBoost, 11.65, 21.2);
       }
       return base;
     }
 
     const area = country?.area || 100000;
-    return clamp(13.4 + Math.log10(Math.max(100, area)) * 0.85, 13.5, 19.2);
+    return clamp(11.55 + Math.log10(Math.max(100, area)) * 1.15, 11.65, 19.2);
   }
 
   // ---------------------------------------------------------------------------

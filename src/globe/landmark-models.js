@@ -2948,18 +2948,183 @@ const BESPOKE_BUILDERS = {
     addPyramid(ctx, 0.040, 0.028, 'gold',  0.024, 0.268, -0.006);
   },
 
-  // 58. GRAND CANYON NATIONAL PARK (US)
+  // 58. GRAND CANYON NATIONAL PARK (US) — Museum-Grade Multi-Strata Layered Gorge, Winding Colorado River, Vishnu Temple Butte & Desert View Watchtower!
   grand_canyon(ctx) {
     const hi = ctx.hi;
-    addCyl(ctx, 0.138, 0.144, 0.014, hi ? 20 : 12, 'turquoise', 0, 0, 0);
-    addBox(ctx, 0.078, 0.076, 0.178, 'terracottaDk', -0.068, 0.014,  0.000, 0,  0.10, 0);
-    addBox(ctx, 0.066, 0.080, 0.158, 'roseStone',    -0.072, 0.090, -0.006, 0,  0.10, 0);
-    addBox(ctx, 0.054, 0.078, 0.136, 'sandstone',    -0.074, 0.170, -0.010, 0,  0.10, 0);
-    addBox(ctx, 0.078, 0.080, 0.174, 'terracottaDk',  0.068, 0.014,  0.006, 0, -0.10, 0);
-    addBox(ctx, 0.066, 0.082, 0.154, 'roseStone',     0.072, 0.094,  0.000, 0, -0.10, 0);
-    addBox(ctx, 0.052, 0.082, 0.130, 'sandstone',     0.074, 0.176, -0.006, 0, -0.10, 0);
-    addCyl(ctx, 0.019, 0.038, 0.156, 6, 'terracotta', 0.004, 0.014, -0.046);
-    addSphere(ctx, 0.008, 6, 4, 'lanternWarm', -0.066, 0.254, 0.032);
+    const R = hi ? 0.156 : 0.146;
+    const segs = hi ? 28 : 16;
+
+    // 1. Solid Dark Precambrian Bedrock Base (ZERO flat teal pool flooding the plinth!)
+    addCyl(ctx, R, R + 0.004, 0.010, segs, 'basalt', 0, 0, 0);
+
+    // S-curved meandering Colorado River centerline cutting boldly from front-left to back-right!
+    const riverX = (z) => -0.040 * (z / R) + 0.024 * Math.sin((z / R) * Math.PI * 1.15);
+
+    // Organic canyon headlands & side-canyon amphitheater alcoves along the stepped cliff walls
+    const cliffWave = (z, side, stratumIdx) => {
+      const t = z / R;
+      const w1 = 0.0095 * Math.sin(t * 5.2 + side * 1.15 + stratumIdx * 0.24);
+      const w2 = 0.0050 * Math.cos(t * 9.6 - side * 0.85 + stratumIdx * 0.36);
+      return w1 + w2;
+    };
+
+    // 2. Slender Shimmering Turquoise-Emerald Colorado River Ribbon winding deep along the inner gorge floor!
+    const nRiver = hi ? 24 : 8;
+    const rRiver = R - 0.003;
+    attachMesh(
+      ctx,
+      `gc_river_${q(R)}_${nRiver}`,
+      () => {
+        const leftPts = [];
+        const rightPts = [];
+        for (let i = 0; i <= nRiver; i++) {
+          const z = -rRiver + (2 * rRiver * i) / nRiver;
+          const xMax = Math.sqrt(Math.max(0.0001, rRiver * rRiver - z * z)) - 0.002;
+          const cx = riverX(z);
+          const halfW = 0.0105 + 0.0018 * Math.sin(z * 30);
+          const xL = Math.max(-xMax, Math.min(xMax - 0.004, cx - halfW));
+          const xR = Math.min(xMax, Math.max(xL + 0.004, cx + halfW));
+          leftPts.push([xL, -z]);
+          rightPts.push([xR, -z]);
+        }
+        const shape = new THREE.Shape();
+        shape.moveTo(leftPts[0][0], leftPts[0][1]);
+        for (let i = 1; i < leftPts.length; i++) shape.lineTo(leftPts[i][0], leftPts[i][1]);
+        for (let i = rightPts.length - 1; i >= 0; i--) shape.lineTo(rightPts[i][0], rightPts[i][1]);
+        shape.closePath();
+        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.0055, bevelEnabled: false });
+        g.rotateX(-HALF_PI);
+        g.computeVertexNormals();
+        return g;
+      },
+      'turquoise',
+      0, 0.009, 0
+    );
+
+    // Subtle crisp whitewater rapids foam glints along the river meanders
+    if (hi) {
+      for (const rz of [-0.088, -0.022, 0.044, 0.098]) {
+        const rx = riverX(rz);
+        const slope = (riverX(rz + 0.006) - riverX(rz - 0.006)) / 0.012;
+        addBox(ctx, 0.0042, 0.0018, 0.016, 'waterFoam', rx, 0.0145, rz, 0, Math.atan(slope), 0);
+      }
+    }
+
+    // 3. Six Authentic Stepped Arizona Geological Strata on BOTH North Rim (-X) and South Rim (+X)!
+    //    (From dark Vishnu Schist inner gorge up through Tonto, Redwall, Supai, Coconino & Kaibab Rim!)
+    const strata = [
+      { yBot: 0.010, h: 0.032, halfW: 0.013, rOut: R,         mat: 'basalt'     }, // Vishnu Schist inner gorge
+      { yBot: 0.042, h: 0.026, halfW: 0.030, rOut: R - 0.001, mat: 'adobe'      }, // Tonto Platform & Tapeats
+      { yBot: 0.068, h: 0.042, halfW: 0.046, rOut: R - 0.002, mat: 'brick'      }, // Sheer Redwall Limestone cliff
+      { yBot: 0.110, h: 0.034, halfW: 0.060, rOut: R - 0.003, mat: 'terracotta' }, // Supai Group crimson benches
+      { yBot: 0.144, h: 0.024, halfW: 0.072, rOut: R - 0.004, mat: 'sandLight'  }, // Pale Coconino Sandstone band
+      { yBot: 0.168, h: 0.028, halfW: 0.080, rOut: R - 0.005, mat: 'sandstone'  }  // Kaibab Limestone plateau rim
+    ];
+
+    const nSamples = hi ? 28 : 9;
+    for (let sIdx = 0; sIdx < strata.length; sIdx++) {
+      const st = strata[sIdx];
+      const rO = st.rOut;
+      for (const side of [-1, 1]) {
+        const key = `gc_st_${sIdx}_${side > 0 ? 'R' : 'L'}_${q(R)}_${nSamples}`;
+        // Extract the longest contiguous valid z-span where the cliff sits strictly inside the outer circle
+        let bestRun = [];
+        let curRun = [];
+        for (let i = 0; i <= nSamples; i++) {
+          const z = -(rO - 0.002) + (2 * (rO - 0.002) * i) / nSamples;
+          const xCircle = Math.sqrt(Math.max(0, rO * rO - z * z));
+          const wave = cliffWave(z, side, sIdx);
+          if (side < 0) {
+            const xOut = -xCircle;
+            const xIn = riverX(z) - st.halfW + wave;
+            if (xIn > xOut + 0.0065) {
+              curRun.push({ z, xIn, xOut });
+            } else {
+              if (curRun.length > bestRun.length) bestRun = curRun;
+              curRun = [];
+            }
+          } else {
+            const xOut = xCircle;
+            const xIn = riverX(z) + st.halfW - wave;
+            if (xIn < xOut - 0.0065) {
+              curRun.push({ z, xIn, xOut });
+            } else {
+              if (curRun.length > bestRun.length) bestRun = curRun;
+              curRun = [];
+            }
+          }
+        }
+        if (curRun.length > bestRun.length) bestRun = curRun;
+        if (bestRun.length < 3) continue;
+
+        attachMesh(
+          ctx,
+          key,
+          () => {
+            const shape = new THREE.Shape();
+            shape.moveTo(bestRun[0].xIn, -bestRun[0].z);
+            for (let i = 1; i < bestRun.length; i++) {
+              shape.lineTo(bestRun[i].xIn, -bestRun[i].z);
+            }
+            for (let i = bestRun.length - 1; i >= 0; i--) {
+              shape.lineTo(bestRun[i].xOut, -bestRun[i].z);
+            }
+            shape.closePath();
+            const g = new THREE.ExtrudeGeometry(shape, { depth: st.h, bevelEnabled: false });
+            g.rotateX(-HALF_PI);
+            g.computeVertexNormals();
+            return g;
+          },
+          st.mat,
+          0, st.yBot, 0
+        );
+      }
+    }
+
+    // 4. Iconic Multi-Strata Stepped Canyon Temple Butte (Vishnu Temple!) rising heroically on an inner terrace bend
+    const bx = 0.036;
+    const bz = -0.044;
+    const bSegs = hi ? 7 : 6;
+    addCyl(ctx, 0.027, 0.033, 0.032, bSegs, 'adobe',      bx, 0.010, bz, 0, 0.25, 0);
+    addCyl(ctx, 0.022, 0.026, 0.042, bSegs, 'brick',      bx, 0.042, bz, 0, 0.40, 0);
+    addCyl(ctx, 0.017, 0.021, 0.034, bSegs, 'terracotta', bx, 0.084, bz, 0, 0.15, 0);
+    addCyl(ctx, 0.013, 0.016, 0.022, bSegs, 'sandLight',  bx, 0.118, bz, 0, 0.55, 0);
+    addCyl(ctx, 0.005, 0.012, 0.024, bSegs, 'roseStone',  bx, 0.140, bz, 0, 0.30, 0);
+
+    // Companion stepped canyon spire (Isis Temple spur) on opposite lower terrace bend for dramatic depth
+    if (hi) {
+      const ix = -0.042;
+      const iz =  0.020;
+      addCyl(ctx, 0.019, 0.024, 0.032, 6, 'adobe',      ix, 0.010, iz, 0, 0.5, 0);
+      addCyl(ctx, 0.015, 0.018, 0.038, 6, 'brick',      ix, 0.042, iz, 0, 0.2, 0);
+      addCyl(ctx, 0.011, 0.014, 0.026, 6, 'terracotta', ix, 0.080, iz, 0, 0.8, 0);
+      addCyl(ctx, 0.005, 0.010, 0.018, 6, 'sandLight',  ix, 0.106, iz, 0, 0.4, 0);
+    }
+
+    // 5. Iconic South Rim Details — Miniature Stone Desert View Watchtower + Windswept Kaibab Pinyon Pines & Sagebrush!
+    const wx = 0.104;
+    const wz = 0.012;
+    const wSegs = hi ? 10 : 6;
+    addCyl(ctx, 0.0125, 0.0145, 0.006, wSegs, 'adobe',       wx, 0.195, wz);
+    addCyl(ctx, 0.0092, 0.0120, 0.020, wSegs, 'sandstone',   wx, 0.201, wz);
+    addCyl(ctx, 0.0096, 0.0096, 0.006, wSegs, 'windowAmber', wx, 0.214, wz);
+    addCyl(ctx, 0.0086, 0.0095, 0.011, wSegs, 'travertine',  wx, 0.220, wz);
+    addCyl(ctx, 0.0092, 0.0092, 0.003, wSegs, 'woodWarm',    wx, 0.231, wz);
+    // Warm rim overlook dusk lantern perched at the South Rim viewpoint
+    addSphere(ctx, 0.0046, 6, 4, 'lanternWarm', 0.102, 0.202, 0.028);
+
+    // Windswept Arizona pinyon pines & arid juniper/sage patches along the sun-warmed Kaibab Plateau rims
+    addTree(ctx, 'pine',  0.114, 0.195, -0.026, 0.48);
+    addTree(ctx, 'pine',  0.108, 0.195,  0.044, 0.44);
+    addTree(ctx, 'pine', -0.108, 0.195, -0.018, 0.50);
+    addTree(ctx, 'pine', -0.110, 0.195,  0.024, 0.46);
+    if (hi) {
+      addTree(ctx, 'pine', -0.106, 0.195, -0.052, 0.44);
+      addPoly(ctx, 'icosa', 0.0085, 'olive',  0.118, 0.198,  0.004, 1.45, 0.48, 1.30);
+      addPoly(ctx, 'icosa', 0.0080, 'olive',  0.096, 0.198, -0.052, 1.35, 0.45, 1.25);
+      addPoly(ctx, 'icosa', 0.0090, 'olive', -0.102, 0.198,  0.050, 1.40, 0.46, 1.25);
+      addPoly(ctx, 'icosa', 0.0080, 'olive', -0.116, 0.198, -0.002, 1.30, 0.44, 1.20);
+    }
   },
 
   // 59. DARVAZA GAS CRATER — "DOOR TO HELL" (TM) — Low-Rim Wide Glowing Fiery Karakum Desert Pit!
@@ -3309,12 +3474,20 @@ const BESPOKE_BUILDERS = {
   },
 
   // 64. NAZCA DESERT GEOGLYPHS (PE) — Sun-Baked Rust-Ochre Peruvian Desert Pampa, Low Arid Andean Foothills & Crisp Etched Hummingbird Geoglyph!
-  //     ZERO sandstone arch!
+  //     ZERO sandstone arch, ZERO conifers/pines, ZERO snow!
   nazca_lines(ctx) {
     const hi = ctx.hi;
     const segs = hi ? 28 : 16;
 
     // 1. Expansive Sun-Baked Flat Rust-Ochre / Terracotta Peruvian Desert Plateau (Pampa de Jumana!)
+    //    In diorama mode, extend a low sun-baked sand apron to r=0.184 (inside the r=0.194 brass bezel)
+    //    so Peru's country-level alpine plinth inlay never bleeds green grass around the desert pampa!
+    if (hi) {
+      addCyl(ctx, 0.182, 0.185, 0.0095, segs, 'sandLight', 0, 0, 0);
+      addPoly(ctx, 'icosa', 0.012, 'sandstone', -0.160, 0.009,  0.056, 1.30, 0.42, 1.15);
+      addPoly(ctx, 'icosa', 0.011, 'adobe',      0.158, 0.009, -0.052, 1.25, 0.40, 1.10);
+      addPoly(ctx, 'icosa', 0.010, 'roseStone',  0.148, 0.009,  0.072, 1.20, 0.38, 1.05);
+    }
     addCyl(ctx, 0.146, 0.150, 0.012, segs, 'adobe', 0, 0, 0);
     addCyl(ctx, 0.142, 0.146, 0.010, segs, 'terracottaDk', 0, 0.012, 0);
     // Warm sunlit flat iron-oxide pampa floor (y = 0.022) where pale etched geoglyphs pop with razor clarity!
@@ -3493,7 +3666,34 @@ function getTimberVillageVariant({ biome = 'temperate', country = null, landmark
   return 'nordic_wharf';
 }
 
+// Landlocked nations & inland mountain-glacier keywords where glacier_fjord renders
+// an Alpine Glacier & Icefield with ZERO sea / oceanDeep water (e.g. Jungfrau-Aletsch CH, Karakoram PK!)
+const LANDLOCKED_GLACIER_ISOS = new Set([
+  'CH', 'AT', 'LI', 'AD', 'NP', 'BT', 'KG', 'TJ', 'KZ', 'UZ', 'BO', 'AM', 'AZ', 'GE',
+  'SK', 'CZ', 'HU', 'RS', 'MK', 'ET', 'UG', 'RW', 'BI', 'MW', 'ZM', 'ZW', 'BW', 'LS',
+  'SZ', 'AF', 'MN', 'LA', 'PY', 'LU', 'SM', 'VA', 'BY', 'MD', 'XK', 'BF', 'CF', 'TD',
+  'ML', 'NE', 'SS'
+]);
+
+const COASTAL_FJORD_RE = /\b(fjord|fjords|fiord|fiords|sound|bay|ilulissat|svalbard|vatnajokull|jokulsarlon|geiranger|milford|kenai|lofoten|lagoon|archipelago|arctic\s+sea|greenland)\b/;
+const ALPINE_GLACIER_RE = /\b(aletsch|jungfrau|matterhorn|mont\s+blanc|glacier\s+national|athabasca|columbia\s+icefield|grossglockner|rhone\s+glacier|mer\s+de\s+glace|pasterze|fedchenko|baltoro|siachen|khumbu|huascaran|quelccaya|cotopaxi|chimborazo|kilimanjaro|rwenzori|karakoram|pamir|tian\s+shan|tien\s+shan|altai|caucasus|alps|alpine|lauterbrunnen|hunza)\b/;
+
+function getGlacierFjordVariant({ biome = 'temperate', country = null, landmark = null } = {}) {
+  const iso = String(country?.iso2 || landmark?.iso2 || '').toUpperCase();
+  const name = stripDiacritics(landmark?.name || '').toLowerCase();
+  const tagline = stripDiacritics(landmark?.tagline || '').toLowerCase();
+  const text = `${name} ${tagline}`;
+  if (COASTAL_FJORD_RE.test(name)) {
+    return 'fjord';
+  }
+  if (LANDLOCKED_GLACIER_ISOS.has(iso) || ALPINE_GLACIER_RE.test(text)) {
+    return 'alpine';
+  }
+  return 'fjord';
+}
+
 function getArchetypeVariant(archetype, ctxInfo) {
+  if (archetype === 'glacier_fjord') return getGlacierFjordVariant(ctxInfo);
   if (archetype === 'alpine_peak') return getAlpinePeakVariant(ctxInfo);
   if (archetype === 'terraced_hills') return getTerracedHillsVariant(ctxInfo);
   if (archetype === 'timber_village') return getTimberVillageVariant(ctxInfo);
@@ -3503,10 +3703,100 @@ function getArchetypeVariant(archetype, ctxInfo) {
 const ARCHETYPE_BUILDERS = {
   // --- 6 BRAND-NEW SPECIALIZED ARCHETYPES ---
 
-  // 1. Glacier & Ice Fjord (Vatnajökull, Perito Moreno, Geirangerfjord, Milford Sound, Greenland, Svalbard)
-  glacier_fjord(ctx) {
+  // 1. Glacier & Ice Fjord (Coastal: Vatnajökull, Perito Moreno, Geirangerfjord, Milford Sound)
+  //    OR Landlocked/Inland 'alpine' Variant: Alpine Glacier & Icefield (Jungfrau-Aletsch CH, Karakoram PK — ZERO sea / oceanDeep!)
+  glacier_fjord(ctx, { biome, country, landmark } = {}) {
     const hi = ctx.hi;
-    // Deep Arctic-indigo fjord waters
+    const variant = getGlacierFjordVariant({ biome, country, landmark });
+
+    if (variant === 'alpine') {
+      // 1. Warm Granite-and-Emerald Alpine Valley Base (ZERO oceanDeep sea water!)
+      addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'granite', 0, 0, 0);
+      addDome(ctx, 0.072, 0.22, hi ? 12 : 8, 4, 'olive',   -0.068, 0.008, 0.056);
+      addDome(ctx, 0.068, 0.22, hi ? 12 : 8, 4, 'emerald',  0.070, 0.008, 0.052);
+      addDome(ctx, 0.048, 0.16, hi ? 10 : 6, 4, 'olive',    0.004, 0.008, 0.098);
+
+      // 2. Towering Jagged Snow-Mantled Alpine Tri-Peak Massif (Eiger / Mönch / Jungfrau-inspired crest!)
+      addAlpineMassifPeak(ctx, 0.072, 0.268, 5,  0.22, 'granite',   0.66, -0.006, 0.010, -0.060,  0.16);
+      addAlpineMassifPeak(ctx, 0.062, 0.242, 4, -0.22, 'basalt',    0.56, -0.066, 0.010, -0.026, -0.40);
+      addAlpineMassifPeak(ctx, 0.060, 0.226, 4,  0.20, 'graniteLt', 0.64,  0.066, 0.010, -0.024,  0.52);
+
+      // Upper Konkordiaplatz snowfield névé basin uniting the tri-peak glacial cirque
+      addDome(ctx, 0.050, 0.78, hi ? 12 : 8, 5, 'snow',     0.000, 0.056, -0.048);
+      addDome(ctx, 0.042, 0.64, hi ? 10 : 6, 4, 'iceBlue', -0.014, 0.044, -0.030);
+
+      // 3. Sweeping S-Curved Crevassed Valley Glacier Tongue (Aletsch Glacier) with Dark Medial Moraine Ribbon!
+      const flowSegs = [
+        // [x, y, z, w, h, d, pitch, yaw]
+        [-0.006, 0.046, -0.028, 0.058, 0.032, 0.036, 0.44,  0.14],
+        [ 0.004, 0.033, -0.002, 0.052, 0.026, 0.034, 0.34, -0.10],
+        [ 0.010, 0.022,  0.022, 0.046, 0.020, 0.032, 0.24, -0.16],
+        [ 0.004, 0.014,  0.045, 0.038, 0.016, 0.028, 0.16,  0.10]
+      ];
+      for (let i = 0; i < flowSegs.length; i++) {
+        const [gx, gy, gz, gw, gh, gd, gp, gyaw] = flowSegs[i];
+        // Luminous glacial ice core
+        addBox(ctx, gw, gh, gd, 'iceBlue', gx, gy, gz, gp, gyaw, 0);
+        // Fresh upper snow névé mantle thinning toward the lower ablation snout
+        if (i < 3) {
+          addBox(ctx, gw * 0.92, 0.007, gd * 0.94, 'snow', gx, gy + gh * 0.88, gz - 0.002, gp, gyaw, 0);
+        }
+        // Signature transverse glacial crevasse ribs & serac shadow bands
+        addBox(ctx, gw * 0.96, 0.0055, 0.0055, 'glacierDeep', gx, gy + gh * 0.72, gz + gd * 0.18, gp, gyaw + 0.14, 0);
+        if (hi) {
+          addBox(ctx, gw * 0.86, 0.0050, 0.0048, 'glacierDeep', gx, gy + gh * 0.80, gz - gd * 0.14, gp, gyaw - 0.12, 0);
+        }
+        // Signature Aletsch dark granite medial moraine ribbon curving cleanly down the glacier centerline!
+        addBox(ctx, 0.0055, 0.0045, gd * 0.96, 'basalt', gx - 0.004, gy + gh * 0.96, gz, gp, gyaw, 0);
+      }
+      // Sculpted beveled glacier snout terminus & dark ice-cave portal at the moraine toe
+      addCone(ctx, 0.020, 0.026, 5, 'iceBlue',     0.002, 0.012, 0.056, 0.30, 0.2, 0);
+      addCone(ctx, 0.014, 0.022, 5, 'glacierDeep', -0.010, 0.012, 0.054, 0.22, 0.7, -0.14);
+      addBox(ctx,  0.012, 0.010, 0.008, 'archShadow', 0.002, 0.012, 0.062);
+
+      // 4. Grey Granite Lateral & Terminal Moraine Ridges framing the U-shaped Glacial Valley
+      const lateralMoraines = [
+        // Left lateral moraine wall
+        [-0.044, 0.028, -0.004, 'granite',   1.25, 0.78, 1.85],
+        [-0.036, 0.022,  0.026, 'graniteLt', 1.15, 0.68, 1.70],
+        [-0.028, 0.018,  0.052, 'granite',   1.10, 0.56, 1.45],
+        // Right lateral moraine wall
+        [ 0.046, 0.028, -0.006, 'graniteLt', 1.25, 0.76, 1.80],
+        [ 0.042, 0.022,  0.024, 'granite',   1.15, 0.64, 1.65],
+        [ 0.032, 0.018,  0.050, 'graniteLt', 1.08, 0.54, 1.40]
+      ];
+      for (const [mx, my, mz, mm, sx, sy, sz] of lateralMoraines) {
+        addPoly(ctx, 'dodeca', 0.016, mm, mx, my, mz, sx, sy, sz);
+      }
+      // Terminal moraine scree boulders around the snout toe
+      addPoly(ctx, 'icosa',  0.013, 'granite',   -0.022, 0.015, 0.072, 1.35, 0.52, 1.15);
+      addPoly(ctx, 'dodeca', 0.012, 'basalt',     0.024, 0.015, 0.070, 1.25, 0.48, 1.10);
+      addPoly(ctx, 'icosa',  0.010, 'graniteLt', -0.016, 0.014, 0.094, 1.20, 0.45, 1.05);
+
+      // 5. Tiny Rocky Braided Glacial Meltwater Brook emerging from the snout (turquoise + white foam — ZERO oceanDeep!)
+      addBox(ctx, 0.015, 0.0045, 0.034, 'turquoise',  0.002, 0.011, 0.078, 0,  0.14, 0);
+      addBox(ctx, 0.013, 0.0045, 0.036, 'turquoise', -0.004, 0.011, 0.106, 0, -0.18, 0);
+      if (hi) {
+        addBox(ctx, 0.007, 0.0042, 0.028, 'turquoise',  0.010, 0.011, 0.102, 0,  0.22, 0);
+        addBox(ctx, 0.005, 0.0022, 0.018, 'waterFoam',  0.001, 0.015, 0.082, 0,  0.14, 0);
+        addBox(ctx, 0.004, 0.0022, 0.016, 'waterFoam', -0.005, 0.015, 0.110, 0, -0.18, 0);
+      }
+
+      // 6. Alpine Meadow Conifers & Cozy High-Valley Timber Refuge Hut (warm night glow!)
+      addTree(ctx, 'snowPine', -0.086, 0.014, 0.060, 0.88);
+      addTree(ctx, 'pine',     -0.062, 0.014, 0.086, 0.82);
+      addTree(ctx, 'snowPine',  0.084, 0.014, 0.058, 0.86);
+      if (hi) {
+        addTree(ctx, 'pine',    0.056, 0.014, 0.088, 0.78);
+        addTree(ctx, 'pine',   -0.098, 0.014, 0.026, 0.76);
+      }
+      addBox(ctx, 0.020, 0.013, 0.016, 'woodWarm',    0.054, 0.018, 0.044, 0, -0.24, 0);
+      addGableRoof(ctx, 0.024, 0.020, 0.011, 'slateRoof', 0.054, 0.031, 0.044, -0.24);
+      addBox(ctx, 0.009, 0.007, 0.018, 'windowAmber', 0.054, 0.022, 0.044, 0, -0.24, 0);
+      return;
+    }
+
+    // Default 'fjord': Deep Arctic-indigo fjord waters + calving sea-glacier + floating icebergs
     addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'oceanDeep', 0, 0, 0);
     // Flanking towering sheer snow-mantled fjord granite cliff walls
     addCone(ctx, 0.074, 0.244, 6, 'basalt',    -0.072, 0.010, -0.036);
@@ -4885,6 +5175,7 @@ const ARCHETYPE_LABELS = {
 };
 
 const ARCHETYPE_VARIANT_LABELS = {
+  'glacier_fjord:alpine':          'Alpine Glacier & Icefield',
   'alpine_peak:arid':              'Desert Sandstone Massif',
   'alpine_peak:tropical':          'Tropical Mountain Peaks',
   'terraced_hills:rice':           'Emerald Rice Terraces',
@@ -5033,8 +5324,9 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 1c. Non-volcano desert / erosional / meteor craters & desert rock-art plateaus
-  // (Checked BEFORE karst_caves & ancient_ruins so Laas Geel, Tadrart Acacus & Twyfelfontein NEVER get Greek columns!)
-  if (/\b(gas\s+crater|meteor\s+crater|impact\s+crater|makhtesh|erosional\s+cirque|tassili|twyfelfontein|laas\s+geel|tadrart\s+acacus)\b/.test(name)) {
+  // (Checked BEFORE karst_caves & ancient_ruins so Tadrart Acacus & Twyfelfontein NEVER get Greek columns;
+  //  Laas Geel Neolithic Cave Paintings routes cleanly to karst_caves below!)
+  if (/\b(gas\s+crater|meteor\s+crater|impact\s+crater|makhtesh|erosional\s+cirque|tassili|twyfelfontein|tadrart\s+acacus)\b/.test(name)) {
     return 'desert_arch_dunes';
   }
 
@@ -5059,9 +5351,9 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     return 'volcano_peak';
   }
 
-  // 1g. Karst / Caves / Grotto / Cavern / Cenote / Mogotes / Cappadocia / Subterranean Caverns
+  // 1g. Karst / Caves / Grotto / Cavern / Cenote / Mogotes / Cappadocia / Subterranean Caverns & Cave Monasteries
   if (/\b(karst|cave|caves|grotto|grottoes|cavern|caverns|cenote|cenotes|mogotes|skocjan|postojna|mulu\b|guilin|ha\s*long|jeita\b|waitomo|tsingy|subterranean\s+river|phong\s+nha|son\s+doong|cappadocia|wieliczka|milestii\s+mici|los\s+haitises|devil's\s+bridge)\b/.test(name)) {
-    if (!/\b(monastery|temple|cathedral|basilica)\b/.test(name)) {
+    if (/\bcave\s+monastery\b/.test(name) || !/\b(monastery|temple|cathedral|basilica)\b/.test(name)) {
       return 'karst_caves';
     }
   }
@@ -5174,7 +5466,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 2h. Explicitly Modernist & Contemporary Architectural Landmarks (checked BEFORE fortress_castle so Taipei 101 stays modern_skyline!)
-  if (MODERN_EXPLICIT_RE.test(name) || /\b(lekki\s+conservation)\b/.test(name)) {
+  if (MODERN_EXPLICIT_RE.test(name)) {
     return 'modern_skyline';
   }
 
@@ -5231,10 +5523,10 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   // =========================================================================
 
   // 3a. EXPLICIT Rainforest / Cloud Forest / Jungle / Primeval Forest / Canopy (STRICTLY genuinely forested sites!)
-  if (/\b(rainforest|rainforests|cloud\s+forest|cloud-forest|forest|forests|jungle|mangrove|mangroves|canopy|taiga|woodland|bamboo|bwindi|kibira|kakum|kasanka|filfil|tiwai|monarch\s+butterfly|madidi|vallee\s+de\s+mai|nino\s+konis|principe\s+unesco|abuko|osun-osogbo|okapi|salonga|bonobo|kahuzi-biega|monte\s+alen|dzanga\s+bai|dja\s+faunal|iwokrama|ulu\s+temburong|minkebe|ta[iï]\s+national|sapo\s+national|andasibe|kinabatangan|darien|odzala|nouabale|nyungwe|tacugama|gola\s+rainforest|bukit\s+timah|central\s+suriname|brownsberg|khao\s+yai|sinharaja|tobago\s+main\s+ridge|wolong|cocora\s+valley|chiribiquete|cockscomb|rio\s+platano|botanic|botanical)\b/.test(name)
+  if (/\b(rainforest|rainforests|cloud\s+forest|cloud-forest|forest|forests|jungle|mangrove|mangroves|canopy|taiga|woodland|bamboo|bwindi|kibira|kakum|kasanka|filfil|tiwai|monarch\s+butterfly|madidi|vallee\s+de\s+mai|nino\s+konis|principe\s+unesco|abuko|osun-osogbo|lekki\s+conservation|loango|okapi|salonga|bonobo|kahuzi-biega|monte\s+alen|dzanga\s+bai|dja\s+faunal|iwokrama|ulu\s+temburong|minkebe|ta[iï]\s+national|sapo\s+national|andasibe|kinabatangan|darien|odzala|nouabale|nyungwe|tacugama|gola\s+rainforest|bukit\s+timah|central\s+suriname|brownsberg|khao\s+yai|sinharaja|tobago\s+main\s+ridge|wolong|cocora\s+valley|chiribiquete|cockscomb|rio\s+platano|botanic|botanical)\b/.test(name)
       || ((kind === 'wildlife' || kind === 'natural')
           && /\b(rainforest|cloud\s+forest|montane\s+rainforest|gorilla|chimpanzee|chimpanzees|bonobo|orangutan|oyamel\s+fir|primeval)\b/.test(tagline)
-          && !/\b(coral\s+reef|barrier\s+reef|atoll|lagoon|blue\s+hole|dune|dunes|desert|sahara|serengeti|mara\b|kruger|baobabs?|savanna|savannah|okavango|kalahari|amboseli|akagera|manovo-gounda|loango)\b/.test(name))) {
+          && !/\b(coral\s+reef|barrier\s+reef|atoll|lagoon|blue\s+hole|dune|dunes|desert|sahara|serengeti|mara\b|kruger|baobabs?|savanna|savannah|okavango|kalahari|amboseli|akagera|manovo-gounda)\b/.test(name))) {
     if (!/\b(coral\s+reef|barrier\s+reef|atoll)\b/.test(name)) {
       return 'rainforest_canopy';
     }
@@ -5242,19 +5534,19 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
 
   // 3b. Baobab & Dry Savanna Wildlife Sanctuary (Sub-Saharan Africa, Madagascar & Dry Gran Chaco Savanna!)
   if (/\b(defensores\s+del\s+chaco)\b/.test(name)
-      || (isSSA && /\b(baobabs?|serengeti|mara\b|kruger|amboseli|hwange|luangwa|tarangire|chobe|zakouma|savanna|savannah|safari|wildebeest|kalahari|gorongosa|pendjari|kissama|mlilwane|hlane|liwonde|yankari|boma|badingilo|fazao|queen\s+elizabeth|lower\s+zambezi|mana\s+pools|w\s+national\s+park|koure\s+giraffe|akagera|manovo-gounda|matobo\s+hills|loango)\b/.test(name))) {
+      || (isSSA && /\b(baobabs?|serengeti|mara\b|kruger|amboseli|hwange|luangwa|tarangire|chobe|zakouma|savanna|savannah|safari|wildebeest|kalahari|gorongosa|pendjari|kissama|mlilwane|hlane|liwonde|yankari|boma|badingilo|fazao|queen\s+elizabeth|lower\s+zambezi|mana\s+pools|w\s+national\s+park|koure\s+giraffe|akagera|manovo-gounda|matobo\s+hills)\b/.test(name))) {
     return 'baobab_savanna';
   }
 
-  // 3c. Desert Rock Arch & Golden Dunes (exclude Baltic coastal pine dunes & concrete arch dams!)
+  // 3c. Desert Rock Arch & Golden Dunes (Curonian Spit drifting sand dunes INCLUDED; exclude Baltic headland Cape Kolka & concrete arch dams!)
   if (/\b(dune|dunes|desert|sahara|wadi|oasis|erg\b|sossusvlei|deadvlei|atacama|namib|gobi|rub\s+al|kalut|badland|monolith|natural\s+arch|limestone\s+arch|arches|mesa|monument\s+valley|flaming\s+cliffs|bayanzag|lencois|karakum|miradouro\s+da\s+lua|khor\s+al\s+adaid)\b/.test(name)) {
-    if (!/\b(curonian\s+spit|cape\s+kolka|coastal\s+pine\s+dunes|dam)\b/.test(name)) {
+    if (!/\b(cape\s+kolka|coastal\s+pine\s+dunes|dam)\b/.test(name)) {
       return 'desert_arch_dunes';
     }
   }
 
   // 3d. Coastal Headland & Lighthouse (strictly coastal lighthouses, harbors, capes, sea cliffs & seaside headlands!)
-  if (/\b(lighthouse|harbour|harbor|wharf|coast|cliff|cliffs|cape\b|headland|sea\s+stack|apostles|hopewell\s+rocks|causeway|promontory|strait|waterfront|corniche|malecon|belem|galle|amalfi|cinque\s+terre|moher|wadden\s+sea|valdes\s+peninsula|shiretoko|punta\s+del\s+este|casapueblo|cabo\s+polonio|pigeon\s+island|marigot\s+bay|piran|curonian\s+spit|cape\s+kolka|maracas\s+bay|banana\s+islands|grenen|skagen)\b/.test(name)
+  if (/\b(lighthouse|harbour|harbor|wharf|coast|cliff|cliffs|cape\b|headland|sea\s+stack|apostles|hopewell\s+rocks|causeway|promontory|strait|waterfront|corniche|malecon|belem|galle|amalfi|cinque\s+terre|moher|wadden\s+sea|valdes\s+peninsula|shiretoko|punta\s+del\s+este|casapueblo|cabo\s+polonio|pigeon\s+island|marigot\s+bay|piran|cape\s+kolka|maracas\s+bay|banana\s+islands|grenen|skagen)\b/.test(name)
       && !LIGHTHOUSE_FORBIDDEN_RE.test(name)
       && (!/\b(national\s+park)\b/.test(name) || /\b(cabo\s+polonio)\b/.test(name))) {
     return 'coastal_lighthouse';
@@ -5734,6 +6026,36 @@ const BIOME_SURFACE_MATS = {
   tropical:      'emerald'
 };
 
+// Desert / hyper-arid / canyon / salt-flat landmarks that MUST NEVER receive snowy conifers
+// or lush forest trees from a mixed-climate parent country's biome (e.g. Peru's Nazca Lines,
+// Chile's Atacama Desert, Bolivia's Salar de Uyuni, US Grand Canyon & Mesa Verde!)
+const DESERT_PLINTH_MODELS = new Set([
+  'nazca_lines', 'uluru_rock', 'darvaza_crater', 'petra_treasury', 'giza_pyramids',
+  'karnak_temple', 'mesa_verde', 'grand_canyon', 'salar_de_uyuni',
+  'desert_arch_dunes', 'salt_flat_mirror'
+]);
+
+const DESERT_PLINTH_NAME_RE = /\b(nazca|atacama|sahara|gobi|namib|sinai|wadi|petra|giza|siwa|uyuni|salar|makhtesh|darvaza|uluru|mesa\s+verde|grand\s+canyon|tsodilo|lencois|miradouro\s+da\s+lua|sigatoka|karakum|deadvlei|sossusvlei|kalahari|dallol|danakil|chan\s+chan)\b/;
+
+/**
+ * Resolve the biome-accurate plinth key for a specific landmark + country so desert/arid
+ * landmarks inside alpine/temperate/tropical nations get warm arid desert plinth framing
+ * (ZERO snow-dusted conifers, ZERO lush forest trees!).
+ */
+export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBiome = null) {
+  const raw = String(fallbackBiome || country?.biome || landmark?.biome || 'temperate').toLowerCase().trim();
+  if (landmark) {
+    const info = getLandmarkModelInfo(landmark, country);
+    const cleanName = stripDiacritics(landmark?.name || '').toLowerCase();
+    if (DESERT_PLINTH_MODELS.has(info.modelId)
+        || (info.archetype === 'alpine_peak' && info.variant === 'arid')
+        || DESERT_PLINTH_NAME_RE.test(cleanName)) {
+      return 'desert';
+    }
+  }
+  return raw === 'polar' ? 'polar' : (BIOME_SURFACE_MATS[raw] ? raw : 'temperate');
+}
+
 /**
  * Create a sculpted circular diorama turntable plinth base for the in-dossier 3D viewer.
  * Radius = 0.205, top surface flush at y = 0, warm lit travertine-slate & brushed brass rim
@@ -5742,12 +6064,17 @@ const BIOME_SURFACE_MATS = {
  *
  * @param {string} biome
  * @param {object} [country]
- * @param {{ detail?: 'globe' | 'diorama', scale?: number }} [opts]
+ * @param {{ detail?: 'globe' | 'diorama', scale?: number, landmark?: object, modelId?: string, archetype?: string }} [opts]
  * @returns {THREE.Group}
  */
 export function createBiomePlinth(biome, country = null, opts = {}) {
   const rawBiome = String(biome || country?.biome || 'temperate').toLowerCase().trim();
-  const b = rawBiome === 'polar' ? 'polar' : (BIOME_SURFACE_MATS[rawBiome] ? rawBiome : 'temperate');
+  let b = opts?.landmark
+    ? resolveLandmarkPlinthBiome(opts.landmark, country, rawBiome)
+    : (rawBiome === 'polar' ? 'polar' : (BIOME_SURFACE_MATS[rawBiome] ? rawBiome : 'temperate'));
+  if (!opts?.landmark && (DESERT_PLINTH_MODELS.has(opts?.modelId) || DESERT_PLINTH_MODELS.has(opts?.archetype))) {
+    b = 'desert';
+  }
   const detail = opts?.detail || 'diorama';
   const poolName = getPoolName(detail);
   const scale = Number.isFinite(Number(opts?.scale)) && Number(opts.scale) > 0 ? Number(opts.scale) : 1;
@@ -5771,10 +6098,13 @@ export function createBiomePlinth(biome, country = null, opts = {}) {
   // 2. Delicate Perimeter Biome Framing (all cleanly outside r >= 0.165 so hero monuments up to r = 0.150 never clip!)
   switch (b) {
     case 'alpine':
-      addTree(ctx, 'snowPine', -0.160, 0,  0.072, 0.62);
-      addTree(ctx, 'pine',      0.162, 0, -0.068, 0.60);
-      addPoly(ctx, 'icosa', 0.015, 'granite', 0.152, 0.006,  0.088, 1.20, 0.60, 1.0);
-      addPoly(ctx, 'icosa', 0.014, 'snow',   -0.168, 0.004, -0.032, 1.25, 0.35, 1.0);
+      // Clean geological highland stones ONLY — ZERO snow-dusted conifers or snowdrifts on the shared
+      // country plinth so arid/subtropical sites in alpine countries (Peru's Nazca Lines, Chile's Atacama,
+      // Bolivia's Salar de Uyuni, Ethiopia's Dallol, Pakistan's Mohenjo-Daro) NEVER inherit snowy pines!
+      addPoly(ctx, 'icosa', 0.013, 'granite',    0.154, 0.004,  0.084, 1.25, 0.44, 1.05);
+      addPoly(ctx, 'icosa', 0.012, 'graniteLt', -0.158, 0.004,  0.072, 1.20, 0.42, 1.00);
+      addPoly(ctx, 'icosa', 0.012, 'travertine', 0.156, 0.004, -0.074, 1.22, 0.42, 1.00);
+      addPoly(ctx, 'icosa', 0.011, 'granite',   -0.162, 0.004, -0.056, 1.18, 0.40, 0.96);
       break;
 
     case 'boreal':
@@ -5785,10 +6115,11 @@ export function createBiomePlinth(biome, country = null, opts = {}) {
       break;
 
     case 'desert':
+      // Pure arid sandstone dunes & ochre desert boulders — ZERO conifers, ZERO snow, ZERO stray trees!
       addDome(ctx, 0.028, 0.28, 10, 4, 'sandstone', -0.156, -0.002,  0.074);
       addDome(ctx, 0.026, 0.26, 10, 4, 'adobe',      0.156, -0.002, -0.078);
-      addPoly(ctx, 'icosa', 0.014, 'roseStone', 0.158, 0.007, 0.070, 1.10, 0.70, 0.9);
-      addTree(ctx, 'palm', -0.154, 0, -0.088, 0.62);
+      addPoly(ctx, 'icosa', 0.014, 'roseStone',  0.158, 0.006,  0.070, 1.15, 0.56, 0.95);
+      addPoly(ctx, 'icosa', 0.013, 'sandstone', -0.156, 0.005, -0.084, 1.30, 0.46, 1.08);
       break;
 
     case 'island':

@@ -17,7 +17,7 @@ const FOLLOW_ZOOM_MIN = 0.75;
 const FOLLOW_ZOOM_MAX = 4.2;
 const FOLLOW_ZOOM_DEFAULT = 1.0;
 
-const ORBIT_DIST_MIN = 12.8;
+const ORBIT_DIST_MIN = 11.5;
 const ORBIT_DIST_MAX = 34.0;
 const ORBIT_DIST_DEFAULT = 20.0;
 
@@ -431,7 +431,7 @@ export class VoyageCamera {
   }
 
   /**
-   * Set orbital chart distance directly (clamped to [12.8, 34.0]).
+   * Set orbital chart distance directly (clamped to [11.5, 34.0]).
    */
   setOrbitDistance(dist) {
     if (!Number.isFinite(dist)) return this._orbitDist;
@@ -743,12 +743,31 @@ export class VoyageCamera {
     // Subtle portrait breathing boost so the entire curved Earth fits gracefully on iPad Portrait.
     // Keep pre-portrait logical zoom distance (`tiltDist`) separate from portrait-inflated `effDist`
     // so iPad Portrait gets the EXACT same dramatic oblique country tilt & ~35–37° landmark tilt as Desktop!
+    const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
+    const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
     const tiltDist = this._smoothOrbitDist;
     let effDist = tiltDist;
     if (typeof window !== 'undefined' && window.innerHeight > 0) {
       const aspect = window.innerWidth / window.innerHeight;
       if (aspect < 0.95) {
-        effDist = clamp(effDist / Math.max(aspect, 0.76), ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+        const portraitFactor = 1 / Math.max(aspect, 0.76);
+        if (hasDetailCountry || hasSelectedLm) {
+          // Scale altitude above Earth's surface (not Earth-center radius) so compact nations
+          // (CH, CZ, SK, MK, AT, etc.) stay richly zoomed on iPad Portrait (~12.7–14.1 instead of
+          // being pushed out to 16.5–18.6) while huge continents stay < 20.4 (keeping detail active)
+          // and far manual zoom blends smoothly to full-globe framing.
+          const alt = Math.max(0.65, tiltDist - GLOBE_RADIUS);
+          const effBoost = Math.min(
+            portraitFactor,
+            1.22 - 0.10 * clamp((tiltDist - 14.0) / 5.2, 0, 1)
+          );
+          const closeEff = GLOBE_RADIUS + alt * effBoost;
+          const farEff = tiltDist * portraitFactor;
+          const farBlend = clamp((tiltDist - 19.2) / 3.5, 0, 1);
+          effDist = clamp(closeEff + (farEff - closeEff) * farBlend, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+        } else {
+          effDist = clamp(effDist * portraitFactor, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+        }
       }
     }
 
@@ -760,14 +779,12 @@ export class VoyageCamera {
     // - Free global space orbit (!hasDetailCountry && !hasSelectedLm): strictly 0° at tiltDist >= 21.8,
     //   ramping smoothly up to 18° on close free zoom.
     // - Focused/scanned country (hasDetailCountry): extended scan tilt envelope up to tiltDist < 24.0
-    //   with a smooth 16.0° oblique tilt floor below 21.5 (ramping up to 26.5° on tighter scans and
-    //   fading C1-continuously to 0° over [21.5, 24.0]) so EVERY scanned country — including large
-    //   continental nations (US, BR, IN, CN, AU, MX, AR, CA, RU, CL, DZ) — stays in 16°–26.5° on both
-    //   Desktop and iPad Portrait!
+    //   with a smooth 16.0° oblique tilt floor below 21.5 (ramping up to 26.5° on tighter scans including
+    //   closer 11.65–13.0 small-nation framing, and fading C1-continuously to 0° over [21.5, 24.0]) so
+    //   EVERY scanned country — microstates, small, medium, and large continents (17.9°) — stays cleanly
+    //   in 16°–26.5° on both Desktop and iPad Portrait!
     // - Focused 3D landmark (hasSelectedLm): ~35–37° diorama tilt, fading smoothly over [21.5, 24.0].
     const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
-    const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
-    const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
     let targetTiltRad = 0;
     if (hasSelectedLm || hasDetailCountry) {
       if (tiltDist < 24.0) {

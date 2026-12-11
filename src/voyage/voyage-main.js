@@ -887,7 +887,7 @@ async function bootVoyageOdyssey() {
   function computeSmartOrbitalDist(iso2, country) {
     const code = String(iso2 || country?.iso2 || '').trim().toUpperCase();
     if (country?.isMicrostate || (country?.area && country.area < 4500)) {
-      return 13.5;
+      return 11.65;
     }
 
     // Compute viewport-aspect-independent orbital target distance directly from country span
@@ -904,11 +904,11 @@ async function bootVoyageOdyssey() {
     }
 
     if (effSpan !== null) {
-      return clamp(13.4 + effSpan * 0.24, 13.5, 19.2);
+      return clamp(11.55 + effSpan * 0.34, 11.65, 19.2);
     }
 
     const area = Number(country?.area) || 100000;
-    return clamp(13.4 + Math.log10(Math.max(100, area)) * 0.85, 13.5, 19.2);
+    return clamp(11.55 + Math.log10(Math.max(100, area)) * 1.15, 11.65, 19.2);
   }
 
   function getSafeSatelliteViewCenter() {
@@ -1000,7 +1000,9 @@ async function bootVoyageOdyssey() {
       const lat = Number(landmark.lat);
       const lon = Number(landmark.lon ?? landmark.lng);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        flySatelliteTo(lat, lon, 14.0);
+        const countryDist = country ? computeSmartOrbitalDist(country.iso2, country) : 12.6;
+        const lmDist = clamp(Math.min(12.6, countryDist), 11.65, 12.6);
+        flySatelliteTo(lat, lon, lmDist);
       }
     }
     const lmName = landmark.name || 'Landmark';
@@ -2534,7 +2536,7 @@ async function bootVoyageOdyssey() {
         const country = code ? countryByIso2.get(code) : null;
         if (isSatelliteMode() && country) {
           if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            flySatelliteTo(lat, lon, 14.4);
+            flySatelliteTo(lat, lon, Math.min(14.4, computeSmartOrbitalDist(code, country)));
           } else {
             flySatelliteTo(country.lat, country.lon, computeSmartOrbitalDist(code, country));
           }
