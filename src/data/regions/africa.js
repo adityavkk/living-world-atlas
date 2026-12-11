@@ -1124,7 +1124,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Akwaba! I ni ce!',
       phraseNative: 'Akwaba! Mo ba Côte d’Ivoire, klɔ m’ɔ ti kpa!',
-      romanized: 'Akwaba! I ni ce! Welcome to Côte d’Ivoire!',
+      romanized: 'Akwaba! I ni ce! Mo ba Côte d’Ivoire!',
       english: 'Warm welcome in Baoulé and Dioula! Discover the living rhythms of Côte d’Ivoire!',
       langTag: 'fr-CI',
       languageName: 'Baoulé, Dioula & French'
@@ -1336,7 +1336,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Akwaaba! Woezɔ!',
       phraseNative: 'Akwaaba! Yɛma mo akwaaba ba Ghana amammerɛ ne nnwom mu.',
-      romanized: 'Akwaaba! Woezɔ! Welcome to Ghana’s living culture!',
+      romanized: 'Akwaaba! Woezɔ! Yɛma mo akwaaba!',
       english: 'Warmest welcome in Akan (Twi) and Ewe! Step into Ghana’s heritage and music.',
       langTag: 'en-GH',
       languageName: 'Akan (Twi), Ewe & English'
@@ -1654,7 +1654,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'I ya! How de body?',
       phraseNative: 'I ya! Welcome to Liberia—we glad to see you in our rainforest homeland!',
-      romanized: 'I ya! How de body? Welcome to Liberia!',
+      romanized: 'I ya! How de body?',
       english: 'Warm greetings in Kpelle and Liberian English! Welcome to our rainforest homeland!',
       langTag: 'en-LR',
       languageName: 'Kpelle, Liberian Kreyol & English'
@@ -2297,9 +2297,9 @@ export const AFRICA_DATA = {
       }
     ],
     greeting: {
-      native: 'Woezɔ! Nyaa yɛ!',
+      native: "Woezɔ ɖe Togo! N'yàlɛ!",
       phraseNative: 'Woezɔ ɖe Togo! Miawoe zɔ nyuie va míaƒe dukɔ me!',
-      romanized: 'Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!',
+      romanized: "Woezɔ ɖe Togo! N'yàlɛ!",
       english: 'Welcome to Togo! We greet you with joy in our homeland!',
       langTag: 'fr-TG',
       languageName: 'Ewe, Kabiyè & French'
@@ -2512,7 +2512,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbolo! Bonjour!',
       phraseNative: 'Mbolo! Bonjour et bienvenue au Cameroun, l’Afrique en miniature!',
-      romanized: 'Mbolo! Bonjour! Welcome to Cameroon!',
+      romanized: 'Mbolo! Bonjour et bienvenue au Cameroun!',
       english: 'Hello and warm welcome to Cameroon, Africa in miniature!',
       langTag: 'fr-CM',
       languageName: 'Duala, Ewondo, French & English'
@@ -4543,10 +4543,10 @@ export const AFRICA_DATA = {
       }
     ],
     greeting: {
-      native: 'Salam! Male!',
-      phraseNative: 'Salam! Male! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!',
-      romanized: 'Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!',
-      english: 'Peace and warm greetings! Welcome to South Sudan, land of the White Nile and Sudd!',
+      native: 'Salam aleikum! Yin bɛn! Do puro!',
+      phraseNative: 'Salam aleikum! Yin bɛn! Do puro! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!',
+      romanized: 'Salam aleikum! Yin bɛn! Do puro!',
+      english: 'Peace and warm greetings in Juba Arabic, Dinka, and Bari! Welcome to South Sudan!',
       langTag: 'en-SS',
       languageName: 'Dinka, Nuer, Bari, Juba Arabic & English'
     },
@@ -4882,7 +4882,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Dumela! Pula!',
       phraseNative: 'Dumela! O amogelesegile mo Botswana, lefatshe la pula le kagiso!',
-      romanized: 'Dumela! Pula! Welcome to Botswana, land of rain and peace!',
+      romanized: 'Dumela! Pula! O amogelesegile mo Botswana!',
       english: 'Hello and blessings of rain! Welcome to Botswana!',
       langTag: 'en-BW',
       languageName: 'Setswana & English'
@@ -4988,7 +4988,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Sawubona! Unjani!',
       phraseNative: 'Sawubona! Wemukelekile eSwatini, live lemandla nemasiko!',
-      romanized: 'Sawubona! Unjani! Welcome to Eswatini!',
+      romanized: 'Sawubona! Unjani! Wemukelekile eSwatini!',
       english: 'I see you! How are you? Warm welcome to Eswatini, land of heritage and mountains!',
       langTag: 'en-SZ',
       languageName: 'siSwati & English'
@@ -5306,7 +5306,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Xeweni! Olá! Kanimambo!',
       phraseNative: 'Xeweni! Bem-vindos a Moçambique, terra da Marrabenta e da Timbila!',
-      romanized: 'Xeweni! Kanimambo! Welcome to Mozambique!',
+      romanized: 'Xeweni! Olá! Bem-vindos a Moçambique!',
       english: 'Hello and thank you in Xichangana and Portuguese! Welcome to Mozambique!',
       langTag: 'pt-MZ',
       languageName: 'Emakhuwa, Xichangana & Portuguese'
@@ -5412,7 +5412,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Wa uhala po! !Gâi tsēs!',
       phraseNative: 'Wa uhala po! Welcome to Namibia, Land of the Brave and Endless Horizons!',
-      romanized: 'Wa uhala po! !Gâi tsēs! Welcome to Namibia!',
+      romanized: 'Wa uhala po! !Gâi tsēs!',
       english: 'Good day in Oshiwambo and Khoekhoegowab! Welcome to Namibia!',
       langTag: 'en-NA',
       languageName: 'Oshiwambo, Khoekhoegowab, Otjiherero & English'
@@ -5748,7 +5748,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mhoro! Salibonani!',
       phraseNative: 'Mhoro! Salibonani! Mauya kuZimbabwe, nyika yeMbira neDzimba dzaMabwe!',
-      romanized: 'Mhoro! Salibonani! Welcome to Zimbabwe!',
+      romanized: 'Mhoro! Salibonani! Mauya kuZimbabwe!',
       english: 'Hello in Shona and Ndebele! Welcome to Zimbabwe, land of the Mbira and Houses of Stone!',
       langTag: 'en-ZW',
       languageName: 'Shona, Northern Ndebele & English'

@@ -285,14 +285,21 @@ async function main() {
     report.checks.dragMovedGlobe = dragDeltaLon > 3 && dragDeltaLon < 70;
     report.checks.dragDeltaLon = Math.round(dragDeltaLon * 10) / 10;
 
-    // 2b. Verify surrounding-country picking + Crimea->UA + Western Sahara->null!
+    // 2b. Verify surrounding-country picking + Crimea->UA + Full Western Sahara (6 pts)->null + Morocco (2 pts)->MA!
     const surroundTests = [
       { label: 'Rome', lat: 41.89, lon: 12.49, expect: 'IT' },
       { label: 'Nice', lat: 43.71, lon: 7.26, expect: 'FR' },
       { label: 'JohorBahru', lat: 1.49, lon: 103.74, expect: 'MY' },
       { label: 'Simferopol_Crimea', lat: 44.95, lon: 34.10, expect: 'UA' },
       { label: 'Sevastopol_Crimea', lat: 44.62, lon: 33.52, expect: 'UA' },
-      { label: 'WesternSahara_Disputed', lat: 24.20, lon: -13.10, expect: null }
+      { label: 'WSahara_Laayoune', lat: 27.15, lon: -13.20, expect: null },
+      { label: 'WSahara_Smara', lat: 26.74, lon: -11.67, expect: null },
+      { label: 'WSahara_Boujdour', lat: 26.13, lon: -14.48, expect: null },
+      { label: 'WSahara_Dakhla', lat: 23.71, lon: -15.94, expect: null },
+      { label: 'WSahara_Aousserd', lat: 22.55, lon: -14.33, expect: null },
+      { label: 'WSahara_EasternStrip', lat: 24.20, lon: -13.10, expect: null },
+      { label: 'Morocco_Marrakech', lat: 31.63, lon: -7.98, expect: 'MA' },
+      { label: 'Morocco_TanTan', lat: 28.44, lon: -11.10, expect: 'MA' }
     ];
     report.checks.surroundingPicks = [];
     for (const s of surroundTests) {
@@ -410,6 +417,48 @@ async function main() {
       return { ok: det.iso2 === 'PE' && det.spotlightOpen === true, iso2: det.iso2, spotlightOpen: det.spotlightOpen, landmark: det.activeLandmark?.name };
     })()`);
 
+    // 4c. Major Cities & Western Sahara Search Assertions (Mumbai->IN, Sevastopol->UA, Western Sahara & Laayoune->EH disputed)
+    report.checks.cityAndDisputedSearch = await cdp.eval(`(async () => {
+      const inp = document.querySelector('#atlas-search');
+      if (!inp) return [{ ok: false, reason: 'no search input' }];
+      const runQuery = async (query) => {
+        inp.focus();
+        inp.value = query;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise(r => setTimeout(r, 120));
+        const firstBtn = document.querySelector('[data-role="search-results"] .search-result-item');
+        const kind = firstBtn?.dataset?.resultKind || null;
+        const iso2Attr = firstBtn?.dataset?.iso2 || null;
+        const dispId = firstBtn?.dataset?.disputedId || null;
+        const topText = firstBtn?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const toastCountDuringSearch = document.querySelectorAll('.atlas-toast').length;
+        inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise(r => setTimeout(r, 450));
+        const selectedIso2 = window.__ATLAS__.getState().selectedIso2;
+        const toastTitle = document.querySelector('.atlas-toast-title')?.textContent?.trim() || null;
+        return { query, kind, iso2Attr, dispId, topText, selectedIso2, toastTitle, toastCountDuringSearch };
+      };
+
+      const mumbai = await runQuery('Mumbai');
+      mumbai.ok = mumbai.kind === 'city' && mumbai.iso2Attr === 'IN' && mumbai.selectedIso2 === 'IN' && mumbai.toastCountDuringSearch === 0;
+
+      const sevastopol = await runQuery('Sevastopol');
+      sevastopol.ok = sevastopol.kind === 'city' && sevastopol.iso2Attr === 'UA' && sevastopol.selectedIso2 === 'UA' && sevastopol.toastCountDuringSearch === 0;
+
+      // Select Morocco first to confirm Western Sahara search closes any open country dossier!
+      window.__ATLAS__.selectCountry('MA');
+      await new Promise(r => setTimeout(r, 250));
+      const ws = await runQuery('Western Sahara');
+      ws.ok = ws.kind === 'disputed' && ws.dispId === 'EH' && ws.selectedIso2 === null && /Western Sahara/i.test(ws.toastTitle || '') && ws.toastCountDuringSearch === 0;
+
+      window.__ATLAS__.selectCountry('MA');
+      await new Promise(r => setTimeout(r, 250));
+      const laayoune = await runQuery('Laayoune');
+      laayoune.ok = laayoune.kind === 'disputed' && laayoune.dispId === 'EH' && laayoune.selectedIso2 === null && /Western Sahara/i.test(laayoune.toastTitle || '') && laayoune.toastCountDuringSearch === 0;
+
+      return [mumbai, sevastopol, ws, laayoune];
+    })()`);
+
     // 5. Switch Data Lenses (Political, Languages, Musical Regions)
     await cdp.eval(`(() => {
       window.__ATLAS__.closeLandmarkSpotlight?.();
@@ -462,6 +511,28 @@ async function main() {
     shots.push(await cdp.screenshot('06f-desktop-travel-arc-fr-ke'));
     await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
+    // 06g: Egypt -> Senegal razor-sharp travel arc across bright Sahara sand
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.selectCountry('EG');
+    })()`);
+    await sleep(300);
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('SN');
+      window.__ATLAS__.focusLatLonImmediate(20.5, 7.5, 22.5);
+    })()`);
+    await sleep(1100);
+    shots.push(await cdp.screenshot('06g-desktop-arc-eg-sn'));
+    await cdp.eval(`window.__ATLAS__.closeDossier()`);
+
+    // 06h: Political lens centered on Morocco + full hatched Western Sahara
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('political');
+      window.__ATLAS__.focusLatLonImmediate(27.5, -10.0, 15.8);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06h-desktop-morocco-wsahara'));
+
     await cdp.eval(`(() => {
       window.__ATLAS__.setLens('music');
       window.__ATLAS__.focusLatLonImmediate(25, 78, 25);
@@ -492,8 +563,8 @@ async function main() {
     await sleep(1000);
     shots.push(await cdp.screenshot('09-ipad-landscape'));
 
-    // Verify 44px touch targets & no horizontal overflow in iPad Landscape
-    report.viewports.ipadLandscape = await cdp.eval(`(() => {
+    // Verify 44px touch targets, no horizontal overflow & toast dismissed on search in iPad Landscape
+    report.viewports.ipadLandscape = await cdp.eval(`(async () => {
       const btns = [...document.querySelectorAll('button:not([hidden])')].filter(b => {
         const r = b.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden';
@@ -502,10 +573,25 @@ async function main() {
         const r = b.getBoundingClientRect();
         return r.width < 40 || r.height < 40;
       }).map(b => ({ text: b.textContent.trim().slice(0, 24), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) }));
+
+      // Verify opening search dismisses any passport toast cleanly
+      const inp = document.querySelector('#atlas-search');
+      let toastHiddenOnSearch = true;
+      if (inp) {
+        inp.focus();
+        inp.value = 'Mumbai';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise(r => setTimeout(r, 120));
+        toastHiddenOnSearch = document.querySelectorAll('.atlas-toast').length === 0;
+        inp.value = '';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.blur();
+      }
       return {
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
         totalButtons: btns.length,
-        sub40Buttons: small.slice(0, 12)
+        sub40Buttons: small.slice(0, 12),
+        toastHiddenOnSearch
       };
     })()`);
 
@@ -521,7 +607,7 @@ async function main() {
     await sleep(700);
     shots.push(await cdp.screenshot('10b-ipad-portrait-spotlight'));
 
-    report.viewports.ipadPortrait = await cdp.eval(`(() => {
+    report.viewports.ipadPortrait = await cdp.eval(`(async () => {
       const btns = [...document.querySelectorAll('button:not([hidden])')].filter(b => {
         const r = b.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden';
@@ -530,16 +616,34 @@ async function main() {
         const r = b.getBoundingClientRect();
         return r.width < 40 || r.height < 40;
       }).map(b => ({ text: b.textContent.trim().slice(0, 24), w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height) }));
+
+      // Verify starting Border-Hop quest dismisses any passport toast so quest header is never covered
+      window.__ATLAS__.startQuest('borderhop');
+      await new Promise(r => setTimeout(r, 200));
+      const questBannerRect = document.querySelector('#quest-banner-root .quest-banner')?.getBoundingClientRect() || null;
+      const toastRect = document.querySelector('.atlas-toast')?.getBoundingClientRect() || null;
+      const toastCoversQuest = Boolean(
+        questBannerRect && toastRect &&
+        toastRect.right > questBannerRect.left && toastRect.left < questBannerRect.right &&
+        toastRect.bottom > questBannerRect.top && toastRect.top < questBannerRect.bottom
+      );
+
       return {
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
         totalButtons: btns.length,
-        sub40Buttons: small.slice(0, 12)
+        sub40Buttons: small.slice(0, 12),
+        toastCoversQuest
       };
     })()`);
 
+    const allSurroundingOk = report.checks.surroundingPicks.every((p) => p.ok);
+    const allSearchOk = Array.isArray(report.checks.cityAndDisputedSearch) && report.checks.cityAndDisputedSearch.every((s) => s.ok);
+    const allToastOk = Boolean(report.viewports.ipadLandscape?.toastHiddenOnSearch) && !report.viewports.ipadPortrait?.toastCoversQuest;
+    report.checks.v6AssertionsOk = allSurroundingOk && allSearchOk && allToastOk;
+
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v6AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

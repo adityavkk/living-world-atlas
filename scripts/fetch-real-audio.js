@@ -190,21 +190,22 @@ const MUSIC_TRACKS = [
 
   // --- East & Inner Asia ---
   {
+    // Honestly classified studio_demo (v6 R5 P2-6: 2006 amateur Commons recording by Torsodog)
     trackId: 'koto_japan',
     region: 'East Asia',
     originCountries: ['JP'],
     candidates: [
       {
         file: 'File:Koto performance.ogg',
-        title: 'Koto — Traditional Japanese 13-String Zither',
-        authenticity: 'field_recording',
+        title: 'Koto — 13-String Japanese Zither Performance',
+        authenticity: 'studio_demo',
         originCountries: ['JP'],
         seekSec: 3
       },
       {
         file: 'File:Kojonotsuki.ogg',
         title: 'Kōjō no Tsuki — Traditional Japanese Melody',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['JP'],
         seekSec: 4
       }
@@ -373,21 +374,22 @@ const MUSIC_TRACKS = [
     searchQueries: ['darbuka rhythm', 'goblet drum arabic']
   },
   {
+    // Honestly classified studio_demo (v6 R5 P2-6: 1959 composed concert work for santur & orchestra)
     trackId: 'santoor_persia',
     region: 'Persia & Iranian Plateau',
     originCountries: ['IR'],
     candidates: [
       {
         file: 'File:Sadeghi-Dehlavi-Concertino for Santur.ogg',
-        title: 'Concertino for Santur — Persian Hammered Dulcimer',
-        authenticity: 'field_recording',
+        title: 'Santur Concertino — Classical Persian Composition',
+        authenticity: 'studio_demo',
         originCountries: ['IR'],
         seekSec: 12
       },
       {
         file: 'File:Payvar-Dehlavi-Concertino for Santur.ogg',
-        title: 'Concertino for Santur — Faramarz Payvar & Hossein Dehlavi',
-        authenticity: 'field_recording',
+        title: 'Santur Concertino — Classical Persian Composition (Payvar & Dehlavi)',
+        authenticity: 'studio_demo',
         originCountries: ['IR'],
         seekSec: 12
       }
@@ -442,21 +444,22 @@ const MUSIC_TRACKS = [
     searchQueries: ['turkish saz baglama', 'turkish folk music']
   },
   {
+    // Honestly classified studio_demo (v6 R5 P2-6: undated/unverifiable Commons upload)
     trackId: 'komuz_central_asia',
     region: 'Central Asia',
     originCountries: ['UZ'],
     candidates: [
       {
         file: 'File:Uzbek music.ogg',
-        title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road',
-        authenticity: 'field_recording',
+        title: 'Uzbek Traditional Folk Ensemble — Central Asian Performance',
+        authenticity: 'studio_demo',
         originCountries: ['UZ'],
         seekSec: 16
       },
       {
         file: 'File:Ustad Gada Mohammad - Rababa.ogg',
         title: 'Central Asian Rubab — Ustad Gada Mohammad',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
         originCountries: ['AF'],
         seekSec: 10
       }
@@ -833,28 +836,39 @@ const MUSIC_TRACKS = [
     searchQueries: ['tarantella neapolitan', 'italian mandolin']
   },
   {
+    // REPLACED (v6 R5 P1-B) commercial 2005 Swiss CD with genuine live Lisbon Fado concert in Óbidos, Portugal (CC BY 3.0)!
     trackId: 'portuguese_fado',
     region: 'Portugal & Lusophone Atlantic',
     originCountries: ['PT'],
     candidates: [
       {
-        file: 'File:Tic Tac Fado Instrumental.ogg',
-        title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble',
-        performerOverride: 'Fado Orchester Celestino Odemira & João Pedro Cunha',
+        file: 'File:Aldina Duarte • Folio Festival 2017.webm',
+        title: 'Antes de Quê — Live Lisbon Fado at FÓLIO Óbidos',
+        performerOverride: 'Aldina Duarte (Live at FÓLIO Festival, Câmara Municipal de Óbidos, 2017)',
         authenticity: 'field_recording',
         originCountries: ['PT'],
-        seekSec: 14
+        allowVideoExtract: true,
+        seekSec: 12
       },
       {
-        file: 'File:Tic tac vox.ogg',
-        title: 'Tic Tac Fado — Traditional Portuguese Fado',
-        performerOverride: 'Fado Orchester Celestino Odemira',
+        file: 'File:"Camarinhas, Camarinhas", desde a ilha de Madeira. Grupo "Banda d´além".webm',
+        title: 'Camarinhas, Camarinhas — Traditional Madeiran Portuguese Folk',
+        performerOverride: "Grupo Banda d'Além (Funchal, Madeira, 2016)",
         authenticity: 'field_recording',
         originCountries: ['PT'],
-        seekSec: 14
+        allowVideoExtract: true,
+        seekSec: 18
+      },
+      {
+        file: 'File:Ai-que-calor.ogg',
+        title: 'Vem Cá, Mas Que Calor — Portuguese Cante Alentejano Study',
+        performerOverride: 'Garsd (Mértola, Alentejo)',
+        authenticity: 'studio_demo',
+        originCountries: ['PT'],
+        seekSec: 6
       }
     ],
-    searchQueries: ['portuguese fado']
+    searchQueries: ['portuguese fado', 'cante alentejano']
   },
   {
     // Strictly studio_demo (v5 P1-2: SMV museum sound example)
@@ -1081,27 +1095,29 @@ const MUSIC_TRACKS = [
     searchQueries: ['russian folk song', 'kalinka']
   },
   {
+    // REPLACED (v6 R5 P2-7) Gasybeaugosse2020 false own-work upload with pre-1923 Library of Congress PD Greek Estudiantina!
     trackId: 'bouzouki_greek',
     region: 'Greece & Eastern Mediterranean',
     originCountries: ['GR'],
     candidates: [
       {
-        file: 'File:Tha Se Klepso, Rebetiko.ogg',
-        title: 'Tha Se Klepso — Greek Rebetiko Bouzouki',
-        performerOverride: 'Kostas Roukounas (Rebetiko Archive, 1934)',
+        file: 'File:Fevgo Kori.ogg',
+        title: 'Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal',
+        performerOverride: 'Estudiantina Melizianos (Library of Congress Archive, 1912)',
         authenticity: 'field_recording',
         originCountries: ['GR'],
-        seekSec: 8
+        seekSec: 15
       },
       {
-        file: 'File:Neo Hasapaki, Rebetiko.ogg',
-        title: 'Neo Hasapaki — Greek Rebetiko Bouzouki',
+        file: 'File:Ήταν ένας γέρος και μια γριά-1436.wav',
+        title: 'Traditional Greek Lyra & Dahares — Drama Field Recording',
+        performerOverride: 'Lilian Voudouri Music Library of Greece (Drama, 2001)',
         authenticity: 'field_recording',
         originCountries: ['GR'],
-        seekSec: 8
+        seekSec: 12
       }
     ],
-    searchQueries: ['rebetiko bouzouki', 'greek bouzouki']
+    searchQueries: ['greek folk music', 'greek lyra']
   },
   {
     trackId: 'balkan_folk',
@@ -1266,51 +1282,54 @@ const MUSIC_TRACKS = [
     searchQueries: ['marimba chiapanecas', 'marimba music']
   },
   {
-    // Corrected originCountries (v5 audit): Calypso Mama (Maureen DuValier, 1957) is Bahamian (BS), not TT!
+    // REPLACED (v6 R5 P2-7) Gasybeaugosse2020 false own-work upload with pre-1923 PD 1912 Lovey's Trinidad String Band (UCSB Archive)!
     trackId: 'steelpan_caribbean',
     region: 'Caribbean',
-    originCountries: ['BS'],
+    originCountries: ['TT'],
     candidates: [
       {
-        file: 'File:Court House Scandal, Calypso.ogg',
-        title: 'Court House Scandal (1957) — Bahamian Calypso',
-        performerOverride: 'Calypso Mama (Maureen DuValier, 1957)',
+        file: "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
+        title: "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
+        performerOverride: 'Lovey\'s Trinidad String Band (George "Lovey" Bailey, Victor Archive 1912)',
         authenticity: 'field_recording',
-        originCountries: ['BS'],
-        seekSec: 6
+        originCountries: ['TT'],
+        seekSec: 10
       },
       {
-        file: 'File:Calypso (moon).ogg',
-        title: 'Caribbean Island Calypso Rhythm',
-        authenticity: 'studio_demo',
-        originCountries: [],
-        seekSec: 6
+        file: "File:Lovey's Trinidad String Band - Sarah (1912).mp3",
+        title: "Sarah (1912) — Early Trinidadian Calypso String Band",
+        performerOverride: 'Lovey\'s Trinidad String Band (George "Lovey" Bailey, Victor Archive 1912)',
+        authenticity: 'field_recording',
+        originCountries: ['TT'],
+        seekSec: 10
       }
     ],
-    searchQueries: ['caribbean calypso', 'steelpan calypso']
+    searchQueries: ['trinidad paseo 1912', 'caribbean calypso']
   },
   {
+    // REPLACED (v6 R5 P1-B) 1957 Columbia Records radio rip (US copyright until 2067) with pre-1923 PD 1906 Victor 78rpm acoustic banjo!
     trackId: 'banjo_north_america',
     region: 'North America',
     originCountries: ['US'],
     candidates: [
       {
-        file: "File:Don'tLetYourDealGoDown2.ogg",
-        title: "Don't Let Your Deal Go Down — Appalachian Banjo",
-        performerOverride: 'Lester Flatt & Earl Scruggs',
+        file: 'File:Tom Turpin - Vess L. Ossman - The Buffalo Rag.ogg',
+        title: 'The Buffalo Rag (1906) — Early American 5-String Banjo',
+        performerOverride: 'Vess L. Ossman (Victor Records Archive, 1906)',
+        authenticity: 'field_recording',
+        originCountries: ['US'],
+        seekSec: 15
+      },
+      {
+        file: 'File:Infanta March - Fred Van Eps - Gregory.flac',
+        title: 'Infanta March (1914) — Early American 5-String Banjo',
+        performerOverride: 'Fred Van Eps (Edison Records Archive, 1914)',
         authenticity: 'field_recording',
         originCountries: ['US'],
         seekSec: 12
-      },
-      {
-        file: 'File:Banjo.ogg',
-        title: 'Appalachian 5-String Banjo Solo Demo',
-        authenticity: 'studio_demo',
-        originCountries: [],
-        seekSec: 2
       }
     ],
-    searchQueries: ['appalachian banjo', 'old time banjo']
+    searchQueries: ['vess ossman banjo', 'fred van eps banjo']
   },
 
   // --- Oceania ---

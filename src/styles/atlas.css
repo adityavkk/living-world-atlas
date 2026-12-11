@@ -202,7 +202,7 @@ input:focus-visible {
   top: max(12px, env(safe-area-inset-top));
   left: 14px;
   right: 14px;
-  z-index: 45;
+  z-index: 50;
   height: var(--topbar-h);
   max-width: calc(100vw - 28px);
   display: flex;
@@ -387,6 +387,50 @@ input:focus-visible {
   height: 100%;
   display: block;
   object-fit: cover;
+}
+
+.search-result-city-icon {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  flex: 0 0 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  background: rgba(56, 217, 192, 0.12);
+  border: 1px solid rgba(56, 217, 192, 0.3);
+}
+
+.search-result-city-flag {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+  vertical-align: middle;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.search-result-city-flag svg,
+.search-result-city-flag img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.search-result-disputed-swatch {
+  width: 28px;
+  height: 19px;
+  border-radius: 3px;
+  flex: 0 0 28px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #8c96a6 0 3px,
+    #a9b4c4 3px 6px
+  );
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .search-result-text {
@@ -1007,20 +1051,34 @@ body.dossier-open .atlas-nav-controls {
   transform: scale(0.95);
 }
 
-/* Celebratory Toast Stack */
+/* Celebratory Toast Stack — anchored bottom-center so it NEVER collides with top search or quest banners */
 .atlas-toast-stack {
   position: fixed;
-  left: 16px;
-  top: calc(var(--topbar-h) + max(20px, env(safe-area-inset-top)));
-  z-index: 65;
+  top: auto;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 45;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
   pointer-events: none !important;
-  width: min(340px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
+  transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1), bottom 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.dossier-open .atlas-toast-stack {
+  left: calc((100vw - var(--drawer-w) - 16px) / 2);
+  width: min(350px, calc(100vw - var(--drawer-w) - 104px));
+}
+
+body.radio-active .atlas-toast-stack {
+  bottom: 88px;
 }
 
 .atlas-toast {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -1631,6 +1689,17 @@ body.dossier-open .atlas-nav-controls {
   margin-top: 3px;
   font-size: 0.82rem;
   font-style: italic;
+  color: var(--ivory-muted);
+}
+
+.greeting-spoken-lang-note {
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(229, 184, 105, 0.09);
+  border: 1px solid rgba(229, 184, 105, 0.24);
+  font-size: 0.72rem;
+  line-height: 1.38;
   color: var(--ivory-muted);
 }
 
@@ -3646,6 +3715,21 @@ body.spotlight-open .atlas-lens-legend {
 
   body.dossier-open .radio-tuner-pill {
     bottom: calc(47vh + 20px);
+  }
+
+  /* Keep toast centered cleanly above bottom sheet on iPad Portrait */
+  body.dossier-open .atlas-toast-stack {
+    left: 50%;
+    bottom: calc(47vh + 22px);
+    width: min(340px, calc(100vw - 130px));
+  }
+
+  body.dossier-open.dossier-expanded .atlas-toast-stack {
+    bottom: calc(74vh + 16px);
+  }
+
+  body.dossier-open.radio-active .atlas-toast-stack {
+    bottom: calc(47vh + 86px);
   }
 
   .landmark-spotlight {

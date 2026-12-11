@@ -1121,6 +1121,7 @@ export class GlobeEngine {
     this._rafId = null;
     this._resizeObserver = null;
     this._onWindowResize = null;
+    this._onExternalFlyTo = null;
     this._disposed = false;
     this._initialized = false;
     this._width = 1;
@@ -1298,9 +1299,13 @@ export class GlobeEngine {
       const name = String(
         raw.properties?.name || raw.name || (id === 'EH' ? 'Western Sahara' : 'Disputed Territory')
       ).trim();
-      const status = String(
-        raw.properties?.status || raw.status || raw.properties?.note || raw.note || 'Non-Self-Governing / Disputed Territory'
+      const rawStatus = String(
+        raw.properties?.status || raw.status || raw.properties?.note || raw.note || ''
       ).trim();
+      const status =
+        id === 'EH' && (!rawStatus || /non-self-governing/i.test(rawStatus))
+          ? 'Disputed Territory · UN Non-Self-Governing'
+          : (rawStatus || 'Disputed Territory · UN Non-Self-Governing');
 
       const existing = this.disputedById.get(id);
       if (existing) {
@@ -1521,6 +1526,31 @@ export class GlobeEngine {
       this._resizeObserver = new ResizeObserver(() => this.resize());
       this._resizeObserver.observe(this.containerEl);
     }
+
+    // Decoupled smooth fly-to hook for searched major cities & disputed territories
+    this._onExternalFlyTo = (ev) => {
+      const detail = ev?.detail;
+      if (!detail || !Number.isFinite(Number(detail.lat)) || !Number.isFinite(Number(detail.lon))) {
+        return;
+      }
+      const lat = Number(detail.lat);
+      const lon = Number(detail.lon);
+      let targetDist;
+      if (Number.isFinite(Number(detail.distance))) {
+        targetDist = Number(detail.distance);
+      } else if (detail.cityZoom) {
+        const code = detail.iso2 ? String(detail.iso2).toUpperCase() : null;
+        const country = code ? this.countryByIso.get(code) : null;
+        const base = code && country ? this._computeSmartFramingDist(code, country) : 16.0;
+        targetDist = clamp(Math.min(base, 15.6), 13.8, 16.2);
+      } else {
+        targetDist = this.camDist;
+      }
+      this.flyToLatLon(lat, lon, targetDist, {
+        durationMs: Number.isFinite(Number(detail.durationMs)) ? Number(detail.durationMs) : 1150
+      });
+    };
+    window.addEventListener('atlas:fly-to', this._onExternalFlyTo);
 
     // Render initial frame & start rAF loop
     this._lastFrameMs = performance.now();
@@ -1817,7 +1847,7 @@ export class GlobeEngine {
     const casingMat = new THREE.LineBasicMaterial({
       color: 0x0c1424,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.52,
       depthWrite: false
     });
     this._bordersCasingMesh = new THREE.LineSegments(casingGeo, casingMat);
@@ -1830,7 +1860,7 @@ export class GlobeEngine {
     const mat = new THREE.LineBasicMaterial({
       color: 0xf2ebd9,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.64,
       depthWrite: false
     });
 
@@ -1857,7 +1887,7 @@ export class GlobeEngine {
         const dispCasingMat = new THREE.LineBasicMaterial({
           color: 0x0c1424,
           transparent: true,
-          opacity: 0.40,
+          opacity: 0.48,
           depthWrite: false
         });
         this._disputedBordersCasingMesh = new THREE.LineSegments(dispCasingGeo, dispCasingMat);
@@ -1869,7 +1899,7 @@ export class GlobeEngine {
         const dispMat = new THREE.LineBasicMaterial({
           color: 0xdbe3ee,
           transparent: true,
-          opacity: 0.62,
+          opacity: 0.68,
           depthWrite: false
         });
         this._disputedBordersMesh = new THREE.LineSegments(dispGeo, dispMat);
@@ -2252,31 +2282,36 @@ export class GlobeEngine {
     const curve = new THREE.CatmullRomCurve3(curvePts);
     const indicesPerSeg = radialSegments * 6;
 
-    // 1. Subtle dark obsidian outer casing tube (radius = 0.042, opacity = 0.45)
-    //    ensures crisp travel-arc legibility over bright Sahara/Arabian desert terrain
-    const casingGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.042, radialSegments, false);
+    // 1. Sleek, high-contrast dark obsidian-navy outer casing tube (radius = 0.032, opacity = 0.82)
+    //    ensures razor-sharp travel-arc contrast over bright Sahara sand, white clouds & dark ocean
+    const casingGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.032, radialSegments, false);
     casingGeo.setDrawRange(0, indicesPerSeg);
     const casingMat = new THREE.MeshBasicMaterial({
-      color: 0x071022,
+      color: 0x040914,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.82,
       depthWrite: false
     });
     const casingMesh = new THREE.Mesh(casingGeo, casingMat);
     casingMesh.renderOrder = 5;
     this._travelArcGroup.add(casingMesh);
 
-    // 2. Luminous turquoise-to-gold inner core tube (radius = 0.024, opacity = 0.88)
-    const coreGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.024, radialSegments, false);
+    // 2. Razor-sharp luminous electric-cyan → vivid-azure → bright-warm-gold inner core (radius = 0.017, opacity = 0.96)
+    const coreGeo = new THREE.TubeGeometry(curve, tubularSegments, 0.017, radialSegments, false);
     const vertCount = coreGeo.attributes.position.count;
     const ringVerts = radialSegments + 1;
     const vertColors = new Float32Array(vertCount * 3);
-    const cStart = new THREE.Color('#38bdf8');
-    const cEnd = new THREE.Color('#fde047');
+    const cStart = new THREE.Color('#00e5ff');
+    const cMid = new THREE.Color('#38bdf8');
+    const cEnd = new THREE.Color('#ffd166');
     const cMix = new THREE.Color();
     for (let seg = 0; seg <= tubularSegments; seg++) {
       const t = seg / tubularSegments;
-      cMix.copy(cStart).lerp(cEnd, t);
+      if (t <= 0.45) {
+        cMix.copy(cStart).lerp(cMid, t / 0.45);
+      } else {
+        cMix.copy(cMid).lerp(cEnd, (t - 0.45) / 0.55);
+      }
       for (let r = 0; r < ringVerts; r++) {
         const vIdx = (seg * ringVerts + r) * 3;
         if (vIdx + 2 < vertColors.length) {
@@ -2292,7 +2327,7 @@ export class GlobeEngine {
     const coreMat = new THREE.MeshBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.96,
       depthWrite: false
     });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
@@ -2300,11 +2335,11 @@ export class GlobeEngine {
     this._travelArcGroup.add(coreMesh);
 
     // Luminous comet head riding along the leading edge of the travel tube
-    const cometGeo = new THREE.SphereGeometry(0.088, 12, 10);
+    const cometGeo = new THREE.SphereGeometry(0.072, 12, 10);
     const cometMat = new THREE.MeshBasicMaterial({
-      color: 0xfef9c3,
+      color: 0xfff6cc,
       transparent: true,
-      opacity: 0.95
+      opacity: 0.96
     });
     const comet = new THREE.Mesh(cometGeo, cometMat);
     comet.renderOrder = 6.2;
@@ -2968,7 +3003,15 @@ export class GlobeEngine {
 
     const { lat, lon } = vec3ToLatLon(hitPt);
 
-    // 3. THIRD: Exact spherical country polygons (smallest-area wins)
+    // 3a. Disputed / Non-Self-Governing territory guard (e.g., Western Sahara EH):
+    //     Check BEFORE sovereign country polygons and nearest-neighbor snaps so clicking
+    //     anywhere inside Western Sahara (Laayoune, Smara, Boujdour, Dakhla, Aousserd)
+    //     always returns null (never MA or MR) while letting hover show its disputed tooltip!
+    if (this._pickDisputedAtLatLon(lat, lon)) {
+      return null;
+    }
+
+    // 3b. Exact spherical country polygons (smallest-area wins)
     // Plus exact St. Peter's Square proximity check (0.022° ≈ 2.4 km around 41.903°N, 12.453°E —
     // safely west of Rome Piazza Venezia 0.024° & Colosseum 0.030°!) so clicking Vatican's real
     // geographic coordinates at close zoom selects VA while Rome ALWAYS selects IT.
@@ -2982,13 +3025,6 @@ export class GlobeEngine {
     const matchedIso = this._pickPolygonAtLatLon(lat, lon);
     if (matchedIso) {
       return matchedIso;
-    }
-
-    // 3b. Disputed / Non-Self-Governing territory guard (e.g., Western Sahara EH):
-    //     AFTER exact sovereign polygons and BEFORE coastline snap so clicking inside
-    //     Western Sahara never falsely snaps to Mauritania or neighboring states!
-    if (this._pickDisputedAtLatLon(lat, lon)) {
-      return null;
     }
 
     // 4. FOURTH: Ocean/island microstate pins (SG, MV, MT, TV, NR, PW, etc.) within 16px / 20px
@@ -3129,9 +3165,9 @@ export class GlobeEngine {
   }
 
   _pickCountryAtLatLon(lat, lon) {
+    if (this._pickDisputedAtLatLon(lat, lon)) return null;
     const polyHit = this._pickPolygonAtLatLon(lat, lon);
     if (polyHit) return polyHit;
-    if (this._pickDisputedAtLatLon(lat, lon)) return null;
     return this._snapNearestCoastline(lat, lon, 1.6);
   }
 
@@ -3205,7 +3241,7 @@ export class GlobeEngine {
             iso2: null,
             isDisputed: true,
             name: disp.name || 'Western Sahara',
-            status: disp.status || 'Non-Self-Governing / Disputed Territory'
+            status: disp.status || 'Disputed Territory · UN Non-Self-Governing'
           },
           clientX,
           clientY
@@ -3873,10 +3909,10 @@ export class GlobeEngine {
     if (this._bordersMesh?.material) {
       if (id === 'satellite') {
         this._bordersMesh.material.color.setHex(0xf2ebd9);
-        this._bordersMesh.material.opacity = 0.52;
+        this._bordersMesh.material.opacity = 0.64;
         if (this._bordersCasingMesh?.material) {
           this._bordersCasingMesh.material.color.setHex(0x0c1424);
-          this._bordersCasingMesh.material.opacity = 0.48;
+          this._bordersCasingMesh.material.opacity = 0.52;
           this._bordersCasingMesh.visible = true;
         }
       } else if (id === 'timezones') {
@@ -3900,9 +3936,9 @@ export class GlobeEngine {
     if (this._disputedBordersMesh?.material) {
       if (id === 'satellite') {
         this._disputedBordersMesh.material.color.setHex(0xdbe3ee);
-        this._disputedBordersMesh.material.opacity = 0.62;
+        this._disputedBordersMesh.material.opacity = 0.68;
         if (this._disputedBordersCasingMesh?.material) {
-          this._disputedBordersCasingMesh.material.opacity = 0.40;
+          this._disputedBordersCasingMesh.material.opacity = 0.48;
           this._disputedBordersCasingMesh.visible = true;
         }
       } else if (id === 'timezones') {
@@ -4641,8 +4677,8 @@ export class GlobeEngine {
       }
 
       const showArc = zoomFactor > 0.005;
-      st.casingMat.opacity = 0.45 * zoomFactor;
-      st.coreMat.opacity = 0.88 * zoomFactor;
+      st.casingMat.opacity = 0.82 * zoomFactor;
+      st.coreMat.opacity = 0.96 * zoomFactor;
       st.casingMesh.visible = showArc;
       st.coreMesh.visible = showArc;
 
@@ -4712,6 +4748,10 @@ export class GlobeEngine {
     if (this._onWindowResize) {
       window.removeEventListener('resize', this._onWindowResize);
       this._onWindowResize = null;
+    }
+    if (this._onExternalFlyTo) {
+      window.removeEventListener('atlas:fly-to', this._onExternalFlyTo);
+      this._onExternalFlyTo = null;
     }
     if (this._onCanvasPointerDown && this.renderer?.domElement) {
       this.renderer.domElement.removeEventListener('pointerdown', this._onCanvasPointerDown);

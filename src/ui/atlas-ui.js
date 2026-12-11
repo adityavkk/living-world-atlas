@@ -139,8 +139,6 @@ const SEARCH_ALIASES = {
   america: ['US'],
   'united states': ['US'],
   uae: ['AE'],
-  dubai: ['AE'],
-  'abu dhabi': ['AE'],
   emirates: ['AE'],
   'czech republic': ['CZ'],
   czechia: ['CZ'],
@@ -214,8 +212,6 @@ const SEARCH_ALIAS_DISPLAY = {
   america: 'America',
   'united states': 'United States',
   uae: 'UAE',
-  dubai: 'Dubai',
-  'abu dhabi': 'Abu Dhabi',
   emirates: 'United Arab Emirates',
   'czech republic': 'Czech Republic',
   czechia: 'Czechia',
@@ -265,6 +261,204 @@ function formatCanonicalAlias(aliasKey) {
   if (SEARCH_ALIAS_DISPLAY[norm]) return SEARCH_ALIAS_DISPLAY[norm];
   return norm.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
+
+// Curated lookup of ~145 iconic major non-capital world cities for instant globe search
+const MAJOR_CITIES = [
+  // India
+  { name: 'Mumbai', iso2: 'IN', lat: 19.076, lon: 72.878, aliases: ['Bombay'] },
+  { name: 'Bengaluru', iso2: 'IN', lat: 12.972, lon: 77.595, aliases: ['Bangalore'] },
+  { name: 'Kolkata', iso2: 'IN', lat: 22.573, lon: 88.364, aliases: ['Calcutta'] },
+  { name: 'Chennai', iso2: 'IN', lat: 13.083, lon: 80.271, aliases: ['Madras'] },
+  { name: 'Hyderabad', iso2: 'IN', lat: 17.385, lon: 78.487 },
+  { name: 'Jaipur', iso2: 'IN', lat: 26.912, lon: 75.787 },
+  { name: 'Varanasi', iso2: 'IN', lat: 25.318, lon: 82.974, aliases: ['Benares', 'Banaras'] },
+  { name: 'Agra', iso2: 'IN', lat: 27.177, lon: 78.008 },
+
+  // United States
+  { name: 'New York', iso2: 'US', lat: 40.713, lon: -74.006, aliases: ['NYC', 'New York City'] },
+  { name: 'Los Angeles', iso2: 'US', lat: 34.052, lon: -118.244, aliases: ['LA'] },
+  { name: 'Chicago', iso2: 'US', lat: 41.878, lon: -87.630 },
+  { name: 'San Francisco', iso2: 'US', lat: 37.775, lon: -122.419, aliases: ['SF'] },
+  { name: 'Miami', iso2: 'US', lat: 25.762, lon: -80.192 },
+  { name: 'Seattle', iso2: 'US', lat: 47.606, lon: -122.332 },
+  { name: 'Boston', iso2: 'US', lat: 42.360, lon: -71.059 },
+  { name: 'New Orleans', iso2: 'US', lat: 29.951, lon: -90.072 },
+  { name: 'Honolulu', iso2: 'US', lat: 21.307, lon: -157.858 },
+
+  // China
+  { name: 'Shanghai', iso2: 'CN', lat: 31.230, lon: 121.474 },
+  { name: 'Hong Kong', iso2: 'CN', lat: 22.320, lon: 114.169 },
+  { name: 'Guangzhou', iso2: 'CN', lat: 23.129, lon: 113.264, aliases: ['Canton'] },
+  { name: 'Shenzhen', iso2: 'CN', lat: 22.543, lon: 114.058 },
+  { name: 'Chengdu', iso2: 'CN', lat: 30.573, lon: 104.067 },
+  { name: "Xi'an", iso2: 'CN', lat: 34.342, lon: 108.940, aliases: ['Xian'] },
+  { name: 'Chongqing', iso2: 'CN', lat: 29.563, lon: 106.552 },
+  { name: 'Hangzhou', iso2: 'CN', lat: 30.274, lon: 120.155 },
+
+  // Japan
+  { name: 'Osaka', iso2: 'JP', lat: 34.694, lon: 135.502 },
+  { name: 'Kyoto', iso2: 'JP', lat: 35.012, lon: 135.768 },
+  { name: 'Sapporo', iso2: 'JP', lat: 43.062, lon: 141.355 },
+  { name: 'Yokohama', iso2: 'JP', lat: 35.444, lon: 139.638 },
+  { name: 'Hiroshima', iso2: 'JP', lat: 34.385, lon: 132.455 },
+  { name: 'Fukuoka', iso2: 'JP', lat: 33.590, lon: 130.402 },
+  { name: 'Nagoya', iso2: 'JP', lat: 35.181, lon: 136.906 },
+
+  // Ukraine
+  { name: 'Sevastopol', iso2: 'UA', lat: 44.617, lon: 33.525 },
+  { name: 'Simferopol', iso2: 'UA', lat: 44.952, lon: 34.102 },
+  { name: 'Odesa', iso2: 'UA', lat: 46.483, lon: 30.723, aliases: ['Odessa'] },
+  { name: 'Lviv', iso2: 'UA', lat: 49.840, lon: 24.030, aliases: ['Lvov'] },
+  { name: 'Kharkiv', iso2: 'UA', lat: 49.994, lon: 36.230, aliases: ['Kharkov'] },
+  { name: 'Dnipro', iso2: 'UA', lat: 48.465, lon: 35.046, aliases: ['Dnipropetrovsk'] },
+
+  // Morocco
+  { name: 'Casablanca', iso2: 'MA', lat: 33.573, lon: -7.590 },
+  { name: 'Marrakech', iso2: 'MA', lat: 31.630, lon: -7.981, aliases: ['Marrakesh'] },
+  { name: 'Fez', iso2: 'MA', lat: 34.033, lon: -5.000, aliases: ['Fes'] },
+  { name: 'Tangier', iso2: 'MA', lat: 35.759, lon: -5.834, aliases: ['Tangiers'] },
+  { name: 'Agadir', iso2: 'MA', lat: 30.428, lon: -9.598 },
+
+  // Australia & New Zealand
+  { name: 'Sydney', iso2: 'AU', lat: -33.869, lon: 151.209 },
+  { name: 'Melbourne', iso2: 'AU', lat: -37.814, lon: 144.963 },
+  { name: 'Brisbane', iso2: 'AU', lat: -27.470, lon: 153.026 },
+  { name: 'Perth', iso2: 'AU', lat: -31.951, lon: 115.861 },
+  { name: 'Auckland', iso2: 'NZ', lat: -36.849, lon: 174.763 },
+  { name: 'Queenstown', iso2: 'NZ', lat: -45.031, lon: 168.663 },
+
+  // Canada
+  { name: 'Toronto', iso2: 'CA', lat: 43.653, lon: -79.383 },
+  { name: 'Vancouver', iso2: 'CA', lat: 49.283, lon: -123.121 },
+  { name: 'Montreal', iso2: 'CA', lat: 45.502, lon: -73.567, aliases: ['Montréal'] },
+  { name: 'Calgary', iso2: 'CA', lat: 51.045, lon: -114.072 },
+  { name: 'Quebec City', iso2: 'CA', lat: 46.814, lon: -71.208, aliases: ['Québec City', 'Quebec'] },
+
+  // Brazil
+  { name: 'Rio de Janeiro', iso2: 'BR', lat: -22.907, lon: -43.173, aliases: ['Rio'] },
+  { name: 'São Paulo', iso2: 'BR', lat: -23.551, lon: -46.633, aliases: ['Sao Paulo'] },
+  { name: 'Salvador', iso2: 'BR', lat: -12.971, lon: -38.501 },
+  { name: 'Manaus', iso2: 'BR', lat: -3.119, lon: -60.022 },
+
+  // Europe
+  { name: 'Istanbul', iso2: 'TR', lat: 41.008, lon: 28.978, aliases: ['Constantinople'] },
+  { name: 'Izmir', iso2: 'TR', lat: 38.424, lon: 27.143 },
+  { name: 'Antalya', iso2: 'TR', lat: 36.897, lon: 30.713 },
+  { name: 'Munich', iso2: 'DE', lat: 48.135, lon: 11.582, aliases: ['München', 'Muenchen'] },
+  { name: 'Hamburg', iso2: 'DE', lat: 53.551, lon: 9.994 },
+  { name: 'Frankfurt', iso2: 'DE', lat: 50.111, lon: 8.682 },
+  { name: 'Cologne', iso2: 'DE', lat: 50.938, lon: 6.960, aliases: ['Köln', 'Koln'] },
+  { name: 'Milan', iso2: 'IT', lat: 45.464, lon: 9.190, aliases: ['Milano'] },
+  { name: 'Venice', iso2: 'IT', lat: 45.441, lon: 12.316, aliases: ['Venezia'] },
+  { name: 'Florence', iso2: 'IT', lat: 43.770, lon: 11.256, aliases: ['Firenze'] },
+  { name: 'Naples', iso2: 'IT', lat: 40.852, lon: 14.268, aliases: ['Napoli'] },
+  { name: 'Palermo', iso2: 'IT', lat: 38.116, lon: 13.361 },
+  { name: 'Barcelona', iso2: 'ES', lat: 41.387, lon: 2.169 },
+  { name: 'Seville', iso2: 'ES', lat: 37.389, lon: -5.984, aliases: ['Sevilla'] },
+  { name: 'Valencia', iso2: 'ES', lat: 39.470, lon: -0.376 },
+  { name: 'Bilbao', iso2: 'ES', lat: 43.263, lon: -2.935 },
+  { name: 'Lyon', iso2: 'FR', lat: 45.764, lon: 4.836 },
+  { name: 'Marseille', iso2: 'FR', lat: 43.297, lon: 5.370 },
+  { name: 'Nice', iso2: 'FR', lat: 43.710, lon: 7.262 },
+  { name: 'Bordeaux', iso2: 'FR', lat: 44.838, lon: -0.579 },
+  { name: 'Manchester', iso2: 'GB', lat: 53.481, lon: -2.243 },
+  { name: 'Edinburgh', iso2: 'GB', lat: 55.953, lon: -3.188 },
+  { name: 'Glasgow', iso2: 'GB', lat: 55.864, lon: -4.252 },
+  { name: 'Liverpool', iso2: 'GB', lat: 53.408, lon: -2.992 },
+  { name: 'Belfast', iso2: 'GB', lat: 54.597, lon: -5.930 },
+  { name: 'St. Petersburg', iso2: 'RU', lat: 59.934, lon: 30.335, aliases: ['Saint Petersburg', 'St Petersburg', 'Leningrad'] },
+  { name: 'Novosibirsk', iso2: 'RU', lat: 55.008, lon: 82.936 },
+  { name: 'Vladivostok', iso2: 'RU', lat: 43.116, lon: 131.886 },
+  { name: 'Zurich', iso2: 'CH', lat: 47.377, lon: 8.542, aliases: ['Zürich'] },
+  { name: 'Geneva', iso2: 'CH', lat: 46.204, lon: 6.143, aliases: ['Genève'] },
+  { name: 'Basel', iso2: 'CH', lat: 47.559, lon: 7.589 },
+  { name: 'Rotterdam', iso2: 'NL', lat: 51.924, lon: 4.478 },
+  { name: 'Antwerp', iso2: 'BE', lat: 51.219, lon: 4.402, aliases: ['Antwerpen'] },
+  { name: 'Kraków', iso2: 'PL', lat: 50.065, lon: 19.945, aliases: ['Krakow', 'Cracow'] },
+  { name: 'Gdańsk', iso2: 'PL', lat: 54.352, lon: 18.647, aliases: ['Gdansk'] },
+  { name: 'Thessaloniki', iso2: 'GR', lat: 40.640, lon: 22.944, aliases: ['Salonika'] },
+  { name: 'Porto', iso2: 'PT', lat: 41.158, lon: -8.629, aliases: ['Oporto'] },
+  { name: 'Gothenburg', iso2: 'SE', lat: 57.709, lon: 11.975, aliases: ['Göteborg', 'Goteborg'] },
+  { name: 'Malmö', iso2: 'SE', lat: 55.605, lon: 13.004, aliases: ['Malmo'] },
+  { name: 'Aarhus', iso2: 'DK', lat: 56.163, lon: 10.204 },
+  { name: 'Bergen', iso2: 'NO', lat: 60.391, lon: 5.322 },
+
+  // Middle East & Africa
+  { name: 'Dubai', iso2: 'AE', lat: 25.205, lon: 55.271 },
+  { name: 'Abu Dhabi', iso2: 'AE', lat: 24.454, lon: 54.377 },
+  { name: 'Mecca', iso2: 'SA', lat: 21.423, lon: 39.826, aliases: ['Makkah'] },
+  { name: 'Medina', iso2: 'SA', lat: 24.467, lon: 39.611, aliases: ['Madinah'] },
+  { name: 'Jeddah', iso2: 'SA', lat: 21.486, lon: 39.193, aliases: ['Jidda'] },
+  { name: 'Alexandria', iso2: 'EG', lat: 31.200, lon: 29.919 },
+  { name: 'Luxor', iso2: 'EG', lat: 25.687, lon: 32.640 },
+  { name: 'Aswan', iso2: 'EG', lat: 24.089, lon: 32.899 },
+  { name: 'Lagos', iso2: 'NG', lat: 6.524, lon: 3.379 },
+  { name: 'Kano', iso2: 'NG', lat: 12.002, lon: 8.592 },
+  { name: 'Johannesburg', iso2: 'ZA', lat: -26.204, lon: 28.047, aliases: ['Joburg'] },
+  { name: 'Cape Town', iso2: 'ZA', lat: -33.925, lon: 18.424 },
+  { name: 'Durban', iso2: 'ZA', lat: -29.859, lon: 31.022 },
+  { name: 'Mombasa', iso2: 'KE', lat: -4.043, lon: 39.668 },
+  { name: 'Zanzibar', iso2: 'TZ', lat: -6.165, lon: 39.203, aliases: ['Zanzibar City', 'Stone Town'] },
+  { name: 'Douala', iso2: 'CM', lat: 4.051, lon: 9.768 },
+  { name: 'Kumasi', iso2: 'GH', lat: 6.688, lon: -1.624 },
+  { name: 'Abidjan', iso2: 'CI', lat: 5.360, lon: -4.008 },
+
+  // Asia & Americas
+  { name: 'Karachi', iso2: 'PK', lat: 24.861, lon: 67.001 },
+  { name: 'Lahore', iso2: 'PK', lat: 31.520, lon: 74.359 },
+  { name: 'Chittagong', iso2: 'BD', lat: 22.357, lon: 91.783, aliases: ['Chattogram'] },
+  { name: 'Ho Chi Minh City', iso2: 'VN', lat: 10.823, lon: 106.630, aliases: ['Saigon', 'HCMC'] },
+  { name: 'Da Nang', iso2: 'VN', lat: 16.054, lon: 108.202 },
+  { name: 'Chiang Mai', iso2: 'TH', lat: 18.788, lon: 98.985 },
+  { name: 'Phuket', iso2: 'TH', lat: 7.880, lon: 98.392 },
+  { name: 'Surabaya', iso2: 'ID', lat: -7.257, lon: 112.752 },
+  { name: 'Bali', iso2: 'ID', lat: -8.409, lon: 115.189, aliases: ['Denpasar'] },
+  { name: 'Yogyakarta', iso2: 'ID', lat: -7.796, lon: 110.369, aliases: ['Jogja'] },
+  { name: 'Cebu', iso2: 'PH', lat: 10.316, lon: 123.885, aliases: ['Cebu City'] },
+  { name: 'Davao', iso2: 'PH', lat: 7.191, lon: 125.455, aliases: ['Davao City'] },
+  { name: 'Penang', iso2: 'MY', lat: 5.414, lon: 100.333, aliases: ['George Town'] },
+  { name: 'Busan', iso2: 'KR', lat: 35.180, lon: 129.076, aliases: ['Pusan'] },
+  { name: 'Jeju', iso2: 'KR', lat: 33.499, lon: 126.531, aliases: ['Jeju City', 'Jeju Island'] },
+  { name: 'Almaty', iso2: 'KZ', lat: 43.222, lon: 76.851, aliases: ['Alma-Ata'] },
+  { name: 'Shymkent', iso2: 'KZ', lat: 42.342, lon: 69.590 },
+  { name: 'Samarkand', iso2: 'UZ', lat: 39.654, lon: 66.960 },
+  { name: 'Bukhara', iso2: 'UZ', lat: 39.775, lon: 64.429 },
+  { name: 'Medellín', iso2: 'CO', lat: 6.244, lon: -75.581, aliases: ['Medellin'] },
+  { name: 'Cartagena', iso2: 'CO', lat: 10.391, lon: -75.479 },
+  { name: 'Guadalajara', iso2: 'MX', lat: 20.660, lon: -103.350 },
+  { name: 'Monterrey', iso2: 'MX', lat: 25.687, lon: -100.316 },
+  { name: 'Cancún', iso2: 'MX', lat: 21.162, lon: -86.852, aliases: ['Cancun'] },
+  { name: 'Cusco', iso2: 'PE', lat: -13.532, lon: -71.967, aliases: ['Cuzco'] },
+  { name: 'Guayaquil', iso2: 'EC', lat: -2.171, lon: -79.922 },
+  { name: 'Valparaíso', iso2: 'CL', lat: -33.047, lon: -71.613, aliases: ['Valparaiso'] },
+  { name: 'Córdoba', iso2: 'AR', lat: -31.420, lon: -64.189, aliases: ['Cordoba'] },
+  { name: 'Rosario', iso2: 'AR', lat: -32.944, lon: -60.651 }
+];
+
+// Neutral searchable entries for UN-listed non-self-governing / disputed territories
+const DISPUTED_TERRITORIES = [
+  {
+    id: 'EH',
+    name: 'Western Sahara',
+    subtitle: 'Disputed Territory · UN Non-Self-Governing (Laayoune / Dakhla)',
+    lat: 24.5,
+    lon: -13.0,
+    distance: 16.5,
+    toastTitle: 'Western Sahara — Disputed Territory',
+    toastSubtitle: 'UN-listed non-self-governing territory',
+    terms: [
+      'western sahara',
+      'sahrawi',
+      'laayoune',
+      'el aaiun',
+      'el aaiún',
+      'dakhla',
+      'smara',
+      'boujdour',
+      'aousserd'
+    ]
+  }
+];
 
 function getLandmarkIcon(cat) {
   const c = String(cat || '').toLowerCase();
@@ -526,6 +720,31 @@ export class AtlasUI {
       };
     });
 
+    this._searchItemByIso2 = new Map(this._searchIndex.map((item) => [item.iso2, item]));
+
+    this._majorCitiesIndex = MAJOR_CITIES.map((city) => {
+      const iso2 = String(city.iso2 || '').toUpperCase();
+      const countryEntry = this._searchItemByIso2.get(iso2);
+      if (!countryEntry) return null;
+      const aliases = Array.isArray(city.aliases) ? city.aliases : [];
+      return {
+        cityName: city.name,
+        nameNorm: normalizeSearchText(city.name),
+        iso2,
+        lat: city.lat,
+        lon: city.lon,
+        country: countryEntry.country,
+        countryCapitalNorm: countryEntry.capitalNorm,
+        aliases: aliases.map((label) => ({ label, norm: normalizeSearchText(label) }))
+      };
+    }).filter(Boolean);
+
+    this._disputedIndex = DISPUTED_TERRITORIES.map((disp) => ({
+      ...disp,
+      nameNorm: normalizeSearchText(disp.name),
+      termsNorm: disp.terms.map((t) => normalizeSearchText(t))
+    }));
+
     this._render();
     this._bindEvents();
     this.setDepthUI(this._state.depth);
@@ -718,10 +937,12 @@ export class AtlasUI {
     searchInput?.addEventListener('input', () => {
       const q = searchInput.value;
       if (clearBtn) clearBtn.hidden = !q;
+      this.hideToast();
       this._updateSearch(q);
     });
 
     searchInput?.addEventListener('focus', () => {
+      this.hideToast();
       if (searchInput.value.trim()) this._updateSearch(searchInput.value);
     });
 
@@ -742,7 +963,7 @@ export class AtlasUI {
         if (this._searchMatches.length) {
           e.preventDefault();
           const chosen = this._searchMatches[Math.max(0, this._searchActiveIdx)];
-          if (chosen) this._pickSearchCountry(chosen.country, chosen.matchedLandmarkIndex);
+          if (chosen) this._pickSearchMatch(chosen);
         }
       } else if (e.key === 'Escape') {
         this._hideSearchResults();
@@ -810,10 +1031,12 @@ export class AtlasUI {
 
     this.rootEl.querySelector('[data-action="open-passport"]')?.addEventListener('click', () => {
       this._closeAllPopovers();
+      this.hideToast();
       this.callbacks.onOpenPassport?.();
     });
     this.rootEl.querySelector('[data-action="open-quests"]')?.addEventListener('click', () => {
       this._closeAllPopovers();
+      this.hideToast();
       this.callbacks.onOpenQuests?.();
     });
 
@@ -854,10 +1077,21 @@ export class AtlasUI {
         this._hideSearchResults();
       }
     });
+    // Immediately dismiss any visible passport toast whenever a quest banner opens or updates
+    const questRoot = document.getElementById('quest-banner-root') || document.getElementById('quest-banner');
+    if (questRoot && typeof MutationObserver !== 'undefined') {
+      this._questBannerObserver = new MutationObserver(() => {
+        if (questRoot.querySelector('.quest-banner') || questRoot.id === 'quest-banner') {
+          this.hideToast();
+        }
+      });
+      this._questBannerObserver.observe(questRoot, { childList: true, subtree: true });
+    }
   }
 
   _setLensesOpen(open) {
     this._lensesOpen = Boolean(open);
+    if (this._lensesOpen) this.hideToast();
     const pop = this.rootEl?.querySelector('[data-role="lens-popover"]');
     const btn = this.rootEl?.querySelector('[data-action="toggle-lenses"]');
     if (pop) pop.hidden = !this._lensesOpen;
@@ -869,6 +1103,7 @@ export class AtlasUI {
 
   _setToolsOpen(open) {
     this._toolsOpen = Boolean(open);
+    if (this._toolsOpen) this.hideToast();
     const pop = this.rootEl?.querySelector('[data-role="tools-popover"]');
     const btn = this.rootEl?.querySelector('[data-action="toggle-tools"]');
     if (pop) pop.hidden = !this._toolsOpen;
@@ -892,13 +1127,101 @@ export class AtlasUI {
       return;
     }
 
+    // Ensure no toast lingers while the user is browsing search results
+    this.hideToast();
+
     const exactAliasIsoSet = new Set(SEARCH_ALIASES[q] || []);
     const scored = [];
+    const matchedCityCapIsos = new Set();
 
+    // 1. Score Disputed Territories (e.g., Western Sahara / Laayoune / Sahrawi / Dakhla)
+    for (const disp of this._disputedIndex) {
+      let score = 0;
+      for (const term of disp.termsNorm) {
+        if (term === q) {
+          score = Math.max(score, 118);
+        } else if (q.length >= 2 && term.startsWith(q)) {
+          score = Math.max(score, 106);
+        } else if (q.length >= 3 && term.includes(` ${q}`)) {
+          score = Math.max(score, 94);
+        } else if (q.length >= 4 && term.includes(q)) {
+          score = Math.max(score, 84);
+        }
+      }
+      if (score > 0) {
+        scored.push({
+          kind: 'disputed',
+          score,
+          name: disp.name,
+          disputed: disp
+        });
+      }
+    }
+
+    // 2. Score Curated Major World Cities (~145 iconic non-capital & flagship cities)
+    for (const city of this._majorCitiesIndex) {
+      let score = 0;
+      let aliasMatched = '';
+
+      if (city.nameNorm === q) {
+        score = 108;
+      } else if (q.length >= 2 && city.nameNorm.startsWith(q)) {
+        score = 95;
+      } else if (q.length >= 3 && city.nameNorm.includes(` ${q}`)) {
+        score = 84;
+      } else if (q.length >= 4 && city.nameNorm.includes(q)) {
+        score = 74;
+      }
+
+      for (const al of city.aliases) {
+        if (al.norm === q) {
+          const alScore = q.length <= 2 ? 85 : 105;
+          if (alScore > score) {
+            score = alScore;
+            aliasMatched = al.label;
+          }
+        } else if (q.length >= 3 && al.norm.startsWith(q)) {
+          if (91 > score) {
+            score = 91;
+            aliasMatched = al.label;
+          }
+        } else if (q.length >= 4 && al.norm.includes(q)) {
+          if (72 > score) {
+            score = 72;
+            aliasMatched = al.label;
+          }
+        }
+      }
+
+      if (score > 0) {
+        const isCapital = city.countryCapitalNorm && city.nameNorm === city.countryCapitalNorm;
+        if (isCapital) matchedCityCapIsos.add(city.iso2);
+        const baseSub = isCapital
+          ? `Capital & major city in ${city.country.name}`
+          : `Major city in ${city.country.name}`;
+        const subText = aliasMatched && normalizeSearchText(aliasMatched) !== city.nameNorm
+          ? `${baseSub} · ${aliasMatched}`
+          : baseSub;
+        scored.push({
+          kind: 'city',
+          score,
+          name: city.cityName,
+          cityName: city.cityName,
+          iso2: city.iso2,
+          lat: city.lat,
+          lon: city.lon,
+          country: city.country,
+          subText
+        });
+      }
+    }
+
+    // 3. Score Sovereign Countries, Capitals, Landmarks, Aliases, Languages & Instruments
     for (const item of this._searchIndex) {
       let score = 0;
       let matchTag = '';
       let matchedLandmarkIndex = -1;
+      let matchedViaCapitalOnly = false;
 
       // Check landmark match (always prefer real indexed landmarks >= 0 over unindexed wonder snippets)
       let lmHit = null;
@@ -956,6 +1279,7 @@ export class AtlasUI {
       } else if (item.capitalNorm.startsWith(q)) {
         score = 86;
         matchTag = `Capital: ${item.capital}`;
+        matchedViaCapitalOnly = true;
       } else if (item.nameNorm.includes(q)) {
         score = 80;
       } else if (lmHit) {
@@ -965,6 +1289,7 @@ export class AtlasUI {
       } else if (item.capitalNorm.includes(q)) {
         score = 66;
         matchTag = `Capital: ${item.capital}`;
+        matchedViaCapitalOnly = true;
       } else if (item.instrumentsNorm.includes(q)) {
         score = 62;
         matchTag = `Instrument: ${item.instruments.slice(0, 2).join(', ')}`;
@@ -975,8 +1300,9 @@ export class AtlasUI {
         score = 48;
       }
 
-      if (score > 0) {
-        scored.push({ ...item, score, matchTag, matchedLandmarkIndex });
+      // Avoid duplicate country row when the exact same capital was already emitted via MAJOR_CITIES (e.g. Abu Dhabi)
+      if (score > 0 && !(matchedViaCapitalOnly && matchedCityCapIsos.has(item.iso2))) {
+        scored.push({ kind: 'country', ...item, score, matchTag, matchedLandmarkIndex });
       }
     }
 
@@ -985,18 +1311,46 @@ export class AtlasUI {
     this._searchActiveIdx = this._searchMatches.length ? 0 : -1;
 
     if (!this._searchMatches.length) {
-      resultsEl.innerHTML = `<div class="search-empty">No countries, landmarks, or instruments matched “${escapeHtml(rawQuery)}”</div>`;
+      resultsEl.innerHTML = `<div class="search-empty">No countries, cities, landmarks, or instruments matched “${escapeHtml(rawQuery)}”</div>`;
       resultsEl.hidden = false;
       return;
     }
 
     resultsEl.innerHTML = this._searchMatches.map((m, idx) => {
+      if (m.kind === 'disputed') {
+        const d = m.disputed;
+        return `
+          <button type="button" class="search-result-item is-disputed-result ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-result-kind="disputed" data-disputed-id="${escapeHtml(d.id)}">
+            <span class="search-result-disputed-swatch" aria-hidden="true"></span>
+            <span class="search-result-text">
+              <span class="search-result-name">${escapeHtml(d.name)}</span>
+              <span class="search-result-sub">${escapeHtml(d.subtitle)}</span>
+            </span>
+          </button>
+        `;
+      }
+
+      if (m.kind === 'city') {
+        return `
+          <button type="button" class="search-result-item is-city-result ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-result-kind="city" data-iso2="${escapeHtml(m.iso2)}">
+            <span class="search-result-city-icon" aria-hidden="true">🏙️</span>
+            <span class="search-result-text">
+              <span class="search-result-name">
+                ${escapeHtml(m.cityName)}
+                <span class="search-result-city-flag">${getFlagMarkup(this.flagsMap, m.iso2)}</span>
+              </span>
+              <span class="search-result-sub">${escapeHtml(m.subText)}</span>
+            </span>
+          </button>
+        `;
+      }
+
       const subBits = [
         m.matchTag || m.capital,
         !m.matchTag && m.instruments.length ? m.instruments[0] : ''
       ].filter(Boolean);
       return `
-        <button type="button" class="search-result-item ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-landmark-index="${m.matchedLandmarkIndex}">
+        <button type="button" class="search-result-item ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-result-kind="country" data-iso2="${escapeHtml(m.iso2)}" data-landmark-index="${m.matchedLandmarkIndex}">
           <span class="search-result-flag">${getFlagMarkup(this.flagsMap, m.iso2)}</span>
           <span class="search-result-text">
             <span class="search-result-name">
@@ -1013,11 +1367,13 @@ export class AtlasUI {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.searchIdx || 0);
         const match = this._searchMatches[idx];
+        if (!match) return;
         const attrLmIdx = Number.parseInt(btn.dataset.landmarkIndex ?? '-1', 10);
-        const lmIdx = Number.isInteger(attrLmIdx) && attrLmIdx >= 0
-          ? attrLmIdx
-          : (Number.isInteger(match?.matchedLandmarkIndex) ? match.matchedLandmarkIndex : -1);
-        if (match) this._pickSearchCountry(match.country, lmIdx);
+        if (match.kind === 'country' && Number.isInteger(attrLmIdx) && attrLmIdx >= 0) {
+          this._pickSearchMatch({ ...match, matchedLandmarkIndex: attrLmIdx });
+        } else {
+          this._pickSearchMatch(match);
+        }
       });
     });
 
@@ -1031,7 +1387,7 @@ export class AtlasUI {
     });
   }
 
-  _pickSearchCountry(country, matchedLandmarkIndex = -1) {
+  _clearSearchInputAndDropdown() {
     const searchInput = this.rootEl?.querySelector('#atlas-search');
     const clearBtn = this.rootEl?.querySelector('[data-action="clear-search"]');
     if (searchInput) {
@@ -1040,6 +1396,59 @@ export class AtlasUI {
     }
     if (clearBtn) clearBtn.hidden = true;
     this._hideSearchResults();
+  }
+
+  _pickSearchMatch(match) {
+    if (!match) return;
+    if (match.kind === 'disputed' && match.disputed) {
+      const disp = match.disputed;
+      this._clearSearchInputAndDropdown();
+      // Ensure any open country dossier (e.g., Morocco) is closed so no sovereign nation is selected
+      if (typeof window !== 'undefined' && typeof window.__ATLAS__?.closeDossier === 'function') {
+        window.__ATLAS__.closeDossier();
+      } else {
+        document.querySelector('#dossier-root.is-open [data-action="close-dossier"]')?.click();
+      }
+      window.dispatchEvent(new CustomEvent('atlas:fly-to', {
+        detail: {
+          lat: disp.lat,
+          lon: disp.lon,
+          distance: disp.distance ?? 16.5,
+          durationMs: 1100
+        }
+      }));
+      this.showToast(
+        disp.toastTitle || `${disp.name} — Disputed Territory`,
+        disp.toastSubtitle || 'UN-listed non-self-governing territory',
+        '🗺'
+      );
+      return;
+    }
+
+    if (match.kind === 'city' && match.country?.iso2) {
+      this._clearSearchInputAndDropdown();
+      this.callbacks.onSelectCountry?.(match.country.iso2, {
+        landmarkIndex: -1
+      });
+      if (Number.isFinite(Number(match.lat)) && Number.isFinite(Number(match.lon))) {
+        window.dispatchEvent(new CustomEvent('atlas:fly-to', {
+          detail: {
+            lat: match.lat,
+            lon: match.lon,
+            iso2: match.country.iso2,
+            cityZoom: true,
+            durationMs: 1150
+          }
+        }));
+      }
+      return;
+    }
+
+    this._pickSearchCountry(match.country, match.matchedLandmarkIndex);
+  }
+
+  _pickSearchCountry(country, matchedLandmarkIndex = -1) {
+    this._clearSearchInputAndDropdown();
     if (country?.iso2) {
       const lmIdx = Number.isInteger(matchedLandmarkIndex) && matchedLandmarkIndex >= 0
         ? matchedLandmarkIndex
@@ -1177,6 +1586,7 @@ export class AtlasUI {
 
     if (reticle) reticle.hidden = !on;
     if (tuner) tuner.hidden = !on;
+    document.body.classList.toggle('radio-active', on);
 
     if (on && station) {
       if (country) {
@@ -1248,7 +1658,7 @@ export class AtlasUI {
 
     if (country.isDisputed) {
       const dispName = country.name || 'Western Sahara';
-      const dispStatus = country.status || 'Non-Self-Governing / Disputed Territory';
+      const dispStatus = country.status || 'Disputed Territory · UN Non-Self-Governing';
       tip.innerHTML = `
         <span class="tooltip-disputed-swatch" aria-hidden="true"></span>
         <span class="tooltip-body">
@@ -1280,9 +1690,25 @@ export class AtlasUI {
     tip.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
   }
 
+  hideToast() {
+    const stack = this.rootEl?.querySelector('[data-role="toast-stack"]');
+    if (stack) stack.innerHTML = '';
+  }
+
   showToast(title, subtitle = '', icon = '✦') {
     const stack = this.rootEl?.querySelector('[data-role="toast-stack"]');
     if (!stack || !title) return;
+
+    // Never display a toast over an open search results dropdown
+    const resultsEl = this.rootEl?.querySelector('[data-role="search-results"]');
+    if (resultsEl && !resultsEl.hidden) return;
+
+    // Suppress passport stamp toasts while an active quest banner is on screen
+    const hasQuestBanner = Boolean(document.querySelector('#quest-banner-root .quest-banner, #quest-banner'));
+    if (hasQuestBanner && /^passport\s+stamped/i.test(String(title))) {
+      this.hideToast();
+      return;
+    }
 
     while (stack.children.length >= 1) {
       stack.firstElementChild?.remove();
@@ -1312,6 +1738,7 @@ export class AtlasUI {
   showLandmarkSpotlight(landmark, country, opts = {}) {
     const el = this.rootEl?.querySelector('[data-role="landmark-spotlight"]');
     if (!el || !landmark) return;
+    this.hideToast();
 
     const {
       index = 0,

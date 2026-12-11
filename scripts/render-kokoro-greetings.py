@@ -19,7 +19,12 @@ FFMPEG = str(ROOT / 'node_modules' / 'ffmpeg-static' / 'ffmpeg')
 KOKORO_MODEL = '/Users/mini0/.t3/worktrees/solar-system-odyssey/v4-eve-odyssey-3e0f387f6225cd42/.kokoro-tts/models/kokoro-v1.0.onnx'
 KOKORO_VOICES = '/Users/mini0/.t3/worktrees/solar-system-odyssey/v4-eve-odyssey-3e0f387f6225cd42/.kokoro-tts/models/voices-v1.0.bin'
 
-# Native Kokoro-82M voice families + espeak-ng multilingual codes
+# Kokoro-82M v1.0 is natively trained on ONLY these 9 language codes.
+# Every other language uses espeak-ng cross-language phonetic bridging and MUST be badged
+# "Neural Phonetic Guide (Kokoro-82M)", NEVER "Neural Voice (Kokoro-82M)".
+KOKORO_NATIVE_LANGS = {'en-us', 'en-gb', 'es', 'fr-fr', 'hi', 'it', 'ja', 'pt-br', 'cmn'}
+
+# Native Kokoro-82M voice families (True) + espeak-ng cross-language phonetic bridging (False)
 ESPEAK_MAP = {
     'en-us': ('en-us', 'af_heart', 'Kokoro · Heart (en-US)', True),
     'en-gb': ('en-gb', 'bf_emma', 'Kokoro · Emma (en-GB)', True),
@@ -34,46 +39,47 @@ ESPEAK_MAP = {
     'hi':    ('hi', 'hf_alpha', 'Kokoro · Alpha (hi)', True),
     'ja':    ('ja', 'jf_alpha', 'Kokoro · Alpha (ja)', True),
     'zh':    ('cmn', 'zf_xiaoxiao', 'Kokoro · Xiaoxiao (zh)', True),
-    # Verified espeak-ng native phonemization -> warm Kokoro neural acoustic voices
-    'nl':    ('nl', 'if_sara', 'Kokoro · Sara (espeak nl)', True),
-    'hr':    ('hr', 'if_sara', 'Kokoro · Sara (espeak hr)', True),
-    'sl':    ('sl', 'if_sara', 'Kokoro · Sara (espeak sl)', True),
-    'is':    ('is', 'if_sara', 'Kokoro · Sara (espeak is)', True),
-    'nb':    ('nb', 'if_sara', 'Kokoro · Sara (espeak nb)', True),
-    'no':    ('nb', 'if_sara', 'Kokoro · Sara (espeak nb)', True),
-    'sw':    ('sw', 'if_sara', 'Kokoro · Sara (espeak sw)', True),
-    'ka':    ('ka', 'if_sara', 'Kokoro · Sara (espeak ka)', True),
-    'am':    ('am', 'if_sara', 'Kokoro · Sara (espeak am)', True),
-    'ti':    ('ti', 'if_sara', 'Kokoro · Sara (espeak ti)', True),
-    'lt':    ('lt', 'if_sara', 'Kokoro · Sara (espeak lt)', True),
-    'lv':    ('lv', 'if_sara', 'Kokoro · Sara (espeak lv)', True),
-    'mt':    ('mt', 'if_sara', 'Kokoro · Sara (espeak mt)', True),
-    'mk':    ('mk', 'if_sara', 'Kokoro · Sara (espeak mk)', True),
-    'kk':    ('kk', 'if_sara', 'Kokoro · Sara (espeak kk)', True),
-    'ky':    ('ky', 'if_sara', 'Kokoro · Sara (espeak ky)', True),
-    'uz':    ('uz', 'if_sara', 'Kokoro · Sara (espeak uz)', True),
-    'tk':    ('tk', 'if_sara', 'Kokoro · Sara (espeak tk)', True),
-    'th':    ('th', 'if_sara', 'Kokoro · Sara (espeak th)', True),
-    'ga':    ('ga', 'bf_emma', 'Kokoro · Emma (espeak ga)', True),
-    'tn':    ('tn', 'if_sara', 'Kokoro · Sara (espeak tn)', True),
-    'mi':    ('mi', 'if_sara', 'Kokoro · Sara (espeak mi)', True),
-    'ne':    ('ne', 'hf_alpha', 'Kokoro · Alpha (espeak ne)', True),
-    'si':    ('si', 'hf_alpha', 'Kokoro · Alpha (espeak si)', True),
-    'my':    ('my', 'if_sara', 'Kokoro · Sara (espeak my)', True),
+    # Non-native espeak-ng phonetic bridging -> cross-language Kokoro voice (STRICTLY Phonetic Guide!)
+    'nl':    ('nl', 'if_sara', 'Kokoro · Sara (espeak nl)', False),
+    'hr':    ('hr', 'if_sara', 'Kokoro · Sara (espeak hr)', False),
+    'sl':    ('sl', 'if_sara', 'Kokoro · Sara (espeak sl)', False),
+    'is':    ('is', 'if_sara', 'Kokoro · Sara (espeak is)', False),
+    'nb':    ('nb', 'if_sara', 'Kokoro · Sara (espeak nb)', False),
+    'no':    ('nb', 'if_sara', 'Kokoro · Sara (espeak nb)', False),
+    'sw':    ('sw', 'if_sara', 'Kokoro · Sara (espeak sw)', False),
+    'ka':    ('ka', 'if_sara', 'Kokoro · Sara (espeak ka)', False),
+    'am':    ('am', 'if_sara', 'Kokoro · Sara (espeak am)', False),
+    'ti':    ('ti', 'if_sara', 'Kokoro · Sara (espeak ti)', False),
+    'lt':    ('lt', 'if_sara', 'Kokoro · Sara (espeak lt)', False),
+    'lv':    ('lv', 'if_sara', 'Kokoro · Sara (espeak lv)', False),
+    'mt':    ('mt', 'if_sara', 'Kokoro · Sara (espeak mt)', False),
+    'mk':    ('mk', 'if_sara', 'Kokoro · Sara (espeak mk)', False),
+    'kk':    ('kk', 'if_sara', 'Kokoro · Sara (espeak kk)', False),
+    'ky':    ('ky', 'if_sara', 'Kokoro · Sara (espeak ky)', False),
+    'uz':    ('uz', 'if_sara', 'Kokoro · Sara (espeak uz)', False),
+    'tk':    ('tk', 'if_sara', 'Kokoro · Sara (espeak tk)', False),
+    'th':    ('th', 'if_sara', 'Kokoro · Sara (espeak th)', False),
+    'ga':    ('ga', 'bf_emma', 'Kokoro · Emma (espeak ga)', False),
+    'tn':    ('tn', 'if_sara', 'Kokoro · Sara (espeak tn)', False),
+    'mi':    ('mi', 'if_sara', 'Kokoro · Sara (espeak mi)', False),
+    'ne':    ('ne', 'hf_alpha', 'Kokoro · Alpha (espeak ne)', False),
+    'si':    ('si', 'hf_alpha', 'Kokoro · Alpha (espeak si)', False),
+    'my':    ('my', 'if_sara', 'Kokoro · Sara (espeak my)', False),
 }
 
 # Countries with indigenous or majority-language phrases needing explicit Kokoro voice specs
 INDIGENOUS_ESPEAK_OVERRIDE = {
-    'IE': ('ga', 'bf_emma', 'Kokoro · Emma (Irish ga)', True, 'Dia dhuit! Fáilte go hÉirinn!'),
-    'LK': ('si', 'hf_alpha', 'Kokoro · Alpha (Sinhala si-LK)', True, 'ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!'),
+    'IE': ('ga', 'bf_emma', 'Kokoro · Emma (Phonetic Irish ga)', False, 'Dia dhuit! Fáilte go hÉirinn!'),
+    'LK': ('si', 'hf_alpha', 'Kokoro · Alpha (Phonetic Sinhala si-LK)', False, 'ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!'),
+    'TH': ('th', 'if_sara', 'Kokoro · Sara (espeak th)', False, 'สวัสดีค่ะ!'),
     'ZA': ('en-gb', 'bf_alice', 'Kokoro · Alice (Zulu/SA)', False, None),
-    'BW': ('tn', 'if_sara', 'Kokoro · Sara (Setswana)', True, None),
+    'BW': ('tn', 'if_sara', 'Kokoro · Sara (Phonetic Setswana)', False, None),
     'AO': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-AO)', True, None),
     'MZ': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-MZ)', True, None),
     'CV': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-CV)', True, None),
     'GW': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-GW)', True, None),
     'ST': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-ST)', True, None),
-    'SR': ('nl', 'if_sara', 'Kokoro · Sara (nl/Sranan)', True, None),
+    'SR': ('nl', 'if_sara', 'Kokoro · Sara (Phonetic nl/Sranan)', False, None),
     'HT': ('fr-fr', 'ff_siwis', 'Kokoro · Siwis (fr/Kreyòl)', True, None),
     'VA': ('it', 'if_sara', 'Kokoro · Sara (it)', True, None),
     'BO': ('es', 'ef_dora', 'Kokoro · Dora (es-BO)', True, None),
@@ -86,6 +92,14 @@ INDIGENOUS_ESPEAK_OVERRIDE = {
     'LC': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-LC)', True, None),
     'BZ': ('en-us', 'af_heart', 'Kokoro · Heart (en-BZ)', True, None),
     'DM': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-DM)', True, None),
+}
+
+# Transparent multilingual metadata for countries with multiple official languages
+EXTRA_MANIFEST_FIELDS = {
+    'LK': {
+        'spokenLanguage': 'Sinhala',
+        'secondaryOfficialLanguage': 'Tamil',
+    },
 }
 
 def clean_text(s):
@@ -161,10 +175,38 @@ def probe_m4a_duration(path, fallback_dur):
         pass
     return round(fallback_dur, 2)
 
+def load_countries():
+    countries = {c['iso2']: c for c in json.loads(COUNTRIES_PATH.read_text('utf8'))}
+    # Overlay live greeting definitions from src/data/regions/*.js so edits apply even before build
+    loader = r"""
+import { AFRICA_DATA } from './src/data/regions/africa.js';
+import { AMERICAS_OCEANIA_DATA } from './src/data/regions/americas-oceania.js';
+import { ASIA_DATA } from './src/data/regions/asia.js';
+import { EUROPE_DATA } from './src/data/regions/europe.js';
+const all = { ...AFRICA_DATA, ...AMERICAS_OCEANIA_DATA, ...ASIA_DATA, ...EUROPE_DATA };
+const out = {};
+for (const [iso, val] of Object.entries(all)) {
+  if (val && val.greeting) out[iso] = val.greeting;
+}
+process.stdout.write(JSON.stringify(out));
+"""
+    try:
+        res = subprocess.run(
+            ['node', '--input-type=module', '-e', loader],
+            cwd=str(ROOT), capture_output=True, text=True, check=True, timeout=15
+        )
+        live_greetings = json.loads(res.stdout)
+        for iso, g in live_greetings.items():
+            if iso in countries:
+                countries[iso]['greeting'] = g
+    except Exception as e:
+        print(f'[warn] Could not overlay live src/data/regions/*.js greetings: {e}')
+    return countries
+
 def main():
     t0 = time.time()
     manifest = json.loads(MANIFEST_PATH.read_text('utf8'))
-    countries = {c['iso2']: c for c in json.loads(COUNTRIES_PATH.read_text('utf8'))}
+    countries = load_countries()
     kokoro = Kokoro(KOKORO_MODEL, KOKORO_VOICES)
 
     old_files_to_check = set()
@@ -185,6 +227,8 @@ def main():
 
             c = countries[iso2]
             lang, voice, label, is_native_phon, spoken = pick_kokoro_spec(iso2, c)
+            # Enforce strict Kokoro-82M 9-language native rule
+            is_native_phon = bool(is_native_phon and lang in KOKORO_NATIVE_LANGS)
             # Keep greeting concise & crisp (first sentence / up to 90 chars)
             spoken = spoken.split('!')[0].strip() + '!' if '!' in spoken and len(spoken) > 75 else spoken
             spoken = spoken[:110].strip()
@@ -211,7 +255,7 @@ def main():
             ], check=True)
 
             dur = probe_m4a_duration(out_path, len(samples) / sr)
-            manifest[iso2] = {
+            new_entry = {
                 'file': f'assets/audio/greetings/{out_name}',
                 'voiceLabel': label,
                 'voiceSource': 'Neural Voice (Kokoro-82M)' if is_native_phon else 'Neural Phonetic Guide (Kokoro-82M)',
@@ -223,6 +267,9 @@ def main():
                 'sourceFile': None,
                 'durationSec': dur
             }
+            if iso2 in EXTRA_MANIFEST_FIELDS:
+                new_entry.update(EXTRA_MANIFEST_FIELDS[iso2])
+            manifest[iso2] = new_entry
             replaced += 1
 
     # Prune old Apple TTS files no longer referenced in manifest

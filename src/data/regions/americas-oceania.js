@@ -3902,9 +3902,9 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "English (with Official State Languages: Pohnpeian, Chuukese, Yapese & Kosraean)",
     indigenousLanguage: "Pohnpeian, Chuukese, Yapese, Kosraean, Ulithian, Woleaian, Kapingamarangi & Nukuoro (Austronesian)",
     greeting: {
-      native: "Kaselehlie!",
+      native: "Kaselehlie! Kaselehlie maing!",
       phraseNative: "Kaselehlie! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
-      romanized: "Kaselehlie! Welcome to Micronesia!",
+      romanized: "Kaselehlie! Kaselehlie maing!",
       english: "Warm greetings (Pohnpeian)! Welcome to the Federated States of Micronesia!",
       langTag: "en-US",
       languageName: "Pohnpeian & Micronesian English"
@@ -3999,10 +3999,10 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Gilbertese (Taetae ni Kiribati) & English",
     indigenousLanguage: "Taetae ni Kiribati / Gilbertese (spoken by virtually 100% of I-Kiribati people — Austronesian)",
     greeting: {
-      native: "Mauri!",
+      native: "Mauri! Kam na mauri!",
       phraseNative: "Mauri! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
-      romanized: "Mauri! Welcome to Kiribati!",
-      english: "Blessings and health! Welcome to Kiribati!",
+      romanized: "Mauri! Kam na mauri!",
+      english: "Blessings and health to you all! Welcome to Kiribati!",
       langTag: "en-AU",
       languageName: "Gilbertese (Taetae ni Kiribati) & English"
     },
@@ -4096,10 +4096,10 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Marshallese (Kajin M̧ajeļ) & English",
     indigenousLanguage: "Kajin M̧ajeļ / Marshallese (Austronesian)",
     greeting: {
-      native: "Yokwe!",
+      native: "Yokwe! Yokwe kom!",
       phraseNative: "Yokwe! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
-      romanized: "Yokwe! Welcome to the Marshall Islands!",
-      english: "Hello, love, and rainbow greetings! Welcome to the Marshall Islands!",
+      romanized: "Yokwe! Yokwe kom!",
+      english: "Love and greetings to you! Welcome to the Marshall Islands!",
       langTag: "en-US",
       languageName: "Marshallese (Kajin M̧ajeļ) & English"
     },
@@ -4195,7 +4195,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Ekamowir omo!",
       phraseNative: "Ekamowir omo! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Naoero!",
-      romanized: "Ekamowir omo! Welcome to Naoero (Nauru)!",
+      romanized: "Ekamowir omo!",
       english: "Warmest welcome and blessings! Welcome to Nauru!",
       langTag: "en-AU",
       languageName: "Nauruan (Dorerin Naoero) & English"
@@ -4502,10 +4502,10 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Palauan (Tekoi er a Belau) & English",
     indigenousLanguage: "Tekoi er a Belau (Palauan — Austronesian), Sonsorolese & Tobian",
     greeting: {
-      native: "Alii!",
+      native: "Alii! Ungil el sils!",
       phraseNative: "Alii! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Belau — Palau!",
-      romanized: "Alii! Welcome to Belau (Palau)!",
-      english: "Hello! Welcome to Palau!",
+      romanized: "Alii! Ungil el sils!",
+      english: "Hello! Good day! Welcome to Palau!",
       langTag: "en-US",
       languageName: "Palauan (Tekoi er a Belau) & English"
     },
@@ -4696,9 +4696,9 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Tongan (Lea Faka-Tonga) & English",
     indigenousLanguage: "Lea Faka-Tonga / Tongan (Austronesian — Tongic Polynesian)",
     greeting: {
-      native: "Mālō e lelei!",
+      native: "Mālō e lelei! Talitali fiefia ki Tonga!",
       phraseNative: "Mālō e lelei! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
-      romanized: "Mālō e lelei! Welcome to Tonga!",
+      romanized: "Mālō e lelei! Talitali fiefia ki Tonga!",
       english: "Thank you for being well! Warm welcome to the Kingdom of Tonga!",
       langTag: "en-NZ",
       languageName: "Tongan (Lea Faka-Tonga) & English"
@@ -4793,10 +4793,10 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Tuvaluan (Te Ggana Tuvalu) & English",
     indigenousLanguage: "Te Ggana Tuvalu / Tuvaluan (Austronesian — Polynesian, plus Gilbertese on Nui Atoll)",
     greeting: {
-      native: "Talofa!",
+      native: "Talofa! Fakatalofa atu!",
       phraseNative: "Talofa! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
-      romanized: "Talofa! Welcome to Tuvalu!",
-      english: "Warm love and greetings! Welcome to Tuvalu!",
+      romanized: "Talofa! Fakatalofa atu!",
+      english: "Warm love and greetings to you! Welcome to Tuvalu!",
       langTag: "en-NZ",
       languageName: "Tuvaluan (Te Ggana Tuvalu) & English"
     },
@@ -4987,9 +4987,9 @@ export const AMERICAS_OCEANIA_DATA = {
     officialLanguage: "Samoan (Gagana Sāmoa) & English",
     indigenousLanguage: "Gagana Sāmoa / Samoan (Austronesian — Cradle of Polynesian Languages)",
     greeting: {
-      native: "Talofa lava!",
+      native: "Talofa lava! Afio mai i Sāmoa!",
       phraseNative: "Talofa lava! Welcome to Sāmoa — the heart of Polynesia, Fa’a Sāmoa hospitality, and pate slit drums!",
-      romanized: "Talofa lava! Welcome to Sāmoa!",
+      romanized: "Talofa lava! Afio mai i Sāmoa!",
       english: "Warmest love and greetings! Welcome to Samoa!",
       langTag: "en-NZ",
       languageName: "Samoan (Gagana Sāmoa) & English"

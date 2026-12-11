@@ -214,6 +214,10 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
   const fromEngine = typeof speechEngine?.getGreetingInfo === 'function'
     ? speechEngine.getGreetingInfo(country)
     : (typeof speechEngine?.getGreetingMeta === 'function' ? speechEngine.getGreetingMeta(country) : null);
+  const iso2 = country?.iso2 ? String(country.iso2).toUpperCase() : '';
+  const manifestClip = iso2 && speechEngine?._manifest && typeof speechEngine._manifest === 'object'
+    ? (speechEngine._manifest[iso2] || null)
+    : null;
   const countryAudio = country?.greetingAudio && typeof country.greetingAudio === 'object'
     ? country.greetingAudio
     : null;
@@ -221,13 +225,16 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
   const ga = {
     ...(engAudio || {}),
     ...(countryAudio || {}),
+    ...(manifestClip || {}),
     ...(engAudio?.voiceSource ? { voiceSource: engAudio.voiceSource } : {}),
     ...(engAudio?.voiceLabel ? { voiceLabel: engAudio.voiceLabel } : {}),
     ...(engAudio?.speaker ? { speaker: engAudio.speaker } : {}),
     ...(engAudio?.license ? { license: engAudio.license } : {}),
     ...(engAudio?.sourceFile ? { sourceFile: engAudio.sourceFile } : {}),
     ...(engAudio?.clipScope ? { clipScope: engAudio.clipScope } : {}),
-    ...(engAudio?.spokenText ? { spokenText: engAudio.spokenText } : {})
+    ...(engAudio?.spokenText ? { spokenText: engAudio.spokenText } : {}),
+    ...(engAudio?.spokenLanguage ? { spokenLanguage: engAudio.spokenLanguage } : {}),
+    ...(engAudio?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: engAudio.secondaryOfficialLanguage } : {})
   };
 
   const rawSource = String(ga.voiceSource || '').trim();
@@ -261,10 +268,8 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
   const normSpoken = normalizeGreetingComparable(spokenText);
   const normNative = normalizeGreetingComparable(greeting?.native || '');
   const isGreetingScope = Boolean(
-    isHuman && (
-      clipScope === 'greeting' ||
-      (!clipScope && normSpoken && normNative && normNative.length > normSpoken.length + 3 && normNative.startsWith(normSpoken))
-    )
+    (clipScope === 'greeting' && (isHuman || (normSpoken && normNative && normNative !== normSpoken))) ||
+    (isHuman && !clipScope && normSpoken && normNative && normNative.length > normSpoken.length + 3 && normNative.startsWith(normSpoken))
   );
   const cleanSpokenWord = spokenText
     .replace(/^[¡¿\s]+/, '')
@@ -272,6 +277,18 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     .trim();
   const clipScopeNote = isGreetingScope
     ? (cleanSpokenWord ? `Spoken greeting: “${cleanSpokenWord}”` : 'Spoken greeting clip')
+    : '';
+
+  const spokenLanguage = String(
+    ga.spokenLanguage || country?.greeting?.spokenLanguage || ''
+  ).trim();
+  const secondaryOfficialLanguage = String(
+    ga.secondaryOfficialLanguage || country?.greeting?.secondaryOfficialLanguage || ''
+  ).trim();
+  const spokenLanguageNote = spokenLanguage
+    ? (secondaryOfficialLanguage
+      ? `Audio plays ${spokenLanguage} greeting (${secondaryOfficialLanguage} is also an official language)`
+      : `Audio plays ${spokenLanguage} greeting`)
     : '';
 
   return {
@@ -285,6 +302,9 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
     clipScope,
     spokenText,
     clipScopeNote,
+    spokenLanguage,
+    secondaryOfficialLanguage,
+    spokenLanguageNote,
     creditText: creditParts.join(' · '),
     hasRecording: Boolean(ga.file || ga.url || ga.src),
     raw: ga
@@ -1598,6 +1618,7 @@ export class DossierUI {
         <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
         ${greeting.showRomanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
         ${greeting.showEnglish ? `<div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>` : ''}
+        ${voiceProv.spokenLanguageNote ? `<div class="greeting-spoken-lang-note" data-role="greeting-spoken-language-note">ⓘ ${this._escapeHtml(voiceProv.spokenLanguageNote)}</div>` : ''}
 
         <div class="speech-wave" data-role="speech-wave" aria-hidden="true">
           ${Array.from({ length: 14 }, (_, i) => `<span style="--bar-i:${i}"></span>`).join('')}

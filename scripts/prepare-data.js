@@ -147,6 +147,70 @@ function clipRingVertical(ring, bound, keepLessOrEqual) {
   return out;
 }
 
+// Sutherland-Hodgman clip of a closed polygon ring against y >= bound (keepNorth=true)
+// or y <= bound (keepNorth=false). Used to split the merged Morocco + Western Sahara
+// geometry cleanly along the internationally recognized 27°40'N (27.6667°N) parallel.
+function clipRingHorizontal(ring, bound, keepNorth) {
+  if (!ring || ring.length < 3) return [];
+  const pts = ring.slice();
+  if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) {
+    pts.pop();
+  }
+  const inside = (p) => (keepNorth ? p[1] >= bound - 1e-12 : p[1] <= bound + 1e-12);
+  const intersect = (a, b) => {
+    const dy = b[1] - a[1];
+    if (Math.abs(dy) < 1e-12) return [a[0], bound];
+    const t = (bound - a[1]) / dy;
+    return [a[0] + t * (b[0] - a[0]), bound];
+  };
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const cur = pts[i];
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const curIn = inside(cur);
+    const prevIn = inside(prev);
+    if (curIn) {
+      if (!prevIn) out.push(intersect(prev, cur));
+      out.push(cur);
+    } else if (prevIn) {
+      out.push(intersect(prev, cur));
+    }
+  }
+  if (out.length < 3) return [];
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
+
+function clipGeometryHorizontal(geometry, bound, keepNorth) {
+  if (!geometry) return null;
+  const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  const outPolys = [];
+  for (const poly of polys) {
+    const outer = clipRingHorizontal(poly[0], bound, keepNorth);
+    if (outer.length < 4) continue;
+    const rings = [outer];
+    for (let h = 1; h < poly.length; h++) {
+      const hole = clipRingHorizontal(poly[h], bound, keepNorth);
+      if (hole.length >= 4) rings.push(hole);
+    }
+    outPolys.push(rings);
+  }
+  if (outPolys.length === 0) return null;
+  return outPolys.length === 1
+    ? { type: 'Polygon', coordinates: outPolys[0] }
+    : { type: 'MultiPolygon', coordinates: outPolys };
+}
+
+function countHorizontalCrossings(ring, bound) {
+  let count = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const y0 = ring[i][1];
+    const y1 = ring[i + 1][1];
+    if ((y0 > bound) !== (y1 > bound)) count++;
+  }
+  return count;
+}
+
 function shiftRingLon(ring, delta) {
   return ring.map(([lon, lat]) => [Math.max(-180, Math.min(180, lon + delta)), lat]);
 }
@@ -274,7 +338,7 @@ function pointInRing(lon, lat, ring) {
     const xi = ring[i][0], yi = ring[i][1];
     const xj = ring[j][0], yj = ring[j][1];
     const intersect = ((yi > lat) !== (yj > lat)) &&
-      (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+      (lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi);
     if (intersect) inside = !inside;
   }
   return inside;
@@ -697,6 +761,38 @@ function main() {
     mergedUaGeometry = topojson.merge(topo, [uaTopoGeom, ...crimeaTopoPolys]);
   }
 
+  // R5 P1-A: Merge Morocco (504) + Western Sahara (732) in TopoJSON space to dissolve the
+  // Moroccan berm seam 100% cleanly, then split along the internationally recognized
+  // 27°40'N (27.6667°N) parallel: north -> Morocco (504), south -> Western Sahara (732 / EH).
+  const WESTERN_SAHARA_LAT_CUT = 27.6667;
+  const maTopoGeom = topo.objects.countries.geometries.find(g => String(g.id).padStart(3, '0') === '504');
+  const ehTopoGeom = topo.objects.countries.geometries.find(g => String(g.id).padStart(3, '0') === '732');
+  let clippedMaGeometry = null;
+  let clippedEhGeometry = null;
+
+  if (!maTopoGeom || !ehTopoGeom) {
+    throw new Error('Failed to locate Morocco (504) or Western Sahara (732) in world-atlas countries-50m.json');
+  }
+  const mergedMaEhGeometry = topojson.merge(topo, [maTopoGeom, ehTopoGeom]);
+  const mergedMaEhPolys = mergedMaEhGeometry.type === 'Polygon'
+    ? [mergedMaEhGeometry.coordinates]
+    : mergedMaEhGeometry.coordinates;
+  const mainMergedOuter = mergedMaEhPolys.reduce(
+    (best, p) => (p[0].length > best.length ? p[0] : best),
+    mergedMaEhPolys[0][0]
+  );
+  const latCutCrossings = countHorizontalCrossings(mainMergedOuter, WESTERN_SAHARA_LAT_CUT);
+  if (latCutCrossings !== 2) {
+    throw new Error(
+      `Expected merged Morocco+Western Sahara mainland boundary to cross ${WESTERN_SAHARA_LAT_CUT}°N exactly 2 times, got ${latCutCrossings}`
+    );
+  }
+  clippedMaGeometry = clipGeometryHorizontal(mergedMaEhGeometry, WESTERN_SAHARA_LAT_CUT, true);
+  clippedEhGeometry = clipGeometryHorizontal(mergedMaEhGeometry, WESTERN_SAHARA_LAT_CUT, false);
+  if (!clippedMaGeometry || !clippedEhGeometry) {
+    throw new Error('Failed to clip merged Morocco+Western Sahara geometry along 27.6667°N');
+  }
+
   const geoRaw = topojson.feature(topo, topo.objects.countries);
 
   // Collect raw polygons keyed by 3-digit isoNum (or special key 'XK')
@@ -716,6 +812,10 @@ function main() {
         pushPolys('643', strippedRuGeometry);
       } else if (key === '804' && mergedUaGeometry) {
         pushPolys('804', mergedUaGeometry);
+      } else if (key === '504' && clippedMaGeometry) {
+        pushPolys('504', clippedMaGeometry);
+      } else if (key === '732' && clippedEhGeometry) {
+        pushPolys('732', clippedEhGeometry);
       } else {
         pushPolys(key, feat.geometry);
       }
@@ -728,7 +828,7 @@ function main() {
     }
   }
 
-  // Extract Western Sahara (Natural Earth id "732") as a clean UN disputed territory polygon (P2-1)
+  // Extract full Western Sahara (south of 27.6667°N) as a clean UN disputed territory polygon (R5 P1-A)
   const disputedTerritories = [];
   const rawEhPolys = polysByKey.get('732') || [];
   const cleanedEhPolys = cleanPolygons(rawEhPolys);
@@ -750,7 +850,7 @@ function main() {
     disputedTerritories.push({
       id: 'EH',
       name: 'Western Sahara',
-      status: 'Non-Self-Governing / Disputed Territory (UN)',
+      status: 'Disputed Territory (UN Non-Self-Governing)',
       lat: ehPt.lat,
       lon: ehPt.lon,
       bbox: ehBbox,
@@ -940,7 +1040,9 @@ function main() {
       ...(greetingAudioEntry.license !== undefined ? { license: greetingAudioEntry.license } : {}),
       ...(greetingAudioEntry.durationSec !== undefined ? { durationSec: greetingAudioEntry.durationSec } : {}),
       ...(greetingAudioEntry.spokenText !== undefined ? { spokenText: greetingAudioEntry.spokenText } : {}),
-      ...(greetingAudioEntry.clipScope !== undefined ? { clipScope: greetingAudioEntry.clipScope } : {})
+      ...(greetingAudioEntry.clipScope !== undefined ? { clipScope: greetingAudioEntry.clipScope } : {}),
+      ...(greetingAudioEntry.spokenLanguage !== undefined ? { spokenLanguage: greetingAudioEntry.spokenLanguage } : {}),
+      ...(greetingAudioEntry.secondaryOfficialLanguage !== undefined ? { secondaryOfficialLanguage: greetingAudioEntry.secondaryOfficialLanguage } : {})
     } : null;
 
     // Landmarks & Admin-1 Count
@@ -1264,8 +1366,8 @@ function main() {
           errors.push(`Truncated Admin-1 file for ${c.iso2}: count=${a1.count} !== states.length=${a1States.length}`);
         }
         const expectedModernCounts = {
-          CD: 26, NP: 7, MA: 12, GH: 16, KE: 47, CI: 14, PK: 7,
-          UA: 27, RU: 83, NO: 11, LV: 43, SD: 18, IE: 29, AF: 34
+          CD: 26, NP: 7, MA: 10, GH: 16, KE: 47, CI: 14, PK: 7,
+          UA: 27, RU: 83, NO: 15, LV: 43, SD: 18, IE: 29, AF: 34, KZ: 20
         };
         if (expectedModernCounts[c.iso2] && a1.count !== expectedModernCounts[c.iso2]) {
           errors.push(`Modern Admin-1 count mismatch (P1-2/P2-2) on ${c.iso2}: expected ${expectedModernCounts[c.iso2]}, got ${a1.count}`);
@@ -1275,7 +1377,7 @@ function main() {
         if (new Set(normNames).size !== normNames.length) {
           errors.push(`Duplicate Admin-1 subdivision names (P2-3) detected in assets/admin1/${c.iso2}.json`);
         }
-        // Global P2-4: 100% of Admin-1 label anchors strictly inside their largest polygon
+        // Global P2-4 / R5 P2-2: 100% of Admin-1 label anchors strictly inside their largest polygon
         for (const st of a1States) {
           const rings = Array.isArray(st.rings) ? st.rings : [];
           if (!rings.length) {
@@ -1292,6 +1394,24 @@ function main() {
             errors.push(`Admin-1 label anchor outside largest polygon (P2-4) on ${c.iso2}:${st.name} (${st.lat}, ${st.lon})`);
           }
         }
+        if (c.iso2 === 'MA') {
+          if (a1Names.some(n => /la[aâ]youne|dakhla|ed-dahab|sakia/i.test(n))) {
+            errors.push(`R5 P1-A violation: Western Sahara region still present in assets/admin1/MA.json`);
+          }
+          for (const st of a1States) {
+            if (st.lat < WESTERN_SAHARA_LAT_CUT) {
+              errors.push(`R5 P1-A violation: MA Admin-1 anchor '${st.name}' south of 27.6667°N (${st.lat})`);
+            }
+            for (const ring of st.rings) {
+              for (const [, vLat] of ring) {
+                if (vLat < WESTERN_SAHARA_LAT_CUT) {
+                  errors.push(`R5 P1-A violation: MA Admin-1 '${st.name}' has polygon vertex south of 27.6667°N (${vLat})`);
+                  break;
+                }
+              }
+            }
+          }
+        }
         if (c.iso2 === 'UA') {
           for (const req of ['Crimea', 'Sevastopol', 'Kyiv (City)', 'Kyiv Oblast']) {
             if (!a1Names.includes(req)) {
@@ -1302,14 +1422,33 @@ function main() {
         if (c.iso2 === 'RU' && a1Names.some(n => /crim|sevast/i.test(n))) {
           errors.push(`Crimea/Sevastopol still present in assets/admin1/RU.json (P1-1 violation)`);
         }
-        if (c.iso2 === 'NO' && a1Names.some(n => /bouvet|nord-trøndelag|hordaland|vest-agder/i.test(n))) {
-          errors.push(`Outdated NO county or Bouvet Island detected in assets/admin1/NO.json`);
+        if (c.iso2 === 'NO') {
+          const expectedNo = [
+            'Agder', 'Akershus', 'Buskerud', 'Finnmark', 'Innlandet',
+            'Møre og Romsdal', 'Nordland', 'Oslo', 'Rogaland', 'Telemark',
+            'Troms', 'Trøndelag', 'Vestfold', 'Vestland', 'Østfold'
+          ];
+          if (a1Names.some(n => /bouvet|viken|vestfold og telemark|troms og finnmark|nord-trøndelag|hordaland|vest-agder|svalbard/i.test(n))) {
+            errors.push(`Outdated NO county or Bouvet/Svalbard detected in assets/admin1/NO.json`);
+          }
+          for (const req of expectedNo) {
+            if (!a1Names.includes(req)) {
+              errors.push(`Missing 2024 NO county '${req}' in assets/admin1/NO.json`);
+            }
+          }
         }
         if (c.iso2 === 'SD' && (!a1Names.includes('West Kordofan') || a1Names.some(n => /abyei/i.test(n)))) {
           errors.push(`Unexpected SD Admin-1 states in assets/admin1/SD.json`);
         }
-        if (c.iso2 === 'KZ' && (!a1Names.includes('Turkistan') || a1Names.includes('South Kazakhstan'))) {
-          errors.push(`KZ South Kazakhstan -> Turkistan rename missing in assets/admin1/KZ.json`);
+        if (c.iso2 === 'KZ') {
+          if (a1Names.includes('South Kazakhstan')) {
+            errors.push(`Outdated KZ 'South Kazakhstan' still present in assets/admin1/KZ.json`);
+          }
+          for (const req of ['Abai', 'Jetisu', 'Ulytau', 'Turkistan', 'Shymkent', 'Astana', 'Almaty', 'Almaty Region']) {
+            if (!a1Names.includes(req)) {
+              errors.push(`Missing post-2022 KZ unit '${req}' in assets/admin1/KZ.json`);
+            }
+          }
         }
         if (c.iso2 === 'IE' && (!a1Names.includes('Tipperary') || a1Names.includes('North Tipperary') || a1Names.includes('South Tipperary'))) {
           errors.push(`IE Tipperary merge missing in assets/admin1/IE.json`);
@@ -1424,17 +1563,91 @@ function main() {
     if (!pointInPolygons(30.52, 50.45, uaPolys)) errors.push('P1-1 FAIL: Kyiv (30.52, 50.45) is NOT inside UA');
   }
 
-  // P2-1: Verify Western Sahara disputed territory export in world-geo.json
+  // R5 P1-A: Verify Full Western Sahara Disputed Territory (south of 27.6667°N) & clipped Morocco (north of 27.6667°N)
   const ehTerr = disputedTerritories.find(t => t.id === 'EH');
-  if (!ehTerr || ehTerr.name !== 'Western Sahara' || !ehTerr.geometry) {
-    errors.push('P2-1 FAIL: Western Sahara (EH) missing from world-geo.json disputedTerritories');
+  const maFeat = featByIso.get('MA');
+  const mrFeat = featByIso.get('MR');
+  if (!ehTerr || ehTerr.name !== 'Western Sahara' || !ehTerr.geometry || !maFeat || !mrFeat) {
+    errors.push('R5 P1-A FAIL: Western Sahara (EH), Morocco (MA), or Mauritania (MR) missing in world-geo.json');
   } else {
     const ehPolys = ehTerr.geometry.type === 'Polygon' ? [ehTerr.geometry.coordinates] : ehTerr.geometry.coordinates;
-    if (!pointInPolygons(ehTerr.lon, ehTerr.lat, ehPolys)) {
-      errors.push(`P2-1 FAIL: Western Sahara centroid (${ehTerr.lat}, ${ehTerr.lon}) outside its polygon`);
+    const maPolys = maFeat.geometry.type === 'Polygon' ? [maFeat.geometry.coordinates] : maFeat.geometry.coordinates;
+    const mrPolys = mrFeat.geometry.type === 'Polygon' ? [mrFeat.geometry.coordinates] : mrFeat.geometry.coordinates;
+
+    // Verify clean 27.6667°N split with positive area and no latitude spillover
+    const ehArea = ehPolys.reduce((s, p) => s + ringSignedAreaAndCentroid(p[0]).area, 0);
+    const maArea = maPolys.reduce((s, p) => s + ringSignedAreaAndCentroid(p[0]).area, 0);
+    if (ehArea < 18) {
+      errors.push(`R5 P1-A FAIL: Western Sahara area too small (${ehArea.toFixed(2)} sq deg; expected full territory > 18 sq deg)`);
     }
-    if (!pointInPolygons(-13.1, 24.2, ehPolys)) {
-      errors.push('P2-1 FAIL: Western Sahara interior reference (-13.1, 24.2) outside EH polygon');
+    if (maArea < 30 || maArea > 55) {
+      errors.push(`R5 P1-A FAIL: Clipped Morocco area out of range (${maArea.toFixed(2)} sq deg)`);
+    }
+    if (maFeat.bbox[1] < WESTERN_SAHARA_LAT_CUT) {
+      errors.push(`R5 P1-A FAIL: Morocco southern bbox edge (${maFeat.bbox[1]}°N) extends south of ${WESTERN_SAHARA_LAT_CUT}°N`);
+    }
+    if (ehTerr.bbox[3] > round2(WESTERN_SAHARA_LAT_CUT) + 1e-6) {
+      errors.push(`R5 P1-A FAIL: Western Sahara northern bbox edge (${ehTerr.bbox[3]}°N) extends north of 27.67°N`);
+    }
+    if (!pointInPolygons(ehTerr.lon, ehTerr.lat, ehPolys)) {
+      errors.push(`R5 P1-A FAIL: Western Sahara centroid (${ehTerr.lat}, ${ehTerr.lon}) outside its polygon`);
+    }
+
+    // Strict territorial point checks for EH, MA, and MR
+    const ehPoints = [
+      ['Laayoune', 27.15, -13.20],
+      ['Smara', 26.74, -11.67],
+      ['Boujdour', 26.12, -14.45], // Town interior (Cape Bojador 50m coast crosses 26.13°N at -14.477°W)
+      ['Dakhla', 23.71, -15.94],
+      ['Aousserd', 22.55, -14.33],
+      ['Bir Lehlou', 26.25, -9.55],
+      ['Eastern Strip', 24.20, -13.10]
+    ];
+    for (const [label, pLat, pLon] of ehPoints) {
+      if (!pointInPolygons(pLon, pLat, ehPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is NOT inside Western Sahara (EH)`);
+      }
+      if (pointInPolygons(pLon, pLat, maPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is STILL inside Morocco (MA)`);
+      }
+      if (pointInPolygons(pLon, pLat, mrPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is inside Mauritania (MR)`);
+      }
+    }
+    // Also verify Cape Bojador exact tip (26.13, -14.48) is NOT inside MA or MR and sits on EH's coast (< 0.01°)
+    if (pointInPolygons(-14.48, 26.13, maPolys) || pointInPolygons(-14.48, 26.13, mrPolys)) {
+      errors.push('R5 P1-A FAIL: Boujdour Cape (26.13, -14.48) falsely falls inside MA or MR');
+    }
+    if (minDistToPolyEdges(-14.48, 26.13, ehPolys[0]) > 0.01) {
+      errors.push('R5 P1-A FAIL: Boujdour Cape (26.13, -14.48) is > 0.01° from EH coastline');
+    }
+
+    const maPoints = [
+      ['Rabat', 34.02, -6.84],
+      ['Marrakech', 31.63, -7.98],
+      ['Agadir', 30.43, -9.60],
+      ['Tan-Tan', 28.44, -11.10]
+    ];
+    for (const [label, pLat, pLon] of maPoints) {
+      if (!pointInPolygons(pLon, pLat, maPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is NOT inside Morocco (MA)`);
+      }
+      if (pointInPolygons(pLon, pLat, ehPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is inside Western Sahara (EH)`);
+      }
+    }
+
+    const mrPoints = [
+      ['Nouakchott', 18.08, -15.97],
+      ['Nouadhibou', 20.93, -17.03]
+    ];
+    for (const [label, pLat, pLon] of mrPoints) {
+      if (!pointInPolygons(pLon, pLat, mrPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is NOT inside Mauritania (MR)`);
+      }
+      if (pointInPolygons(pLon, pLat, ehPolys)) {
+        errors.push(`R5 P1-A FAIL: ${label} (${pLat}, ${pLon}) is inside Western Sahara (EH)`);
+      }
     }
   }
 
@@ -1497,6 +1710,7 @@ function main() {
   console.log('✅ Living World Atlas data prepared & verified cleanly!');
   console.log(`   Countries: ${countries.length} sovereign nations (${microstatesList.length} microstates) + ${disputedTerritories.length} disputed territory (${disputedTerritories.map(t => `${t.id}:${t.name}`).join(', ')})`);
   console.log(`   Crimea UN GA Res 68/262 Check: Simferopol & Sevastopol strictly inside UA & outside RU | Kyiv in UA | Moscow & Krasnodar in RU (PASS)`);
+  console.log(`   Western Sahara 27.6667°N Split Check: Laayoune, Smara, Boujdour, Dakhla, Aousserd, Bir Lehlou, Eastern Strip inside EH & outside MA/MR | Rabat, Marrakech, Agadir, Tan-Tan inside MA | Nouakchott, Nouadhibou inside MR (PASS)`);
   console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
   console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (0 missing)`);
   console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);

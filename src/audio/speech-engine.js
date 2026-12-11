@@ -244,7 +244,9 @@ export class LanguageSpeechEngine {
       isNeural,
       durationSec: clip?.durationSec || null,
       spokenText,
-      clipScope
+      clipScope,
+      ...(clip?.spokenLanguage ? { spokenLanguage: clip.spokenLanguage } : {}),
+      ...(clip?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: clip.secondaryOfficialLanguage } : {})
     };
   }
 

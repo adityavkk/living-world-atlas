@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Process Natural Earth 10m Admin-1 states/provinces PLUS 12 modern official geoBoundaries
-// Admin-1 datasets (.cache/gb_{cd,np,ma,gh,pk,ci,id,ua,no,lv,sd}_adm1.geojson & .cache/ken_adm1_47.geojson)
+// Process Natural Earth 10m Admin-1 states/provinces PLUS 13 modern official Admin-1 datasets
+// (.cache/gb_{cd,np,ma,gh,pk,ci,id,ua,lv,sd}_adm1.geojson, .cache/ken_adm1_47.geojson,
+//  .cache/no_fylker_2024.geojson, .cache/kz_ocha_adm1_2022.geojson + gb_kz_adm1.geojson land coast)
 // into compact per-country JSON files under assets/admin1/<ISO2>.json
 // (copied into dist/data/admin1/ at build).
 //
@@ -9,19 +10,21 @@
 //   - Every file strictly < 48 KB with adaptive Douglas-Peucker simplification.
 //   - Overly granular sub-provincial/borough countries (FR, IT, GB, PH, UG) are grouped
 //     cleanly into their official Regions & Nations with all rings preserved.
-//   - 12 modern official Admin-1 boundaries replace outdated Natural Earth 10m maps:
-//       CD (26 provinces, 2015), NP (7 provinces, 2015/2023 names), MA (12 regions, 2015),
+//   - 13 modern official Admin-1 boundaries replace outdated Natural Earth 10m maps:
+//       CD (26 provinces, 2015), NP (7 provinces, 2015/2023 names),
+//       MA (10 internationally recognized regions north of 27.6667°N; excludes Western Sahara),
 //       GH (16 regions, 2019), PK (7 provinces/territories, FATA merged + Gilgit-Baltistan),
 //       CI (14 autonomous districts, 2011), ID (34 provinces incl. North Kalimantan),
 //       KE (47 counties, 2013), UA (27 UN-aligned subdivisions incl. Crimea & Sevastopol),
-//       NO (11 modern counties, no Bouvet Island), LV (43 post-2021 municipalities),
+//       NO (15 modern post-1 Jan 2024 counties, no Bouvet Island / Svalbard),
+//       KZ (20 post-June 2022 regions & republican cities incl. Abai, Jetisu, Ulytau, Turkistan, Shymkent),
+//       LV (43 post-2021 municipalities),
 //       SD (18 modern states incl. West Kordofan, excluding Abyei PCA).
 //   - Russia (RU) strips Crimea & Sevastopol per UN GA Res 68/262 (83 federal subjects).
-//   - Kazakhstan (KZ) renames South Kazakhstan -> Turkistan (2018).
 //   - Afghanistan (AF) restores Panjshir & Daykundi (created 2004).
 //   - Ireland (IE) merges North & South Tipperary -> Tipperary + City/County pairs (29 counties).
 //   - Universal deduplication guarantees 0 duplicate Admin-1 names across ALL 197 countries.
-//   - 100% interior Admin-1 label anchors (0 outside their largest polygon across all 197 countries).
+//   - 100.0% strictly interior Admin-1 label anchors (0 outside or on boundary across all 197 countries).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -170,16 +173,25 @@ function ringBbox(ring) {
   return [minLon, minLat, maxLon, maxLat];
 }
 
+// Exact unbiased even-odd ray-casting point-in-ring test.
+// Note: (yi > lat) !== (yj > lat) mathematically guarantees yj !== yi (zero division-by-zero risk).
 function pointInRing(lon, lat, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const xi = ring[i][0], yi = ring[i][1];
     const xj = ring[j][0], yj = ring[j][1];
     const intersect = ((yi > lat) !== (yj > lat)) &&
-      (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+      (lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi);
     if (intersect) inside = !inside;
   }
   return inside;
+}
+
+function pointInAnyRing(lon, lat, rings) {
+  for (const r of rings) {
+    if (pointInRing(lon, lat, r)) return true;
+  }
+  return false;
 }
 
 function minDistToRingEdges(lon, lat, ring) {
@@ -189,6 +201,60 @@ function minDistToRingEdges(lon, lat, ring) {
     if (d < minSq) minSq = d;
   }
   return Math.sqrt(minSq);
+}
+
+function isStrictlyInsideRing(lon, lat, ring, minEdgeClearance = 1e-7) {
+  return pointInRing(lon, lat, ring) && minDistToRingEdges(lon, lat, ring) > minEdgeClearance;
+}
+
+// Sutherland-Hodgman clip of a closed polygon ring against lat >= bound (keepNorth=true)
+// or lat <= bound (keepNorth=false). Used to clip Morocco Admin-1 regions at 27.6667°N.
+function clipRingHorizontal(ring, bound, keepNorth) {
+  if (!ring || ring.length < 3) return [];
+  const pts = ring.slice();
+  if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) {
+    pts.pop();
+  }
+  const inside = (p) => (keepNorth ? p[1] >= bound - 1e-12 : p[1] <= bound + 1e-12);
+  const intersect = (a, b) => {
+    const dy = b[1] - a[1];
+    if (Math.abs(dy) < 1e-12) return [a[0], bound];
+    const t = (bound - a[1]) / dy;
+    return [a[0] + t * (b[0] - a[0]), bound];
+  };
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const cur = pts[i];
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const curIn = inside(cur);
+    const prevIn = inside(prev);
+    if (curIn) {
+      if (!prevIn) out.push(intersect(prev, cur));
+      out.push(cur);
+    } else if (prevIn) {
+      out.push(intersect(prev, cur));
+    }
+  }
+  if (out.length < 3) return [];
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
+
+function clipGeometryNorthOfLat(geometry, latCut) {
+  if (!geometry) return null;
+  const polys = geometry.type === 'Polygon'
+    ? [geometry.coordinates]
+    : (geometry.type === 'MultiPolygon' ? geometry.coordinates : []);
+  const outPolys = [];
+  for (const poly of polys) {
+    const outer = clipRingHorizontal(poly[0], latCut, true);
+    if (outer.length < 4) continue;
+    outPolys.push([outer]);
+  }
+  if (!outPolys.length) return null;
+  return outPolys.length === 1
+    ? { type: 'Polygon', coordinates: outPolys[0] }
+    : { type: 'MultiPolygon', coordinates: outPolys };
 }
 
 function selectLargestRing(rings) {
@@ -209,12 +275,14 @@ function roundToPrecision(n, decimals) {
   return Math.round(n * f) / f;
 }
 
-// Compute a guaranteed interior label anchor inside the SINGLE LARGEST main landmass ring.
+// Compute a guaranteed STRICTLY INTERIOR label anchor inside the SINGLE LARGEST main landmass ring.
 // 1. Picks the largest ring by signed planar area (|shoelaceArea|) so archipelagos like Fiji
 //    select their primary island (Viti Levu) rather than remote reefs/islets.
-// 2. Tests the shoelace centroid; if outside or grazing an edge (crescents, bays, etc.),
-//    runs a fast pole-of-inaccessibility grid + scanline refinement search to maximize
-//    distance to the ring boundary.
+// 2. Tests the shoelace centroid; if outside or grazing an edge (crescents, bays, atoll slivers),
+//    runs a pole-of-inaccessibility grid + guaranteed vertex-slab scanline finder (horizontal &
+//    vertical scanlines through every consecutive sorted vertex latitude/longitude midpoint —
+//    mathematically guaranteed to find a strictly interior chord for ANY non-degenerate simple polygon).
+// 3. Picks the most compact decimal precision that preserves strict edge clearance (> 1e-7).
 function computeLargestPolygonInteriorPoint(rings) {
   if (!rings || rings.length === 0) return [0, 0];
   const mainRing = selectLargestRing(rings);
@@ -228,13 +296,13 @@ function computeLargestPolygonInteriorPoint(rings) {
   const cLon2 = round2(cx);
   const cLat2 = round2(cy);
   let best = null;
-  if (pointInRing(cLon2, cLat2, mainRing)) {
+  if (isStrictlyInsideRing(cLon2, cLat2, mainRing)) {
     const clear = minDistToRingEdges(cLon2, cLat2, mainRing);
     if (clear >= minSpan * 0.08) {
       return [cLat2, cLon2];
     }
     best = { lon: cLon2, lat: cLat2, dist: clear };
-  } else if (pointInRing(cx, cy, mainRing)) {
+  } else if (isStrictlyInsideRing(cx, cy, mainRing)) {
     best = { lon: cx, lat: cy, dist: minDistToRingEdges(cx, cy, mainRing) };
   }
 
@@ -244,7 +312,7 @@ function computeLargestPolygonInteriorPoint(rings) {
     const lon = minLon + (spanLon * ix) / steps;
     for (let iy = 1; iy < steps; iy++) {
       const lat = minLat + (spanLat * iy) / steps;
-      if (!pointInRing(lon, lat, mainRing)) continue;
+      if (!isStrictlyInsideRing(lon, lat, mainRing)) continue;
       const dist = minDistToRingEdges(lon, lat, mainRing);
       if (!best || dist > best.dist) {
         best = { lon, lat, dist };
@@ -252,61 +320,78 @@ function computeLargestPolygonInteriorPoint(rings) {
     }
   }
 
-  // Pass 2: Scanline midpoint fallback (guarantees interior hit even on razor-thin diagonal slivers)
-  if (!best) {
+  // Helper to evaluate a horizontal scanline at latitude y
+  const scanHorizontal = (y) => {
+    const xs = [];
+    for (let i = 0; i < mainRing.length - 1; i++) {
+      const [x0, y0] = mainRing[i];
+      const [x1, y1] = mainRing[i + 1];
+      if ((y0 > y) !== (y1 > y)) {
+        xs.push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let m = 0; m + 1 < xs.length; m += 2) {
+      const mx = (xs[m] + xs[m + 1]) * 0.5;
+      if (!isStrictlyInsideRing(mx, y, mainRing)) continue;
+      const dist = minDistToRingEdges(mx, y, mainRing);
+      if (!best || dist > best.dist) {
+        best = { lon: mx, lat: y, dist };
+      }
+    }
+  };
+
+  // Helper to evaluate a vertical scanline at longitude x
+  const scanVertical = (x) => {
+    const ys = [];
+    for (let i = 0; i < mainRing.length - 1; i++) {
+      const [x0, y0] = mainRing[i];
+      const [x1, y1] = mainRing[i + 1];
+      if ((x0 > x) !== (x1 > x)) {
+        ys.push(y0 + ((x - x0) * (y1 - y0)) / (x1 - x0));
+      }
+    }
+    ys.sort((a, b) => a - b);
+    for (let m = 0; m + 1 < ys.length; m += 2) {
+      const my = (ys[m] + ys[m + 1]) * 0.5;
+      if (!isStrictlyInsideRing(x, my, mainRing)) continue;
+      const dist = minDistToRingEdges(x, my, mainRing);
+      if (!best || dist > best.dist) {
+        best = { lon: x, lat: my, dist };
+      }
+    }
+  };
+
+  // Pass 2: Guaranteed exact vertex-slab scanline finder (handles ultra-thin curved atolls/slivers like MV:Vaavu!)
+  // Whenever Pass 1 missed OR found a thin pocket, sweep midpoints of consecutive sorted vertex coords.
+  if (!best || best.dist < minSpan * 0.05) {
+    const uniqY = [...new Set(mainRing.map(p => p[1]))].sort((a, b) => a - b);
+    for (let k = 0; k < uniqY.length - 1; k++) {
+      scanHorizontal((uniqY[k] + uniqY[k + 1]) * 0.5);
+    }
+    const uniqX = [...new Set(mainRing.map(p => p[0]))].sort((a, b) => a - b);
+    for (let k = 0; k < uniqX.length - 1; k++) {
+      scanVertical((uniqX[k] + uniqX[k + 1]) * 0.5);
+    }
+    // Also sweep 24 uniform slices in case vertex distribution is sparse across a wide bay
     const slices = 24;
     for (let k = 0; k < slices; k++) {
-      const y = minLat + (spanLat * (k + 0.5)) / slices;
-      const xs = [];
-      for (let i = 0; i < mainRing.length - 1; i++) {
-        const [x0, y0] = mainRing[i];
-        const [x1, y1] = mainRing[i + 1];
-        if ((y0 > y) !== (y1 > y)) {
-          xs.push(x0 + ((y - y0) * (x1 - x0)) / (y1 - y0));
-        }
-      }
-      xs.sort((a, b) => a - b);
-      for (let m = 0; m + 1 < xs.length; m += 2) {
-        const mx = (xs[m] + xs[m + 1]) * 0.5;
-        if (!pointInRing(mx, y, mainRing)) continue;
-        const dist = minDistToRingEdges(mx, y, mainRing);
-        if (!best || dist > best.dist) {
-          best = { lon: mx, lat: y, dist };
-        }
-      }
-
-      const x = minLon + (spanLon * (k + 0.5)) / slices;
-      const ys = [];
-      for (let i = 0; i < mainRing.length - 1; i++) {
-        const [x0, y0] = mainRing[i];
-        const [x1, y1] = mainRing[i + 1];
-        if ((x0 > x) !== (x1 > x)) {
-          ys.push(y0 + ((x - x0) * (y1 - y0)) / (x1 - x0));
-        }
-      }
-      ys.sort((a, b) => a - b);
-      for (let m = 0; m + 1 < ys.length; m += 2) {
-        const my = (ys[m] + ys[m + 1]) * 0.5;
-        if (!pointInRing(x, my, mainRing)) continue;
-        const dist = minDistToRingEdges(x, my, mainRing);
-        if (!best || dist > best.dist) {
-          best = { lon: x, lat: my, dist };
-        }
-      }
+      scanHorizontal(minLat + (spanLat * (k + 0.5)) / slices);
+      scanVertical(minLon + (spanLon * (k + 0.5)) / slices);
     }
   }
 
   // Pass 3: Fine 5x5 local refinement around winning interior point
   if (best) {
-    const rLon = spanLon / steps;
-    const rLat = spanLat / steps;
+    const rLon = Math.min(spanLon / steps, Math.max(best.dist * 2, spanLon / 40));
+    const rLat = Math.min(spanLat / steps, Math.max(best.dist * 2, spanLat / 40));
     const baseLon = best.lon;
     const baseLat = best.lat;
     for (let ix = -2; ix <= 2; ix++) {
       const lon = baseLon + (rLon * ix) / 3;
       for (let iy = -2; iy <= 2; iy++) {
         const lat = baseLat + (rLat * iy) / 3;
-        if (!pointInRing(lon, lat, mainRing)) continue;
+        if (!isStrictlyInsideRing(lon, lat, mainRing)) continue;
         const dist = minDistToRingEdges(lon, lat, mainRing);
         if (dist > best.dist) {
           best = { lon, lat, dist };
@@ -314,22 +399,23 @@ function computeLargestPolygonInteriorPoint(rings) {
       }
     }
 
-    // Pick compactest decimal precision that remains strictly inside mainRing
+    // Pick compactest decimal precision that stays strictly inside mainRing with clear margin from edges
+    const reqClear = Math.max(1e-7, Math.min(1e-5, best.dist * 0.25));
     for (const dec of [2, 3, 4, 5, 6]) {
       const rLat = roundToPrecision(best.lat, dec);
       const rLon = roundToPrecision(best.lon, dec);
-      if (pointInRing(rLon, rLat, mainRing)) {
+      if (isStrictlyInsideRing(rLon, rLat, mainRing, reqClear)) {
         return [rLat, rLon];
       }
     }
-    return [best.lat, best.lon];
+    return [roundToPrecision(best.lat, 7), roundToPrecision(best.lon, 7)];
   }
 
-  // Ultimate fallback: mean of unique vertices (handles tiny triangles)
+  // Ultimate fallback: mean of unique vertices (only reached if ring is completely degenerate zero-area)
   const n = Math.max(1, mainRing.length - 1);
   let sx = 0, sy = 0;
   for (let i = 0; i < n; i++) { sx += mainRing[i][0]; sy += mainRing[i][1]; }
-  return [roundToPrecision(sy / n, 4), roundToPrecision(sx / n, 4)];
+  return [roundToPrecision(sy / n, 5), roundToPrecision(sx / n, 5)];
 }
 
 function extractRings(geometry, tolDeg) {
@@ -522,8 +608,11 @@ const MODERN_GEOBOUNDARIES_OVERRIDES = {
   },
   MA: {
     file: 'gb_ma_adm1.geojson',
-    expectedCount: 12,
+    expectedCount: 10,
     defaultType: 'Region',
+    // R5 P1-A: Exclude Western Sahara regions completely & clip Guelmim-Oued Noun cleanly to lat >= 27.6667°N
+    exclude: (raw) => /la[aâ]youne|dakhla|ed-dahab|sakia/i.test(raw),
+    clipNorthLat: 27.6667,
     normalizeName: (raw) => raw
   },
   GH: {
@@ -606,10 +695,34 @@ const MODERN_GEOBOUNDARIES_OVERRIDES = {
     }
   },
   NO: {
-    file: 'gb_no_adm1.geojson',
-    expectedCount: 11,
+    file: 'no_fylker_2024.geojson',
+    expectedCount: 15,
     defaultType: 'County',
+    exclude: (raw) => /bouvet|svalbard/i.test(raw),
     normalizeName: (raw) => raw
+  },
+  KZ: {
+    file: 'kz_ocha_adm1_2022.geojson',
+    // Replace OCHA's maritime Caspian EEZ polygons on Atyrau & Mangystau with pure-land coastlines
+    // from geoBoundaries (0.00000° inland seam match with OCHA's Aktobe & West Kazakhstan borders)
+    landCoastOverride: {
+      file: 'gb_kz_adm1.geojson',
+      names: new Set(['Atyrau Region', 'Mangystau Region'])
+    },
+    expectedCount: 20,
+    defaultType: 'Region',
+    typeFor: (name) => (name === 'Almaty' || name === 'Astana' || name === 'Shymkent' ? 'City' : 'Region'),
+    normalizeName: (raw) => {
+      const fixes = {
+        'Abay Region': 'Abai',
+        'Almaty Region': 'Almaty Region',
+        'Almaty': 'Almaty',
+        'Astana': 'Astana',
+        'Shymkent': 'Shymkent'
+      };
+      if (fixes[raw]) return fixes[raw];
+      return raw.replace(/\s+Region$/i, '').trim();
+    }
   },
   LV: {
     file: 'gb_lv_adm1.geojson',
@@ -644,7 +757,8 @@ const TOLERANCE_OVERRIDES = {
   TH: 0.10,
   AZ: 0.09,
   LV: 0.03,
-  NO: 0.075,
+  NO: 0.065,
+  KZ: 0.08,
   UA: 0.04,
   SD: 0.05,
   MK: 0.09,
@@ -827,11 +941,12 @@ for (const [iso2, regMap] of regionBuckets) {
   grouped.set(iso2, states);
 }
 
-// 3. Load 12 modern official geoBoundaries Admin-1 datasets (CD, NP, MA, GH, PK, CI, ID, KE, UA, NO, LV, SD)
+// 3. Load 13 modern official Admin-1 datasets (CD, NP, MA, GH, PK, CI, ID, KE, UA, NO, KZ, LV, SD)
 const COMPACT_CAPITAL_NAMES = new Set([
   'Kinshasa', 'Jakarta', 'Yogyakarta', 'Abidjan', 'Yamoussoukro',
   'Islamabad Capital Territory', 'Greater Accra', 'Nairobi', 'Mombasa',
   'Kyiv (City)', 'Sevastopol', 'Oslo',
+  'Almaty', 'Astana', 'Shymkent',
   'Riga', 'Daugavpils', 'Jelgava', 'Jūrmala', 'Liepāja', 'Rēzekne', 'Ventspils'
 ]);
 
@@ -841,20 +956,39 @@ for (const [iso2, cfg] of Object.entries(MODERN_GEOBOUNDARIES_OVERRIDES)) {
     throw new Error(`Missing modern Admin-1 GeoJSON for ${iso2} at ${geoPath}`);
   }
   const src = JSON.parse(fs.readFileSync(geoPath, 'utf8'));
+  const landOverrides = new Map();
+  if (cfg.landCoastOverride) {
+    const landPath = path.join(rootDir, '.cache', cfg.landCoastOverride.file);
+    if (!fs.existsSync(landPath)) {
+      throw new Error(`Missing landCoastOverride GeoJSON for ${iso2} at ${landPath}`);
+    }
+    const landSrc = JSON.parse(fs.readFileSync(landPath, 'utf8'));
+    for (const lf of landSrc.features) {
+      const lName = String(lf.properties?.shapeName || lf.properties?.adm1_name || lf.properties?.name || '').trim();
+      if (cfg.landCoastOverride.names.has(lName) && lf.geometry) {
+        landOverrides.set(lName, lf.geometry);
+      }
+    }
+  }
   const baseTol = TOLERANCE_OVERRIDES[iso2] ?? 0.05;
   const states = [];
   for (const f of src.features) {
     const props = f.properties || {};
-    const rawName = String(props.shapeName || props.NAME_1 || props.name || '').trim();
+    const rawName = String(props.shapeName || props.adm1_name || props.NAME_1 || props.name || '').trim();
     if (cfg.exclude && cfg.exclude(rawName)) continue;
     const name = cfg.normalizeName ? cfg.normalizeName(rawName) : rawName;
-    if (!name || !f.geometry) continue;
+    let geom = landOverrides.get(rawName) || f.geometry;
+    if (!name || !geom) continue;
+    if (Number.isFinite(cfg.clipNorthLat)) {
+      geom = clipGeometryNorthOfLat(geom, cfg.clipNorthLat);
+      if (!geom) continue;
+    }
     let tol = COMPACT_CAPITAL_NAMES.has(name) ? Math.min(baseTol, 0.025) : baseTol;
     // Scale Arctic Norwegian county tolerances slightly so high-latitude fjord counties stay < 45 KB
-    if (iso2 === 'NO' && (name === 'Nordland' || name === 'Troms og Finnmark')) {
-      tol = 0.12;
+    if (iso2 === 'NO' && (name === 'Nordland' || name === 'Troms' || name === 'Finnmark')) {
+      tol = 0.10;
     }
-    const rings = extractRings(f.geometry, tol);
+    const rings = extractRings(geom, tol);
     if (!rings.length) continue;
     const type = cfg.typeFor ? cfg.typeFor(name) : cfg.defaultType;
     states.push({
@@ -958,7 +1092,23 @@ assertAdmin1('NP', (d) => {
   }
 });
 assertAdmin1('MA', (d) => {
-  if (d.count !== 12) throw new Error(`MA expected 12 regions, got ${d.count}`);
+  const names = d.states.map(s => s.name);
+  if (d.count !== 10) throw new Error(`MA expected 10 internationally recognized regions north of 27.6667°N, got ${d.count}`);
+  if (names.some(n => /la[aâ]youne|dakhla|ed-dahab|sakia/i.test(n))) {
+    throw new Error(`MA still contains Western Sahara region: ${names.join(', ')}`);
+  }
+  for (const st of d.states) {
+    if (st.lat < 27.6667) {
+      throw new Error(`MA region '${st.name}' label anchor south of 27.6667°N: ${st.lat}`);
+    }
+    for (const r of st.rings) {
+      for (const [, lat] of r) {
+        if (lat < 27.6667) {
+          throw new Error(`MA region '${st.name}' polygon vertex south of 27.6667°N: ${lat}`);
+        }
+      }
+    }
+  }
 });
 assertAdmin1('GH', (d) => {
   if (d.count !== 16) throw new Error(`GH expected 16 regions, got ${d.count}`);
@@ -1029,13 +1179,17 @@ assertAdmin1('RU', (d) => {
   }
 });
 assertAdmin1('NO', (d) => {
+  const expected = [
+    'Agder', 'Akershus', 'Buskerud', 'Finnmark', 'Innlandet',
+    'Møre og Romsdal', 'Nordland', 'Oslo', 'Rogaland', 'Telemark',
+    'Troms', 'Trøndelag', 'Vestfold', 'Vestland', 'Østfold'
+  ].sort((a, b) => a.localeCompare(b, 'en'));
   const names = d.states.map(s => s.name);
-  if (d.count !== 11) throw new Error(`NO expected 11 modern counties, got ${d.count}`);
-  if (names.some(n => /bouvet|nord-trøndelag|hordaland|vest-agder/i.test(n))) {
-    throw new Error(`NO still has outdated county or Bouvet Island: ${names.join(', ')}`);
+  if (d.count !== 15 || JSON.stringify(names) !== JSON.stringify(expected)) {
+    throw new Error(`NO expected 15 post-2024 counties [${expected.join(', ')}], got ${d.count}: [${names.join(', ')}]`);
   }
-  for (const req of ['Agder', 'Innlandet', 'Oslo', 'Trøndelag', 'Vestland', 'Viken']) {
-    if (!names.includes(req)) throw new Error(`NO missing modern county '${req}'`);
+  if (names.some(n => /bouvet|svalbard|viken|vestfold og telemark|troms og finnmark|nord-trøndelag|hordaland|vest-agder/i.test(n))) {
+    throw new Error(`NO still has outdated county or Bouvet/Svalbard: ${names.join(', ')}`);
   }
 });
 assertAdmin1('LV', (d) => {
@@ -1053,9 +1207,28 @@ assertAdmin1('SD', (d) => {
   }
 });
 assertAdmin1('KZ', (d) => {
+  const expected = [
+    'Abai', 'Akmola', 'Aktobe', 'Almaty', 'Almaty Region', 'Astana', 'Atyrau',
+    'East Kazakhstan', 'Jambyl', 'Jetisu', 'Karaganda', 'Kostanay', 'Kyzylorda',
+    'Mangystau', 'North Kazakhstan', 'Pavlodar', 'Shymkent', 'Turkistan', 'Ulytau', 'West Kazakhstan'
+  ].sort((a, b) => a.localeCompare(b, 'en'));
   const names = d.states.map(s => s.name);
-  if (!names.includes('Turkistan') || names.includes('South Kazakhstan')) {
-    throw new Error(`KZ Turkistan rename check failed: ${names.join(', ')}`);
+  if (d.count !== 20 || JSON.stringify(names) !== JSON.stringify(expected)) {
+    throw new Error(`KZ expected 20 post-2022 regions/cities [${expected.join(', ')}], got ${d.count}: [${names.join(', ')}]`);
+  }
+  if (names.includes('South Kazakhstan')) {
+    throw new Error(`KZ still contains outdated 'South Kazakhstan'`);
+  }
+  // Verify pure-land Caspian coastlines (not maritime EEZ)
+  const mang = d.states.find(s => s.name === 'Mangystau');
+  const mangMinLon = Math.min(...mang.rings.flatMap(r => r.map(p => p[0])));
+  if (mangMinLon < 49.9) {
+    throw new Error(`KZ Mangystau spills into Caspian Sea maritime EEZ: minLon=${mangMinLon}`);
+  }
+  const aty = d.states.find(s => s.name === 'Atyrau');
+  const atyMinLat = Math.min(...aty.rings.flatMap(r => r.map(p => p[1])));
+  if (atyMinLat < 45.9) {
+    throw new Error(`KZ Atyrau spills into Caspian Sea maritime EEZ: minLat=${atyMinLat}`);
   }
 });
 assertAdmin1('AF', (d) => {
@@ -1097,7 +1270,7 @@ for (const iso2 of grouped.keys()) {
     seenNames.add(key);
 
     const largestRing = selectLargestRing(st.rings);
-    if (!pointInRing(st.lon, st.lat, largestRing)) {
+    if (!isStrictlyInsideRing(st.lon, st.lat, largestRing) || !pointInAnyRing(st.lon, st.lat, st.rings)) {
       globalOutsideLargestCount++;
       outsideDetails.push(`${iso2}:${st.name}(${st.lat},${st.lon})`);
     }
@@ -1108,11 +1281,11 @@ if (globalDuplicateCount > 0) {
   throw new Error(`Global P2-3 violation: ${globalDuplicateCount} duplicate Admin-1 names found: ${dupDetails.slice(0, 20).join(', ')}`);
 }
 if (globalOutsideLargestCount > 0) {
-  throw new Error(`Global P2-4 violation: ${globalOutsideLargestCount}/${globalStateTotal} Admin-1 label anchors outside largest polygon: ${outsideDetails.slice(0, 20).join(', ')}`);
+  throw new Error(`Global R5 P2-2 violation: ${globalOutsideLargestCount}/${globalStateTotal} Admin-1 label anchors outside or on boundary of largest polygon: ${outsideDetails.slice(0, 20).join(', ')}`);
 }
 
 console.log(`✅ Generated ${files} Admin-1 country files (${(totalBytes / 1048576).toFixed(2)} MB total, ${truncatedCount} truncated).`);
-console.log(`✅ Global Admin-1 Verification: ${globalStateTotal} subdivisions across ${files} nations | 0 duplicates | ${globalStateTotal}/${globalStateTotal} strictly inside largest polygon (0 outside).`);
+console.log(`✅ Global Admin-1 Verification: ${globalStateTotal} / ${globalStateTotal} strictly interior, 0 outside, 0 duplicates across ${files} nations.`);
 const reportKeys = ['UA', 'RU', 'NO', 'LV', 'SD', 'KZ', 'IE', 'AF', 'ET', 'FJ', 'CD', 'NP', 'MA', 'GH', 'PK', 'CI', 'ID', 'KE', 'LK', 'IT', 'FR', 'GB', 'PH', 'UG', 'TR', 'TH', 'US', 'CN', 'IN', 'BR'];
 console.log('Key country reports:');
 for (const k of reportKeys) {
