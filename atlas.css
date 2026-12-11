@@ -191,6 +191,12 @@ input:focus-visible {
   pointer-events: auto;
 }
 
+#atlas-hud > .atlas-hover-tooltip,
+#atlas-hud > .radio-reticle,
+#atlas-hud > .atlas-toast-stack {
+  pointer-events: none !important;
+}
+
 .atlas-topbar {
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
@@ -698,7 +704,7 @@ input:focus-visible {
   top: 0;
   left: 0;
   z-index: 55;
-  pointer-events: none;
+  pointer-events: none !important;
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -1174,6 +1180,8 @@ body.dossier-open .atlas-nav-controls {
   font-size: 0.9rem;
   color: var(--gold-bright);
   opacity: 0.9;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .dossier-header-controls {
@@ -1277,11 +1285,14 @@ body.dossier-open .atlas-nav-controls {
 .dossier-quick-actions {
   margin-top: 10px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .dossier-action-btn {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   min-height: 46px;
   padding: 7px 11px;
   border-radius: 12px;
@@ -1289,7 +1300,7 @@ body.dossier-open .atlas-nav-controls {
   background: linear-gradient(135deg, rgba(229, 184, 105, 0.14), rgba(14, 26, 46, 0.8));
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   text-align: left;
   transition: transform 120ms ease, border-color 150ms ease, background 150ms ease;
 }
@@ -1314,7 +1325,7 @@ body.dossier-open .atlas-nav-controls {
 }
 
 .action-icon {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   flex: 0 0 auto;
 }
 
@@ -1322,17 +1333,25 @@ body.dossier-open .atlas-nav-controls {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
   flex: 1;
 }
 
 .action-title {
+  display: block;
+  max-width: 100%;
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--ivory);
   line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .action-sub {
+  display: block;
+  max-width: 100%;
   font-size: 0.7rem;
   color: var(--ivory-muted);
   white-space: nowrap;
@@ -1345,6 +1364,7 @@ body.dossier-open .atlas-nav-controls {
   align-items: flex-end;
   gap: 2px;
   height: 13px;
+  flex: 0 0 auto;
   opacity: 0.25;
 }
 
@@ -1411,6 +1431,8 @@ body.dossier-open .atlas-nav-controls {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Shared Dossier Cards */
@@ -1419,14 +1441,19 @@ body.dossier-open .atlas-nav-controls {
   border-radius: var(--radius-lg);
   background: rgba(14, 24, 43, 0.68);
   border: 1px solid var(--glass-border-subtle);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .card-header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-bottom: 8px;
+  min-width: 0;
 }
 
 .card-eyebrow {
@@ -1435,6 +1462,8 @@ body.dossier-open .atlas-nav-controls {
   letter-spacing: 0.095em;
   text-transform: uppercase;
   color: var(--gold);
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .family-pill,
@@ -1449,6 +1478,9 @@ body.dossier-open .atlas-nav-controls {
   color: #bdfdf2;
   border: 1px solid rgba(56, 217, 192, 0.3);
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .family-pill.is-gold,
@@ -1470,6 +1502,44 @@ body.dossier-open .atlas-nav-controls {
 }
 
 /* Spoken Greeting Card */
+.greeting-provenance-row {
+  margin-bottom: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.audio-provenance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audio-provenance-pill.is-recorded {
+  background: rgba(56, 217, 192, 0.16);
+  border: 1px solid rgba(56, 217, 192, 0.42);
+  color: #bdfdf2;
+}
+
+.audio-provenance-pill.is-studio {
+  background: rgba(229, 184, 105, 0.14);
+  border: 1px solid rgba(229, 184, 105, 0.36);
+  color: var(--gold-bright);
+}
+
+.audio-provenance-pill .prov-sep {
+  opacity: 0.55;
+}
+
 .greeting-native {
   font-family: var(--font-serif);
   font-size: 1.48rem;
@@ -1477,6 +1547,7 @@ body.dossier-open .atlas-nav-controls {
   line-height: 1.28;
   color: var(--ivory);
   user-select: text;
+  overflow-wrap: break-word;
 }
 
 .karaoke-word {
@@ -2415,6 +2486,649 @@ body.dossier-open .atlas-nav-controls {
   word-break: break-word;
 }
 
+.is-mono {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+/* ==========================================================================
+   8b. Dramatic Depth Tier Differentiation (Explorer / Navigator / Scholar)
+   ========================================================================== */
+
+/* Explorer Tier: Warm, larger kid-friendly typography & illustrated cards */
+.dossier-panel[data-tier="explorer"] {
+  gap: 13px;
+}
+
+.dossier-panel[data-tier="explorer"] .dossier-card {
+  border-color: rgba(229, 184, 105, 0.28);
+  background: linear-gradient(155deg, rgba(20, 34, 60, 0.78), rgba(11, 21, 39, 0.82));
+}
+
+.dossier-panel[data-tier="explorer"] .narrative-lead,
+.dossier-panel[data-tier="explorer"] .explorer-story-text,
+.dossier-panel[data-tier="explorer"] .music-desc,
+.dossier-panel[data-tier="explorer"] .wonder-value,
+.dossier-panel[data-tier="explorer"] .instrument-desc {
+  font-size: 1.03rem;
+  line-height: 1.62;
+  color: #faf6ee;
+}
+
+.explorer-fun-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.explorer-stat-card {
+  padding: 11px 9px;
+  border-radius: 14px;
+  background: rgba(10, 20, 38, 0.78);
+  border: 1px solid rgba(229, 184, 105, 0.34);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.explorer-stat-card.is-teal {
+  border-color: rgba(56, 217, 192, 0.38);
+  background: linear-gradient(160deg, rgba(56, 217, 192, 0.14), rgba(10, 20, 38, 0.82));
+}
+
+.explorer-stat-card.is-coral {
+  border-color: rgba(240, 109, 91, 0.4);
+  background: linear-gradient(160deg, rgba(240, 109, 91, 0.14), rgba(10, 20, 38, 0.82));
+}
+
+.explorer-stat-card.is-gold {
+  border-color: rgba(229, 184, 105, 0.42);
+  background: linear-gradient(160deg, rgba(229, 184, 105, 0.16), rgba(10, 20, 38, 0.82));
+}
+
+.explorer-stat-emoji {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.explorer-stat-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.explorer-stat-val {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.explorer-highlight-box.is-funfact {
+  background: linear-gradient(145deg, rgba(56, 217, 192, 0.15), rgba(13, 25, 45, 0.86));
+  border-color: rgba(56, 217, 192, 0.42);
+  border-left: 3.5px solid var(--teal);
+}
+
+.explorer-highlight-box.is-flagstory {
+  background: linear-gradient(145deg, rgba(240, 109, 91, 0.14), rgba(13, 25, 45, 0.86));
+  border-color: rgba(240, 109, 91, 0.4);
+  border-left: 3.5px solid var(--coral);
+}
+
+.explorer-story-text {
+  margin: 0;
+  font-size: 1.03rem;
+  line-height: 1.62;
+  color: var(--ivory);
+  user-select: text;
+}
+
+.explorer-mini-flag {
+  width: 34px;
+  height: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: inline-flex;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.explorer-mini-flag svg,
+.explorer-mini-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Scholar Tier: Analytical Monograph, Hornbostel-Sachs & Cents Table */
+.dossier-panel[data-tier="scholar"] {
+  gap: 10px;
+}
+
+.dossier-panel[data-tier="scholar"] .dossier-card {
+  border-color: rgba(229, 184, 105, 0.26);
+  background: rgba(9, 17, 32, 0.82);
+}
+
+.scholar-monograph-card {
+  border-left: 3px solid var(--gold);
+}
+
+.scholar-mono-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.scholar-mono-grid .mono-cell {
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(5, 11, 22, 0.64);
+  border: 1px solid rgba(244, 239, 230, 0.08);
+  min-width: 0;
+}
+
+.scholar-mono-grid dt {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+  opacity: 0.86;
+}
+
+.scholar-mono-grid dd {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ivory);
+  line-height: 1.32;
+  overflow-wrap: break-word;
+}
+
+.scholar-unesco-citation {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(229, 184, 105, 0.08);
+  border: 1px solid rgba(229, 184, 105, 0.24);
+}
+
+.scholar-unesco-citation p {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.44;
+  color: var(--ivory);
+}
+
+.scholar-cents-line {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--teal);
+  word-break: break-word;
+}
+
+.scholar-steps-line {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ivory-muted);
+}
+
+.scholar-origin-line {
+  font-size: 0.76rem;
+  color: var(--ivory);
+  margin-top: 2px;
+}
+
+.instrument-hs-badge {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   8c. Authentic Recording Card (Music Tab) & Landmarks/States Map Strip
+   ========================================================================== */
+
+.recording-card {
+  background: linear-gradient(145deg, rgba(56, 217, 192, 0.14), rgba(11, 20, 38, 0.88));
+  border-color: rgba(56, 217, 192, 0.34);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.recording-card.is-synth {
+  background: linear-gradient(145deg, rgba(229, 184, 105, 0.12), rgba(11, 20, 38, 0.88));
+  border-color: rgba(229, 184, 105, 0.32);
+}
+
+.recording-card.is-playing {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px rgba(56, 217, 192, 0.38), 0 10px 26px rgba(56, 217, 192, 0.14);
+}
+
+.recording-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.recording-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.recording-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.recording-credit {
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: var(--ivory-muted);
+  overflow-wrap: break-word;
+}
+
+.recording-scholar-note {
+  margin-top: 5px;
+  font-size: 0.72rem;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+.recording-play-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+  min-width: 78px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(56, 217, 192, 0.52);
+  background: linear-gradient(135deg, rgba(56, 217, 192, 0.28), rgba(20, 122, 156, 0.3));
+  color: #d8fff8;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.recording-play-btn:hover {
+  filter: brightness(1.1);
+}
+
+.recording-play-btn.is-playing {
+  background: linear-gradient(135deg, #e5b869, #c49138);
+  border-color: rgba(255, 232, 175, 0.7);
+  color: #081120;
+}
+
+/* Interactive Landmarks & Admin-1 States Strip in Dossier */
+.landmarks-map-card {
+  background: linear-gradient(155deg, rgba(229, 184, 105, 0.09), rgba(11, 20, 38, 0.78));
+  border-color: rgba(229, 184, 105, 0.28);
+}
+
+.landmarks-chip-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.landmark-chip {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 6px 11px 6px 9px;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 184, 105, 0.3);
+  background: rgba(7, 15, 29, 0.74);
+  color: var(--ivory);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.landmark-chip:hover,
+.landmark-chip.is-active {
+  background: rgba(229, 184, 105, 0.22);
+  border-color: var(--gold);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(229, 184, 105, 0.18);
+}
+
+.landmark-chip-icon {
+  font-size: 1rem;
+  flex: 0 0 auto;
+}
+
+.landmark-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.landmark-chip-name {
+  font-size: 0.79rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.landmark-chip-teaser {
+  font-size: 0.69rem;
+  color: var(--ivory-muted);
+  line-height: 1.2;
+}
+
+.landmark-unesco-star,
+.lm-unesco-dot {
+  color: var(--gold-bright);
+  font-size: 0.76rem;
+  flex: 0 0 auto;
+}
+
+.landmark-fallback-note {
+  font-size: 0.82rem;
+  color: var(--ivory);
+  line-height: 1.4;
+}
+
+.admin1-states-preview {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(244, 239, 230, 0.12);
+  font-size: 0.72rem;
+  color: var(--ivory-muted);
+  line-height: 1.4;
+}
+
+/* Gallery Landmarks Pin List */
+.media-landmarks-card {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: rgba(11, 20, 38, 0.74);
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.media-landmarks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.media-landmark-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(229, 184, 105, 0.24);
+  background: rgba(7, 14, 28, 0.72);
+  color: var(--ivory);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.media-landmark-btn:hover {
+  background: rgba(229, 184, 105, 0.16);
+  border-color: var(--gold);
+}
+
+.media-lm-icon {
+  font-size: 1.05rem;
+  flex: 0 0 auto;
+}
+
+.media-lm-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.media-lm-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-lm-sub {
+  font-size: 0.72rem;
+  color: var(--ivory-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-lm-go {
+  font-size: 0.9rem;
+  color: var(--gold);
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+   8d. Floating 3D Landmark Spotlight Card (#atlas-hud > .landmark-spotlight)
+   ========================================================================== */
+
+.landmark-spotlight {
+  position: fixed;
+  left: 16px;
+  bottom: 18px;
+  z-index: 36;
+  width: min(368px, calc(100vw - 32px));
+  padding: 14px 15px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(11, 21, 40, 0.95), rgba(6, 13, 26, 0.96));
+  backdrop-filter: var(--blur-glass);
+  -webkit-backdrop-filter: var(--blur-glass);
+  border: 1px solid rgba(229, 184, 105, 0.48);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  color: var(--ivory);
+  animation: toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.spotlight-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.spotlight-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.spotlight-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--teal-soft);
+  border: 1px solid rgba(56, 217, 192, 0.38);
+  color: #c2fbf1;
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.spotlight-unesco-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid rgba(229, 184, 105, 0.48);
+  color: var(--gold-bright);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.spotlight-close-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-surface);
+  color: var(--ivory);
+  font-size: 1.2rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spotlight-close-btn:hover {
+  border-color: var(--gold);
+  background: var(--glass-surface-hover);
+}
+
+.spotlight-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.spotlight-flag {
+  width: 32px;
+  height: 22px;
+  border-radius: 4px;
+  overflow: hidden;
+  flex: 0 0 32px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.spotlight-flag svg,
+.spotlight-flag img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.spotlight-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.spotlight-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.spotlight-country {
+  font-size: 0.74rem;
+  color: var(--gold);
+  margin-top: 2px;
+}
+
+.spotlight-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ivory-muted);
+  user-select: text;
+}
+
+.landmark-spotlight[data-tier="explorer"] .spotlight-desc {
+  font-size: 0.96rem;
+  line-height: 1.58;
+  color: var(--ivory);
+}
+
+.spotlight-meta-row {
+  margin-top: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.spotlight-meta-chip {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ivory-muted);
+}
+
+.spotlight-nav-row {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid var(--glass-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spotlight-nav-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 184, 105, 0.36);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.spotlight-nav-btn:hover {
+  background: rgba(229, 184, 105, 0.28);
+}
+
+body.spotlight-open .atlas-lens-legend {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.spotlight-counter {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ivory-muted);
+}
+
 /* ==========================================================================
    9. Coordinated Passport & Quests Modals + Active Quest HUD Banner
       (Harmonized with Worker 5: passport-quests.js)
@@ -2633,7 +3347,11 @@ body.dossier-open .atlas-nav-controls {
   .dossier-stamp-pill,
   .card-pill-btn,
   .neighbor-chip,
-  .radio-open-btn {
+  .radio-open-btn,
+  .landmark-chip,
+  .recording-play-btn,
+  .spotlight-close-btn,
+  .spotlight-nav-btn {
     min-height: 44px;
     min-width: 44px;
   }
@@ -2742,6 +3460,22 @@ body.dossier-open .atlas-nav-controls {
 
   body.dossier-open .radio-tuner-pill {
     bottom: calc(47vh + 20px);
+  }
+
+  .landmark-spotlight {
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: 440px;
+  }
+
+  body.dossier-open .landmark-spotlight {
+    top: calc(var(--topbar-h) + max(20px, env(safe-area-inset-top)));
+    bottom: auto;
+  }
+
+  .explorer-fun-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .wonders-grid {
