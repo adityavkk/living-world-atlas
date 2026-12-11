@@ -693,18 +693,18 @@
   "paraguayan_harp": {
     "trackId": "paraguayan_harp",
     "file": "assets/audio/music/paraguayan_harp.m4a",
-    "title": "Alma Llanera — South American Diatonic Folk Harp",
-    "region": "Paraguay & South American Folk Harp",
-    "performer": "Traditional Venezuelan Joropo Harp Ensemble (c. 1910)",
-    "sourceFile": "File:Alma Llanera - Instrumental al arpa.ogg",
+    "title": "Rapsodia Americana (1921) — Archival Paraguayan Guitar",
+    "region": "Paraguay",
+    "performer": "Agustín Pío Barrios \"Mangoré\" (Odeón Archive, 1921)",
+    "sourceFile": "File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg",
     "license": "Public domain",
-    "authenticity": "regional_standin",
+    "authenticity": "field_recording",
     "originCountries": [
-      "VE"
+      "PY"
     ],
     "durationSec": 20,
-    "bytes": 144772,
-    "meanVolumeDb": -18.7
+    "bytes": 144701,
+    "meanVolumeDb": -19.8
   },
   "zampona_andean": {
     "trackId": "zampona_andean",

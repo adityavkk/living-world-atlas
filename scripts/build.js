@@ -70,7 +70,8 @@ async function build() {
   const requiredDataFiles = [
     path.join(distDir, 'data', 'countries.json'),
     path.join(distDir, 'data', 'world-geo.json'),
-    path.join(distDir, 'data', 'flags.json')
+    path.join(distDir, 'data', 'flags.json'),
+    path.join(distDir, 'data', 'admin1-index.json')
   ];
   const needsData = forcePrepare || requiredDataFiles.some((f) => !fs.existsSync(f));
   if (needsData) {
@@ -215,7 +216,8 @@ async function build() {
   const buildHash = computeBuildHash([
     bundleOut,
     cssOut,
-    path.join(distDir, 'data', 'countries.json')
+    path.join(distDir, 'data', 'countries.json'),
+    path.join(distDir, 'data', 'admin1-index.json')
   ]);
   const swSrcPath = path.join(rootDir, 'sw.js');
   if (!fs.existsSync(swSrcPath)) {

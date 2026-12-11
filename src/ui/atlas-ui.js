@@ -15,12 +15,10 @@ const DEFAULT_LENS_CONFIGS = [
     icon: '🗺',
     description: 'Sovereign nations shaded in harmonious cartographic palettes.',
     legend: [
-      { color: '#efb04a', label: 'Africa' },
-      { color: '#eb6c59', label: 'Asia' },
-      { color: '#6ca2ff', label: 'Europe' },
-      { color: '#43c89f', label: 'North America' },
-      { color: '#ee77a8', label: 'South America' },
-      { color: '#46cae8', label: 'Oceania' }
+      { id: 'sovereign', color: '#d7b278', label: 'Sovereign Nations' },
+      { id: 'neighbors', color: '#7ea88f', label: 'Adjacent Territories' },
+      { id: 'maritime', color: '#78b4af', label: 'Island & Microstate Pins' },
+      { id: 'disputed', color: '#8c96a6', label: 'Disputed Territory', pattern: 'disputed' }
     ]
   },
   {
@@ -579,9 +577,14 @@ function normalizeLensConfigs(lensConfigs) {
     const def = defaultsById.get(id) || {};
     const legendRaw = Array.isArray(item.legend) ? item.legend : (def.legend || []);
     const legend = legendRaw.map((sw) => ({
+      id: sw.id || '',
       color: sw.color || sw.hex || '#e5b869',
-      label: sw.label || sw.name || ''
+      label: sw.label || sw.name || '',
+      pattern: sw.pattern || ''
     })).filter((sw) => sw.label);
+    if (id === 'political' && !legend.some((sw) => sw.pattern === 'disputed' || sw.id === 'disputed')) {
+      legend.push({ id: 'disputed', color: '#8c96a6', label: 'Disputed Territory', pattern: 'disputed' });
+    }
     return {
       id,
       label: item.label || item.name || def.label || id,
@@ -744,6 +747,9 @@ export class AtlasUI {
       nameNorm: normalizeSearchText(disp.name),
       termsNorm: disp.terms.map((t) => normalizeSearchText(t))
     }));
+
+    this._admin1Index = [];
+    this._loadAdmin1Index();
 
     this._render();
     this._bindEvents();
@@ -1118,6 +1124,58 @@ export class AtlasUI {
     this._setToolsOpen(false);
   }
 
+  async _loadAdmin1Index() {
+    try {
+      const res = await fetch('./data/admin1-index.json');
+      if (!res.ok) return;
+      const raw = await res.json();
+      const rows = Array.isArray(raw) ? raw : (Array.isArray(raw?.entries) ? raw.entries : []);
+      const parsed = [];
+      for (const row of rows) {
+        let name;
+        let iso2;
+        let lat;
+        let lon;
+        let type;
+        if (Array.isArray(row)) {
+          [name, iso2, lat, lon, type] = row;
+        } else if (row && typeof row === 'object') {
+          name = row.name;
+          iso2 = row.iso2;
+          lat = row.lat;
+          lon = row.lon ?? row.lng;
+          type = row.type;
+        } else {
+          continue;
+        }
+        const cleanName = String(name || '').trim();
+        const code = String(iso2 || '').trim().toUpperCase();
+        if (!cleanName || !code) continue;
+        const countryEntry = this._searchItemByIso2.get(code);
+        if (!countryEntry) continue;
+        parsed.push({
+          name: cleanName,
+          nameNorm: normalizeSearchText(cleanName),
+          iso2: code,
+          lat: Number(lat),
+          lon: Number(lon),
+          type: String(type || 'Region').trim() || 'Region',
+          country: countryEntry.country
+        });
+      }
+      this._admin1Index = parsed;
+
+      // Refresh open search dropdown if the user typed before the index finished fetching
+      const searchInput = this.rootEl?.querySelector('#atlas-search');
+      const resultsEl = this.rootEl?.querySelector('[data-role="search-results"]');
+      if (searchInput && searchInput.value.trim() && resultsEl && !resultsEl.hidden) {
+        this._updateSearch(searchInput.value);
+      }
+    } catch {
+      // Gracefully tolerate missing or offline admin1-index.json
+    }
+  }
+
   _updateSearch(rawQuery) {
     const resultsEl = this.rootEl?.querySelector('[data-role="search-results"]');
     if (!resultsEl) return;
@@ -1133,6 +1191,7 @@ export class AtlasUI {
     const exactAliasIsoSet = new Set(SEARCH_ALIASES[q] || []);
     const scored = [];
     const matchedCityCapIsos = new Set();
+    const matchedPlaceKeys = new Set();
 
     // 1. Score Disputed Territories (e.g., Western Sahara / Laayoune / Sahrawi / Dakhla)
     for (const disp of this._disputedIndex) {
@@ -1196,6 +1255,10 @@ export class AtlasUI {
       if (score > 0) {
         const isCapital = city.countryCapitalNorm && city.nameNorm === city.countryCapitalNorm;
         if (isCapital) matchedCityCapIsos.add(city.iso2);
+        matchedPlaceKeys.add(`${city.iso2}:${city.nameNorm}`);
+        for (const al of city.aliases) {
+          if (al.norm) matchedPlaceKeys.add(`${city.iso2}:${al.norm}`);
+        }
         const baseSub = isCapital
           ? `Capital & major city in ${city.country.name}`
           : `Major city in ${city.country.name}`;
@@ -1302,7 +1365,44 @@ export class AtlasUI {
 
       // Avoid duplicate country row when the exact same capital was already emitted via MAJOR_CITIES (e.g. Abu Dhabi)
       if (score > 0 && !(matchedViaCapitalOnly && matchedCityCapIsos.has(item.iso2))) {
+        matchedPlaceKeys.add(`${item.iso2}:${item.nameNorm}`);
+        if (item.capitalNorm) matchedPlaceKeys.add(`${item.iso2}:${item.capitalNorm}`);
         scored.push({ kind: 'country', ...item, score, matchTag, matchedLandmarkIndex });
+      }
+    }
+
+    // 4. Score Natural Earth Admin-1 Subdivisions (States, Provinces, Prefectures, Autonomous Republics)
+    if (this._admin1Index.length > 0 && q.length >= 2) {
+      const seenAdmin1Keys = new Set();
+      for (const adm of this._admin1Index) {
+        let score = 0;
+        if (adm.nameNorm === q) {
+          score = 102;
+        } else if (adm.nameNorm.startsWith(q)) {
+          score = 83;
+        } else if (q.length >= 3 && adm.nameNorm.includes(` ${q}`)) {
+          score = 75;
+        } else if (q.length >= 4 && adm.nameNorm.includes(q)) {
+          score = 64;
+        }
+        if (score <= 0) continue;
+
+        const key = `${adm.iso2}:${adm.nameNorm}`;
+        if (matchedPlaceKeys.has(key) || seenAdmin1Keys.has(key)) continue;
+        seenAdmin1Keys.add(key);
+
+        scored.push({
+          kind: 'admin1',
+          score,
+          name: adm.name,
+          admin1Name: adm.name,
+          admin1Type: adm.type,
+          iso2: adm.iso2,
+          lat: adm.lat,
+          lon: adm.lon,
+          country: adm.country,
+          subText: `${adm.type} in ${adm.country.name}`
+        });
       }
     }
 
@@ -1311,7 +1411,7 @@ export class AtlasUI {
     this._searchActiveIdx = this._searchMatches.length ? 0 : -1;
 
     if (!this._searchMatches.length) {
-      resultsEl.innerHTML = `<div class="search-empty">No countries, cities, landmarks, or instruments matched “${escapeHtml(rawQuery)}”</div>`;
+      resultsEl.innerHTML = `<div class="search-empty">No countries, regions, cities, landmarks, or instruments matched “${escapeHtml(rawQuery)}”</div>`;
       resultsEl.hidden = false;
       return;
     }
@@ -1337,6 +1437,21 @@ export class AtlasUI {
             <span class="search-result-text">
               <span class="search-result-name">
                 ${escapeHtml(m.cityName)}
+                <span class="search-result-city-flag">${getFlagMarkup(this.flagsMap, m.iso2)}</span>
+              </span>
+              <span class="search-result-sub">${escapeHtml(m.subText)}</span>
+            </span>
+          </button>
+        `;
+      }
+
+      if (m.kind === 'admin1') {
+        return `
+          <button type="button" class="search-result-item is-admin1-result ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-result-kind="admin1" data-iso2="${escapeHtml(m.iso2)}">
+            <span class="search-result-admin1-icon" aria-hidden="true">🗺️</span>
+            <span class="search-result-text">
+              <span class="search-result-name">
+                ${escapeHtml(m.admin1Name)}
                 <span class="search-result-city-flag">${getFlagMarkup(this.flagsMap, m.iso2)}</span>
               </span>
               <span class="search-result-sub">${escapeHtml(m.subText)}</span>
@@ -1444,6 +1559,26 @@ export class AtlasUI {
       return;
     }
 
+    if (match.kind === 'admin1' && match.country?.iso2) {
+      this._clearSearchInputAndDropdown();
+      this.callbacks.onSelectCountry?.(match.country.iso2, {
+        landmarkIndex: -1
+      });
+      if (Number.isFinite(Number(match.lat)) && Number.isFinite(Number(match.lon))) {
+        window.dispatchEvent(new CustomEvent('atlas:fly-to', {
+          detail: {
+            lat: match.lat,
+            lon: match.lon,
+            dist: 14.5,
+            distance: 14.5,
+            iso2: match.country.iso2,
+            durationMs: 1150
+          }
+        }));
+      }
+      return;
+    }
+
     this._pickSearchCountry(match.country, match.matchedLandmarkIndex);
   }
 
@@ -1519,12 +1654,17 @@ export class AtlasUI {
         </div>
       </div>
       <div class="legend-swatches">
-        ${cfg.legend.map((sw) => `
-          <span class="legend-swatch">
-            <i class="legend-dot" style="background:${escapeHtml(sw.color)}"></i>
-            <span>${escapeHtml(sw.label)}</span>
-          </span>
-        `).join('')}
+        ${cfg.legend.map((sw) => {
+          const isDisputed = sw.pattern === 'disputed' || sw.id === 'disputed';
+          return `
+            <span class="legend-swatch${isDisputed ? ' is-disputed' : ''}">
+              ${isDisputed
+                ? '<i class="legend-dot legend-swatch-disputed" aria-hidden="true"></i>'
+                : `<i class="legend-dot" style="background:${escapeHtml(sw.color)}" aria-hidden="true"></i>`}
+              <span>${escapeHtml(sw.label)}</span>
+            </span>
+          `;
+        }).join('')}
       </div>
     `;
     legendEl.hidden = false;

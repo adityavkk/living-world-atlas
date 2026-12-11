@@ -67,31 +67,37 @@ ESPEAK_MAP = {
     'my':    ('my', 'if_sara', 'Kokoro · Sara (espeak my)', False),
 }
 
-# Countries with indigenous or majority-language phrases needing explicit Kokoro voice specs
+# Countries with indigenous, creole, or majority-language phrases needing explicit Kokoro voice specs.
+# STRICT PURE-NATIVE RULE (v7 R6 P2-1):
+# Only 100% pure standard phrases in Kokoro-82M's 9 trained languages may set is_native=True
+# ("Neural Voice (Kokoro-82M)"). Any entry containing indigenous, creole, or patois words
+# (even code-switched alongside es/pt/fr/en) MUST set is_native=False ("Neural Phonetic Guide (Kokoro-82M)").
 INDIGENOUS_ESPEAK_OVERRIDE = {
     'IE': ('ga', 'bf_emma', 'Kokoro · Emma (Phonetic Irish ga)', False, 'Dia dhuit! Fáilte go hÉirinn!'),
     'LK': ('si', 'hf_alpha', 'Kokoro · Alpha (Phonetic Sinhala si-LK)', False, 'ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!'),
     'TH': ('th', 'if_sara', 'Kokoro · Sara (espeak th)', False, 'สวัสดีค่ะ!'),
     'ZA': ('en-gb', 'bf_alice', 'Kokoro · Alice (Zulu/SA)', False, None),
     'BW': ('tn', 'if_sara', 'Kokoro · Sara (Phonetic Setswana)', False, None),
-    'AO': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-AO)', True, None),
-    'MZ': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-MZ)', True, None),
-    'CV': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-CV)', True, None),
-    'GW': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-GW)', True, None),
-    'ST': ('pt-br', 'pf_dora', 'Kokoro · Dora (pt-ST)', True, None),
+    'AO': ('pt-br', 'pf_dora', 'Kokoro · Dora (Phonetic Kimbundu/pt)', False, None),
+    'MZ': ('pt-br', 'pf_dora', 'Kokoro · Dora (Phonetic Xichangana/pt)', False, None),
+    'CV': ('pt-br', 'pf_dora', 'Kokoro · Dora (Phonetic Kabuverdianu/pt)', False, None),
+    'GW': ('pt-br', 'pf_dora', 'Kokoro · Dora (Phonetic Kriol/pt)', False, None),
+    'ST': ('pt-br', 'pf_dora', 'Kokoro · Dora (Phonetic Forro/pt)', False, None),
     'SR': ('nl', 'if_sara', 'Kokoro · Sara (Phonetic nl/Sranan)', False, None),
-    'HT': ('fr-fr', 'ff_siwis', 'Kokoro · Siwis (fr/Kreyòl)', True, None),
+    'CM': ('fr-fr', 'ff_siwis', 'Kokoro · Siwis (Phonetic Fang/fr)', False, None),
+    'GA': ('fr-fr', 'ff_siwis', 'Kokoro · Siwis (Phonetic Fang/fr)', False, None),
+    'HT': ('fr-fr', 'ff_siwis', 'Kokoro · Siwis (Phonetic Kreyòl/fr)', False, None),
     'VA': ('it', 'if_sara', 'Kokoro · Sara (it)', True, None),
-    'BO': ('es', 'ef_dora', 'Kokoro · Dora (es-BO)', True, None),
+    'BO': ('es', 'ef_dora', 'Kokoro · Dora (Phonetic Aymara/es)', False, None),
     'CR': ('es', 'ef_dora', 'Kokoro · Dora (es-CR)', True, None),
-    'GQ': ('es', 'ef_dora', 'Kokoro · Dora (es-GQ)', True, None),
-    'PY': ('es', 'ef_dora', 'Kokoro · Dora (es-PY)', True, None),
-    'JM': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-JM)', True, None),
-    'BB': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-BB)', True, None),
-    'AG': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-AG)', True, None),
-    'LC': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-LC)', True, None),
-    'BZ': ('en-us', 'af_heart', 'Kokoro · Heart (en-BZ)', True, None),
-    'DM': ('en-gb', 'bf_alice', 'Kokoro · Alice (en-DM)', True, None),
+    'GQ': ('es', 'ef_dora', 'Kokoro · Dora (Phonetic Fang/Bubi/es)', False, None),
+    'PY': ('es', 'ef_dora', 'Kokoro · Dora (Phonetic Guaraní/es)', False, None),
+    'JM': ('en-gb', 'bf_alice', 'Kokoro · Alice (Phonetic Patois/en)', False, None),
+    'BB': ('en-gb', 'bf_alice', 'Kokoro · Alice (Phonetic Bajan/en)', False, None),
+    'AG': ('en-gb', 'bf_alice', 'Kokoro · Alice (Phonetic Antiguan Creole/en)', False, None),
+    'LC': ('en-gb', 'bf_alice', 'Kokoro · Alice (Phonetic Kwéyòl/en)', False, None),
+    'BZ': ('en-us', 'af_heart', 'Kokoro · Heart (Phonetic Kriol/en)', False, None),
+    'DM': ('en-gb', 'bf_alice', 'Kokoro · Alice (Phonetic Kwéyòl/en)', False, None),
 }
 
 # Transparent multilingual metadata for countries with multiple official languages
@@ -110,14 +116,14 @@ def clean_text(s):
     return s
 
 def classify_clip_scope(spoken_text, is_human=False):
-    if is_human:
-        return 'greeting'
     clean = str(spoken_text or '').strip()
     if not clean:
         return 'greeting'
     words = [w for w in clean.split() if re.search(r'\w', w, re.UNICODE)]
     if len(words) >= 4:
         return 'phrase'
+    if is_human:
+        return 'greeting'
     clauses = [
         [w for w in part.strip().split() if re.search(r'\w', w, re.UNICODE)]
         for part in re.split(r'[!?।.]+', clean)
@@ -239,6 +245,7 @@ def main():
                 # Graceful fallback to Italian open-vowel Kokoro on romanized text
                 fallback_txt = clean_text(c.get('greeting', {}).get('romanized') or spoken)
                 samples, sr = kokoro.create(fallback_txt, voice='if_sara', speed=0.92, lang='it')
+                spoken = fallback_txt
                 is_native_phon = False
                 label = f'Kokoro · Sara (Phonetic {c.get("greeting", {}).get("languageName", iso2)})'
 

@@ -765,6 +765,25 @@ async function bootAtlas() {
       atlasUI?.updateHover(country, clientX, clientY);
       labelEngine?.setHovered?.(country ? country.iso2 : null);
     },
+    onDisputedSelect: (disputed) => {
+      const name = disputed?.name || 'Western Sahara';
+      const hasActiveQuest = Boolean(
+        passportQuests?.activeQuest || passportQuests?.getActiveQuestState?.()
+      );
+      if (hasActiveQuest) {
+        atlasUI?.showToast(
+          `${name} — Disputed Territory`,
+          'UN non-self-governing territory — select a sovereign nation for this quest!',
+          '🗺'
+        );
+      } else {
+        atlasUI?.showToast(
+          `${name} — Disputed Territory`,
+          'UN-listed non-self-governing territory (not a sovereign state)',
+          '🗺'
+        );
+      }
+    },
     onSelectLandmark: (landmark, country) => {
       const resolvedCountry = country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
       openLandmarkSpotlight(landmark, resolvedCountry);
@@ -950,8 +969,9 @@ async function bootAtlas() {
         return;
       }
 
-      // 3. Standard country polygon picking (touch taps get generous enclave/landmark hit radius)
-      const iso2 = globe.pickAtScreen(clientX, clientY, { isTouch });
+      // 3. Standard country polygon picking (touch taps get generous enclave/landmark hit radius;
+      //    tapping a disputed territory like Western Sahara fires onDisputedSelect toast cleanly)
+      const iso2 = globe.pickAtScreen(clientX, clientY, { isTouch, notifyDisputed: true });
       if (!iso2) return;
       const country = countryByIso2.get(iso2);
       if (!country) return;
@@ -1098,6 +1118,7 @@ async function bootAtlas() {
       globe.focusLatLonImmediate(lat, lon, distance),
     projectLatLon: (lat, lon) => globe.projectLatLon(lat, lon),
     pickAtScreen: (x, y, opts) => globe.pickAtScreen(x, y, opts),
+    pickDisputedAtScreen: (x, y) => globe.pickDisputedAtScreen(x, y),
     getAudioStatus: () => ({
       ethno: ethnoAudio.getStatus(),
       speech: speechEngine.getStatus()

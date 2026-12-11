@@ -240,7 +240,8 @@ export const LENS_CONFIGS = {
     legend: [
       { id: 'sovereign', label: 'Sovereign Nations', name: 'Sovereign Nations', color: '#d7b278' },
       { id: 'neighbors', label: 'Adjacent Territories', name: 'Adjacent Territories', color: '#7ea88f' },
-      { id: 'maritime', label: 'Island & Microstate Pins', name: 'Island & Microstate Pins', color: '#78b4af' }
+      { id: 'maritime', label: 'Island & Microstate Pins', name: 'Island & Microstate Pins', color: '#78b4af' },
+      { id: 'disputed', label: 'Disputed Territory', name: 'Disputed Territory', color: '#8c96a6', pattern: 'disputed' }
     ]
   },
   biomes: {
@@ -889,6 +890,7 @@ export class GlobeEngine {
    *   geoData?: object,
    *   onSelectCountry?: (country: object|null) => void,
    *   onHoverCountry?: (country: object|null, clientX: number|null, clientY: number|null) => void,
+   *   onDisputedSelect?: (disputed: object) => void,
    *   onSelectLandmark?: (landmark: object|null, country: object|null, screenPos: {x:number,y:number,visible:boolean}|null) => void,
    *   onHoverLandmark?: (landmark: object|null, clientX: number|null, clientY: number|null) => void,
    *   onReticleCountry?: (country: object|null) => void,
@@ -899,6 +901,7 @@ export class GlobeEngine {
     this.containerEl = containerEl;
     this.onSelectCountry = options.onSelectCountry || null;
     this.onHoverCountry = options.onHoverCountry || null;
+    this.onDisputedSelect = options.onDisputedSelect || null;
     this.onSelectLandmark = options.onSelectLandmark || null;
     this.onHoverLandmark = options.onHoverLandmark || null;
     this.onReticleCountry = options.onReticleCountry || null;
@@ -1536,8 +1539,9 @@ export class GlobeEngine {
       const lat = Number(detail.lat);
       const lon = Number(detail.lon);
       let targetDist;
-      if (Number.isFinite(Number(detail.distance))) {
-        targetDist = Number(detail.distance);
+      const explicitDist = detail.distance ?? detail.dist;
+      if (explicitDist != null && Number.isFinite(Number(explicitDist))) {
+        targetDist = Number(explicitDist);
       } else if (detail.cityZoom) {
         const code = detail.iso2 ? String(detail.iso2).toUpperCase() : null;
         const country = code ? this.countryByIso.get(code) : null;
@@ -2963,6 +2967,17 @@ export class GlobeEngine {
    * @param {{ isTouch?: boolean }} [opts]
    * @returns {string|null} ISO-2 code or null
    */
+  setCallbacks(callbacks = {}) {
+    if (!callbacks || typeof callbacks !== 'object') return;
+    if ('onSelectCountry' in callbacks) this.onSelectCountry = callbacks.onSelectCountry || null;
+    if ('onHoverCountry' in callbacks) this.onHoverCountry = callbacks.onHoverCountry || null;
+    if ('onDisputedSelect' in callbacks) this.onDisputedSelect = callbacks.onDisputedSelect || null;
+    if ('onSelectLandmark' in callbacks) this.onSelectLandmark = callbacks.onSelectLandmark || null;
+    if ('onHoverLandmark' in callbacks) this.onHoverLandmark = callbacks.onHoverLandmark || null;
+    if ('onReticleCountry' in callbacks) this.onReticleCountry = callbacks.onReticleCountry || null;
+    if ('onCameraChange' in callbacks) this.onCameraChange = callbacks.onCameraChange || null;
+  }
+
   pickAtScreen(clientX, clientY, opts = null) {
     if (!this.camera || !this.containerEl) return null;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
@@ -3004,10 +3019,13 @@ export class GlobeEngine {
     const { lat, lon } = vec3ToLatLon(hitPt);
 
     // 3a. Disputed / Non-Self-Governing territory guard (e.g., Western Sahara EH):
-    //     Check BEFORE sovereign country polygons and nearest-neighbor snaps so clicking
-    //     anywhere inside Western Sahara (Laayoune, Smara, Boujdour, Dakhla, Aousserd)
-    //     always returns null (never MA or MR) while letting hover show its disputed tooltip!
-    if (this._pickDisputedAtLatLon(lat, lon)) {
+    //     Check strict disputed polygon BEFORE sovereign polygons so interior points
+    //     (Laayoune, Smara, Aousserd, Eastern Strip) always stay neutral (never MA or MR).
+    const strictDisputed = this._pickDisputedAtLatLon(lat, lon);
+    if (strictDisputed) {
+      if (opts?.notifyDisputed) {
+        this.onDisputedSelect?.({ ...strictDisputed, lat, lon });
+      }
       return null;
     }
 
@@ -3025,6 +3043,18 @@ export class GlobeEngine {
     const matchedIso = this._pickPolygonAtLatLon(lat, lon);
     if (matchedIso) {
       return matchedIso;
+    }
+
+    // 3c. Disputed territory coastal buffer (0.16°): invoked ONLY AFTER confirming NO sovereign
+    //     country polygon hit, so Morocco (Tan-Tan) and Mauritania (Nouadhibou) are never stolen,
+    //     while coastal peninsulas like Dakhla (23.70, -15.94) and Cape Bojador (26.13, -14.48)
+    //     cleanly register as Western Sahara instead of falling through to coastline snap.
+    const coastalDisputed = this._pickDisputedNearCoastal(lat, lon, 0.16);
+    if (coastalDisputed) {
+      if (opts?.notifyDisputed) {
+        this.onDisputedSelect?.({ ...coastalDisputed, lat, lon });
+      }
+      return null;
     }
 
     // 4. FOURTH: Ocean/island microstate pins (SG, MV, MT, TV, NR, PW, etc.) within 16px / 20px
@@ -3145,6 +3175,34 @@ export class GlobeEngine {
     return null;
   }
 
+  _pickDisputedNearCoastal(lat, lon, maxDistDeg = 0.16) {
+    if (!this.disputedList.length) return null;
+    let bestDisp = null;
+    let bestDist = maxDistDeg;
+
+    for (const disp of this.disputedList) {
+      for (const poly of disp.polygons) {
+        if (lat < poly.minLat - maxDistDeg || lat > poly.maxLat + maxDistDeg) continue;
+        if (!poly.isPolarCap && poly.lonSpan < 340) {
+          const dLon = Math.abs(wrapDeltaLon(lon, poly.centerLon));
+          if (dLon > poly.lonSpan * 0.5 + maxDistDeg + 0.5) continue;
+        }
+        const pts = poly.rings[0].pts;
+        const n = pts.length;
+        for (let i = 0; i < n; i++) {
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % n];
+          const d = pointToSegmentDistDeg(lat, lon, p1[1], p1[0], p2[1], p2[0]);
+          if (d <= bestDist) {
+            bestDist = d;
+            bestDisp = disp;
+          }
+        }
+      }
+    }
+    return bestDisp;
+  }
+
   pickDisputedAtScreen(clientX, clientY) {
     if (!this.disputedList.length || !this.camera || !this.containerEl) return null;
     if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) return null;
@@ -3161,13 +3219,25 @@ export class GlobeEngine {
       return null;
     }
     const { lat, lon } = vec3ToLatLon(hitPt);
-    return this._pickDisputedAtLatLon(lat, lon);
+    const strict = this._pickDisputedAtLatLon(lat, lon);
+    if (strict) {
+      return { ...strict, lat, lon };
+    }
+    // Only invoke coastal disputed fallback AFTER confirming NO sovereign country polygon hit
+    if (!this._pickPolygonAtLatLon(lat, lon)) {
+      const near = this._pickDisputedNearCoastal(lat, lon, 0.16);
+      if (near) {
+        return { ...near, lat, lon };
+      }
+    }
+    return null;
   }
 
   _pickCountryAtLatLon(lat, lon) {
     if (this._pickDisputedAtLatLon(lat, lon)) return null;
     const polyHit = this._pickPolygonAtLatLon(lat, lon);
     if (polyHit) return polyHit;
+    if (this._pickDisputedNearCoastal(lat, lon, 0.16)) return null;
     return this._snapNearestCoastline(lat, lon, 1.6);
   }
 
@@ -3234,7 +3304,7 @@ export class GlobeEngine {
       if (disp) {
         this._hoverActive = true;
         if (this.renderer?.domElement) {
-          this.renderer.domElement.style.cursor = '';
+          this.renderer.domElement.style.cursor = 'pointer';
         }
         this.onHoverCountry?.(
           {

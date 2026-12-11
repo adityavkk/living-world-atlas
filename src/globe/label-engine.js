@@ -18,6 +18,16 @@ const MAJOR_CONTINENTS = [
   { id: 'oc', name: 'OCEANIA', lat: -25, lon: 134 }
 ];
 
+const DISPUTED_TERRITORY_LABELS = [
+  {
+    id: 'EH',
+    name: 'Western Sahara',
+    subtitle: 'Disputed',
+    lat: 24.66,
+    lon: -13.15
+  }
+];
+
 // Iconic islands & cultural hubs given gentle priority boost at mid-zoom
 const ICONIC_BOOST = new Set([
   'JP', 'GB', 'IS', 'NZ', 'PH', 'ID', 'CU', 'GR', 'IT', 'ES', 'FR', 'DE',
@@ -154,6 +164,10 @@ export class LabelEngine {
     this._continents = MAJOR_CONTINENTS.map((c) => ({
       ...c,
       unit: latLonToVec3(c.lat, c.lon, 1)
+    }));
+    this._disputedLabels = DISPUTED_TERRITORY_LABELS.map((d) => ({
+      ...d,
+      unit: latLonToVec3(d.lat, d.lon, 1)
     }));
 
     // Normalize & priority-sort countries once
@@ -943,6 +957,11 @@ export class LabelEngine {
     }
 
     // -------------------------------------------------------------------------
+    // LAYER C2: Disputed / Non-Self-Governing Territory Labels (all lenses)
+    // -------------------------------------------------------------------------
+    this._renderDisputedTerritoryLabels({ dist, camera, boxes: placedBoxes });
+
+    // -------------------------------------------------------------------------
     // LAYER D: Subtle Open-Ocean UTC Time Zone Markers (strictly AABB collision-checked!)
     // -------------------------------------------------------------------------
     if (this.globe.lens === 'timezones') {
@@ -1447,6 +1466,92 @@ export class LabelEngine {
         2.6
       );
       drawn += 1;
+    }
+  }
+
+  _renderDisputedTerritoryLabels({ dist, camera, boxes }) {
+    if (!this._disputedLabels?.length) return;
+
+    const hoveredDispId = this.globe?.hoveredDisputed?.id || null;
+
+    for (const d of this._disputedLabels) {
+      const isHovered = hoveredDispId === d.id;
+      const zoomAlpha = isHovered ? 1.0 : smoothstep(28.5, 24.0, dist);
+      if (zoomAlpha < 0.05) continue;
+
+      const pt = this.globe.projectLatLon(d.lat, d.lon);
+      if (!pt.visible) continue;
+
+      const hDot = computeHorizonDot(d.unit, camera);
+      const horizonAlpha = smoothstep(0.08, 0.30, hDot);
+      const alpha = zoomAlpha * horizonAlpha * (isHovered ? 0.94 : 0.80);
+      if (alpha < 0.06) continue;
+
+      const fontSize = isHovered ? 11.4 : dist < 18.0 ? 10.8 : 10.2;
+      const font = `italic 500 ${fontSize}px ${FONT_SERIF}`;
+      const tracking = 0.35;
+      const mainW = this._measureTracked(font, d.name, tracking);
+      const mainH = fontSize + 3;
+
+      const showSub = dist < 20.0 && Boolean(d.subtitle);
+      const subFontSize = 8.4;
+      const subFont = `italic 500 ${subFontSize}px ${FONT_SANS}`;
+      const subTracking = 0.7;
+      const subW = showSub ? this._measureTracked(subFont, d.subtitle, subTracking) : 0;
+      const subGap = 2;
+      const subH = showSub ? subFontSize + 2 : 0;
+
+      const totalW = Math.max(mainW, subW);
+      const totalH = showSub ? mainH + subGap + subH : mainH;
+
+      const yOffsets = [0, -10, 10];
+      let placedCenterY = null;
+      for (const dy of yOffsets) {
+        const cy = pt.y + dy;
+        const y1 = cy - totalH * 0.5;
+        if (
+          this._tryReserveBox(
+            boxes,
+            pt.x - totalW * 0.5,
+            y1,
+            pt.x + totalW * 0.5,
+            y1 + totalH,
+            4,
+            12
+          )
+        ) {
+          placedCenterY = cy;
+          break;
+        }
+      }
+      if (placedCenterY === null) continue;
+
+      const mainY = showSub
+        ? placedCenterY - totalH * 0.5 + mainH * 0.5
+        : placedCenterY;
+      const mainFill = isHovered
+        ? `rgba(241, 245, 249, ${alpha.toFixed(3)})`
+        : `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+      const mainStroke = `rgba(5, 10, 22, ${(alpha * 0.95).toFixed(3)})`;
+
+      this._drawTrackedText(d.name, pt.x, mainY, font, tracking, mainFill, mainStroke, 3.2);
+
+      if (showSub) {
+        const subAlpha = smoothstep(20.0, 18.0, dist) * alpha * 0.78;
+        if (subAlpha >= 0.06) {
+          const subY = mainY + mainH * 0.5 + subGap + subH * 0.5;
+          this._drawTrackedText(
+            d.subtitle,
+            pt.x,
+            subY,
+            subFont,
+            subTracking,
+            `rgba(203, 213, 225, ${subAlpha.toFixed(3)})`,
+            `rgba(5, 10, 22, ${(subAlpha * 0.94).toFixed(3)})`,
+            2.4
+          );
+        }
+      }
     }
   }
 

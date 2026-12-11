@@ -3774,12 +3774,12 @@ export const AFRICA_DATA = {
       }
     ],
     greeting: {
-      native: 'ሰላም! አካም!',
-      phraseNative: 'ሰላም! እንኳን ወደ ኢትዮጵያ በደህና መጡ!',
-      romanized: 'Selam! Akam! Enkuan wede Ityopya bedehna metu!',
-      english: 'Peace and greetings in Amharic and Oromo! Warm welcome to Ethiopia!',
+      native: 'ሰላም! እንኳን ደህና መጡ!',
+      phraseNative: 'ሰላም! እንኳን ደህና መጡ!',
+      romanized: 'Selam! Enkwan dehna metu!',
+      english: 'Peace! Welcome!',
       langTag: 'am-ET',
-      languageName: 'Amharic, Afaan Oromoo & Tigrinya'
+      languageName: 'Amharic'
     },
     wonder: {
       animal: 'Gelada Baboon (Bleeding-Heart Monkey) & Ethiopian Wolf',

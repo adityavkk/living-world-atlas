@@ -276,6 +276,36 @@ async function main() {
       requestAnimationFrame(step);
     })`);
 
+    // 1b. Static Data Audit (R6 P1-1): Verify 0 placeholder photo credits in dist/data/countries.json
+    //     and confirm Peru (PE) credits Draceane + CC BY-SA 4.0!
+    report.checks.photoCredits = (() => {
+      const countriesPath = path.join(distDir, 'data', 'countries.json');
+      const raw = JSON.parse(fs.readFileSync(countriesPath, 'utf8'));
+      const list = Array.isArray(raw) ? raw : (raw.countries || Object.values(raw));
+      const placeholders = [];
+      let peCredit = '';
+      for (const c of list) {
+        const blob = JSON.stringify(c);
+        if (blob.includes('Wikimedia Commons Contributor') || blob.includes('CC BY-SA / Public Domain')) {
+          placeholders.push(c.iso2 || c.name || 'unknown');
+        }
+        if (String(c.iso2 || '').toUpperCase() === 'PE') {
+          peCredit = c?.media?.photoCredit || [c?.media?.photoArtist, c?.media?.photoLicense]
+            .filter(Boolean)
+            .join(' · ');
+        }
+      }
+      const peOk = /Draceane/i.test(peCredit) && /CC BY-SA 4\.0/i.test(peCredit);
+      return {
+        totalCountries: list.length,
+        placeholderCount: placeholders.length,
+        placeholders: placeholders.slice(0, 10),
+        peCredit,
+        peOk,
+        ok: placeholders.length === 0 && peOk
+      };
+    })();
+
     // 2. Real drag spin test (verify 1:1 trackball feel, NOT 244 deg wild spin!)
     const beforeCam = await cdp.eval(`window.__ATLAS__.getState().camera`);
     await cdp.drag(540, 450, 740, 410, 14);
@@ -296,10 +326,12 @@ async function main() {
       { label: 'WSahara_Smara', lat: 26.74, lon: -11.67, expect: null },
       { label: 'WSahara_Boujdour', lat: 26.13, lon: -14.48, expect: null },
       { label: 'WSahara_Dakhla', lat: 23.71, lon: -15.94, expect: null },
+      { label: 'WSahara_Dakhla_Coastal', lat: 23.70, lon: -15.94, expect: null },
       { label: 'WSahara_Aousserd', lat: 22.55, lon: -14.33, expect: null },
       { label: 'WSahara_EasternStrip', lat: 24.20, lon: -13.10, expect: null },
       { label: 'Morocco_Marrakech', lat: 31.63, lon: -7.98, expect: 'MA' },
-      { label: 'Morocco_TanTan', lat: 28.44, lon: -11.10, expect: 'MA' }
+      { label: 'Morocco_TanTan', lat: 28.44, lon: -11.10, expect: 'MA' },
+      { label: 'Mauritania_Nouadhibou', lat: 20.93, lon: -17.03, expect: 'MR' }
     ];
     report.checks.surroundingPicks = [];
     for (const s of surroundTests) {
@@ -311,6 +343,38 @@ async function main() {
       })()`);
       report.checks.surroundingPicks.push({ ...s, picked, ok: picked === s.expect });
     }
+
+    // 2c. R6 P2-3 & P2-4: Real click/tap on Western Sahara (Laayoune + Dakhla coastal 23.70, -15.94)
+    //     must display the "Western Sahara — Disputed Territory" toast while keeping selectedIso2 === null!
+    await cdp.eval(`window.__ATLAS__.closeDossier()`);
+    report.checks.westernSaharaTap = [];
+    for (const wsPt of [
+      { label: 'Laayoune', lat: 27.15, lon: -13.20 },
+      { label: 'Dakhla', lat: 23.70, lon: -15.94 }
+    ]) {
+      const proj = await cdp.eval(`(async () => {
+        const stack = document.querySelector('[data-role="toast-stack"]');
+        if (stack) stack.innerHTML = '';
+        window.__ATLAS__.focusLatLonImmediate(${wsPt.lat}, ${wsPt.lon}, 15);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return window.__ATLAS__.projectLatLon(${wsPt.lat}, ${wsPt.lon});
+      })()`);
+      if (proj && proj.visible) {
+        await cdp.click(proj.x, proj.y);
+        await sleep(300);
+        const res = await cdp.eval(`(() => ({
+          selectedIso2: window.__ATLAS__.getState().selectedIso2,
+          toastTitle: document.querySelector('.atlas-toast-title')?.textContent?.trim() || null,
+          toastSub: document.querySelector('.atlas-toast-sub')?.textContent?.trim() || null
+        }))()`);
+        const ok = res.selectedIso2 === null && /Western Sahara\s*—\s*Disputed Territory/i.test(res.toastTitle || '');
+        report.checks.westernSaharaTap.push({ ...wsPt, ...res, ok });
+      } else {
+        report.checks.westernSaharaTap.push({ ...wsPt, ok: false, reason: 'not visible' });
+      }
+    }
+    // Wait past TouchController's double-tap window before clicking center pixel on a new country
+    await sleep(450);
 
     // 3. Real click picking test across diverse continents + microstate!
     const pickTargets = [
@@ -456,7 +520,13 @@ async function main() {
       const laayoune = await runQuery('Laayoune');
       laayoune.ok = laayoune.kind === 'disputed' && laayoune.dispId === 'EH' && laayoune.selectedIso2 === null && /Western Sahara/i.test(laayoune.toastTitle || '') && laayoune.toastCountDuringSearch === 0;
 
-      return [mumbai, sevastopol, ws, laayoune];
+      // R6 P2-7: Admin-1 subdivision search ("Crimea" -> Ukraine UA)
+      window.__ATLAS__.closeDossier();
+      await new Promise(r => setTimeout(r, 150));
+      const crimea = await runQuery('Crimea');
+      crimea.ok = crimea.kind === 'admin1' && crimea.iso2Attr === 'UA' && crimea.selectedIso2 === 'UA' && crimea.toastCountDuringSearch === 0;
+
+      return [mumbai, sevastopol, ws, laayoune, crimea];
     })()`);
 
     // 5. Switch Data Lenses (Political, Languages, Musical Regions)
@@ -532,6 +602,46 @@ async function main() {
     })()`);
     await sleep(700);
     shots.push(await cdp.screenshot('06h-desktop-morocco-wsahara'));
+
+    // 06i (R6 P2-6 + P2-4): Verify Desktop 1440x900 Political lens Legend vs Toast non-overlap
+    //     (with Dossier OPEN for tightest layout!) + Disputed Territory legend swatch present!
+    const wsClickPt = await cdp.eval(`(async () => {
+      window.__ATLAS__.setLens('political');
+      window.__ATLAS__.selectCountry('MA');
+      await new Promise(r => setTimeout(r, 400));
+      window.__ATLAS__.focusLatLonImmediate(27.15, -13.20, 15.8);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return window.__ATLAS__.projectLatLon(27.15, -13.20);
+    })()`);
+    if (wsClickPt && wsClickPt.visible) {
+      await cdp.click(wsClickPt.x, wsClickPt.y);
+      await sleep(350);
+    }
+    report.checks.desktopToastLegendClearance = await cdp.eval(`(() => {
+      const legend = document.querySelector('.atlas-lens-legend, [data-role="lens-legend"]');
+      const toast = document.querySelector('.atlas-toast');
+      const legendRect = legend ? legend.getBoundingClientRect() : null;
+      const toastRect = toast ? toast.getBoundingClientRect() : null;
+      const hasDisputedSwatch = Boolean(
+        legend?.querySelector('.legend-swatch-disputed') &&
+        /Disputed Territory/i.test(legend?.textContent || '')
+      );
+      const gapPx = (legendRect && toastRect) ? Math.round(toastRect.left - legendRect.right) : null;
+      const ok = Boolean(
+        legendRect && legendRect.width > 0 &&
+        toastRect && toastRect.width > 0 &&
+        toastRect.left >= legendRect.right + 8 &&
+        hasDisputedSwatch
+      );
+      return {
+        ok,
+        hasDisputedSwatch,
+        legendRight: legendRect ? Math.round(legendRect.right) : null,
+        toastLeft: toastRect ? Math.round(toastRect.left) : null,
+        gapPx
+      };
+    })()`);
+    await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
     await cdp.eval(`(() => {
       window.__ATLAS__.setLens('music');
@@ -637,13 +747,21 @@ async function main() {
     })()`);
 
     const allSurroundingOk = report.checks.surroundingPicks.every((p) => p.ok);
+    const allWsTapOk = Array.isArray(report.checks.westernSaharaTap) && report.checks.westernSaharaTap.length >= 2 && report.checks.westernSaharaTap.every((w) => w.ok);
     const allSearchOk = Array.isArray(report.checks.cityAndDisputedSearch) && report.checks.cityAndDisputedSearch.every((s) => s.ok);
     const allToastOk = Boolean(report.viewports.ipadLandscape?.toastHiddenOnSearch) && !report.viewports.ipadPortrait?.toastCoversQuest;
+    const photoCreditsOk = Boolean(report.checks.photoCredits?.ok);
+    const desktopToastLegendOk = Boolean(report.checks.desktopToastLegendClearance?.ok);
     report.checks.v6AssertionsOk = allSurroundingOk && allSearchOk && allToastOk;
+    report.checks.v7AssertionsOk =
+      report.checks.v6AssertionsOk &&
+      allWsTapOk &&
+      photoCreditsOk &&
+      desktopToastLegendOk;
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v6AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v7AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

@@ -5,6 +5,7 @@
 //   - dist/data/countries.json
 //   - dist/data/world-geo.json
 //   - dist/data/flags.json
+//   - dist/data/admin1-index.json
 // And runs a strict automated integrity & geometric verification suite.
 
 import fs from 'node:fs';
@@ -615,14 +616,25 @@ function buildWonder(c, override, gem, subProfile, neighborNames, biomeLabel, in
   };
 }
 
+const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Anonymous$/i;
+const FORBIDDEN_PHOTO_LICENSE_RE = /CC BY-SA\s*\/\s*Public Domain/i;
+
 function formatPhotoCredit(manifestEntry) {
-  if (!manifestEntry) return 'Wikimedia Commons (CC BY-SA)';
-  const artist = (manifestEntry.artist || 'Wikimedia Commons Contributor')
+  if (!manifestEntry) {
+    throw new Error('formatPhotoCredit called with missing manifestEntry');
+  }
+  const artist = String(manifestEntry.artist || '')
     .replace(/This Photo was taken by\s*/i, '')
     .replace(/\.\s*Feel free to use.*$/i, '')
     .trim();
-  const license = manifestEntry.license || 'CC BY-SA';
-  return `${artist} · ${license}`;
+  const license = String(manifestEntry.license || '').trim();
+  if (!artist || FORBIDDEN_PHOTO_ARTIST_RE.test(artist)) {
+    throw new Error(`Invalid or placeholder photo artist for ${manifestEntry.id || manifestEntry.file}: "${artist}"`);
+  }
+  if (!license || FORBIDDEN_PHOTO_LICENSE_RE.test(license)) {
+    throw new Error(`Invalid or placeholder photo license for ${manifestEntry.id || manifestEntry.file}: "${license}"`);
+  }
+  return `${artist} · ${license} · Wikimedia Commons`;
 }
 
 function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, photoManifest) {
@@ -631,12 +643,19 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
   const biomePhoto = photoManifest[biomePhotoKey];
 
   const hasDedicatedPhoto = Boolean(countryPhoto && fs.existsSync(path.join(rootDir, countryPhoto.file)));
-  const photoFile = hasDedicatedPhoto ? countryPhoto.file : biomePhoto.file;
+  const activePhoto = hasDedicatedPhoto ? countryPhoto : biomePhoto;
+  const photoFile = activePhoto.file;
   const photoCaption = hasDedicatedPhoto
     ? countryPhoto.caption
     : `${wonder.landmark} — ${biomeLabel} of ${countryName}`;
-  const photoCredit = formatPhotoCredit(hasDedicatedPhoto ? countryPhoto : biomePhoto);
+  const photoCredit = formatPhotoCredit(activePhoto);
+  const photoArtist = String(activePhoto.artist || '').trim();
+  const photoLicense = String(activePhoto.license || '').trim();
+  const photoCommonsUrl = activePhoto.commonsUrl || '';
   const secondaryBiomePhoto = biomePhoto.file;
+  const biomeCredit = formatPhotoCredit(biomePhoto);
+  const biomeArtist = String(biomePhoto.artist || '').trim();
+  const biomeLicense = String(biomePhoto.license || '').trim();
 
   const leadInst = instList[0]?.name || 'traditional instruments';
   const secondInst = instList[1]?.name ? ` and ${instList[1].name}` : '';
@@ -663,7 +682,13 @@ function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, phot
     photoFile,
     photoCaption,
     photoCredit,
+    photoArtist,
+    photoLicense,
+    ...(photoCommonsUrl ? { photoCommonsUrl } : {}),
     secondaryBiomePhoto,
+    biomeCredit,
+    biomeArtist,
+    biomeLicense,
     filmstripChapters
   };
 }
@@ -1182,10 +1207,33 @@ function main() {
     }
   }
 
+  // 6b. Build compact global Admin-1 Search Index across all 197 assets/admin1/*.json files
+  // Compact tuple format: [name, iso2, lat, lon, type] sorted alphabetically by name, then iso2
+  const admin1Index = [];
+  let admin1FilesRead = 0;
+  for (const c of countries) {
+    const a1Path = path.join(rootDir, 'assets', 'admin1', `${c.iso2}.json`);
+    if (!fs.existsSync(a1Path)) continue;
+    admin1FilesRead++;
+    const a1Data = JSON.parse(fs.readFileSync(a1Path, 'utf8'));
+    const a1States = Array.isArray(a1Data.states) ? a1Data.states : [];
+    for (const st of a1States) {
+      admin1Index.push([
+        String(st.name || '').trim(),
+        c.iso2,
+        round2(Number(st.lat)),
+        round2(Number(st.lon)),
+        String(st.type || 'Subdivision').trim()
+      ]);
+    }
+  }
+  admin1Index.sort((a, b) => a[0].localeCompare(b[0], 'en') || a[1].localeCompare(b[1], 'en'));
+
   // 7. Write dist/data/*.json
   const countriesPath = path.join(outDir, 'countries.json');
   const worldGeoPath = path.join(outDir, 'world-geo.json');
   const flagsPath = path.join(outDir, 'flags.json');
+  const admin1IndexPath = path.join(outDir, 'admin1-index.json');
 
   const worldGeoObj = {
     type: 'FeatureCollection',
@@ -1197,6 +1245,7 @@ function main() {
   fs.writeFileSync(countriesPath, JSON.stringify(countries, null, 2));
   fs.writeFileSync(worldGeoPath, JSON.stringify(worldGeoObj));
   fs.writeFileSync(flagsPath, JSON.stringify(flagsMap));
+  fs.writeFileSync(admin1IndexPath, JSON.stringify(admin1Index));
 
   // ===========================================================================
   // 8. Built-in Automated Integrity & Precision Verification Suite
@@ -1214,6 +1263,51 @@ function main() {
   for (let i = 1; i < countries.length; i++) {
     if (countries[i - 1].name.localeCompare(countries[i].name, 'en') > 0) {
       errors.push(`Unsorted countries: ${countries[i - 1].name} > ${countries[i].name}`);
+    }
+  }
+
+  // R6 P1-1 HARD VALIDATOR: Verify ALL 89 manifest photos have real photographer & exact license
+  const manifestEntries = Object.entries(photoManifest);
+  if (manifestEntries.length < 89) {
+    errors.push(`Expected >= 89 photo manifest entries, got ${manifestEntries.length}`);
+  }
+  for (const [photoKey, entry] of manifestEntries) {
+    const artist = String(entry?.artist || '').trim();
+    const license = String(entry?.license || '').trim();
+    if (!artist || FORBIDDEN_PHOTO_ARTIST_RE.test(artist)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty artist in assets/photos/manifest.json[${photoKey}]: "${artist}"`);
+    }
+    if (!license || FORBIDDEN_PHOTO_LICENSE_RE.test(license)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty license in assets/photos/manifest.json[${photoKey}]: "${license}"`);
+    }
+  }
+
+  // R6 P2-7 HARD VALIDATOR: Verify compact admin1-index.json covers all 3,791 Admin-1 subdivisions
+  if (admin1FilesRead !== countries.length) {
+    errors.push(`R6 P2-7 FAIL: Expected ${countries.length} Admin-1 source files, read ${admin1FilesRead}`);
+  }
+  const expectedTotalAdmin1 = countries.reduce((sum, c) => sum + (c.admin1Count || 0), 0);
+  if (admin1Index.length !== expectedTotalAdmin1 || admin1Index.length < 3791) {
+    errors.push(`R6 P2-7 FAIL: admin1-index.json count mismatch (${admin1Index.length} entries vs ${expectedTotalAdmin1} sum across countries)`);
+  }
+  for (const tuple of admin1Index) {
+    if (!Array.isArray(tuple) || tuple.length !== 5 || !tuple[0] || !tuple[1] || !Number.isFinite(tuple[2]) || !Number.isFinite(tuple[3]) || !tuple[4]) {
+      errors.push(`R6 P2-7 FAIL: Malformed tuple in admin1-index.json: ${JSON.stringify(tuple)}`);
+      break;
+    }
+  }
+  const requiredAdmin1Spots = [
+    ['Crimea', 'UA'],
+    ['Sevastopol', 'UA'],
+    ['California', 'US'],
+    ['Hokkaidō', 'JP'],
+    ['Bayern', 'DE'],
+    ['Abai', 'KZ'],
+    ['Trøndelag', 'NO']
+  ];
+  for (const [reqName, reqIso] of requiredAdmin1Spots) {
+    if (!admin1Index.some(([n, iso]) => n === reqName && iso === reqIso)) {
+      errors.push(`R6 P2-7 FAIL: Missing expected subdivision "${reqName}" (${reqIso}) in dist/data/admin1-index.json`);
     }
   }
 
@@ -1258,6 +1352,21 @@ function main() {
     }
     if (!c.media?.photoFile || !fs.existsSync(path.join(rootDir, c.media.photoFile))) {
       errors.push(`Missing photoFile on disk for ${c.iso2}: ${c.media?.photoFile}`);
+    }
+    if (!c.media?.photoCredit || FORBIDDEN_PHOTO_ARTIST_RE.test(c.media.photoCredit) || FORBIDDEN_PHOTO_LICENSE_RE.test(c.media.photoCredit)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty photoCredit on ${c.iso2}: "${c.media?.photoCredit || ''}"`);
+    }
+    if (!c.media?.photoArtist || FORBIDDEN_PHOTO_ARTIST_RE.test(c.media.photoArtist)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty photoArtist on ${c.iso2}: "${c.media?.photoArtist || ''}"`);
+    }
+    if (!c.media?.photoLicense || FORBIDDEN_PHOTO_LICENSE_RE.test(c.media.photoLicense)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty photoLicense on ${c.iso2}: "${c.media?.photoLicense || ''}"`);
+    }
+    if (!c.media?.biomeCredit || FORBIDDEN_PHOTO_ARTIST_RE.test(c.media.biomeCredit) || FORBIDDEN_PHOTO_LICENSE_RE.test(c.media.biomeCredit)) {
+      errors.push(`R6 P1-1 FAIL: Placeholder/empty biomeCredit on ${c.iso2}: "${c.media?.biomeCredit || ''}"`);
+    }
+    if (c.iso2 === 'PE' && (!c.media.photoCredit.includes('Draceane') || !c.media.photoCredit.includes('CC BY-SA 4.0'))) {
+      errors.push(`R6 P1-1 FAIL: Peru (PE) photoCredit must contain Draceane & CC BY-SA 4.0, got "${c.media.photoCredit}"`);
     }
     if (!c.media?.secondaryBiomePhoto || !fs.existsSync(path.join(rootDir, c.media.secondaryBiomePhoto))) {
       errors.push(`Missing secondaryBiomePhoto on disk for ${c.iso2}: ${c.media?.secondaryBiomePhoto}`);
@@ -1651,12 +1760,16 @@ function main() {
     }
   }
 
-  // Verify world-geo.json size < 1.5 MB
+  // Verify world-geo.json size < 1.5 MB and admin1-index.json compact
   const countriesBytes = fs.statSync(countriesPath).size;
   const worldGeoBytes = fs.statSync(worldGeoPath).size;
   const flagsBytes = fs.statSync(flagsPath).size;
+  const admin1IndexBytes = fs.statSync(admin1IndexPath).size;
   if (worldGeoBytes >= 1.5 * 1024 * 1024) {
     errors.push(`world-geo.json exceeds 1.5 MB limit: ${(worldGeoBytes / (1024 * 1024)).toFixed(2)} MB`);
+  }
+  if (admin1IndexBytes >= 250 * 1024) {
+    errors.push(`admin1-index.json exceeds 250 KB compact budget: ${(admin1IndexBytes / 1024).toFixed(1)} KB`);
   }
 
   // Verify latLonToVec3 / vec3ToLatLon roundtrip precision < 0.001° on 8 global cities
@@ -1712,16 +1825,18 @@ function main() {
   console.log(`   Crimea UN GA Res 68/262 Check: Simferopol & Sevastopol strictly inside UA & outside RU | Kyiv in UA | Moscow & Krasnodar in RU (PASS)`);
   console.log(`   Western Sahara 27.6667°N Split Check: Laayoune, Smara, Boujdour, Dakhla, Aousserd, Bir Lehlou, Eastern Strip inside EH & outside MA/MR | Rabat, Marrakech, Agadir, Tan-Tan inside MA | Nouakchott, Nouadhibou inside MR (PASS)`);
   console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
-  console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (0 missing)`);
+  console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (${manifestEntries.length}/${manifestEntries.length} verified real Wikimedia Commons credits, 0 placeholders)`);
+  console.log(`   Admin-1 Search Index: ${admin1Index.length} subdivisions across ${admin1FilesRead} countries`);
   console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);
   console.log(`   Graph Coloring: 0 border collisions; palette distribution = [${colorCounts.join(', ')}]`);
   console.log(`   Centroid Interior Check: ${countries.length - outsideCentroidCount}/${countries.length} strictly inside polygons (0 outside)`);
   console.log(`   Coordinate Roundtrip Max Error (8 cities): ${maxRoundtripErr.toExponential(2)}° (< 0.001° PASS)`);
   console.log(`   Sample Centroids: ${sampleCheck}`);
   console.log(`   Output Sizes:`);
-  console.log(`     - dist/data/countries.json : ${(countriesBytes / 1024).toFixed(1)} KB`);
-  console.log(`     - dist/data/world-geo.json : ${(worldGeoBytes / 1024).toFixed(1)} KB (${(worldGeoBytes / (1024 * 1024)).toFixed(2)} MB)`);
-  console.log(`     - dist/data/flags.json     : ${(flagsBytes / 1024).toFixed(1)} KB`);
+  console.log(`     - dist/data/countries.json    : ${(countriesBytes / 1024).toFixed(1)} KB`);
+  console.log(`     - dist/data/world-geo.json    : ${(worldGeoBytes / 1024).toFixed(1)} KB (${(worldGeoBytes / (1024 * 1024)).toFixed(2)} MB)`);
+  console.log(`     - dist/data/flags.json        : ${(flagsBytes / 1024).toFixed(1)} KB`);
+  console.log(`     - dist/data/admin1-index.json : ${(admin1IndexBytes / 1024).toFixed(1)} KB (${admin1IndexBytes} B)`);
 }
 
 main();

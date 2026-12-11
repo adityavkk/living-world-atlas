@@ -1163,17 +1163,19 @@ const MUSIC_TRACKS = [
     searchQueries: ['bandoneon tango', 'argentine tango']
   },
   {
+    // REPLACED (v7 R6 P2-5) dubious SoundCloud "circa 1910" Alma Llanera (composed 1914) with unimpeachable
+    // pre-1923 PD 1921 Odeón 78rpm archive recording of Paraguayan master Agustín Pío Barrios ("Mangoré")!
     trackId: 'paraguayan_harp',
-    region: 'Paraguay & South American Folk Harp',
-    originCountries: ['VE'],
+    region: 'Paraguay',
+    originCountries: ['PY'],
     candidates: [
       {
-        file: 'File:Alma Llanera - Instrumental al arpa.ogg',
-        title: 'Alma Llanera — South American Diatonic Folk Harp',
-        performerOverride: 'Traditional Venezuelan Joropo Harp Ensemble (c. 1910)',
-        authenticity: 'regional_standin',
-        originCountries: ['VE'],
-        seekSec: 10
+        file: 'File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg',
+        title: 'Rapsodia Americana (1921) — Archival Paraguayan Guitar',
+        performerOverride: 'Agustín Pío Barrios "Mangoré" (Odeón Archive, 1921)',
+        authenticity: 'field_recording',
+        originCountries: ['PY'],
+        seekSec: 24
       },
       {
         file: "File:02 Ch'ullalla Sarachamanta.wav",
@@ -1184,7 +1186,7 @@ const MUSIC_TRACKS = [
         seekSec: 6
       }
     ],
-    searchQueries: ['arpa llanera', 'arpa folk']
+    searchQueries: ['agustin barrios', 'arpa paraguaya']
   },
   {
     trackId: 'zampona_andean',
@@ -1926,9 +1928,9 @@ const HUMAN_GREETING_LIBRARY = {
     slug: 'll_he'
   },
   vi: {
-    file: 'File:WikiWelcome-ABAL1412-vi (north).wav',
+    file: 'File:Voyager Golden Record greeting in Vietnamese.ogg',
     langName: 'Vietnamese',
-    spokenText: 'Xin chào!',
+    spokenText: 'Chân thành gửi tới các bạn lời chào thân hữu.',
     slug: 'll_vi'
   },
   id: {
@@ -2691,11 +2693,11 @@ function resolveCountryTtsPlan(country) {
 }
 
 function classifyClipScope(spokenText, isHuman = false) {
-  if (isHuman) return 'greeting';
   const clean = String(spokenText || '').trim();
   if (!clean) return 'greeting';
   const words = clean.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
   if (words.length >= 4) return 'phrase';
+  if (isHuman) return 'greeting';
   const clauses = clean
     .split(/[!?।.]+/)
     .map((c) => c.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)))

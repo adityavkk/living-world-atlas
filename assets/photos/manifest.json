@@ -9,7 +9,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 59893,
     "width": 800,
-    "height": 391
+    "height": 391,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg"
   },
   "IN": {
     "id": "IN",
@@ -21,7 +22,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 144386,
     "width": 800,
-    "height": 526
+    "height": 526,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg"
   },
   "TH": {
     "id": "TH",
@@ -33,7 +35,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 160159,
     "width": 800,
-    "height": 534
+    "height": 534,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%87%E0%B8%9B%E0%B8%A3%E0%B8%B2%E0%B8%87%E0%B8%84%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%932.jpg"
   },
   "KR": {
     "id": "KR",
@@ -45,7 +48,8 @@
     "license": "KOGL Type 1",
     "bytes": 191372,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg"
   },
   "VN": {
     "id": "VN",
@@ -57,7 +61,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 143384,
     "width": 800,
-    "height": 561
+    "height": 561,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_in_2019.jpg"
   },
   "CN": {
     "id": "CN",
@@ -69,7 +74,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 211405,
     "width": 800,
-    "height": 531
+    "height": 531,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg"
   },
   "KH": {
     "id": "KH",
@@ -81,7 +87,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 240097,
     "width": 800,
-    "height": 544
+    "height": 544,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Angkor_Wat.jpg"
   },
   "LK": {
     "id": "LK",
@@ -93,7 +100,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 219939,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg"
   },
   "BT": {
     "id": "BT",
@@ -101,11 +109,12 @@
     "title": "Paro Taktsang",
     "caption": "Paro Taktsang cliffside monastery in Bhutan",
     "sourceFile": "File:Paro_Taktsang,_Bhutan_(edited).jpg",
-    "artist": "Original: Nina R from Africa Derivative work: UnpetitproleX",
+    "artist": "Original: Nina R from Africa; Derivative work: UnpetitproleX",
     "license": "CC BY 2.0",
     "bytes": 299816,
     "width": 800,
-    "height": 524
+    "height": 524,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Paro_Taktsang,_Bhutan_(edited).jpg"
   },
   "NP": {
     "id": "NP",
@@ -117,7 +126,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 219610,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg"
   },
   "MM": {
     "id": "MM",
@@ -129,7 +139,8 @@
     "license": "CC BY 2.0",
     "bytes": 225428,
     "width": 800,
-    "height": 523
+    "height": 523,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bagan,_Burma.jpg"
   },
   "ID": {
     "id": "ID",
@@ -141,7 +152,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 220220,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pradaksina.jpg"
   },
   "SG": {
     "id": "SG",
@@ -149,11 +161,12 @@
     "title": "Gardens by the Bay",
     "caption": "Supertree Grove at Gardens by the Bay, Singapore",
     "sourceFile": "File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg",
-    "artist": "Shiny Things.",
+    "artist": "Shiny Things",
     "license": "CC BY 2.0",
     "bytes": 253517,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg"
   },
   "PH": {
     "id": "PH",
@@ -161,11 +174,12 @@
     "title": "Banaue Rice Terraces",
     "caption": "Ancient mountain rice terraces of Ifugao",
     "sourceFile": "File:Banaue-terrace.JPG",
-    "artist": "User: (WT-shared) Roundtheworld at wts wikivoyage",
+    "artist": "Roundtheworld (Wikivoyage)",
     "license": "Public domain",
     "bytes": 277591,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Banaue-terrace.JPG"
   },
   "UZ": {
     "id": "UZ",
@@ -173,11 +187,12 @@
     "title": "Registan",
     "caption": "Tilework madrasas of Registan Square in Samarkand",
     "sourceFile": "File:RegistanSquare_Samarkand.jpg",
-    "artist": "Registan_-_Gusjer.jpg: Gustavo Jeronimo from Aranjuez, Spain derivative work: Mr",
+    "artist": "Gustavo Jeronimo from Aranjuez, Spain; derivative work: MrPanyGoff",
     "license": "CC BY 2.0",
     "bytes": 229016,
     "width": 800,
-    "height": 600
+    "height": 600,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:RegistanSquare_Samarkand.jpg"
   },
   "MN": {
     "id": "MN",
@@ -185,11 +200,12 @@
     "title": "Gobi Desert",
     "caption": "Steppe and sand dunes of Mongolia",
     "sourceFile": "File:Gobi_Desert.jpg",
-    "artist": "Wikimedia Commons Contributor",
+    "artist": "Junming",
     "license": "CC BY-SA 3.0",
     "bytes": 119566,
     "width": 800,
-    "height": 600
+    "height": 600,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gobi_Desert.jpg"
   },
   "PK": {
     "id": "PK",
@@ -201,7 +217,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 249760,
     "width": 800,
-    "height": 600
+    "height": 600,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chogori.jpg"
   },
   "TR": {
     "id": "TR",
@@ -213,7 +230,8 @@
     "license": "CC BY 2.0",
     "bytes": 206621,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cappadocia_balloon_trip,_Ortahisar_Castle_(11893715185).jpg"
   },
   "JO": {
     "id": "JO",
@@ -225,7 +243,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 197773,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Al_Deir_Petra.JPG"
   },
   "AE": {
     "id": "AE",
@@ -237,7 +256,8 @@
     "license": "CC BY 2.0",
     "bytes": 82861,
     "width": 800,
-    "height": 534
+    "height": 534,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg"
   },
   "IR": {
     "id": "IR",
@@ -249,7 +269,8 @@
     "license": "CC BY 4.0",
     "bytes": 189765,
     "width": 800,
-    "height": 530
+    "height": 530,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:2018-09-21_Iran,_Persepolis,_Tachara_(from_the_southeast).jpg"
   },
   "GE": {
     "id": "GE",
@@ -257,11 +278,12 @@
     "title": "Gergeti Trinity Church",
     "caption": "Gergeti Trinity Church beneath Mount Kazbek",
     "sourceFile": "File:Gergeti_Trinity_Church_09.23.jpg",
-    "artist": "This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images,",
+    "artist": "Supanut Arunoprayote",
     "license": "CC BY 4.0",
     "bytes": 256627,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gergeti_Trinity_Church_09.23.jpg"
   },
   "EG": {
     "id": "EG",
@@ -273,7 +295,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 98852,
     "width": 800,
-    "height": 333
+    "height": 333,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg"
   },
   "KE": {
     "id": "KE",
@@ -285,7 +308,8 @@
     "license": "GFDL",
     "bytes": 93270,
     "width": 800,
-    "height": 534
+    "height": 534,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sunset_and_clouds_over_Maasai_Mara_savanna_landscape,_Kenya.jpg"
   },
   "TZ": {
     "id": "TZ",
@@ -297,7 +321,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 160856,
     "width": 800,
-    "height": 535
+    "height": 535,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg"
   },
   "ZA": {
     "id": "ZA",
@@ -309,7 +334,8 @@
     "license": "CC BY 2.0",
     "bytes": 117691,
     "width": 800,
-    "height": 523
+    "height": 523,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Table_Mountain_DanieVDM.jpg"
   },
   "MA": {
     "id": "MA",
@@ -321,7 +347,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 296214,
     "width": 800,
-    "height": 532
+    "height": 532,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg"
   },
   "ML": {
     "id": "ML",
@@ -333,7 +360,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 198389,
     "width": 800,
-    "height": 532
+    "height": 532,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg"
   },
   "ET": {
     "id": "ET",
@@ -345,7 +373,8 @@
     "license": "CC BY 3.0",
     "bytes": 300431,
     "width": 800,
-    "height": 693
+    "height": 693,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lalibela,_san_giorgio,_esterno_24.jpg"
   },
   "MG": {
     "id": "MG",
@@ -357,7 +386,8 @@
     "license": "CC BY-SA 2.0",
     "bytes": 114429,
     "width": 800,
-    "height": 378
+    "height": 378,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Adansonia_grandidieri_Pat_Hooper.jpg"
   },
   "NG": {
     "id": "NG",
@@ -369,7 +399,8 @@
     "license": "CC BY 2.0",
     "bytes": 118323,
     "width": 800,
-    "height": 421
+    "height": 421,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Zuma_Rock.jpg"
   },
   "ZW": {
     "id": "ZW",
@@ -381,7 +412,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 543153,
     "width": 800,
-    "height": 1243
+    "height": 1243,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_04.jpg"
   },
   "NA": {
     "id": "NA",
@@ -393,7 +425,8 @@
     "license": "GFDL 1.2",
     "bytes": 120599,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sossusvlei.jpg"
   },
   "GH": {
     "id": "GH",
@@ -405,7 +438,8 @@
     "license": "CC BY-SA 3.0",
     "bytes": 162344,
     "width": 800,
-    "height": 601
+    "height": 601,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cape_Coast_Castle,_Cape_Coast,_Ghana.JPG"
   },
   "SN": {
     "id": "SN",
@@ -417,7 +451,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 147310,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:RetbaLakeShore.jpg"
   },
   "IT": {
     "id": "IT",
@@ -429,7 +464,8 @@
     "license": "CC BY-SA 4.0",
     "bytes": 192495,
     "width": 800,
-    "height": 560
+    "height": 560,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
   },
   "ES": {
     "id": "ES",
@@ -441,7 +477,8 @@
     "license": "CC0",
     "bytes": 200728,
     "width": 800,
-    "height": 532
+    "height": 532,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg"
   },
   "FR": {
     "id": "FR",
@@ -453,7 +490,8 @@
     "license": "Public domain",
     "bytes": 278029,
     "width": 800,
-    "height": 1332
+    "height": 1332,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg"
   },
   "GB": {
     "id": "GB",
@@ -465,7 +503,8 @@
     "license": "CC BY 2.0",
     "bytes": 164866,
     "width": 800,
-    "height": 600
+    "height": 600,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg"
   },
   "DE": {
     "id": "DE",
@@ -477,7 +516,8 @@
     "license": "CC BY 4.0",
     "bytes": 212869,
     "width": 800,
-    "height": 609
+    "height": 609,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg"
   },
   "IS": {
     "id": "IS",
@@ -485,11 +525,12 @@
     "title": "Kirkjufell",
     "caption": "Mount Kirkjufell and waterfalls in Iceland",
     "sourceFile": "File:Kirkjufell_in_Iceland.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Anjali Kiggal",
+    "license": "CC BY-SA 4.0",
     "bytes": 198382,
     "width": 800,
-    "height": 534
+    "height": 534,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kirkjufell_in_Iceland.jpg"
   },
   "NO": {
     "id": "NO",
@@ -497,11 +538,12 @@
     "title": "Geirangerfjord",
     "caption": "Steep emerald cliffs of Geirangerfjord in Norway",
     "sourceFile": "File:Geirangerfjord_.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Andreas Trepte",
+    "license": "CC BY-SA 2.5",
     "bytes": 232404,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Geirangerfjord_.jpg"
   },
   "CH": {
     "id": "CH",
@@ -509,11 +551,12 @@
     "title": "Matterhorn",
     "caption": "The pyramidal peak of the Matterhorn in the Swiss Alps",
     "sourceFile": "File:Matterhorn_from_Domhütte_-_2.jpg",
-    "artist": "Photo: chil, on Camptocamp.org Derivative work:Zacharie Grossen",
+    "artist": "Photo: chil, on Camptocamp.org; Derivative work: Zacharie Grossen",
     "license": "CC BY-SA 3.0",
     "bytes": 145179,
     "width": 800,
-    "height": 533
+    "height": 533,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Matterhorn_from_Domh%C3%BCtte_-_2.jpg"
   },
   "MV": {
     "id": "MV",
@@ -521,11 +564,12 @@
     "title": "Malé",
     "caption": "Coral island capital of Malé in the Maldives",
     "sourceFile": "File:Malé.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Shahee Ilyas",
+    "license": "CC BY-SA 3.0",
     "bytes": 116388,
     "width": 760,
-    "height": 389
+    "height": 389,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mal%C3%A9.jpg"
   },
   "OM": {
     "id": "OM",
@@ -533,11 +577,12 @@
     "title": "Sultan Qaboos Grand Mosque",
     "caption": "Golden dome and sandstone arches in Muscat, Oman",
     "sourceFile": "File:Sultan_Qaboos_Grand_Mosque_RB.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Richard Bartz",
+    "license": "CC BY-SA 3.0",
     "bytes": 120631,
     "width": 760,
-    "height": 406
+    "height": 406,
+    "commonsUrl": "https://en.wikipedia.org/wiki/File:Sultan_Qaboos_Grand_Mosque_RB.jpg"
   },
   "PT": {
     "id": "PT",
@@ -545,11 +590,12 @@
     "title": "Belém Tower",
     "caption": "Belém Tower on the Tagus estuary in Lisbon",
     "sourceFile": "File:Torre_Belém_April_2009-4a.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Alvesgaspar",
+    "license": "CC BY-SA 3.0",
     "bytes": 244764,
     "width": 760,
-    "height": 725
+    "height": 725,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg"
   },
   "NL": {
     "id": "NL",
@@ -557,11 +603,12 @@
     "title": "Kinderdijk",
     "caption": "Historic windmills along the canals of Kinderdijk",
     "sourceFile": "File:KinderdijkMolens02.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Lucas Hirschegger",
+    "license": "CC BY-SA 3.0",
     "bytes": 149792,
     "width": 760,
-    "height": 569
+    "height": 569,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:KinderdijkMolens02.jpg"
   },
   "IE": {
     "id": "IE",
@@ -569,11 +616,12 @@
     "title": "Cliffs of Moher",
     "caption": "Atlantic sea cliffs of Moher in County Clare",
     "sourceFile": "File:Cliffs-Of-Moher-OBriens-From-South.JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Bjørn Christian Tørrissen",
+    "license": "CC BY-SA 3.0",
     "bytes": 255219,
     "width": 760,
-    "height": 570
+    "height": 570,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cliffs-Of-Moher-OBriens-From-South.JPG"
   },
   "CZ": {
     "id": "CZ",
@@ -581,11 +629,12 @@
     "title": "Charles Bridge",
     "caption": "Charles Bridge and Prague Castle over the Vltava",
     "sourceFile": "File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "A.Savin",
+    "license": "FAL",
     "bytes": 292405,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg"
   },
   "HR": {
     "id": "HR",
@@ -593,11 +642,12 @@
     "title": "Dubrovnik",
     "caption": "Walled terracotta old town of Dubrovnik on the Adriatic",
     "sourceFile": "File:The_walls_of_the_fortress_and_View_of_the_old_city._panorama.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Zysko serhii",
+    "license": "CC BY-SA 4.0",
     "bytes": 231642,
     "width": 760,
-    "height": 471
+    "height": 471,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:The_walls_of_the_fortress_and_View_of_the_old_city._panorama.jpg"
   },
   "AT": {
     "id": "AT",
@@ -605,11 +655,12 @@
     "title": "Hallstatt",
     "caption": "Alpine lakeside village of Hallstatt",
     "sourceFile": "File:Hallstatt_-_Zentrum_.JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "C.Stadler/Bwag",
+    "license": "CC BY-SA 4.0",
     "bytes": 267874,
     "width": 760,
-    "height": 524
+    "height": 524,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG"
   },
   "RU": {
     "id": "RU",
@@ -617,11 +668,12 @@
     "title": "Saint Basil's Cathedral",
     "caption": "Colorful onion domes of Saint Basil's Cathedral in Moscow",
     "sourceFile": "File:Saint_Basil's_Cathedral_in_Moscow.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Tsy1980",
+    "license": "CC BY-SA 4.0",
     "bytes": 289752,
     "width": 760,
-    "height": 843
+    "height": 843,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Saint_Basil%27s_Cathedral_in_Moscow.jpg"
   },
   "SE": {
     "id": "SE",
@@ -629,11 +681,12 @@
     "title": "Gamla stan",
     "caption": "Waterfront spires of Stockholm Old Town",
     "sourceFile": "File:Gamla_stan_September_2014_01.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Arild Vågen",
+    "license": "CC BY-SA 4.0",
     "bytes": 273932,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gamla_stan_September_2014_01.jpg"
   },
   "FI": {
     "id": "FI",
@@ -641,11 +694,12 @@
     "title": "Aurora",
     "caption": "Northern Lights dancing over the boreal sky",
     "sourceFile": "File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "United States Air Force photo by Senior Airman Joshua Strang",
+    "license": "Public domain",
     "bytes": 88559,
     "width": 760,
-    "height": 495
+    "height": 495,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg"
   },
   "PL": {
     "id": "PL",
@@ -653,11 +707,12 @@
     "title": "Wawel Castle",
     "caption": "Wawel Royal Castle above the Vistula in Kraków",
     "sourceFile": "File:Wawel_(4).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Monika Towiańska",
+    "license": "CC BY-SA 4.0",
     "bytes": 241294,
     "width": 760,
-    "height": 570
+    "height": 570,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Wawel_(4).jpg"
   },
   "HU": {
     "id": "HU",
@@ -665,11 +720,12 @@
     "title": "Hungarian Parliament Building",
     "caption": "Hungarian Parliament illuminated along the Danube",
     "sourceFile": "File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Kilyann Le Hen",
+    "license": "CC BY 4.0",
     "bytes": 116120,
     "width": 760,
-    "height": 426
+    "height": 426,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg"
   },
   "UA": {
     "id": "UA",
@@ -677,11 +733,12 @@
     "title": "Saint Sophia Cathedral, Kyiv",
     "caption": "Golden domes of Saint Sophia Cathedral in Kyiv",
     "sourceFile": "File:80-391-0151_Kyiv_St.Sophia's_Cathedral_RB_18_2_(cropped).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Rbrechko",
+    "license": "CC BY-SA 4.0",
     "bytes": 194808,
     "width": 760,
-    "height": 570
+    "height": 570,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:80-391-0151_Kyiv_St.Sophia%27s_Cathedral_RB_18_2_(cropped).jpg"
   },
   "MT": {
     "id": "MT",
@@ -689,11 +746,12 @@
     "title": "Valletta",
     "caption": "Golden limestone bastions of Valletta harbor in Malta",
     "sourceFile": "File:St_Sebastian_Curtain_(cropped).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Mandyy88",
+    "license": "CC BY-SA 4.0",
     "bytes": 163367,
     "width": 760,
-    "height": 405
+    "height": 405,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:St_Sebastian_Curtain_(cropped).jpg"
   },
   "US": {
     "id": "US",
@@ -701,11 +759,12 @@
     "title": "Grand Canyon",
     "caption": "Layered red rock canyons carved by the Colorado River",
     "sourceFile": "File:Canyon_River_Tree_(165872763).jpeg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Lennart Sikkema",
+    "license": "CC BY 3.0",
     "bytes": 271284,
     "width": 760,
-    "height": 488
+    "height": 488,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Canyon_River_Tree_(165872763).jpeg"
   },
   "CA": {
     "id": "CA",
@@ -713,11 +772,12 @@
     "title": "Moraine Lake",
     "caption": "Glacial turquoise waters of Moraine Lake in Banff",
     "sourceFile": "File:Moraine_Lake_17092005.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Gorgo",
+    "license": "Public domain",
     "bytes": 220725,
     "width": 760,
-    "height": 570
+    "height": 570,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg"
   },
   "MX": {
     "id": "MX",
@@ -725,11 +785,12 @@
     "title": "Chichen Itza",
     "caption": "El Castillo step pyramid at Chichén Itzá",
     "sourceFile": "File:Chichen_Itza_3.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Daniel Schwen",
+    "license": "CC BY-SA 4.0",
     "bytes": 133184,
     "width": 760,
-    "height": 404
+    "height": 404,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chichen_Itza_3.jpg"
   },
   "GT": {
     "id": "GT",
@@ -737,11 +798,12 @@
     "title": "Tikal",
     "caption": "Ancient Maya temple pyramids rising above the Petén rainforest",
     "sourceFile": "File:Tikal_3.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Mundo Maya",
+    "license": "CC BY-SA 4.0",
     "bytes": 206623,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tikal_3.jpg"
   },
   "CR": {
     "id": "CR",
@@ -749,11 +811,12 @@
     "title": "Arenal Volcano",
     "caption": "Arenal Volcano rising above lush tropical cloud forest",
     "sourceFile": "File:Arenal_volcano_(70785p)_(cropped).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Rhododendrites",
+    "license": "CC BY-SA 4.0",
     "bytes": 163617,
     "width": 760,
-    "height": 420
+    "height": 420,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Arenal_volcano_(70785p)_(cropped).jpg"
   },
   "JM": {
     "id": "JM",
@@ -761,11 +824,12 @@
     "title": "Blue Mountains (Jamaica)",
     "caption": "Misty peaks of Jamaica's Blue Mountains",
     "sourceFile": "File:JM_Blue_Mountain_Peak_1010_(78)_(17049629637).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Diego Tirira from Quito, Ecuador",
+    "license": "CC BY-SA 2.0",
     "bytes": 144478,
     "width": 800,
-    "height": 535
+    "height": 535,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:JM_Blue_Mountain_Peak_1010_(78)_(17049629637).jpg"
   },
   "PE": {
     "id": "PE",
@@ -773,11 +837,12 @@
     "title": "Machu Picchu",
     "caption": "Inca citadel of Machu Picchu high in the Andes",
     "sourceFile": "File:Machu_Picchu,_2023_(012).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Draceane",
+    "license": "CC BY-SA 4.0",
     "bytes": 240667,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg"
   },
   "BR": {
     "id": "BR",
@@ -785,11 +850,12 @@
     "title": "Christ the Redeemer (statue)",
     "caption": "Sugarloaf Bay and Corcovado in Rio de Janeiro",
     "sourceFile": "File:Christ_the_Redeemer_-_Cristo_Redentor.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Arne Müseler",
+    "license": "CC BY-SA 3.0 de",
     "bytes": 556296,
     "width": 760,
-    "height": 1140
+    "height": 1140,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg"
   },
   "AR": {
     "id": "AR",
@@ -797,11 +863,12 @@
     "title": "Perito Moreno Glacier",
     "caption": "Blue ice wall of Perito Moreno Glacier in Patagonia",
     "sourceFile": "File:Perito_Moreno_Glacier_2023.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Fernando",
+    "license": "CC BY-SA 4.0",
     "bytes": 125771,
     "width": 760,
-    "height": 326
+    "height": 326,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Perito_Moreno_Glacier_2023.jpg"
   },
   "CL": {
     "id": "CL",
@@ -809,11 +876,12 @@
     "title": "Torres del Paine National Park",
     "caption": "Granite spires of Torres del Paine in southern Chile",
     "sourceFile": "File:Torres_del_Paine_y_cuernos_del_Paine,_montaje.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Karen Chan 16 y Miguel.v (originales), y Jorge Morales Piderit (montaje)",
+    "license": "CC BY 4.0",
     "bytes": 444472,
     "width": 760,
-    "height": 962
+    "height": 962,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Torres_del_Paine_y_cuernos_del_Paine,_montaje.jpg"
   },
   "BO": {
     "id": "BO",
@@ -821,11 +889,12 @@
     "title": "Salar de Uyuni",
     "caption": "Mirror-like salt flats of Salar de Uyuni",
     "sourceFile": "File:Salar_Uyuni_au01.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Anouchka Unel",
+    "license": "FAL",
     "bytes": 223890,
     "width": 856,
-    "height": 642
+    "height": 642,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Salar_Uyuni_au01.jpg"
   },
   "CO": {
     "id": "CO",
@@ -833,11 +902,12 @@
     "title": "Cartagena, Colombia",
     "caption": "Historic walled port city of Cartagena",
     "sourceFile": "File:Museo_Naval_del_Caribe.JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Sgonzalezb",
+    "license": "CC BY-SA 3.0",
     "bytes": 165465,
     "width": 760,
-    "height": 570
+    "height": 570,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Museo_Naval_del_Caribe.JPG"
   },
   "EC": {
     "id": "EC",
@@ -845,11 +915,12 @@
     "title": "Galápagos Islands",
     "caption": "Volcanic wildlife sanctuary of the Galápagos Islands",
     "sourceFile": "File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Cristóbal,_islas_Galápagos,_Ecuador,_2015-07-24,_DD_11.JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Diego Delso",
+    "license": "CC BY-SA 4.0",
     "bytes": 179947,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Crist%C3%B3bal,_islas_Gal%C3%A1pagos,_Ecuador,_2015-07-24,_DD_11.JPG"
   },
   "VE": {
     "id": "VE",
@@ -857,11 +928,12 @@
     "title": "Angel Falls",
     "caption": "Angel Falls plunging from Auyán-tepui",
     "sourceFile": "File:SaltoAngel1.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Rich Childs",
+    "license": "CC BY 2.0",
     "bytes": 42756,
     "width": 392,
-    "height": 598
+    "height": 598,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:SaltoAngel1.jpg"
   },
   "AU": {
     "id": "AU",
@@ -869,11 +941,12 @@
     "title": "Sydney Opera House",
     "caption": "Sails of the Sydney Opera House on Sydney Harbour",
     "sourceFile": "File:Sydney_opera_house_side_view.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Mfield, Matthew Field",
+    "license": "CC BY-SA 3.0",
     "bytes": 152122,
     "width": 760,
-    "height": 507
+    "height": 507,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg"
   },
   "NZ": {
     "id": "NZ",
@@ -881,11 +954,12 @@
     "title": "Milford Sound",
     "caption": "Mitre Peak and fjords of Milford Sound",
     "sourceFile": "File:Milford_Sound_(New_Zealand).JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Maros M r a z (Maros)",
+    "license": "CC BY-SA 3.0",
     "bytes": 73039,
     "width": 760,
-    "height": 275
+    "height": 275,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Milford_Sound_(New_Zealand).JPG"
   },
   "BIOME_TROPICAL": {
     "id": "BIOME_TROPICAL",
@@ -893,11 +967,12 @@
     "title": "Amazon rainforest",
     "caption": "Verdant canopy of a tropical rainforest river basin",
     "sourceFile": "File:Amazon17_(5641020319).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "CIAT",
+    "license": "CC BY-SA 2.0",
     "bytes": 166508,
     "width": 760,
-    "height": 505
+    "height": 505,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg"
   },
   "BIOME_DESERT": {
     "id": "BIOME_DESERT",
@@ -905,11 +980,12 @@
     "title": "Sahara",
     "caption": "Wind-sculpted golden dunes of an arid desert",
     "sourceFile": "File:Sahara_real_color.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Project Apollo Archive",
+    "license": "Public domain",
     "bytes": 117910,
     "width": 760,
-    "height": 411
+    "height": 411,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg"
   },
   "BIOME_ALPINE": {
     "id": "BIOME_ALPINE",
@@ -917,11 +993,12 @@
     "title": "Alps",
     "caption": "High alpine ridges and glacial mountain valleys",
     "sourceFile": "File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Terra (EOS AM-1) satellite",
+    "license": "Public domain",
     "bytes": 297357,
     "width": 760,
-    "height": 591
+    "height": 591,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg"
   },
   "BIOME_TEMPERATE": {
     "id": "BIOME_TEMPERATE",
@@ -929,11 +1006,12 @@
     "title": "Plitvice Lakes National Park",
     "caption": "Emerald lakes and temperate forest waterfalls",
     "sourceFile": "File:View_in_Plitvice_Lakes_National_Park.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Zysko serhii",
+    "license": "CC BY-SA 4.0",
     "bytes": 756516,
     "width": 760,
-    "height": 1079
+    "height": 1079,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg"
   },
   "BIOME_BOREAL": {
     "id": "BIOME_BOREAL",
@@ -941,11 +1019,12 @@
     "title": "Taiga",
     "caption": "Northern boreal pine forest and glacial rivers",
     "sourceFile": "File:Jack_London_Lake_by_bartosh.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Bartosh Dmytro, Ukraine, Kiev",
+    "license": "CC BY 3.0",
     "bytes": 156511,
     "width": 760,
-    "height": 375
+    "height": 375,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Jack_London_Lake_by_bartosh.jpg"
   },
   "BIOME_MEDITERRANEAN": {
     "id": "BIOME_MEDITERRANEAN",
@@ -953,11 +1032,12 @@
     "title": "Amalfi Coast",
     "caption": "Sun-drenched Mediterranean cliffs and azure coves",
     "sourceFile": "File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Bruno Rijsman",
+    "license": "CC BY-SA 2.0",
     "bytes": 233435,
     "width": 760,
-    "height": 505
+    "height": 505,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg"
   },
   "BIOME_ISLAND": {
     "id": "BIOME_ISLAND",
@@ -965,11 +1045,12 @@
     "title": "Bora Bora",
     "caption": "Crystal-clear turquoise lagoon and coral reef",
     "sourceFile": "File:Bora_Bora_ISS006.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "NASA Johnson Space Center",
+    "license": "Public domain",
     "bytes": 142428,
     "width": 760,
-    "height": 608
+    "height": 608,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg"
   },
   "BIOME_STEPPE": {
     "id": "BIOME_STEPPE",
@@ -977,11 +1058,12 @@
     "title": "Eurasian Steppe",
     "caption": "Wide open rolling steppe horizons under endless skies",
     "sourceFile": "File:Eurasian_steppe_belt.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
+    "artist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+    "license": "Public domain",
     "bytes": 193018,
     "width": 760,
-    "height": 567
+    "height": 567,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Eurasian_steppe_belt.jpg"
   },
   "GR": {
     "id": "GR",
@@ -989,9 +1071,10 @@
     "title": "Parthenon",
     "caption": "The marble columns of the Parthenon atop the Acropolis of Athens",
     "sourceFile": "File:The_Parthenon_in_Athens.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 206016
+    "artist": "Steve Swayne",
+    "license": "CC BY 2.0",
+    "bytes": 206016,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:The_Parthenon_in_Athens.jpg"
   },
   "MY": {
     "id": "MY",
@@ -999,9 +1082,10 @@
     "title": "Batu Caves",
     "caption": "Limestone cathedral caverns and golden statue at Batu Caves",
     "sourceFile": "File:Batu_Caves_stairs_2022-05.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 390019
+    "artist": "Chainwit.",
+    "license": "CC BY-SA 4.0",
+    "bytes": 390019,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Batu_Caves_stairs_2022-05.jpg"
   },
   "CU": {
     "id": "CU",
@@ -1009,9 +1093,10 @@
     "title": "El Capitolio",
     "caption": "Historic architecture and plazas of Havana, Cuba",
     "sourceFile": "File:El_Capitolio_Havana_Cuba.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 219675
+    "artist": "Nigel Pacquette",
+    "license": "CC BY-SA 3.0",
+    "bytes": 219675,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:El_Capitolio_Havana_Cuba.jpg"
   },
   "FJ": {
     "id": "FJ",
@@ -1019,9 +1104,10 @@
     "title": "Coral reef",
     "caption": "Vibrant coral reefs and turquoise waters of the South Pacific",
     "sourceFile": "File:Blue_Linckia_Starfish.JPG",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 395016
+    "artist": "Richard Ling",
+    "license": "CC BY-SA 3.0",
+    "bytes": 395016,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Blue_Linckia_Starfish.JPG"
   },
   "PG": {
     "id": "PG",
@@ -1029,9 +1115,10 @@
     "title": "Bird-of-paradise",
     "caption": "Rainforest highlands and exotic birdlife of Papua New Guinea",
     "sourceFile": "File:Raggiana_Bird-of-Paradise_wild_5.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 405628
+    "artist": "markaharper1",
+    "license": "CC BY-SA 2.0",
+    "bytes": 405628,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Raggiana_Bird-of-Paradise_wild_5.jpg"
   },
   "BIOME_SAVANNA": {
     "id": "BIOME_SAVANNA",
@@ -1039,9 +1126,10 @@
     "title": "Savanna",
     "caption": "Golden grasslands and acacia trees across the tropical savanna",
     "sourceFile": "File:Tarangire-Natpark800600.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 209654
+    "artist": "ProfessorX",
+    "license": "Public domain",
+    "bytes": 209654,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg"
   },
   "BIOME_ARCTIC": {
     "id": "BIOME_ARCTIC",
@@ -1049,8 +1137,9 @@
     "title": "Ilulissat Icefjord",
     "caption": "Sculpted Arctic icebergs drifting through polar fjord waters",
     "sourceFile": "File:Ilulissat_Icefjord.jpg",
-    "artist": "Wikimedia Commons Contributor",
-    "license": "CC BY-SA / Public Domain",
-    "bytes": 172283
+    "artist": "Quintin Soloviev",
+    "license": "CC BY 4.0",
+    "bytes": 172283,
+    "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ilulissat_Icefjord.jpg"
   }
 }
