@@ -1470,10 +1470,10 @@
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_ar.jpg",
           "title": "Argentine Asado",
-          "artist": "Bleff",
-          "license": "Attribution",
-          "credit": "Bleff · Attribution · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Asado_2005.jpg"
+          "artist": "Horacio Cambeiro",
+          "license": "CC BY 3.0",
+          "credit": "Horacio Cambeiro · CC BY 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chorizos_argentinos_y_cortes_de_costilla_a_la_parrilla.jpg"
         }
       },
       "filmstripChapters": [
@@ -6596,10 +6596,10 @@
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_ca.jpg",
           "title": "Polar Bear",
-          "artist": "Alan Wilson",
-          "license": "CC BY-SA 3.0",
-          "credit": "Alan Wilson · CC BY-SA 3.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg"
+          "artist": "Candice M.",
+          "license": "CC BY 4.0",
+          "credit": "Candice M. · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:A_mother_polar_bear_and_her_two_cubs.jpg"
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_ca.jpg",
@@ -8758,11 +8758,11 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_cu.jpg",
-          "title": "Ropa Vieja",
-          "artist": "TGrey89",
-          "license": "CC0",
-          "credit": "TGrey89 · CC0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:RealRopaVieja.jpg"
+          "title": "Cuban Sandwich (Cubano)",
+          "artist": "jeffreyw",
+          "license": "CC BY 2.0",
+          "credit": "jeffreyw · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cubano_sandwich.jpg"
         }
       },
       "filmstripChapters": [
@@ -11932,13 +11932,13 @@
     "media": {
       "photoFile": "assets/photos/et.jpg",
       "photoTitle": "Rock-Hewn Churches, Lalibela",
-      "photoCaption": "Monolithic rock-hewn church of Saint George in Lalibela",
-      "photoCredit": "Sailko · CC BY 3.0 · Wikimedia Commons",
-      "photoArtist": "Sailko",
-      "photoLicense": "CC BY 3.0",
+      "photoCaption": "Monolithic cross-shaped rock-hewn church of Saint George carved into volcanic stone in Lalibela, Ethiopia",
+      "photoCredit": "Bernard Gagnon · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Bernard Gagnon",
+      "photoLicense": "CC BY-SA 3.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Lalibela,_san_giorgio,_esterno_24.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bete_Giyorgis_01.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
       "biomeTitle": "High Alpine Peaks & Glacial Valleys",
       "biomeCaption": "Snow-capped high alpine ridges reflected in a glacial mountain lake",
@@ -11966,7 +11966,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Monolithic rock-hewn church of Saint George in Lalibela. Stretching across ethiopian highlands, simien cliffs & rift lakes, Ethiopia showcases unforgettable natural geography.",
+          "caption": "Monolithic cross-shaped rock-hewn church of Saint George carved into volcanic stone in Lalibela, Ethiopia. Stretching across ethiopian highlands, simien cliffs & rift lakes, Ethiopia showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -14330,10 +14330,10 @@
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_gt.jpg",
           "title": "Resplendent Quetzal",
-          "artist": "Dominic Sherony",
-          "license": "CC BY-SA 2.0",
-          "credit": "Dominic Sherony · CC BY-SA 2.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Resplendent_Quetzal_(Pharomachrus_mocinno)_(5772514472).jpg"
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:058_Male_Resplendent_quetzal_in_Los_Quetzales_National_Park_Photo_by_Giles_Laurent.jpg"
         },
         "cuisine": null
       },
@@ -19419,14 +19419,14 @@
     },
     "media": {
       "photoFile": "assets/photos/kg.jpg",
-      "photoTitle": "Issyk-Kul",
-      "photoCaption": "Snow-capped Tian Shan peaks framing the sapphire waters of Lake Issyk-Kul, Kyrgyzstan",
-      "photoCredit": "Қайырқан Әсем · CC BY-SA 4.0 · Wikimedia Commons",
-      "photoArtist": "Қайырқан Әсем",
+      "photoTitle": "Ala Archa National Park",
+      "photoCaption": "Glacial alpine gorge and snow-capped Tian Shan peaks of Ala Archa National Park, Kyrgyzstan",
+      "photoCredit": "Vilya Shoni · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Vilya Shoni",
       "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Issykkul_plyag.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Mountains_in_the_National_Park_Ala_Archa_01.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
       "biomeTitle": "High Alpine Peaks & Glacial Valleys",
       "biomeCaption": "Snow-capped high alpine ridges reflected in a glacial mountain lake",
@@ -19445,16 +19445,16 @@
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_kg.jpg",
           "title": "Hand-Pulled Lagman Noodles",
-          "artist": "Армен Авакян",
-          "license": "CC BY-SA 3.0",
-          "credit": "Армен Авакян · CC BY-SA 3.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D0%B3%D0%BC%D0%B0%D0%BD.jpg"
+          "artist": "EugSan",
+          "license": "CC BY-SA 4.0",
+          "credit": "EugSan · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%BE%D1%80%D1%86%D0%B8%D1%8F_%D0%BB%D0%B0%D0%B3%D0%BC%D0%B0%D0%BD%D0%B0.jpg"
         }
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Snow-capped Tian Shan peaks framing the sapphire waters of Lake Issyk-Kul, Kyrgyzstan. Stretching across high alpine peaks & glacial valleys, Kyrgyzstan showcases unforgettable natural geography.",
+          "caption": "Glacial alpine gorge and snow-capped Tian Shan peaks of Ala Archa National Park, Kyrgyzstan. Stretching across high alpine peaks & glacial valleys, Kyrgyzstan showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -27929,10 +27929,10 @@
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_pk.jpg",
           "title": "Markhor (Spiral-Horned Mountain Goat)",
-          "artist": "Rufus46",
-          "license": "CC BY-SA 3.0",
-          "credit": "Rufus46 · CC BY-SA 3.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Markhor_Schraubenziege_Capra_falconeri_Zoo_Augsburg-02.jpg"
+          "artist": "Dave Pape",
+          "license": "Public domain",
+          "credit": "Dave Pape · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Capra_falconeri_1_-_Syracuse_Zoo.jpg"
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_pk.jpg",
@@ -29850,14 +29850,14 @@
     },
     "media": {
       "photoFile": "assets/photos/pt.jpg",
-      "photoTitle": "Belém Tower",
-      "photoCaption": "Belém Tower on the Tagus estuary in Lisbon",
-      "photoCredit": "Alvesgaspar · CC BY-SA 3.0 · Wikimedia Commons",
-      "photoArtist": "Alvesgaspar",
-      "photoLicense": "CC BY-SA 3.0",
+      "photoTitle": "Pena Palace, Sintra",
+      "photoCaption": "Crimson and gold Romanticist towers of Pena Palace crowning the forested peaks of Sintra, Portugal",
+      "photoCredit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Diego Delso",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Palacio_Nacional_da_Pena,_Sintra,_Portugal,_2019-05-25,_DD_84.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
       "biomeTitle": "Mediterranean Coast & Hills",
       "biomeCaption": "Sun-drenched Mediterranean cliffs and azure coves",
@@ -29878,7 +29878,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Belém Tower on the Tagus estuary in Lisbon. Stretching across atlantic golden cliffs, azulejo tiles & cork forests, Portugal showcases unforgettable natural geography.",
+          "caption": "Crimson and gold Romanticist towers of Pena Palace crowning the forested peaks of Sintra, Portugal. Stretching across atlantic golden cliffs, azulejo tiles & cork forests, Portugal showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -30955,10 +30955,10 @@
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_rw.jpg",
           "title": "Mountain Gorilla",
-          "artist": "d_proffer",
-          "license": "CC BY 2.0",
-          "credit": "d_proffer · CC BY 2.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Susa_group,_mountain_gorilla.jpg"
+          "artist": "Maxime Ishmax",
+          "license": "CC BY-SA 4.0",
+          "credit": "Maxime Ishmax · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mountain_Gorilla_in_Volcanoes_Park,_Rwanda.jpg"
         },
         "cuisine": null
       },
@@ -35518,12 +35518,12 @@
       "photoFile": "assets/photos/sd.jpg",
       "photoTitle": "Meroë",
       "photoCaption": "Steep-sided ancient Nubian sandstone pyramids rising from the desert sands of Meroë, Sudan",
-      "photoCredit": "Wufei07 · Public domain · Wikimedia Commons",
-      "photoArtist": "Wufei07",
-      "photoLicense": "Public domain",
+      "photoCredit": "Fabrizio Demartis · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Fabrizio Demartis",
+      "photoLicense": "CC BY-SA 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:NubianMeroePyramids30sep2005(2).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sudan_Meroe_Pyramids_30sep2005_2.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
       "biomeTitle": "Arid Desert & Golden Dunes",
       "biomeCaption": "Wind-sculpted golden sand dunes of an arid desert",
@@ -37455,14 +37455,14 @@
     },
     "media": {
       "photoFile": "assets/photos/tl.jpg",
-      "photoTitle": "Atauro Island",
-      "photoCaption": "Coral-reef shallows and rugged volcanic ridges of Atauro Island, Timor-Leste",
-      "photoCredit": "molly+ · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "molly+",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoTitle": "Timor-Leste Highlands",
+      "photoCaption": "Cloud-wrapped emerald mountain cliffs and highland pastures of Timor-Leste",
+      "photoCredit": "Jenilson Varela · CC0 · Wikimedia Commons",
+      "photoArtist": "Jenilson Varela",
+      "photoLicense": "CC0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Atauro_coast_2.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Wadaboro_Landscape.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
       "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
@@ -37476,7 +37476,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Coral-reef shallows and rugged volcanic ridges of Atauro Island, Timor-Leste. Stretching across coral atolls & volcanic islands, Timor-Leste showcases unforgettable natural geography.",
+          "caption": "Cloud-wrapped emerald mountain cliffs and highland pastures of Timor-Leste. Stretching across coral atolls & volcanic islands, Timor-Leste showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -40204,9 +40204,9 @@
       "photoFile": "assets/photos/uy.jpg",
       "photoTitle": "Colonia del Sacramento",
       "photoCaption": "Cobblestone lanes, lantern-lit walls, and lighthouse of historic Colonia del Sacramento, Uruguay",
-      "photoCredit": "JGHowes, photographer (Canon AE-1 camera) · Attribution · Wikimedia Commons",
+      "photoCredit": "JGHowes, photographer (Canon AE-1 camera) · Wikimedia Attribution (Free Use with Credit) · Wikimedia Commons",
       "photoArtist": "JGHowes, photographer (Canon AE-1 camera)",
-      "photoLicense": "Attribution",
+      "photoLicense": "Wikimedia Attribution (Free Use with Credit)",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Basilica_del_Sanct%C3%ADsimo_Sacramento.jpg",
