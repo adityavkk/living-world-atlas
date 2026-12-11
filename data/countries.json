@@ -186,7 +186,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_af.jpg",
+          "title": "Kabuli Pulao",
+          "artist": "Jost Wagner",
+          "license": "CC BY-SA 1.0",
+          "credit": "Jost Wagner · CC BY-SA 1.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Afghan_Palo.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -389,8 +396,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_al.jpg",
+          "title": "Golden Eagle",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:016_Wild_Golden_Eagle_in_flight_at_Pfyn-Finges_(Switzerland)_Photo_by_Giles_Laurent.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_al.jpg",
+          "title": "Albanian Tavë Kosi",
+          "artist": "Violeta Myftari Gatimet Shqiptare",
+          "license": "CC BY-SA 4.0",
+          "credit": "Violeta Myftari Gatimet Shqiptare · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Elbasan_tav%C3%AB_me_mish_qengji.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -601,7 +622,14 @@
           "credit": "Drew Avery · CC BY 2.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fennec_Fox_Vulpes_zerda.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_dz.jpg",
+          "title": "Almond Makroud Pastries",
+          "artist": "Mourad Ben Abdallah",
+          "license": "Public domain",
+          "credit": "Mourad Ben Abdallah · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Makrouds.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -793,7 +821,14 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ad.jpg",
+          "title": "Pyrenean Chamois (Isard)",
+          "artist": "Bernard-Boehne",
+          "license": "CC BY-SA 3.0",
+          "credit": "Bernard-Boehne · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Isard_des_pyrenees_bigorre_2003.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -998,8 +1033,22 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ao.jpg",
+          "title": "Sable Antelope",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sable_antelope_(Hippotragus_niger)_adult_male.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ao.jpg",
+          "title": "Muamba de Galinha",
+          "artist": "Adriao",
+          "license": "CC BY 3.0",
+          "credit": "Adriao · CC BY 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Muamba.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -1188,7 +1237,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ag.jpg",
+          "title": "Magnificent Frigatebird",
+          "artist": "Andrew Turner from Washington, DC, United States",
+          "license": "CC BY 2.0",
+          "credit": "Andrew Turner from Washington, DC, United States · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fregata_magnificens_-Galapagos,_Ecuador_-male-8_(1).jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -1413,7 +1469,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_ar.jpg",
-          "title": "Fire-Grilled Asado & Empanadas",
+          "title": "Argentine Asado",
           "artist": "Bleff",
           "license": "Attribution",
           "credit": "Bleff · Attribution · Wikimedia Commons",
@@ -1619,8 +1675,22 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_am.jpg",
+          "title": "Bezoar Ibex",
+          "artist": "Alexander Malkhasyan",
+          "license": "CC BY-SA 4.0",
+          "credit": "Alexander Malkhasyan · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:6_Bezoar_Goat_(cropped).jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_am.jpg",
+          "title": "Armenian Lavash Flatbread",
+          "artist": "Wiquijote",
+          "license": "Public domain",
+          "credit": "Wiquijote · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pan_armenio_en_el_mercado_de_Yerevan.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -2047,7 +2117,14 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_at.jpg",
+          "title": "Alpine Marmot",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:071_Wild_marmot_at_Grand_Muveran_Nature_Reserve_Photo_by_Giles_Laurent.jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_at.jpg",
           "title": "Apfelstrudel",
@@ -2260,8 +2337,22 @@
       "biomeArtist": "U.S. Fish and Wildlife Service Headquarters",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_az.jpg",
+          "title": "Goitered Gazelle",
+          "artist": "kallerna",
+          "license": "Public domain",
+          "credit": "kallerna · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kuhertajagaselli_Korkeasaari.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_az.jpg",
+          "title": "Azerbaijani Qutab Flatbread",
+          "artist": "Interfase",
+          "license": "CC BY-SA 4.0",
+          "credit": "Interfase · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Azerbaijani_national_dish_Qutab.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -2459,7 +2550,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_bs.jpg",
+          "title": "West Indian Flamingo",
+          "artist": "JeffreyGammon",
+          "license": "CC BY 4.0",
+          "credit": "JeffreyGammon · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:American_Flamingo_JG.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -2861,7 +2959,14 @@
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_bd.jpg",
+          "title": "Shorshe Ilish (Mustard Hilsa)",
+          "artist": "Sm faysal",
+          "license": "CC BY-SA 4.0",
+          "credit": "Sm faysal · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Homemade_Sorshe_Ilish_from_Bangladesh.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -3051,7 +3156,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_bb.jpg",
+          "title": "Bajan Cou-Cou & Flying Fish",
+          "artist": "KINGBROBLOXZZZ",
+          "license": "CC BY-SA 4.0",
+          "credit": "KINGBROBLOXZZZ · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:COO_COOO.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -3251,13 +3363,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81_%D0%9C%D0%B8%D1%80%D1%81%D0%BA%D0%BE%D0%B3%D0%BE_%D0%B7%D0%B0%D0%BC%D0%BA%D0%B0.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_by.jpg",
+          "title": "White Stork",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:White_stork_(Ciconia_ciconia)_Bia%C5%82owieza.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_by.jpg",
+          "title": "Crispy Draniki Potato Pancakes",
+          "artist": "Eugene Zelenko",
+          "license": "CC BY-SA 4.0",
+          "credit": "Eugene Zelenko · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Potato_pancakes_with_meat_filling-1.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -3457,13 +3583,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Grand-Place,_Brussels_-_panorama,_June_2018.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_be.jpg",
+          "title": "European Red Squirrel",
+          "artist": "Peter Trimming",
+          "license": "CC BY 2.0",
+          "credit": "Peter Trimming · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Squirrel_posing.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_be.jpg",
+          "title": "Belgian Waffles",
+          "artist": "Ralph Daily",
+          "license": "CC BY 2.0",
+          "credit": "Ralph Daily · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Waffle_with_strawberries_and_confectioner%27s_sugar.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -3642,14 +3782,14 @@
     },
     "media": {
       "photoFile": "assets/photos/bz.jpg",
-      "photoTitle": "Great Blue Hole",
-      "photoCaption": "Deep sapphire marine sinkhole ringed by coral reef at Lighthouse Reef, Belize",
-      "photoCredit": "U.S. Geological Survey (USGS) · Public domain · Wikimedia Commons",
-      "photoArtist": "U.S. Geological Survey (USGS)",
-      "photoLicense": "Public domain",
+      "photoTitle": "Belize Barrier Reef & Caye Caulker",
+      "photoCaption": "Aerial view of Caye Caulker and turquoise coral shallows along the Belize Barrier Reef",
+      "photoCredit": "dronepicr · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "dronepicr",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Great_Blue_Hole.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Caye_Caulker_Belize_aerial_(20688990128).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
       "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
@@ -3657,13 +3797,20 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_bz.jpg",
+          "title": "Baird's Tapir",
+          "artist": "Rhododendrites",
+          "license": "CC BY-SA 4.0",
+          "credit": "Rhododendrites · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Baird%27s_tapir_mother_with_baby_(92151).jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Deep sapphire marine sinkhole ringed by coral reef at Lighthouse Reef, Belize. Stretching across barrier reef atolls, maya jungle temples & jaguar pine ridges, Belize showcases unforgettable natural geography.",
+          "caption": "Aerial view of Caye Caulker and turquoise coral shallows along the Belize Barrier Reef. Stretching across barrier reef atolls, maya jungle temples & jaguar pine ridges, Belize showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -4071,7 +4218,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_bt.jpg",
-          "title": "Shakam & Ema Datshi",
+          "title": "Shakam Datshi",
           "artist": "Rigzen Dema",
           "license": "CC BY-SA 4.0",
           "credit": "Rigzen Dema · CC BY-SA 4.0 · Wikimedia Commons",
@@ -4283,8 +4430,22 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_bo.jpg",
+          "title": "Andean Flamingo",
+          "artist": "(c) Luciano Massa, some rights reserved (CC BY)",
+          "license": "CC BY 4.0",
+          "credit": "(c) Luciano Massa, some rights reserved (CC BY) · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Andean_Flamingo,_Salta,_AR_imported_from_iNaturalist_photo_171995487.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_bo.jpg",
+          "title": "Bolivian Salteñas",
+          "artist": "EEJCC",
+          "license": "CC BY-SA 4.0",
+          "credit": "EEJCC · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Salte%C3%B1as_de_Bolivia.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -4483,13 +4644,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Mostar_Old_Town_Panorama_2007.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ba.jpg",
+          "title": "Eurasian Brown Bear",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Eurasian_brown_bear_(Ursus_arctos_arctos)_female_1.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ba.jpg",
+          "title": "Bosnian Ćevapi (Sarajevo)",
+          "artist": "BiHVolim",
+          "license": "CC BY-SA 4.0",
+          "credit": "BiHVolim · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bosnian_%C4%86evapi_(Sarajevo).JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -4903,14 +5078,14 @@
     },
     "media": {
       "photoFile": "assets/photos/br.jpg",
-      "photoTitle": "Christ the Redeemer (statue)",
-      "photoCaption": "Sugarloaf Bay and Corcovado in Rio de Janeiro",
+      "photoTitle": "Christ the Redeemer",
+      "photoCaption": "Christ the Redeemer atop Mount Corcovado overlooking Guanabara Bay and Sugarloaf Mountain in Rio de Janeiro",
       "photoCredit": "Arne Müseler · CC BY-SA 3.0 de · Wikimedia Commons",
       "photoArtist": "Arne Müseler",
       "photoLicense": "CC BY-SA 3.0 de",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor_-_Rio.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
       "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
@@ -4938,7 +5113,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Sugarloaf Bay and Corcovado in Rio de Janeiro. Stretching across amazon rainforest, pantanal jaguar wetlands & dramatic atlantic bays, Brazil showcases unforgettable natural geography.",
+          "caption": "Christ the Redeemer atop Mount Corcovado overlooking Guanabara Bay and Sugarloaf Mountain in Rio de Janeiro. Stretching across amazon rainforest, pantanal jaguar wetlands & dramatic atlantic bays, Brazil showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -5125,8 +5300,22 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_bn.jpg",
+          "title": "Proboscis Monkey",
+          "artist": "David Dennis",
+          "license": "CC BY-SA 2.0",
+          "credit": "David Dennis · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Proboscis_Monkey_in_Borneo.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_bn.jpg",
+          "title": "Bruneian Ambuyat",
+          "artist": "e_chaya",
+          "license": "CC BY 2.0",
+          "credit": "e_chaya · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ambuyat_in_Bandar_Seri_Begawan_Brunei.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -5325,13 +5514,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Rila_Monastery,_August_2013.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_bg.jpg",
+          "title": "Eastern Imperial Eagle",
+          "artist": "Sumeet Moghe",
+          "license": "CC BY-SA 3.0",
+          "credit": "Sumeet Moghe · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Eastern_Imperial_Eagle_cr.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_bg.jpg",
+          "title": "Bulgarian Cheese Banitsa",
+          "artist": "Sheku80",
+          "license": "CC BY-SA 3.0",
+          "credit": "Sheku80 · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%BA%D1%83%D1%81%D0%BD%D0%B0_%D0%B4%D0%BE%D0%BC%D0%B0%D1%88%D0%BD%D0%B0_%D0%B1%D0%B0%D0%BD%D0%B8%D1%86%D0%B0.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -6165,8 +6368,22 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_cm.jpg",
+          "title": "Western Lowland Gorilla",
+          "artist": "Didier Descouens",
+          "license": "CC BY-SA 4.0",
+          "credit": "Didier Descouens · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Gorilla_Male_Global.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_cm.jpg",
+          "title": "Cameroonian Ndolé Stew",
+          "artist": "Coco lago",
+          "license": "CC BY-SA 4.0",
+          "credit": "Coco lago · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ndol%C3%A8_%C3%A0_la_viande,_morue_et_crevettes.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -6588,7 +6805,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_cv.jpg",
+          "title": "Cape Verdean Cachupa Stew",
+          "artist": "Xandu",
+          "license": "Public domain",
+          "credit": "Xandu · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cachupa_2.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -7002,7 +7226,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_td.jpg",
+          "title": "Scimitar-Horned Oryx",
+          "artist": "Skander zarrad",
+          "license": "CC BY-SA 4.0",
+          "credit": "Skander zarrad · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Oryx_dammah_-08-2025.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -7200,13 +7431,13 @@
     "media": {
       "photoFile": "assets/photos/cl.jpg",
       "photoTitle": "Torres del Paine National Park",
-      "photoCaption": "Granite spires of Torres del Paine in southern Chile",
-      "photoCredit": "Karen Chan 16 y Miguel.v (originales), y Jorge Morales Piderit (montaje) · CC BY 4.0 · Wikimedia Commons",
-      "photoArtist": "Karen Chan 16 y Miguel.v (originales), y Jorge Morales Piderit (montaje)",
-      "photoLicense": "CC BY 4.0",
+      "photoCaption": "Granite spires of Cuernos del Paine rising above the turquoise waters of Lake Pehoé in Patagonia, Chile",
+      "photoCredit": "Miguel Vieira (talk · contribs) · Public domain · Wikimedia Commons",
+      "photoArtist": "Miguel Vieira (talk · contribs)",
+      "photoLicense": "Public domain",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Torres_del_Paine_y_cuernos_del_Paine,_montaje.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cuernos_del_Paine_from_Lake_Peho%C3%A9.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
       "biomeTitle": "High Alpine Peaks & Glacial Valleys",
       "biomeCaption": "Snow-capped high alpine ridges reflected in a glacial mountain lake",
@@ -7222,12 +7453,19 @@
           "credit": "Hugo Pedel · CC BY-SA 3.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Condor_des_Andes_m%C3%A2le_adulte.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_cl.jpg",
+          "title": "Chilean Pastel de Choclo",
+          "artist": "Paloma Baytelman from Santiago, Chile",
+          "license": "CC BY-SA 2.0",
+          "credit": "Paloma Baytelman from Santiago, Chile · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pastel_de_choclo.jpg"
+        }
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Granite spires of Torres del Paine in southern Chile. Stretching across atacama starry desert, 4,300km andean spine, fjords & polynesian rapa nui, Chile showcases unforgettable natural geography.",
+          "caption": "Granite spires of Cuernos del Paine rising above the turquoise waters of Lake Pehoé in Patagonia, Chile. Stretching across atacama starry desert, 4,300km andean spine, fjords & polynesian rapa nui, Chile showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -7439,10 +7677,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_cn.jpg",
@@ -7682,7 +7920,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_co.jpg",
-          "title": "Bandeja Paisa & Arepas",
+          "title": "Bandeja Paisa",
           "artist": "Wilfredo Rodríguez (Wilfredor)",
           "license": "CC0",
           "credit": "Wilfredo Rodríguez (Wilfredor) · CC0 · Wikimedia Commons",
@@ -8297,8 +8535,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_hr.jpg",
+          "title": "Dalmatian Dog",
+          "artist": "Carlos Estrada",
+          "license": "CC BY-SA 4.0",
+          "credit": "Carlos Estrada · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dog-Dalmatian-Five-Months.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_hr.jpg",
+          "title": "Baked Štrukli Pastry",
+          "artist": "Bonč",
+          "license": "CC BY-SA 3.0",
+          "credit": "Bonč · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%C5%A0trukli_iz_Okrugljaka.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -8496,7 +8748,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_cu.jpg",
+          "title": "Cuban Trogon (Tocororo)",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cuban_trogon_(Priotelus_temnurus).JPG"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_cu.jpg",
           "title": "Ropa Vieja",
@@ -8703,8 +8962,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_cy.jpg",
+          "title": "Cyprus Mouflon (Agrino)",
+          "artist": "WoodsAndrew",
+          "license": "CC BY-SA 4.0",
+          "credit": "WoodsAndrew · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cypriot_Male_Mouflon.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_cy.jpg",
+          "title": "Grilled Cypriot Halloumi",
+          "artist": "Pohled 111",
+          "license": "CC BY-SA 4.0",
+          "credit": "Pohled 111 · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Halloumi_grilovan%C3%A9_-_%C4%8Cesk%C3%A1_republika_07.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -8901,13 +9174,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_cz.jpg",
+          "title": "Bohemian Waxwing",
+          "artist": "Tatiana Bulyonkova from Novosibirsk, Russia",
+          "license": "CC BY-SA 2.0",
+          "credit": "Tatiana Bulyonkova from Novosibirsk, Russia · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bombycilla_garrulus,_Novosibirsk_1.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_cz.jpg",
+          "title": "Czech Svíčková",
+          "artist": "Matyáš Havel",
+          "license": "CC BY-SA 3.0",
+          "credit": "Matyáš Havel · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sv%C3%AD%C4%8Dkov%C3%A1_na_smetan%C4%9B.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -9102,13 +9389,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:The_Nyhavn_Canal_3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_dk.jpg",
+          "title": "Mute Swan",
+          "artist": "Sanchezn",
+          "license": "CC BY-SA 3.0",
+          "credit": "Sanchezn · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:CygneVaires.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_dk.jpg",
+          "title": "Danish Smørrebrød",
+          "artist": "Nillerdk",
+          "license": "CC BY-SA 3.0",
+          "credit": "Nillerdk · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ida_Davidsen_udsnit_af_glasmontren.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -9311,7 +9612,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_dj.jpg",
+          "title": "Whale Shark",
+          "artist": "Abe Khao Lak",
+          "license": "CC BY-SA 4.0",
+          "credit": "Abe Khao Lak · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Similan_Dive_Center_-_great_whale_shark.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -9501,7 +9809,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_dm.jpg",
+          "title": "Sperm Whale",
+          "artist": "Gabriel Barathieu",
+          "license": "CC BY-SA 2.0",
+          "credit": "Gabriel Barathieu · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mother_and_baby_sperm_whale.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -9703,7 +10018,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_do.jpg",
+          "title": "Dominican Sancocho",
+          "artist": "Daguerreroa",
+          "license": "CC BY-SA 4.0",
+          "credit": "Daguerreroa · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sancocho_de_espinazo_de_cerdo.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -9925,7 +10247,14 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_cd.jpg",
+          "title": "Okapi (Forest Giraffe)",
+          "artist": "Daniel Jolivet",
+          "license": "CC BY 2.0",
+          "credit": "Daniel Jolivet · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Saint-Aignan_(Loir-et-Cher)._Okapi.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -10135,7 +10464,14 @@
           "credit": "Mfield, Matthew Field · CC BY-SA 3.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Galapagos_giant_tortoise_Geochelone_elephantopus.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ec.jpg",
+          "title": "Ecuadorian Locro de Papa",
+          "artist": "J. Miers",
+          "license": "CC BY-SA 3.0",
+          "credit": "J. Miers · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Locro_de_papa.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -10552,8 +10888,22 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sv.jpg",
+          "title": "Turquoise-Browed Motmot (Torogoz)",
+          "artist": "Bernard Gagnon",
+          "license": "CC0",
+          "credit": "Bernard Gagnon · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Turquoise-browed_motmot_in_Costa_Rica_02.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_sv.jpg",
+          "title": "Salvadoran Pupusas",
+          "artist": "JMRAFFi",
+          "license": "CC BY-SA 4.0",
+          "credit": "JMRAFFi · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pupusas_El_Salvador_Centro_America.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -11164,7 +11514,14 @@
       "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
       "biomeLicense": "CC BY 3.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ee.jpg",
+          "title": "Barn Swallow",
+          "artist": "Andreas Trepte",
+          "license": "CC BY-SA 2.5",
+          "credit": "Andreas Trepte · CC BY-SA 2.5 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Rauchschwalbe_Hirundo_rustica.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -11367,7 +11724,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sz.jpg",
+          "title": "Purple-Crested Turaco",
+          "artist": "Bernard DUPONT",
+          "license": "CC BY-SA 2.0",
+          "credit": "Bernard DUPONT · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Purple-crested_Turaco_(Gallirex_porphyreolophus)_eating_fig.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -11782,14 +12146,14 @@
     },
     "media": {
       "photoFile": "assets/photos/fj.jpg",
-      "photoTitle": "Coral reef",
-      "photoCaption": "Vibrant coral reefs and turquoise waters of the South Pacific",
-      "photoCredit": "Richard Ling · CC BY-SA 3.0 · Wikimedia Commons",
-      "photoArtist": "Richard Ling",
-      "photoLicense": "CC BY-SA 3.0",
+      "photoTitle": "Mamanuca Islands",
+      "photoCaption": "Turquoise coral reef lagoon and emerald volcanic shores of the Mamanuca Islands in Fiji",
+      "photoCredit": "KhufuOsiris · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "KhufuOsiris",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Blue_Linckia_Starfish.JPG",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Monuriki_Island_20150108.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
       "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
@@ -11797,13 +12161,27 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_fj.jpg",
+          "title": "Fijian Crested Iguana",
+          "artist": "SuperJew",
+          "license": "CC BY-SA 4.0",
+          "credit": "SuperJew · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fiji_crested_iguana,_Melbourne_Zoo.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_fj.jpg",
+          "title": "Fijian Kokoda",
+          "artist": "yuko_ppp2501",
+          "license": "CC BY 2.0",
+          "credit": "yuko_ppp2501 · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kokodafood.jpg"
+        }
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Vibrant coral reefs and turquoise waters of the South Pacific. Stretching across soft-coral barrier reefs, taveuni waterfalls & volcanic highland valleys, Fiji showcases unforgettable natural geography.",
+          "caption": "Turquoise coral reef lagoon and emerald volcanic shores of the Mamanuca Islands in Fiji. Stretching across soft-coral barrier reefs, taveuni waterfalls & volcanic highland valleys, Fiji showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -11988,8 +12366,8 @@
       "photoFile": "assets/photos/fi.jpg",
       "photoTitle": "Aurora",
       "photoCaption": "Northern Lights dancing over the boreal sky",
-      "photoCredit": "United States Air Force photo by Senior Airman Joshua Strang · Public domain · Wikimedia Commons",
-      "photoArtist": "United States Air Force photo by Senior Airman Joshua Strang",
+      "photoCredit": "Senior Airman Joshua Strang · Public domain · Wikimedia Commons",
+      "photoArtist": "Senior Airman Joshua Strang",
       "photoLicense": "Public domain",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
@@ -12001,8 +12379,22 @@
       "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
       "biomeLicense": "CC BY 3.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_fi.jpg",
+          "title": "Whooper Swan",
+          "artist": "Andreas Trepte",
+          "license": "CC BY-SA 2.5",
+          "credit": "Andreas Trepte · CC BY-SA 2.5 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cygnus_cygnus_Singschwan.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_fi.jpg",
+          "title": "Karjalanpiirakka Rye Pastries",
+          "artist": "Jarno Elonen",
+          "license": "Public domain",
+          "credit": "Jarno Elonen · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Karjalanpiirakka-20060227.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -12204,19 +12596,19 @@
     "media": {
       "photoFile": "assets/photos/fr.jpg",
       "photoTitle": "Eiffel Tower",
-      "photoCaption": "The Eiffel Tower above the Champ de Mars in Paris",
-      "photoCredit": "Benh LIEU SONG · Public domain · Wikimedia Commons",
-      "photoArtist": "Benh LIEU SONG",
-      "photoLicense": "Public domain",
+      "photoCaption": "Wide panoramic view of the Eiffel Tower rising beside the River Seine in Paris",
+      "photoCredit": "Gerd Eichmann · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gerd Eichmann",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Paris-Tour_Eiffel-092-Seine-2004-gje.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_fr.jpg",
@@ -12238,7 +12630,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "The Eiffel Tower above the Champ de Mars in Paris. Stretching across châteaux valleys, lavender hills & alpine peaks, France showcases unforgettable natural geography.",
+          "caption": "Wide panoramic view of the Eiffel Tower rising beside the River Seine in Paris. Stretching across châteaux valleys, lavender hills & alpine peaks, France showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -12436,7 +12828,14 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ga.jpg",
+          "title": "Hippopotamus",
+          "artist": "Muhammad Mahdi Karim",
+          "license": "CC BY-SA 4.0",
+          "credit": "Muhammad Mahdi Karim · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Portrait_Hippopotamus_in_the_water.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -12635,7 +13034,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_gm.jpg",
+          "title": "Pied Kingfisher",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pied_kingfisher_(Ceryle_rudis_leucomelanurus)_male.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -13064,10 +13470,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_de.jpg",
@@ -13711,7 +14117,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_gd.jpg",
+          "title": "Grenadian Oil Down",
+          "artist": "St. Georges U. S. Embassy",
+          "license": "Public domain",
+          "credit": "St. Georges U. S. Embassy · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cooking_oil_down_03.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -14112,14 +14525,14 @@
     },
     "media": {
       "photoFile": "assets/photos/gn.jpg",
-      "photoTitle": "Mount Nimba Strict Nature Reserve",
-      "photoCaption": "Cloud-swept montane grasslands and forested slopes of Mount Nimba",
-      "photoCredit": "Yakoo1986 · CC BY-SA 4.0 · Wikimedia Commons",
-      "photoArtist": "Yakoo1986",
-      "photoLicense": "CC BY-SA 4.0",
+      "photoTitle": "Fouta Djallon",
+      "photoCaption": "Sandstone plateaus, verdant valleys, and highland ridges of the Fouta Djallon in Guinea",
+      "photoCredit": "Maarten van der Bent · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Maarten van der Bent",
+      "photoLicense": "CC BY-SA 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Nimba_Range.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Fouta_Djallon_(14625360573).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
       "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
@@ -14133,7 +14546,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Cloud-swept montane grasslands and forested slopes of Mount Nimba. Stretching across fouta djallon sandstone highlands & nimba peaks, Guinea showcases unforgettable natural geography.",
+          "caption": "Sandstone plateaus, verdant valleys, and highland ridges of the Fouta Djallon in Guinea. Stretching across fouta djallon sandstone highlands & nimba peaks, Guinea showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -14522,7 +14935,14 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_gy.jpg",
+          "title": "Giant River Otter",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Giant_otters_(Pteronura_brasiliensis).jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -14716,7 +15136,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ht.jpg",
+          "title": "Haitian Soup Joumou",
+          "artist": "Lëa-Kim Châteauneuf",
+          "license": "CC BY-SA 4.0",
+          "credit": "Lëa-Kim Châteauneuf · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Soup_joumou.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -14909,8 +15336,22 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_hn.jpg",
+          "title": "Scarlet Macaw (Guara Roja)",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Scarlet_macaw_(Ara_macao_cyanopterus)_Copan.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_hn.jpg",
+          "title": "Honduran Baleadas",
+          "artist": "Ipaz0185",
+          "license": "CC BY-SA 3.0",
+          "credit": "Ipaz0185 · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Baleada.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -15109,12 +15550,19 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_hu.jpg",
+          "title": "Great Bustard",
+          "artist": "Andrej Chudý from Slovakia",
+          "license": "CC BY-SA 2.0",
+          "credit": "Andrej Chudý from Slovakia · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Drop_f%C3%BAzat%C3%BD_(Otis_tarda)_(2416576086).jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_hu.jpg",
           "title": "Paprika Gulyás Soup",
@@ -15328,7 +15776,14 @@
           "credit": "Dagur Brynjólfsson · CC BY-SA 2.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:043_S%C3%A6var_fr%C3%A1_Stangarholti.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_is.jpg",
+          "title": "Icelandic Skyr",
+          "artist": "Schnee",
+          "license": "CC BY-SA 4.0",
+          "credit": "Schnee · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Skyr.is_me%C3%B0_vanillu.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -16002,7 +16457,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_ir.jpg",
-          "title": "Ghormeh Sabzi & Tahdig",
+          "title": "Ghormeh Sabzi",
           "artist": "Amin Majidi",
           "license": "CC0",
           "credit": "Amin Majidi · CC0 · Wikimedia Commons",
@@ -16213,7 +16668,14 @@
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_iq.jpg",
+          "title": "Iraqi Masgouf Grilled Carp",
+          "artist": "Hill93",
+          "license": "CC BY-SA 4.0",
+          "credit": "Hill93 · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Masgouf.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -16409,10 +16871,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cliffs-Of-Moher-OBriens-From-South.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_ie.jpg",
@@ -16422,7 +16884,14 @@
           "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Puffin_(Fratercula_arctica).jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ie.jpg",
+          "title": "Irish Soda Bread",
+          "artist": "Canterbury Tail",
+          "license": "CC BY-SA 3.0",
+          "credit": "Canterbury Tail · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ben_W_Bell_Soda_Bread_Farl_05_June_2007.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -16625,7 +17094,14 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_il.jpg",
+          "title": "Eurasian Hoopoe",
+          "artist": "Greg Schechter from San Francisco, USA",
+          "license": "CC BY 2.0",
+          "credit": "Greg Schechter from San Francisco, USA · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Israel._Eurasian_Hoopoe_(6497645007).jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_il.jpg",
           "title": "Shakshuka",
@@ -17066,8 +17542,22 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ci.jpg",
+          "title": "Pygmy Hippopotamus",
+          "artist": "Bardrock",
+          "license": "CC BY-SA 3.0",
+          "credit": "Bardrock · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hexaprotodon_liberiensis_in_Edinburgh_Zoo.JPG"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ci.jpg",
+          "title": "Ivorian Attiéké",
+          "artist": "Serein",
+          "license": "CC BY-SA 3.0",
+          "credit": "Serein · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Attieke.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -17467,10 +17957,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_jp.jpg",
@@ -17901,8 +18391,22 @@
       "biomeArtist": "U.S. Fish and Wildlife Service Headquarters",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_kz.jpg",
+          "title": "Saiga Antelope",
+          "artist": "Andrey Giljov",
+          "license": "CC BY-SA 4.0",
+          "credit": "Andrey Giljov · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Saiga_antelope_at_the_Stepnoi_Sanctuary.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_kz.jpg",
+          "title": "Kazakh Beshbarmak",
+          "artist": "Arthoum",
+          "license": "CC BY-SA 4.0",
+          "credit": "Arthoum · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B5%D1%88%D0%B1%D0%B0%D1%80%D0%BC%D0%B0%D0%BA.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -18521,13 +19025,20 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:37_Prizreni_-_Xhamia_e_Sinan_Pash%C3%ABs_-_The_Sinan_Pasha_Moscue.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_xk.jpg",
+          "title": "Hearth-Baked Flija Pastry",
+          "artist": "Arbenllapashtica",
+          "license": "CC0",
+          "credit": "Arbenllapashtica · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Flia%CC%A0.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -18923,8 +19434,22 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_kg.jpg",
+          "title": "Marco Polo Sheep",
+          "artist": "Fábio Olmos",
+          "license": "CC BY 4.0",
+          "credit": "Fábio Olmos · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Marco_Polo_sheep_pair_by_F%C3%A1bio_Olmos_(cropped).jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_kg.jpg",
+          "title": "Hand-Pulled Lagman Noodles",
+          "artist": "Армен Авакян",
+          "license": "CC BY-SA 3.0",
+          "credit": "Армен Авакян · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D0%B3%D0%BC%D0%B0%D0%BD.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -19129,7 +19654,14 @@
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_la.jpg",
+          "title": "Lao Larb Herb Salad",
+          "artist": "Jpatokal",
+          "license": "CC BY-SA 4.0",
+          "credit": "Jpatokal · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:LaoFood_LarbNeua.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -19332,7 +19864,14 @@
       "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
       "biomeLicense": "CC BY 3.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_lv.jpg",
+          "title": "White Wagtail",
+          "artist": "Jac. Janssen from BAARLO LB, NL",
+          "license": "CC BY 2.0",
+          "credit": "Jac. Janssen from BAARLO LB, NL · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:20180415_015_Winterswijk_Witte_kwikstaart_(40785272624).jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -19535,8 +20074,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_lb.jpg",
+          "title": "Levantine Rock Hyrax",
+          "artist": "Prosthetic Head",
+          "license": "CC BY-SA 4.0",
+          "credit": "Prosthetic Head · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Hyrax_on_the_Rocks.JPG"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_lb.jpg",
+          "title": "Lebanese Tabbouleh",
+          "artist": "Miansari66",
+          "license": "CC0",
+          "credit": "Miansari66 · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tabouleh_1.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -19737,7 +20290,14 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ls.jpg",
+          "title": "Bearded Vulture (Lammergeier)",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:024_Wild_Bearded_Vulture_Swiss_Alps_Pfyn-Finges_Photo_by_Giles_Laurent.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -20146,8 +20706,22 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ly.jpg",
+          "title": "Barbary Sheep (Aoudad)",
+          "artist": "Rei at English Wikipedia. Picture taken by Rei in July 2006",
+          "license": "CC BY-SA 3.0",
+          "credit": "Rei at English Wikipedia. Picture taken by Rei in July 2006 · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:BarbarySheep4.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ly.jpg",
+          "title": "Libyan Bazeen Stew",
+          "artist": "Libiya11",
+          "license": "CC BY-SA 3.0",
+          "credit": "Libiya11 · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bazin.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -20340,7 +20914,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_li.jpg",
+          "title": "Alpine Käsknöpfle",
+          "artist": "1971markus",
+          "license": "CC BY-SA 4.0",
+          "credit": "1971markus · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Berggasthof_Haldenhof_-_K%C3%A4skn%C3%B6pfle_(1).jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -20538,13 +21119,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Traku_pilis_by_Augustas_Didzgalvis.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_lt.jpg",
+          "title": "Eurasian Beaver",
+          "artist": "Per Harald Olsen",
+          "license": "CC BY-SA 3.0",
+          "credit": "Per Harald Olsen · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Beaver_pho34.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_lt.jpg",
+          "title": "Lithuanian Šaltibarščiai Beet Soup",
+          "artist": "TreasuryTag",
+          "license": "CC BY-SA 3.0",
+          "credit": "TreasuryTag · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lurid_borscht.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -20743,13 +21338,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Burg_Vianden,_Luxemburg.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_lu.jpg",
+          "title": "Goldcrest",
+          "artist": "Francis C. Franklin",
+          "license": "CC BY-SA 3.0",
+          "credit": "Francis C. Franklin · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Goldcrest_1.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_lu.jpg",
+          "title": "Judd mat Gaardebounen",
+          "artist": "UnorthodoxY",
+          "license": "CC BY-SA 2.0",
+          "credit": "UnorthodoxY · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Judd_mat_Gaardebounen.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -21168,7 +21777,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mw.jpg",
+          "title": "African Fish Eagle",
+          "artist": "Diego Delso",
+          "license": "CC BY-SA 4.0",
+          "credit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pigargo_vocinglero_(Haliaeetus_vocifer),_parque_nacional_de_Amboseli,_Kenia,_2024-05-22,_DD_65.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -21577,8 +22193,22 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mv.jpg",
+          "title": "Reef Manta Ray",
+          "artist": "Shiyam ElkCloner",
+          "license": "CC BY-SA 3.0",
+          "credit": "Shiyam ElkCloner · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dharavandhoo_Thila_-_Manata_Black_Pearl.JPG"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mv.jpg",
+          "title": "Maldivian Mas Huni",
+          "artist": "Xavier Romero-Frias",
+          "license": "CC BY-SA 3.0",
+          "credit": "Xavier Romero-Frias · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mas_huni-roshi087.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -21783,7 +22413,14 @@
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ml.jpg",
+          "title": "Malian Maafe Peanut Stew",
+          "artist": "Marshiayers",
+          "license": "CC0",
+          "credit": "Marshiayers · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mafe.malien.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -21982,8 +22619,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mt.jpg",
+          "title": "Blue Rock Thrush (Il-Merill)",
+          "artist": "jose maria carretero palacios from jerez de los caballeros, españa",
+          "license": "CC BY 2.0",
+          "credit": "jose maria carretero palacios from jerez de los caballeros, españa · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Monticola_solitarius,_Spain_1.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mt.jpg",
+          "title": "Maltese Pastizzi Pastries",
+          "artist": "Renata Apan",
+          "license": "CC BY-SA 4.0",
+          "credit": "Renata Apan · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Traditional_Maltese_pastry_-_pastizzi.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -22374,7 +23025,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mr.jpg",
+          "title": "Greater Flamingo",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -22575,8 +23233,22 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mu.jpg",
+          "title": "Mauritius Pink Pigeon",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pink_pigeon_(Nesoenas_mayeri)_1.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mu.jpg",
+          "title": "Mauritian Dholl Puri",
+          "artist": "Yoann74",
+          "license": "CC BY-SA 4.0",
+          "credit": "Yoann74 · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dholl_puri.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -23188,13 +23860,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Stanca_deasupra_Rautului_Butuceni.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_md.jpg",
+          "title": "European Souslik",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:European_souslik_(Spermophilus_citellus)_Obrovisko.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_md.jpg",
+          "title": "Moldovan Plăcinte Pastries",
+          "artist": "Zserghei",
+          "license": "Public domain",
+          "credit": "Zserghei · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Placinta.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -23385,8 +24071,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mc.jpg",
+          "title": "Mediterranean Bottlenose Dolphin",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:010_Atlantic_bottlenose_dolphin_jumping_at_Pelican_point_Photo_by_Giles_Laurent.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mc.jpg",
+          "title": "Monégasque Barbajuan Fritters",
+          "artist": "Lemone",
+          "license": "CC BY-SA 4.0",
+          "credit": "Lemone · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Barbaguiai.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -23804,7 +24504,14 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_me.jpg",
+          "title": "Dalmatian Pelican",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dalmatian_pelican_(Pelecanus_crispus)_in_flight_Danube_delta.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -24234,7 +24941,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mz.jpg",
+          "title": "Indian Ocean Dugong",
+          "artist": "Gejuni",
+          "license": "CC BY-SA 3.0 de",
+          "credit": "Gejuni · CC BY-SA 3.0 de · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dugong.JPG"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -24440,7 +25154,14 @@
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mm.jpg",
+          "title": "Burmese Mohinga Noodle Soup",
+          "artist": "Charles Haynes",
+          "license": "CC BY-SA 2.0",
+          "credit": "Charles Haynes · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mohnga.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -25271,12 +25992,19 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:KinderdijkMolens02.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_nl.jpg",
+          "title": "Black-Tailed Godwit (Grutto)",
+          "artist": "Andreas Trepte",
+          "license": "CC BY-SA 2.5",
+          "credit": "Andreas Trepte · CC BY-SA 2.5 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Black-tailed_Godwit_Uferschnepfe.jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_nl.jpg",
           "title": "Caramel Stroopwafels",
@@ -25479,10 +26207,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Milford_Sound_(New_Zealand).JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_nz.jpg",
@@ -25701,7 +26429,14 @@
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ni.jpg",
+          "title": "Nicaraguan Nacatamales",
+          "artist": "MiguelRamirez77",
+          "license": "CC BY-SA 4.0",
+          "credit": "MiguelRamirez77 · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Nicaraguan_Nacatamal.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -25905,7 +26640,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ne.jpg",
+          "title": "Addax Antelope",
+          "artist": "HaytemBouchri93",
+          "license": "CC BY-SA 4.0",
+          "credit": "HaytemBouchri93 · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:A_big_male_Addax_showing_as_the_power_of_his_horns.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -26321,13 +27063,20 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%8E%E9%95%BF%E7%99%BD%E5%B1%B1%E8%A5%BF%E5%9D%A1%E7%9C%8B%E5%A4%A9%E6%B1%A0-2017-08-24_1.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_kp.jpg",
+          "title": "Pyongyang Naengmyeon",
+          "artist": "wjlee4284",
+          "license": "CC BY 2.5",
+          "credit": "wjlee4284 · CC BY 2.5 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Naengmyeon_(cold_noodles).jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -26526,13 +27275,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Church_of_St._John_at_Kaneo_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_mk.jpg",
+          "title": "Šarplaninac Shepherd Dog",
+          "artist": "Illyricum Scardus",
+          "license": "CC BY-SA 3.0",
+          "credit": "Illyricum Scardus · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sardog.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_mk.jpg",
+          "title": "Tavče Gravče Baked Beans",
+          "artist": "Oliver Manev",
+          "license": "CC BY-SA 4.0",
+          "credit": "Oliver Manev · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%D0%93%D1%80%D0%B0%D0%B2_%D0%B2%D0%BE_%D1%82%D0%B0%D0%B2%D0%B0(%D1%82%D0%B0%D1%84%D1%87%D0%B5_%D0%B3%D1%80%D0%B0%D0%B2%D1%87%D0%B5)_(3).jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -26744,7 +27507,14 @@
           "credit": "Are G Nilsen · CC BY-SA 3.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Reinbukken_p%C3%A5_frisk_gr%C3%B8nt_beite._-_panoramio.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_no.jpg",
+          "title": "Norwegian Brunost Brown Cheese",
+          "artist": "Maebmij",
+          "license": "CC BY-SA 3.0",
+          "credit": "Maebmij · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Brunost.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -26944,7 +27714,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_om.jpg",
+          "title": "Green Sea Turtle",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -27159,7 +27936,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_pk.jpg",
-          "title": "Chapli Kabab & Biryani",
+          "title": "Chapli Kabab",
           "artist": "Murcotipton",
           "license": "CC BY-SA 3.0",
           "credit": "Murcotipton · CC BY-SA 3.0 · Wikimedia Commons",
@@ -27354,7 +28131,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_pw.jpg",
+          "title": "Golden Stingless Jellyfish",
+          "artist": "CT Snow",
+          "license": "CC BY 2.0",
+          "credit": "CT Snow · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mastigias_sp._side.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -27555,8 +28339,22 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ps.jpg",
+          "title": "Palestine Sunbird",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Palestine_sunbird_(Cinnyris_osea_osea)_male.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ps.jpg",
+          "title": "Palestinian Musakhan",
+          "artist": "Kokaly",
+          "license": "CC BY-SA 3.0",
+          "credit": "Kokaly · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Mushakhan_Dish.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -27757,7 +28555,14 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_pa.jpg",
+          "title": "Three-Toed Sloth",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Brown-throated_sloth_(Bradypus_variegatus)_female.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -27945,14 +28750,14 @@
     },
     "media": {
       "photoFile": "assets/photos/pg.jpg",
-      "photoTitle": "Bird-of-paradise",
-      "photoCaption": "Rainforest highlands and exotic birdlife of Papua New Guinea",
-      "photoCredit": "markaharper1 · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "markaharper1",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoTitle": "Mount Tavurvur, Rabaul",
+      "photoCaption": "Volcanic cone of Mount Tavurvur rising above Simpson Harbour in Rabaul, Papua New Guinea",
+      "photoCredit": "Taro Taylor edit by Richard Bartz · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Taro Taylor edit by Richard Bartz",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Raggiana_Bird-of-Paradise_wild_5.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tavurvur_volcano_edit.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
       "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
@@ -27973,7 +28778,7 @@
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Rainforest highlands and exotic birdlife of Papua New Guinea. Stretching across cloud-shrouded 4,500m highlands, sepik spirit rivers & coral-triangle reefs, Papua New Guinea showcases unforgettable natural geography.",
+          "caption": "Volcanic cone of Mount Tavurvur rising above Simpson Harbour in Rabaul, Papua New Guinea. Stretching across cloud-shrouded 4,500m highlands, sepik spirit rivers & coral-triangle reefs, Papua New Guinea showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -28162,8 +28967,22 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_py.jpg",
+          "title": "Maned Wolf",
+          "artist": "Jonathan Wilkins",
+          "license": "CC BY-SA 3.0",
+          "credit": "Jonathan Wilkins · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lobo_Guar%C3%A1_andando.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_py.jpg",
+          "title": "Sopa Paraguaya",
+          "artist": "Aterovi",
+          "license": "Public domain",
+          "credit": "Aterovi · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Sopa_Paraguaya_2.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -28817,10 +29636,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Wawel_(4).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_pl.jpg",
@@ -29671,13 +30490,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:01_Chateau_Peles.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ro.jpg",
+          "title": "Eurasian Lynx",
+          "artist": "Aconcagua",
+          "license": "CC BY-SA 3.0",
+          "credit": "Aconcagua · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lynx_Nationalpark_Bayerischer_Wald_01.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ro.jpg",
+          "title": "Romanian Sarmale & Mămăligă",
+          "artist": "Lauren Stephan",
+          "license": "CC BY-SA 4.0",
+          "credit": "Lauren Stephan · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Romanian_sarmale_with_polenta.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -29885,13 +30718,13 @@
     "media": {
       "photoFile": "assets/photos/ru.jpg",
       "photoTitle": "Saint Basil's Cathedral",
-      "photoCaption": "Colorful onion domes of Saint Basil's Cathedral in Moscow",
-      "photoCredit": "Tsy1980 · CC BY-SA 4.0 · Wikimedia Commons",
-      "photoArtist": "Tsy1980",
-      "photoLicense": "CC BY-SA 4.0",
+      "photoCaption": "Colorful onion domes of Saint Basil's Cathedral framed across Red Square in Moscow",
+      "photoCredit": "Alvesgaspar · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Alvesgaspar",
+      "photoLicense": "CC BY-SA 3.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Saint_Basil%27s_Cathedral_in_Moscow.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Moscow_July_2011-16.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
       "biomeTitle": "Boreal Taiga & Glacial Lakes",
       "biomeCaption": "Northern boreal pine forest and glacial rivers",
@@ -29907,12 +30740,19 @@
           "credit": "Appaloosa · CC BY-SA 3.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:P.t.altaica_Tomak_Male.jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ru.jpg",
+          "title": "Hand-Pinched Pelmeni Dumplings",
+          "artist": "Eugene Kim @ Flickr",
+          "license": "CC BY 2.0",
+          "credit": "Eugene Kim @ Flickr · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pelmeni_Russian.jpg"
+        }
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Colorful onion domes of Saint Basil's Cathedral in Moscow. Stretching across vast siberian taiga, lake baikal & tundra steppes, Russia showcases unforgettable natural geography.",
+          "caption": "Colorful onion domes of Saint Basil's Cathedral framed across Red Square in Moscow. Stretching across vast siberian taiga, lake baikal & tundra steppes, Russia showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -31072,7 +31912,14 @@
       "biomeArtist": "Bruno Rijsman",
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sm.jpg",
+          "title": "Peregrine Falcon",
+          "artist": "Shiv's fotografia",
+          "license": "CC BY 4.0",
+          "credit": "Shiv's fotografia · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:The_Peregrine_Falcon_a_Living_Missile_Bird.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -31887,13 +32734,27 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Uvac_River_and_Eagle.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_rs.jpg",
+          "title": "Eurasian Otter",
+          "artist": "Bernard Landgraf",
+          "license": "CC BY-SA 3.0",
+          "credit": "Bernard Landgraf · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Fischotter,_Lutra_Lutra.JPG"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_rs.jpg",
+          "title": "Roasted-Pepper Ajvar",
+          "artist": "Off-shell",
+          "license": "CC BY-SA 4.0",
+          "credit": "Off-shell · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ajvar1_bright.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -32093,7 +32954,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sc.jpg",
+          "title": "Aldabra Giant Tortoise",
+          "artist": "Yotcmdr",
+          "license": "Public domain",
+          "credit": "Yotcmdr · Public domain · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Giant_Tortoise.JPG"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -32714,8 +33582,22 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sk.jpg",
+          "title": "Tatra Chamois",
+          "artist": "Jakub Fryš",
+          "license": "CC BY-SA 4.0",
+          "credit": "Jakub Fryš · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tatra_Chamois.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_sk.jpg",
+          "title": "Slovak Bryndzové Halušky",
+          "artist": "Gregory finster",
+          "license": "CC0",
+          "credit": "Gregory finster · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Bryndzov%C3%A9_halu%C5%A1ky_so_slaninou.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -32918,8 +33800,22 @@
       "biomeArtist": "Megaurab09",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_si.jpg",
+          "title": "Lipizzaner White Horse",
+          "artist": "MemoryCatcher",
+          "license": "CC0",
+          "credit": "MemoryCatcher · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Lipizzaner_2013.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_si.jpg",
+          "title": "Bled Cream Cake (Kremšnita)",
+          "artist": "UkPaolo",
+          "license": "CC BY-SA 3.0",
+          "credit": "UkPaolo · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Kremna_rezina.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -33299,12 +34195,12 @@
       "photoFile": "assets/photos/so.jpg",
       "photoTitle": "Laas Geel",
       "photoCaption": "Five-thousand-year-old Neolithic rock paintings inside the granite shelters of Laas Geel, Somalia",
-      "photoCredit": "Abdullah Geelah · CC BY-SA 3.0 · Wikimedia Commons",
-      "photoArtist": "Abdullah Geelah",
-      "photoLicense": "CC BY-SA 3.0",
+      "photoCredit": "Mheidegger · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "Mheidegger",
+      "photoLicense": "CC BY 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Laas_Geel.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Laas_Geel,_2024.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
       "biomeTitle": "Arid Desert & Golden Dunes",
       "biomeCaption": "Wind-sculpted golden sand dunes of an arid desert",
@@ -33312,7 +34208,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_so.jpg",
+          "title": "Somali Wild Ass",
+          "artist": "Ericj",
+          "license": "CC BY-SA 3.0",
+          "credit": "Ericj · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Equus_africanus_somaliensis_2_(cropped).jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -33539,11 +34442,11 @@
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_za.jpg",
-          "title": "Springbok",
-          "artist": "Giles Laurent",
+          "title": "African Penguin (Boulders Beach)",
+          "artist": "Diego Delso",
           "license": "CC BY-SA 4.0",
-          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:174_Male_Springbok_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg"
+          "credit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ping%C3%BCinos_de_El_Cabo_(Spheniscus_demersus),_Playa_de_Boulders,_Simon%27s_Town,_Sud%C3%A1frica,_2018-07-23,_DD_14.jpg"
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_za.jpg",
@@ -33745,10 +34648,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_kr.jpg",
@@ -33970,7 +34873,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ss.jpg",
+          "title": "Shoebill Stork",
+          "artist": "Eric Inafuku",
+          "license": "CC BY 2.0",
+          "credit": "Eric Inafuku · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Balaeniceps_rex_-East_Africa-8.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -34411,7 +35321,7 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_lk.jpg",
-          "title": "Sri Lankan Hoppers & Curry",
+          "title": "Sri Lankan Appam (Hoppers)",
           "artist": "VinPrasad",
           "license": "CC BY-SA 4.0",
           "credit": "VinPrasad · CC BY-SA 4.0 · Wikimedia Commons",
@@ -34621,8 +35531,22 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sd.jpg",
+          "title": "Secretary Bird",
+          "artist": "Sumeet Moghe",
+          "license": "CC BY-SA 4.0",
+          "credit": "Sumeet Moghe · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Secretary_bird_Mara_for_WC.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_sd.jpg",
+          "title": "Ful Medames",
+          "artist": "Tarboosh",
+          "license": "CC0",
+          "credit": "Tarboosh · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Ful_Mudammas.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -34815,7 +35739,14 @@
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_sr.jpg",
+          "title": "Surinamese Baked Pom",
+          "artist": "Alfredo1980",
+          "license": "CC BY-SA 3.0",
+          "credit": "Alfredo1980 · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Pom_gerecht.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -35016,7 +35947,14 @@
       "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
       "biomeLicense": "CC BY 3.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_se.jpg",
+          "title": "Eurasian Elk (Moose)",
+          "artist": "Hangsna",
+          "license": "CC BY-SA 4.0",
+          "credit": "Hangsna · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:%C3%84lg_(Alces_alces)_p%C3%A5_Orn%C3%B6.jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_se.jpg",
           "title": "Kanelbullar Cinnamon Buns",
@@ -35448,8 +36386,22 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_sy.jpg",
+          "title": "Northern Bald Ibis",
+          "artist": "Len Worthington",
+          "license": "CC BY-SA 2.0",
+          "credit": "Len Worthington · CC BY-SA 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Northern_Bald_Ibis_Geronticus_eremita_(8470600428).jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_sy.jpg",
+          "title": "Aleppo Muhammara Dip",
+          "artist": "Krista",
+          "license": "CC BY 2.0",
+          "credit": "Krista · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tanoreen_muhammara.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -35867,7 +36819,14 @@
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_tj.jpg",
+          "title": "Tajik Qurutob",
+          "artist": "Zosya95",
+          "license": "CC0",
+          "credit": "Zosya95 · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Tajik_qurutob_with_meat.png"
+        }
       },
       "filmstripChapters": [
         {
@@ -36905,7 +37864,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_to.jpg",
+          "title": "South Pacific Humpback Whale",
+          "artist": "Juan Cruzado Cortés",
+          "license": "CC BY 4.0",
+          "credit": "Juan Cruzado Cortés · CC BY 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Humpback_whale_breaching_off_Cabo_San_Lucas.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -37104,8 +38070,22 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_tt.jpg",
+          "title": "Scarlet Ibis",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Scarlet_ibis_(Eudocimus_ruber)_roosting.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_tt.jpg",
+          "title": "Trinidadian Doubles",
+          "artist": "Grueslayer",
+          "license": "CC BY-SA 4.0",
+          "credit": "Grueslayer · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:FOOD_Doubles_2.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -37738,7 +38718,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_tm.jpg",
+          "title": "Akhal-Teke Golden Horse",
+          "artist": "Artur Baboev",
+          "license": "CC BY-SA 3.0",
+          "credit": "Artur Baboev · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Dagat-Geli.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -38152,7 +39139,14 @@
           "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
           "commonsUrl": "https://commons.wikimedia.org/wiki/File:Grey_crowned_crane_(Balearica_regulorum_gibbericeps).jpg"
         },
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ug.jpg",
+          "title": "Ugandan Rolex Wrap",
+          "artist": "Roxanne.heston",
+          "license": "CC0",
+          "credit": "Roxanne.heston · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Rolex_wrap.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -38565,7 +39559,14 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ae.jpg",
+          "title": "Hawksbill Sea Turtle",
+          "artist": "Thierry Caro",
+          "license": "CC BY-SA 3.0",
+          "credit": "Thierry Caro · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Eretmochelys-imbricata-K%C3%A9lonia-2.JPG"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -38770,10 +39771,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_gb.jpg",
@@ -38995,10 +39996,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Canyon_River_Tree_(165872763).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
       "biomeTitle": "Temperate Forest & River Valleys",
-      "biomeCaption": "Emerald lakes and temperate forest waterfalls",
-      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
-      "biomeArtist": "Zysko serhii",
-      "biomeLicense": "CC BY-SA 4.0",
+      "biomeCaption": "Lush deciduous woodlands, turquoise lakes, and seasonal foliage of temperate forest valleys",
+      "biomeCredit": "Lovro Rumiha from Zagreb · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Lovro Rumiha from Zagreb",
+      "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
         "wildlife": {
           "file": "assets/photos/wonders/wildlife_us.jpg",
@@ -39216,7 +40217,14 @@
       "biomeArtist": "U.S. Fish and Wildlife Service Headquarters",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_uy.jpg",
+          "title": "Rufous Hornero",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Rufous_hornero_(Furnarius_rufus)_Colonia_(cropped).jpg"
+        },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_uy.jpg",
           "title": "Chivito",
@@ -39439,11 +40447,11 @@
         },
         "cuisine": {
           "file": "assets/photos/wonders/cuisine_uz.jpg",
-          "title": "Samarkand Osh Plov",
-          "artist": "Beko",
-          "license": "CC BY-SA 4.0",
-          "credit": "Beko · CC BY-SA 4.0 · Wikimedia Commons",
-          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Uzbek_palov_in_Yerevan_Food_Court.jpg"
+          "title": "Tashkent Osh Plov",
+          "artist": "Ekrem Canli",
+          "license": "CC BY-SA 3.0",
+          "credit": "Ekrem Canli · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Plov_Tashkent.jpg"
         }
       },
       "filmstripChapters": [
@@ -39635,7 +40643,14 @@
       "biomeArtist": "Gzzz",
       "biomeLicense": "CC BY-SA 4.0",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_vu.jpg",
+          "title": "Coconut Crab",
+          "artist": "Drew Avery",
+          "license": "CC BY 2.0",
+          "credit": "Drew Avery · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Coconut_Crab_Birgus_latro.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -39829,7 +40844,14 @@
       "biomeLicense": "CC BY-SA 2.0",
       "wonderPhotos": {
         "wildlife": null,
-        "cuisine": null
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_va.jpg",
+          "title": "Roman Cacio e Pepe",
+          "artist": "Popo le Chien",
+          "license": "CC BY-SA 3.0",
+          "credit": "Popo le Chien · CC BY-SA 3.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Cacio_e_pepe.jpg"
+        }
       },
       "filmstripChapters": [
         {
@@ -40017,13 +41039,13 @@
     "media": {
       "photoFile": "assets/photos/ve.jpg",
       "photoTitle": "Angel Falls",
-      "photoCaption": "Angel Falls plunging from Auyán-tepui",
-      "photoCredit": "Rich Childs · CC BY 2.0 · Wikimedia Commons",
-      "photoArtist": "Rich Childs",
-      "photoLicense": "CC BY 2.0",
+      "photoCaption": "Angel Falls plunging from the sheer sandstone cliffs of Auyán-tepui in Canaima National Park, Venezuela",
+      "photoCredit": "Diego Delso · CC BY 3.0 · Wikimedia Commons",
+      "photoArtist": "Diego Delso",
+      "photoLicense": "CC BY 3.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:SaltoAngel1.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Salto_del_Angel-Canaima-Venezuela09.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
       "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
@@ -40031,13 +41053,27 @@
       "biomeArtist": "Gido from The Netherlands",
       "biomeLicense": "CC BY 2.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ve.jpg",
+          "title": "Capybara",
+          "artist": "Giles Laurent",
+          "license": "CC BY-SA 4.0",
+          "credit": "Giles Laurent · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Capybaracropped.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ve.jpg",
+          "title": "Venezuelan Stuffed Arepas",
+          "artist": "Steven Depolo from Grand Rapids, MI, USA",
+          "license": "CC BY 2.0",
+          "credit": "Steven Depolo from Grand Rapids, MI, USA · CC BY 2.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Arepitas_Food_Macro.jpg"
+        }
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Angel Falls plunging from Auyán-tepui. Stretching across two-billion-year sandstone tepuis, angel falls, orinoco llanos & coral keys, Venezuela showcases unforgettable natural geography.",
+          "caption": "Angel Falls plunging from the sheer sandstone cliffs of Auyán-tepui in Canaima National Park, Venezuela. Stretching across two-billion-year sandstone tepuis, angel falls, orinoco llanos & coral keys, Venezuela showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -40448,8 +41484,22 @@
       "biomeArtist": "Meshari Alawfi",
       "biomeLicense": "CC BY 4.0",
       "wonderPhotos": {
-        "wildlife": null,
-        "cuisine": null
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_ye.jpg",
+          "title": "Socotra Cormorant",
+          "artist": "Nepenthes",
+          "license": "CC BY-SA 4.0",
+          "credit": "Nepenthes · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Socotra_Cormorant.jpg"
+        },
+        "cuisine": {
+          "file": "assets/photos/wonders/cuisine_ye.jpg",
+          "title": "Yemeni Spiced Mandi",
+          "artist": "Miansari66",
+          "license": "CC0",
+          "credit": "Miansari66 · CC0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Chicken_Mandi_Rice_%D9%85%D9%86%D8%AF%D9%8A_%D8%AF%D8%AC%D8%A7%D8%AC.JPG"
+        }
       },
       "filmstripChapters": [
         {
@@ -40656,7 +41706,14 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_zm.jpg",
+          "title": "African Leopard",
+          "artist": "Charles J. Sharp",
+          "license": "CC BY-SA 4.0",
+          "credit": "Charles J. Sharp · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:Leopard_(Panthera_pardus_pardus)_Kruger.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
@@ -40869,13 +41926,13 @@
     "media": {
       "photoFile": "assets/photos/zw.jpg",
       "photoTitle": "Victoria Falls",
-      "photoCaption": "Mosi-oa-Tunya — Victoria Falls cascading into the Zambezi gorge",
+      "photoCaption": "Mosi-oa-Tunya — sweeping panoramic view of Victoria Falls cascading into the Zambezi gorge",
       "photoCredit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
       "photoArtist": "Diego Delso",
       "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": false,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_04.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_30-34_PAN_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
       "biomeTitle": "Golden Savanna & Acacia Grasslands",
       "biomeCaption": "Golden grasslands and acacia trees across the tropical savanna",
@@ -40883,13 +41940,20 @@
       "biomeArtist": "ProfessorX",
       "biomeLicense": "Public domain",
       "wonderPhotos": {
-        "wildlife": null,
+        "wildlife": {
+          "file": "assets/photos/wonders/wildlife_zw.jpg",
+          "title": "African Painted Dog",
+          "artist": "AfricanConservation",
+          "license": "CC BY-SA 4.0",
+          "credit": "AfricanConservation · CC BY-SA 4.0 · Wikimedia Commons",
+          "commonsUrl": "https://commons.wikimedia.org/wiki/File:African_Wild_Dog_at_Working_with_Wildlife.jpg"
+        },
         "cuisine": null
       },
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Mosi-oa-Tunya — Victoria Falls cascading into the Zambezi gorge. Stretching across zambezi thunder falls, granite kopjes & eastern highlands, Zimbabwe showcases unforgettable natural geography.",
+          "caption": "Mosi-oa-Tunya — sweeping panoramic view of Victoria Falls cascading into the Zambezi gorge. Stretching across zambezi thunder falls, granite kopjes & eastern highlands, Zimbabwe showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
