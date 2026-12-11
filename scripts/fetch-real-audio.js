@@ -8,8 +8,8 @@
 //    (-16 LUFS), applies smooth fade-in and dynamic fade-out (duration - 1.2s), encodes
 //    crisp 56 kbps AAC (.m4a), verifies non-silent amplitude & file integrity, measures
 //    exact rendered .m4a duration (rounded to 1 decimal), cleans unused leftover .m4a
-//    files, and emits assets/audio/music/manifest.json with honest titles, strict 3-tier
-//    `authenticity: "field_recording" | "studio_demo" | "regional_standin"`, and
+//    files, and emits assets/audio/music/manifest.json with honest titles, strict 4-tier
+//    `authenticity: "field_recording" | "archival_disc" | "studio_demo" | "regional_standin"`, and
 //    `originCountries: [...]` provenance arrays.
 //
 // 2. Fetches REAL HUMAN NATIVE-SPEAKER greeting recordings from Lingua Libre &
@@ -62,7 +62,7 @@ const MUSIC_BITRATE = '56k';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ============================================================================
-// PART 1: 53 Canonical World Music Traditions (Honest 3-Tier Provenance)
+// PART 1: 53 Canonical World Music Traditions (Honest 4-Tier Provenance)
 // ============================================================================
 
 const MUSIC_TRACKS = [
@@ -221,7 +221,7 @@ const MUSIC_TRACKS = [
         file: 'File:Shikanotoone new.ogg',
         title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute',
         performerOverride: 'Araki Kodō III (1879–1935)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['JP'],
         seekSec: 18
       },
@@ -229,7 +229,7 @@ const MUSIC_TRACKS = [
         file: 'File:Shikanotoone.ogg',
         title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute',
         performerOverride: 'Araki Kodō III (1879–1935)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['JP'],
         seekSec: 18
       }
@@ -429,7 +429,7 @@ const MUSIC_TRACKS = [
         file: 'File:Husseyni Saz Semayissi .ogg',
         title: 'Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble',
         performerOverride: 'Hafız Kemal Bey (kemençe) & Hayriye Hanım (oud), Gallica Archive',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['TR'],
         seekSec: 12
       },
@@ -812,7 +812,7 @@ const MUSIC_TRACKS = [
         file: 'File:ICBSA Ricci - Celebre tarantella.ogg',
         title: 'Celebre Tarantella — Traditional Neapolitan Ensemble',
         performerOverride: 'Dino Olivieri (La Voce del Padrone / ICBSA, 1956)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['IT'],
         seekSec: 12
       },
@@ -930,7 +930,7 @@ const MUSIC_TRACKS = [
         file: 'File:Solang der alte Peter - Volksweise - Tegernseer Ländler - Kapelle Moar Jr. (1929).ogg',
         title: 'Solang der alte Peter (1929) — Bavarian Tegernseer Ländler',
         performerOverride: 'Tegernseer Ländler-Kapelle Kapellmeister Moar Jr. (1929)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['DE'],
         seekSec: 12
       }
@@ -980,7 +980,7 @@ const MUSIC_TRACKS = [
         file: 'File:Joinville-musette (1935, Gramophone K 7624).ogg',
         title: 'Joinville-Musette (1935) — French Bal-Musette Accordion',
         performerOverride: 'Marcel Bertal & Louis Maubon (1935)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['FR'],
         seekSec: 12
       },
@@ -988,7 +988,7 @@ const MUSIC_TRACKS = [
         file: 'File:Une femme, un accordéon, un caboulot, Chanson réaliste.ogg',
         title: 'Une Femme, Un Accordéon (1938) — Parisian Chanson & Accordion',
         performerOverride: 'Lys Gauty (1938)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['FR'],
         seekSec: 6
       }
@@ -1072,7 +1072,7 @@ const MUSIC_TRACKS = [
         file: 'File:Калинка. Альберт Янпольский (IA 78 kalinka albert-janpolski gbia0420126a).flac',
         title: 'Kalinka — Archival Russian Folk Song',
         performerOverride: 'Albert Janpolski (Victor Records Archival 78rpm)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['RU'],
         seekSec: 14
       },
@@ -1080,7 +1080,7 @@ const MUSIC_TRACKS = [
         file: 'File:Nadezhda Plevitskaya Za morem sinichka.ogg',
         title: 'Za Morem Sinichka — Traditional Russian Folk Dance Song',
         performerOverride: 'Nadezhda Plevitskaya (Archival Recording)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['RU'],
         seekSec: 12
       },
@@ -1104,7 +1104,7 @@ const MUSIC_TRACKS = [
         file: 'File:Fevgo Kori.ogg',
         title: 'Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal',
         performerOverride: 'Estudiantina Melizianos (Library of Congress Archive, 1912)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['GR'],
         seekSec: 15
       },
@@ -1128,7 +1128,7 @@ const MUSIC_TRACKS = [
         file: 'File:Oj javore i kolo - Cicvarici.ogg',
         title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo',
         performerOverride: 'Muzička družina Cicvarić (1904)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['RS'],
         seekSec: 14
       }
@@ -1147,7 +1147,7 @@ const MUSIC_TRACKS = [
         file: 'File:JuanMaglio Pacho-LaGauchaManuela-(1912).ogg',
         title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet',
         performerOverride: 'Juan Maglio "Pacho" Quartet (Buenos Aires, 1912)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['AR'],
         seekSec: 12
       },
@@ -1165,7 +1165,7 @@ const MUSIC_TRACKS = [
   {
     // REPLACED (v7 R6 P2-5) dubious SoundCloud "circa 1910" Alma Llanera (composed 1914) with unimpeachable
     // pre-1923 PD 1921 Odeón 78rpm studio disc of Paraguayan master Agustín Pío Barrios ("Mangoré").
-    // Honest track ID (v8 R7 P2-3): solo Paraguayan guitar with authenticity: 'studio_demo' (1921 Odeón studio disc).
+    // Honest track ID (v9): solo Paraguayan guitar with authenticity: 'archival_disc' (1921 Odeón 78rpm studio disc).
     trackId: 'paraguayan_guitar',
     region: 'Paraguay',
     originCountries: ['PY'],
@@ -1174,7 +1174,7 @@ const MUSIC_TRACKS = [
         file: 'File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg',
         title: 'Rapsodia Americana (1921) — Archival Paraguayan Guitar',
         performerOverride: 'Agustín Pío Barrios "Mangoré" (Odeón Studio Disc, 1921)',
-        authenticity: 'studio_demo',
+        authenticity: 'archival_disc',
         originCountries: ['PY'],
         seekSec: 24
       },
@@ -1246,7 +1246,7 @@ const MUSIC_TRACKS = [
         file: 'File:Samba de fato 1932.ogg',
         title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba',
         performerOverride: 'Patrício Teixeira & Trio T.B.T. (comp. Pixinguinha & Cícero de Almeida, 1932)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['BR'],
         seekSec: 12
       },
@@ -1254,7 +1254,7 @@ const MUSIC_TRACKS = [
         file: 'File:1 x 0 Pixinguinha e Benedito.ogg',
         title: 'Um a Zero (1 x 0) — Classic Brazilian Choro',
         performerOverride: 'Pixinguinha & Benedito Lacerda',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['BR'],
         seekSec: 10
       }
@@ -1294,7 +1294,7 @@ const MUSIC_TRACKS = [
         file: "File:Lovey's Trinidad String Band - Trinidad (Trinidad paseo) - 1912.mp3",
         title: "Trinidad Paseo (1912) — Early Trinidadian Calypso String Band",
         performerOverride: 'Lovey\'s Trinidad String Band (George "Lovey" Bailey, Victor Archive 1912)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['TT'],
         seekSec: 10
       },
@@ -1302,7 +1302,7 @@ const MUSIC_TRACKS = [
         file: "File:Lovey's Trinidad String Band - Sarah (1912).mp3",
         title: "Sarah (1912) — Early Trinidadian Calypso String Band",
         performerOverride: 'Lovey\'s Trinidad String Band (George "Lovey" Bailey, Victor Archive 1912)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['TT'],
         seekSec: 10
       }
@@ -1319,7 +1319,7 @@ const MUSIC_TRACKS = [
         file: 'File:Tom Turpin - Vess L. Ossman - The Buffalo Rag.ogg',
         title: 'The Buffalo Rag (1906) — Early American 5-String Banjo',
         performerOverride: 'Vess L. Ossman (Victor Records Archive, 1906)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['US'],
         seekSec: 15
       },
@@ -1327,7 +1327,7 @@ const MUSIC_TRACKS = [
         file: 'File:Infanta March - Fred Van Eps - Gregory.flac',
         title: 'Infanta March (1914) — Early American 5-String Banjo',
         performerOverride: 'Fred Van Eps (Edison Records Archive, 1914)',
-        authenticity: 'field_recording',
+        authenticity: 'archival_disc',
         originCountries: ['US'],
         seekSec: 12
       }
@@ -1652,7 +1652,7 @@ async function buildMusicAssets() {
     const outAbs = path.join(rootDir, outFile);
     const primaryCand = track.candidates[0];
 
-    // Reuse cached .m4a when sourceFile matches our curated primary, refreshing exact duration & 3-tier provenance metadata!
+    // Reuse cached .m4a when sourceFile matches our curated primary, refreshing exact duration & 4-tier provenance metadata!
     const ex = existing[track.trackId];
     const primaryInfo = primaryCand ? infoMap.get(primaryCand.file) : null;
     const expectedMinDur = primaryInfo && primaryInfo.duration >= TARGET_CLIP_SEC + 1 ? 18.5 : 10;
@@ -1788,11 +1788,12 @@ async function buildMusicAssets() {
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   const totalBytes = Object.values(manifest).reduce((sum, m) => sum + (m.bytes || 0), 0);
   const fieldCount = Object.values(manifest).filter((m) => m.authenticity === 'field_recording').length;
+  const archivalCount = Object.values(manifest).filter((m) => m.authenticity === 'archival_disc').length;
   const studioCount = Object.values(manifest).filter((m) => m.authenticity === 'studio_demo').length;
   const standinCount = Object.values(manifest).filter((m) => m.authenticity === 'regional_standin').length;
   console.log(
     `[music] Done: ${Object.keys(manifest).length}/${MUSIC_TRACKS.length} tracks verified ` +
-      `(${fieldCount} field_recording, ${studioCount} studio_demo, ${standinCount} regional_standin; ${fetchedNow} encoded, ${reused} cached, ${failures.length} failed), ` +
+      `(${fieldCount} field_recording, ${archivalCount} archival_disc, ${studioCount} studio_demo, ${standinCount} regional_standin; ${fetchedNow} encoded, ${reused} cached, ${failures.length} failed), ` +
       `total ${(totalBytes / (1024 * 1024)).toFixed(2)} MB.`
   );
   if (failures.length) {

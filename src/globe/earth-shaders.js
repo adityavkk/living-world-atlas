@@ -89,6 +89,10 @@ export const EARTH_FRAG = /* glsl */ `
   uniform float uDaylightBoost;
   uniform float uHasTextures;
   uniform float uCloseDetail;
+  uniform float uTime;
+  uniform vec3 uRippleOrigin;
+  uniform float uRippleProgress;
+  uniform float uRippleActive;
 
   varying vec3 vObj;
   varying vec3 vWorldPos;
@@ -129,6 +133,11 @@ export const EARTH_FRAG = /* glsl */ `
     return v;
   }
 
+  float gauss(float x, float w) {
+    float d = x / w;
+    return exp(-d * d);
+  }
+
   void main() {
     vec3 p = normalize(vObj);
 
@@ -145,17 +154,19 @@ export const EARTH_FRAG = /* glsl */ `
     vec4 lensTex = texture2D(uLensMap, uv);
     float fogDiscovered = texture2D(uFogMap, uv).r;
 
-    // Procedural fallback while textures decode
-    float procH = fbm3(p * 3.1 + vec3(1.2, 0.4, 2.1));
-    float procLand = smoothstep(0.51, 0.56, procH);
-    float polarIce = smoothstep(0.82, 0.93, abs(p.y) + (procH - 0.5) * 0.14);
-    vec3 procOcean = mix(vec3(0.015, 0.055, 0.15), vec3(0.028, 0.105, 0.24), smoothstep(0.32, 0.51, procH));
-    vec3 procTerrain = mix(vec3(0.09, 0.18, 0.08), vec3(0.34, 0.27, 0.16), smoothstep(0.55, 0.78, procH));
-    vec3 procDay = mix(mix(procOcean, procTerrain, procLand), vec3(0.74, 0.80, 0.86), polarIce);
-    float procSpec = (1.0 - procLand) * (1.0 - polarIce);
-
-    // Blend procedural fallback -> NASA Blue Marble smoothly
+    // Blend procedural fallback -> NASA Blue Marble smoothly (skip procedural fBm once textures loaded!)
     float texMix = clamp(uHasTextures, 0.0, 1.0);
+    vec3 procDay = vec3(0.0);
+    float procSpec = 0.0;
+    if (texMix < 0.999) {
+      float procH = fbm3(p * 3.1 + vec3(1.2, 0.4, 2.1));
+      float procLand = smoothstep(0.51, 0.56, procH);
+      float polarIce = smoothstep(0.82, 0.93, abs(p.y) + (procH - 0.5) * 0.14);
+      vec3 procOcean = mix(vec3(0.015, 0.055, 0.15), vec3(0.028, 0.105, 0.24), smoothstep(0.32, 0.51, procH));
+      vec3 procTerrain = mix(vec3(0.09, 0.18, 0.08), vec3(0.34, 0.27, 0.16), smoothstep(0.55, 0.78, procH));
+      procDay = mix(mix(procOcean, procTerrain, procLand), vec3(0.74, 0.80, 0.86), polarIce);
+      procSpec = (1.0 - procLand) * (1.0 - polarIce);
+    }
     float specMask = mix(procSpec, specTex, texMix);
 
     // Suppress NASA Blue Marble lavender/periwinkle chroma artifacts on tiny tropical islets & reefs
@@ -185,6 +196,20 @@ export const EARTH_FRAG = /* glsl */ `
     // Refine Blue Marble linear tones: lift deep ocean sapphire slightly and keep landmasses crisp
     vec3 refinedDay = pow(max(cleanDayTex, vec3(0.0)), vec3(0.93)) * 1.12;
     refinedDay += vec3(0.011, 0.036, 0.092) * isWater;
+
+    // Subtle bathymetric depth modulation strictly on liquid ocean pixels:
+    // deepens abyssal basins while preserving luminous turquoise continental shelves & coral reefs
+    float waterLumaRaw = dot(cleanDayTex, vec3(0.20, 0.55, 0.25));
+    float shallowShelf = smoothstep(0.055, 0.205, waterLumaRaw) * smoothstep(0.012, 0.105, cleanDayTex.g) * isWater;
+    float abyssalBasin = (1.0 - smoothstep(0.022, 0.125, waterLumaRaw)) * isWater;
+    float bathyMask = (1.0 - uLensOpacity * 0.85);
+    refinedDay = mix(
+      refinedDay,
+      refinedDay * vec3(0.84, 0.91, 1.04) + vec3(0.003, 0.011, 0.034),
+      abyssalBasin * 0.48 * bathyMask
+    );
+    refinedDay += vec3(0.007, 0.048, 0.062) * shallowShelf * bathyMask;
+
     vec3 dayAlbedo = mix(procDay, refinedDay, texMix);
 
     // Tangent-space normal basis on unit sphere:
@@ -257,20 +282,26 @@ export const EARTH_FRAG = /* glsl */ `
       dayAlbedo = mix(dayAlbedo, lensedAlbedo, uLensOpacity);
     }
 
-    // --- Physically inspired Real-Time / Night lighting ---
+    // --- Physically inspired Real-Time / Night lighting with Golden-Hour Twilight Scattering ---
+    float dayBoostClamped = clamp(uDaylightBoost, 0.0, 1.0);
+    float nightModeMask = 1.0 - dayBoostClamped;
     float dayTerm = smoothstep(-0.14, 0.22, ndlGeom);
     float diffuseRT = max(ndlRelief, 0.0);
-    // Warm sunlit diffuse + gentle sky-scattered bounce
-    vec3 sunTint = mix(vec3(1.0, 0.88, 0.76), vec3(1.02, 1.0, 0.97), smoothstep(0.0, 0.45, ndlGeom));
+    // Warm sunlit diffuse transitioning from amber-gold grazing light to crisp noon solar white
+    vec3 sunTint = mix(vec3(1.0, 0.84, 0.68), vec3(1.02, 1.0, 0.97), smoothstep(0.0, 0.44, ndlGeom));
     vec3 litRealtime = dayAlbedo * sunTint * (0.045 + diffuseRT * 1.18);
 
-    // Rose-gold twilight atmospheric scatter along the solar terminator
-    float twilightBand = exp(-pow((ndlGeom - 0.015) / 0.135, 2.0));
-    vec3 twilightTint = vec3(0.95, 0.38, 0.17) * twilightBand * (0.28 + 0.42 * dayAlbedo);
-    litRealtime += twilightTint * (1.0 - uLensOpacity * 0.45);
+    // Multi-stage civil -> nautical -> astronomical twilight Mie scattering along the solar terminator
+    // (automatically attenuated to 0.0 in Museum Daylight mode via realtimeColor mix)
+    float goldenHourBand = gauss(ndlGeom - 0.065, 0.105);
+    float civilTwilightBand = gauss(ndlGeom + 0.012, 0.095);
+    float astroTwilightBand = gauss(ndlGeom + 0.105, 0.088);
+
+    // Warm apricot-amber (#f59e4b) Mie haze illuminating sunlit terminator relief & coastlines
+    vec3 goldenScatter = vec3(0.96, 0.58, 0.25) * goldenHourBand * (0.18 + 0.46 * dayAlbedo);
+    litRealtime += goldenScatter * (1.0 - uLensOpacity * 0.50);
 
     // NASA Black Marble night hemisphere + glowing golden city lights
-    float nightMask = 1.0 - smoothstep(-0.18, 0.14, ndlGeom);
     float cityWarmth = max(nightTex.r - nightTex.b * 0.72, 0.0);
     float cityBright = max(nightTex.r - 0.16, 0.0);
     float cityIntensity = smoothstep(0.015, 0.42, cityWarmth * 1.45 + cityBright * 0.85) * texMix;
@@ -285,58 +316,176 @@ export const EARTH_FRAG = /* glsl */ `
     vec3 nightSide = moonlitTerrain + cityLights * mix(1.0, 0.40, uLensOpacity);
 
     vec3 realtimeColor = mix(nightSide, litRealtime, dayTerm) + nightSide * (1.0 - dayTerm) * 0.12;
+    // Soft rose-coral civil twilight & deep indigo astronomical dusk straddling the terminator cleanly
+    vec3 terminatorVeil =
+      vec3(0.92, 0.42, 0.22) * civilTwilightBand * (0.14 + 0.34 * dayAlbedo) +
+      vec3(0.11, 0.16, 0.38) * astroTwilightBand * (0.22 + 0.28 * dayAlbedo);
+    realtimeColor += terminatorVeil * (1.0 - uLensOpacity * 0.50);
 
     // --- Museum Daylight Exploration Mode (uniformly legible + rich directional relief) ---
     float daylightShade = 0.58 + 0.54 * smoothstep(-0.45, 0.92, ndlRelief);
     float reliefBoost = 1.0 + hillSlope * mix(0.95, 0.55, uLensOpacity);
     vec3 daylightColor = dayAlbedo * daylightShade * reliefBoost;
 
-    vec3 surfaceColor = mix(realtimeColor, daylightColor, clamp(uDaylightBoost, 0.0, 1.0));
+    vec3 surfaceColor = mix(realtimeColor, daylightColor, dayBoostClamped);
 
-    // --- Refined Ocean Specular Sun-Glint (exact analytical water normal, zero banding rings) ---
+    // --- Refined Ocean Specular Sun-Glint & Bathymetric Rim Sheen (exact analytical normal, zero banding) ---
     vec3 H = normalize(L + V);
     float ndh = max(dot(Nspec, H), 0.0);
-    float ndvSpec = max(dot(Nspec, V), 0.0);
-    float fresnelGlint = 0.70 + 0.30 * pow(1.0 - ndvSpec, 3.0);
+    float ndvSpec = clamp(dot(Nspec, V), 0.0, 1.0);
+    float fresnelGlint = 0.68 + 0.32 * pow(1.0 - ndvSpec, 3.0);
     float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
     // Keep polar sea ice & tiny Pacific islets softly matte rather than glossy liquid water
     float liquidMask = isWater * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
-    float specGlint = pow(ndh, 22.0) * 0.34 * fresnelGlint;
+    float specBroad = pow(ndh, 22.0) * 0.32;
+    float specCrisp = pow(ndh, 74.0) * 0.15;
+    float specGlint = (specBroad + specCrisp) * fresnelGlint;
+
+    // Ultra-subtle animated micro-shimmer strictly inside the close-zoom solar glint cone
+    float closeWaterCone = clamp(uCloseDetail, 0.0, 1.0) * liquidMask * smoothstep(0.08, 0.46, pow(ndh, 12.0));
+    if (closeWaterCone > 0.005) {
+      float waveA = noise3(p * 310.0 + vec3(uTime * 0.16, 0.0, -uTime * 0.13));
+      float waveB = noise3(p * 520.0 - vec3(uTime * 0.11, uTime * 0.08, 0.0));
+      float shimmer = mix(1.0, 0.86 + (waveA * 0.6 + waveB * 0.4) * 0.32, closeWaterCone);
+      specGlint *= shimmer;
+    }
+
     float sunVisForSpec = mix(
       smoothstep(-0.04, 0.28, ndlGeom),
       smoothstep(-0.25, 0.38, ndlGeom) * 0.78,
-      uDaylightBoost
+      dayBoostClamped
     );
-    vec3 glintColor = mix(vec3(1.0, 0.85, 0.68), vec3(0.92, 0.97, 1.0), smoothstep(0.0, 0.55, ndlGeom));
+    vec3 glintColor = mix(vec3(1.0, 0.82, 0.62), vec3(0.93, 0.97, 1.0), smoothstep(0.0, 0.55, ndlGeom));
     surfaceColor += glintColor * specGlint * liquidMask * sunVisForSpec * mix(1.0, 0.30, uLensOpacity);
 
+    // Tactile Apple-Maps-style Fresnel grazing ocean sheen (zero banding, attenuates in lenses)
+    float oceanFresnelSheen = pow(1.0 - ndvSpec, 4.2) * liquidMask * sunVisForSpec * mix(0.13, 0.03, uLensOpacity);
+    vec3 oceanSheenTint = mix(vec3(0.95, 0.56, 0.32), vec3(0.28, 0.62, 0.94), smoothstep(-0.02, 0.36, ndlGeom));
+    surfaceColor += oceanSheenTint * oceanFresnelSheen;
+
     // --- Soft Fresnel Atmospheric Horizon Sheen ---
-    float ndv = max(dot(p, V), 0.0);
+    float ndv = clamp(dot(p, V), 0.0, 1.0);
     float fresnel = pow(1.0 - ndv, 3.2);
-    float limbSun = mix(smoothstep(-0.22, 0.38, ndlGeom), 0.92, uDaylightBoost);
+    float limbSun = mix(smoothstep(-0.22, 0.38, ndlGeom), 0.92, dayBoostClamped);
     vec3 dayRim = vec3(0.24, 0.62, 1.0);
     vec3 nightRim = vec3(0.06, 0.14, 0.36);
-    vec3 twilightRim = vec3(0.92, 0.45, 0.24) * twilightBand * (1.0 - uDaylightBoost);
-    vec3 atmoRim = mix(nightRim, dayRim, limbSun) + twilightRim * 0.6;
+    vec3 twilightRim =
+      (vec3(0.96, 0.60, 0.28) * goldenHourBand + vec3(0.88, 0.38, 0.24) * civilTwilightBand * 0.75) *
+      nightModeMask;
+    vec3 atmoRim = mix(nightRim, dayRim, limbSun) + twilightRim * 0.58;
     surfaceColor += atmoRim * fresnel * mix(0.55, 0.34, uLensOpacity);
 
-    // --- Fog-of-War Discovery Illumination Veil ---
+    // --- Precompute Golden Discovery Ripple Geometry (used in both Fog-of-War & normal exploration) ---
+    float rippleActive = clamp(uRippleActive, 0.0, 1.0);
+    float rippleProg = clamp(uRippleProgress, 0.0, 1.0);
+    float rippleEase = 1.0 - pow(max(1.0 - rippleProg, 0.0), 2.6);
+    float rippleWaveR = rippleEase * 0.66;
+    float rippleAng = 10.0;
+    float ripplePrimary = 0.0;
+    float rippleTrail = 0.0;
+    float rippleSecondary = 0.0;
+    float rippleFade = 0.0;
+    if (rippleActive > 0.001) {
+      rippleAng = acos(clamp(dot(p, normalize(uRippleOrigin)), -1.0, 1.0));
+      float rDist = rippleAng - rippleWaveR;
+      rippleFade = smoothstep(0.0, 0.06, rippleProg) * (1.0 - smoothstep(0.56, 1.0, rippleProg)) * rippleActive;
+      ripplePrimary = gauss(rDist, 0.021);
+      rippleTrail = smoothstep(-0.13, 0.0, rDist) * (1.0 - smoothstep(0.0, 0.016, rDist)) * 0.52;
+      rippleSecondary = gauss(rDist + 0.044, 0.013) * 0.40;
+    }
+
+    // --- Civilization-Inspired Antique Cartographic Parchment Fog-of-War Shader ---
     if (uFogStrength > 0.001) {
-      float luma = dot(surfaceColor, vec3(0.299, 0.587, 0.114));
-      // Antique twilight indigo-parchment cartographic mist over unvisited realms
-      float lonFog = (uv.x - 0.5) * TWO_PI;
-      float latFog = (uv.y - 0.5) * PI;
-      float gridWave = 1.0 - 0.04 * polarDamp * (1.0 - sin(lonFog * 24.0) * cos(latFog * 24.0));
-      vec3 unvisitedLand = mix(vec3(luma * 0.38), vec3(0.048, 0.072, 0.132), 0.62) * gridWave;
-      vec3 unvisitedOcean = mix(surfaceColor * 0.34, vec3(0.018, 0.036, 0.078), 0.58);
-      vec3 veiled = mix(unvisitedLand, unvisitedOcean, specMask);
+      // Seamless 3D vellum paper-fiber grain & aged foxing (zero ±180° / polar seams)
+      float vellumMacro = fbm3(p * 14.0 + vec3(4.2, 1.7, 8.3));
+      float vellumFiber = noise3(p * 135.0 + vec3(9.1, 3.4, 2.6));
+      float vellumFine = noise3(p * 260.0 + vec3(2.8, 7.5, 6.1));
+      float paperGrain = (vellumMacro - 0.5) * 0.14 + (vellumFiber - 0.5) * 0.065 + (vellumFine - 0.5) * 0.035;
 
-      // Subtle warm golden frontier shimmer right along newly discovered coastlines/borders
-      float discoveryEdge = smoothstep(0.12, 0.48, fogDiscovered) * (1.0 - smoothstep(0.52, 0.92, fogDiscovered));
-      vec3 litDiscovered = surfaceColor * 1.06 + vec3(0.95, 0.76, 0.34) * discoveryEdge * 0.35;
+      // Preserve engraved underlying topographic relief luminance & mountain hillshade
+      float rawTopoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
+      float engravedRelief = clamp(rawTopoLuma * 1.15 + hillSlope * 0.85, 0.0, 1.0);
+      // Warm cream-sepia vellum (#d9c8a5 -> #bca67d in linear space)
+      vec3 vellumLight = vec3(0.60, 0.49, 0.31);
+      vec3 vellumMid = vec3(0.42, 0.33, 0.19);
+      vec3 vellumInk = vec3(0.22, 0.16, 0.09);
+      vec3 parchmentLand = mix(vellumMid, vellumLight, clamp(0.45 + engravedRelief * 0.45 + paperGrain, 0.0, 1.0));
+      // Subtle copperplate ridge hachure shading on steep mountain slopes
+      float slopeInk = clamp(-hillSlope * 1.45, 0.0, 0.48);
+      parchmentLand = mix(parchmentLand, vellumInk, slopeInk * 0.52);
 
-      vec3 fogged = mix(veiled, litDiscovered, smoothstep(0.15, 0.78, fogDiscovered));
+      // Hand-inked antique sepia coastline outline right along land-sea boundary
+      float coastInk = smoothstep(0.06, 0.40, specMask) * smoothstep(0.92, 0.48, specMask);
+      parchmentLand = mix(parchmentLand, vellumInk * 0.82, coastInk * 0.58);
+
+      // Vintage nautical slate-parchment ocean (#1b2d42 -> #243a52 in linear space)
+      vec3 nauticalDeep = vec3(0.011, 0.025, 0.052);
+      vec3 nauticalShelf = vec3(0.022, 0.046, 0.084);
+      vec3 parchmentOcean = mix(nauticalDeep, nauticalShelf, clamp(rawTopoLuma * 2.6 + paperGrain * 0.5 + 0.18, 0.0, 1.0));
+      parchmentOcean *= 1.0 + paperGrain * 0.65;
+
+      // Delicate 15°/30° latitude-longitude graticule hairlines & seam-free Portolan compass rhumb lines
+      float lonDeg = (uv.x - 0.5) * 360.0;
+      float latDeg = (uv.y - 0.5) * 180.0;
+      float latRad = (uv.y - 0.5) * PI;
+      float cosLatSafe = max(0.18, cos(latRad));
+
+      float mer15 = abs(fract(lonDeg / 15.0 + 0.5) - 0.5) * 15.0 * cosLatSafe;
+      float par15 = abs(fract(latDeg / 15.0 + 0.5) - 0.5) * 15.0;
+      float mer30 = abs(fract(lonDeg / 30.0 + 0.5) - 0.5) * 30.0 * cosLatSafe;
+      float par30 = abs(fract(latDeg / 30.0 + 0.5) - 0.5) * 30.0;
+
+      float minorGrid = max(1.0 - smoothstep(0.05, 0.19, mer15), 1.0 - smoothstep(0.05, 0.19, par15)) * 0.42;
+      float majorGrid = max(1.0 - smoothstep(0.06, 0.22, mer30), 1.0 - smoothstep(0.06, 0.22, par30)) * 0.78;
+      float gratLine = max(minorGrid, majorGrid) * polarDamp;
+
+      // Exact integer-periodic Portolan compass rhumb diagonals over open nautical oceans (zero ±180° seam)
+      float rhumbA = abs(fract(uv.x * 12.0 + (uv.y - 0.5) * 6.0 + 0.5) - 0.5);
+      float rhumbB = abs(fract(uv.x * 12.0 - (uv.y - 0.5) * 6.0 + 0.5) - 0.5);
+      float rhumbLine = max(1.0 - smoothstep(0.004, 0.014, rhumbA), 1.0 - smoothstep(0.004, 0.014, rhumbB)) * polarDamp * 0.36;
+
+      vec3 inkGold = vec3(0.36, 0.29, 0.18);
+      vec3 inkSepia = vec3(0.24, 0.18, 0.11);
+      parchmentOcean = mix(parchmentOcean, inkGold, clamp(gratLine * 0.26 + rhumbLine * 0.24, 0.0, 0.42));
+      parchmentLand = mix(parchmentLand, inkSepia, gratLine * 0.14);
+
+      // Gentle cartographic map-table illumination (stays crisp in Daylight, warm candlelit in Night mode)
+      float mapShade = mix(
+        mix(0.44, 0.98, dayTerm) * (0.84 + 0.20 * smoothstep(-0.35, 0.85, ndlRelief)),
+        0.84 + 0.24 * smoothstep(-0.42, 0.88, ndlRelief),
+        dayBoostClamped
+      );
+      vec3 veiled = mix(parchmentLand, parchmentOcean, waterSmooth) * mapShade;
+
+      // Animate newly discovered nation's parchment dissolving smoothly right behind the golden ripple wave
+      float revealFactor = smoothstep(0.14, 0.76, fogDiscovered);
+      if (rippleActive > 0.001) {
+        float localZone = smoothstep(0.42, 0.16, rippleAng) * (1.0 - smoothstep(0.58, 0.88, rippleProg));
+        float behindWave = smoothstep(rippleWaveR + 0.025, rippleWaveR - 0.035, rippleAng);
+        revealFactor *= mix(1.0, behindWave, localZone);
+      }
+
+      // Crisp sepia burned-ink outer fringe + warm antique-gold frontier shimmer along discovered borders
+      float burnedEdge = smoothstep(0.04, 0.22, fogDiscovered) * (1.0 - smoothstep(0.24, 0.46, fogDiscovered));
+      float goldFrontier = smoothstep(0.18, 0.50, fogDiscovered) * (1.0 - smoothstep(0.54, 0.90, fogDiscovered));
+      veiled *= 1.0 - burnedEdge * 0.30;
+      vec3 litDiscovered = surfaceColor * 1.05 + vec3(0.95, 0.76, 0.36) * goldFrontier * 0.42;
+
+      vec3 fogged = mix(veiled, litDiscovered, revealFactor);
+      // Warm living-Earth glimpse shimmering briefly along the passing golden discovery wavefront
+      if (rippleActive > 0.001) {
+        fogged = mix(fogged, surfaceColor * 1.08, (ripplePrimary * 0.45 + rippleTrail * 0.22) * rippleFade * (1.0 - revealFactor));
+      }
       surfaceColor = mix(surfaceColor, fogged, clamp(uFogStrength, 0.0, 1.0));
+    }
+
+    // --- Luminous Golden Cartographic Discovery Shockwave Ring (Fog-of-War & normal mode) ---
+    if (rippleActive > 0.001) {
+      vec3 rippleGold =
+        vec3(1.0, 0.86, 0.46) * ripplePrimary * 0.82 +
+        vec3(0.94, 0.68, 0.26) * rippleTrail * 0.48 +
+        vec3(1.0, 0.94, 0.74) * rippleSecondary * 0.42;
+      surfaceColor += rippleGold * rippleFade;
     }
 
     gl_FragColor = vec4(surfaceColor, 1.0);
@@ -381,16 +530,29 @@ export const ATMO_FRAG = /* glsl */ `
     float radial = clamp(rim / 0.365, 0.0, 1.0);
     float halo = pow(radial, 2.55);
 
+    float dayBoost = clamp(uDaylightBoost, 0.0, 1.0);
+    float nightMode = 1.0 - dayBoost;
     float sunDot = dot(N, L);
-    float sunLit = mix(smoothstep(-0.28, 0.40, sunDot), 0.90, clamp(uDaylightBoost, 0.0, 1.0));
-    float twilight = exp(-pow((sunDot + 0.02) / 0.22, 2.0)) * (1.0 - clamp(uDaylightBoost, 0.0, 1.0));
+    float sunLit = mix(smoothstep(-0.28, 0.40, sunDot), 0.90, dayBoost);
+
+    // Civil -> nautical -> astronomical twilight Mie scattering along the atmospheric limb
+    float dGold = (sunDot - 0.055) / 0.155;
+    float dCoral = (sunDot + 0.055) / 0.165;
+    float dIndigo = (sunDot + 0.195) / 0.155;
+    float goldenLimb = exp(-dGold * dGold) * nightMode;
+    float coralLimb = exp(-dCoral * dCoral) * nightMode;
+    float indigoLimb = exp(-dIndigo * dIndigo) * nightMode;
+    float twilightEnergy = clamp(goldenLimb * 0.85 + coralLimb * 0.75, 0.0, 1.1);
 
     vec3 daySky = mix(vec3(0.16, 0.50, 0.98), vec3(0.56, 0.84, 1.0), pow(radial, 1.8));
-    vec3 nightSky = vec3(0.06, 0.12, 0.34);
-    vec3 sunsetGlow = vec3(0.98, 0.45, 0.22);
+    vec3 nightSky = vec3(0.055, 0.115, 0.33);
+    vec3 twilightGlow =
+      vec3(0.96, 0.62, 0.29) * goldenLimb * 0.58 +
+      vec3(0.90, 0.38, 0.24) * coralLimb * 0.48 +
+      vec3(0.14, 0.21, 0.52) * indigoLimb * 0.36;
 
-    vec3 color = mix(nightSky, daySky, sunLit) + sunsetGlow * twilight * 0.65;
-    float alpha = halo * mix(0.42, 0.92, sunLit + twilight * 0.4);
+    vec3 color = mix(nightSky, daySky, sunLit) + twilightGlow;
+    float alpha = halo * mix(0.42, 0.92, clamp(sunLit + twilightEnergy * 0.42, 0.0, 1.0));
 
     gl_FragColor = vec4(color * alpha, alpha);
     #include <tonemapping_fragment>
@@ -447,20 +609,264 @@ export const CLOUD_FRAG = /* glsl */ `
 
     vec3 L = normalize(uSunDir);
     float ndl = dot(p, L);
-    float dayFactor = mix(smoothstep(-0.18, 0.26, ndl), 0.92, clamp(uDaylightBoost, 0.0, 1.0));
-    float twilight = exp(-pow((ndl - 0.01) / 0.14, 2.0)) * (1.0 - clamp(uDaylightBoost, 0.0, 1.0));
+    float dayBoost = clamp(uDaylightBoost, 0.0, 1.0);
+    float nightMode = 1.0 - dayBoost;
+    float dayFactor = mix(smoothstep(-0.18, 0.26, ndl), 0.92, dayBoost);
+    float dGoldC = (ndl - 0.055) / 0.115;
+    float dCoralC = (ndl + 0.022) / 0.11;
+    float goldenCloud = exp(-dGoldC * dGoldC) * nightMode;
+    float coralCloud = exp(-dCoralC * dCoralC) * nightMode;
 
     vec3 dayCloud = vec3(0.95, 0.97, 1.0) * (0.68 + 0.36 * max(ndl, 0.0));
     vec3 nightCloud = vec3(0.06, 0.09, 0.18);
-    vec3 sunsetCloud = vec3(1.0, 0.56, 0.34);
+    // Warm apricot-amber (#f59e4b) -> soft rose-coral sunset light grazing high cloud tops
+    vec3 sunsetRim =
+      vec3(0.98, 0.64, 0.32) * goldenCloud * 0.44 +
+      vec3(0.94, 0.42, 0.28) * coralCloud * 0.34;
 
-    vec3 cloudColor = mix(nightCloud, dayCloud, dayFactor) + sunsetCloud * twilight * 0.45;
+    vec3 cloudColor = mix(nightCloud, dayCloud, dayFactor) + sunsetRim;
     // Fade clouds delicately on the deep night side so Black Marble city lights shine through
-    float nightFade = mix(0.28, 1.0, dayFactor);
+    float nightFade = mix(0.28, 1.0, clamp(dayFactor + (goldenCloud + coralCloud) * 0.28, 0.0, 1.0));
     float finalAlpha = density * uOpacity * uHasClouds * nightFade;
 
     gl_FragColor = vec4(cloudColor, finalAlpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+  }
+`;
+
+// =============================================================================
+// Polar Aurora Borealis & Australis Volumetric Parallax Curtain Shell
+// =============================================================================
+
+export const AURORA_VERT = /* glsl */ `
+  varying vec3 vObj;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vObj = position;
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPos = worldPos.xyz;
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+export const AURORA_FRAG = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uSunDir;
+  uniform float uDaylightBoost;
+  uniform float uLensOpacity;
+  uniform float uFogStrength;
+
+  varying vec3 vObj;
+  varying vec3 vWorldPos;
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float noise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  float fbm3(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * noise3(p);
+      p = p * 2.06 + vec3(11.3, 5.7, 7.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    // Strictly invisible in Museum Daylight mode and thematic choropleth Data Lenses
+    float dayFade = 1.0 - smoothstep(0.10, 0.85, clamp(uDaylightBoost, 0.0, 1.0));
+    float lensFade = 1.0 - smoothstep(0.02, 0.60, clamp(uLensOpacity, 0.0, 1.0));
+    float fogFade = 1.0 - clamp(uFogStrength, 0.0, 1.0) * 0.72;
+    float globalVis = dayFade * lensFade * fogFade;
+    if (globalVis < 0.002) discard;
+
+    vec3 p = normalize(vObj);
+    // Strictly confined to Earth's night hemisphere
+    float nightMask = smoothstep(0.08, -0.22, dot(p, normalize(uSunDir)));
+    if (nightMask < 0.002) discard;
+
+    // Geomagnetic dipole axis tilted ~9.4° toward northern Greenland (80.6°N, -72.6°W)
+    vec3 magUp = normalize(vec3(0.049, 0.987, 0.156));
+    float absMagY = abs(dot(p, magUp));
+    // Early discard outside polar auroral caps (zero GPU cost over temperate/equatorial globe)
+    if (absMagY < 0.80) discard;
+
+    vec3 magRight = normalize(cross(vec3(0.0, 0.0, 1.0), magUp));
+    vec3 magFwd = normalize(cross(magUp, magRight));
+
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float ndv = clamp(dot(p, V), 0.0, 1.0);
+    vec3 viewTan = V - p * ndv;
+    float invNdv = 1.0 / max(ndv, 0.28);
+
+    // 4-slice radial parallax volumetric curtain integration (zero ±180° or polar seams)
+    vec3 colEmerald = vec3(0.18, 0.94, 0.66); // Luminous emerald #2ee8a6 / #38f2a8
+    vec3 colCyan = vec3(0.22, 0.84, 0.88);    // Arctic cyan transition
+    vec3 colViolet = vec3(0.49, 0.42, 0.94);  // Upper-thermosphere violet #7c6cf0
+
+    vec3 accumCol = vec3(0.0);
+    float accumAlpha = 0.0;
+
+    for (int i = 0; i < 4; i++) {
+      float tH = float(i) / 3.0;
+      float dh = (tH - 0.22) * 0.024;
+      vec3 q = normalize(p + viewTan * (dh * invNdv));
+
+      float magLat = asin(clamp(abs(dot(q, magUp)), 0.0, 1.0));
+      vec2 eq = vec2(dot(q, magRight), dot(q, magFwd));
+
+      // Organic sinusoidal / fBm oval meanders drifting gently around 64°–75° magnetic ovals
+      float driftA = (fbm3(q * 3.8 + vec3(uTime * 0.055, 0.2, -uTime * 0.042)) - 0.5) * 0.135;
+      float driftB = (fbm3(q * 5.6 - vec3(uTime * 0.072, -0.35, uTime * 0.051)) - 0.5) * 0.105;
+
+      float dBandA = (magLat - (1.190 + driftA)) / 0.028;
+      float dBandB = (magLat - (1.253 + driftB)) / 0.024;
+      float bandA = exp(-dBandA * dBandA);
+      float bandB = exp(-dBandB * dBandB) * 0.70;
+      float polarEnv = smoothstep(1.06, 1.13, magLat) * smoothstep(1.36, 1.29, magLat);
+      float ribbon = (max(bandA, bandB) + min(bandA, bandB) * 0.35) * polarEnv;
+
+      // Shimmering vertical magnetic curtain ray striations
+      float rayField = noise3(vec3(eq * 24.0, uTime * 0.28 + dot(q, magUp) * 3.0));
+      float fineRay = 0.55 + 0.45 * sin(eq.x * 58.0 - eq.y * 46.0 + rayField * 5.4 - uTime * 0.95);
+      float rays = mix(0.45, 1.0, rayField * 0.65 + fineRay * 0.35);
+
+      // Slow-drifting geomagnetic substorm activity packets
+      float activity = smoothstep(0.20, 0.78, fbm3(q * 2.5 + vec3(-uTime * 0.032, 0.6, uTime * 0.038)));
+      float density = ribbon * rays * (0.28 + 0.72 * activity);
+
+      vec3 sliceCol = tH < 0.45
+        ? mix(colEmerald, colCyan, tH / 0.45)
+        : mix(colCyan, colViolet, (tH - 0.45) / 0.55);
+      float heightWeight = mix(1.0, 0.46, tH);
+
+      accumCol += sliceCol * density * heightWeight;
+      accumAlpha += density * heightWeight;
+    }
+
+    float limbLift = 0.62 + 0.54 * pow(1.0 - ndv, 1.6);
+    float limbFeather = smoothstep(0.02, 0.14, ndv);
+    float strength = nightMask * globalVis * limbLift * limbFeather * 0.30;
+
+    vec3 finalRgb = accumCol * strength;
+    float finalAlpha = clamp(accumAlpha * strength, 0.0, 0.82);
+    if (finalAlpha < 0.002) discard;
+
+    gl_FragColor = vec4(finalRgb, finalAlpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+// =============================================================================
+// Deep-Space Subtle Milky Way Galactic Dust Band Sky Sphere
+// =============================================================================
+
+export const MILKY_WAY_VERT = /* glsl */ `
+  varying vec3 vDir;
+
+  void main() {
+    vDir = normalize(position);
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
+  }
+`;
+
+export const MILKY_WAY_FRAG = /* glsl */ `
+  uniform mat3 uGalacticInv;
+
+  varying vec3 vDir;
+
+  float hash31(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float noise3(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  float fbm2(vec3 p) {
+    return noise3(p) * 0.66 + noise3(p * 2.08 + vec3(9.7, 4.3, 6.1)) * 0.34;
+  }
+
+  void main() {
+    vec3 deepSpace = vec3(0.0009, 0.0021, 0.0060);
+    vec3 g = normalize(uGalacticInv * normalize(vDir));
+    float absGalY = abs(g.y);
+    // Early-out outside the galactic halo (~70% of sky pixels skip all 3D noise for locked 60 FPS!)
+    if (absGalY > 0.68) {
+      gl_FragColor = vec4(deepSpace, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+
+    float galLat = asin(clamp(g.y, -1.0, 1.0));
+
+    // Whisper-subtle galactic plane dust band + broader slate-indigo outer halo
+    float dCore = galLat / 0.165;
+    float dHalo = galLat / 0.44;
+    float dCenter = galLat / 0.105;
+    float coreBand = exp(-dCore * dCore);
+    float haloBand = exp(-dHalo * dHalo);
+    float centerBand = exp(-dCenter * dCenter);
+    float coreLon = smoothstep(-0.35, 0.92, g.x);
+
+    float cloudA = fbm2(g * 4.2 + vec3(1.7, 0.4, 2.9));
+    float cloudB = noise3(g * 9.6 - vec3(2.3, 1.1, 0.8));
+
+    // Authentic dark galactic dust lane ("Great Rift") carving delicate depth through the band
+    float dRift = (galLat + (cloudA - 0.5) * 0.095) / 0.056;
+    float riftEnv = exp(-dRift * dRift);
+    float riftCut = smoothstep(0.38, 0.74, cloudB) * riftEnv;
+
+    // Calibrated in linear space to blend seamlessly with #030712 deep-space clear color
+    vec3 outerVeil = vec3(0.0026, 0.0054, 0.0155) * haloBand * (0.50 + 0.50 * cloudA);
+    vec3 milkyDust = mix(vec3(0.0075, 0.0120, 0.0255), vec3(0.0165, 0.0145, 0.0225), coreLon)
+      * coreBand * (0.42 + 0.78 * cloudA) * (1.0 - riftCut * 0.70);
+    vec3 coreWhisper = vec3(0.0155, 0.0112, 0.0085)
+      * centerBand * pow(max(coreLon, 0.0), 2.1)
+      * (0.55 + 0.45 * cloudB) * (1.0 - riftCut * 0.58);
+
+    vec3 color = deepSpace + outerVeil + milkyDust + coreWhisper;
+
+    gl_FragColor = vec4(color, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    // Triangular screen-space dithering eliminates 8-bit banding across ultra-subtle dark nebulae
+    float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
+    float dither = (d1 + d2 - 1.0) / 210.0;
+    gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(dither), 0.0, 1.0);
   }
 `;

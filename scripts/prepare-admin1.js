@@ -945,6 +945,10 @@ for (const f of geo.features) {
   } else if (iso2 === 'UZ' && name === 'Tashkent' && (adm1Code === 'UZB-4828' || props.iso_3166_2 === 'UZ-TK')) {
     name = 'Tashkent City';
     type = 'City';
+  } else if (iso2 === 'JP') {
+    // Normalize all 47 Japanese subdivisions (Hokkaidō "Circuit"/Dō, Tokyo "Metropolis"/To,
+    // Kyōto & Ōsaka "Urban Prefecture"/Fu, and 43 Ken) uniformly to standard English cartography: "Prefecture".
+    type = 'Prefecture';
   }
 
   if (!grouped.has(iso2)) grouped.set(iso2, []);
@@ -1297,6 +1301,17 @@ assertAdmin1('ES', (d) => {
     if (st.type !== wantType) {
       throw new Error(`ES '${st.name}' expected type '${wantType}', got '${st.type}'`);
     }
+  }
+});
+assertAdmin1('JP', (d) => {
+  if (d.count !== 47) throw new Error(`JP expected 47 prefectures, got ${d.count}`);
+  const hokkaido = d.states.find(s => /^hokkaid[oō]$/i.test(s.name));
+  if (!hokkaido || hokkaido.type !== 'Prefecture') {
+    throw new Error(`JP Hokkaidō expected type 'Prefecture', got ${JSON.stringify(hokkaido?.type)}`);
+  }
+  const nonPref = d.states.filter(s => s.type !== 'Prefecture');
+  if (nonPref.length > 0) {
+    throw new Error(`JP expected all 47 subdivisions to have type 'Prefecture', got: ${nonPref.map(s => `${s.name}:${s.type}`).join(', ')}`);
   }
 });
 

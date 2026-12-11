@@ -318,7 +318,7 @@ async function main() {
       const trackFile = String(track?.file || '');
       const authenticity = String(track?.authenticity || '');
       const scaleOk = Boolean(scaleId) && scaleId !== 'caribbean_major';
-      const trackOk = (trackId === 'paraguayan_guitar' || /paraguayan_guitar/i.test(trackFile)) && authenticity === 'studio_demo';
+      const trackOk = (trackId === 'paraguayan_guitar' || /paraguayan_guitar/i.test(trackFile)) && (authenticity === 'archival_disc' || authenticity === 'studio_demo');
       return {
         scaleId,
         trackId,
@@ -368,7 +368,11 @@ async function main() {
       { label: 'WSahara_EasternStrip', lat: 24.20, lon: -13.10, expect: null },
       { label: 'Morocco_Marrakech', lat: 31.63, lon: -7.98, expect: 'MA' },
       { label: 'Morocco_TanTan', lat: 28.44, lon: -11.10, expect: 'MA' },
-      { label: 'Mauritania_Nouadhibou', lat: 20.93, lon: -17.03, expect: 'MR' }
+      { label: 'Mauritania_Nouadhibou', lat: 20.93, lon: -17.03, expect: 'MR' },
+      { label: 'Spain_Ceuta', lat: 35.889, lon: -5.321, expect: 'ES' },
+      { label: 'Spain_Melilla', lat: 35.292, lon: -2.938, expect: 'ES' },
+      { label: 'Morocco_Tetouan', lat: 35.57, lon: -5.37, expect: 'MA' },
+      { label: 'Morocco_Nador', lat: 35.17, lon: -2.93, expect: 'MA' }
     ];
     report.checks.surroundingPicks = [];
     for (const s of surroundTests) {
@@ -406,6 +410,8 @@ async function main() {
         }))()`);
         const ok = res.selectedIso2 === null && /Western Sahara\s*—\s*Disputed Territory/i.test(res.toastTitle || '');
         report.checks.westernSaharaTap.push({ ...wsPt, ...res, ok });
+        // Wait past TouchController's 320ms double-tap window before clicking center pixel again
+        await sleep(420);
       } else {
         report.checks.westernSaharaTap.push({ ...wsPt, ok: false, reason: 'not visible' });
       }
@@ -813,6 +819,20 @@ async function main() {
       window.__ATLAS__.focusLatLonImmediate(25, 78, 25);
     })()`);
     await sleep(700);
+    report.checks.musicLegendMultiCol = await cdp.eval(`(() => {
+      const leg = document.querySelector('.atlas-lens-legend');
+      const swatches = [...document.querySelectorAll('.atlas-lens-legend .legend-swatch')];
+      const topbar = document.querySelector('.atlas-topbar');
+      const tbRect = topbar?.getBoundingClientRect();
+      const legRect = leg?.getBoundingClientRect();
+      return {
+        isMultiCol: Boolean(leg?.classList.contains('is-multi-col')),
+        swatchCount: swatches.length,
+        notClippedY: leg ? leg.scrollHeight <= leg.clientHeight + 2 : false,
+        topbarVisible: Boolean(tbRect && tbRect.width > 500 && tbRect.height >= 44),
+        ok: Boolean(leg?.classList.contains('is-multi-col') && swatches.length >= 14 && (leg.scrollHeight <= leg.clientHeight + 2) && tbRect && tbRect.width > 500)
+      };
+    })()`);
     shots.push(await cdp.screenshot('06-desktop-lens-music'));
 
     // 6. Open Passport & Quests
@@ -827,6 +847,113 @@ async function main() {
     await sleep(500);
     shots.push(await cdp.screenshot('08-desktop-quests'));
     await cdp.eval(`window.__ATLAS__.closeModal()`);
+
+    // 6b. AAA v9 Visual & Gameplay Showcase Verification
+    // (a) Night Aurora & Golden-Hour Twilight
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.setSunMode('night');
+      window.__ATLAS__.focusLatLonImmediate(64, 15, 22.5);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('11-desktop-night-aurora'));
+
+    // (b) Antique Parchment Fog-of-War
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setSunMode('daylight');
+      window.__ATLAS__.setFogOfWar(true);
+      window.__ATLAS__.focusLatLonImmediate(22, 16, 23.5);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('12-desktop-parchment-fog'));
+    await cdp.eval(`window.__ATLAS__.setFogOfWar(false)`);
+
+    // (c) Brazil Authentic Scale, 4-Tier Archival Disc, Live Harmonic Visualizer & Guided Motif
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('BR');
+    })()`);
+    await sleep(700);
+    await cdp.eval(`document.querySelector('[data-dossier-tab="music"]')?.click()`);
+    await sleep(600);
+    report.checks.brazilAAA = await cdp.eval(`(() => {
+      const panel = document.querySelector('[data-dossier-panel="music"]');
+      const txt = panel?.textContent || '';
+      const badge = document.querySelector('[data-role="music-provenance-badge"]')?.textContent?.trim() || '';
+      const hasViz = Boolean(document.querySelector('[data-role="music-visualizer"]'));
+      const hasMotif = Boolean(document.querySelector('[data-role="motif-box"]'));
+      const hasSambaScale = /Brazilian Samba/i.test(txt) && !/Trinidadian steelpan/i.test(txt);
+      const isArchivalDisc = /Historical Archive Disc/i.test(badge);
+      return { ok: hasViz && hasMotif && hasSambaScale && isArchivalDisc, badge, hasViz, hasMotif, hasSambaScale, isArchivalDisc };
+    })()`);
+    shots.push(await cdp.screenshot('13-desktop-brazil-music'));
+
+    // (d) Morocco Mixed-Script RTL <bdi dir="ltr"> + Left-Aligned Endonym + Spain 17+2 Badge
+    await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('MA');
+      document.querySelector('[data-dossier-tab="overview"]')?.click();
+    })()`);
+    await sleep(650);
+    report.checks.moroccoBdiAndEndonym = await cdp.eval(`(() => {
+      const bdi = document.querySelector('.greeting-native bdi.rtl-latin-clause');
+      const endonym = document.querySelector('.dossier-endonym');
+      const title = document.querySelector('.dossier-title, .dossier-country-name');
+      const hasGreetingViz = Boolean(document.querySelector('[data-role="greeting-visualizer"]'));
+      const eRect = endonym?.getBoundingClientRect();
+      const tRect = title?.getBoundingClientRect();
+      const endonymAlignedLeft = Boolean(eRect && tRect && Math.abs(eRect.left - tRect.left) < 24);
+      const ok = Boolean(bdi && bdi.getAttribute('dir') === 'ltr' && /Lmeghrib/i.test(bdi.textContent || '') && endonymAlignedLeft && hasGreetingViz);
+      return { ok, bdiText: bdi?.textContent?.trim() || null, endonymAlignedLeft, hasGreetingViz };
+    })()`);
+    shots.push(await cdp.screenshot('17-desktop-morocco-rtl'));
+
+    await cdp.eval(`window.__ATLAS__.selectCountry('ES')`);
+    await sleep(550);
+    report.checks.spainBadge = await cdp.eval(`(() => {
+      const txt = document.querySelector('[data-role="admin1-count-badge"]')?.textContent?.trim() || '';
+      return { ok: /17 Communities & 2 Cities/i.test(txt), txt };
+    })()`);
+
+    // (e) Side-by-Side Nation Comparison (JP vs BR) + Geodesic Bridge
+    await cdp.eval(`window.__ATLAS__.compareCountries('JP', 'BR')`);
+    await sleep(900);
+    report.checks.compareUI = await cdp.eval(`(() => {
+      const st = window.__ATLAS__.getCompareState();
+      const panel = document.querySelector('.compare-panel.is-open');
+      const txt = panel?.textContent || '';
+      const ok = Boolean(st?.open && st.isoA === 'JP' && st.isoB === 'BR' && st.distanceKm > 15000 && /22\\.5|larger/i.test(txt));
+      return { ok, state: st };
+    })()`);
+    shots.push(await cdp.screenshot('14-desktop-compare-jp-br'));
+    await cdp.eval(`window.__ATLAS__.closeCompare()`);
+
+    // (f) Curated Voyager Expedition (Silk Road)
+    await cdp.eval(`window.__ATLAS__.startExpedition('silk_road')`);
+    await sleep(900);
+    report.checks.expedition = await cdp.eval(`(() => {
+      const st = window.__ATLAS__.getActiveExpedition();
+      const card = document.querySelector('.expedition-card');
+      return { ok: Boolean(st && st.id === 'silk_road' && card), id: st?.id || null, stop: st?.activeStopIndex ?? null };
+    })()`);
+    shots.push(await cdp.screenshot('15-desktop-expedition-silkroad'));
+    await cdp.eval(`window.__ATLAS__.exitExpedition()`);
+
+    // (g) Daily World Discovery Challenge
+    await cdp.eval(`window.__ATLAS__.startDailyChallenge()`);
+    await sleep(500);
+    report.checks.dailyChallenge = await cdp.eval(`(() => {
+      const st = window.__ATLAS__.getDailyState();
+      const banner = document.querySelector('#quest-banner-root .quest-banner');
+      return { ok: Boolean(st?.date && banner), date: st?.date || null };
+    })()`);
+    shots.push(await cdp.screenshot('16-desktop-daily-challenge'));
+    await cdp.eval(`window.__ATLAS__.cancelQuest?.()`);
+    await cdp.eval(`document.querySelector('[data-action="cancel-quest"], .quest-cancel-btn, .quest-exit-btn')?.click()`);
+
+    // (h) Keyboard Shortcuts Modal
+    await cdp.eval(`window.__ATLAS__.openShortcuts()`);
+    await sleep(350);
+    shots.push(await cdp.screenshot('18-desktop-shortcuts'));
+    await cdp.eval(`window.__ATLAS__.closeShortcuts()`);
 
     // 7. iPad Landscape (1024x768)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -937,10 +1064,20 @@ async function main() {
       japanFullGreetingOk &&
       paraguayMusicOk &&
       omanCreditOk;
+    report.checks.v9AssertionsOk =
+      report.checks.v8AssertionsOk &&
+      report.checks.fps >= 55 &&
+      Boolean(report.checks.musicLegendMultiCol?.ok) &&
+      Boolean(report.checks.brazilAAA?.ok) &&
+      Boolean(report.checks.moroccoBdiAndEndonym?.ok) &&
+      Boolean(report.checks.spainBadge?.ok) &&
+      Boolean(report.checks.compareUI?.ok) &&
+      Boolean(report.checks.expedition?.ok) &&
+      Boolean(report.checks.dailyChallenge?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v8AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v9AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

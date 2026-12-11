@@ -7,6 +7,7 @@ import { LabelEngine } from './globe/label-engine.js';
 import { EthnoAudioEngine } from './audio/ethno-audio.js';
 import { LanguageSpeechEngine } from './audio/speech-engine.js';
 import { DossierUI } from './ui/dossier-ui.js';
+import { CompareUI } from './ui/compare-ui.js';
 import { AtlasUI } from './ui/atlas-ui.js';
 import { PassportQuestsController } from './game/passport-quests.js';
 import { TouchController } from './input/touch-controller.js';
@@ -82,14 +83,74 @@ function createEthnoAudioBridge(ethnoAudio) {
     return ethnoAudio.playScalePad(country, idx, instIdx);
   };
 
+  const playTraditional = (country, optsOrInst = undefined) => {
+    ethnoAudio.unlock();
+    if (typeof optsOrInst === 'string' || typeof optsOrInst === 'number') {
+      return ethnoAudio.playTraditionalMelody(country, {
+        instrumentIndex: resolveInstrumentIndex(country, optsOrInst)
+      });
+    }
+    if (optsOrInst && typeof optsOrInst === 'object') {
+      const hasExplicitVoice =
+        optsOrInst.voiceType != null ||
+        optsOrInst.instrumentId != null ||
+        optsOrInst.instrumentIndex != null;
+      const resolvedOpts =
+        optsOrInst.instrumentIndex != null
+          ? {
+              ...optsOrInst,
+              instrumentIndex: resolveInstrumentIndex(country, optsOrInst.instrumentIndex)
+            }
+          : hasExplicitVoice
+            ? { ...optsOrInst }
+            : { ...optsOrInst, instrumentIndex: 0 };
+      return ethnoAudio.playTraditionalMelody(country, resolvedOpts);
+    }
+    return ethnoAudio.playTraditionalMelody(country);
+  };
+
   return {
     unlock: () => ethnoAudio.unlock(),
     getContext: () => ethnoAudio.getContext(),
     getMelodicBus: () => ethnoAudio.getMelodicBus(),
-    notifyExternalAudioActivity: (durMs, freqHz) =>
-      ethnoAudio.notifyExternalAudioActivity(durMs, freqHz),
+    getDirectBus: () => ethnoAudio.getDirectBus?.() ?? ethnoAudio.getMelodicBus(),
+    getAnalyserNode: () => ethnoAudio.getAnalyserNode?.() ?? null,
+    getAnalyser: () =>
+      typeof ethnoAudio.getAnalyser === 'function'
+        ? ethnoAudio.getAnalyser()
+        : (ethnoAudio.getAnalyserNode?.() ?? null),
+    subscribeActivity: (fn) =>
+      typeof ethnoAudio.subscribeActivity === 'function'
+        ? ethnoAudio.subscribeActivity(fn)
+        : () => {},
+    getActivityState: () =>
+      typeof ethnoAudio.getActivityState === 'function'
+        ? ethnoAudio.getActivityState()
+        : null,
+    setSpeechActive: (active, mode, durationMs) =>
+      ethnoAudio.setSpeechActive?.(active, mode, durationMs),
+    clearExternalAudioActivity: () => ethnoAudio.clearExternalAudioActivity?.(),
+    notifyExternalAudioActivity: (durMs, freqHz, mode) =>
+      ethnoAudio.notifyExternalAudioActivity(durMs, freqHz, mode),
 
     getScaleNotes: (countryOrScaleId) => ethnoAudio.getScaleNotes(countryOrScaleId),
+    getScaleInfo: (countryOrScaleId) => ethnoAudio.getScaleInfo?.(countryOrScaleId) ?? null,
+    getGuidedMotif: (countryOrScaleId, voiceType = null) =>
+      ethnoAudio.getGuidedMotif?.(countryOrScaleId, voiceType) ?? null,
+    getScaleMotif: (countryOrScaleId, voiceType = null) =>
+      typeof ethnoAudio.getScaleMotif === 'function'
+        ? ethnoAudio.getScaleMotif(countryOrScaleId, voiceType)
+        : (ethnoAudio.getGuidedMotif?.(countryOrScaleId, voiceType) ?? null),
+    playMotifDemo: (countryOrScaleId, opts = null, onStep = null, onComplete = null) => {
+      ethnoAudio.unlock();
+      return ethnoAudio.playMotifDemo?.(countryOrScaleId, opts, onStep, onComplete) ?? null;
+    },
+    stopMotifDemo: () => ethnoAudio.stopMotifDemo?.(),
+    playMotifCompletionChord: (scaleId = null, voiceType = null) => {
+      ethnoAudio.unlock();
+      return ethnoAudio.playMotifCompletionChord?.(scaleId, voiceType);
+    },
+
     playNote: (voiceType, freqHz, opts) => {
       ethnoAudio.unlock();
       return ethnoAudio.playNote(voiceType, freqHz, opts);
@@ -101,29 +162,52 @@ function createEthnoAudioBridge(ethnoAudio) {
     playPadNote: (country, padIndex, instrumentIdOrIdx = 0) =>
       triggerScalePad(country, padIndex, instrumentIdOrIdx),
 
-    playTraditionalMelody: (country, optsOrInst = undefined) => {
+    playTraditionalMelody: playTraditional,
+    playCountryMusic: (country, opts = undefined) => {
       ethnoAudio.unlock();
-      if (typeof optsOrInst === 'string' || typeof optsOrInst === 'number') {
-        return ethnoAudio.playTraditionalMelody(country, {
-          instrumentIndex: resolveInstrumentIndex(country, optsOrInst)
+      if (typeof ethnoAudio.playCountryMusic === 'function') {
+        return ethnoAudio.playCountryMusic(country, opts);
+      }
+      if (opts && typeof opts === 'object') {
+        return playTraditional(country, { loop: false, ...opts });
+      }
+      if (typeof opts === 'string' || typeof opts === 'number') {
+        return playTraditional(country, {
+          loop: false,
+          instrumentIndex: resolveInstrumentIndex(country, opts)
         });
       }
-      if (optsOrInst && typeof optsOrInst === 'object') {
-        const instIdx =
-          optsOrInst.instrumentIndex != null
-            ? resolveInstrumentIndex(country, optsOrInst.instrumentIndex)
-            : 0;
-        return ethnoAudio.playTraditionalMelody(country, {
-          ...optsOrInst,
-          instrumentIndex: instIdx
-        });
-      }
-      return ethnoAudio.playTraditionalMelody(country);
+      return playTraditional(country, { loop: false });
     },
 
-    stop: () => ethnoAudio.stopMelody(),
+    stop: () =>
+      typeof ethnoAudio.stop === 'function'
+        ? ethnoAudio.stop()
+        : ethnoAudio.stopMelody(),
     stopMelody: () => ethnoAudio.stopMelody(),
-    isPlaying: () => Boolean(ethnoAudio.getStatus?.().playingMelody),
+    isPlaying: () =>
+      typeof ethnoAudio.isPlaying === 'function'
+        ? Boolean(ethnoAudio.isPlaying())
+        : Boolean(ethnoAudio.getStatus?.().playingMelody),
+
+    playUiSound: (kind = 'select', opts = {}) =>
+      ethnoAudio.playUiSound?.(kind, opts) ?? false,
+    playUiTick: () =>
+      typeof ethnoAudio.playUiTick === 'function'
+        ? ethnoAudio.playUiTick()
+        : (ethnoAudio.playUiSound?.('tick') ?? false),
+    playLensSwitch: () =>
+      typeof ethnoAudio.playLensSwitch === 'function'
+        ? ethnoAudio.playLensSwitch()
+        : (ethnoAudio.playUiSound?.('lens') ?? false),
+    playExpeditionAdvance: () =>
+      typeof ethnoAudio.playExpeditionAdvance === 'function'
+        ? ethnoAudio.playExpeditionAdvance()
+        : (ethnoAudio.playUiSound?.('expedition') ?? false),
+    playClueReveal: () =>
+      typeof ethnoAudio.playClueReveal === 'function'
+        ? ethnoAudio.playClueReveal()
+        : (ethnoAudio.playUiSound?.('clue') ?? false),
 
     playSelectionChime: (country) => {
       ethnoAudio.unlock();
@@ -187,7 +271,14 @@ function createEthnoAudioBridge(ethnoAudio) {
     setInstrument: (id) => ethnoAudio.setInstrument?.(id),
 
     getAnalyserData: () => ethnoAudio.getAnalyserData(),
-    getFrequencyData: (targetBuf) => {
+    getTimeDomainData: (targetBuf = null) =>
+      typeof ethnoAudio.getTimeDomainData === 'function'
+        ? ethnoAudio.getTimeDomainData(targetBuf)
+        : null,
+    getFrequencyData: (targetBuf = null) => {
+      if (typeof ethnoAudio.getFrequencyData === 'function') {
+        return ethnoAudio.getFrequencyData(targetBuf);
+      }
       const data = ethnoAudio.getAnalyserData();
       if (targetBuf && data && targetBuf.length) {
         const len = Math.min(targetBuf.length, data.length);
@@ -275,6 +366,17 @@ async function bootAtlas() {
   const dossierRoot = document.getElementById('dossier-root');
   const modalRoot = document.getElementById('modal-root');
 
+  let compareRoot = document.getElementById('compare-root');
+  if (!compareRoot && typeof document !== 'undefined') {
+    compareRoot = document.createElement('div');
+    compareRoot.id = 'compare-root';
+    if (dossierRoot?.parentNode) {
+      dossierRoot.parentNode.insertBefore(compareRoot, dossierRoot.nextSibling);
+    } else if (document.body) {
+      document.body.appendChild(compareRoot);
+    }
+  }
+
   // 1. Fetch bundled atlas datasets + optional authentic audio manifests in parallel
   const [countriesRaw, geoData, flagsMap, musicDataJson, musicAssetJson, greetingsDataJson, greetingsAssetJson] = await Promise.all([
     fetchJson('./data/countries.json'),
@@ -356,20 +458,30 @@ async function bootAtlas() {
   let globe = null;
   let labelEngine = null;
   let dossierUI = null;
+  let compareUI = null;
   let atlasUI = null;
   let passportQuests = null;
   let touchController = null;
+  let knownVisitedIso2 = new Set();
+  let suppressPassportRippleIso2 = null;
 
-  // Sync Dossier drawer / bottom-sheet layout offset to GlobeEngine perspective viewOffset
+  function getActiveSidePanel() {
+    if (compareUI?.isOpen?.()) return compareUI;
+    if (dossierUI?.isOpen?.()) return dossierUI;
+    return dossierUI || compareUI || null;
+  }
+
+  // Sync active Dossier or Compare drawer / bottom-sheet layout offset to GlobeEngine perspective viewOffset
   // and unobstructed safe viewport rect to LabelEngine so landmark pills never clip under panels.
   // Three.js camera.setViewOffset(+dx, +dy) shifts the rendered globe LEFT (+dx) and UP (+dy).
   function syncViewportOffset() {
-    if (!dossierUI) return;
-    const safeRect = dossierUI.getSafeViewportRect();
+    const activePanel = getActiveSidePanel();
+    if (!activePanel) return;
+    const safeRect = activePanel.getSafeViewportRect();
     labelEngine?.setSafeRect?.(safeRect);
 
     if (!globe) return;
-    let { dxPx = 0, dyPx = 0 } = dossierUI.getLayoutOffsets();
+    let { dxPx = 0, dyPx = 0 } = activePanel.getLayoutOffsets();
 
     // On Portrait (<= 860px) when the compact top-left Landmark Spotlight is open,
     // give the focused landmark pin downward visual breathing space into the open
@@ -412,6 +524,7 @@ async function bootAtlas() {
       activeLandmark: null
     };
     atlasUI?.hideLandmarkSpotlight?.();
+    atlasUI?.setSpotlightOpen?.(false);
     if (typeof globe?.clearCountryDetail === 'function') {
       globe.clearCountryDetail();
     } else {
@@ -480,9 +593,11 @@ async function bootAtlas() {
         currentCountryDetail.activeLandmark = null;
         dossierUI?.setActiveLandmark?.(-1);
         labelEngine?.setSelectedLandmark?.(null);
+        atlasUI?.setSpotlightOpen?.(false);
         syncViewportOffset();
       }
     });
+    atlasUI?.setSpotlightOpen?.(true);
 
     // Recompute portrait breathing space right after spotlight mounts into DOM
     syncViewportOffset();
@@ -544,14 +659,13 @@ async function bootAtlas() {
   function handleDossierClosed() {
     selectedIso2 = null;
     clearCountryDetailState();
-    if (globe) {
-      globe.setViewportOffset(0, 0);
+    if (globe && !compareUI?.isOpen?.()) {
       globe.clearSelection();
     }
-    labelEngine?.setSelected?.(null);
-    if (dossierUI) {
-      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+    if (!compareUI?.isOpen?.()) {
+      labelEngine?.setSelected?.(null);
     }
+    syncViewportOffset();
     ethnoAudio.stopMelody();
     speechEngine.stop();
   }
@@ -561,6 +675,56 @@ async function bootAtlas() {
       dossierUI.close();
     }
     handleDossierClosed();
+  }
+
+  function openCompare(isoA, isoB = null) {
+    if (!compareUI) return null;
+    const rawA = typeof isoA === 'object' ? isoA?.iso2 || isoA?.code : isoA;
+    const codeA = String(rawA || '').trim().toUpperCase();
+    const countryA = countryByIso2.get(codeA);
+    if (!countryA) return null;
+
+    const rawB = typeof isoB === 'object' ? isoB?.iso2 || isoB?.code : isoB;
+    const normalizedB = String(rawB || '').trim().toUpperCase();
+    const codeB =
+      normalizedB && normalizedB !== codeA && countryByIso2.has(normalizedB) ? normalizedB : null;
+
+    ethnoAudio.unlock();
+    atlasUI?.dismissWelcome?.();
+    atlasUI?.closeShortcuts?.();
+    atlasUI?.updateHover?.(null, null, null);
+    passportQuests?.closeModal?.();
+
+    if (passportQuests?.isTourActive?.()) {
+      passportQuests.stopTour();
+      atlasUI?.setTourUI?.(false);
+    }
+
+    if (atlasUI?.isLandmarkSpotlightOpen?.()) {
+      atlasUI.hideLandmarkSpotlight(true);
+    }
+    if (dossierUI?.isOpen?.()) {
+      closeDossier();
+    } else {
+      clearCountryDetailState();
+      ethnoAudio.stopMelody();
+      speechEngine.stop();
+    }
+
+    lastSelectedCountry = countryA;
+    const opened = compareUI.open(codeA, codeB);
+    if (!opened) return null;
+
+    if (!codeB) {
+      selectedIso2 = codeA;
+      globe?.selectCountry?.(codeA, { fly: true });
+      labelEngine?.setSelected?.(codeA);
+    }
+
+    atlasUI?.setCompareOpen?.(true);
+    syncViewportOffset();
+    audioBridge.playUiSound('tick');
+    return compareUI.getState();
   }
 
   function selectCountryByIso2(iso2, opts = {}) {
@@ -577,17 +741,42 @@ async function bootAtlas() {
     const country = countryByIso2.get(code);
     if (!country) return null;
 
+    atlasUI?.dismissWelcome?.();
+    if (compareUI?.isOpen?.()) {
+      compareUI.close();
+    }
+
     const prevCountry =
       lastSelectedCountry && lastSelectedCountry.iso2 !== code ? lastSelectedCountry : null;
     const distanceKm = prevCountry
       ? Math.round(haversineKm(prevCountry.lat, prevCountry.lon, country.lat, country.lon))
       : null;
 
+    const wasVisited = passportQuests ? passportQuests.getVisitedSet().has(code) : false;
+    let visitRes = null;
     if (recordStamp) {
-      passportQuests?.recordVisit(country);
+      suppressPassportRippleIso2 = code;
+      try {
+        visitRes = passportQuests?.recordVisit(country);
+      } finally {
+        suppressPassportRippleIso2 = null;
+      }
     }
 
-    const shouldPlayChime = !silent && source !== 'tour' && source !== 'quest-win';
+    const isNewlyDiscovered = Boolean(
+      recordStamp && passportQuests && (visitRes?.isNew ?? !wasVisited)
+    );
+    if (isNewlyDiscovered) {
+      globe?.triggerDiscoveryRipple?.(country.lat, country.lon);
+      if (!silent) {
+        audioBridge.playUiSound('stamp');
+      }
+    } else if (!silent && source !== 'tour' && source !== 'quest-win' && source !== 'expedition') {
+      audioBridge.playUiSound('select');
+    }
+
+    const shouldPlayChime =
+      !silent && source !== 'tour' && source !== 'quest-win' && source !== 'expedition';
     if (shouldPlayChime) {
       ethnoAudio.unlock();
       ethnoAudio.playSelectionChime(country);
@@ -598,6 +787,7 @@ async function bootAtlas() {
 
     atlasUI?.updateHover(null, null, null);
     atlasUI?.hideLandmarkSpotlight?.();
+    atlasUI?.setSpotlightOpen?.(false);
 
     if (openDossier) {
       const visited = passportQuests ? passportQuests.getVisitedSet().has(code) : false;
@@ -610,8 +800,7 @@ async function bootAtlas() {
       syncViewportOffset();
     } else if (dossierUI?.isOpen()) {
       dossierUI.close();
-      globe?.setViewportOffset(0, 0);
-      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+      syncViewportOffset();
     }
 
     const hasValidLandmark =
@@ -642,6 +831,64 @@ async function bootAtlas() {
     }
 
     return country;
+  }
+
+  function surpriseDestination() {
+    ethnoAudio.unlock();
+    atlasUI?.dismissWelcome?.();
+    atlasUI?.closeShortcuts?.();
+
+    if (passportQuests?.isModalOpen?.()) {
+      passportQuests.closeModal();
+    }
+    if (passportQuests?.isTourActive?.()) {
+      passportQuests.stopTour();
+      atlasUI?.setTourUI?.(false);
+    }
+    if (passportQuests?.activeExpedition) {
+      passportQuests.exitExpedition();
+    }
+    if (passportQuests?.activeQuest) {
+      passportQuests.stopQuest?.();
+    }
+    if (compareUI?.isOpen?.()) {
+      compareUI.close();
+    }
+
+    const visited = passportQuests ? passportQuests.getVisitedSet() : new Set();
+    const currentIso = selectedIso2 || globe?.selectedIso2 || null;
+    let pool = normalizedCountries.filter(
+      (c) => c?.iso2 && c.iso2 !== currentIso && !visited.has(c.iso2)
+    );
+    if (!pool.length) {
+      pool = normalizedCountries.filter((c) => c?.iso2 && c.iso2 !== currentIso);
+    }
+    if (!pool.length) {
+      pool = normalizedCountries;
+    }
+    if (!pool.length) return null;
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick?.iso2) return null;
+    audioBridge.playUiSound('tick');
+    return selectCountryByIso2(pick.iso2, {
+      fly: true,
+      openDossier: true,
+      source: 'surprise'
+    });
+  }
+
+  function openExpeditionsHub() {
+    ethnoAudio.unlock();
+    atlasUI?.dismissWelcome?.();
+    atlasUI?.closeShortcuts?.();
+    if (compareUI?.isOpen?.()) {
+      compareUI.close();
+    }
+    if (passportQuests) {
+      passportQuests.questsTab = 'expeditions';
+      passportQuests.openQuests('expeditions');
+    }
   }
 
   function setDepth(tier) {
@@ -715,13 +962,23 @@ async function bootAtlas() {
     return muted;
   }
 
-  function openModal(name) {
+  function openModal(name, tab = null) {
     ethnoAudio.unlock();
+    atlasUI?.dismissWelcome?.();
+    atlasUI?.closeShortcuts?.();
     const target = String(name || '').toLowerCase();
-    if (target === 'passport') {
+    if (target === 'expeditions') {
+      openExpeditionsHub();
+    } else if (target === 'passport') {
       passportQuests?.openPassport();
     } else if (target === 'quests') {
-      passportQuests?.openQuests();
+      if (compareUI?.isOpen?.()) {
+        compareUI.close();
+      }
+      if (passportQuests) {
+        passportQuests.questsTab = tab || 'all';
+        passportQuests.openQuests(tab || undefined);
+      }
     }
   }
 
@@ -731,6 +988,10 @@ async function bootAtlas() {
 
   function startQuest(mode) {
     ethnoAudio.unlock();
+    atlasUI?.dismissWelcome?.();
+    if (compareUI?.isOpen?.()) {
+      compareUI.close();
+    }
     if (dossierUI?.isOpen()) {
       closeDossier();
     }
@@ -739,6 +1000,8 @@ async function bootAtlas() {
       passportQuests?.startBorderHopQuest();
     } else if (target === 'trail' || target === 'instrument-trail') {
       passportQuests?.startTrailQuest();
+    } else if (target === 'daily') {
+      passportQuests?.startDailyChallenge();
     } else {
       passportQuests?.startMysteryQuest();
     }
@@ -748,8 +1011,14 @@ async function bootAtlas() {
   function toggleTour() {
     ethnoAudio.unlock();
     if (!passportQuests) return false;
-    if (!passportQuests.isTourActive() && dossierUI?.isOpen()) {
-      closeDossier();
+    if (!passportQuests.isTourActive()) {
+      atlasUI?.dismissWelcome?.();
+      if (compareUI?.isOpen?.()) {
+        compareUI.close();
+      }
+      if (dossierUI?.isOpen()) {
+        closeDossier();
+      }
     }
     passportQuests.toggleTour();
     const active = passportQuests.isTourActive();
@@ -766,6 +1035,7 @@ async function bootAtlas() {
       labelEngine?.setHovered?.(country ? country.iso2 : null);
     },
     onDisputedSelect: (disputed) => {
+      audioBridge.playUiSound('disputed');
       const name = disputed?.name || 'Western Sahara';
       const hasActiveQuest = Boolean(
         passportQuests?.activeQuest || passportQuests?.getActiveQuestState?.()
@@ -805,7 +1075,7 @@ async function bootAtlas() {
   // 5. Initialize 2D Screen-Space LOD LabelEngine
   labelEngine = new LabelEngine(labelCanvas, globe, normalizedCountries);
 
-  // 6. Initialize Country Dossier UI
+  // 6. Initialize Country Dossier UI & Side-by-Side CompareUI
   dossierUI = new DossierUI(dossierRoot, {
     flagsMap,
     geoData,
@@ -820,6 +1090,9 @@ async function bootAtlas() {
       const country = selectedIso2 ? countryByIso2.get(selectedIso2) : null;
       openLandmarkSpotlight(Number.isFinite(index) ? index : landmark, country);
     },
+    onCompareCountry: (countryA, prevCountry) => {
+      openCompare(countryA?.iso2, prevCountry?.iso2 || null);
+    },
     onClose: () => {
       handleDossierClosed();
     },
@@ -831,14 +1104,51 @@ async function bootAtlas() {
     }
   });
 
+  compareUI = new CompareUI({
+    container: compareRoot,
+    countries: normalizedCountries,
+    flags: flagsMap,
+    geoData,
+    ethnoAudio: audioBridge,
+    speechEngine,
+    globe,
+    onBridgeChange: (isoA, isoB) => {
+      if (isoA && isoB) {
+        selectedIso2 = null;
+        globe?.clearSelection?.();
+        labelEngine?.setSelected?.(null);
+        globe?.setComparisonBridge?.(isoA, isoB);
+      } else {
+        globe?.clearComparisonBridge?.();
+      }
+    },
+    onClose: () => {
+      atlasUI?.setCompareOpen?.(false);
+      if (!dossierUI?.isOpen?.()) {
+        selectedIso2 = null;
+        globe?.clearSelection?.();
+        labelEngine?.setSelected?.(null);
+      }
+      syncViewportOffset();
+    },
+    onExploreCountry: (iso2) => {
+      compareUI.close();
+      selectCountryByIso2(iso2, { fly: true });
+    },
+    onExpandedChange: () => {
+      syncViewportOffset();
+    }
+  });
+
   // Sync initial unobstructed safe viewport rect to LabelEngine
-  labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+  syncViewportOffset();
 
   // 7. Initialize Atlas HUD & Controls
   atlasUI = new AtlasUI(hudRoot, {
     countries: normalizedCountries,
     flagsMap,
     lensConfigs: LENS_CONFIGS,
+    ethnoAudio: audioBridge,
     onSelectCountry: (iso2, meta = {}) => {
       ethnoAudio.unlock();
       selectCountryByIso2(iso2, {
@@ -853,6 +1163,21 @@ async function bootAtlas() {
     onToggleRadioSpin: () => setRadioSpin(!radioSpin),
     onOpenPassport: () => openModal('passport'),
     onOpenQuests: () => openModal('quests'),
+    onOpenExpeditions: () => openExpeditionsHub(),
+    onSurpriseDestination: () => surpriseDestination(),
+    onCompareActive: () => {
+      if (compareUI?.isOpen?.()) return;
+      const cur = selectedIso2 || globe?.selectedIso2 || lastSelectedCountry?.iso2 || null;
+      if (cur) {
+        openCompare(cur, null);
+      } else {
+        atlasUI?.showToast?.(
+          'Select a nation first',
+          'Tap any country on the globe to compare it side by side',
+          '⚖'
+        );
+      }
+    },
     onToggleTour: () => toggleTour(),
     onToggleMute: () => toggleMute(),
     onZoomIn: () => {
@@ -868,7 +1193,7 @@ async function bootAtlas() {
     }
   });
 
-  // 8. Initialize World Passport, Quests & Guided World Tour
+  // 8. Initialize World Passport, Quests, Daily Challenge, Expeditions & Guided World Tour
   passportQuests = new PassportQuestsController({
     modalRootEl: modalRoot,
     bannerRootEl: questBannerRoot,
@@ -880,15 +1205,48 @@ async function bootAtlas() {
     onSelectCountry: (iso2, opts) => {
       selectCountryByIso2(iso2, opts);
     },
+    onExpeditionRoute: (stops, activeIdx) => {
+      if (Array.isArray(stops) && stops.length) {
+        if (compareUI?.isOpen?.()) {
+          compareUI.close();
+        }
+        // PassportQuestsController already updates globeEngine.setExpeditionRoute directly
+        // when globeEngine is provided; avoid rebuilding the 3D route geometry twice.
+        if (!passportQuests?.globeEngine) {
+          globe?.setExpeditionRoute?.(stops, activeIdx);
+        }
+        atlasUI?.setExpeditionActive?.(true);
+        audioBridge.playUiSound('expedition');
+      } else {
+        if (!passportQuests?.globeEngine) {
+          globe?.clearExpeditionRoute?.();
+        }
+        atlasUI?.setExpeditionActive?.(false);
+      }
+    },
     onPassportChange: ({ visitedSet, rank }) => {
+      const nextSet = visitedSet instanceof Set ? visitedSet : new Set();
+      if (nextSet.size === knownVisitedIso2.size + 1) {
+        for (const iso of nextSet) {
+          if (!knownVisitedIso2.has(iso) && iso !== suppressPassportRippleIso2) {
+            const discovered = countryByIso2.get(iso);
+            if (discovered) {
+              globe?.triggerDiscoveryRipple?.(discovered.lat, discovered.lon);
+            }
+            break;
+          }
+        }
+      }
+      knownVisitedIso2 = new Set(nextSet);
+
       atlasUI?.updatePassportBadge(
-        visitedSet?.size || 0,
+        nextSet.size,
         normalizedCountries.length,
         rank?.name
       );
-      globe?.updateVisitedSet(visitedSet);
+      globe?.updateVisitedSet(nextSet);
       if (selectedIso2 && dossierUI?.isOpen()) {
-        dossierUI.setVisited(Boolean(visitedSet?.has(selectedIso2)));
+        dossierUI.setVisited(Boolean(nextSet.has(selectedIso2)));
       }
     },
     onToast: (title, subtitle) => {
@@ -916,6 +1274,7 @@ async function bootAtlas() {
   atlasUI.setTourUI(false);
 
   const initialVisited = passportQuests.getVisitedSet();
+  knownVisitedIso2 = new Set(initialVisited);
   const initialRank = passportQuests.getRank();
   atlasUI.updatePassportBadge(
     initialVisited.size,
@@ -927,6 +1286,9 @@ async function bootAtlas() {
   // 9. Initialize Universal Desktop & iPad Touch/Pinch/Keyboard Controller
   const interactionTarget = globe.renderer?.domElement || globeContainer;
   touchController = new TouchController(interactionTarget, {
+    onFirstInteraction: () => {
+      atlasUI?.dismissWelcome?.();
+    },
     onDragStart: (x, y) => {
       globe.beginDrag?.(x, y);
     },
@@ -952,25 +1314,28 @@ async function bootAtlas() {
     onTap: (clientX, clientY, tapMeta = {}) => {
       const isTouch = Boolean(tapMeta?.isTouch);
       ethnoAudio.unlock();
+      atlasUI?.dismissWelcome?.();
 
-      // 1. Check 2D landmark pill badge hit first (tapping label opens Landmark Spotlight)
-      const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY, { isTouch });
-      if (labelHit) {
-        const hitCountry = labelHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
-        openLandmarkSpotlight(labelHit, hitCountry);
-        return;
+      // 1. Check 2D landmark pill badge hit & 3D landmark pin hit before country picking
+      //    (skip landmark interception while Compare panel is open so globe taps pick nations cleanly)
+      if (!compareUI?.isOpen?.()) {
+        const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY, { isTouch });
+        if (labelHit) {
+          const hitCountry = labelHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+          openLandmarkSpotlight(labelHit, hitCountry);
+          return;
+        }
+
+        const pinHit = globe?.pickLandmarkAtScreen?.(clientX, clientY, { isTouch });
+        if (pinHit) {
+          const hitCountry = pinHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
+          openLandmarkSpotlight(pinHit, hitCountry);
+          return;
+        }
       }
 
-      // 2. Check 3D landmark pin raycast hit before country polygon picking
-      const pinHit = globe?.pickLandmarkAtScreen?.(clientX, clientY, { isTouch });
-      if (pinHit) {
-        const hitCountry = pinHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
-        openLandmarkSpotlight(pinHit, hitCountry);
-        return;
-      }
-
-      // 3. Standard country polygon picking (touch taps get generous enclave/landmark hit radius;
-      //    tapping a disputed territory like Western Sahara fires onDisputedSelect toast cleanly)
+      // 2. Standard country polygon picking (touch taps get generous enclave/landmark hit radius;
+      //    tapping a disputed territory like Western Sahara fires onDisputedSelect toast + micro-foley)
       const iso2 = globe.pickAtScreen(clientX, clientY, { isTouch, notifyDisputed: true });
       if (!iso2) return;
       const country = countryByIso2.get(iso2);
@@ -980,6 +1345,19 @@ async function bootAtlas() {
       atlasUI.setTourUI(passportQuests.isTourActive());
 
       if (!questResult?.consumed) {
+        if (compareUI?.isOpen?.() && compareUI.isAwaitingSecondCountry?.()) {
+          const updated = compareUI.setSecondCountry(iso2);
+          if (updated) {
+            audioBridge.playUiSound('select');
+            syncViewportOffset();
+          } else {
+            audioBridge.playUiSound('tick');
+          }
+          return;
+        }
+        if (compareUI?.isOpen?.()) {
+          compareUI.close();
+        }
         selectCountryByIso2(iso2, { fly: true });
       }
     },
@@ -1007,8 +1385,16 @@ async function bootAtlas() {
         return true;
       }
       if (action.type === 'escape') {
+        if (atlasUI?.isShortcutsOpen?.()) {
+          atlasUI.closeShortcuts();
+          return true;
+        }
         if (passportQuests.isModalOpen()) {
           passportQuests.closeModal();
+          return true;
+        }
+        if (compareUI?.isOpen?.()) {
+          compareUI.close();
           return true;
         }
         if (atlasUI?.isLandmarkSpotlightOpen?.()) {
@@ -1021,20 +1407,25 @@ async function bootAtlas() {
         }
         return false;
       }
-      if (action.type === 'pad' && dossierUI.isOpen() && selectedIso2) {
-        const country = countryByIso2.get(selectedIso2);
-        if (!country) return false;
-        const padBtn = dossierRoot?.querySelector(
-          `.scale-pad-btn[data-pad-index="${action.index}"]`
-        );
-        if (padBtn) {
-          padBtn.classList.remove('is-pressed');
-          void padBtn.offsetWidth;
-          padBtn.classList.add('is-pressed');
-          setTimeout(() => padBtn.classList.remove('is-pressed'), 260);
-        }
+      if (
+        action.type === 'pad' &&
+        dossierUI.isOpen() &&
+        dossierUI.getActiveTab?.() === 'music' &&
+        selectedIso2 &&
+        !atlasUI?.isShortcutsOpen?.() &&
+        !passportQuests?.isModalOpen?.() &&
+        !compareUI?.isOpen?.() &&
+        !atlasUI?.isLandmarkSpotlightOpen?.() &&
+        !document.querySelector('.atlas-lightbox-backdrop')
+      ) {
         if (!audioBridge.wasRecentlyTriggeredPad(action.index)) {
-          audioBridge.playScaleNote(country, action.index, dossierUI._selectedInstrumentId);
+          if (typeof dossierUI.playScalePad === 'function') {
+            dossierUI.playScalePad(action.index);
+          } else {
+            const country = countryByIso2.get(selectedIso2);
+            if (!country) return false;
+            audioBridge.playScaleNote(country, action.index, dossierUI._selectedInstrumentId);
+          }
         }
         return true;
       }
@@ -1047,9 +1438,6 @@ async function bootAtlas() {
     globe.resize();
     labelEngine.resize();
     syncViewportOffset();
-    if (dossierUI) {
-      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
-    }
   };
   window.addEventListener('resize', handleResize);
   window.addEventListener('orientationchange', () => {
@@ -1080,7 +1468,11 @@ async function bootAtlas() {
         visitedCount: visitedSet.size,
         rank: passportQuests ? passportQuests.getRank() : null,
         camera: globe ? globe.getCameraState() : null,
-        activeQuest: passportQuests ? passportQuests.getActiveQuestState() : null
+        activeQuest: passportQuests ? passportQuests.getActiveQuestState() : null,
+        activeExpedition: passportQuests ? passportQuests.getActiveExpeditionState() : null,
+        compare: compareUI ? compareUI.getState() : null,
+        welcomeVisible: Boolean(atlasUI?.isWelcomeVisible?.()),
+        shortcutsOpen: Boolean(atlasUI?.isShortcutsOpen?.())
       };
     },
     getCountry: (iso2) => {
@@ -1103,6 +1495,7 @@ async function bootAtlas() {
     selectLandmark: (index) => selectLandmarkByIndex(index),
     closeLandmarkSpotlight: () => {
       atlasUI?.hideLandmarkSpotlight?.(true);
+      atlasUI?.setSpotlightOpen?.(false);
       syncViewportOffset();
     },
     setLens: (lensId) => setLens(lensId),
@@ -1110,7 +1503,7 @@ async function bootAtlas() {
     setSunMode: (mode) => setSunMode(mode),
     setFogOfWar: (bool) => setFogOfWar(bool),
     setRadioSpin: (bool) => setRadioSpin(bool),
-    openModal: (name) => openModal(name),
+    openModal: (name, tab) => openModal(name, tab),
     closeModal: () => closeModal(),
     startQuest: (mode) => startQuest(mode),
     toggleTour: () => toggleTour(),
@@ -1119,12 +1512,45 @@ async function bootAtlas() {
     projectLatLon: (lat, lon) => globe.projectLatLon(lat, lon),
     pickAtScreen: (x, y, opts) => globe.pickAtScreen(x, y, opts),
     pickDisputedAtScreen: (x, y) => globe.pickDisputedAtScreen(x, y),
+    triggerDiscoveryRipple: (lat, lon) => globe.triggerDiscoveryRipple(lat, lon),
+    compareCountries: (isoA, isoB = null) => openCompare(isoA, isoB),
+    closeCompare: () => compareUI.close(),
+    getCompareState: () => compareUI.getState(),
+    getExpeditions: () => passportQuests.getExpeditions(),
+    startExpedition: (id) => {
+      ethnoAudio.unlock();
+      atlasUI?.dismissWelcome?.();
+      if (compareUI?.isOpen?.()) compareUI.close();
+      if (dossierUI?.isOpen?.()) closeDossier();
+      return passportQuests.startExpedition(id);
+    },
+    advanceExpedition: () => passportQuests.advanceExpedition(),
+    prevExpeditionStop: () => passportQuests.prevExpeditionStop(),
+    exitExpedition: () => passportQuests.exitExpedition(),
+    getActiveExpedition: () => passportQuests.getActiveExpeditionState(),
+    startDailyChallenge: (dateStr, opts) => {
+      ethnoAudio.unlock();
+      atlasUI?.dismissWelcome?.();
+      if (compareUI?.isOpen?.()) compareUI.close();
+      if (dossierUI?.isOpen?.()) closeDossier();
+      return passportQuests.startDailyChallenge(dateStr, opts);
+    },
+    getDailyState: (dateStr) => passportQuests.getDailyState(dateStr),
+    surpriseDestination: () => surpriseDestination(),
+    openShortcuts: () => atlasUI.openShortcuts(),
+    closeShortcuts: () => atlasUI.closeShortcuts(),
+    dismissWelcome: () => atlasUI.dismissWelcome(),
+    isWelcomeVisible: () => atlasUI.isWelcomeVisible(),
     getAudioStatus: () => ({
       ethno: ethnoAudio.getStatus(),
       speech: speechEngine.getStatus()
     }),
     _dispose: () => {
       touchController?.dispose();
+      compareUI?.dispose?.();
+      dossierUI?.dispose?.();
+      atlasUI?.dispose?.();
+      passportQuests?.dispose?.();
       labelEngine?.dispose();
       globe?.dispose();
     }

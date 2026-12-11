@@ -6,6 +6,10 @@ import {
   ATMO_FRAG,
   CLOUD_VERT,
   CLOUD_FRAG,
+  AURORA_VERT,
+  AURORA_FRAG,
+  MILKY_WAY_VERT,
+  MILKY_WAY_FRAG,
   computeSunDirection
 } from './earth-shaders.js';
 
@@ -52,7 +56,10 @@ const SELECT_OUTER_RADIUS = GLOBE_RADIUS + 0.058;
 const MICROSTATE_PIN_RADIUS = GLOBE_RADIUS + 0.034;
 const LANDMARK_PIN_BASE_RADIUS = GLOBE_RADIUS + 0.045;
 const CLOUD_RADIUS = GLOBE_RADIUS + 0.08;
+const AURORA_RADIUS = GLOBE_RADIUS + 0.14;
 const ATMO_RADIUS = GLOBE_RADIUS + 0.65;
+const MILKY_WAY_RADIUS = 148;
+const DISCOVERY_SPARKLE_COUNT = 22;
 
 const LANDMARK_KIND_COLORS = {
   natural: 0x34d399,  // Emerald
@@ -795,32 +802,82 @@ function drawPolygonOnEquirectCanvas(ctx, poly, W, H, fillStyle, strokeStyle = n
 const STAR_VERT = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
+  attribute float aSpeed;
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vIsNav;
   uniform float uTime;
   uniform float uPixelRatio;
 
   void main() {
     vColor = color;
-    vTwinkle = 0.78 + 0.22 * sin(uTime * 1.4 + aPhase);
+    float tw1 = sin(uTime * aSpeed + aPhase);
+    float tw2 = sin(uTime * aSpeed * 1.63 + aPhase * 2.17);
+    vTwinkle = 0.74 + 0.18 * tw1 + 0.08 * tw2;
+    vIsNav = smoothstep(2.55, 2.95, aSize);
     vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = clamp(aSize * uPixelRatio * (210.0 / max(-mvPos.z, 1.0)), 1.2, 6.5);
+    gl_PointSize = clamp(aSize * uPixelRatio * (225.0 / max(-mvPos.z, 1.0)), 1.35, 8.2);
   }
 `;
 
 const STAR_FRAG = /* glsl */ `
   varying vec3 vColor;
   varying float vTwinkle;
+  varying float vIsNav;
 
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float d = length(c);
     if (d > 0.5) discard;
-    float core = exp(-d * d * 26.0);
-    float halo = smoothstep(0.5, 0.05, d) * 0.42;
-    float alpha = (core + halo) * vTwinkle;
-    gl_FragColor = vec4(vColor * (1.0 + core * 0.45), alpha);
+    float core = exp(-d * d * 28.0);
+    float halo = smoothstep(0.5, 0.06, d) * 0.36;
+    // Whisper-subtle 4-point optical glint reserved strictly for bright navigation stars (~8%)
+    float crossSpikes =
+      (exp(-abs(c.x) * 26.0) * exp(-abs(c.y) * 5.2) +
+       exp(-abs(c.y) * 26.0) * exp(-abs(c.x) * 5.2)) * 0.24 * vIsNav;
+    float alpha = clamp((core + halo + crossSpikes) * vTwinkle, 0.0, 1.0);
+    gl_FragColor = vec4(vColor * (1.05 + core * 0.55), alpha);
+    #include <colorspace_fragment>
+  }
+`;
+
+const SPARKLE_VERT = /* glsl */ `
+  attribute vec3 aVelocity;
+  attribute vec2 aSeed;
+  uniform float uProgress;
+  uniform float uPixelRatio;
+  varying float vAlpha;
+  varying float vWarmth;
+
+  void main() {
+    float delay = aSeed.x * 0.16;
+    float localT = clamp((uProgress - delay) / max(0.001, 1.0 - delay), 0.0, 1.0);
+    float riseEase = 1.0 - pow(max(1.0 - localT, 0.0), 2.3);
+    vec3 displaced = position + aVelocity * riseEase;
+    vAlpha = smoothstep(0.0, 0.14, localT) * (1.0 - smoothstep(0.45, 1.0, localT));
+    vWarmth = aSeed.y;
+    vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    float baseSize = mix(2.4, 4.8, aSeed.y) * (1.0 - localT * 0.45);
+    gl_PointSize = clamp(baseSize * uPixelRatio * (22.0 / max(-mvPos.z, 1.0)), 1.5, 9.5);
+  }
+`;
+
+const SPARKLE_FRAG = /* glsl */ `
+  varying float vAlpha;
+  varying float vWarmth;
+
+  void main() {
+    if (vAlpha < 0.005) discard;
+    vec2 c = gl_PointCoord - 0.5;
+    float d = length(c);
+    if (d > 0.5) discard;
+    float core = exp(-d * d * 24.0);
+    float halo = smoothstep(0.5, 0.08, d) * 0.48;
+    vec3 col = mix(vec3(1.0, 0.78, 0.34), vec3(1.0, 0.96, 0.78), clamp(core + vWarmth * 0.35, 0.0, 1.0));
+    gl_FragColor = vec4(col, (core + halo) * vAlpha * 0.92);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -1054,9 +1111,14 @@ export class GlobeEngine {
     this._lastReticleIso2 = null;
     this._lastReticleCheckMs = 0;
 
-    // Travel & quest arc animation state
+    // Travel, comparison bridge, expedition route & discovery ripple animation state
     this._travelArcState = null;
     this._travelArcMeta = null;
+    this._comparisonBridgeState = null;
+    this._comparisonBridgeMeta = null;
+    this._expeditionRouteState = null;
+    this._discoveryRipple = { active: false, startMs: 0, durationMs: 1250 };
+    this._discoverySparkleState = { active: false, startMs: 0, durationMs: 1120 };
 
     // Texture fade-in & progressive 8K upgrade state
     this._texturesLoadedCount = 0;
@@ -1091,10 +1153,16 @@ export class GlobeEngine {
     this._earthUniforms = null;
     this._cloudMesh = null;
     this._cloudUniforms = null;
+    this._auroraMesh = null;
+    this._auroraUniforms = null;
     this._atmoMesh = null;
     this._atmoUniforms = null;
+    this._milkyWayMesh = null;
+    this._milkyWayUniforms = null;
     this._starPoints = null;
     this._starUniforms = null;
+    this._discoverySparklePoints = null;
+    this._discoverySparkleUniforms = null;
     this._bordersCasingMesh = null;
     this._bordersMesh = null;
     this._disputedBordersCasingMesh = null;
@@ -1109,6 +1177,8 @@ export class GlobeEngine {
     this._beaconRings = [];
     this._spireUniforms = null;
     this._travelArcGroup = null;
+    this._comparisonBridgeGroup = null;
+    this._expeditionRouteGroup = null;
     this._borderHopGroup = null;
     this._constellationGroup = null;
 
@@ -1592,12 +1662,39 @@ export class GlobeEngine {
   }
 
   _buildStarfield() {
-    const TOTAL_STARS = 2600;
-    const MILKY_WAY_COUNT = 720;
+    // Shared galactic orientation tilted ~60° to Earth's equator so the Milky Way dust band
+    // and galactic-plane star clusters align with 100% precision.
+    const galQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(1.04, 0.38, -0.42));
+    const galInvMat4 = new THREE.Matrix4().makeRotationFromQuaternion(galQuat.clone().invert());
+    const galInvMat3 = new THREE.Matrix3().setFromMatrix4(galInvMat4);
+
+    // 1. Subtle deep-space Milky Way sky sphere (R = 148, BackSide, zero competition with Earth/HUD)
+    const skyGeo = new THREE.SphereGeometry(MILKY_WAY_RADIUS, 40, 28);
+    this._milkyWayUniforms = {
+      uGalacticInv: { value: galInvMat3 }
+    };
+    const skyMat = new THREE.ShaderMaterial({
+      vertexShader: MILKY_WAY_VERT,
+      fragmentShader: MILKY_WAY_FRAG,
+      uniforms: this._milkyWayUniforms,
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: true
+    });
+    this._milkyWayMesh = new THREE.Mesh(skyGeo, skyMat);
+    this._milkyWayMesh.renderOrder = -20;
+    this._milkyWayMesh.frustumCulled = false;
+    this.scene.add(this._milkyWayMesh);
+
+    // 2. Multi-magnitude twinkling starfield (~2,800 stars, realistic B-A-F-G-K-M spectral tints)
+    const TOTAL_STARS = 2800;
+    const MILKY_WAY_COUNT = 920;
+    const NAV_STAR_COUNT = 224; // ~8% slightly brighter navigation stars
     const positions = new Float32Array(TOTAL_STARS * 3);
     const colors = new Float32Array(TOTAL_STARS * 3);
     const sizes = new Float32Array(TOTAL_STARS);
     const phases = new Float32Array(TOTAL_STARS);
+    const speeds = new Float32Array(TOTAL_STARS);
 
     // Deterministic LCG PRNG for crisp reproducible starfield
     let seed = 133742;
@@ -1606,47 +1703,67 @@ export class GlobeEngine {
       return seed / 4294967296;
     };
 
+    // Realistic blackbody spectral distribution (B -> A -> F -> G -> K -> M)
     const starPalette = [
-      new THREE.Color('#cadcff'), // O/B blue-white
-      new THREE.Color('#eef4ff'), // A white
-      new THREE.Color('#fff9ed'), // F/G warm white
-      new THREE.Color('#ffe5be'), // K soft gold
-      new THREE.Color('#ffd0a6')  // M pale amber
+      new THREE.Color('#9ec5ff'), // B pale sapphire
+      new THREE.Color('#dce9ff'), // A crisp blue-white
+      new THREE.Color('#f8f9ff'), // F pure ivory
+      new THREE.Color('#fff4dc'), // G warm ivory
+      new THREE.Color('#ffd9a6'), // K soft gold-amber
+      new THREE.Color('#ffbe8a')  // M delicate peach-amber
     ];
+    const pickSpectralColor = () => {
+      const r = rand();
+      if (r < 0.14) return starPalette[0];
+      if (r < 0.34) return starPalette[1];
+      if (r < 0.56) return starPalette[2];
+      if (r < 0.78) return starPalette[3];
+      if (r < 0.92) return starPalette[4];
+      return starPalette[5];
+    };
 
-    // Tilted galactic plane matrix for subtle Milky Way band
-    const galacticEuler = new THREE.Euler(0.62, 0.35, -0.48);
     const v = new THREE.Vector3();
 
     for (let i = 0; i < TOTAL_STARS; i++) {
-      const r = 125 + rand() * 58;
+      const r = 132 + rand() * 52;
+      let brightness;
       if (i < MILKY_WAY_COUNT) {
-        // Concentrate along galactic plane with Gaussian-like latitude spread
+        // Concentrate delicate star clouds right inside the tilted galactic plane
         const lon = rand() * Math.PI * 2;
-        const spread = (rand() + rand() + rand() - 1.5) * 0.24;
+        const spread = (rand() + rand() + rand() - 1.5) * 0.21;
         const cosB = Math.cos(spread);
         v.set(Math.cos(lon) * cosB * r, Math.sin(spread) * r, Math.sin(lon) * cosB * r);
-        v.applyEuler(galacticEuler);
-        sizes[i] = 0.8 + Math.pow(rand(), 2.2) * 1.9;
-      } else {
-        // Uniform spherical distribution
+        v.applyQuaternion(galQuat);
+        sizes[i] = 0.85 + Math.pow(rand(), 2.3) * 1.45;
+        brightness = 0.34 + rand() * 0.42;
+      } else if (i < MILKY_WAY_COUNT + NAV_STAR_COUNT) {
+        // ~8% brighter navigation stars across the celestial sphere
         const u = rand() * 2 - 1;
         const theta = rand() * Math.PI * 2;
         const s = Math.sqrt(Math.max(0, 1 - u * u));
         v.set(s * Math.cos(theta) * r, u * r, s * Math.sin(theta) * r);
-        sizes[i] = 1.0 + Math.pow(rand(), 2.8) * 3.1;
+        sizes[i] = 2.75 + Math.pow(rand(), 1.9) * 1.35;
+        brightness = 0.78 + rand() * 0.22;
+      } else {
+        // Uniform deep-space pinpoint field stars
+        const u = rand() * 2 - 1;
+        const theta = rand() * Math.PI * 2;
+        const s = Math.sqrt(Math.max(0, 1 - u * u));
+        v.set(s * Math.cos(theta) * r, u * r, s * Math.sin(theta) * r);
+        sizes[i] = 0.95 + Math.pow(rand(), 2.6) * 1.45;
+        brightness = 0.42 + rand() * 0.40;
       }
 
       positions[i * 3] = v.x;
       positions[i * 3 + 1] = v.y;
       positions[i * 3 + 2] = v.z;
 
-      const tint = starPalette[Math.floor(rand() * starPalette.length)];
-      const brightness = i < MILKY_WAY_COUNT ? 0.35 + rand() * 0.45 : 0.48 + rand() * 0.52;
+      const tint = pickSpectralColor();
       colors[i * 3] = tint.r * brightness;
       colors[i * 3 + 1] = tint.g * brightness;
       colors[i * 3 + 2] = tint.b * brightness;
       phases[i] = rand() * Math.PI * 2;
+      speeds[i] = 0.75 + rand() * 1.65;
     }
 
     const geo = new THREE.BufferGeometry();
@@ -1654,6 +1771,7 @@ export class GlobeEngine {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
 
     this._starUniforms = {
       uTime: { value: 0 },
@@ -1667,10 +1785,12 @@ export class GlobeEngine {
       vertexColors: true,
       transparent: true,
       depthWrite: false,
+      depthTest: true,
       blending: THREE.AdditiveBlending
     });
 
     this._starPoints = new THREE.Points(geo, mat);
+    this._starPoints.renderOrder = -10;
     this._starPoints.frustumCulled = false;
     this.scene.add(this._starPoints);
   }
@@ -1698,7 +1818,11 @@ export class GlobeEngine {
       uFogStrength: { value: 0 },
       uDaylightBoost: { value: this._daylightBoostCurrent },
       uHasTextures: { value: 0 },
-      uCloseDetail: { value: 0 }
+      uCloseDetail: { value: 0 },
+      uTime: { value: 0 },
+      uRippleOrigin: { value: new THREE.Vector3(1, 0, 0) },
+      uRippleProgress: { value: 0 },
+      uRippleActive: { value: 0 }
     };
 
     const earthMat = new THREE.ShaderMaterial({
@@ -1730,6 +1854,31 @@ export class GlobeEngine {
     this._cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     this._cloudMesh.renderOrder = 3;
     this.scene.add(this._cloudMesh);
+
+    // Polar Aurora Borealis & Australis Volumetric Parallax Shell (radius 10.14)
+    // Automatically hidden in Daylight mode and thematic Data Lenses (0.00 ms GPU cost!)
+    const auroraGeo = new THREE.SphereGeometry(AURORA_RADIUS, 96, 64);
+    this._auroraUniforms = {
+      uTime: { value: 0 },
+      uSunDir: { value: this._sunDirCurrent.clone() },
+      uDaylightBoost: { value: this._daylightBoostCurrent },
+      uLensOpacity: { value: 0 },
+      uFogStrength: { value: 0 }
+    };
+    const auroraMat = new THREE.ShaderMaterial({
+      vertexShader: AURORA_VERT,
+      fragmentShader: AURORA_FRAG,
+      uniforms: this._auroraUniforms,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.FrontSide
+    });
+    this._auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    this._auroraMesh.renderOrder = 4.6;
+    this._auroraMesh.visible = false;
+    this.scene.add(this._auroraMesh);
 
     // Rayleigh Atmospheric Limb Halo (BackSide outer shell, radius 10.65)
     const atmoGeo = new THREE.SphereGeometry(ATMO_RADIUS, 72, 48);
@@ -1973,6 +2122,14 @@ export class GlobeEngine {
     this._travelArcGroup.renderOrder = 5;
     this.scene.add(this._travelArcGroup);
 
+    this._comparisonBridgeGroup = new THREE.Group();
+    this._comparisonBridgeGroup.renderOrder = 5.5;
+    this.scene.add(this._comparisonBridgeGroup);
+
+    this._expeditionRouteGroup = new THREE.Group();
+    this._expeditionRouteGroup.renderOrder = 5.4;
+    this.scene.add(this._expeditionRouteGroup);
+
     this._borderHopGroup = new THREE.Group();
     this._borderHopGroup.renderOrder = 5;
     this.scene.add(this._borderHopGroup);
@@ -1980,6 +2137,45 @@ export class GlobeEngine {
     this._constellationGroup = new THREE.Group();
     this._constellationGroup.renderOrder = 5;
     this.scene.add(this._constellationGroup);
+
+    // Pre-allocated reusable golden stardust pool (22 motes) for zero-allocation discovery bursts
+    this._buildDiscoverySparkles();
+  }
+
+  _buildDiscoverySparkles() {
+    const count = DISCOVERY_SPARKLE_COUNT;
+    const positions = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    const seeds = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      seeds[i * 2] = i / count;
+      seeds[i * 2 + 1] = ((i * 37) % 100) / 100;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aVelocity', new THREE.BufferAttribute(velocities, 3));
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 2));
+
+    this._discoverySparkleUniforms = {
+      uProgress: { value: 0 },
+      uPixelRatio: { value: this.renderer.getPixelRatio() }
+    };
+
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: SPARKLE_VERT,
+      fragmentShader: SPARKLE_FRAG,
+      uniforms: this._discoverySparkleUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    this._discoverySparklePoints = new THREE.Points(geo, mat);
+    this._discoverySparklePoints.visible = false;
+    this._discoverySparklePoints.frustumCulled = false;
+    this._discoverySparklePoints.renderOrder = 6.3;
+    this.scene.add(this._discoverySparklePoints);
   }
 
   _buildCapitalBeacon() {
@@ -2395,8 +2591,118 @@ export class GlobeEngine {
     };
   }
 
+  /**
+   * Build a crisp obsidian-cased 3D geodesic TubeGeometry arc between two geographic coordinates
+   * with smooth 3-stop vertex-color gradient along its length.
+   */
+  _buildCasedGeodesicTube(
+    lat1,
+    lon1,
+    lat2,
+    lon2,
+    lift,
+    {
+      tubularSegments = 64,
+      radialSegments = 6,
+      casingRadius = 0.032,
+      coreRadius = 0.017,
+      casingColor = 0x040914,
+      casingOpacity = 0.82,
+      coreOpacity = 0.96,
+      colorStart = '#00e5ff',
+      colorMid = '#38bdf8',
+      colorEnd = '#ffd166',
+      renderOrderBase = 5
+    } = {}
+  ) {
+    const { geo: lineGeo, positions, count } = this._buildGeodesicArcGeometry(
+      lat1,
+      lon1,
+      lat2,
+      lon2,
+      lift,
+      tubularSegments
+    );
+    lineGeo.dispose();
+
+    const curvePts = new Array(count);
+    for (let i = 0; i < count; i++) {
+      curvePts[i] = new THREE.Vector3(
+        positions[i * 3],
+        positions[i * 3 + 1],
+        positions[i * 3 + 2]
+      );
+    }
+    const curve = new THREE.CatmullRomCurve3(curvePts);
+    const indicesPerSeg = radialSegments * 6;
+
+    const casingGeo = new THREE.TubeGeometry(curve, tubularSegments, casingRadius, radialSegments, false);
+    const casingMat = new THREE.MeshBasicMaterial({
+      color: casingColor,
+      transparent: true,
+      opacity: casingOpacity,
+      depthWrite: false
+    });
+    const casingMesh = new THREE.Mesh(casingGeo, casingMat);
+    casingMesh.renderOrder = renderOrderBase;
+    casingMesh.userData.ownGeo = true;
+
+    const coreGeo = new THREE.TubeGeometry(curve, tubularSegments, coreRadius, radialSegments, false);
+    const vertCount = coreGeo.attributes.position.count;
+    const ringVerts = radialSegments + 1;
+    const vertColors = new Float32Array(vertCount * 3);
+    const cStart = new THREE.Color(colorStart);
+    const cMid = new THREE.Color(colorMid);
+    const cEnd = new THREE.Color(colorEnd);
+    const cMix = new THREE.Color();
+    for (let seg = 0; seg <= tubularSegments; seg++) {
+      const t = seg / tubularSegments;
+      if (t <= 0.5) {
+        cMix.copy(cStart).lerp(cMid, t / 0.5);
+      } else {
+        cMix.copy(cMid).lerp(cEnd, (t - 0.5) / 0.5);
+      }
+      for (let r = 0; r < ringVerts; r++) {
+        const vIdx = (seg * ringVerts + r) * 3;
+        if (vIdx + 2 < vertColors.length) {
+          vertColors[vIdx] = cMix.r;
+          vertColors[vIdx + 1] = cMix.g;
+          vertColors[vIdx + 2] = cMix.b;
+        }
+      }
+    }
+    coreGeo.setAttribute('color', new THREE.BufferAttribute(vertColors, 3));
+    const coreMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: coreOpacity,
+      depthWrite: false
+    });
+    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    coreMesh.renderOrder = renderOrderBase + 0.2;
+    coreMesh.userData.ownGeo = true;
+
+    return {
+      casingMesh,
+      casingGeo,
+      casingMat,
+      coreMesh,
+      coreGeo,
+      coreMat,
+      positions,
+      count,
+      tubularSegments,
+      indicesPerSeg
+    };
+  }
+
   getTravelArcMeta() {
+    if (this._comparisonBridgeMeta) return { ...this._comparisonBridgeMeta };
     return this._travelArcMeta ? { ...this._travelArcMeta } : null;
+  }
+
+  getComparisonBridgeMeta() {
+    return this._comparisonBridgeMeta ? { ...this._comparisonBridgeMeta } : null;
   }
 
   // ---------------------------------------------------------------------------
@@ -3040,6 +3346,18 @@ export class GlobeEngine {
       return 'VA';
     }
 
+    // Exact Spanish North African coastal enclaves (Ceuta & Melilla):
+    // tight radii (0.075° ≈ 8.3 km for Ceuta, 0.065° ≈ 7.2 km for Melilla) guarantee
+    // Ceuta & Melilla pick 'ES' on hover & click while Moroccan cities Tangier (0.44°),
+    // Tetouan (0.32°), and Nador (0.124°) remain strictly 'MA'.
+    if (
+      this.countryByIso.has('ES') &&
+      (angularDistanceDeg(lat, lon, 35.889, -5.321) <= 0.075 ||
+        angularDistanceDeg(lat, lon, 35.292, -2.938) <= 0.065)
+    ) {
+      return 'ES';
+    }
+
     const matchedIso = this._pickPolygonAtLatLon(lat, lon);
     if (matchedIso) {
       return matchedIso;
@@ -3235,6 +3553,19 @@ export class GlobeEngine {
 
   _pickCountryAtLatLon(lat, lon) {
     if (this._pickDisputedAtLatLon(lat, lon)) return null;
+    if (
+      this.countryByIso.has('VA') &&
+      angularDistanceDeg(lat, lon, 41.903, 12.453) <= 0.022
+    ) {
+      return 'VA';
+    }
+    if (
+      this.countryByIso.has('ES') &&
+      (angularDistanceDeg(lat, lon, 35.889, -5.321) <= 0.075 ||
+        angularDistanceDeg(lat, lon, 35.292, -2.938) <= 0.065)
+    ) {
+      return 'ES';
+    }
     const polyHit = this._pickPolygonAtLatLon(lat, lon);
     if (polyHit) return polyHit;
     if (this._pickDisputedNearCoastal(lat, lon, 0.16)) return null;
@@ -4289,6 +4620,91 @@ export class GlobeEngine {
     this._fogTexture.needsUpdate = true;
   }
 
+  /**
+   * Emit a smooth ~1.25s golden cartographic discovery shockwave ring across the globe surface
+   * from `(lat, lon)` (dissolving Fog-of-War parchment into living 8K Earth with zero extra draw calls!)
+   * paired with a restrained 22-mote golden stardust micro-sparkle rise.
+   *
+   * @param {number|string} lat Latitude in degrees (or ISO-2 code fallback)
+   * @param {number} [lon] Longitude in degrees
+   */
+  triggerDiscoveryRipple(lat, lon) {
+    let targetLat = Number(lat);
+    let targetLon = Number(lon);
+    if (typeof lat === 'string') {
+      const c = this.countryByIso.get(lat.toUpperCase());
+      if (!c) return;
+      targetLat = Number.isFinite(c.capitalLat) ? c.capitalLat : c.lat;
+      targetLon = Number.isFinite(c.capitalLon) ? c.capitalLon : c.lon;
+    }
+    if (!Number.isFinite(targetLat) || !Number.isFinite(targetLon)) return;
+
+    const safeLat = clamp(targetLat, -89.5, 89.5);
+    const safeLon = wrapLon(targetLon);
+    const nowMs = performance.now();
+
+    if (this._earthUniforms) {
+      const origin = latLonToVec3(safeLat, safeLon, 1).normalize();
+      this._earthUniforms.uRippleOrigin.value.copy(origin);
+      this._earthUniforms.uRippleProgress.value = 0;
+      this._earthUniforms.uRippleActive.value = 1;
+    }
+    this._discoveryRipple = {
+      active: true,
+      startMs: nowMs,
+      durationMs: 1250
+    };
+
+    // Reuse pre-allocated 22-mote golden stardust burst buffer (zero per-click GPU allocations)
+    if (this._discoverySparklePoints) {
+      const geo = this._discoverySparklePoints.geometry;
+      const posAttr = geo.attributes.position;
+      const velAttr = geo.attributes.aVelocity;
+      const posArr = posAttr.array;
+      const velArr = velAttr.array;
+
+      const normal = latLonToVec3(safeLat, safeLon, 1).normalize();
+      const refAxis = Math.abs(normal.y) > 0.92 ? new THREE.Vector3(1, 0, 0) : UP_VEC;
+      const tangentA = new THREE.Vector3().crossVectors(refAxis, normal).normalize();
+      const tangentB = new THREE.Vector3().crossVectors(normal, tangentA).normalize();
+      const basePt = normal.clone().multiplyScalar(GLOBE_RADIUS + 0.055);
+      const count = DISCOVERY_SPARKLE_COUNT;
+      const scaleLift = clamp((this.camDist - GLOBE_RADIUS) / 14.0, 0.45, 1.25);
+
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + (i % 3) * 0.42;
+        const spreadR = (0.04 + ((i * 29) % 100) / 100 * 0.22) * scaleLift;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        const sx = basePt.x + (tangentA.x * cosA + tangentB.x * sinA) * spreadR;
+        const sy = basePt.y + (tangentA.y * cosA + tangentB.y * sinA) * spreadR;
+        const sz = basePt.z + (tangentA.z * cosA + tangentB.z * sinA) * spreadR;
+        posArr[i * 3] = sx;
+        posArr[i * 3 + 1] = sy;
+        posArr[i * 3 + 2] = sz;
+
+        const rise = (0.32 + ((i * 53) % 100) / 100 * 0.48) * scaleLift;
+        const drift = (0.08 + ((i * 17) % 100) / 100 * 0.16) * scaleLift;
+        velArr[i * 3] = normal.x * rise + (tangentA.x * cosA + tangentB.x * sinA) * drift;
+        velArr[i * 3 + 1] = normal.y * rise + (tangentA.y * cosA + tangentB.y * sinA) * drift;
+        velArr[i * 3 + 2] = normal.z * rise + (tangentA.z * cosA + tangentB.z * sinA) * drift;
+      }
+
+      posAttr.needsUpdate = true;
+      velAttr.needsUpdate = true;
+      if (this._discoverySparkleUniforms) {
+        this._discoverySparkleUniforms.uProgress.value = 0;
+      }
+      this._discoverySparklePoints.visible = true;
+      this._discoverySparkleState = {
+        active: true,
+        startMs: nowMs,
+        durationMs: 1120
+      };
+    }
+  }
+
   setBorderHopPath(iso2List) {
     this._clearGroup(this._borderHopGroup);
     if (!Array.isArray(iso2List) || iso2List.length === 0) return;
@@ -4414,6 +4830,508 @@ export class GlobeEngine {
     this._clearGroup(this._constellationGroup);
   }
 
+  /**
+   * Draw a luminous dual-colored obsidian-cased geodesic comparison bridge between two nations
+   * with complementary gold/teal polygon crowns, pulsing beacons on both capitals, floating
+   * midpoint metadata, and smooth midpoint camera framing.
+   *
+   * @param {string} isoA
+   * @param {string} isoB
+   * @param {{ fly?: boolean, durationMs?: number }} [opts]
+   */
+  setComparisonBridge(isoA, isoB, opts = {}) {
+    this.clearComparisonBridge();
+    if (!this._comparisonBridgeGroup) return null;
+
+    const codeA = isoA ? String(isoA).toUpperCase() : null;
+    const codeB = isoB ? String(isoB).toUpperCase() : null;
+    if (!codeA || !codeB || codeA === codeB) return null;
+
+    const cA = this.countryByIso.get(codeA);
+    const cB = this.countryByIso.get(codeB);
+    if (!cA || !cB) return null;
+
+    const latA = Number.isFinite(cA.capitalLat) ? cA.capitalLat : cA.lat;
+    const lonA = Number.isFinite(cA.capitalLon) ? cA.capitalLon : cA.lon;
+    const latB = Number.isFinite(cB.capitalLat) ? cB.capitalLat : cB.lat;
+    const lonB = Number.isFinite(cB.capitalLon) ? cB.capitalLon : cB.lon;
+
+    // 1. Complementary gold (Nation A) & cyan-teal (Nation B) polygon border highlights
+    const addNationCrown = (code, country, innerHex, outerHex) => {
+      const innerGeo = this._getCountryBorderGeo(code, SELECT_INNER_RADIUS + 0.004);
+      if (innerGeo) {
+        const innerMat = new THREE.LineBasicMaterial({
+          color: innerHex,
+          transparent: true,
+          opacity: 0.98,
+          depthWrite: false
+        });
+        const lineA = new THREE.LineSegments(innerGeo, innerMat);
+        lineA.renderOrder = 5.1;
+        this._comparisonBridgeGroup.add(lineA);
+      }
+      const outerGeo = this._getCountryBorderGeo(code, SELECT_OUTER_RADIUS + 0.003);
+      if (outerGeo) {
+        const outerMat = new THREE.LineBasicMaterial({
+          color: outerHex,
+          transparent: true,
+          opacity: 0.64,
+          depthWrite: false
+        });
+        const lineB = new THREE.LineSegments(outerGeo, outerMat);
+        lineB.renderOrder = 5.05;
+        this._comparisonBridgeGroup.add(lineB);
+      }
+      if ((country.isMicrostate && !country.isEnclaveCallout) || !innerGeo) {
+        const ring = this._createSurfaceRing(
+          country.lat,
+          country.lon,
+          0.16,
+          0.23,
+          innerHex,
+          0.95,
+          SELECT_OUTER_RADIUS + 0.008
+        );
+        ring.userData.ownGeo = true;
+        ring.userData.adaptiveRing = true;
+        ring.scale.setScalar(this._currentPearlScale);
+        this._comparisonBridgeGroup.add(ring);
+      }
+    };
+    addNationCrown(codeA, cA, 0xfef08a, 0xf59e0b);
+    addNationCrown(codeB, cB, 0x5eead4, 0x38bdf8);
+
+    // 2. Dual-colored obsidian-cased 3D geodesic TubeGeometry bridge arc
+    const angDeg = angularDistanceDeg(latA, lonA, latB, lonB);
+    const angRad = angDeg * DEG2RAD;
+    const lift = Math.min(1.85, 0.24 + angRad * 0.56);
+    const tube = this._buildCasedGeodesicTube(latA, lonA, latB, lonB, lift, {
+      tubularSegments: 72,
+      radialSegments: 7,
+      casingRadius: 0.036,
+      coreRadius: 0.019,
+      casingColor: 0x040914,
+      casingOpacity: 0.85,
+      coreOpacity: 0.98,
+      colorStart: '#ffd166',
+      colorMid: '#f8fafc',
+      colorEnd: '#2dd4bf',
+      renderOrderBase: 5.5
+    });
+    tube.casingGeo.setDrawRange(0, tube.indicesPerSeg);
+    tube.coreGeo.setDrawRange(0, tube.indicesPerSeg);
+    this._comparisonBridgeGroup.add(tube.casingMesh);
+    this._comparisonBridgeGroup.add(tube.coreMesh);
+
+    // 3. Pulsing jewel beacons on both capitals
+    const beacons = [];
+    const addCapitalBeacon = (lat, lon, coreHex, ringHexA, ringHexB, phaseShift) => {
+      const bGroup = new THREE.Group();
+      const pos = latLonToVec3(lat, lon, GLOBE_RADIUS + 0.042);
+      const normal = pos.clone().normalize();
+      bGroup.position.copy(pos);
+      bGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+      bGroup.renderOrder = 6.1;
+
+      const coreGeo = new THREE.SphereGeometry(0.082, 16, 12);
+      const coreMat = new THREE.MeshBasicMaterial({
+        color: coreHex,
+        transparent: true,
+        opacity: 0.98
+      });
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      core.userData.ownGeo = true;
+      bGroup.add(core);
+
+      const rings = [];
+      for (let i = 0; i < 2; i++) {
+        const ringGeo = new THREE.RingGeometry(0.115, 0.155, 32);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: i === 0 ? ringHexA : ringHexB,
+          transparent: true,
+          opacity: 0.82,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.y = 0.012;
+        ring.userData.ownGeo = true;
+        bGroup.add(ring);
+        rings.push({ mesh: ring, phaseOffset: (phaseShift + i * 0.5) % 1 });
+      }
+
+      this._comparisonBridgeGroup.add(bGroup);
+      beacons.push({ group: bGroup, rings });
+    };
+    addCapitalBeacon(latA, lonA, 0xfef3c7, 0xfbbf24, 0xfde68a, 0.0);
+    addCapitalBeacon(latB, lonB, 0xccfbf1, 0x2dd4bf, 0x38bdf8, 0.25);
+
+    // 4. Midpoint metadata (also feeds floating km pill seamlessly)
+    const midIdx = Math.floor((tube.count - 1) * 0.5) * 3;
+    const midVec = new THREE.Vector3(
+      tube.positions[midIdx],
+      tube.positions[midIdx + 1],
+      tube.positions[midIdx + 2]
+    );
+    const midLL = vec3ToLatLon(midVec);
+    const pickPlaceName = (c) => {
+      const cap = Array.isArray(c.capital) ? c.capital[0] : c.capital;
+      const capClean = cap ? String(cap).trim() : '';
+      return capClean || c.name || c.iso2;
+    };
+    this._comparisonBridgeMeta = {
+      isoA: codeA,
+      isoB: codeB,
+      fromIso2: codeA,
+      toIso2: codeB,
+      fromName: pickPlaceName(cA),
+      toName: pickPlaceName(cB),
+      fromCountryName: cA.name || codeA,
+      toCountryName: cB.name || codeB,
+      distanceKm: Math.round(haversineKm(latA, lonA, latB, lonB)),
+      midLat: midLL.lat,
+      midLon: midLL.lon,
+      midRadius: GLOBE_RADIUS + Math.min(0.65, lift * 0.55),
+      isComparison: true
+    };
+
+    this._comparisonBridgeState = {
+      casingGeo: tube.casingGeo,
+      coreGeo: tube.coreGeo,
+      tubularSegments: tube.tubularSegments,
+      indicesPerSeg: tube.indicesPerSeg,
+      beacons,
+      startMs: performance.now(),
+      durationMs: 760
+    };
+
+    // 5. Smoothly frame the geodesic midpoint to show both nations when feasible
+    if (opts.fly !== false) {
+      const aspect = this._width / Math.max(this._height, 1);
+      const portraitBoost = aspect < 1 ? Math.min(1.24, 1 / Math.max(aspect, 0.78)) : 1;
+      const baseDist =
+        angDeg < 110
+          ? clamp(15.4 + angDeg * 0.165, 16.0, 31.0)
+          : clamp(25.5 + (angDeg - 110) * 0.095, 25.5, 32.5);
+      const targetDist = clamp(baseDist * portraitBoost, MIN_CAM_DIST + 1.5, MAX_CAM_DIST);
+      this.flyToLatLon(midLL.lat, midLL.lon, targetDist, {
+        durationMs: Number.isFinite(Number(opts.durationMs)) ? Number(opts.durationMs) : 1150
+      });
+    }
+
+    // Hide any overlapping flight travel arc cleanly while comparison bridge is active
+    if (this._travelArcGroup) {
+      this._travelArcGroup.visible = false;
+    }
+
+    return { ...this._comparisonBridgeMeta };
+  }
+
+  clearComparisonBridge() {
+    if (this._comparisonBridgeGroup) {
+      // Preserve cached country border geos while disposing all bridge tubes, beacons & rings
+      this._clearGroup(this._comparisonBridgeGroup, true);
+    }
+    if (this._travelArcGroup) {
+      this._travelArcGroup.visible = true;
+    }
+    this._comparisonBridgeState = null;
+    this._comparisonBridgeMeta = null;
+  }
+
+  /**
+   * Render a multi-stop curated Atlas Expedition constellation route connecting all stops in order:
+   *  - Completed legs (i < activeStopIndex): warm luminous brass-gold obsidian-cased tubes
+   *  - Active next leg (i === activeStopIndex): radiant cyan-turquoise cased tube + gliding tracer orb
+   *  - Upcoming legs (i > activeStopIndex): delicate hardware-independent dashed translucent ivory arcs
+   *  - Glowing stop nodes + pulsing beacon at the active stop
+   *
+   * Supports both ISO-2 strings (['IT', 'TR', ...]) and stop objects ([{ iso2, lat?, lon? }, ...]).
+   *
+   * @param {Array<string|object>} stopsIso2Array
+   * @param {number} [activeStopIndex=0]
+   */
+  setExpeditionRoute(stopsIso2Array, activeStopIndex = 0) {
+    this.clearExpeditionRoute();
+    if (!this._expeditionRouteGroup || !Array.isArray(stopsIso2Array) || stopsIso2Array.length === 0) {
+      return;
+    }
+    // Hide any prior country-to-country travel arc so the curated expedition route reads cleanly
+    if (this._travelArcGroup) {
+      this._clearGroup(this._travelArcGroup);
+      this._travelArcGroup.visible = false;
+    }
+    this._travelArcState = null;
+    this._travelArcMeta = null;
+
+    const stops = [];
+    for (const rawStop of stopsIso2Array) {
+      if (!rawStop) continue;
+      const isObj = typeof rawStop === 'object';
+      const code = String(
+        isObj ? (rawStop.iso2 || rawStop.code || rawStop.id || '') : rawStop
+      ).toUpperCase();
+      const country = code ? this.countryByIso.get(code) : null;
+      const explicitLat = isObj ? Number(rawStop.lat) : NaN;
+      const explicitLon = isObj ? Number(rawStop.lon) : NaN;
+      const lat = Number.isFinite(explicitLat)
+        ? explicitLat
+        : country && Number.isFinite(country.capitalLat)
+        ? country.capitalLat
+        : country?.lat;
+      const lon = Number.isFinite(explicitLon)
+        ? explicitLon
+        : country && Number.isFinite(country.capitalLon)
+        ? country.capitalLon
+        : country?.lon;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      stops.push({ iso2: code, lat, lon, country });
+    }
+    if (stops.length === 0) return;
+
+    const activeIdx = Number.isFinite(Number(activeStopIndex))
+      ? clamp(Math.floor(Number(activeStopIndex)), 0, stops.length)
+      : 0;
+    const beaconIdx = Math.min(activeIdx, stops.length - 1);
+
+    const activeRings = [];
+    let activeTracer = null;
+    let activeBeaconGroup = null;
+
+    // 1. Multi-stop geodesic route legs (pure 3D SLERP -> zero ±180° Pacific Ring of Fire artifacts!)
+    for (let i = 0; i < stops.length - 1; i++) {
+      const a = stops[i];
+      const b = stops[i + 1];
+      const angRad = angularDistanceDeg(a.lat, a.lon, b.lat, b.lon) * DEG2RAD;
+      const lift = clamp(0.18 + angRad * 0.48, 0.18, 1.55);
+
+      if (i < activeIdx) {
+        // Completed leg: warm luminous brass-gold cased tube
+        const tube = this._buildCasedGeodesicTube(a.lat, a.lon, b.lat, b.lon, lift, {
+          tubularSegments: 60,
+          radialSegments: 6,
+          casingRadius: 0.028,
+          coreRadius: 0.015,
+          casingColor: 0x050a14,
+          casingOpacity: 0.78,
+          coreOpacity: 0.95,
+          colorStart: '#f59e0b',
+          colorMid: '#fbbf24',
+          colorEnd: '#fde047',
+          renderOrderBase: 5.3
+        });
+        this._expeditionRouteGroup.add(tube.casingMesh);
+        this._expeditionRouteGroup.add(tube.coreMesh);
+      } else if (i === activeIdx) {
+        // Active next leg: radiant cyan-turquoise cased tube + gentle directional tracer orb
+        const tube = this._buildCasedGeodesicTube(a.lat, a.lon, b.lat, b.lon, lift, {
+          tubularSegments: 64,
+          radialSegments: 6,
+          casingRadius: 0.032,
+          coreRadius: 0.017,
+          casingColor: 0x040b18,
+          casingOpacity: 0.82,
+          coreOpacity: 0.98,
+          colorStart: '#22d3ee',
+          colorMid: '#38bdf8',
+          colorEnd: '#a5f3fc',
+          renderOrderBase: 5.45
+        });
+        this._expeditionRouteGroup.add(tube.casingMesh);
+        this._expeditionRouteGroup.add(tube.coreMesh);
+
+        const tracerGeo = new THREE.SphereGeometry(0.064, 12, 10);
+        const tracerMat = new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.95
+        });
+        const tracerMesh = new THREE.Mesh(tracerGeo, tracerMat);
+        tracerMesh.renderOrder = 6.15;
+        tracerMesh.userData.ownGeo = true;
+        tracerMesh.position.set(tube.positions[0], tube.positions[1], tube.positions[2]);
+        this._expeditionRouteGroup.add(tracerMesh);
+        activeTracer = {
+          mesh: tracerMesh,
+          positions: tube.positions,
+          count: tube.count
+        };
+      } else {
+        // Upcoming legs: delicate hardware-independent dashed translucent ivory geodesic segments
+        const segments = 76;
+        const { geo: rawArcGeo, positions, count } = this._buildGeodesicArcGeometry(
+          a.lat,
+          a.lon,
+          b.lat,
+          b.lon,
+          lift,
+          segments
+        );
+        rawArcGeo.dispose();
+
+        const dashCoords = [];
+        for (let s = 0; s < count - 1; s++) {
+          // 2 dash steps ON, 2 gap steps OFF for crisp universal rendering across Metal/ANGLE
+          if (s % 4 < 2) {
+            const i0 = s * 3;
+            const i1 = (s + 1) * 3;
+            dashCoords.push(
+              positions[i0],
+              positions[i0 + 1],
+              positions[i0 + 2],
+              positions[i1],
+              positions[i1 + 1],
+              positions[i1 + 2]
+            );
+          }
+        }
+        if (dashCoords.length > 0) {
+          const dashArr = new Float32Array(dashCoords);
+          const backGeo = new THREE.BufferGeometry();
+          backGeo.setAttribute('position', new THREE.BufferAttribute(dashArr, 3));
+          const backMat = new THREE.LineBasicMaterial({
+            color: 0x0c1424,
+            transparent: true,
+            opacity: 0.32,
+            depthWrite: false
+          });
+          const backLines = new THREE.LineSegments(backGeo, backMat);
+          backLines.renderOrder = 5.15;
+          backLines.userData.ownGeo = true;
+          this._expeditionRouteGroup.add(backLines);
+
+          const dashGeo = new THREE.BufferGeometry();
+          dashGeo.setAttribute('position', new THREE.BufferAttribute(dashArr.slice(), 3));
+          const dashMat = new THREE.LineBasicMaterial({
+            color: 0xf1e8d6,
+            transparent: true,
+            opacity: 0.62,
+            depthWrite: false
+          });
+          const dashLines = new THREE.LineSegments(dashGeo, dashMat);
+          dashLines.renderOrder = 5.2;
+          dashLines.userData.ownGeo = true;
+          this._expeditionRouteGroup.add(dashLines);
+        }
+      }
+    }
+
+    // 2. Glowing Expedition Stop Nodes & Pulsing Active Stop Beacon
+    for (let i = 0; i < stops.length; i++) {
+      const st = stops[i];
+      const isCompleted = i < activeIdx;
+      const isCurrent = i === beaconIdx;
+
+      if (isCurrent) {
+        const bGroup = new THREE.Group();
+        const pos = latLonToVec3(st.lat, st.lon, GLOBE_RADIUS + 0.052);
+        const normal = pos.clone().normalize();
+        bGroup.position.copy(pos);
+        bGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+        bGroup.renderOrder = 6.2;
+
+        const coreGeo = new THREE.SphereGeometry(0.095, 16, 12);
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: activeIdx >= stops.length - 1 ? 0xfef3c7 : 0xe0f2fe,
+          transparent: true,
+          opacity: 0.98
+        });
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        core.userData.ownGeo = true;
+        bGroup.add(core);
+
+        for (let r = 0; r < 2; r++) {
+          const ringGeo = new THREE.RingGeometry(0.12, 0.165, 32);
+          ringGeo.rotateX(-Math.PI / 2);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: r === 0 ? (activeIdx >= stops.length - 1 ? 0xfbbf24 : 0x22d3ee) : 0xfde68a,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.y = 0.01;
+          ring.userData.ownGeo = true;
+          bGroup.add(ring);
+          activeRings.push({ mesh: ring, phaseOffset: r * 0.5 });
+        }
+
+        this._expeditionRouteGroup.add(bGroup);
+        activeBeaconGroup = bGroup;
+      } else if (isCompleted) {
+        const nodeGeo = new THREE.SphereGeometry(0.078, 14, 10);
+        const nodeMat = new THREE.MeshBasicMaterial({
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0.96
+        });
+        const node = new THREE.Mesh(nodeGeo, nodeMat);
+        node.position.copy(latLonToVec3(st.lat, st.lon, GLOBE_RADIUS + 0.062));
+        node.renderOrder = 6.0;
+        node.userData.ownGeo = true;
+        this._expeditionRouteGroup.add(node);
+
+        const ring = this._createSurfaceRing(
+          st.lat,
+          st.lon,
+          0.115,
+          0.16,
+          0xf59e0b,
+          0.88,
+          GLOBE_RADIUS + 0.052
+        );
+        ring.renderOrder = 5.95;
+        ring.userData.ownGeo = true;
+        this._expeditionRouteGroup.add(ring);
+      } else {
+        const nodeGeo = new THREE.SphereGeometry(0.062, 12, 10);
+        const nodeMat = new THREE.MeshBasicMaterial({
+          color: 0xf1e8d6,
+          transparent: true,
+          opacity: 0.84
+        });
+        const node = new THREE.Mesh(nodeGeo, nodeMat);
+        node.position.copy(latLonToVec3(st.lat, st.lon, GLOBE_RADIUS + 0.058));
+        node.renderOrder = 5.9;
+        node.userData.ownGeo = true;
+        this._expeditionRouteGroup.add(node);
+
+        const ring = this._createSurfaceRing(
+          st.lat,
+          st.lon,
+          0.095,
+          0.135,
+          0xcbd5e1,
+          0.56,
+          GLOBE_RADIUS + 0.05
+        );
+        ring.renderOrder = 5.85;
+        ring.userData.ownGeo = true;
+        this._expeditionRouteGroup.add(ring);
+      }
+    }
+
+    this._expeditionRouteState = {
+      stops,
+      activeStopIndex: activeIdx,
+      activeBeaconGroup,
+      activeRings,
+      activeTracer
+    };
+  }
+
+  clearExpeditionRoute() {
+    if (this._expeditionRouteGroup) {
+      this._clearGroup(this._expeditionRouteGroup);
+    }
+    this._expeditionRouteState = null;
+    if (this._travelArcGroup && !this._comparisonBridgeState) {
+      this._travelArcGroup.visible = true;
+    }
+  }
+
   setRadioSpinEnabled(enabled) {
     this.radioSpinEnabled = Boolean(enabled);
     if (!this.radioSpinEnabled) {
@@ -4509,6 +5427,16 @@ export class GlobeEngine {
     if (this._cloudUniforms) {
       this._cloudUniforms.uSunDir.value.copy(this._sunDirCurrent);
       this._cloudUniforms.uDaylightBoost.value = this._daylightBoostCurrent;
+    }
+    if (this._auroraUniforms) {
+      this._auroraUniforms.uSunDir.value.copy(this._sunDirCurrent);
+      this._auroraUniforms.uDaylightBoost.value = this._daylightBoostCurrent;
+      this._auroraUniforms.uLensOpacity.value = this._lensOpacityCurrent;
+      this._auroraUniforms.uFogStrength.value = this._fogStrengthCurrent;
+    }
+    if (this._auroraMesh) {
+      this._auroraMesh.visible =
+        this._daylightBoostCurrent < 0.86 && this._lensOpacityCurrent < 0.62;
     }
   }
 
@@ -4611,11 +5539,59 @@ export class GlobeEngine {
     this._fogStrengthCurrent += (this._fogStrengthTarget - this._fogStrengthCurrent) * smoothRate;
 
     if (this._earthUniforms) {
+      this._earthUniforms.uTime.value = this._elapsedSec;
       this._earthUniforms.uHasTextures.value = this._hasTexturesCurrent;
       this._earthUniforms.uLensOpacity.value = this._lensOpacityCurrent;
       this._earthUniforms.uFogStrength.value = this._fogStrengthCurrent;
       const closeT = clamp((18.5 - this.camDist) / (18.5 - 12.8), 0, 1);
       this._earthUniforms.uCloseDetail.value = closeT * closeT * (3 - 2 * closeT);
+
+      // Smooth ~1.25s Golden Discovery Ripple wavefront
+      if (this._discoveryRipple.active) {
+        const rawT = clamp(
+          (nowMs - this._discoveryRipple.startMs) / this._discoveryRipple.durationMs,
+          0,
+          1
+        );
+        if (rawT >= 1) {
+          this._discoveryRipple.active = false;
+          this._earthUniforms.uRippleActive.value = 0;
+          this._earthUniforms.uRippleProgress.value = 0;
+        } else {
+          this._earthUniforms.uRippleActive.value = 1;
+          this._earthUniforms.uRippleProgress.value = rawT;
+        }
+      }
+    }
+
+    // Restrained golden stardust micro-sparkle rise paired with Discovery Ripple
+    if (this._discoverySparkleState.active && this._discoverySparklePoints) {
+      const spT = clamp(
+        (nowMs - this._discoverySparkleState.startMs) / this._discoverySparkleState.durationMs,
+        0,
+        1
+      );
+      if (spT >= 1) {
+        this._discoverySparkleState.active = false;
+        this._discoverySparklePoints.visible = false;
+        if (this._discoverySparkleUniforms) {
+          this._discoverySparkleUniforms.uProgress.value = 0;
+        }
+      } else if (this._discoverySparkleUniforms) {
+        this._discoverySparkleUniforms.uProgress.value = spT;
+      }
+    }
+
+    // Polar Aurora Borealis/Australis shell (strictly hidden in Daylight mode & Data Lenses!)
+    if (this._auroraMesh && this._auroraUniforms) {
+      const auroraVisible =
+        this._daylightBoostCurrent < 0.86 && this._lensOpacityCurrent < 0.62;
+      this._auroraMesh.visible = auroraVisible;
+      if (auroraVisible) {
+        this._auroraUniforms.uTime.value = this._elapsedSec;
+        this._auroraUniforms.uLensOpacity.value = this._lensOpacityCurrent;
+        this._auroraUniforms.uFogStrength.value = this._fogStrengthCurrent;
+      }
     }
 
     if (this._cloudUniforms) {
@@ -4646,6 +5622,11 @@ export class GlobeEngine {
     }
     if (this._selectGroup) {
       for (const child of this._selectGroup.children) {
+        if (child.userData?.adaptiveRing) child.scale.setScalar(this._currentPearlScale);
+      }
+    }
+    if (this._comparisonBridgeGroup) {
+      for (const child of this._comparisonBridgeGroup.children) {
         if (child.userData?.adaptiveRing) child.scale.setScalar(this._currentPearlScale);
       }
     }
@@ -4758,6 +5739,57 @@ export class GlobeEngine {
       st.comet.visible = t < 1 && zoomFactor > 0.01;
     }
 
+    // 6b. Animate Comparison Bridge draw-in & pulsing dual capital beacons
+    if (this._comparisonBridgeState) {
+      const cb = this._comparisonBridgeState;
+      const t = clamp((nowMs - cb.startMs) / cb.durationMs, 0, 1);
+      const ease = easeInOutCubic(t);
+      const activeSegs = Math.max(1, Math.round(ease * cb.tubularSegments));
+      const drawIndices = activeSegs * cb.indicesPerSeg;
+      cb.casingGeo.setDrawRange(0, drawIndices);
+      cb.coreGeo.setDrawRange(0, drawIndices);
+
+      const beaconScale = clamp((this.camDist - GLOBE_RADIUS) / 13.0, 0.45, 1.35);
+      for (const b of cb.beacons) {
+        b.group.scale.setScalar(beaconScale);
+        for (const item of b.rings) {
+          const cycle = (this._elapsedSec * 0.62 + item.phaseOffset) % 1;
+          const s = 0.58 + cycle * 2.05;
+          item.mesh.scale.set(s, s, s);
+          item.mesh.material.opacity = (1 - cycle) * 0.84;
+        }
+      }
+    }
+
+    // 6c. Animate Expedition Route active stop beacon & directional next-leg tracer
+    if (this._expeditionRouteState) {
+      const ex = this._expeditionRouteState;
+      if (ex.activeBeaconGroup) {
+        const bScale = clamp((this.camDist - GLOBE_RADIUS) / 12.5, 0.48, 1.38);
+        ex.activeBeaconGroup.scale.setScalar(bScale);
+        for (const item of ex.activeRings) {
+          const cycle = (this._elapsedSec * 0.68 + item.phaseOffset) % 1;
+          const s = 0.6 + cycle * 2.15;
+          item.mesh.scale.set(s, s, s);
+          item.mesh.material.opacity = (1 - cycle) * 0.88;
+        }
+      }
+      if (ex.activeTracer && ex.activeTracer.count > 1) {
+        const tr = ex.activeTracer;
+        const cycle = (this._elapsedSec * 0.42) % 1;
+        const fIdx = cycle * (tr.count - 1);
+        const idx0 = Math.floor(fIdx);
+        const idx1 = Math.min(tr.count - 1, idx0 + 1);
+        const frac = fIdx - idx0;
+        const p = tr.positions;
+        tr.mesh.position.set(
+          p[idx0 * 3] + (p[idx1 * 3] - p[idx0 * 3]) * frac,
+          p[idx0 * 3 + 1] + (p[idx1 * 3 + 1] - p[idx0 * 3 + 1]) * frac,
+          p[idx0 * 3 + 2] + (p[idx1 * 3 + 2] - p[idx0 * 3 + 2]) * frac
+        );
+      }
+    }
+
     // 7. Radio Spin Center Reticle Sampling
     if (this.radioSpinEnabled) {
       this._sampleReticleCountry(nowMs);
@@ -4805,6 +5837,9 @@ export class GlobeEngine {
     if (this._starUniforms) {
       this._starUniforms.uPixelRatio.value = dpr;
     }
+    if (this._discoverySparkleUniforms) {
+      this._discoverySparkleUniforms.uPixelRatio.value = dpr;
+    }
   }
 
   dispose() {
@@ -4846,6 +5881,10 @@ export class GlobeEngine {
 
     this._frameListeners.clear();
     this.clearCountryDetail();
+    this.clearComparisonBridge();
+    this.clearExpeditionRoute();
+    this._discoveryRipple.active = false;
+    this._discoverySparkleState.active = false;
 
     // Dispose cached per-country border geometries
     for (const geo of this._countryBorderGeoCache.values()) {

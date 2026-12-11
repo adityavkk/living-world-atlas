@@ -1,9 +1,12 @@
 // Ethnomusicology Physical-Modeling Web Audio Engine for Living World Atlas
-// Features 26 authentic world musical scales (including microtonal Pelog, Slendro,
+// Features 27 authentic world musical scales (including microtonal Pelog, Slendro,
 // Maqam Hijaz/Bayati, Shona Mbira, Korean Pyeongjo, Steppe Pentatonic, Ethiopian
-// Qenet, Malagasy Valiha, East African Rift Valley, and Paraguayan Guarania tunings)
-// and 35 physical-modeling instrument voices alongside 53 curated Wikimedia Commons
-// recordings with strict 3-tier provenance and seamless crossfaded looping.
+// Qenet, Malagasy Valiha, East African Rift Valley, Paraguayan Guarania, and
+// Brazilian Samba & Choro tunings) and 35 physical-modeling instrument voices
+// alongside 53 curated Wikimedia Commons recordings with strict 4-tier provenance
+// (field_recording, archival_disc, studio_demo, regional_standin), live harmonic
+// AnalyserNode streaming, Guided Motif call-and-response pedagogy, tactile
+// micro-foley UI soundscape, and seamless crossfaded looping.
 
 const TWO_PI = Math.PI * 2;
 
@@ -26,7 +29,7 @@ function mulberry32(seed) {
 }
 
 // ============================================================================
-// 26 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
+// 27 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
 // ============================================================================
 
 export const SCALES = {
@@ -530,6 +533,33 @@ export const SCALES = {
     ]
   },
 
+  brazilian_samba_choro: {
+    id: 'brazilian_samba_choro',
+    name: 'Brazilian Samba & Choro Mixolydian–Major',
+    origin: 'Brazil (Rio de Janeiro, Bahia & Pernambuco — Samba, Choro & Bossa Nova)',
+    rootHz: 261.63,
+    cents: [0, 200, 400, 500, 700, 900, 1000, 1200],
+    labels: ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si♭', "Dó'"],
+    degrees: ['1', '2', '3', '4', '5', '6', '♭7', '8'],
+    description:
+      'Sun-warmed Brazilian Mixolydian–major palette weaving Rio de Janeiro choro counterpoint, bossa nova harmonic color, and Bahian partido-alto samba syncopation — anchored by the 7-string violão guitar, bright cavaquinho, pandeiro frame drum, deep surdo heartbeat, and resonant berimbau musical bow.',
+    tempoBpm: 112,
+    percussionVoice: 'djembe',
+    defaultVoice: 'guitar',
+    phrase: [
+      { pad: 0, beats: 0.5, vel: 0.86, dur: 1.05, perc: 'bass' },
+      { pad: 2, beats: 0.5, vel: 0.8, dur: 0.95, perc: null },
+      { pad: 4, beats: 0.75, vel: 0.9, dur: 1.3, perc: 'slap' },
+      { pad: 6, beats: 0.5, vel: 0.86, dur: 1.05, perc: 'tone' },
+      { pad: 5, beats: 0.5, vel: 0.84, dur: 1.0, perc: null },
+      { pad: 4, beats: 0.75, vel: 0.88, dur: 1.3, perc: 'bass' },
+      { pad: 2, beats: 0.5, vel: 0.82, dur: 0.95, perc: 'slap' },
+      { pad: 3, beats: 0.5, vel: 0.8, dur: 0.95, perc: null },
+      { pad: 1, beats: 0.5, vel: 0.78, dur: 0.95, perc: 'tone' },
+      { pad: 0, beats: 1.25, vel: 0.92, dur: 1.9, perc: 'bass' }
+    ]
+  },
+
   caribbean_major: {
     id: 'caribbean_major',
     name: 'Caribbean Calypso / Steelpan Major',
@@ -803,6 +833,9 @@ const VOICE_ALIASES = {
   cuatro: 'charango',
   tres: 'guitar',
   cavaquinho: 'charango',
+  violao: 'guitar',
+  violao_7_cordas: 'guitar',
+  bandolim: 'bouzouki',
   lute: 'oud',
   acoustic_guitar: 'guitar',
   flamenco_guitar: 'guitar',
@@ -871,6 +904,10 @@ const VOICE_ALIASES = {
   ngoma: 'djembe',
   boduberu: 'djembe',
   pandeiro: 'bodhran',
+  surdo: 'taiko',
+  atabaque: 'djembe',
+  cuica: 'djembe',
+  agogo: 'gamelan',
   maracas: 'darbuka'
 };
 
@@ -1113,6 +1150,10 @@ function resolveScaleId(countryOrScale) {
     countryOrScale.music?.scale;
   if (direct && SCALES[direct]) return direct;
 
+  const iso2 = String(countryOrScale.iso2 || countryOrScale.cca2 || countryOrScale.code || '').trim().toUpperCase();
+  if (iso2 === 'BR') return 'brazilian_samba_choro';
+  if (iso2 === 'PY') return 'paraguayan_guarania';
+
   const region = String(countryOrScale.subregion || countryOrScale.region || '').toLowerCase();
   if (region.includes('south asia') || region.includes('india')) return 'raga_yaman';
   if (region.includes('middle east') || region.includes('west asia') || region.includes('north africa')) return 'maqam_hijaz';
@@ -1180,8 +1221,18 @@ function findCountryPercussionVoice(country, scaleId) {
 }
 
 // ============================================================================
-// Canonical 53 Real World Music Tracks — 3-Tier Provenance & Metadata Defaults
+// Canonical 53 Real World Music Tracks — 4-Tier Provenance & Metadata Defaults
+// Tiers: 'field_recording' | 'archival_disc' | 'studio_demo' | 'regional_standin'
 // ============================================================================
+
+const AUTHENTICITY_LABELS = {
+  field_recording: 'Archive Field Recording',
+  archival_disc: 'Historical Archive Disc',
+  studio_demo: 'Instrument Demonstration',
+  regional_standin: 'Regional Tradition Recording'
+};
+
+const VALID_AUTHENTICITY = new Set(Object.keys(AUTHENTICITY_LABELS));
 
 const TRACK_DEFAULTS = {
   sitar_raga: { title: 'Raga Bag Bhim — Classical Hindustani Sitar & Tabla', region: 'South Asia', authenticity: 'field_recording', originCountries: ['IN'], durationSec: 20 },
@@ -1189,7 +1240,7 @@ const TRACK_DEFAULTS = {
   nepali_sarangi: { title: 'Nepali Gandarbha Sarangi — Mountain Folk Strings', region: 'Nepal & Central Himalayas', authenticity: 'field_recording', originCountries: ['NP'], durationSec: 20 },
   himalayan_folk: { title: 'Gyuto Monastery Chanting — Himalayan Buddhist Tradition', region: 'Eastern Himalayas (Bhutan & Tibet)', authenticity: 'regional_standin', originCountries: [], durationSec: 20 },
   indian_ocean_percussion: { title: 'Pandi Melam — South Asian Coastal Indian Ocean Percussion', region: 'Indian Ocean & South Asian Coast', authenticity: 'regional_standin', originCountries: ['IN'], durationSec: 20 },
-  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia', authenticity: 'field_recording', originCountries: ['JP'], durationSec: 20 },
+  koto_japan: { title: 'Koto — 13-String Japanese Zither Performance', region: 'East Asia', authenticity: 'studio_demo', originCountries: ['JP'], durationSec: 20 },
   shakuhachi_japan: { title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute', region: 'East Asia', authenticity: 'field_recording', originCountries: ['JP'], durationSec: 20 },
   guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Guqin Studio Performance', region: 'East Asia', authenticity: 'studio_demo', originCountries: ['CN'], durationSec: 20 },
   erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia', authenticity: 'field_recording', originCountries: ['CN'], durationSec: 20 },
@@ -1197,10 +1248,10 @@ const TRACK_DEFAULTS = {
   morin_khuur_mongolia: { title: 'Tuvan Sygyt Overtone Singing — Steppe Khoomei Demo', region: 'Inner Asia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
   oud_arabic: { title: 'Solo Arabic Oud — Maqam Improvisation', region: 'Middle East & North Africa', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
   darbuka_middle_east: { title: 'Egyptian Darbuka — Middle Eastern Goblet Drum Demo', region: 'Middle East & North Africa', authenticity: 'studio_demo', originCountries: ['EG'], durationSec: 16.6 },
-  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia & Iranian Plateau', authenticity: 'field_recording', originCountries: ['IR'], durationSec: 20 },
+  santoor_persia: { title: 'Santur Concertino — Classical Persian Composition', region: 'Persia & Iranian Plateau', authenticity: 'studio_demo', originCountries: ['IR'], durationSec: 20 },
   duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Double-Reed Demo', region: 'Caucasus', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
-  saz_turkey: { title: 'Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble', region: 'Anatolia', authenticity: 'field_recording', originCountries: ['TR'], durationSec: 20 },
-  komuz_central_asia: { title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road', region: 'Central Asia', authenticity: 'field_recording', originCountries: ['UZ'], durationSec: 20 },
+  saz_turkey: { title: 'Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble', region: 'Anatolia', authenticity: 'archival_disc', originCountries: ['TR'], durationSec: 20 },
+  komuz_central_asia: { title: 'Uzbek Traditional Folk Ensemble — Central Asian Performance', region: 'Central Asia', authenticity: 'studio_demo', originCountries: ['UZ'], durationSec: 20 },
   gamelan_indonesia: { title: 'Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['ID'], durationSec: 20 },
   khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Wat Khung Taphao, Thailand', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['TH'], durationSec: 20 },
   dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['VN'], durationSec: 20 },
@@ -1214,35 +1265,35 @@ const TRACK_DEFAULTS = {
   bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles', authenticity: 'field_recording', originCountries: ['GB'], durationSec: 20 },
   celtic_harp: { title: "Ar C'hraoñv Kelvez — Traditional Breton Celtic Harp", region: 'Atlantic Celtic Europe', authenticity: 'field_recording', originCountries: ['FR'], durationSec: 20 },
   flamenco_guitar: { title: 'Tango de Triana — Home Acoustic Flamenco Demonstration', region: 'Spain & Iberia', authenticity: 'studio_demo', originCountries: ['ES'], durationSec: 20 },
-  italian_folk: { title: 'Celebre Tarantella — Traditional Neapolitan Ensemble', region: 'Italy & Central Mediterranean', authenticity: 'field_recording', originCountries: ['IT'], durationSec: 20 },
-  portuguese_fado: { title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble', region: 'Portugal & Lusophone Atlantic', authenticity: 'field_recording', originCountries: ['PT'], durationSec: 20 },
+  italian_folk: { title: 'Celebre Tarantella — Traditional Neapolitan Ensemble', region: 'Italy & Central Mediterranean', authenticity: 'archival_disc', originCountries: ['IT'], durationSec: 20 },
+  portuguese_fado: { title: 'Antes de Quê — Live Lisbon Fado at FÓLIO Óbidos', region: 'Portugal & Lusophone Atlantic', authenticity: 'field_recording', originCountries: ['PT'], durationSec: 20 },
   nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Museum Acoustic Sound Example', region: 'Scandinavia & North Atlantic', authenticity: 'studio_demo', originCountries: ['SE'], durationSec: 20 },
   kantele_nordic: { title: '5-String Kantele — Plucked Acoustic Sample', region: 'Finland & Baltic Finnic Europe', authenticity: 'studio_demo', originCountries: ['FI'], durationSec: 20 },
-  german_folk: { title: 'Solang der alte Peter (1929) — Bavarian Tegernseer Ländler', region: 'Germany & Bavarian Alps', authenticity: 'field_recording', originCountries: ['DE'], durationSec: 20 },
+  german_folk: { title: 'Solang der alte Peter (1929) — Bavarian Tegernseer Ländler', region: 'Germany & Bavarian Alps', authenticity: 'archival_disc', originCountries: ['DE'], durationSec: 20 },
   alphorn_alpine: { title: 'Swiss Alphorn Ensemble at Walensee — Alpine Horn', region: 'Alpine Europe (Switzerland, Austria & Liechtenstein)', authenticity: 'field_recording', originCountries: ['CH'], durationSec: 20 },
-  accordion_musette: { title: 'Joinville-Musette (1935) — French Bal-Musette Accordion', region: 'Western Europe (France & Benelux)', authenticity: 'field_recording', originCountries: ['FR'], durationSec: 20 },
+  accordion_musette: { title: 'Joinville-Musette (1935) — French Bal-Musette Accordion', region: 'Western Europe (France & Benelux)', authenticity: 'archival_disc', originCountries: ['FR'], durationSec: 20 },
   central_europe_folk: { title: 'Csárdás (Monti) — Concert Band Arrangement', region: 'Central Europe (Hungary, Czechia & Slovakia)', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
   polish_baltic_folk: { title: 'Zakukała Kukoveczka (1946) — Traditional Polish Folk Song', region: 'Poland & Baltic Europe', authenticity: 'field_recording', originCountries: ['PL'], durationSec: 20 },
   balalaika_slavic: { title: 'Dudochka — Traditional Ukrainian Bandura Dance', region: 'Ukraine', authenticity: 'field_recording', originCountries: ['UA'], durationSec: 20 },
-  russian_balalaika: { title: 'Kalinka — Archival Russian Folk Song', region: 'Russia & East Slavic Tradition', authenticity: 'field_recording', originCountries: ['RU'], durationSec: 20 },
-  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean', authenticity: 'field_recording', originCountries: ['GR'], durationSec: 20 },
-  balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'field_recording', originCountries: ['RS'], durationSec: 20 },
-  bandoneon_tango: { title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet', region: 'Southern Cone (Argentina & Uruguay)', authenticity: 'field_recording', originCountries: ['AR'], durationSec: 20 },
+  russian_balalaika: { title: 'Kalinka — Archival Russian Folk Song', region: 'Russia & East Slavic Tradition', authenticity: 'archival_disc', originCountries: ['RU'], durationSec: 20 },
+  bouzouki_greek: { title: 'Fevgo Kori (1912) — Greek Estudiantina Plucked Strings & Vocal', region: 'Greece & Eastern Mediterranean', authenticity: 'archival_disc', originCountries: ['GR'], durationSec: 20 },
+  balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'archival_disc', originCountries: ['RS'], durationSec: 20 },
+  bandoneon_tango: { title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet', region: 'Southern Cone (Argentina & Uruguay)', authenticity: 'archival_disc', originCountries: ['AR'], durationSec: 20 },
   paraguayan_guitar: {
     title: 'Rapsodia Americana (1921) — Archival Paraguayan Guitar',
     region: 'Paraguay',
     performer: 'Agustín Pío Barrios "Mangoré" (Odeón Studio Disc, 1921)',
     license: 'Public domain',
-    authenticity: 'studio_demo',
+    authenticity: 'archival_disc',
     originCountries: ['PY'],
     durationSec: 20
   },
   zampona_andean: { title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble', region: 'Central Andes', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
   charango_andean: { title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)', region: 'Andean Highlands', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
-  samba_brazil: { title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba', region: 'Brazil', authenticity: 'field_recording', originCountries: ['BR'], durationSec: 20 },
+  samba_brazil: { title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba', region: 'Brazil', authenticity: 'archival_disc', originCountries: ['BR'], durationSec: 20 },
   marimba_latin: { title: 'Las Chiapanecas — Chiapas Wooden Marimba', region: 'Mesoamerica & Central America', authenticity: 'field_recording', originCountries: ['MX'], durationSec: 20 },
-  steelpan_caribbean: { title: 'Court House Scandal (1957) — Bahamian Calypso', region: 'Caribbean', authenticity: 'field_recording', originCountries: ['BS'], durationSec: 20 },
-  banjo_north_america: { title: "Don't Let Your Deal Go Down — Appalachian Banjo", region: 'North America', authenticity: 'field_recording', originCountries: ['US'], durationSec: 20 },
+  steelpan_caribbean: { title: 'Trinidad Paseo (1912) — Early Trinidadian Calypso String Band', region: 'Caribbean', authenticity: 'archival_disc', originCountries: ['TT'], durationSec: 20 },
+  banjo_north_america: { title: 'The Buffalo Rag (1906) — Early American 5-String Banjo', region: 'North America', authenticity: 'archival_disc', originCountries: ['US'], durationSec: 20 },
   didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Studio Acoustic Demonstration', region: 'Australia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
   polynesian_pacific: { title: 'Māori Waiata — Waiheke Island Kapa Haka Ensemble', region: 'Polynesia & Pacific Islands', authenticity: 'field_recording', originCountries: ['NZ'], durationSec: 20 }
 };
@@ -1430,6 +1481,7 @@ const SCALE_TO_TRACK = {
   andean_minor: 'zampona_andean',
   tango_harmonic: 'bandoneon_tango',
   paraguayan_guarania: 'paraguayan_guitar',
+  brazilian_samba_choro: 'samba_brazil',
   caribbean_major: 'steelpan_caribbean',
   appalachian_mixolydian: 'banjo_north_america',
   polynesian_major: 'polynesian_pacific'
@@ -1567,9 +1619,25 @@ export class EthnoAudioEngine {
     this._radioGain = null;
     this._radioHtmlAudio = null;
 
-    // Analyser output buffer (length 64, matching fftSize = 128)
+    // Guided Motif demo playback state (Issue #8)
+    this._motifToken = 0;
+    this._motifTimers = [];
+    this._motifPlaying = false;
+    this._motifOnComplete = null;
+
+    // External speech & visualizer activity coordination (Issues #7, #10, #15)
+    this._speechActive = false;
+    this._speechMode = 'idle';
+    this._speechActivityUntil = 0;
+    this._externalMode = 'idle';
+    this._activityListeners = new Set();
+    this._uiSoundLastAt = new Map();
+
+    // Analyser output buffers (fftSize = 256 -> 128 freq bins, 256 time-domain samples;
+    // _analyserBuf stays length 64 covering 0–12 kHz for backwards compatibility)
     this._analyserBuf = new Uint8Array(64);
     this._padAnalysisBuf = new Uint8Array(64);
+    this._timeDomainBuf = new Uint8Array(256);
   }
 
   // --------------------------------------------------------------------------
@@ -1648,29 +1716,28 @@ export class EthnoAudioEngine {
         ? defaults.originCountries
         : (Array.isArray(matchedMt?.originCountries) ? matchedMt.originCountries : []));
 
-    // Airtight 3-tier provenance invariant (v5 P1-2):
-    // - Prefer live manifestHit, then canonical TRACK_DEFAULTS (never let stale embedded
-    //   countries.json metadata override updated v5 studio_demo classifications!).
-    // - A "field_recording" played for ANY country outside its originCountries (or with
-    //   empty originCountries) automatically downgrades to "regional_standin".
-    // - A "studio_demo" preserves "studio_demo" on its originCountries (or when
-    //   originCountries is empty) and downgrades to "regional_standin" on any other
-    //   country — NEVER upgrades a "studio_demo" to "field_recording"!
-    let authenticity =
-      manifestHit.authenticity || defaults.authenticity || matchedMt?.authenticity || 'studio_demo';
-    if (
-      authenticity === 'field_recording' &&
-      (!Array.isArray(originCountries) || originCountries.length === 0 || (iso2 && !originCountries.includes(iso2)))
-    ) {
-      authenticity = 'regional_standin';
-    } else if (
-      authenticity === 'studio_demo' &&
-      iso2 &&
-      Array.isArray(originCountries) &&
-      originCountries.length > 0 &&
-      !originCountries.includes(iso2)
-    ) {
-      authenticity = 'regional_standin';
+    // Airtight 4-tier provenance invariant (Round 9 Issue #9):
+    // - 'field_recording'  -> Archive Field Recording (ONLY on originCountries; else 'regional_standin')
+    // - 'archival_disc'    -> Historical Archive Disc (1904–1956 78rpm studio/commercial discs; ONLY on originCountries; else 'regional_standin')
+    // - 'studio_demo'      -> Instrument Demonstration (preserved on originCountries or when originCountries is empty; else 'regional_standin')
+    // - 'regional_standin' -> Regional Tradition Recording
+    let rawAuth = manifestHit.authenticity || defaults.authenticity || matchedMt?.authenticity || 'studio_demo';
+    if (defaults.authenticity === 'archival_disc' && (rawAuth === 'field_recording' || rawAuth === 'studio_demo')) {
+      rawAuth = 'archival_disc';
+    }
+    let authenticity = VALID_AUTHENTICITY.has(rawAuth) ? rawAuth : 'studio_demo';
+
+    const hasOrigin = Array.isArray(originCountries) && originCountries.length > 0;
+    const isOriginMatch = !iso2 || (hasOrigin && originCountries.includes(iso2));
+
+    if (authenticity === 'field_recording' || authenticity === 'archival_disc') {
+      if (!hasOrigin || !isOriginMatch) {
+        authenticity = 'regional_standin';
+      }
+    } else if (authenticity === 'studio_demo') {
+      if (iso2 && hasOrigin && !originCountries.includes(iso2)) {
+        authenticity = 'regional_standin';
+      }
     }
 
     return {
@@ -1682,6 +1749,7 @@ export class EthnoAudioEngine {
       sourceFile: manifestHit.sourceFile || matchedMt?.sourceFile || '',
       license: manifestHit.license || defaults.license || matchedMt?.license || 'CC BY-SA / Public Domain',
       authenticity,
+      authenticityLabel: AUTHENTICITY_LABELS[authenticity] || AUTHENTICITY_LABELS.regional_standin,
       originCountries,
       region: manifestHit.region || defaults.region || matchedMt?.region || country?.musicRegionLabel || '',
       durationSec: manifestHit.durationSec || defaults.durationSec || matchedMt?.durationSec || 20
@@ -1902,9 +1970,9 @@ export class EthnoAudioEngine {
     this.compressor.attack.value = 0.004;
     this.compressor.release.value = 0.16;
 
-    // Live Analyser (fftSize = 128 -> 64 bins)
+    // Live Analyser (fftSize = 256 -> 128 frequency bins + 256 time-domain samples)
     this.analyser = ctx.createAnalyser();
-    this.analyser.fftSize = 128;
+    this.analyser.fftSize = 256;
     this.analyser.smoothingTimeConstant = 0.78;
     this.analyser.minDecibels = -86;
     this.analyser.maxDecibels = -12;
@@ -2038,11 +2106,107 @@ export class EthnoAudioEngine {
     return this.directBus || this.melodicBus || this.masterGain || null;
   }
 
-  notifyExternalAudioActivity(durationMs = 600, centerFreqHz = 240) {
+  getAnalyserNode() {
+    return this.analyser || null;
+  }
+
+  getAnalyser() {
+    return this.getAnalyserNode();
+  }
+
+  subscribeActivity(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._activityListeners.add(listener);
+    return () => {
+      this._activityListeners.delete(listener);
+    };
+  }
+
+  _emitActivity(event) {
+    if (!this._activityListeners || this._activityListeners.size === 0) return;
+    for (const listener of this._activityListeners) {
+      try {
+        listener(event);
+      } catch {}
+    }
+  }
+
+  setSpeechActive(active, mode = 'recorded-voice', durationMs = 1500) {
+    const isActive = Boolean(active);
+    this._speechActive = isActive;
+    if (isActive) {
+      this._speechMode = mode || 'recorded-voice';
+      const now = performance.now();
+      this._speechActivityUntil = Math.max(this._speechActivityUntil, now + Math.max(250, durationMs || 1500));
+      this._emitActivity({
+        type: 'speech',
+        active: true,
+        mode: this._speechMode,
+        freqHz: 260,
+        velocity: 0.78
+      });
+    } else {
+      this._speechMode = 'idle';
+      this._speechActivityUntil = 0;
+      if (!this._melodyPlaying && !this._motifPlaying) {
+        this._lastActivityUntil = Math.min(this._lastActivityUntil, performance.now());
+      }
+      this._emitActivity({ type: 'speech-end', active: false, mode: 'idle' });
+    }
+  }
+
+  clearExternalAudioActivity() {
+    this._speechActive = false;
+    this._speechMode = 'idle';
+    this._speechActivityUntil = 0;
+    this._externalMode = 'idle';
+    if (!this._melodyPlaying && !this._motifPlaying) {
+      this._lastActivityUntil = 0;
+    }
+    this._emitActivity({ type: 'stop', active: false, mode: 'idle' });
+  }
+
+  notifyExternalAudioActivity(durationMs = 600, centerFreqHz = 240, mode = 'generic') {
     const now = performance.now();
-    this._lastActivityUntil = Math.max(this._lastActivityUntil, now + durationMs);
+    const dur = Math.max(0, Number(durationMs) || 0);
+    if (dur === 0) {
+      this.clearExternalAudioActivity();
+      return;
+    }
+    this._lastActivityUntil = Math.max(this._lastActivityUntil, now + dur);
     this._lastFreqHz = clamp(centerFreqHz || 240, 80, 2400);
     this._activeEnergy = Math.max(this._activeEnergy, 0.75);
+    this._externalMode = mode || 'generic';
+    if (mode === 'browser-tts' || mode === 'speech' || mode === 'recorded-voice') {
+      this._speechActive = true;
+      this._speechMode = mode;
+      this._speechActivityUntil = Math.max(this._speechActivityUntil, now + dur);
+    }
+    this._emitActivity({
+      type: mode === 'browser-tts' || mode === 'speech' || mode === 'recorded-voice' ? 'speech' : 'external',
+      active: true,
+      mode: this._externalMode,
+      freqHz: this._lastFreqHz,
+      velocity: this._activeEnergy
+    });
+  }
+
+  getActivityState() {
+    const now = performance.now();
+    const speechActive = this._speechActive || now < this._speechActivityUntil;
+    const musicActive = Boolean(this._melodyPlaying || this._motifPlaying);
+    const generalActive = now < this._lastActivityUntil;
+    return {
+      isPlaying: !this._muted && (musicActive || speechActive || generalActive),
+      muted: this._muted,
+      musicActive,
+      motifActive: Boolean(this._motifPlaying),
+      speechActive,
+      speechMode: speechActive ? (this._speechMode || 'recorded-voice') : 'idle',
+      externalMode: this._externalMode,
+      lastFreqHz: this._lastFreqHz,
+      activeEnergy: this._activeEnergy
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -2081,6 +2245,92 @@ export class EthnoAudioEngine {
   }
 
   // --------------------------------------------------------------------------
+  // Interactive "Play the Regional Melody" Guided Motif API (Issue #8)
+  // --------------------------------------------------------------------------
+
+  getGuidedMotif(countryOrScaleId, voiceTypeOverride = null) {
+    const scaleId = resolveScaleId(countryOrScaleId);
+    const scale = SCALES[scaleId] || SCALES.chinese_pentatonic;
+    const notes = this.getScaleNotes(scaleId);
+    const maxPadIdx = Math.max(0, Math.min(scale.cents.length, notes.length) - 1);
+    const rawPhrase = Array.isArray(scale.phrase) && scale.phrase.length > 0
+      ? scale.phrase
+      : [
+          { pad: 0, beats: 0.75, vel: 0.84, dur: 1.1 },
+          { pad: 2, beats: 0.5, vel: 0.8, dur: 1.0 },
+          { pad: 4, beats: 0.75, vel: 0.86, dur: 1.2 },
+          { pad: 5, beats: 0.5, vel: 0.82, dur: 1.0 },
+          { pad: 4, beats: 0.75, vel: 0.84, dur: 1.1 },
+          { pad: 2, beats: 0.5, vel: 0.8, dur: 1.0 },
+          { pad: 0, beats: 1.25, vel: 0.9, dur: 1.6 }
+        ];
+
+    // Curate an authentic, musical 6-8 note motif preserving both the signature opening
+    // gesture and the traditional 2-note closing resolution onto the tonic.
+    let selectedSteps;
+    if (rawPhrase.length <= 8) {
+      selectedSteps = rawPhrase.slice(0, 8);
+    } else {
+      const opening = rawPhrase.slice(0, 6);
+      const closing = rawPhrase.slice(-2);
+      const lastOpeningPad = clamp(Math.floor(opening[opening.length - 1].pad ?? 0), 0, maxPadIdx);
+      const firstClosingPad = clamp(Math.floor(closing[0].pad ?? 0), 0, maxPadIdx);
+      if (lastOpeningPad === firstClosingPad) {
+        selectedSteps = [...opening.slice(0, 5), ...closing];
+      } else {
+        selectedSteps = [...opening, ...closing];
+      }
+    }
+
+    const tempoBpm = clamp(Number(scale.tempoBpm) || 100, 68, 136);
+    const beatMs = 60000 / tempoBpm;
+
+    let totalDurationMs = 0;
+    const steps = selectedSteps.map((raw, stepIndex) => {
+      const degreeIndex = clamp(Math.floor(raw.pad ?? 0), 0, maxPadIdx);
+      const note = notes[degreeIndex] || notes[0];
+      const beats = clamp(Number(raw.beats) || 0.75, 0.3, 2.0);
+      const durationMs = clamp(Math.round(beats * beatMs), 240, 1100);
+      totalDurationMs += durationMs;
+      return {
+        stepIndex,
+        degreeIndex,
+        padIndex: degreeIndex,
+        index: degreeIndex,
+        keyNumber: degreeIndex + 1,
+        label: note.label,
+        degree: note.degree,
+        freqHz: note.freqHz,
+        cents: note.cents,
+        beats,
+        durationMs
+      };
+    });
+
+    const voiceType = voiceTypeOverride
+      ? resolveVoiceType(voiceTypeOverride, scale.defaultVoice || 'harp')
+      : (countryOrScaleId && typeof countryOrScaleId === 'object'
+        ? resolveCountryInstrumentVoice(countryOrScaleId, 0, scaleId)
+        : resolveVoiceType(scale.defaultVoice || 'harp', 'harp'));
+
+    return {
+      scaleId,
+      name: scale.name,
+      origin: scale.origin,
+      description: scale.description,
+      tempoBpm,
+      voiceType,
+      totalDurationMs,
+      steps
+    };
+  }
+
+  // Alias matching Issue #8 symbol name
+  getScaleMotif(countryOrScaleId, voiceTypeOverride = null) {
+    return this.getGuidedMotif(countryOrScaleId, voiceTypeOverride);
+  }
+
+  // --------------------------------------------------------------------------
   // Core Physical-Modeling Voice Dispatcher (All 35 Voices!)
   // --------------------------------------------------------------------------
 
@@ -2100,6 +2350,16 @@ export class EthnoAudioEngine {
       this._lastActivityUntil,
       performance.now() + Math.min(safeDur * 1000, 2400)
     );
+    if (!this._muted) {
+      this._emitActivity({
+        type: 'note',
+        active: true,
+        mode: 'music',
+        voice,
+        freqHz: safeFreq,
+        velocity: safeVel
+      });
+    }
 
     if (!this.ctx || !this.melodicBus) return;
     const now = this.ctx.currentTime + 0.004;
@@ -3151,6 +3411,18 @@ export class EthnoAudioEngine {
 
     this._lastScale = scaleId;
     this.playNote(voiceType, note.freqHz, { velocity: 0.82, duration: 1.5 });
+    if (!this._muted) {
+      this._emitActivity({
+        type: 'pad',
+        active: true,
+        mode: 'pad',
+        padIndex: idx,
+        scaleId,
+        voice: voiceType,
+        freqHz: note.freqHz,
+        velocity: 0.86
+      });
+    }
 
     return {
       index: note.index,
@@ -3166,6 +3438,132 @@ export class EthnoAudioEngine {
   // Convenience alias matching studio UI callers
   playScaleNote(country, padIndex, instrumentIndexOrId = 0) {
     return this.playScalePad(country, padIndex, instrumentIndexOrId);
+  }
+
+  /**
+   * Play the curated 6–8 note Guided Motif step-by-step so the learner watches &
+   * hears each target pad light up before playing it back (Issue #8).
+   *
+   * Supports both positional and options-object signatures:
+   *   playMotifDemo(scaleIdOrCountry, voiceType, onStepCallback, onCompleteCallback)
+   *   playMotifDemo(scaleIdOrCountry, { voiceType, instrumentIndex, onStep, onComplete, onEnd, tempoScale })
+   */
+  playMotifDemo(countryOrScaleId, voiceTypeOrOpts = null, onStepCallback = null, onCompleteCallback = null) {
+    this.unlock();
+    this.stopMelody();
+    this.stopMotifDemo();
+    this._stopRadioWhisper(true);
+
+    let voiceOverride = null;
+    let onStep = typeof onStepCallback === 'function' ? onStepCallback : null;
+    let onComplete = typeof onCompleteCallback === 'function' ? onCompleteCallback : null;
+    let tempoScale = 1.0;
+
+    if (typeof voiceTypeOrOpts === 'function') {
+      onStep = voiceTypeOrOpts;
+      if (typeof onStepCallback === 'function') onComplete = onStepCallback;
+    } else if (voiceTypeOrOpts && typeof voiceTypeOrOpts === 'object') {
+      const opts = voiceTypeOrOpts;
+      const scaleIdPreview = resolveScaleId(countryOrScaleId);
+      if (opts.voiceType) {
+        voiceOverride = opts.voiceType;
+      } else if (opts.instrumentId != null || opts.instrumentIndex != null) {
+        voiceOverride = resolveCountryInstrumentVoice(
+          countryOrScaleId,
+          opts.instrumentId ?? opts.instrumentIndex ?? 0,
+          scaleIdPreview
+        );
+      }
+      if (typeof opts.onStep === 'function') onStep = opts.onStep;
+      if (typeof opts.onComplete === 'function') onComplete = opts.onComplete;
+      else if (typeof opts.onEnd === 'function') onComplete = opts.onEnd;
+      if (Number.isFinite(Number(opts.tempoScale)) && Number(opts.tempoScale) > 0.4) {
+        tempoScale = clamp(Number(opts.tempoScale), 0.5, 2.0);
+      }
+    } else if (typeof voiceTypeOrOpts === 'string' && voiceTypeOrOpts.trim()) {
+      voiceOverride = voiceTypeOrOpts.trim();
+    } else if (typeof voiceTypeOrOpts === 'number' && Number.isFinite(voiceTypeOrOpts)) {
+      const scaleIdPreview = resolveScaleId(countryOrScaleId);
+      voiceOverride = resolveCountryInstrumentVoice(countryOrScaleId, voiceTypeOrOpts, scaleIdPreview);
+    }
+
+    const motif = this.getGuidedMotif(countryOrScaleId, voiceOverride);
+    const voiceType = motif.voiceType;
+
+    this._lastScale = motif.scaleId;
+    this._motifToken += 1;
+    const token = this._motifToken;
+    this._motifPlaying = true;
+    this._motifOnComplete = onComplete;
+
+    let offsetMs = 40;
+    motif.steps.forEach((step, idx) => {
+      const fireAt = Math.round(offsetMs);
+      const stepDurMs = Math.round(step.durationMs / tempoScale);
+      const t = setTimeout(() => {
+        if (token !== this._motifToken) return;
+        const noteDurSec = clamp((stepDurMs / 1000) * 1.45, 0.55, 2.2);
+        this.playNote(voiceType, step.freqHz, {
+          velocity: idx === motif.steps.length - 1 ? 0.88 : 0.82,
+          duration: noteDurSec
+        });
+        if (!this._muted) {
+          this._emitActivity({
+            type: 'pad',
+            active: true,
+            mode: 'pad',
+            padIndex: step.degreeIndex,
+            scaleId: motif.scaleId,
+            voice: voiceType,
+            freqHz: step.freqHz,
+            velocity: 0.86
+          });
+        }
+        if (typeof onStep === 'function') {
+          try {
+            onStep(step, idx, motif);
+          } catch {}
+        }
+      }, fireAt);
+      this._motifTimers.push(t);
+      offsetMs += stepDurMs;
+    });
+
+    const endDelayMs = Math.round(offsetMs + 260);
+    const endTimer = setTimeout(() => {
+      if (token !== this._motifToken) return;
+      this._motifTimers = [];
+      this._motifPlaying = false;
+      const doneCb = this._motifOnComplete;
+      this._motifOnComplete = null;
+      if (typeof doneCb === 'function') {
+        try { doneCb(motif); } catch {}
+      }
+    }, endDelayMs);
+    this._motifTimers.push(endTimer);
+
+    return {
+      motif,
+      stop: () => this.stopMotifDemo()
+    };
+  }
+
+  stopMotifDemo() {
+    this._motifToken += 1;
+    for (const t of this._motifTimers) clearTimeout(t);
+    this._motifTimers = [];
+    this._motifPlaying = false;
+    this._motifOnComplete = null;
+  }
+
+  /**
+   * Celebratory warm tonic harmonic chord shimmer upon mastering a Guided Motif.
+   */
+  playMotifCompletionChord(countryOrScaleId = null, voiceType = null) {
+    this.playUiSound('motif_win', {
+      scaleId: countryOrScaleId ? resolveScaleId(countryOrScaleId) : this._lastScale,
+      voiceType
+    });
   }
 
   playTraditionalMelody(country, optionsOrInstrument = {}) {
@@ -3222,7 +3620,16 @@ export class EthnoAudioEngine {
     this._playbackStartCtxTime = this.ctx ? this.ctx.currentTime : 0;
     this._playbackStartWallMs = performance.now();
     this._lastVoice = trackInfo.trackId;
-    this.notifyExternalAudioActivity((trackInfo.durationSec || 20) * 1000, 380);
+    this.notifyExternalAudioActivity((trackInfo.durationSec || 20) * 1000, 380, 'music');
+    this._emitActivity({
+      type: 'melody',
+      active: true,
+      mode: 'music',
+      trackId: trackInfo.trackId,
+      scaleId,
+      freqHz: 380,
+      velocity: 0.85
+    });
 
     // Kick off real recorded .m4a playback (Web Audio decoded AudioBuffer -> HTML5 <audio> fallback -> synth fallback)
     this._startRecordedPlayback({
@@ -3255,6 +3662,10 @@ export class EthnoAudioEngine {
     this._activeTrackGain = null;
     this._activeHtmlAudio = null;
     this._melodyPlaying = false;
+    if (!this._speechActive && !this._motifPlaying) {
+      this._lastActivityUntil = Math.min(this._lastActivityUntil, performance.now());
+    }
+    this._emitActivity({ type: 'stop', active: false, mode: 'idle' });
     const cb = this._melodyOnEnd;
     this._melodyOnEnd = null;
     if (typeof cb === 'function') {
@@ -3591,11 +4002,18 @@ export class EthnoAudioEngine {
 
   stop() {
     this.stopMelody();
+    this.stopMotifDemo();
     this._stopRadioWhisper(true);
+    this._emitActivity({ type: 'stop', active: false, mode: 'idle' });
   }
 
   isPlaying() {
-    return this._melodyPlaying || performance.now() < this._lastActivityUntil;
+    return (
+      this._melodyPlaying ||
+      this._motifPlaying ||
+      this._speechActive ||
+      performance.now() < this._lastActivityUntil
+    );
   }
 
   stopMelody() {
@@ -3656,6 +4074,12 @@ export class EthnoAudioEngine {
     this._melodyPlaying = false;
     const cb = this._melodyOnEnd;
     this._melodyOnEnd = null;
+    if (wasPlaying) {
+      if (!this._speechActive && !this._motifPlaying) {
+        this._lastActivityUntil = Math.min(this._lastActivityUntil, performance.now());
+      }
+      this._emitActivity({ type: 'stop', active: false, mode: 'idle' });
+    }
     if (wasPlaying && typeof cb === 'function') {
       try { cb(); } catch {}
     }
@@ -3696,8 +4120,217 @@ export class EthnoAudioEngine {
   }
 
   // --------------------------------------------------------------------------
-  // UI Feedback, Passport Stamps, Quests & Radio Garden Real Music Whispers
+  // UI Feedback, Tactile Micro-Foley Soundscape (Issue #15), Passport Stamps,
+  // Quests & Radio Garden Real Music Whispers
   // --------------------------------------------------------------------------
+
+  /**
+   * Delicate, organic, museum-grade tactile micro-foley synthesizer inspired by
+   * Monument Valley & Alto's Odyssey. Strictly amplitude-restrained (<= 0.14 gain),
+   * zero external files, soft-enveloped (zero clicks), 100% silent when muted or
+   * while a spoken greeting is actively playing.
+   *
+   * Supported kinds:
+   *   'select' | 'stamp' | 'clue' | 'expedition' | 'lens' | 'motif_win' |
+   *   'tick' | 'error' | 'disputed'
+   */
+  playUiSound(kind = 'select', opts = {}) {
+    if (this._muted) return false;
+    if (this._speechActive && !opts?.allowDuringSpeech) return false;
+
+    const k = String(kind || 'select').trim().toLowerCase();
+    const nowWall = performance.now();
+    const prevAt = this._uiSoundLastAt.get(k) || 0;
+    if (nowWall - prevAt < 35) return false;
+    this._uiSoundLastAt.set(k, nowWall);
+
+    this.unlock();
+    if (!this.ctx) return false;
+    const ctx = this.ctx;
+    const out = this.directBus || this.melodicBus || this.masterGain;
+    if (!out) return false;
+
+    const now = ctx.currentTime + 0.004;
+    const MAX_GAIN = 0.14;
+    const safeGain = (g) => clamp(g, 0.0001, MAX_GAIN);
+
+    const softTone = ({
+      offset = 0,
+      type = 'sine',
+      freqStart = 440,
+      freqEnd = null,
+      attack = 0.006,
+      decay = 0.14,
+      gain = 0.09,
+      lowpassHz = null
+    }) => {
+      const t = now + offset;
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(clamp(freqStart, 40, 12000), t);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(clamp(freqEnd, 40, 12000), t + Math.max(0.02, decay * 0.65));
+      }
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(safeGain(gain), t + Math.max(0.003, attack));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(attack + 0.015, decay));
+
+      if (lowpassHz) {
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(clamp(lowpassHz, 200, 10000), t);
+        osc.connect(lp);
+        lp.connect(g);
+      } else {
+        osc.connect(g);
+      }
+      g.connect(out);
+      osc.start(t);
+      osc.stop(t + Math.max(attack + 0.02, decay) + 0.025);
+    };
+
+    const softBreath = ({
+      offset = 0,
+      duration = 0.09,
+      freqStart = 1100,
+      freqEnd = 2000,
+      q = 1.8,
+      gain = 0.045,
+      pink = true
+    }) => {
+      const buf = pink ? (this._pinkNoiseBuf || this._whiteNoiseBuf) : this._whiteNoiseBuf;
+      if (!buf) return;
+      const t = now + offset;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = q;
+      bp.frequency.setValueAtTime(clamp(freqStart, 180, 9000), t);
+      if (freqEnd && freqEnd !== freqStart) {
+        bp.frequency.exponentialRampToValueAtTime(clamp(freqEnd, 180, 9000), t + duration);
+      }
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(safeGain(gain), t + Math.min(0.018, duration * 0.28));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(out);
+      src.start(t, Math.random() * 0.4);
+      src.stop(t + duration + 0.02);
+    };
+
+    if (k === 'tick') {
+      // Ultra-subtle muted rosewood marimba micro-tick (~45ms) for depth/tab switches
+      softTone({ type: 'sine', freqStart: 587.33, freqEnd: 523.25, attack: 0.003, decay: 0.046, gain: 0.072 });
+      softTone({ type: 'sine', freqStart: 1760, attack: 0.003, decay: 0.018, gain: 0.02 });
+      return true;
+    }
+
+    if (k === 'select') {
+      // Warm marimba-like soft wooden tap + subtle brass harmonic overtone
+      softTone({ type: 'sine', freqStart: 440, freqEnd: 432, attack: 0.004, decay: 0.165, gain: 0.105 });
+      softTone({ type: 'sine', freqStart: 1752, attack: 0.003, decay: 0.042, gain: 0.028 });
+      softTone({ offset: 0.012, type: 'triangle', freqStart: 659.25, attack: 0.016, decay: 0.24, gain: 0.052, lowpassHz: 1850 });
+      return true;
+    }
+
+    if (k === 'stamp') {
+      // Damped vintage rubber-ink stamp thump + airy resonant brass-seal sparkle
+      softTone({ type: 'sine', freqStart: 152, freqEnd: 56, attack: 0.004, decay: 0.095, gain: 0.135 });
+      softBreath({ duration: 0.032, freqStart: 980, freqEnd: 620, q: 1.4, gain: 0.055, pink: false });
+      softTone({ offset: 0.045, type: 'sine', freqStart: 880, attack: 0.008, decay: 0.26, gain: 0.068 });
+      softTone({ offset: 0.095, type: 'sine', freqStart: 1318.51, attack: 0.008, decay: 0.34, gain: 0.055 });
+      return true;
+    }
+
+    if (k === 'clue') {
+      // Soft filtered parchment-turn breath + crystalline plucked kalimba harmonic chime
+      softBreath({ duration: 0.095, freqStart: 1050, freqEnd: 2250, q: 1.9, gain: 0.042, pink: true });
+      softTone({ offset: 0.022, type: 'sine', freqStart: 659.25, attack: 0.005, decay: 0.25, gain: 0.092 });
+      softTone({ offset: 0.022, type: 'sine', freqStart: 1925, attack: 0.004, decay: 0.09, gain: 0.026 });
+      softTone({ offset: 0.095, type: 'sine', freqStart: 987.77, attack: 0.007, decay: 0.28, gain: 0.068 });
+      return true;
+    }
+
+    if (k === 'expedition') {
+      // Warm ascending fifth brass/harp flourish (~420ms)
+      softTone({ offset: 0, type: 'triangle', freqStart: 293.66, attack: 0.012, decay: 0.28, gain: 0.088, lowpassHz: 2200 });
+      softTone({ offset: 0.095, type: 'triangle', freqStart: 440.0, attack: 0.012, decay: 0.32, gain: 0.098, lowpassHz: 2400 });
+      softTone({ offset: 0.19, type: 'sine', freqStart: 587.33, attack: 0.014, decay: 0.42, gain: 0.105 });
+      softTone({ offset: 0.19, type: 'sine', freqStart: 1174.66, attack: 0.018, decay: 0.24, gain: 0.032 });
+      return true;
+    }
+
+    if (k === 'lens') {
+      // Crisp soft parchment-page air sweep + delicate two-partial glass shimmer (~180ms)
+      softBreath({ duration: 0.155, freqStart: 780, freqEnd: 2150, q: 1.7, gain: 0.048, pink: true });
+      softTone({ offset: 0.014, type: 'sine', freqStart: 783.99, attack: 0.012, decay: 0.18, gain: 0.064 });
+      softTone({ offset: 0.042, type: 'sine', freqStart: 1174.66, attack: 0.014, decay: 0.21, gain: 0.042 });
+      return true;
+    }
+
+    if (k === 'motif_win') {
+      // Joyful warm 3-note pentatonic / tonic resolution chord shimmer
+      const sid = opts?.scaleId && SCALES[opts.scaleId] ? opts.scaleId : (this._lastScale || 'chinese_pentatonic');
+      const notes = this.getScaleNotes(sid);
+      const chordFreqs = [
+        notes[0]?.freqHz || 261.63,
+        notes[2]?.freqHz || 329.63,
+        notes[4]?.freqHz || 392.0,
+        notes[notes.length - 1]?.freqHz || 523.25
+      ];
+      chordFreqs.forEach((hz, idx) => {
+        const octHz = hz < 260 ? hz * 2 : hz;
+        softTone({
+          offset: idx * 0.068,
+          type: idx < 2 ? 'triangle' : 'sine',
+          freqStart: octHz,
+          attack: 0.01,
+          decay: 0.58 + idx * 0.08,
+          gain: idx === chordFreqs.length - 1 ? 0.115 : 0.088,
+          lowpassHz: 3200
+        });
+      });
+      return true;
+    }
+
+    if (k === 'error' || k === 'disputed') {
+      // Gentle muted wooden double-tap (warm marimba knock — never a harsh buzzer!)
+      softTone({ offset: 0, type: 'sine', freqStart: 248, freqEnd: 208, attack: 0.004, decay: 0.072, gain: 0.095 });
+      softBreath({ offset: 0, duration: 0.02, freqStart: 680, freqEnd: 520, q: 2.0, gain: 0.036, pink: false });
+      softTone({ offset: 0.085, type: 'sine', freqStart: 208, freqEnd: 174, attack: 0.004, decay: 0.082, gain: 0.085 });
+      softBreath({ offset: 0.085, duration: 0.022, freqStart: 580, freqEnd: 460, q: 2.0, gain: 0.032, pink: false });
+      return true;
+    }
+
+    // Default fallback: warm subtle select tap
+    softTone({ type: 'sine', freqStart: 440, attack: 0.005, decay: 0.14, gain: 0.085 });
+    return true;
+  }
+
+  // Convenience micro-foley helpers matching Issue #15 symbol names
+  playLensSwitch() {
+    return this.playUiSound('lens');
+  }
+
+  playExpeditionAdvance() {
+    return this.playUiSound('expedition');
+  }
+
+  playClueReveal() {
+    return this.playUiSound('clue');
+  }
+
+  playUiTick() {
+    return this.playUiSound('tick');
+  }
 
   playSelectionChime(country) {
     this.unlock();
@@ -3926,15 +4559,26 @@ export class EthnoAudioEngine {
     }
 
     // Smooth frequency-coherent procedural spectrum fallback if AnalyserNode is silent
-    // (e.g., headless Chromium without active hardware audio sink)
+    // (e.g., OS speechSynthesis or headless Chromium without active hardware audio sink)
     const now = performance.now();
-    const active = this._melodyPlaying || now < this._lastActivityUntil;
+    const active =
+      this._melodyPlaying ||
+      this._motifPlaying ||
+      this._speechActive ||
+      now < this._lastActivityUntil;
     if (maxBin < 4 && active) {
       const t = now * 0.008;
-      const remain = this._melodyPlaying
+      const isTts = this._speechActive && this._speechMode === 'browser-tts';
+      const remain = (this._melodyPlaying || this._motifPlaying || this._speechActive)
         ? 0.85
         : clamp((this._lastActivityUntil - now) / 1100, 0.08, 1.0);
-      const centerBin = clamp(Math.round((this._lastFreqHz / 2200) * 28) + 4, 3, 40);
+      const centerBin = isTts
+        ? 10 + Math.round(4 * Math.sin(now * 0.0055))
+        : clamp(Math.round((this._lastFreqHz / 2200) * 28) + 4, 3, 40);
+      const ttsSyllable = isTts
+        ? (0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.017), 1.5)) *
+          (0.68 + 0.32 * Math.sin(now * 0.0048))
+        : 1.0;
 
       for (let i = 0; i < buf.length; i++) {
         const d1 = (i - centerBin) / 4.2;
@@ -3942,7 +4586,7 @@ export class EthnoAudioEngine {
         const lobe1 = Math.exp(-0.5 * d1 * d1);
         const lobe2 = 0.45 * Math.exp(-0.5 * d2 * d2);
         const shimmer = 0.72 + 0.28 * Math.sin(t + i * 0.55);
-        const val = (lobe1 + lobe2) * shimmer * remain * this._activeEnergy * 215;
+        const val = (lobe1 + lobe2) * shimmer * ttsSyllable * remain * this._activeEnergy * 215;
         buf[i] = clamp(Math.round(val), 0, 255);
       }
       this._activeEnergy = Math.max(0.25, this._activeEnergy * 0.985);
@@ -3963,14 +4607,83 @@ export class EthnoAudioEngine {
     return data;
   }
 
+  getTimeDomainData(targetBuf = null) {
+    const buf = this._timeDomainBuf;
+    if (this._muted) {
+      buf.fill(128);
+      return this._copyToTarget(buf, targetBuf);
+    }
+
+    let maxDev = 0;
+    if (this.analyser) {
+      this.analyser.getByteTimeDomainData(buf);
+      for (let i = 0; i < buf.length; i++) {
+        const d = Math.abs(buf[i] - 128);
+        if (d > maxDev) maxDev = d;
+      }
+    }
+
+    // Smooth pitch-coherent procedural waveform fallback if AnalyserNode is silent
+    // (e.g., OS speechSynthesis or headless Chromium without active audio sink)
+    const now = performance.now();
+    const active =
+      this._melodyPlaying ||
+      this._motifPlaying ||
+      this._speechActive ||
+      now < this._lastActivityUntil;
+
+    if (maxDev < 2 && active) {
+      const t = now * 0.006;
+      const isTts = this._speechActive && this._speechMode === 'browser-tts';
+      const remain = (this._melodyPlaying || this._motifPlaying || this._speechActive)
+        ? 0.88
+        : clamp((this._lastActivityUntil - now) / 1000, 0.06, 1.0);
+      const cycles = isTts
+        ? 2.2
+        : clamp(this._lastFreqHz / 150, 1.6, 5.5);
+      const cadence = isTts
+        ? (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.015), 1.4)) *
+          (0.65 + 0.35 * Math.sin(now * 0.0042))
+        : (0.72 + 0.28 * Math.sin(t * 1.3));
+      const amp = clamp(remain * this._activeEnergy * cadence * 54, 4, 62);
+      const len = buf.length;
+      for (let i = 0; i < len; i++) {
+        const u = i / (len - 1);
+        const phase = u * TWO_PI * cycles + t * 2.4;
+        const env = Math.sin(u * Math.PI); // seamless edge taper
+        const wave =
+          Math.sin(phase) * 0.65 +
+          Math.sin(phase * 2.02 + 0.7) * 0.24 +
+          Math.sin(phase * 3.01 - 0.5) * 0.11;
+        buf[i] = clamp(Math.round(128 + wave * amp * env), 0, 255);
+      }
+    } else if (!active && maxDev < 2) {
+      buf.fill(128);
+    }
+
+    return this._copyToTarget(buf, targetBuf);
+  }
+
+  _copyToTarget(src, targetBuf) {
+    if (targetBuf && typeof targetBuf.length === 'number') {
+      const n = Math.min(targetBuf.length, src.length);
+      for (let i = 0; i < n; i++) targetBuf[i] = src[i];
+      return targetBuf;
+    }
+    return src;
+  }
+
   getStatus() {
-    const isPlaying = this._melodyPlaying || performance.now() < this._lastActivityUntil;
+    const isPlaying = this.isPlaying();
     return {
       unlocked: this._unlocked,
       contextState: this.ctx ? this.ctx.state : 'uninitialized',
       muted: this._muted,
       isPlaying,
       playingMelody: this._melodyPlaying,
+      motifPlaying: this._motifPlaying,
+      speechActive: this._speechActive,
+      speechMode: this._speechMode,
       notesPlayed: this._notesPlayed,
       lastVoice: this._lastVoice,
       lastScale: this._lastScale,

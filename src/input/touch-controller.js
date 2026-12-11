@@ -62,6 +62,7 @@ export class TouchController {
    *   onTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
    *   onDoubleTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
    *   onHover?: (clientX: number | null, clientY: number | null) => void,
+   *   onFirstInteraction?: (meta?: { type: string }) => void,
    *   onKeyAction?: (action: { type: string, [key: string]: any }) => boolean | void
    * }} [callbacks]
    */
@@ -79,6 +80,7 @@ export class TouchController {
     this._pinchGuardUntil = 0;
     this._tapCandidate = null;
     this._lastTap = null;
+    this._firstInteractionFired = false;
     this._disposed = false;
 
     if (this.canvasEl && this.canvasEl.style) {
@@ -141,10 +143,26 @@ export class TouchController {
     return { dist, midX, midY };
   }
 
+  _notifyFirstInteraction(type) {
+    if (this._firstInteractionFired || this._disposed) return;
+    this._firstInteractionFired = true;
+    try {
+      this.callbacks.onFirstInteraction?.({ type });
+    } catch {
+      // Never allow UI first-interaction listeners to interrupt pointer/pinch physics
+    }
+  }
+
+  resetFirstInteraction() {
+    this._firstInteractionFired = false;
+  }
+
   _handlePointerDown(e) {
     if (this._disposed) return;
     // Only primary mouse button triggers drag/tap; touch & pen always allowed
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    this._notifyFirstInteraction('pointerdown');
 
     const now = performance.now();
     try {
@@ -265,6 +283,7 @@ export class TouchController {
     if (!ptr.dragStarted) {
       if (ptr.totalTravel >= DRAG_ACTIVATION_PX) {
         ptr.dragStarted = true;
+        this._notifyFirstInteraction('drag');
         if (!this._arcballActive) {
           this._arcballActive = true;
           this.callbacks.onDragStart?.(ptr.startX, ptr.startY);
@@ -343,6 +362,7 @@ export class TouchController {
         duration < TAP_MAX_DURATION_MS
       ) {
         const isTouch = (e.pointerType || prevEntry?.pointerType || candidate.pointerType) === 'touch';
+        this._notifyFirstInteraction('tap');
         const last = this._lastTap;
         if (
           last &&
@@ -376,6 +396,7 @@ export class TouchController {
 
   _handleWheel(e) {
     if (this._disposed) return;
+    this._notifyFirstInteraction('wheel');
     if (e.cancelable) {
       e.preventDefault();
     }
@@ -403,6 +424,10 @@ export class TouchController {
     else if (key >= '1' && key <= '8') action = { type: 'pad', index: Number(key) - 1, key };
 
     if (!action) return;
+
+    if (action.type === 'spin' || action.type === 'zoom') {
+      this._notifyFirstInteraction('key');
+    }
 
     const handled = this.callbacks.onKeyAction?.(action);
     if (handled !== false && (action.type === 'spin' || action.type === 'zoom')) {

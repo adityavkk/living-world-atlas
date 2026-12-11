@@ -1,4 +1,5 @@
 import { GLOBE_RADIUS, latLonToVec3 } from './globe-engine.js';
+import { PHYSICAL_FEATURES, HYDROGRAPHY_KINDS } from '../data/physical-features.js';
 
 const MAJOR_OCEANS = [
   { id: 'pacific_w', name: 'PACIFIC OCEAN', lat: 12, lon: -148 },
@@ -39,6 +40,17 @@ const ICONIC_BOOST = new Set([
 
 const FONT_SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif';
 const FONT_SERIF = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif';
+
+// Prebuilt National Geographic Physical Cartography font tokens (zero per-frame GC)
+const PHYS_FONT_SEA_MAJOR  = `italic 500 10.8px ${FONT_SERIF}`;
+const PHYS_FONT_SEA_REG    = `italic 500 10.0px ${FONT_SERIF}`;
+const PHYS_FONT_RIVER      = `italic 500 9.5px ${FONT_SERIF}`;
+const PHYS_FONT_STRAIT     = `italic 500 9.3px ${FONT_SERIF}`;
+const PHYS_FONT_LAND_MAJOR = `600 9.8px ${FONT_SERIF}`;
+const PHYS_FONT_LAND_REG   = `600 9.0px ${FONT_SERIF}`;
+
+const PHYS_Y_OFFSETS_MAJOR = Object.freeze([0, -9, 9]);
+const PHYS_Y_OFFSETS_EXACT = Object.freeze([0]);
 
 const LANDMARK_BADGE_STYLE = {
   natural:  { icon: '🏔️', border: '#34d399', rgb: '52, 211, 153' },
@@ -131,6 +143,7 @@ export class LabelEngine {
     this._height = 1;
     this._dpr = 1;
     this._visible = true;
+    this._physicalVisible = true;
     this._disposed = false;
     this._explicitSelectedIso2 = undefined;
     this._explicitHoveredIso2 = undefined;
@@ -153,8 +166,9 @@ export class LabelEngine {
     // Cached open-ocean UTC slots for the Time Zones lens (computed lazily once)
     this._tzOceanSlots = null;
 
-    // Cache text measurements to keep frame times < 0.4ms
+    // Cache text & glyph-advance measurements to keep frame times < 0.4ms
     this._measureCache = new Map();
+    this._charWidthCache = new Map();
 
     // Precompute unit sphere normals for oceans & continents
     this._oceans = MAJOR_OCEANS.map((o) => ({
@@ -169,6 +183,79 @@ export class LabelEngine {
       ...d,
       unit: latLonToVec3(d.lat, d.lon, 1)
     }));
+
+    // Precompute unit normals, trig & National Geographic typography tokens for Physical Geography
+    this._physicalFeatures = PHYSICAL_FEATURES.map((f) => {
+      const isWater = HYDROGRAPHY_KINDS.has(f.kind);
+      const priority = Number(f.priority) || 5;
+      const isMajor = priority >= 9;
+      const angleRad = ((Number(f.angleDeg) || 0) * Math.PI) / 180;
+      const cosR = Math.cos(angleRad);
+      const sinR = Math.sin(angleRad);
+
+      let font;
+      let fontSize;
+      let tracking;
+      let strokeWidth;
+      let baseAlpha;
+
+      if (isWater) {
+        if (f.kind === 'sea') {
+          font = isMajor ? PHYS_FONT_SEA_MAJOR : PHYS_FONT_SEA_REG;
+          fontSize = isMajor ? 10.8 : 10.0;
+          tracking = isMajor ? 1.35 : 1.0;
+          strokeWidth = 2.8;
+          baseAlpha = 0.78;
+        } else if (f.kind === 'river') {
+          font = PHYS_FONT_RIVER;
+          fontSize = 9.5;
+          tracking = 0.55;
+          strokeWidth = 2.5;
+          baseAlpha = 0.76;
+        } else {
+          // strait / reef
+          font = PHYS_FONT_STRAIT;
+          fontSize = 9.3;
+          tracking = 0.5;
+          strokeWidth = 2.5;
+          baseAlpha = 0.76;
+        }
+      } else {
+        // mountain / desert / basin / plateau — tracked upright warm ochre-parchment small-caps
+        font = isMajor ? PHYS_FONT_LAND_MAJOR : PHYS_FONT_LAND_REG;
+        fontSize = isMajor ? 9.8 : 9.0;
+        tracking = isMajor ? 2.7 : 2.2;
+        strokeWidth = 2.8;
+        baseAlpha = 0.72;
+      }
+
+      const lat = Number(f.lat);
+      const lon = Number(f.lon);
+      return {
+        id: f.id,
+        name: f.name,
+        kind: f.kind,
+        isWater,
+        displayText: isWater ? f.name : f.name.toUpperCase(),
+        lat,
+        lon,
+        minDist: Number.isFinite(Number(f.minDist)) ? Number(f.minDist) : 12.6,
+        maxDist: Number.isFinite(Number(f.maxDist)) ? Number(f.maxDist) : 24.0,
+        priority,
+        angleRad,
+        cosR,
+        sinR,
+        cosA: Math.abs(cosR),
+        sinA: Math.abs(sinR),
+        hasAngle: Math.abs(angleRad) > 0.005,
+        font,
+        fontSize,
+        tracking,
+        strokeWidth,
+        baseAlpha,
+        unit: latLonToVec3(lat, lon, 1)
+      };
+    }).sort((a, b) => (b.priority - a.priority) || (b.maxDist - a.maxDist) || a.id.localeCompare(b.id));
 
     // Normalize & priority-sort countries once
     const rawList = Array.isArray(countries)
@@ -435,6 +522,10 @@ export class LabelEngine {
     }
   }
 
+  setPhysicalVisible(visible) {
+    this._physicalVisible = Boolean(visible);
+  }
+
   /**
    * Constrain all labels, enclave callout pearls, and landmark pill badges strictly inside
    * `rect` (`{ left, top, right, bottom }` in canvas-relative CSS px) so nothing clips beneath
@@ -542,6 +633,18 @@ export class LabelEngine {
   // Text Measurement & Cartographic Rendering Helpers
   // ---------------------------------------------------------------------------
 
+  _getFontCharMap(font) {
+    let fontMap = this._charWidthCache.get(font);
+    if (!fontMap) {
+      if (this._charWidthCache.size > 48) {
+        this._charWidthCache.clear();
+      }
+      fontMap = new Map();
+      this._charWidthCache.set(font, fontMap);
+    }
+    return fontMap;
+  }
+
   _measureTracked(font, text, tracking) {
     const key = `${font}|${tracking}|${text}`;
     let w = this._measureCache.get(key);
@@ -551,9 +654,16 @@ export class LabelEngine {
     if (tracking <= 0 || text.length <= 1) {
       w = this.ctx.measureText(text).width;
     } else {
+      const fontMap = this._getFontCharMap(font);
       let total = 0;
       for (let i = 0; i < text.length; i++) {
-        total += this.ctx.measureText(text[i]).width;
+        const ch = text[i];
+        let cw = fontMap.get(ch);
+        if (cw === undefined) {
+          cw = this.ctx.measureText(ch).width;
+          fontMap.set(ch, cw);
+        }
+        total += cw;
         if (i < text.length - 1) total += tracking;
       }
       w = total;
@@ -586,18 +696,27 @@ export class LabelEngine {
     }
 
     const totalW = this._measureTracked(font, text, tracking);
+    const fontMap = this._getFontCharMap(font);
     let cursorX = cx - totalW * 0.5;
     ctx.textAlign = 'left';
 
+    const hasStroke = Boolean(strokeStyle && strokeWidth > 0);
+    if (hasStroke) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = strokeWidth;
+    }
+    ctx.fillStyle = fillStyle;
+
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
-      const cw = ctx.measureText(ch).width;
-      if (strokeStyle && strokeWidth > 0) {
-        ctx.strokeStyle = strokeStyle;
-        ctx.lineWidth = strokeWidth;
+      let cw = fontMap.get(ch);
+      if (cw === undefined) {
+        cw = ctx.measureText(ch).width;
+        fontMap.set(ch, cw);
+      }
+      if (hasStroke) {
         ctx.strokeText(ch, cursorX, cy);
       }
-      ctx.fillStyle = fillStyle;
       ctx.fillText(ch, cursorX, cy);
       cursorX += cw + tracking;
     }
@@ -788,6 +907,12 @@ export class LabelEngine {
       });
     }
 
+    // Compute projected Earth disc once per frame for strict rim containment (Oceans & Physical Layer)
+    const globeBounds =
+      typeof this.globe.getGlobeScreenBounds === 'function'
+        ? this.globe.getGlobeScreenBounds()
+        : null;
+
     // -------------------------------------------------------------------------
     // LAYER A: Major Oceans (strict horizon alignment + full string inside globe disc rim)
     // -------------------------------------------------------------------------
@@ -796,10 +921,6 @@ export class LabelEngine {
       const oceanFontSize = dist > 25 ? 12.5 : 11.5;
       const oceanFont = `italic 500 ${oceanFontSize}px ${FONT_SERIF}`;
       const oceanTracking = dist > 25 ? 3.8 : 2.8;
-      const globeBounds =
-        typeof this.globe.getGlobeScreenBounds === 'function'
-          ? this.globe.getGlobeScreenBounds()
-          : null;
       const maxOceanDiscR = globeBounds && globeBounds.radiusPx > 0 ? globeBounds.radiusPx * 0.92 : 0;
 
       for (const ocean of this._oceans) {
@@ -966,6 +1087,25 @@ export class LabelEngine {
     // -------------------------------------------------------------------------
     if (this.globe.lens === 'timezones') {
       this._renderTimezoneOceanMarkers({ dist, camera, boxes: placedBoxes });
+    }
+
+    // -------------------------------------------------------------------------
+    // LAYER E: National Geographic Physical Geography Layer
+    // (Mountain Ranges, Plateaus, Deserts, Basins, Rivers, Seas, Straits, Reefs & Great Lakes)
+    // Strictly lowest AABB priority: NEVER collides with or steals space from Selected Country,
+    // Landmark Pins, Hovered Country, Travel Arc Pill, Admin-1 States, Disputed Territories,
+    // Sovereign Country Labels, Oceans, Continents, or Timezone UTC Tags!
+    // -------------------------------------------------------------------------
+    if (this._physicalVisible && this._physicalFeatures.length > 0 && dist <= 30.0) {
+      this._renderPhysicalFeatures({
+        dist,
+        camera,
+        boxes: placedBoxes,
+        globeBounds,
+        lens: this.globe.lens || 'satellite',
+        fogActive,
+        detailActive
+      });
     }
   }
 
@@ -1611,6 +1751,199 @@ export class LabelEngine {
     }
   }
 
+  _renderPhysicalFeatures({ dist, camera, boxes, globeBounds, lens, fogActive, detailActive }) {
+    // Adaptive density cap & breathing room so physical geography fades gracefully when dense
+    let maxToDraw;
+    let pad;
+    if (dist > 26.5) {
+      maxToDraw = 12;
+      pad = 10;
+    } else if (dist > 22.5) {
+      maxToDraw = 22;
+      pad = 8;
+    } else if (dist > 18.5) {
+      maxToDraw = 34;
+      pad = 6;
+    } else {
+      maxToDraw = 48;
+      pad = 5;
+    }
+    if (detailActive && pad < 7) {
+      pad = 7;
+    }
+
+    // Thematic Data Lens restraint: soften landforms in choropleth lenses so data colors stay primary
+    let waterLensMul = 1.0;
+    let landLensMul = 1.0;
+    if (lens === 'biomes') {
+      waterLensMul = 0.90;
+      landLensMul = 0.78;
+    } else if (lens === 'timezones') {
+      waterLensMul = 0.72;
+      landLensMul = 0.46;
+    } else if (lens && lens !== 'satellite') {
+      // political, languages, music, or any thematic choropleth lens
+      waterLensMul = 0.84;
+      landLensMul = 0.48;
+    }
+
+    if (fogActive) {
+      waterLensMul *= 0.82;
+      landLensMul *= 0.62;
+    }
+    if (detailActive) {
+      landLensMul *= 0.86;
+    }
+
+    const hasGlobeDisc = Boolean(globeBounds && globeBounds.radiusPx > 0);
+    const discCx = hasGlobeDisc ? globeBounds.cx : 0;
+    const discCy = hasGlobeDisc ? globeBounds.cy : 0;
+    const discR = hasGlobeDisc ? globeBounds.radiusPx : 0;
+    const maxDiscR = discR * 0.935;
+    const maxDiscRSq = maxDiscR * maxDiscR;
+
+    const ctx = this.ctx;
+    let drawn = 0;
+
+    for (let i = 0; i < this._physicalFeatures.length && drawn < maxToDraw; i++) {
+      const f = this._physicalFeatures[i];
+
+      // 1. Cheap LOD zoom culling BEFORE any 3D projection
+      if (dist > f.maxDist) continue;
+      const farFade = 1 - smoothstep(f.maxDist - 2.6, f.maxDist, dist);
+      if (farFade < 0.05) continue;
+
+      // Gentle near-zoom softening for vast continental basins/deserts (keeps close views crisp)
+      const nearFade =
+        f.minDist > 12.65
+          ? 0.42 + 0.58 * smoothstep(f.minDist, f.minDist + 1.4, dist)
+          : 1.0;
+
+      // 2. Cheap hemisphere & horizon dot-product check BEFORE projectLatLon
+      const hDot = computeHorizonDot(f.unit, camera);
+      if (hDot <= 0.24) continue;
+      const edgeFade = smoothstep(0.24, 0.48, hDot);
+
+      const lensMul = f.isWater ? waterLensMul : landLensMul;
+      const baseAlpha = f.baseAlpha * farFade * nearFade * edgeFade * lensMul;
+      if (baseAlpha < 0.06) continue;
+
+      // 3. Project geographic anchor to 2D canvas coordinates
+      const pt = this.globe.projectLatLon(f.lat, f.lon);
+      if (!pt.visible) continue;
+
+      // 4. Cached text width & exact rotated bounding-box half-extents
+      const w = this._measureTracked(f.font, f.displayText, f.tracking);
+      const h = f.fontSize + 3;
+      const halfW = (w * f.cosA + h * f.sinA) * 0.5;
+      const halfH = (w * f.sinA + h * f.cosA) * 0.5;
+      const ux = f.cosR * (w * 0.5);
+      const uy = f.sinR * (w * 0.5);
+      const vx = -f.sinR * (h * 0.5);
+      const vy = f.cosR * (h * 0.5);
+
+      // 5. Try placement (subtle ±9px vertical fallback only for iconic features, strictly inside Earth disc & safeRect)
+      const yOffsets = f.priority >= 8 ? PHYS_Y_OFFSETS_MAJOR : PHYS_Y_OFFSETS_EXACT;
+      let placedY = null;
+      let finalAlpha = 0;
+
+      for (let oi = 0; oi < yOffsets.length; oi++) {
+        const candY = pt.y + yOffsets[oi];
+        let candAlpha = baseAlpha;
+
+        // Verify all 4 rotated corners lie strictly inside the projected Earth disc rim
+        // so zero letters ever spill past Earth's horizon silhouette into space!
+        if (hasGlobeDisc) {
+          const dxC = pt.x - discCx;
+          const dyC = candY - discCy;
+
+          const c1x = dxC - ux - vx;
+          const c1y = dyC - uy - vy;
+          const d1 = c1x * c1x + c1y * c1y;
+          if (d1 >= maxDiscRSq) continue;
+
+          const c2x = dxC + ux - vx;
+          const c2y = dyC + uy - vy;
+          const d2 = c2x * c2x + c2y * c2y;
+          if (d2 >= maxDiscRSq) continue;
+
+          const c3x = dxC - ux + vx;
+          const c3y = dyC - uy + vy;
+          const d3 = c3x * c3x + c3y * c3y;
+          if (d3 >= maxDiscRSq) continue;
+
+          const c4x = dxC + ux + vx;
+          const c4y = dyC + uy + vy;
+          const d4 = c4x * c4x + c4y * c4y;
+          if (d4 >= maxDiscRSq) continue;
+
+          const maxCornerSq = Math.max(d1, d2, d3, d4);
+          const cornerRatio = Math.sqrt(maxCornerSq) / discR;
+          if (cornerRatio > 0.83) {
+            candAlpha *= 1 - smoothstep(0.83, 0.935, cornerRatio);
+            if (candAlpha < 0.06) continue;
+          }
+        }
+
+        if (
+          this._tryReserveBox(
+            boxes,
+            pt.x - halfW,
+            candY - halfH,
+            pt.x + halfW,
+            candY + halfH,
+            pad,
+            14
+          )
+        ) {
+          placedY = candY;
+          finalAlpha = candAlpha;
+          break;
+        }
+      }
+
+      if (placedY === null) continue;
+
+      // 6. National Geographic Cartographic Ink Rendering
+      const fillStyle = f.isWater
+        ? `rgba(154, 212, 245, ${finalAlpha.toFixed(3)})`
+        : `rgba(226, 203, 158, ${finalAlpha.toFixed(3)})`;
+      const strokeStyle = f.isWater
+        ? `rgba(3, 12, 28, ${(finalAlpha * 0.92).toFixed(3)})`
+        : `rgba(10, 12, 18, ${(finalAlpha * 0.94).toFixed(3)})`;
+
+      if (f.hasAngle) {
+        ctx.save();
+        ctx.translate(pt.x, placedY);
+        ctx.rotate(f.angleRad);
+        this._drawTrackedText(
+          f.displayText,
+          0,
+          0,
+          f.font,
+          f.tracking,
+          fillStyle,
+          strokeStyle,
+          f.strokeWidth
+        );
+        ctx.restore();
+      } else {
+        this._drawTrackedText(
+          f.displayText,
+          pt.x,
+          placedY,
+          f.font,
+          f.tracking,
+          fillStyle,
+          strokeStyle,
+          f.strokeWidth
+        );
+      }
+
+      drawn += 1;
+    }
+  }
+
   _renderCountryLabel(c, { priority, dist, camera, boxes, showCapital, dimmed }) {
     const pt = this.globe.projectLatLon(c.lat, c.lon);
     if (!pt.visible) return false;
@@ -1920,6 +2253,7 @@ export class LabelEngine {
       this.ctx.clearRect(0, 0, this._width, this._height);
     }
     this._measureCache.clear();
+    this._charWidthCache.clear();
     this._drawnLandmarkBoxes = [];
     this._enclavePearlBoxes = [];
     this._explicitSafeRect = null;

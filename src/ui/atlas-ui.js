@@ -100,6 +100,31 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function isEditableTarget(el) {
+  if (!el || typeof el !== 'object') return false;
+  const tag = String(el.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  return false;
+}
+
+const WELCOME_DISMISSED_KEY = 'lwa_welcome_dismissed';
+
+const KEYBOARD_SHORTCUT_ITEMS = [
+  { keys: ['Drag', 'Arrow Keys'], sep: '/', desc: 'Spin globe' },
+  { keys: ['+', '−', 'Scroll'], sep: '/', desc: 'Zoom' },
+  { keys: ['/'], desc: 'Focus Search' },
+  { keys: ['1', '8'], sep: '–', desc: 'Play Scale Studio keys' },
+  { keys: ['S'], desc: 'Surprise Destination' },
+  { keys: ['C'], desc: 'Compare Selected Nation' },
+  { keys: ['E'], desc: 'Atlas Expeditions' },
+  { keys: ['D'], desc: 'Cycle Day / Night / Live Sun' },
+  { keys: ['F'], desc: 'Toggle Parchment Fog-of-War' },
+  { keys: ['R'], desc: 'Toggle Radio Spin' },
+  { keys: ['Esc'], desc: 'Close Panels' },
+  { keys: ['?'], desc: 'Toggle Shortcuts' }
+];
+
 function normalizeSearchText(str) {
   return String(str ?? '')
     .normalize('NFD')
@@ -704,14 +729,19 @@ export class AtlasUI {
     countries = [],
     flagsMap = {},
     lensConfigs = null,
+    ethnoAudio = null,
     onSelectCountry = null,
     onSetLens = null,
+    onLensAudio = null,
     onSetDepth = null,
     onCycleSunMode = null,
     onToggleFog = null,
     onToggleRadioSpin = null,
     onOpenPassport = null,
     onOpenQuests = null,
+    onOpenExpeditions = null,
+    onSurpriseDestination = null,
+    onCompareActive = null,
     onToggleTour = null,
     onToggleMute = null,
     onZoomIn = null,
@@ -722,16 +752,21 @@ export class AtlasUI {
     this.countries = Array.isArray(countries) ? countries : Object.values(countries || {});
     this.flagsMap = flagsMap || {};
     this.lensConfigs = normalizeLensConfigs(lensConfigs);
+    this.ethnoAudio = ethnoAudio || null;
 
     this.callbacks = {
       onSelectCountry,
       onSetLens,
+      onLensAudio,
       onSetDepth,
       onCycleSunMode,
       onToggleFog,
       onToggleRadioSpin,
       onOpenPassport,
       onOpenQuests,
+      onOpenExpeditions,
+      onSurpriseDestination,
+      onCompareActive,
       onToggleTour,
       onToggleMute,
       onZoomIn,
@@ -748,6 +783,10 @@ export class AtlasUI {
       radioCountry: null,
       tour: false,
       muted: false,
+      questActive: false,
+      expeditionActive: false,
+      spotlightOpen: false,
+      compareOpen: false,
       visitedCount: 0,
       totalCount: this.countries.length || 197,
       rankName: 'Armchair Traveler'
@@ -757,7 +796,10 @@ export class AtlasUI {
     this._searchActiveIdx = -1;
     this._lensesOpen = false;
     this._toolsOpen = false;
+    this._shortcutsOpen = false;
     this._spotlightState = null;
+    this._welcomeHideTimer = null;
+    this._welcomeDismissed = this._readWelcomeDismissed() || this._hasBlockingOverlayOpen();
 
     // Reverse lookup of search aliases per ISO2
     this._aliasesByIso2 = new Map();
@@ -834,6 +876,83 @@ export class AtlasUI {
     this.setLensUI(this._state.lens);
     this.setSunModeUI(this._state.sunMode);
     this.updatePassportBadge(0, this._state.totalCount, this._state.rankName);
+    this.syncHudStateClasses();
+    document.body.classList.toggle('welcome-visible', !this._welcomeDismissed);
+  }
+
+  _readWelcomeDismissed() {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage?.getItem(WELCOME_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  _hasBlockingOverlayOpen() {
+    if (typeof document === 'undefined') return false;
+    const cls = document.body?.classList;
+    if (
+      cls?.contains('dossier-open') ||
+      cls?.contains('quest-active') ||
+      cls?.contains('expedition-active') ||
+      cls?.contains('spotlight-open') ||
+      cls?.contains('compare-open') ||
+      cls?.contains('shortcuts-open')
+    ) {
+      return true;
+    }
+    return Boolean(
+      document.querySelector(
+        '#dossier-root.is-open, #quest-banner-root .quest-banner, #quest-banner-root .expedition-card, #quest-banner-root .tour-card, #modal-root .atlas-modal-backdrop'
+      )
+    );
+  }
+
+  _playLensAudio(lensId) {
+    if (this._state.muted) return;
+    if (typeof this.callbacks.onLensAudio === 'function') {
+      this.callbacks.onLensAudio(lensId);
+      return;
+    }
+    if (typeof this.ethnoAudio?.playUiSound === 'function') {
+      this.ethnoAudio.playUiSound('lens');
+    } else if (typeof this.ethnoAudio?.playLensSwitch === 'function') {
+      this.ethnoAudio.playLensSwitch();
+    }
+  }
+
+  _playUiTick() {
+    if (this._state.muted) return;
+    if (typeof this.ethnoAudio?.playUiTick === 'function') {
+      this.ethnoAudio.playUiTick();
+    } else if (typeof this.ethnoAudio?.playUiSound === 'function') {
+      this.ethnoAudio.playUiSound('tick');
+    }
+  }
+
+  _triggerSurprise() {
+    this.dismissWelcome();
+    this.closeShortcuts();
+    this._closeAllPopovers();
+    this.hideToast();
+    if (typeof this.callbacks.onSurpriseDestination === 'function') {
+      this.callbacks.onSurpriseDestination();
+    } else if (this.countries.length && typeof this.callbacks.onSelectCountry === 'function') {
+      const pick = this.countries[Math.floor(Math.random() * this.countries.length)];
+      if (pick?.iso2) this.callbacks.onSelectCountry(pick.iso2);
+    }
+  }
+
+  _triggerExpeditions() {
+    this.dismissWelcome();
+    this.closeShortcuts();
+    this._closeAllPopovers();
+    this.hideToast();
+    if (typeof this.callbacks.onOpenExpeditions === 'function') {
+      this.callbacks.onOpenExpeditions();
+    } else {
+      this.callbacks.onOpenQuests?.();
+    }
   }
 
   _render() {
@@ -969,6 +1088,14 @@ export class AtlasUI {
                   <span class="pill-icon" data-role="mute-icon-m">🔊</span>
                   <span data-role="mute-label-m">Sound On</span>
                 </button>
+                <button type="button" class="tools-item-btn" data-action="tools-surprise">
+                  <span class="pill-icon" aria-hidden="true">✨</span>
+                  <span>Surprise Destination</span>
+                </button>
+                <button type="button" class="tools-item-btn" data-action="tools-shortcuts">
+                  <span class="pill-icon" aria-hidden="true">⌨</span>
+                  <span>Keyboard Shortcuts</span>
+                </button>
               </div>
             </div>
           </div>
@@ -993,21 +1120,99 @@ export class AtlasUI {
         <button type="button" class="radio-open-btn" data-action="radio-open-dossier" hidden>Open Dossier</button>
       </div>
 
+      <!-- Cinematic First-Impression Welcome Whisper (compact non-blocking floating pill) -->
+      <aside
+        class="atlas-welcome-whisper"
+        data-role="welcome-whisper"
+        role="region"
+        aria-label="Welcome to Living World Atlas"
+        ${this._welcomeDismissed ? 'hidden aria-hidden="true"' : ''}
+      >
+        <span class="welcome-whisper-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#e5b869" stroke-width="1.4"/>
+            <polygon points="12,5 14.3,12 12,19 9.7,12" fill="#e5b869" fill-opacity="0.88"/>
+            <circle cx="12" cy="12" r="1.4" fill="#09101e"/>
+          </svg>
+        </span>
+        <span class="welcome-whisper-copy">Spin the Earth · Click any nation to hear its voice &amp; music</span>
+        <div class="welcome-whisper-actions">
+          <button type="button" class="welcome-action-btn is-expedition" data-action="welcome-expedition">
+            <span aria-hidden="true">🧭</span>
+            <span>Start an Expedition</span>
+          </button>
+          <button type="button" class="welcome-action-btn is-surprise" data-action="welcome-surprise">
+            <span aria-hidden="true">✨</span>
+            <span>Surprise Me</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          class="welcome-dismiss-btn"
+          data-action="welcome-dismiss"
+          aria-label="Dismiss welcome invitation"
+          title="Dismiss"
+        >×</button>
+      </aside>
+
       <!-- Bottom-Left Active Lens Legend -->
       <aside class="atlas-lens-legend" data-role="lens-legend" hidden aria-label="Active data lens legend"></aside>
 
       <!-- Floating Interactive Landmark Spotlight Card -->
       <aside class="landmark-spotlight" data-role="landmark-spotlight" hidden role="dialog" aria-label="Landmark Spotlight"></aside>
 
-      <!-- Bottom-Right Globe Navigation Controls -->
-      <div class="atlas-nav-controls" role="group" aria-label="Globe zoom and orientation">
-        <button type="button" class="nav-ctrl-btn" data-action="zoom-in" aria-label="Zoom in" title="Zoom In">+</button>
-        <button type="button" class="nav-ctrl-btn" data-action="zoom-out" aria-label="Zoom out" title="Zoom Out">−</button>
-        <button type="button" class="nav-ctrl-btn" data-action="reset-view" aria-label="Reset globe view" title="Reset North & View">🧭</button>
+      <!-- Bottom-Right Globe Navigation & Quick-Action Controls -->
+      <div class="atlas-nav-controls" role="group" aria-label="Globe navigation and quick actions">
+        <button type="button" class="nav-ctrl-btn is-surprise-btn" data-action="surprise" aria-label="Surprise Destination" title="Surprise Destination (S)">✨</button>
+        <button type="button" class="nav-ctrl-btn" data-action="zoom-in" aria-label="Zoom in" title="Zoom In (+)">+</button>
+        <button type="button" class="nav-ctrl-btn" data-action="zoom-out" aria-label="Zoom out" title="Zoom Out (−)">−</button>
+        <button type="button" class="nav-ctrl-btn" data-action="reset-view" aria-label="Reset globe view" title="Reset North &amp; View">🧭</button>
+        <button type="button" class="nav-ctrl-btn is-shortcuts-btn" data-action="shortcuts" aria-label="Keyboard Shortcuts" aria-expanded="false" aria-haspopup="dialog" title="Keyboard Shortcuts (?)">?</button>
       </div>
 
       <!-- Celebratory Toast Stack -->
       <div class="atlas-toast-stack" data-role="toast-stack" aria-live="polite"></div>
+
+      <!-- Obsidian & Brass Keyboard Shortcuts Modal -->
+      <div
+        class="atlas-modal-backdrop atlas-shortcuts-backdrop"
+        data-role="shortcuts-modal"
+        hidden
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="atlas-shortcuts-title"
+      >
+        <div class="atlas-modal atlas-shortcuts-modal">
+          <div class="modal-header shortcuts-header">
+            <div class="shortcuts-title-group">
+              <div class="shortcuts-eyebrow">NAVIGATOR'S REFERENCE</div>
+              <h2 id="atlas-shortcuts-title" class="shortcuts-title">Keyboard Shortcuts</h2>
+            </div>
+            <button
+              type="button"
+              class="modal-close shortcuts-close-btn"
+              data-action="close-shortcuts"
+              aria-label="Close keyboard shortcuts"
+              title="Close (Esc)"
+            >×</button>
+          </div>
+          <div class="shortcuts-body">
+            <div class="shortcuts-grid">
+              ${KEYBOARD_SHORTCUT_ITEMS.map((item) => `
+                <div class="shortcut-row">
+                  <span class="shortcut-keys">
+                    ${item.keys.map((k, i) => `${i > 0 && item.sep ? `<span class="shortcut-sep">${escapeHtml(item.sep)}</span>` : ''}<kbd class="shortcut-kbd">${escapeHtml(k)}</kbd>`).join('')}
+                  </span>
+                  <span class="shortcut-desc">${escapeHtml(item.desc)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="shortcuts-footer">
+            <span>Shortcuts pause automatically while typing in Search.</span>
+          </div>
+        </div>
+      </div>
     `;
   }
 
@@ -1020,11 +1225,13 @@ export class AtlasUI {
     searchInput?.addEventListener('input', () => {
       const q = searchInput.value;
       if (clearBtn) clearBtn.hidden = !q;
+      this.dismissWelcome();
       this.hideToast();
       this._updateSearch(q);
     });
 
     searchInput?.addEventListener('focus', () => {
+      this.dismissWelcome();
       this.hideToast();
       if (searchInput.value.trim()) this._updateSearch(searchInput.value);
     });
@@ -1066,8 +1273,13 @@ export class AtlasUI {
     // Depth buttons
     this.rootEl.querySelectorAll('[data-depth]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const prevDepth = this._state.depth;
         const tier = btn.dataset.depth;
+        this.dismissWelcome();
         this.setDepthUI(tier);
+        if (tier && tier !== prevDepth) {
+          this._playUiTick();
+        }
         this.callbacks.onSetDepth?.(tier);
       });
     });
@@ -1075,15 +1287,21 @@ export class AtlasUI {
     // Lens popover toggle & items
     this.rootEl.querySelector('[data-action="toggle-lenses"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      this.dismissWelcome();
       this._setLensesOpen(!this._lensesOpen);
       if (this._lensesOpen) this._setToolsOpen(false);
     });
 
     this.rootEl.querySelectorAll('[data-lens-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const prevLens = this._state.lens;
         const id = btn.dataset.lensId;
+        this.dismissWelcome();
         this.setLensUI(id);
         this._setLensesOpen(false);
+        if (id && id !== prevLens) {
+          this._playLensAudio(id);
+        }
         this.callbacks.onSetLens?.(id);
       });
     });
@@ -1091,52 +1309,115 @@ export class AtlasUI {
     // Portrait tools menu toggle
     this.rootEl.querySelector('[data-action="toggle-tools"]')?.addEventListener('click', (e) => {
       e.stopPropagation();
+      this.dismissWelcome();
       this._setToolsOpen(!this._toolsOpen);
       if (this._toolsOpen) this._setLensesOpen(false);
     });
 
     // Bind both desktop inline and portrait popover action buttons
     this.rootEl.querySelectorAll('[data-action="cycle-sun"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.callbacks.onCycleSunMode?.());
+      btn.addEventListener('click', () => {
+        this.dismissWelcome();
+        this.callbacks.onCycleSunMode?.();
+      });
     });
     this.rootEl.querySelectorAll('[data-action="toggle-fog"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.callbacks.onToggleFog?.());
+      btn.addEventListener('click', () => {
+        this.dismissWelcome();
+        this.callbacks.onToggleFog?.();
+      });
     });
     this.rootEl.querySelectorAll('[data-action="toggle-radio"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.callbacks.onToggleRadioSpin?.());
+      btn.addEventListener('click', () => {
+        this.dismissWelcome();
+        this.callbacks.onToggleRadioSpin?.();
+      });
     });
     this.rootEl.querySelectorAll('[data-action="toggle-tour"]').forEach((btn) => {
-      btn.addEventListener('click', () => this.callbacks.onToggleTour?.());
+      btn.addEventListener('click', () => {
+        this.dismissWelcome();
+        this.callbacks.onToggleTour?.();
+      });
     });
     this.rootEl.querySelectorAll('[data-action="toggle-mute"]').forEach((btn) => {
       btn.addEventListener('click', () => this.callbacks.onToggleMute?.());
     });
 
     this.rootEl.querySelector('[data-action="open-passport"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
+      this.closeShortcuts();
       this._closeAllPopovers();
       this.hideToast();
       this.callbacks.onOpenPassport?.();
     });
     this.rootEl.querySelector('[data-action="open-quests"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
+      this.closeShortcuts();
       this._closeAllPopovers();
       this.hideToast();
       this.callbacks.onOpenQuests?.();
     });
 
+    // Welcome Whisper quick actions & dismiss
+    this.rootEl.querySelector('[data-action="welcome-expedition"]')?.addEventListener('click', () => {
+      this._triggerExpeditions();
+    });
+    this.rootEl.querySelector('[data-action="welcome-surprise"]')?.addEventListener('click', () => {
+      this._triggerSurprise();
+    });
+    this.rootEl.querySelector('[data-action="welcome-dismiss"]')?.addEventListener('click', () => {
+      this._playUiTick();
+      this.dismissWelcome();
+    });
+
+    // Surprise Destination & Keyboard Shortcuts triggers (nav stack + portrait overflow menu)
+    this.rootEl.querySelectorAll('[data-action="surprise"], [data-action="tools-surprise"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._triggerSurprise();
+      });
+    });
+    this.rootEl.querySelectorAll('[data-action="shortcuts"], [data-action="tools-shortcuts"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._closeAllPopovers();
+        this.toggleShortcuts();
+      });
+    });
+
+    // Keyboard Shortcuts Modal backdrop & close button
+    const shortcutsModal = this.rootEl.querySelector('[data-role="shortcuts-modal"]');
+    shortcutsModal?.addEventListener('click', (e) => {
+      if (e.target === shortcutsModal) {
+        this.closeShortcuts();
+      }
+    });
+    shortcutsModal?.querySelector('[data-action="close-shortcuts"]')?.addEventListener('click', () => {
+      this.closeShortcuts();
+    });
+
     // Radio tuner "Open Dossier"
     this.rootEl.querySelector('[data-action="radio-open-dossier"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
       if (this._state.radioCountry?.iso2) {
         this.callbacks.onSelectCountry?.(this._state.radioCountry.iso2);
       }
     });
 
     // Navigation controls
-    this.rootEl.querySelector('[data-action="zoom-in"]')?.addEventListener('click', () => this.callbacks.onZoomIn?.());
-    this.rootEl.querySelector('[data-action="zoom-out"]')?.addEventListener('click', () => this.callbacks.onZoomOut?.());
-    this.rootEl.querySelector('[data-action="reset-view"]')?.addEventListener('click', () => this.callbacks.onResetView?.());
+    this.rootEl.querySelector('[data-action="zoom-in"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
+      this.callbacks.onZoomIn?.();
+    });
+    this.rootEl.querySelector('[data-action="zoom-out"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
+      this.callbacks.onZoomOut?.();
+    });
+    this.rootEl.querySelector('[data-action="reset-view"]')?.addEventListener('click', () => {
+      this.dismissWelcome();
+      this.callbacks.onResetView?.();
+    });
 
     // Close popovers & search on outside click
-    document.addEventListener('pointerdown', (e) => {
+    this._onDocumentPointerDown = (e) => {
       if (!this.rootEl) return;
       const target = e.target;
       if (!target.closest?.('.atlas-search-wrap')) {
@@ -1145,30 +1426,114 @@ export class AtlasUI {
       if (!target.closest?.('.atlas-popover-anchor')) {
         this._closeAllPopovers();
       }
-    });
+    };
+    document.addEventListener('pointerdown', this._onDocumentPointerDown);
 
-    // Keyboard "/" shortcut to focus instant search
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const tag = e.target?.tagName;
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !e.target?.isContentEditable) {
+    // Global keyboard shortcuts (strictly disabled inside editable inputs or with modifier keys)
+    this._onKeyDown = (e) => {
+      if (!this.rootEl) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const editable = isEditableTarget(e.target) || isEditableTarget(document.activeElement);
+
+      if (e.key === 'Escape') {
+        if (this._shortcutsOpen) {
           e.preventDefault();
-          searchInput?.focus();
+          e.stopImmediatePropagation();
+          this.closeShortcuts();
+          return;
         }
-      } else if (e.key === 'Escape') {
+        const hadPopover = this._lensesOpen || this._toolsOpen;
         this._closeAllPopovers();
         this._hideSearchResults();
-      }
-    });
-    // Immediately dismiss any visible passport toast whenever a quest banner opens or updates
-    const questRoot = document.getElementById('quest-banner-root') || document.getElementById('quest-banner');
-    if (questRoot && typeof MutationObserver !== 'undefined') {
-      this._questBannerObserver = new MutationObserver(() => {
-        if (questRoot.querySelector('.quest-banner') || questRoot.id === 'quest-banner') {
-          this.hideToast();
+        if (hadPopover) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
         }
-      });
-      this._questBannerObserver.observe(questRoot, { childList: true, subtree: true });
+        return;
+      }
+
+      if (editable) return;
+
+      if (e.key === '?') {
+        if (e.repeat) return;
+        e.preventDefault();
+        this.toggleShortcuts();
+        return;
+      }
+
+      if (e.key === '/') {
+        e.preventDefault();
+        this.closeShortcuts();
+        this._closeAllPopovers();
+        this.dismissWelcome();
+        searchInput?.focus();
+        return;
+      }
+
+      if (e.repeat) return;
+
+      const lower = String(e.key || '').toLowerCase();
+      if (lower === 's') {
+        e.preventDefault();
+        this._triggerSurprise();
+      } else if (lower === 'e') {
+        e.preventDefault();
+        this._triggerExpeditions();
+      } else if (lower === 'c') {
+        e.preventDefault();
+        this.dismissWelcome();
+        this.closeShortcuts();
+        this._closeAllPopovers();
+        this.callbacks.onCompareActive?.();
+      } else if (lower === 'd') {
+        e.preventDefault();
+        this.dismissWelcome();
+        this.callbacks.onCycleSunMode?.();
+      } else if (lower === 'f') {
+        e.preventDefault();
+        this.dismissWelcome();
+        this.callbacks.onToggleFog?.();
+      } else if (lower === 'r') {
+        e.preventDefault();
+        this.dismissWelcome();
+        this.callbacks.onToggleRadioSpin?.();
+      } else if (lower === 'm') {
+        e.preventDefault();
+        this.callbacks.onToggleMute?.();
+      }
+    };
+    window.addEventListener('keydown', this._onKeyDown);
+
+    // Keep body HUD collision flags synced automatically & dismiss Welcome Whisper / toasts cleanly
+    if (typeof MutationObserver !== 'undefined') {
+      const questRoot = document.getElementById('quest-banner-root') || document.getElementById('quest-banner');
+      if (questRoot) {
+        this._questBannerObserver = new MutationObserver(() => {
+          this.syncHudStateClasses();
+        });
+        this._questBannerObserver.observe(questRoot, { childList: true, subtree: true });
+      }
+
+      const modalRoot = document.getElementById('modal-root');
+      if (modalRoot) {
+        this._modalObserver = new MutationObserver(() => {
+          if (modalRoot.childElementCount > 0) {
+            this.dismissWelcome();
+          }
+        });
+        this._modalObserver.observe(modalRoot, { childList: true });
+      }
+
+      const dossierRoot = document.getElementById('dossier-root');
+      if (dossierRoot) {
+        this._dossierObserver = new MutationObserver(() => {
+          if (dossierRoot.classList.contains('is-open')) {
+            this.dismissWelcome();
+          }
+        });
+        this._dossierObserver.observe(dossierRoot, { attributes: true, attributeFilter: ['class'] });
+      }
     }
 
     // Inform user cleanly if a greeting voice clip is unavailable while hard-offline
@@ -1182,6 +1547,19 @@ export class AtlasUI {
       );
     };
     window.addEventListener('atlas:audio-offline', this._onAudioOffline);
+
+    // Inform user cleanly when an uncached voice clip falls back to Browser TTS offline
+    this._onVoiceFallback = (e) => {
+      const detail = e?.detail || {};
+      const languageName = String(detail.languageName || '').trim();
+      const langSegment = languageName ? `${languageName} ` : '';
+      this.showToast(
+        'Using offline browser speech',
+        `Reconnect once to cache the recorded ${langSegment}voice`,
+        '🗣'
+      );
+    };
+    window.addEventListener('atlas:voice-fallback', this._onVoiceFallback);
   }
 
   _setLensesOpen(open) {
@@ -1683,6 +2061,7 @@ export class AtlasUI {
 
   _pickSearchMatch(match) {
     if (!match) return;
+    this.dismissWelcome();
     if (match.kind === 'disputed' && match.disputed) {
       const disp = match.disputed;
       this._clearSearchInputAndDropdown();
@@ -1773,6 +2152,191 @@ export class AtlasUI {
   // Public Helper Methods
   // -------------------------------------------------------------------------
 
+  setEthnoAudio(ethnoAudio) {
+    this.ethnoAudio = ethnoAudio || null;
+  }
+
+  dismissWelcome({ persist = true, immediate = false } = {}) {
+    const el = this.rootEl?.querySelector('[data-role="welcome-whisper"]');
+    const wasVisible = !this._welcomeDismissed;
+    this._welcomeDismissed = true;
+    if (persist) {
+      try {
+        if (typeof window !== 'undefined') {
+          window.sessionStorage?.setItem(WELCOME_DISMISSED_KEY, '1');
+        }
+      } catch {
+        // Ignore storage restrictions (e.g. private browsing)
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.body?.classList.remove('welcome-visible');
+    }
+    if (!el) return wasVisible;
+
+    if (this._welcomeHideTimer) {
+      clearTimeout(this._welcomeHideTimer);
+      this._welcomeHideTimer = null;
+    }
+
+    el.setAttribute('aria-hidden', 'true');
+    el.style.pointerEvents = 'none';
+
+    if (immediate || el.hidden) {
+      el.classList.remove('is-dismissing');
+      el.hidden = true;
+      return wasVisible;
+    }
+
+    el.classList.add('is-dismissing');
+    this._welcomeHideTimer = setTimeout(() => {
+      this._welcomeHideTimer = null;
+      el.hidden = true;
+      el.classList.remove('is-dismissing');
+    }, 180);
+    return wasVisible;
+  }
+
+  showWelcome() {
+    const el = this.rootEl?.querySelector('[data-role="welcome-whisper"]');
+    if (!el) return;
+    if (this._welcomeHideTimer) {
+      clearTimeout(this._welcomeHideTimer);
+      this._welcomeHideTimer = null;
+    }
+    this._welcomeDismissed = false;
+    el.classList.remove('is-dismissing');
+    el.removeAttribute('aria-hidden');
+    el.style.pointerEvents = '';
+    el.hidden = false;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.add('welcome-visible');
+    }
+  }
+
+  isWelcomeVisible() {
+    const el = this.rootEl?.querySelector('[data-role="welcome-whisper"]');
+    return Boolean(!this._welcomeDismissed && el && !el.hidden);
+  }
+
+  openShortcuts() {
+    const modal = this.rootEl?.querySelector('[data-role="shortcuts-modal"]');
+    if (!modal) return;
+    this.dismissWelcome();
+    this._closeAllPopovers();
+    this._hideSearchResults();
+    this.hideToast();
+    this._shortcutsOpen = true;
+    modal.hidden = false;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.add('shortcuts-open');
+    }
+    const triggerBtn = this.rootEl?.querySelector('[data-action="shortcuts"]');
+    if (triggerBtn) {
+      triggerBtn.setAttribute('aria-expanded', 'true');
+      triggerBtn.classList.add('is-open');
+    }
+    this._playUiTick();
+    modal.querySelector('[data-action="close-shortcuts"]')?.focus?.({ preventScroll: true });
+  }
+
+  closeShortcuts() {
+    const modal = this.rootEl?.querySelector('[data-role="shortcuts-modal"]');
+    this._shortcutsOpen = false;
+    if (modal) modal.hidden = true;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.remove('shortcuts-open');
+    }
+    const triggerBtn = this.rootEl?.querySelector('[data-action="shortcuts"]');
+    if (triggerBtn) {
+      triggerBtn.setAttribute('aria-expanded', 'false');
+      triggerBtn.classList.remove('is-open');
+    }
+  }
+
+  toggleShortcuts() {
+    if (this._shortcutsOpen) {
+      this.closeShortcuts();
+    } else {
+      this.openShortcuts();
+    }
+    return this._shortcutsOpen;
+  }
+
+  isShortcutsOpen() {
+    return Boolean(this._shortcutsOpen);
+  }
+
+  setQuestBannerActive(active) {
+    const on = Boolean(active);
+    this._state.questActive = on;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.toggle('quest-active', on);
+    }
+    if (on) {
+      this.dismissWelcome();
+      this.hideToast();
+    }
+  }
+
+  setExpeditionActive(active) {
+    const on = Boolean(active);
+    this._state.expeditionActive = on;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.toggle('expedition-active', on);
+    }
+    if (on) {
+      this.dismissWelcome();
+      this.hideToast();
+    }
+  }
+
+  setSpotlightOpen(open) {
+    const on = Boolean(open);
+    this._state.spotlightOpen = on;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.toggle('spotlight-open', on);
+    }
+    if (on) {
+      this.dismissWelcome();
+    }
+  }
+
+  setCompareOpen(open) {
+    const on = Boolean(open);
+    this._state.compareOpen = on;
+    if (typeof document !== 'undefined') {
+      document.body?.classList.toggle('compare-open', on);
+    }
+    if (on) {
+      this.dismissWelcome();
+      this._closeAllPopovers();
+    }
+  }
+
+  syncHudStateClasses() {
+    if (typeof document === 'undefined') return;
+    const questRoot = document.getElementById('quest-banner-root') || document.getElementById('quest-banner');
+    const hasBannerCard = Boolean(
+      questRoot &&
+      (questRoot.querySelector('.quest-banner, .expedition-card, .tour-card') ||
+        (questRoot.id === 'quest-banner' && questRoot.childElementCount > 0))
+    );
+    const hasExpedition = Boolean(questRoot?.querySelector('.expedition-card'));
+    const hasTour = Boolean(questRoot?.querySelector('.tour-card'));
+
+    this._state.questActive = hasBannerCard;
+    this._state.expeditionActive = hasExpedition;
+    document.body?.classList.toggle('quest-active', hasBannerCard);
+    document.body?.classList.toggle('expedition-active', hasExpedition);
+    document.body?.classList.toggle('tour-active', hasTour);
+
+    if (hasBannerCard) {
+      this.hideToast();
+      this.dismissWelcome();
+    }
+  }
+
   setDepthUI(tier) {
     if (!tier) return;
     this._state.depth = tier;
@@ -1790,6 +2354,9 @@ export class AtlasUI {
   setLensUI(lensId) {
     const id = String(lensId || 'satellite').toLowerCase();
     this._state.lens = id;
+    if (id !== 'satellite') {
+      this.dismissWelcome();
+    }
     const cfg = this.lensConfigs.find((l) => l.id === id) || this.lensConfigs[0];
 
     const btnIcon = this.rootEl?.querySelector('[data-role="lens-btn-icon"]');
@@ -1809,9 +2376,17 @@ export class AtlasUI {
 
     if (!cfg || id === 'satellite' || !cfg.legend?.length) {
       legendEl.hidden = true;
+      legendEl.classList.remove('is-multi-col');
+      legendEl.removeAttribute('data-lens');
+      legendEl.removeAttribute('data-swatch-count');
       legendEl.innerHTML = '';
       return;
     }
+
+    const isMultiCol = cfg.legend.length >= 8;
+    legendEl.classList.toggle('is-multi-col', isMultiCol);
+    legendEl.dataset.lens = id;
+    legendEl.dataset.swatchCount = String(cfg.legend.length);
 
     legendEl.innerHTML = `
       <div class="legend-header">
@@ -1821,7 +2396,7 @@ export class AtlasUI {
           ${cfg.description ? `<div class="legend-desc">${escapeHtml(cfg.description)}</div>` : ''}
         </div>
       </div>
-      <div class="legend-swatches">
+      <div class="legend-swatches${isMultiCol ? ' is-multi-col' : ''}">
         ${cfg.legend.map((sw) => {
           const isDisputed = sw.pattern === 'disputed' || sw.id === 'disputed';
           return `
@@ -1829,7 +2404,7 @@ export class AtlasUI {
               ${isDisputed
                 ? '<i class="legend-dot legend-swatch-disputed" aria-hidden="true"></i>'
                 : `<i class="legend-dot" style="background:${escapeHtml(sw.color)}" aria-hidden="true"></i>`}
-              <span>${escapeHtml(sw.label)}</span>
+              <span class="legend-swatch-label">${escapeHtml(sw.label)}</span>
             </span>
           `;
         }).join('')}
@@ -1861,6 +2436,7 @@ export class AtlasUI {
   setFogUI(enabled) {
     const on = Boolean(enabled);
     this._state.fog = on;
+    if (on) this.dismissWelcome();
     this.rootEl?.querySelectorAll('[data-action="toggle-fog"]').forEach((btn) => {
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1876,6 +2452,7 @@ export class AtlasUI {
     const on = Boolean(enabled);
     this._state.radio = on;
     this._state.radioCountry = country || null;
+    if (on) this.dismissWelcome();
 
     this.rootEl?.querySelectorAll('[data-action="toggle-radio"]').forEach((btn) => {
       btn.classList.toggle('is-active', on);
@@ -1913,6 +2490,7 @@ export class AtlasUI {
   setTourUI(active) {
     const on = Boolean(active);
     this._state.tour = on;
+    if (on) this.dismissWelcome();
     this.rootEl?.querySelectorAll('[data-action="toggle-tour"]').forEach((btn) => {
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -2011,11 +2589,18 @@ export class AtlasUI {
     const resultsEl = this.rootEl?.querySelector('[data-role="search-results"]');
     if (resultsEl && !resultsEl.hidden) return;
 
-    // Suppress passport stamp toasts while an active quest banner is on screen
-    const hasQuestBanner = Boolean(document.querySelector('#quest-banner-root .quest-banner, #quest-banner'));
+    // Suppress passport stamp toasts while an active quest, expedition, or tour banner is on screen
+    const hasQuestBanner = Boolean(
+      document.querySelector('#quest-banner-root .quest-banner, #quest-banner-root .expedition-card, #quest-banner-root .tour-card, #quest-banner')
+    );
     if (hasQuestBanner && /^passport\s+stamped/i.test(String(title))) {
       this.hideToast();
       return;
+    }
+
+    // Dismiss Welcome Whisper cleanly so a bottom-center toast never overlaps it
+    if (!this._welcomeDismissed) {
+      this.dismissWelcome({ immediate: true });
     }
 
     while (stack.children.length >= 1) {
@@ -2130,7 +2715,7 @@ export class AtlasUI {
     });
 
     el.hidden = false;
-    document.body.classList.add('spotlight-open');
+    this.setSpotlightOpen(true);
   }
 
   hideLandmarkSpotlight(invokeCallback = false) {
@@ -2141,7 +2726,7 @@ export class AtlasUI {
       el.hidden = true;
       el.innerHTML = '';
     }
-    document.body.classList.remove('spotlight-open');
+    this.setSpotlightOpen(false);
     if (invokeCallback && prevState?.opts?.onClose) {
       prevState.opts.onClose();
     }
@@ -2158,13 +2743,40 @@ export class AtlasUI {
   }
 
   dispose() {
+    if (this._welcomeHideTimer) {
+      clearTimeout(this._welcomeHideTimer);
+      this._welcomeHideTimer = null;
+    }
     if (this._onAudioOffline && typeof window !== 'undefined') {
       window.removeEventListener('atlas:audio-offline', this._onAudioOffline);
       this._onAudioOffline = null;
     }
+    if (this._onVoiceFallback && typeof window !== 'undefined') {
+      window.removeEventListener('atlas:voice-fallback', this._onVoiceFallback);
+      this._onVoiceFallback = null;
+    }
+    if (this._onKeyDown && typeof window !== 'undefined') {
+      window.removeEventListener('keydown', this._onKeyDown);
+      this._onKeyDown = null;
+    }
+    if (this._onDocumentPointerDown && typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', this._onDocumentPointerDown);
+      this._onDocumentPointerDown = null;
+    }
     if (this._questBannerObserver) {
       this._questBannerObserver.disconnect();
       this._questBannerObserver = null;
+    }
+    if (this._modalObserver) {
+      this._modalObserver.disconnect();
+      this._modalObserver = null;
+    }
+    if (this._dossierObserver) {
+      this._dossierObserver.disconnect();
+      this._dossierObserver = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.body?.classList.remove('welcome-visible', 'shortcuts-open');
     }
   }
 }

@@ -146,7 +146,7 @@ export const VALID_SCALES = new Set([
   'pelog', 'slendro', 'west_african_penta', 'mbira_hexatonic',
   'ethiopian_qenet', 'malagasy_valiha', 'east_african_lyre',
   'celtic_dorian', 'iberian_phrygian', 'nordic_lydian', 'balkan_aksak',
-  'andean_minor', 'tango_harmonic', 'paraguayan_guarania', 'caribbean_major',
+  'andean_minor', 'tango_harmonic', 'paraguayan_guarania', 'brazilian_samba_choro', 'caribbean_major',
   'appalachian_mixolydian', 'polynesian_major'
 ]);
 
@@ -4044,7 +4044,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'tropical',
     biomeLabel: 'Amazon Rainforest, Pantanal Wetlands & Atlantic Bays',
     musicRegion: 'latin_caribbean',
-    scaleId: 'caribbean_major',
+    scaleId: 'brazilian_samba_choro',
     instruments: ['berimbau', 'guitar', 'accordion'],
     wonder: {
       animal: 'Jaguar, Hyacinth Macaw & Pink Amazon River Dolphin',

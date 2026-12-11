@@ -17,7 +17,7 @@ const BIOME_PALETTES = {
     accent: '#38d9c0',
     motif: 'tropical',
     photo: 'assets/photos/biome_tropical.jpg',
-    caption: 'Emerald rainforest canopy and misty tropical river valleys'
+    caption: 'Lush emerald primary tropical rainforest canopy and sunlit jungle ridges'
   },
   desert: {
     label: 'Arid Desert & Oasis',
@@ -143,7 +143,7 @@ const BIOME_PALETTES = {
     accent: '#38d9c0',
     motif: 'island',
     photo: 'assets/photos/biome_island.jpg',
-    caption: 'Turquoise coral lagoons and volcanic island silhouettes'
+    caption: 'Crystal-clear turquoise lagoon, white coral sands, and palm shoreline'
   }
 };
 
@@ -531,12 +531,18 @@ function getLandmarkCategoryIcon(cat) {
   return '🏛';
 }
 
-function buildDocumentaryChapters(country, slides, depthTier) {
+function buildDocumentaryChapters(country, slides, depthTier, isRepresentative = false) {
   const name = country?.name || 'this nation';
   const capital = getCountryField(country, ['capital'], 'its capital');
   const region = country?.subregion || country?.continent || 'this region';
   const biomeKey = normalizeBiomeKey(country);
   const biomeLabel = country?.biomeLabel || BIOME_PALETTES[biomeKey]?.label || 'distinctive landscapes';
+  const isRep = Boolean(
+    isRepresentative ||
+    country?.media?.isRepresentativeLandscape ||
+    String(slides?.[0]?.src || '').includes('biome_')
+  );
+  const repPhotoCaption = slides?.[0]?.caption || `Representative regional landscape — ${BIOME_PALETTES[biomeKey]?.caption || biomeLabel.toLowerCase()}`;
 
   const w = country?.wonder || country?.wonders || {};
   const wildlife = getCountryField(country, [
@@ -577,10 +583,12 @@ function buildDocumentaryChapters(country, slides, depthTier) {
   if (depthTier === 'explorer') {
     return [
       {
-        label: 'I. Wonder',
-        caption: explorerFact
-          ? `${truncateText(explorerFact, 165)}`
-          : `Welcome to ${name}! Explore ${landmark} — one of the most unforgettable sights in ${region}.`
+        label: isRep ? 'I. Nature' : 'I. Wonder',
+        caption: isRep
+          ? truncateText(`${repPhotoCaption}. ${explorerFact || `Explore ${name}'s ${biomeLabel.toLowerCase()} across ${region}!`}`, 175)
+          : (explorerFact
+              ? `${truncateText(explorerFact, 165)}`
+              : `Welcome to ${name}! Explore ${landmark} — one of the most unforgettable sights in ${region}.`)
       },
       {
         label: 'II. Wildlife & Taste',
@@ -604,9 +612,11 @@ function buildDocumentaryChapters(country, slides, depthTier) {
     return [
       {
         label: 'I. Monograph',
-        caption: scholarNote
-          ? truncateText(scholarNote, 185)
-          : `${landmark} anchors the architectural and cultural landscape of ${name} in ${region}${unesco ? `, recognized via ${unesco}` : ''}.`
+        caption: isRep
+          ? truncateText(`${repPhotoCaption}. ${scholarNote || `${biomeLabel} shapes the geography of ${name} in ${region}${unesco ? `, recognized via ${unesco}` : ''}.`}`, 190)
+          : (scholarNote
+              ? truncateText(scholarNote, 185)
+              : `${landmark} anchors the architectural and cultural landscape of ${name} in ${region}${unesco ? `, recognized via ${unesco}` : ''}.`)
       },
       {
         label: 'II. Biogeography',
@@ -622,10 +632,12 @@ function buildDocumentaryChapters(country, slides, depthTier) {
   // Navigator (default)
   return [
     {
-      label: 'I. Landmark',
-      caption: navigatorSummary
-        ? truncateText(navigatorSummary, 175)
-        : `Journey into ${name}: ${landmark} stands as a defining landmark across ${region}.`
+      label: isRep ? 'I. Landscape' : 'I. Landmark',
+      caption: isRep
+        ? truncateText(`${repPhotoCaption}. ${navigatorSummary || `Journey across ${name}'s ${biomeLabel.toLowerCase()} in ${region}.`}`, 185)
+        : (navigatorSummary
+            ? truncateText(navigatorSummary, 175)
+            : `Journey into ${name}: ${landmark} stands as a defining landmark across ${region}.`)
     },
     {
       label: 'II. Culture & Nature',
@@ -744,7 +756,7 @@ export class MediaTheater {
       kbClass: 'kb-pan-left'
     });
 
-    this._chapters = buildDocumentaryChapters(country, this._slides, depthTier);
+    this._chapters = buildDocumentaryChapters(country, this._slides, depthTier, isRepresentative);
 
     containerEl.innerHTML = '';
 

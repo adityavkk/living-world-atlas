@@ -1052,7 +1052,9 @@ function main() {
       : Object.values(musicManifest)[0] || null;
     let resolvedAuthenticity = musicTrackEntry?.authenticity;
     if (
-      (resolvedAuthenticity === 'field_recording' || resolvedAuthenticity === 'studio_demo') &&
+      (resolvedAuthenticity === 'field_recording' ||
+        resolvedAuthenticity === 'archival_disc' ||
+        resolvedAuthenticity === 'studio_demo') &&
       Array.isArray(musicTrackEntry?.originCountries) &&
       musicTrackEntry.originCountries.length > 0 &&
       !musicTrackEntry.originCountries.includes(iso2)
@@ -1303,12 +1305,14 @@ function main() {
   const FORBIDDEN_SATELLITE_BIOME_FILES = new Set([
     'File:Eurasian_steppe_belt.jpg',
     'File:Alps_2007-03-13_10.10UTC_1px-250m.jpg',
-    'File:Sahara_real_color.jpg'
+    'File:Sahara_real_color.jpg',
+    'File:Bora_Bora_ISS006.jpg',
+    'File:Amazon17_(5641020319).jpg'
   ]);
-  for (const bKey of ['BIOME_STEPPE', 'BIOME_ALPINE', 'BIOME_DESERT']) {
+  for (const bKey of ['BIOME_STEPPE', 'BIOME_ALPINE', 'BIOME_DESERT', 'BIOME_ISLAND', 'BIOME_TROPICAL']) {
     const src = String(photoManifest[bKey]?.sourceFile || '');
     if (!src || FORBIDDEN_SATELLITE_BIOME_FILES.has(src)) {
-      errors.push(`R7 P1-2 FAIL: ${bKey} must use a real ground-level landscape photograph, got "${src}"`);
+      errors.push(`R7/R9 BIOME FAIL: ${bKey} must use a real unobstructed ground-level landscape photograph, got "${src}"`);
     }
   }
 
@@ -1474,14 +1478,23 @@ function main() {
         errors.push(`Regional music mismatch (v4): MV must NEVER use Tanzanian Ngoma (${c.musicTrackId}: ${mvTrackDesc.trim()})`);
       }
     }
+    if (c.iso2 === 'BR' && c.scaleId !== 'brazilian_samba_choro') {
+      errors.push(`Cultural scale mismatch (R9): BR must use brazilian_samba_choro, got '${c.scaleId}'`);
+    }
     if (c.musicTrackId && Object.keys(musicManifest).length > 0 && !musicManifest[c.musicTrackId]) {
       errors.push(`Missing musicTrackId '${c.musicTrackId}' in assets/audio/music/manifest.json for ${c.iso2}`);
     }
+    const VALID_MUSIC_AUTH_TIERS = new Set(['field_recording', 'archival_disc', 'studio_demo', 'regional_standin']);
     if (c.musicTrackId && musicManifest[c.musicTrackId]) {
       const mEntry = musicManifest[c.musicTrackId];
       if (mEntry.authenticity !== undefined) {
+        if (!VALID_MUSIC_AUTH_TIERS.has(mEntry.authenticity)) {
+          errors.push(`Invalid musicManifest authenticity tier for ${c.musicTrackId}: '${mEntry.authenticity}'`);
+        }
         const expectedAuth = (
-          (mEntry.authenticity === 'field_recording' || mEntry.authenticity === 'studio_demo') &&
+          (mEntry.authenticity === 'field_recording' ||
+            mEntry.authenticity === 'archival_disc' ||
+            mEntry.authenticity === 'studio_demo') &&
           Array.isArray(mEntry.originCountries) &&
           mEntry.originCountries.length > 0 &&
           !mEntry.originCountries.includes(c.iso2)
@@ -1649,6 +1662,15 @@ function main() {
           }
           if (a1Names.some(n => /[^\x00-\x7F]/.test(n))) {
             errors.push(`Unstripped Sinhala diacritics detected in assets/admin1/LK.json`);
+          }
+        }
+        if (c.iso2 === 'JP') {
+          if (a1.count !== 47) {
+            errors.push(`Expected 47 JP prefectures in assets/admin1/JP.json, got ${a1.count}`);
+          }
+          const nonPref = a1States.filter(s => s.type !== 'Prefecture');
+          if (nonPref.length > 0) {
+            errors.push(`Non-Prefecture JP Admin-1 types detected in assets/admin1/JP.json: ${nonPref.map(s => `${s.name}:${s.type}`).join(', ')}`);
           }
         }
       } catch (err) {
