@@ -1323,8 +1323,8 @@ export const AMERICAS_WORLDS = {
       clouds: 4
     },
     geographyLabels: [
-      { text: 'Atacama Desert', lat: -23.5, lon: -69.2, x: 0.56, y: 0.16, kind: 'region', rotate: 0 },
-      { text: 'Andes Cordillera', lat: -33.5, lon: -70.3, x: 0.62, y: 0.50, kind: 'range', rotate: 82 },
+      { text: 'Atacama Desert', lat: -21.2, lon: -69.4, x: 0.56, y: 0.16, kind: 'region', rotate: -72 },
+      { text: 'Andes Cordillera', lat: -29.8, lon: -70.5, x: 0.62, y: 0.42, kind: 'range', rotate: -72 },
       { text: 'Pacific Ocean', lat: -34, lon: -76.5, x: 0.24, y: 0.54, kind: 'sea', rotate: 80 },
       { text: 'Patagonian Fjords', lat: -47.5, lon: -76.2, x: 0.42, y: 0.85, kind: 'sea', rotate: 12 }
     ],
@@ -1978,7 +1978,7 @@ export const AMERICAS_WORLDS = {
       clouds: 3
     },
     geographyLabels: [
-      { text: 'Straits of Florida', lat: 23.8, lon: -80.5, x: 0.42, y: 0.16, kind: 'sea', rotate: 10 },
+      { text: 'Straits of Florida', lat: 23.8, lon: -80.5, x: 0.42, y: 0.16, kind: 'sea', rotate: 10, maxDriftKm: 120 },
       { text: 'Sierra Maestra', lat: 20.1, lon: -76.7, x: 0.78, y: 0.72, kind: 'range', rotate: 14 },
       { text: 'Caribbean Sea', lat: 19.2, lon: -79.5, x: 0.44, y: 0.80, kind: 'sea', rotate: 14 }
     ],

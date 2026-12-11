@@ -1,8 +1,9 @@
-// Priority-First Story-Map Geography Label Solver & Neighbor/Sea Label Placer
+// Priority-First Story-Map Geography Label Solver & Anchored Neighbor/Sea Label Placer
 // Strict geographic honesty:
-//  - Land & archipelago labels stay <= 165 km (and <= 42 px) from their real (lat, lon).
-//  - Named seas, gulfs, straits, bays & fjords stay <= 200 km (and <= 48 px) from their real water body.
-//  - Broad open oceans ("Atlantic Ocean", "Pacific Ocean", etc.) stay in open water without crossing land.
+//  - Land & archipelago labels stay <= 165 km (and <= 40 px) from their real (lat, lon).
+//  - Named seas, gulfs, straits, bays & fjords stay <= 200 km (or tighter per-strait cap) and <= 48 px.
+//  - Synthesized coastal sea labels use real per-country (lat, lon) anchors from curated-sea-anchors.js.
+//  - Full 2D rotated text boxes never touch coastlines, pins, leader lines, or live rail/sea routes.
 
 import {
   clamp,
@@ -14,42 +15,10 @@ import {
   segmentCrossesPolys,
   segmentIntersectsRect
 } from './story-map-geometry.js';
-
-const SEA_LABEL_BY_ISO2 = {
-  GE: 'Black Sea', RO: 'Black Sea', BG: 'Black Sea', UA: 'Black Sea',
-  PL: 'Baltic Sea', EE: 'Baltic Sea', LV: 'Baltic Sea', LT: 'Baltic Sea', FI: 'Baltic Sea', SE: 'Baltic Sea', DK: 'North Sea',
-  AZ: 'Caspian Sea', KZ: 'Caspian Sea', TM: 'Caspian Sea',
-  SI: 'Adriatic Sea', HR: 'Adriatic Sea', BA: 'Adriatic Sea', ME: 'Adriatic Sea', AL: 'Adriatic Sea',
-  MT: 'Mediterranean Sea', CY: 'Mediterranean Sea', LB: 'Mediterranean Sea', SY: 'Mediterranean Sea', IL: 'Mediterranean Sea', PS: 'Mediterranean Sea',
-  LY: 'Mediterranean Sea', TN: 'Mediterranean Sea', DZ: 'Mediterranean Sea', MC: 'Mediterranean Sea',
-  ER: 'Red Sea', DJ: 'Red Sea', SD: 'Red Sea', YE: 'Arabian Sea', SO: 'Indian Ocean',
-  PK: 'Arabian Sea', MV: 'Indian Ocean', SC: 'Indian Ocean', MU: 'Indian Ocean', KM: 'Indian Ocean', MZ: 'Indian Ocean',
-  BH: 'Persian Gulf', KW: 'Persian Gulf', QA: 'Persian Gulf', IQ: 'Persian Gulf', AE: 'Persian Gulf', SA: 'Persian Gulf', JO: 'Gulf of Aqaba',
-  BD: 'Bay of Bengal', MM: 'Andaman Sea', BN: 'South China Sea', TL: 'Timor Sea',
-  GH: 'Gulf of Guinea', TG: 'Gulf of Guinea', BJ: 'Gulf of Guinea', CM: 'Gulf of Guinea', GA: 'Gulf of Guinea', GQ: 'Gulf of Guinea', ST: 'Gulf of Guinea', CG: 'Atlantic Ocean', CD: 'Atlantic Ocean',
-  BE: 'North Sea', NL: 'North Sea', DE: 'North Sea', NO: 'Norwegian Sea',
-  SR: 'Atlantic Ocean', GY: 'Atlantic Ocean', UY: 'Atlantic Ocean', VE: 'Caribbean Sea', PA: 'Caribbean Sea', BZ: 'Caribbean Sea', HN: 'Caribbean Sea', NI: 'Caribbean Sea', SV: 'Pacific Ocean', GT: 'Pacific Ocean',
-  AO: 'Atlantic Ocean', SN: 'Atlantic Ocean', GM: 'Atlantic Ocean', GW: 'Atlantic Ocean', GN: 'Atlantic Ocean', SL: 'Atlantic Ocean', LR: 'Atlantic Ocean', CI: 'Atlantic Ocean', MR: 'Atlantic Ocean', CV: 'Atlantic Ocean',
-  KP: 'Sea of Japan'
-};
+import { getAnchoredCuratedSea } from './curated-sea-anchors.js';
 
 export function isOpenOceanLabel(text) {
   return /\bOcean\b|\bSouth Pacific\b/i.test(String(text || ''));
-}
-
-function getSynthesizedSeaName(country) {
-  const iso2 = String(country?.iso2 || '').toUpperCase();
-  if (SEA_LABEL_BY_ISO2[iso2]) return SEA_LABEL_BY_ISO2[iso2];
-  const sub = String(country?.subregion || '').toLowerCase();
-  const cont = String(country?.continent || '').toLowerCase();
-  if (/caribbean/.test(sub)) return 'Caribbean Sea';
-  if (/polynesia|micronesia|melanesia|oceania/.test(sub) || cont.includes('oceania')) return 'Pacific Ocean';
-  if (/eastern africa|southern asia/.test(sub)) return 'Indian Ocean';
-  if (/western africa|south america|northern america/.test(sub)) return 'Atlantic Ocean';
-  if (/southern europe|northern africa/.test(sub)) return 'Mediterranean Sea';
-  if (/northern europe/.test(sub)) return 'North Sea';
-  if (/south-eastern asia|eastern asia/.test(sub)) return 'Pacific Ocean';
-  return 'Open Sea';
 }
 
 function splitLabelTwoLines(text) {
@@ -95,7 +64,6 @@ function buildLabelVariants(gl, { isSea, isOpenOcean }) {
     }
   }
 
-  // Narrow-spine & narrow-strait rotated compact variants (CL Andes/Atacama, NO, NZ, ID, PH, SE Kattegat)
   if (!isOpenOcean) {
     const extraAngles = isSea ? [-55, 55, -35, 35, -75, 75] : [-65, -45, 45, 65, -78, 78];
     const compactLines = twoLines.length === 2 ? twoLines : [gl.text];
@@ -151,7 +119,7 @@ export function findHeroLabelSlot(gl, {
   }
 
   const variants = buildLabelVariants(gl, { isSea, isOpenOcean });
-  const sampleFracs = [-1.04, -1, -0.9, -0.75, -0.6, -0.5, -0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45, 0.5, 0.6, 0.75, 0.9, 1, 1.04];
+  const sampleFracs = [-1.08, -1.0, -0.9, -0.8, -0.7, -0.6, -0.5, -0.4, -0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.08];
 
   const hasGeoAnchor = Number.isFinite(gl.lat) && Number.isFinite(gl.lon);
   const maxKm = isOpenOcean
@@ -160,7 +128,7 @@ export function findHeroLabelSlot(gl, {
       ? (gl.maxDriftKm ?? 200)
       : (gl.maxDriftKm ?? 165);
   const maxR = isOpenOcean
-    ? (120 + extraRadius)
+    ? (110 + extraRadius)
     : isSea
       ? 48
       : isArchipelago
@@ -170,14 +138,14 @@ export function findHeroLabelSlot(gl, {
 
   for (const v of variants) {
     const maxLineW = Math.max(...v.lines.map((ln) => measureWidth(ln) * v.scale));
-    const tw = Math.max(36, maxLineW + 10);
+    const tw = Math.max(36, maxLineW + 14);
     const lineH = v.fontSize * 1.15;
     const totalH = lineH * v.lines.length;
     const rotRad = (v.rotate * Math.PI) / 180;
     const cosR = Math.cos(rotRad);
     const sinR = Math.sin(rotRad);
-    const rotHalfW = Math.abs(tw * 0.54 * cosR) + Math.abs((totalH * 0.52) * sinR);
-    const rotHalfH = Math.abs(tw * 0.54 * sinR) + Math.abs((totalH * 0.52) * cosR);
+    const rotHalfW = Math.abs(tw * 0.54 * cosR) + Math.abs((totalH * 0.54) * sinR);
+    const rotHalfH = Math.abs(tw * 0.54 * sinR) + Math.abs((totalH * 0.54) * cosR);
 
     const spotOk = (gx, gy) => {
       if (gx - rotHalfW < 14 || gx + rotHalfW > w - 14 || gy - rotHalfH < minTopY || gy + rotHalfH > h - 14) return false;
@@ -187,7 +155,9 @@ export function findHeroLabelSlot(gl, {
       }
 
       if (isSea) {
-        const rowOffsets = v.lines.length === 2 ? [-lineH * 0.60, 0, lineH * 0.60] : [-7, 0, 7];
+        // Full 9-row x 23-col 2D rotated bounding box check so NO corner/letter/island touches coastline!
+        const halfH = totalH * 0.54 + 5;
+        const rowOffsets = [-halfH, -halfH * 0.75, -halfH * 0.5, -halfH * 0.25, 0, halfH * 0.25, halfH * 0.5, halfH * 0.75, halfH];
         for (const ro of rowOffsets) {
           const ox = -sinR * ro;
           const oy = cosR * ro;
@@ -197,11 +167,10 @@ export function findHeroLabelSlot(gl, {
             if (isPointInAnyPoly(sx, sy, allLandPolys)) return false;
           }
         }
-        if (!baseInLand && segmentCrossesPolys(baseGx, baseGy, gx, gy, projection.polygons, 16)) {
+        if (!baseInLand && segmentCrossesPolys(baseGx, baseGy, gx, gy, allLandPolys, 20)) {
           return false;
         }
       } else if (isArchipelago) {
-        // Island-group labels sit over their archipelago & domestic open water, never foreign territory
         const rowOffsets = v.lines.length === 2 ? [-lineH * 0.48, 0, lineH * 0.48] : [-5, 0, 5];
         for (const ro of rowOffsets) {
           const ox = -sinR * ro;
@@ -214,22 +183,19 @@ export function findHeroLabelSlot(gl, {
         }
       } else {
         if (baseRing >= 0 && ringIndexOf(gx, gy, projection.polygons) !== baseRing) return false;
-        const rowOffsets = v.lines.length === 2 ? [-lineH * 0.45, 0, lineH * 0.45] : [0];
+        const halfH = v.lines.length === 2 ? totalH * 0.44 : Math.max(4, totalH * 0.42);
+        const rowOffsets = [-halfH, 0, halfH];
         for (const ro of rowOffsets) {
           const ox = -sinR * ro;
           const oy = cosR * ro;
           for (const f of sampleFracs) {
-            const sx = gx + ox + (tw * 0.5) * f * cosR;
-            const sy = gy + oy + (tw * 0.5) * f * sinR;
+            const sx = gx + ox + (tw * 0.48) * f * cosR;
+            const sy = gy + oy + (tw * 0.48) * f * sinR;
             if (!isPointInAnyPoly(sx, sy, projection.polygons) || isPointInAnyPoly(sx, sy, projection.neighborPolys)) {
               return false;
             }
           }
         }
-        if (
-          !isPointInAnyPoly(gx, gy - Math.max(4, totalH * 0.42), projection.polygons) ||
-          !isPointInAnyPoly(gx, gy + Math.max(4, totalH * 0.42), projection.polygons)
-        ) return false;
       }
 
       const rect = { left: gx - rotHalfW, right: gx + rotHalfW, top: gy - rotHalfH, bottom: gy + rotHalfH };
@@ -263,6 +229,9 @@ export function findHeroLabelSlot(gl, {
             tw,
             rect,
             driftKm,
+            anchorLat: hasGeoAnchor ? gl.lat : null,
+            anchorLon: hasGeoAnchor ? gl.lon : null,
+            maxDriftKm: Number.isFinite(maxKm) ? maxKm : null,
             source: gl
           };
         }
@@ -273,15 +242,11 @@ export function findHeroLabelSlot(gl, {
   return null;
 }
 
-/**
- * Step A (PRIORITY-FIRST): Places bespoke & curated Hero Geography Labels (mountain ranges,
- * rivers, deserts, seas) BEFORE vignettes are laid out, reserving clean cartographic label
- * corridors so signature features render at their true locations with 0 border crossings.
- */
 export function computeHeroGeoLabels({
   worldPack,
   projection,
   keepOutRects = [],
+  resolvedRoutes = [],
   width,
   height,
   measureWidth = (txt) => txt.length * 6.5
@@ -292,7 +257,22 @@ export function computeHeroGeoLabels({
   const occupied = [...(keepOutRects || [])];
   const placed = [];
 
-  // Place land/archipelago/named-sea features FIRST so open oceans never steal their slots
+  const routeSegs = [];
+  for (const r of (resolvedRoutes || [])) {
+    if (!Array.isArray(r?.screenPts)) continue;
+    for (let i = 0; i < r.screenPts.length - 1; i++) {
+      routeSegs.push([r.screenPts[i][0], r.screenPts[i][1], r.screenPts[i + 1][0], r.screenPts[i + 1][1]]);
+    }
+  }
+  const hitsRoute = (rect) => {
+    if (!routeSegs.length) return false;
+    const pad = { left: rect.left - 7, right: rect.right + 7, top: rect.top - 7, bottom: rect.bottom + 7 };
+    for (const [ax, ay, bx, by] of routeSegs) {
+      if (segmentIntersectsRect(ax, ay, bx, by, pad)) return true;
+    }
+    return false;
+  };
+
   const orderedGeo = [
     ...rawGeo.filter((g) => g.kind !== 'sea'),
     ...rawGeo.filter((g) => g.kind === 'sea' && !isOpenOceanLabel(g.text)),
@@ -306,7 +286,8 @@ export function computeHeroGeoLabels({
       width,
       height,
       measureWidth,
-      isLandlocked
+      isLandlocked,
+      rejectRect: hitsRoute
     });
     if (found) {
       occupied.push(found.rect);
@@ -317,11 +298,6 @@ export function computeHeroGeoLabels({
   return placed;
 }
 
-/**
- * Finalizes all Story Map labels:
- * - Preserves priority-placed `prePlacedGeoLabels`, re-seating within the strict km cap if bumped.
- * - Adds direct-border neighbor labels & synthesized coastal sea labels around vignettes + hero labels.
- */
 export function computeStoryMapLabels({
   country,
   worldPack,
@@ -338,7 +314,6 @@ export function computeStoryMapLabels({
   const w = width;
   const h = height;
   const box = projection.box;
-  const allLandPolys = [...projection.polygons, ...projection.neighborPolys];
   const isLandlocked = Boolean(projection.isLandlocked);
   const hasLandBorders = Array.isArray(country?.borders) && country.borders.length > 0;
 
@@ -358,6 +333,21 @@ export function computeStoryMapLabels({
     }
   }
 
+  // Keep-outs for vignette true-geographic anchor pins AND capital star pin!
+  const pinRects = [];
+  for (const node of placedVignettes) {
+    pinRects.push({ left: node.trueX - 7, right: node.trueX + 7, top: node.trueY - 7, bottom: node.trueY + 7 });
+  }
+  if (Number.isFinite(Number(country?.capitalLat)) && Number.isFinite(Number(country?.capitalLon))) {
+    let capPt = projection.projectLatLon(Number(country.capitalLat), Number(country.capitalLon));
+    if (!isPointInAnyPoly(capPt.x, capPt.y, projection.polygons)) {
+      capPt = snapPointInsidePolys(capPt.x, capPt.y, projection.polygons, projection.box, 420);
+    }
+    if (isPointInAnyPoly(capPt.x, capPt.y, projection.polygons)) {
+      pinRects.push({ left: capPt.x - 9, right: capPt.x + 9, top: capPt.y - 9, bottom: capPt.y + 9 });
+    }
+  }
+
   const leaderSegs = [];
   for (const node of placedVignettes) {
     const sx = node.px;
@@ -374,33 +364,38 @@ export function computeStoryMapLabels({
     return false;
   };
 
-  const seaRouteSegs = [];
+  // Check ALL live routes (sea boats AND overland rail carriages!) so route markers never cross labels
+  const allRouteSegs = [];
   for (const r of (resolvedRoutes || [])) {
-    if (r?.mode !== 'sea' || !Array.isArray(r.screenPts)) continue;
+    if (!Array.isArray(r?.screenPts)) continue;
     for (let i = 0; i < r.screenPts.length - 1; i++) {
-      seaRouteSegs.push([r.screenPts[i][0], r.screenPts[i][1], r.screenPts[i + 1][0], r.screenPts[i + 1][1]]);
+      allRouteSegs.push([r.screenPts[i][0], r.screenPts[i][1], r.screenPts[i + 1][0], r.screenPts[i + 1][1]]);
     }
   }
-  const hitsSeaRoute = (rect) => {
-    if (!seaRouteSegs.length) return false;
-    const pad = { left: rect.left - 6, right: rect.right + 6, top: rect.top - 6, bottom: rect.bottom + 6 };
-    for (const [ax, ay, bx, by] of seaRouteSegs) {
+  const hitsAnyRoute = (rect) => {
+    if (!allRouteSegs.length) return false;
+    const pad = { left: rect.left - 7, right: rect.right + 7, top: rect.top - 7, bottom: rect.bottom + 7 };
+    for (const [ax, ay, bx, by] of allRouteSegs) {
       if (segmentIntersectsRect(ax, ay, bx, by, pad)) return true;
     }
     return false;
   };
 
-  // 1. Keep priority-placed hero labels & cleanly re-seat any crossed label strictly inside its km cap!
+  // 1. Keep priority-placed hero labels & cleanly re-seat any crossed by a vignette, pin, leader, or route
   const rawHero = Array.isArray(prePlacedGeoLabels)
     ? prePlacedGeoLabels
     : computeHeroGeoLabels({ worldPack, projection, keepOutRects, width: w, height: h, measureWidth });
 
   const geoLabels = [];
-  const occupied = [...(keepOutRects || []), ...vigRects];
+  const occupied = [...(keepOutRects || []), ...vigRects, ...pinRects];
   const bumpedHero = [];
   for (const gl of rawHero) {
-    const routeHit = gl.kind === 'sea' && hitsSeaRoute(gl.rect);
-    if (vigRects.some((vr) => rectsOverlap(gl.rect, vr)) || hitsLeader(gl.rect) || routeHit) {
+    if (
+      vigRects.some((vr) => rectsOverlap(gl.rect, vr)) ||
+      pinRects.some((pr) => rectsOverlap(gl.rect, pr)) ||
+      hitsLeader(gl.rect) ||
+      hitsAnyRoute(gl.rect)
+    ) {
       bumpedHero.push(gl);
       continue;
     }
@@ -417,8 +412,8 @@ export function computeStoryMapLabels({
       height: h,
       measureWidth,
       isLandlocked,
-      extraRadius: isOpenOcean ? 32 : 0,
-      rejectRect: (rect) => hitsLeader(rect) || (isSea && hitsSeaRoute(rect))
+      extraRadius: isOpenOcean ? 30 : 0,
+      rejectRect: (rect) => hitsLeader(rect) || hitsAnyRoute(rect)
     });
     if (!reseated && isOpenOcean) {
       reseated = findHeroLabelSlot(gl.source || gl, {
@@ -428,7 +423,7 @@ export function computeStoryMapLabels({
         height: h,
         measureWidth,
         isLandlocked,
-        extraRadius: 48,
+        extraRadius: 44,
         rejectRect: hitsLeader
       });
     }
@@ -488,57 +483,25 @@ export function computeStoryMapLabels({
     }
   }
 
-  // 3. Synthesize 1 authentic sea/ocean label for coastal nations without explicit sea labels
+  // 3. Anchored coastal sea/ocean label for coastal nations without bespoke sea labels
   const hasExplicitSea = Array.isArray(worldPack?.geographyLabels) && worldPack.geographyLabels.some((g) => g.kind === 'sea');
   if (!isLandlocked && !hasExplicitSea) {
-    const seaName = getSynthesizedSeaName(country);
-    const tw = Math.max(58, measureWidth(seaName) + 14);
-    let bestSea = null;
-    let bestScore = -Infinity;
-    const sStepX = Math.max(24, Math.round(w / 22));
-    const sStepY = Math.max(20, Math.round(h / 18));
-    const sFracs = [-1.06, -0.9, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 0.9, 1.06];
-    for (let gy = 104; gy <= h - 30; gy += sStepY) {
-      for (let gx = 60; gx <= w - 60; gx += sStepX) {
-        if (gx - tw * 0.54 < 16 || gx + tw * 0.54 > w - 16) continue;
-        let clearWater = true;
-        for (const f of sFracs) {
-          const sx = gx + (tw * 0.54) * f;
-          if (
-            isPointInAnyPoly(sx, gy, allLandPolys) ||
-            isPointInAnyPoly(sx, gy - 8, allLandPolys) ||
-            isPointInAnyPoly(sx, gy + 8, allLandPolys)
-          ) {
-            clearWater = false;
-            break;
-          }
-        }
-        if (!clearWater) continue;
-        const rect = { left: gx - tw * 0.5, right: gx + tw * 0.5, top: gy - 11, bottom: gy + 9 };
-        if (occupied.some((o) => rectsOverlap(rect, o)) || hitsLeader(rect) || hitsSeaRoute(rect)) continue;
-        const dist = Math.hypot(gx - box.cx, gy - box.cy);
-        const score = -Math.abs(dist - Math.min(w, h) * 0.34);
-        if (score > bestScore) {
-          bestScore = score;
-          bestSea = {
-            text: seaName,
-            lines: [seaName],
-            fontSize: 11.5,
-            kind: 'sea',
-            isOcean: isOpenOceanLabel(seaName),
-            rotate: 0,
-            x: gx,
-            y: gy,
-            tw,
-            rect,
-            driftKm: 0
-          };
-        }
+    const seaSpec = getAnchoredCuratedSea(country);
+    if (seaSpec) {
+      const placedSea = findHeroLabelSlot(seaSpec, {
+        projection,
+        occupied,
+        width: w,
+        height: h,
+        measureWidth,
+        isLandlocked,
+        extraRadius: 0,
+        rejectRect: (rect) => hitsLeader(rect) || hitsAnyRoute(rect)
+      });
+      if (placedSea) {
+        occupied.push(placedSea.rect);
+        geoLabels.push(placedSea);
       }
-    }
-    if (bestSea) {
-      occupied.push(bestSea.rect);
-      geoLabels.push(bestSea);
     }
   }
 

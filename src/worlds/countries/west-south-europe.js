@@ -26,10 +26,10 @@ export const WEST_SOUTH_EUROPE_WORLDS = {
       clouds: 4
     },
     geographyLabels: [
-      { text: 'English Channel', lat: 50.1, lon: -1.8, x: 0.34, y: 0.14, kind: 'sea', rotate: -10 },
+      { text: 'English Channel', lat: 50.1, lon: -1.8, x: 0.34, y: 0.14, kind: 'sea', rotate: -10, maxDriftKm: 110 },
       { text: 'Bay of Biscay', lat: 45.8, lon: -3.5, x: 0.16, y: 0.60, kind: 'sea', rotate: -18 },
       { text: 'Mediterranean Sea', lat: 42.6, lon: 4.8, x: 0.72, y: 0.89, kind: 'sea', rotate: -8 },
-      { text: 'French Alps', lat: 45.4, lon: 6.4, x: 0.80, y: 0.62, kind: 'range', rotate: -24 }
+      { text: 'French Alps', lat: 45.20, lon: 5.95, x: 0.78, y: 0.62, kind: 'range', rotate: -24 }
     ],
     terrainFeatures: [
       { kind: 'mountain_chain', lat: 45.83, lon: 6.87, scale: 1.15 },
@@ -1111,8 +1111,8 @@ export const WEST_SOUTH_EUROPE_WORLDS = {
     },
     geographyLabels: [
       { text: 'North Sea', lat: 55.5, lon: 1.5, x: 0.78, y: 0.42, kind: 'sea', rotate: 16 },
-      { text: 'Irish Sea', lat: 53.8, lon: -4.8, x: 0.30, y: 0.56, kind: 'sea', rotate: -14 },
-      { text: 'English Channel', lat: 50.1, lon: -1.5, x: 0.62, y: 0.90, kind: 'sea', rotate: -10 },
+      { text: 'Irish Sea', lat: 53.8, lon: -4.8, x: 0.30, y: 0.56, kind: 'sea', rotate: -14, maxDriftKm: 110 },
+      { text: 'English Channel', lat: 50.1, lon: -1.5, x: 0.62, y: 0.90, kind: 'sea', rotate: -10, maxDriftKm: 110 },
       { text: 'Scottish Highlands', lat: 57.2, lon: -4.4, x: 0.43, y: 0.24, kind: 'range', rotate: -12 }
     ],
     terrainFeatures: [
@@ -1327,7 +1327,7 @@ export const WEST_SOUTH_EUROPE_WORLDS = {
     },
     geographyLabels: [
       { text: 'Atlantic Ocean', lat: 53.2, lon: -11.5, x: 0.16, y: 0.44, kind: 'sea', rotate: -62 },
-      { text: 'Irish Sea', lat: 53.3, lon: -5.2, x: 0.85, y: 0.52, kind: 'sea', rotate: 68 },
+      { text: 'Irish Sea', lat: 53.3, lon: -5.2, x: 0.85, y: 0.52, kind: 'sea', rotate: 68, maxDriftKm: 110 },
       { text: 'Celtic Sea', lat: 51.1, lon: -7.5, x: 0.62, y: 0.90, kind: 'sea', rotate: -8 },
       { text: 'River Shannon', lat: 53.2, lon: -8, x: 0.44, y: 0.56, kind: 'river', rotate: -26 }
     ],

@@ -899,7 +899,7 @@ export const OCEANIA_WORLDS = {
       clouds: 4
     },
     geographyLabels: [
-      { text: 'APOLIMA STRAIT', lat: -13.82, lon: -172.14, x: 0.48, y: 0.50, kind: 'sea', rotate: -14 },
+      { text: 'APOLIMA STRAIT', lat: -13.82, lon: -172.14, x: 0.48, y: 0.50, kind: 'sea', rotate: -14, maxDriftKm: 60 },
       { text: 'MOUNT SILISILI', lat: -13.62, lon: -172.49, x: 0.28, y: 0.36, kind: 'range', rotate: 0 },
       { text: 'SOUTH PACIFIC', lat: -14.25, lon: -171.6, x: 0.78, y: 0.84, kind: 'sea', rotate: -8 }
     ],

@@ -142,7 +142,7 @@ export const CURATED_ASIA_24 = {
     transport: null,
     geographyLabels: [
       { text: 'Tigris River', lat: 34.60, lon: 43.70, kind: 'river', rotate: 54 },
-      { text: 'Euphrates River', lat: 32.85, lon: 42.90, kind: 'river', rotate: 38 }
+      { text: 'Euphrates River', lat: 32.55, lon: 44.15, kind: 'river', rotate: 38 }
     ],
   },
   KZ: {

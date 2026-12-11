@@ -253,8 +253,8 @@ export const NORTH_EAST_EUROPE_WORLDS = {
     geographyLabels: [
       { text: 'Norwegian Sea', lat: 66, lon: 5.5, x: 0.18, y: 0.34, kind: 'sea', rotate: -26 },
       { text: 'North Sea', lat: 58.8, lon: 3.5, x: 0.16, y: 0.84, kind: 'sea', rotate: 0 },
-      { text: 'Scandinavian Mountains', lat: 62.5, lon: 9.5, x: 0.48, y: 0.52, kind: 'range', rotate: -48 },
-      { text: 'Finnmark Plateau', lat: 69.4, lon: 24.5, x: 0.78, y: 0.16, kind: 'region', rotate: 0 }
+      { text: 'Scandinavian Mountains', lat: 62.1, lon: 9.0, x: 0.48, y: 0.54, kind: 'range', rotate: -48 },
+      { text: 'Finnmark Plateau', lat: 69.5, lon: 24.4, x: 0.78, y: 0.16, kind: 'region', rotate: -26 }
     ],
     terrainFeatures: [
       { kind: 'mountain_chain', lat: 61.64, lon: 8.31, scale: 1.15 },
@@ -273,7 +273,7 @@ export const NORTH_EAST_EUROPE_WORLDS = {
       {
         kind: 'alpine_train',
         label: 'Bergen & Flåm Mountain Line',
-        points: [[0.24, 0.78], [0.33, 0.75], [0.43, 0.81]],
+        geoPoints: [[60.39, 5.32], [60.63, 6.41], [60.53, 8.21], [59.91, 10.75]],
         speed: 0.09,
         mode: 'rail'
       }
@@ -478,7 +478,7 @@ export const NORTH_EAST_EUROPE_WORLDS = {
     geographyLabels: [
       { text: 'Gulf of Bothnia', lat: 62.5, lon: 19.5, x: 0.78, y: 0.42, kind: 'sea', rotate: -18 },
       { text: 'Baltic Sea', lat: 57.5, lon: 19.5, x: 0.76, y: 0.80, kind: 'sea', rotate: 0 },
-      { text: 'Kattegat', lat: 57, lon: 11.4, x: 0.16, y: 0.82, kind: 'sea', rotate: 14 },
+      { text: 'Kattegat', lat: 56.95, lon: 11.65, x: 0.16, y: 0.82, kind: 'sea', rotate: 68, maxDriftKm: 65 },
       { text: 'Lapland', lat: 66.8, lon: 18.5, x: 0.56, y: 0.20, kind: 'region', rotate: 0 }
     ],
     terrainFeatures: [
@@ -929,7 +929,7 @@ export const NORTH_EAST_EUROPE_WORLDS = {
     },
     geographyLabels: [
       { text: 'North Sea', lat: 56.2, lon: 6.8, x: 0.14, y: 0.48, kind: 'sea', rotate: 0 },
-      { text: 'Kattegat', lat: 56.8, lon: 11.2, x: 0.62, y: 0.36, kind: 'sea', rotate: -14 },
+      { text: 'Kattegat', lat: 56.90, lon: 11.45, x: 0.62, y: 0.36, kind: 'sea', rotate: -14, maxDriftKm: 65 },
       { text: 'Baltic Sea', lat: 54.8, lon: 13, x: 0.78, y: 0.84, kind: 'sea', rotate: 0 },
       { text: 'Jutland Peninsula', lat: 56.2, lon: 9.3, x: 0.36, y: 0.44, kind: 'region', rotate: 0 }
     ],

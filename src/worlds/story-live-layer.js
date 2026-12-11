@@ -193,9 +193,9 @@ export function drawLiveOverlayFrame(ctx, {
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(c.scale, c.scale);
-      ctx.fillStyle = 'rgba(78, 56, 41, 0.05)';
+      ctx.fillStyle = 'rgba(78, 56, 41, 0.03)';
       ctx.beginPath(); ctx.ellipse(4, 14, 22, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255, 252, 244, 0.68)';
+      ctx.fillStyle = 'rgba(255, 252, 244, 0.36)';
       ctx.beginPath(); ctx.arc(-10, 0, 10, 0, Math.PI * 2); ctx.arc(2, -5, 13, 0, Math.PI * 2); ctx.arc(14, 0, 9, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }

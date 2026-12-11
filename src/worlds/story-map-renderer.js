@@ -537,6 +537,8 @@ export function paintStoryMapPlate(canvas, {
     drawnNeighborLabels,
     drawnGeoLabelRects: geoLabels.map((gl) => ({
       text: gl.text,
+      lines: gl.lines || [gl.text],
+      fontSize: gl.fontSize || 11.5,
       kind: gl.kind,
       rect: gl.rect,
       x: gl.x,
@@ -544,6 +546,9 @@ export function paintStoryMapPlate(canvas, {
       tw: gl.tw,
       rotate: gl.rotate || 0,
       driftKm: gl.driftKm || 0,
+      anchorLat: gl.anchorLat ?? null,
+      anchorLon: gl.anchorLon ?? null,
+      maxDriftKm: gl.maxDriftKm ?? null,
       isOcean: Boolean(gl.isOcean)
     })),
     drawnNeighborLabelRects: neighborLabels.map((nl) => ({ name: nl.name, iso2: nl.iso2, rect: nl.rect })),

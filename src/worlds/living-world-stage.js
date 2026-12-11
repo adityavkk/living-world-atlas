@@ -13,52 +13,31 @@ import {
   paintStoryMapPlate
 } from './story-map-renderer.js';
 import {
-  escapeHtml,
-  hashCode,
   createAmbientEntities,
   spawnClickBurstParticles,
-  drawLiveOverlayFrame,
-  buildFieldCardHtml
+  drawLiveOverlayFrame
 } from './story-live-layer.js';
 import { fitTwoLinePillLabel } from './pill-label-fit.js';
 import {
+  loadDiscoveryState,
+  saveDiscoveryState,
+  prefersReducedMotion,
+  resolveGeoEntryByIso,
+  getFlagSvgHtml,
+  playVignetteTone,
   buildStageShellMarkup,
   queryStageElements,
+  renderFieldCardEl,
   renderVignettesToLayer,
   measureRenderedVignetteRects,
-  computeRealSurfaceViolations
+  computeRealSurfaceViolations,
+  auditDrawnGeoLabels
 } from './story-map-stage-dom.js';
 
 export { fitTwoLinePillLabel };
 
 const STATIC_DPR_CAP = 2;
 const LIVE_DPR_CAP = 1.5;
-const DISCOVERY_STORAGE_KEY = 'lwa_living_world_discoveries_v1';
-
-function loadDiscoveryState() {
-  try {
-    const raw = localStorage.getItem(DISCOVERY_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function saveDiscoveryState(obj) {
-  try {
-    localStorage.setItem(DISCOVERY_STORAGE_KEY, JSON.stringify(obj));
-  } catch {}
-}
-
-function prefersReducedMotion() {
-  try {
-    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  } catch {
-    return false;
-  }
-}
 
 export class LivingWorldStage {
   constructor(rootEl, {
@@ -151,10 +130,7 @@ export class LivingWorldStage {
   _bindEvents() {
     this.rootEl.addEventListener('click', (e) => {
       const modeBtn = e.target.closest('[data-lw-mode]');
-      if (modeBtn) {
-        this.setMode(modeBtn.dataset.lwMode);
-        return;
-      }
+      if (modeBtn) { this.setMode(modeBtn.dataset.lwMode); return; }
 
       const catBtn = e.target.closest('[data-lw-cat]');
       if (catBtn) {
@@ -176,7 +152,7 @@ export class LivingWorldStage {
         } else if (act === 'next-undiscovered') this._discoverNextWonder();
         else if (act === 'close-card') this._closeFieldCard();
         else if (act === 'card-next') this._cycleNextVignette();
-        else if (act === 'card-sound') this._playVignetteAudio(this._selectedVignette, { forceMusic: true });
+        else if (act === 'card-sound') this._playAudio(this._selectedVignette, true);
         else if (act === 'card-greet') this._country && this.speechEngine?.speak?.(this._country);
         else if (act === 'card-inspect-3d') {
           this.setMode('3d');
@@ -195,26 +171,6 @@ export class LivingWorldStage {
     });
   }
 
-  _resolveGeoEntry(iso2) {
-    const code = String(iso2 || '').trim().toUpperCase();
-    if (!code || !this.geoData) return null;
-    if (this.geoData[code]) return this.geoData[code];
-    if (this.geoData.byIso2?.[code]) return this.geoData.byIso2[code];
-    if (this.geoData.countries?.[code]) return this.geoData.countries[code];
-    if (Array.isArray(this.geoData.features)) {
-      return this.geoData.features.find((f) => String(f?.properties?.iso2 || f?.iso2 || '').toUpperCase() === code) || null;
-    }
-    return null;
-  }
-
-  _getFlagHtml(iso2, name) {
-    const code = String(iso2 || '').toUpperCase();
-    const entry = this.flagsMap?.[code] || this.flagsMap?.[code.toLowerCase()];
-    const raw = typeof entry === 'string' ? entry : entry?.svg;
-    if (raw && raw.includes('<svg')) return raw;
-    return `<span class="lw-flag-fallback">${escapeHtml(code || name?.slice(0, 2) || '★')}</span>`;
-  }
-
   setMuted(muted) { this._muted = Boolean(muted); }
   isOpen() { return this._open; }
   getMode() { return this._mode; }
@@ -224,7 +180,7 @@ export class LivingWorldStage {
     if (!country || !this.rootEl) return;
     const isNew = this._country?.iso2 !== country.iso2;
     this._country = country;
-    this._geoEntry = this._resolveGeoEntry(country.iso2);
+    this._geoEntry = resolveGeoEntryByIso(this.geoData, country.iso2);
     this._worldPack = resolveLivingCountryWorld(country);
     this._open = true;
     this._activeCategory = 'all';
@@ -238,7 +194,7 @@ export class LivingWorldStage {
       b.classList.toggle('is-active', b.dataset.lwCat === 'all');
     });
 
-    if (this._el.cartoucheFlag) this._el.cartoucheFlag.innerHTML = this._getFlagHtml(country.iso2, country.name);
+    if (this._el.cartoucheFlag) this._el.cartoucheFlag.innerHTML = getFlagSvgHtml(this.flagsMap, country.iso2, country.name);
     if (this._el.cartoucheTitle) this._el.cartoucheTitle.textContent = country.name || '';
     if (this._el.cartoucheEndonym) {
       const endonym = country.endonym || country.nativeName || '';
@@ -391,16 +347,10 @@ export class LivingWorldStage {
     const total = (this._worldPack.vignettes || []).length;
     const visibleCount = this._placedVignettes.length || total;
     const found = Math.min(total, this._getDiscoveredSet().size);
-    const hiddenExtra = !this._fullSpread && this._activeCategory === 'all' && visibleCount < total
-      ? total - visibleCount
-      : 0;
-    if (found >= total && total > 0) {
-      this._el.discoveryCount.textContent = `★ All ${total} Found!`;
-    } else if (hiddenExtra > 0) {
-      this._el.discoveryCount.textContent = `${found} / ${total} (+${hiddenExtra} in Spread)`;
-    } else {
-      this._el.discoveryCount.textContent = `${found} / ${total} Found`;
-    }
+    const hiddenExtra = !this._fullSpread && this._activeCategory === 'all' && visibleCount < total ? total - visibleCount : 0;
+    if (found >= total && total > 0) this._el.discoveryCount.textContent = `★ All ${total} Found!`;
+    else if (hiddenExtra > 0) this._el.discoveryCount.textContent = `${found} / ${total} (+${hiddenExtra} in Spread)`;
+    else this._el.discoveryCount.textContent = `${found} / ${total} Found`;
   }
 
   _discoverNextWonder() {
@@ -417,6 +367,14 @@ export class LivingWorldStage {
     if (!list.length) return;
     const curIdx = this._selectedVignette ? list.findIndex((v) => v.id === this._selectedVignette.id) : -1;
     this._handleVignetteActivated(list[(curIdx + 1) % list.length]);
+  }
+
+  _playAudio(vignette, forceMusic = false) {
+    playVignetteTone(this.ethnoAudio, this._country, vignette, {
+      muted: this._muted,
+      forceMusic,
+      isStillOpen: () => !this._muted && this._open && Boolean(this._country)
+    });
   }
 
   _handleVignetteActivated(vignette, { from3D = false } = {}) {
@@ -447,7 +405,7 @@ export class LivingWorldStage {
 
     setTimeout(() => {
       if (this._open && this._selectedVignette?.id === vignette.id) {
-        this._playVignetteAudio(vignette, { forceMusic: vignette.category === 'music' });
+        this._playAudio(vignette, vignette.category === 'music');
       }
     }, 0);
     if (!from3D && Number.isInteger(vignette.landmarkIndex) && this._country?.landmarks?.[vignette.landmarkIndex]) {
@@ -456,41 +414,12 @@ export class LivingWorldStage {
     this._renderFieldCard(vignette);
   }
 
-  _playVignetteAudio(vignette, { forceMusic = false } = {}) {
-    if (this._muted || !vignette || !this.ethnoAudio) return;
-    try {
-      this.ethnoAudio.unlock?.();
-      if (forceMusic || vignette.category === 'music') {
-        [0, 2, 4].forEach((pad, i) => {
-          setTimeout(() => {
-            if (!this._muted && this._open && this._country) {
-              this.ethnoAudio.playScalePad?.(this._country, pad, 0);
-            }
-          }, i * 170);
-        });
-      } else {
-        this.ethnoAudio.playScalePad?.(this._country, hashCode(vignette.id) % 6, 0);
-      }
-    } catch {}
-  }
-
-  _resolveVignettePhoto(vignette) {
-    if (!vignette?.photoHint || !this._country?.media) return null;
-    const m = this._country.media;
-    if (vignette.photoHint === 'wildlife' && m.wonderPhotos?.wildlife?.file) return { src: m.wonderPhotos.wildlife.file };
-    if (vignette.photoHint === 'cuisine' && m.wonderPhotos?.cuisine?.file) return { src: m.wonderPhotos.cuisine.file };
-    if (vignette.photoHint === 'hero' && m.photoFile) return { src: m.photoFile };
-    return null;
-  }
-
   _renderFieldCard(vignette) {
-    if (!this._el.fieldCard || !vignette) return;
-    const photo = this._resolveVignettePhoto(vignette);
-    const show3DBtn = this._mode !== '3d' && (vignette.category === 'landmark' || Number.isInteger(vignette.landmarkIndex));
-    this._el.fieldCard.innerHTML = buildFieldCardHtml(vignette, { worldPack: this._worldPack, photo, show3DBtn });
-    this._el.fieldCard.hidden = false;
-    this._el.fieldCard.classList.add('is-visible');
-    this.rootEl.classList.add('has-field-card');
+    renderFieldCardEl(this._el.fieldCard, this.rootEl, vignette, {
+      country: this._country,
+      worldPack: this._worldPack,
+      mode: this._mode
+    });
   }
 
   _closeFieldCard() {
@@ -499,9 +428,7 @@ export class LivingWorldStage {
     this._el.fieldCard.hidden = true;
     this.rootEl.classList.remove('has-field-card');
     this._selectedVignette = null;
-    this._el.vignetteLayer?.querySelectorAll('.lw-vignette.is-selected').forEach((el) => {
-      el.classList.remove('is-selected');
-    });
+    this._el.vignetteLayer?.querySelectorAll('.lw-vignette.is-selected').forEach((el) => el.classList.remove('is-selected'));
   }
 
   _layoutAndRenderStoryMap() {
@@ -520,7 +447,6 @@ export class LivingWorldStage {
     const devDpr = window.devicePixelRatio || 1;
     this._staticDpr = Math.min(devDpr, STATIC_DPR_CAP);
     this._liveDpr = Math.min(devDpr, LIVE_DPR_CAP);
-
     this._staticCanvas.width = Math.round(this._width * this._staticDpr);
     this._staticCanvas.height = Math.round(this._height * this._staticDpr);
     this._liveCanvas.width = Math.round(this._width * this._liveDpr);
@@ -546,10 +472,7 @@ export class LivingWorldStage {
       const picked = [];
       const seenCats = new Set();
       for (const v of visible) {
-        if (!seenCats.has(v.category) && picked.length < maxCount) {
-          picked.push(v);
-          seenCats.add(v.category);
-        }
+        if (!seenCats.has(v.category) && picked.length < maxCount) { picked.push(v); seenCats.add(v.category); }
       }
       for (const v of visible) {
         if (picked.length >= maxCount) break;
@@ -564,12 +487,7 @@ export class LivingWorldStage {
       if (st.display === 'none' || st.visibility === 'hidden' || el.hidden) return null;
       const er = el.getBoundingClientRect();
       if (er.width < 2 || er.height < 2) return null;
-      return {
-        left: er.left - rect.left - padPx,
-        top: er.top - rect.top - padPx,
-        right: er.right - rect.left + padPx,
-        bottom: er.bottom - rect.top + padPx
-      };
+      return { left: er.left - rect.left - padPx, top: er.top - rect.top - padPx, right: er.right - rect.left + padPx, bottom: er.bottom - rect.top + padPx };
     };
 
     const filterRect = toLocalRect(this._el.filterStrip, compact ? 8 : 14);
@@ -596,6 +514,8 @@ export class LivingWorldStage {
       maxDrift: dynamicDrift
     };
 
+    this._resolvedRoutes = resolveLivingRoutes(this._worldPack, this._projection, this._width, this._height);
+
     const measureCtx = this._liveCtx || this._staticCanvas?.getContext?.('2d') || null;
     if (measureCtx) {
       measureCtx.save();
@@ -606,6 +526,7 @@ export class LivingWorldStage {
       worldPack: this._worldPack,
       projection: this._projection,
       keepOutRects: this._keepOutRects,
+      resolvedRoutes: this._resolvedRoutes,
       width: this._width,
       height: this._height,
       measureWidth: measureLabelW
@@ -613,14 +534,10 @@ export class LivingWorldStage {
     if (measureCtx) measureCtx.restore();
 
     const labelCorridors = this._heroGeoLabels.map((g) => ({
-      left: g.rect.left - 2,
-      right: g.rect.right + 2,
-      top: g.rect.top - 2,
-      bottom: g.rect.bottom + 2
+      left: g.rect.left - 2, right: g.rect.right + 2, top: g.rect.top - 2, bottom: g.rect.bottom + 2
     }));
 
     this._placedVignettes = layoutStoryVignettes(visible, this._projection, bounds, this._keepOutRects, labelCorridors);
-    this._resolvedRoutes = resolveLivingRoutes(this._worldPack, this._projection, this._width, this._height);
     renderVignettesToLayer(this._el.vignetteLayer, {
       worldPack: this._worldPack,
       placedVignettes: this._placedVignettes,
@@ -694,6 +611,8 @@ export class LivingWorldStage {
   }
 
   getStageInfo() {
+    const drawnGeoLabelRects = this._plateMeta?.drawnGeoLabelRects || [];
+    const capitalPin = this._plateMeta?.capitalPin || null;
     return {
       open: this._open,
       mode: this._mode,
@@ -706,14 +625,21 @@ export class LivingWorldStage {
       renderedNeighborCount: this._projection?.renderedNeighborIso2s?.length || 0,
       drawnGeoLabels: this._plateMeta?.drawnGeoLabels || [],
       drawnNeighborLabels: this._plateMeta?.drawnNeighborLabels || [],
-      drawnGeoLabelRects: this._plateMeta?.drawnGeoLabelRects || [],
+      drawnGeoLabelRects,
       drawnNeighborLabelRects: this._plateMeta?.drawnNeighborLabelRects || [],
-      capitalPin: this._plateMeta?.capitalPin || null,
+      capitalPin,
       surfaceViolations: computeRealSurfaceViolations({
         projection: this._projection,
         vignetteLayer: this._el.vignetteLayer,
         storySurface: this._el.storySurface,
         placedVignettes: this._placedVignettes
+      }),
+      geoLabelAudits: auditDrawnGeoLabels({
+        projection: this._projection,
+        drawnGeoLabelRects,
+        placedVignettes: this._placedVignettes,
+        resolvedRoutes: this._resolvedRoutes,
+        capitalPin
       }),
       discoveredCount: this._getDiscoveredSet().size,
       cardOpen: Boolean(this._selectedVignette && this._el.fieldCard && !this._el.fieldCard.hidden),

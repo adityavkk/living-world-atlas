@@ -21,6 +21,7 @@ import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import {
   ringIndexOf,
   snapPointInsidePolys,
+  rectsOverlap,
   segmentIntersectsRect
 } from '../src/worlds/story-map-geometry.js';
 import {
@@ -233,6 +234,8 @@ function validateDataIntegrity() {
   let maxNodeLandDriftKm = 0;
   let namedSeaDriftOver220Km = 0;
   let maxNodeNamedSeaDriftKm = 0;
+  let unanchoredSeaLabels = 0;
+  let labelHitsPinOrRoute = 0;
   const zeroLandBespokeDesktop = [];
   const farCapitalSamples = [];
   const farNamedSamples = [];
@@ -347,10 +350,12 @@ function validateDataIntegrity() {
             if (!painted.has(bCode)) missingNeighbors.push(`${c.iso2} missing border ${bCode}`);
           }
         }
+        const routes = resolveLivingRoutes(resolved, proj, vp.w, vp.h);
         const heroLabels = computeHeroGeoLabels({
           worldPack: resolved,
           projection: proj,
           keepOutRects: vp.keepOut,
+          resolvedRoutes: routes,
           width: vp.w,
           height: vp.h
         });
@@ -392,7 +397,6 @@ function validateDataIntegrity() {
             landOnlyInSea++;
           }
         }
-        const routes = resolveLivingRoutes(resolved, proj, vp.w, vp.h);
         const allLand = [...proj.polygons, ...proj.neighborPolys];
         for (const r of routes) {
           if (r.mode !== 'sea') continue;
@@ -427,6 +431,13 @@ function validateDataIntegrity() {
           }
         }
         const leaderSegs = placed.filter((n) => Math.hypot(n.px - n.trueX, (n.py - 8) - n.trueY) > 16).map((n) => [n.px, n.py - 8, n.trueX, n.trueY]);
+        const nodePinRects = placed.map((n) => ({ left: n.trueX - 5, right: n.trueX + 5, top: n.trueY - 5, bottom: n.trueY + 5 }));
+        const nodeRouteSegs = [];
+        for (const r of routes) {
+          for (let i = 0; i < r.screenPts.length - 1; i++) {
+            nodeRouteSegs.push([r.screenPts[i][0], r.screenPts[i][1], r.screenPts[i + 1][0], r.screenPts[i + 1][1]]);
+          }
+        }
         if (resolved.isBespoke && Array.isArray(resolved.geographyLabels) && resolved.geographyLabels.length > 0) {
           const st = bespokeGeoStats[vp.name];
           st.total += resolved.geographyLabels.length;
@@ -440,26 +451,41 @@ function validateDataIntegrity() {
           if (leaderSegs.some(([a, b, c2, d]) => segmentIntersectsRect(a, b, c2, d, gl.rect))) {
             leaderCrossHero++;
           }
+          if (nodePinRects.some((pr) => rectsOverlap(gl.rect, pr)) || nodeRouteSegs.some(([a, b, c2, d]) => segmentIntersectsRect(a, b, c2, d, gl.rect))) {
+            labelHitsPinOrRoute++;
+          }
           const rotRad = ((gl.rotate || 0) * Math.PI) / 180;
           const cosR = Math.cos(rotRad), sinR = Math.sin(rotRad);
-          const half = (gl.tw || gl.text.length * 6.5) * 0.5;
+          const half = (gl.tw || gl.text.length * 6.5) * 0.48;
+          const unp = proj.unprojectXY ? proj.unprojectXY(gl.x, gl.y) : null;
           if (gl.kind === 'sea') {
-            if (!isOpenOceanLabel(gl.text)) {
-              const sKm = Number(gl.driftKm || 0);
+            if (!Number.isFinite(gl.anchorLat) || !Number.isFinite(gl.anchorLon)) {
+              unanchoredSeaLabels++;
+            } else if (!isOpenOceanLabel(gl.text) && unp) {
+              const sKm = Math.round(haversineKm(gl.anchorLat, gl.anchorLon, unp.lat, unp.lon));
               if (sKm > maxNodeNamedSeaDriftKm) maxNodeNamedSeaDriftKm = sKm;
-              if (sKm > 220) namedSeaDriftOver220Km++;
+              const capKm = gl.maxDriftKm ? Math.min(220, gl.maxDriftKm + 6) : 220;
+              if (sKm > capKm) namedSeaDriftOver220Km++;
             }
-            for (const f of [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]) {
-              const sx = gl.x + half * f * cosR;
-              const sy = gl.y + half * f * sinR;
-              if (isPointInAnyPoly(sx, sy, allLand)) {
-                seaLabelOnLand++;
-                break;
+            const lineCount = Array.isArray(gl.lines) ? gl.lines.length : 1;
+            const halfH = (gl.fontSize || 11.5) * 1.12 * lineCount * 0.46;
+            let seaBoxHit = false;
+            for (const rf of [-1, -0.5, 0, 0.5, 1]) {
+              const ox = -sinR * (halfH * rf), oy = cosR * (halfH * rf);
+              for (const cf of [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1]) {
+                if (isPointInAnyPoly(gl.x + ox + half * cf * cosR, gl.y + oy + half * cf * sinR, allLand)) {
+                  seaBoxHit = true;
+                  break;
+                }
               }
+              if (seaBoxHit) break;
             }
+            if (seaBoxHit) seaLabelOnLand++;
             continue;
           }
-          const dKm = Number(gl.driftKm || 0);
+          const dKm = (unp && Number.isFinite(gl.anchorLat) && Number.isFinite(gl.anchorLon))
+            ? Math.round(haversineKm(gl.anchorLat, gl.anchorLon, unp.lat, unp.lon))
+            : Number(gl.driftKm || 0);
           if (dKm > maxNodeLandDriftKm) maxNodeLandDriftKm = dKm;
           if (dKm > 180) landLabelDriftOver180Km++;
           if (gl.kind === 'archipelago') {
@@ -627,6 +653,8 @@ function validateDataIntegrity() {
     maxNodeLandDriftKm,
     namedSeaDriftOver220Km,
     maxNodeNamedSeaDriftKm,
+    unanchoredSeaLabels,
+    labelHitsPinOrRoute,
     zeroLandBespokeDesktop,
     bespokeGeoRates,
     bespokeGeoLow,
@@ -900,7 +928,14 @@ async function main() {
       ['CA', '38-ca-canada-story'],
       ['NO', '39-no-norway-story'],
       ['CL', '40-cl-chile-story'],
-      ['SE', '41-se-sweden-story']
+      ['SE', '41-se-sweden-story'],
+      ['NI', '42-ni-nicaragua-story'],
+      ['GT', '43-gt-guatemala-story'],
+      ['DZ', '44-dz-algeria-story'],
+      ['DO', '45-do-dominican-story'],
+      ['MM', '46-mm-myanmar-story'],
+      ['BS', '47-bs-bahamas-story'],
+      ['CN', '48-cn-china-story']
     ];
     for (const [iso, shot] of showcase) {
       await cdp.eval(`window.__voyageApp.openOrbitalScan(${JSON.stringify(iso)})`);
@@ -931,7 +966,7 @@ async function main() {
     const bespokeSetArr = Object.keys(BESPOKE_COUNTRY_WORLDS);
     const bespokeExpectedCount = bespokeSetArr.reduce((acc, k) => acc + (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels?.length || 0), 0);
     const bespokeWithLandArr = bespokeSetArr.filter((k) => (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels || []).some((g) => g.kind !== 'sea'));
-    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
+    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domUnanchoredSea: 0, domSeaBoxOnLand: 0, domLabelPinRouteHit: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], seaBoxSamples: [], pinRouteSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
     const domVps = [
       { name: 'Desktop', w: 1440, h: 900, mobile: false },
       { name: 'iPadAir', w: 1180, h: 820, mobile: true },
@@ -943,9 +978,8 @@ async function main() {
         const isos = ${JSON.stringify(allIso2s)};
         const bespokeSet = new Set(${JSON.stringify(bespokeSetArr)});
         const bespokeLandSet = new Set(${JSON.stringify(bespokeWithLandArr)});
-        const isOcean = (t) => /\\bOcean\\b|\\bSouth Pacific\\b/i.test(String(t || ''));
-        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
-        const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
+        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, unanchoredSea = 0, seaBoxOnLand = 0, pinRouteHit = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
+        const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], seaBoxSamples = [], pinRouteSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
         for (const iso of isos) {
           window.__voyageApp.openOrbitalScan(iso);
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -967,6 +1001,35 @@ async function main() {
               surfaceViol += st.surfaceViolations.length;
               for (const sv of st.surfaceViolations) {
                 if (surfaceSamples.length < 10) surfaceSamples.push(iso + ':' + sv.id + '(' + sv.kind + ')');
+              }
+            }
+            if (Array.isArray(st.geoLabelAudits)) {
+              for (const ga of st.geoLabelAudits) {
+                if (ga.kind === 'sea') {
+                  if (!ga.hasAnchor) unanchoredSea++;
+                  if (ga.seaBoxOnLand) {
+                    seaBoxOnLand++;
+                    if (seaBoxSamples.length < 10) seaBoxSamples.push(iso + ':' + ga.text);
+                  }
+                  if (!ga.isOcean && ga.realDriftKm != null) {
+                    if (ga.realDriftKm > maxSeaDriftKm) maxSeaDriftKm = ga.realDriftKm;
+                    const cap = ga.maxDriftKm ? Math.min(220, ga.maxDriftKm + 6) : 220;
+                    if (ga.realDriftKm > cap) {
+                      seaDriftOver220++;
+                      if (seaDriftSamples.length < 10) seaDriftSamples.push(iso + ':' + ga.text + '(' + ga.realDriftKm + 'km)');
+                    }
+                  }
+                } else if (ga.realDriftKm != null) {
+                  if (ga.realDriftKm > maxLandDriftKm) maxLandDriftKm = ga.realDriftKm;
+                  if (ga.realDriftKm > 180) {
+                    landDriftOver180++;
+                    if (driftSamples.length < 10) driftSamples.push(iso + ':' + ga.text + '(' + ga.realDriftKm + 'km)');
+                  }
+                }
+                if (ga.hitsPin || ga.hitsRoute) {
+                  pinRouteHit++;
+                  if (pinRouteSamples.length < 10) pinRouteSamples.push(iso + ':' + ga.text + '(' + (ga.hitsPin ? 'pin' : 'route') + ')');
+                }
               }
             }
             if (bespokeSet.has(iso)) {
@@ -997,21 +1060,6 @@ async function main() {
           });
           if (st?.drawnGeoLabelRects && sfr) {
             for (const gl of st.drawnGeoLabelRects) {
-              if (gl.kind !== 'sea') {
-                const dk = Number(gl.driftKm || 0);
-                if (dk > maxLandDriftKm) maxLandDriftKm = dk;
-                if (dk > 180) {
-                  landDriftOver180++;
-                  if (driftSamples.length < 10) driftSamples.push(iso + ':' + gl.text + '(' + dk + 'km)');
-                }
-              } else if (!gl.isOcean && !isOcean(gl.text)) {
-                const sk = Number(gl.driftKm || 0);
-                if (sk > maxSeaDriftKm) maxSeaDriftKm = sk;
-                if (sk > 220) {
-                  seaDriftOver220++;
-                  if (seaDriftSamples.length < 10) seaDriftSamples.push(iso + ':' + gl.text + '(' + sk + 'km)');
-                }
-              }
               const lr = { left: sfr.left + gl.rect.left, right: sfr.left + gl.rect.right, top: sfr.top + gl.rect.top, bottom: sfr.top + gl.rect.bottom };
               for (const b of boxes) {
                 const capHit = Math.min(lr.right, b.cap.right) - Math.max(lr.left, b.cap.left) > 2 && Math.min(lr.bottom, b.cap.bottom) - Math.max(lr.top, b.cap.top) > 2;
@@ -1052,7 +1100,7 @@ async function main() {
             }
           }
         }
-        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
+        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, unanchoredSea, seaBoxOnLand, pinRouteHit, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, seaBoxSamples, pinRouteSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
       })()`);
       sweep591.clampedTotal += res.clamped;
       sweep591.overlapsTotal += res.overlaps;
@@ -1065,6 +1113,9 @@ async function main() {
       if (res.maxLandDriftKm > sweep591.maxDomLandDriftKm) sweep591.maxDomLandDriftKm = res.maxLandDriftKm;
       sweep591.domNamedSeaDriftOver220 += res.seaDriftOver220;
       if (res.maxSeaDriftKm > sweep591.maxDomNamedSeaDriftKm) sweep591.maxDomNamedSeaDriftKm = res.maxSeaDriftKm;
+      sweep591.domUnanchoredSea += res.unanchoredSea;
+      sweep591.domSeaBoxOnLand += res.seaBoxOnLand;
+      sweep591.domLabelPinRouteHit += res.pinRouteHit;
       if (vp.name === 'Desktop') sweep591.domZeroLandDesktop = res.zeroLandBespoke;
       sweep591.domSurfaceViolTotal += res.surfaceViol;
       const geoPct = bespokeExpectedCount ? Number(((res.bespokeGeoDrawn / bespokeExpectedCount) * 100).toFixed(1)) : 0;
@@ -1079,6 +1130,8 @@ async function main() {
       sweep591.labelHudSamples.push(...res.labelHudSamples.map((s) => `${vp.name}/${s}`));
       sweep591.driftSamples.push(...res.driftSamples.map((s) => `${vp.name}/${s}`));
       sweep591.seaDriftSamples.push(...res.seaDriftSamples.map((s) => `${vp.name}/${s}`));
+      sweep591.seaBoxSamples.push(...res.seaBoxSamples.map((s) => `${vp.name}/${s}`));
+      sweep591.pinRouteSamples.push(...res.pinRouteSamples.map((s) => `${vp.name}/${s}`));
       sweep591.surfaceSamples.push(...res.surfaceSamples.map((s) => `${vp.name}/${s}`));
     }
 
@@ -1137,7 +1190,10 @@ async function main() {
     console.log(`  Bespoke Geo (Node)    : ${JSON.stringify(integrity.bespokeGeoRates)}`);
     console.log(`  Bespoke Geo (DOM 591) : ${JSON.stringify(sweep591.domGeoRates)}`);
     console.log(`  Land label drift >180k: Node=${integrity.landLabelDriftOver180Km} (max ${integrity.maxNodeLandDriftKm}km) | DOM 591=${sweep591.domLandDriftOver180} (max ${sweep591.maxDomLandDriftKm}km) ${sweep591.driftSamples.length ? JSON.stringify(sweep591.driftSamples.slice(0, 6)) : ''}`);
-    console.log(`  Named sea drift >220k : Node=${integrity.namedSeaDriftOver220Km} (max ${integrity.maxNodeNamedSeaDriftKm}km) | DOM 591=${sweep591.domNamedSeaDriftOver220} (max ${sweep591.maxDomNamedSeaDriftKm}km) ${sweep591.seaDriftSamples.length ? JSON.stringify(sweep591.seaDriftSamples.slice(0, 6)) : ''}`);
+    console.log(`  Named sea drift >cap  : Node=${integrity.namedSeaDriftOver220Km} (max ${integrity.maxNodeNamedSeaDriftKm}km) | DOM 591=${sweep591.domNamedSeaDriftOver220} (max ${sweep591.maxDomNamedSeaDriftKm}km) ${sweep591.seaDriftSamples.length ? JSON.stringify(sweep591.seaDriftSamples.slice(0, 6)) : ''}`);
+    console.log(`  Unanchored sea labels : Node=${integrity.unanchoredSeaLabels} | DOM 591=${sweep591.domUnanchoredSea}`);
+    console.log(`  2D Sea-box on land    : Node=${integrity.seaLabelOnLand} | DOM 591=${sweep591.domSeaBoxOnLand} ${sweep591.seaBoxSamples.length ? JSON.stringify(sweep591.seaBoxSamples.slice(0, 6)) : ''}`);
+    console.log(`  Label x Pin/Route     : Node=${integrity.labelHitsPinOrRoute} | DOM 591=${sweep591.domLabelPinRouteHit} ${sweep591.pinRouteSamples.length ? JSON.stringify(sweep591.pinRouteSamples.slice(0, 6)) : ''}`);
     console.log(`  Zero-land-label Desk  : Node=${JSON.stringify(integrity.zeroLandBespokeDesktop)} | DOM=${JSON.stringify(sweep591.domZeroLandDesktop)}`);
     console.log(`  591 Real DOM Surface  : ${sweep591.domSurfaceViolTotal} ${sweep591.surfaceSamples.length ? JSON.stringify(sweep591.surfaceSamples.slice(0, 6)) : ''}`);
     console.log(`  591 Label x Vig DOM   : ${sweep591.domLabelVigTotal} ${sweep591.labelVigSamples.length ? JSON.stringify(sweep591.labelVigSamples.slice(0, 6)) : ''}`);
@@ -1198,6 +1254,8 @@ async function main() {
       integrity.capitalPinOffLand ||
       integrity.landLabelDriftOver180Km ||
       integrity.namedSeaDriftOver220Km ||
+      integrity.unanchoredSeaLabels ||
+      integrity.labelHitsPinOrRoute ||
       integrity.zeroLandBespokeDesktop.length ||
       integrity.ringFallbackCount ||
       integrity.farNamedPlaces ||
@@ -1211,6 +1269,9 @@ async function main() {
       sweep591.domLabelHudTotal ||
       sweep591.domLandDriftOver180 ||
       sweep591.domNamedSeaDriftOver220 ||
+      sweep591.domUnanchoredSea ||
+      sweep591.domSeaBoxOnLand ||
+      sweep591.domLabelPinRouteHit ||
       sweep591.domSurfaceViolTotal ||
       sweep591.paintedCapOffTotal ||
       staleHudCount ||

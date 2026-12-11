@@ -1,15 +1,88 @@
-// Living Country Stage DOM Shell, Vignette Layer Renderer & Real-DOM Geometry Measurers
-// Extracted from living-world-stage.js to keep both modules concise and crisp.
+// Living Country Stage DOM Shell, Vignette Layer Renderer, Discovery/Audio Helpers
+// & Real-DOM Geometry/Surface/Unproject Auditors.
 
 import { INK_PRIMARY, VIGNETTE_CATEGORIES } from './art-bible.js';
 import { renderVignetteSvg, STRICT_SEA_ART_KEYS, STRICT_LAND_ART_KEYS } from './art-library.js';
-import { isPointInAnyPoly } from './story-map-renderer.js';
-import { escapeHtml } from './story-live-layer.js';
+import { haversineKm, rectsOverlap, segmentIntersectsRect } from './story-map-geometry.js';
+import { isPointInAnyPoly, isOpenOceanLabel } from './story-map-renderer.js';
+import { escapeHtml, hashCode, buildFieldCardHtml } from './story-live-layer.js';
 import { fitTwoLinePillLabel } from './pill-label-fit.js';
+
+const DISCOVERY_STORAGE_KEY = 'lwa_living_world_discoveries_v1';
 
 const SVG_BOOK_ICON = `<svg class="lw-ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 20.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>`;
 const SVG_ISLAND_ICON = `<svg class="lw-ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l8 4 8-4"/><path d="M4 13l8 4 8-4"/><path d="M12 4l6 4-6 3-6-3z"/></svg>`;
 const SVG_GLOBE_ICON = `<svg class="lw-ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>`;
+
+export function loadDiscoveryState() {
+  try {
+    const raw = localStorage.getItem(DISCOVERY_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveDiscoveryState(obj) {
+  try {
+    localStorage.setItem(DISCOVERY_STORAGE_KEY, JSON.stringify(obj));
+  } catch {}
+}
+
+export function prefersReducedMotion() {
+  try {
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  } catch {
+    return false;
+  }
+}
+
+export function resolveGeoEntryByIso(geoData, iso2) {
+  const code = String(iso2 || '').trim().toUpperCase();
+  if (!code || !geoData) return null;
+  if (geoData[code]) return geoData[code];
+  if (geoData.byIso2?.[code]) return geoData.byIso2[code];
+  if (geoData.countries?.[code]) return geoData.countries[code];
+  if (Array.isArray(geoData.features)) {
+    return geoData.features.find((f) => String(f?.properties?.iso2 || f?.iso2 || '').toUpperCase() === code) || null;
+  }
+  return null;
+}
+
+export function getFlagSvgHtml(flagsMap, iso2, name) {
+  const code = String(iso2 || '').toUpperCase();
+  const entry = flagsMap?.[code] || flagsMap?.[code.toLowerCase()];
+  const raw = typeof entry === 'string' ? entry : entry?.svg;
+  if (raw && raw.includes('<svg')) return raw;
+  return `<span class="lw-flag-fallback">${escapeHtml(code || name?.slice(0, 2) || '★')}</span>`;
+}
+
+export function resolveVignettePhoto(country, vignette) {
+  if (!vignette?.photoHint || !country?.media) return null;
+  const m = country.media;
+  if (vignette.photoHint === 'wildlife' && m.wonderPhotos?.wildlife?.file) return { src: m.wonderPhotos.wildlife.file };
+  if (vignette.photoHint === 'cuisine' && m.wonderPhotos?.cuisine?.file) return { src: m.wonderPhotos.cuisine.file };
+  if (vignette.photoHint === 'hero' && m.photoFile) return { src: m.photoFile };
+  return null;
+}
+
+export function playVignetteTone(ethnoAudio, country, vignette, { muted, isStillOpen, forceMusic = false }) {
+  if (muted || !vignette || !ethnoAudio) return;
+  try {
+    ethnoAudio.unlock?.();
+    if (forceMusic || vignette.category === 'music') {
+      [0, 2, 4].forEach((pad, i) => {
+        setTimeout(() => {
+          if (isStillOpen()) ethnoAudio.playScalePad?.(country, pad, 0);
+        }, i * 170);
+      });
+    } else {
+      ethnoAudio.playScalePad?.(country, hashCode(vignette.id) % 6, 0);
+    }
+  } catch {}
+}
 
 export function buildStageShellMarkup() {
   return `
@@ -106,6 +179,16 @@ export function queryStageElements(rootEl) {
   };
 }
 
+export function renderFieldCardEl(fieldCardEl, rootEl, vignette, { country, worldPack, mode }) {
+  if (!fieldCardEl || !vignette) return;
+  const photo = resolveVignettePhoto(country, vignette);
+  const show3DBtn = mode !== '3d' && (vignette.category === 'landmark' || Number.isInteger(vignette.landmarkIndex));
+  fieldCardEl.innerHTML = buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn });
+  fieldCardEl.hidden = false;
+  fieldCardEl.classList.add('is-visible');
+  rootEl.classList.add('has-field-card');
+}
+
 export function renderVignettesToLayer(vignetteLayer, {
   worldPack,
   placedVignettes,
@@ -121,9 +204,7 @@ export function renderVignettesToLayer(vignetteLayer, {
     measureCtx.save();
     measureCtx.font = '700 11px "Iowan Old Style", "Palatino Linotype", Georgia, serif';
   }
-  const measureText = measureCtx
-    ? (str) => measureCtx.measureText(str).width
-    : (str) => str.length * 6.2;
+  const measureText = measureCtx ? (str) => measureCtx.measureText(str).width : (str) => str.length * 6.2;
   const maxLinePx = compact ? 94 : 110;
 
   vignetteLayer.innerHTML = placedVignettes.map((item, idx) => {
@@ -197,12 +278,6 @@ export function measureRenderedVignetteRects(vignetteLayer, surfaceRect) {
   return out;
 }
 
-/**
- * Full-circle real-DOM surface verifier:
- * - For STRICT_SEA_ART_KEYS, samples the center + 16 perimeter points + 12 inner-ring points of
- *   the ACTUAL rendered `.lw-vignette-art` ellipse so NO coral, fish, or boat touches land.
- * - For STRICT_LAND_ART_KEYS, verifies the rendered `.lw-vignette-art` center sits on domestic land.
- */
 export function computeRealSurfaceViolations({ projection, vignetteLayer, storySurface, placedVignettes }) {
   if (!projection || !vignetteLayer || !storySurface) return [];
   const surf = storySurface.getBoundingClientRect();
@@ -227,19 +302,13 @@ export function computeRealSurfaceViolations({ projection, vignetteLayer, storyS
       if (!hit) {
         for (let k = 0; k < 16; k++) {
           const a = (k / 16) * Math.PI * 2;
-          if (isPointInAnyPoly(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, allLand)) {
-            hit = true;
-            break;
-          }
+          if (isPointInAnyPoly(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, allLand)) { hit = true; break; }
         }
       }
       if (!hit) {
         for (let k = 0; k < 12; k++) {
           const a = (k / 12) * Math.PI * 2;
-          if (isPointInAnyPoly(cx + Math.cos(a) * rx * 0.55, cy + Math.sin(a) * ry * 0.55, allLand)) {
-            hit = true;
-            break;
-          }
+          if (isPointInAnyPoly(cx + Math.cos(a) * rx * 0.55, cy + Math.sin(a) * ry * 0.55, allLand)) { hit = true; break; }
         }
       }
       if (hit) out.push({ id: vig.id, art: vig.art, kind: 'sea_on_land' });
@@ -250,4 +319,68 @@ export function computeRealSurfaceViolations({ projection, vignetteLayer, storyS
     }
   }
   return out;
+}
+
+/**
+ * Independent real-projection label auditor (never trusts cached driftKm!):
+ * - Unprojects every drawn geo label's (x, y) to compute exact geodesic drift from (anchorLat, anchorLon).
+ * - Samples the full 5x11 2D rotated bounding box of every sea label against allLand.
+ * - Verifies zero collisions between drawn hero labels and anchor pins, capital pin, or live routes.
+ */
+export function auditDrawnGeoLabels({ projection, drawnGeoLabelRects, placedVignettes, resolvedRoutes, capitalPin }) {
+  if (!projection || !Array.isArray(drawnGeoLabelRects)) return [];
+  const allLand = [...projection.polygons, ...projection.neighborPolys];
+  const pinRects = (placedVignettes || []).map((n) => ({
+    left: n.trueX - 5, right: n.trueX + 5, top: n.trueY - 5, bottom: n.trueY + 5
+  }));
+  if (capitalPin) {
+    pinRects.push({ left: capitalPin.x - 6, right: capitalPin.x + 6, top: capitalPin.y - 6, bottom: capitalPin.y + 6 });
+  }
+  const routeSegs = [];
+  for (const r of (resolvedRoutes || [])) {
+    if (!Array.isArray(r?.screenPts)) continue;
+    for (let i = 0; i < r.screenPts.length - 1; i++) {
+      routeSegs.push([r.screenPts[i][0], r.screenPts[i][1], r.screenPts[i + 1][0], r.screenPts[i + 1][1]]);
+    }
+  }
+
+  return drawnGeoLabelRects.map((gl) => {
+    const hasAnchor = Number.isFinite(gl.anchorLat) && Number.isFinite(gl.anchorLon);
+    let realDriftKm = null;
+    if (hasAnchor && projection.unprojectXY) {
+      const unp = projection.unprojectXY(gl.x, gl.y);
+      realDriftKm = Math.round(haversineKm(gl.anchorLat, gl.anchorLon, unp.lat, unp.lon));
+    }
+    let seaBoxOnLand = false;
+    if (gl.kind === 'sea') {
+      const rotRad = ((gl.rotate || 0) * Math.PI) / 180;
+      const cosR = Math.cos(rotRad), sinR = Math.sin(rotRad);
+      const halfW = (gl.tw || gl.text.length * 6.5) * 0.48;
+      const lineCount = Array.isArray(gl.lines) ? gl.lines.length : 1;
+      const halfH = (gl.fontSize || 11.5) * 1.12 * lineCount * 0.46;
+      for (const rf of [-1, -0.5, 0, 0.5, 1]) {
+        const ox = -sinR * (halfH * rf), oy = cosR * (halfH * rf);
+        for (const cf of [-1, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1]) {
+          if (isPointInAnyPoly(gl.x + ox + halfW * cf * cosR, gl.y + oy + halfW * cf * sinR, allLand)) {
+            seaBoxOnLand = true;
+            break;
+          }
+        }
+        if (seaBoxOnLand) break;
+      }
+    }
+    const hitsPin = pinRects.some((pr) => rectsOverlap(gl.rect, pr));
+    const hitsRoute = routeSegs.some(([a, b, c, d]) => segmentIntersectsRect(a, b, c, d, gl.rect));
+    return {
+      text: gl.text,
+      kind: gl.kind,
+      isOcean: Boolean(gl.isOcean || isOpenOceanLabel(gl.text)),
+      hasAnchor,
+      realDriftKm,
+      maxDriftKm: gl.maxDriftKm ?? null,
+      seaBoxOnLand,
+      hitsPin,
+      hitsRoute
+    };
+  });
 }
