@@ -32,18 +32,19 @@ FFMPEG_BIN = ROOT / "node_modules" / "ffmpeg-static" / "ffmpeg"
 VOICES_CACHE = Path("/tmp/edge_voices.txt")
 
 # Studio mastering chain:
-# - Trim leading dead silence (keeping 30ms lead-in so initial consonants never clip)
-# - Tighten overly long Azure inter-sentence gaps (>300ms) to a crisp 220ms natural breath
-# - Trim trailing dead silence (keeping 60ms natural room-tone decay tail)
-# - Broadcast loudness normalization (-16 LUFS, -1.5 dBTP, LRA 7)
-FFMPEG_AUDIO_FILTER = (
+# 1. Trim leading/trailing dead silence (keeping 30ms lead-in + 60ms room-tone tail)
+#    and tighten overly long Azure inter-sentence gaps (>300ms) to a crisp 220ms breath
+# 2. 2-pass calibrated EBU R128 loudness normalization (-16 LUFS, TP=-2.0 dBTP, LRA=7)
+# 3. 4x oversampled (192 kHz) true-peak brickwall alimiter -> 48 kHz AAC 64k so
+#    post-AAC intersample reconstruction peaks stay strictly <= -1.0 dBTP
+FFMPEG_TRIM_FILTER = (
     "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03:"
     "stop_periods=-1:stop_duration=0.30:stop_silence=0.22:stop_threshold=-45dB,"
     "areverse,"
     "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06,"
-    "areverse,"
-    "loudnorm=I=-16:TP=-1.5:LRA=7"
+    "areverse"
 )
+TRANSPARENT_LICENSE = "Microsoft Azure Neural TTS (pre-rendered via edge-tts)"
 
 # Tuple schema per ISO2:
 #   (voice, bcp47, voice_label, voice_source, spoken_text, english_text, romanized_text)
@@ -59,8 +60,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-ES",
         "Álvaro · Castilian Spanish (es-ES)",
         "Regional Neural Voice",
-        "¡Hola! Qué alegría saludarte, bienvenidos a España.",
-        "Hello! What a joy to greet you, welcome to Spain.",
+        "¡Hola! ¡Qué tal! Encantados de recibiros por aquí, ¡bienvenidos a España!",
+        "Hello! How's it going! Delighted to welcome you here, welcome to Spain!",
         None,
     ),
     "MX": (
@@ -68,8 +69,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-MX",
         "Dalia · Mexican Spanish (es-MX)",
         "Regional Neural Voice",
-        "¡Hola! Qué gusto recibirte, ¡bienvenidos a México!",
-        "Hello! What a pleasure to welcome you, welcome to Mexico!",
+        "¡Hola! Qué padre recibirte, mi casa es tu casa, ¡bienvenidos a México!",
+        "Hello! So awesome to welcome you, make yourself at home, welcome to Mexico!",
         None,
     ),
     "AR": (
@@ -104,8 +105,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-CL",
         "Catalina · Chilean Spanish (es-CL)",
         "Regional Neural Voice",
-        "¡Hola! Qué gusto saludarte, bienvenidos a Chile.",
-        "Hello! What a pleasure to greet you, welcome to Chile.",
+        "¡Hola! ¿Cómo estai? Qué buena onda tenerte aquí, ¡bienvenidos a Chile!",
+        "Hello! How are you? So great to have you here, welcome to Chile!",
         None,
     ),
     "CR": (
@@ -158,8 +159,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-EC",
         "Andrea · Ecuadorian Spanish (es-EC)",
         "Regional Neural Voice",
-        "¡Hola! Qué gusto saludarte, bienvenidos al Ecuador.",
-        "Hello! What a pleasure to greet you, welcome to Ecuador.",
+        "¡Hola! Qué chévere recibirte en la mitad del mundo, ¡bienvenidos a Ecuador!",
+        "Hello! How awesome to welcome you at the middle of the world, welcome to Ecuador!",
         None,
     ),
     "BO": (
@@ -185,8 +186,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-GT",
         "Marta · Guatemalan Spanish (es-GT)",
         "Regional Neural Voice",
-        "¡Hola! Qué alegría recibirte, bienvenidos a Guatemala.",
-        "Hello! What a joy to welcome you, welcome to Guatemala.",
+        "¡Hola! ¿Qué tal, vos? Qué chilero recibirte en la tierra del quetzal, ¡bienvenidos a Guatemala!",
+        "Hello! How's it going! How wonderful to welcome you to the land of the quetzal, welcome to Guatemala!",
         None,
     ),
     "HN": (
@@ -194,8 +195,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-HN",
         "Karla · Honduran Spanish (es-HN)",
         "Regional Neural Voice",
-        "¡Hola! Qué gusto saludarte, bienvenidos a Honduras.",
-        "Hello! What a pleasure to greet you, welcome to Honduras.",
+        "¡Hola! ¿Qué ondas? Qué macizo tenerte por aquí, ¡bienvenidos a Honduras!",
+        "Hello! What's up! So awesome to have you here, welcome to Honduras!",
         None,
     ),
     "SV": (
@@ -203,8 +204,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-SV",
         "Lorena · Salvadoran Spanish (es-SV)",
         "Regional Neural Voice",
-        "¡Hola! Qué alegría tenerte aquí, bienvenidos a El Salvador.",
-        "Hello! So glad to have you here, welcome to El Salvador.",
+        "¡Hola! Qué chivo verte por aquí, ¡bienvenidos a El Salvador!",
+        "Hello! How cool to see you here, welcome to El Salvador!",
         None,
     ),
     "NI": (
@@ -212,8 +213,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-NI",
         "Yolanda · Nicaraguan Spanish (es-NI)",
         "Regional Neural Voice",
-        "¡Hola! Qué gusto verte, bienvenidos a Nicaragua.",
-        "Hello! So nice to see you, welcome to Nicaragua.",
+        "¡Hola! ¿Qué tal, vos? Qué tuani recibirte en tierra de lagos y volcanes, ¡bienvenidos a Nicaragua!",
+        "Hello! How's it going! How cool to welcome you to the land of lakes and volcanoes, welcome to Nicaragua!",
         None,
     ),
     "PA": (
@@ -221,8 +222,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-PA",
         "Margarita · Panamanian Spanish (es-PA)",
         "Regional Neural Voice",
-        "¡Hola! Qué alegría saludarte, bienvenidos a Panamá.",
-        "Hello! What a joy to greet you, welcome to Panama.",
+        "¡Hola! ¿Qué xopá? Qué pritty recibirte en el puente del mundo, ¡bienvenidos a Panamá!",
+        "Hello! What's up! So awesome to welcome you to the bridge of the world, welcome to Panama!",
         None,
     ),
     "GQ": (
@@ -230,8 +231,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
         "es-GQ",
         "Teresa · Equatoguinean Spanish (es-GQ)",
         "Regional Neural Voice",
-        "¡Hola! Bienvenidos a Guinea Ecuatorial.",
-        "Hello! Welcome to Equatorial Guinea.",
+        "¡Hola! ¡Mbolo! Qué alegría recibirte en la tierra del bosque verde, ¡bienvenidos a Guinea Ecuatorial!",
+        "Hello! Mbolo! What a joy to welcome you to the land of green forests, welcome to Equatorial Guinea!",
         None,
     ),
     # =========================================================================
@@ -248,9 +249,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "SD": (
         "ar-EG-ShakirNeural",
-        "ar-SD",
-        "Shakir · Sudanese Arabic (ar-EG)",
-        "Regional Neural Voice",
+        "ar-EG",
+        "Shakir · Egyptian Arabic Guide (ar-EG)",
+        "Regional Neural Guide",
         "سلام! حبابكم ألف في السودان، ملتقى النيلين.",
         "Peace! A thousand welcomes to Sudan, meeting place of the two Niles.",
         "Salam! Hababkum alf fi as-Sudan, multaqa an-Nilayn.",
@@ -293,18 +294,18 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "MR": (
         "ar-MA-JamalNeural",
-        "ar-MR",
-        "Jamal · Hassaniya / Maghrebi Arabic (ar-MA)",
-        "Regional Neural Voice",
+        "ar-MA",
+        "Jamal · Moroccan Arabic Guide (ar-MA)",
+        "Regional Neural Guide",
         "السلام عليكم! يا مرحباً بكم في موريتانيا.",
         "Peace be upon you! A warm welcome to Mauritania.",
         "As-salamu alaykum! Ya marhaban bikum fi Muritanya.",
     ),
     "TD": (
         "ar-LY-ImanNeural",
-        "ar-TD",
-        "Iman · Chadian / Saharan Arabic (ar-LY)",
-        "Regional Neural Voice",
+        "ar-LY",
+        "Iman · Libyan Arabic Guide (ar-LY)",
+        "Regional Neural Guide",
         "السلام عليكم! أهلاً ومرحباً بكم في تشاد، قلب أفريقيا.",
         "Peace be upon you! Warm welcome to Chad, heart of Africa.",
         "As-salamu alaykum! Ahlan wa marhaban bikum fi Tchad, qalb Ifriqiya.",
@@ -338,9 +339,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "PS": (
         "ar-JO-SanaNeural",
-        "ar-PS",
-        "Sana · Levantine Arabic (ar-JO)",
-        "Regional Neural Voice",
+        "ar-JO",
+        "Sana · Levantine Arabic Guide (ar-JO)",
+        "Regional Neural Guide",
         "أهلاً وسهلاً! يا مرحباً بكم في فلسطين.",
         "Welcome! Warm greetings to Palestine.",
         "Ahlan wa sahlan! Ya marhaban bikum fi Filastin.",
@@ -423,8 +424,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "AD": (
         "ca-ES-JoanaNeural",
         "ca-ES",
-        "Joana · Catalan (ca-ES)",
-        "Regional Neural Voice",
+        "Joana · Catalan Guide (ca-ES)",
+        "Regional Neural Guide",
         "Hola! Benvinguts a Andorra, al cor dels Pirineus.",
         "Hello! Welcome to Andorra, in the heart of the Pyrenees.",
         None,
@@ -440,9 +441,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "XK": (
         "sq-AL-IlirNeural",
-        "sq-XK",
-        "Ilir · Kosovar Albanian (sq-AL)",
-        "Regional Neural Voice",
+        "sq-AL",
+        "Ilir · Albanian Guide (sq-AL)",
+        "Regional Neural Guide",
         "Përshëndetje! Mirë se vini në Kosovë.",
         "Hello! Welcome to Kosovo.",
         None,
@@ -476,9 +477,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "LI": (
         "de-CH-LeniNeural",
-        "de-LI",
-        "Leni · Alpine German (de-CH)",
-        "Regional Neural Voice",
+        "de-CH",
+        "Leni · Swiss German Guide (de-CH)",
+        "Regional Neural Guide",
         "Hoi! Grüezi und herzlich willkommen in Liechtenstein.",
         "Hi! Warm greetings and welcome to Liechtenstein.",
         None,
@@ -521,9 +522,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "MC": (
         "fr-FR-YvesNeural",
-        "fr-MC",
-        "Yves · French (fr-FR)",
-        "Regional Neural Voice",
+        "fr-FR",
+        "Yves · French Guide (fr-FR)",
+        "Regional Neural Guide",
         "Bonjour ! Soyez les bienvenus à Monaco.",
         "Hello! A warm welcome to Monaco.",
         None,
@@ -539,9 +540,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "SM": (
         "it-IT-DiegoNeural",
-        "it-SM",
-        "Diego · Italian (it-IT)",
-        "Regional Neural Voice",
+        "it-IT",
+        "Diego · Italian Guide (it-IT)",
+        "Regional Neural Guide",
         "Ciao! Un caloroso benvenuto a San Marino.",
         "Hello! A warm welcome to San Marino.",
         None,
@@ -549,8 +550,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "VA": (
         "it-IT-GiuseppeMultilingualNeural",
         "it-IT",
-        "Giuseppe · Italian (it-IT)",
-        "Regional Neural Voice",
+        "Giuseppe · Italian Guide (it-IT)",
+        "Regional Neural Guide",
         "Salve! Benvenuti nella Città del Vaticano.",
         "Greetings! Welcome to Vatican City.",
         None,
@@ -701,9 +702,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "MD": (
         "ro-RO-EmilNeural",
-        "ro-MD",
-        "Emil · Moldovan Romanian (ro-RO)",
-        "Regional Neural Voice",
+        "ro-RO",
+        "Emil · Romanian Guide (ro-RO)",
+        "Regional Neural Guide",
         "Bună ziua! Cu mare drag, bine ați venit în Moldova.",
         "Good day! With great warmth, welcome to Moldova.",
         None,
@@ -728,9 +729,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "CY": (
         "el-GR-NestorasNeural",
-        "el-CY",
-        "Nestoras · Cypriot Greek (el-GR)",
-        "Regional Neural Voice",
+        "el-GR",
+        "Nestoras · Greek Guide (el-GR)",
+        "Regional Neural Guide",
         "Γεια σας! Καλώς ήρθατε στην όμορφη Κύπρο.",
         "Hello! Welcome to beautiful Cyprus.",
         "Geia sas! Kalos irthate stin omorfi Kypro.",
@@ -782,9 +783,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "ME": (
         "sr-RS-SophieNeural",
-        "sr-ME",
-        "Sophie · Montenegrin / Serbian (sr-RS)",
-        "Regional Neural Voice",
+        "sr-RS",
+        "Sophie · Serbian Guide (sr-RS)",
+        "Regional Neural Guide",
         "Zdravo! Dobro došli u prelijepu Crnu Goru.",
         "Hello! Welcome to beautiful Montenegro.",
         None,
@@ -894,8 +895,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "TJ": (
         "fa-IR-FaridNeural",
         "fa-IR",
-        "Farid · Persian / Tajik (fa-IR)",
-        "Regional Neural Voice",
+        "Farid · Persian Guide (fa-IR)",
+        "Regional Neural Guide",
         "سلام علیکم! به تاجیکستان خوش آمدید.",
         "Peace be upon you! Welcome to Tajikistan.",
         "Salom alaykum! Ba Tojikiston khush omaded.",
@@ -930,7 +931,7 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "TM": (
         "tr-TR-AhmetNeural",
         "tr-TR",
-        "Ahmet · Oghuz Turkic Guide (Turkmenistan) (tr-TR)",
+        "Ahmet · Turkish / Oghuz Turkic Guide (tr-TR)",
         "Regional Neural Guide",
         "Salam! Türkmenistan'a hoş geldiniz.",
         "Hello! Welcome to Turkmenistan.",
@@ -983,9 +984,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "KP": (
         "ko-KR-InJoonNeural",
-        "ko-KP",
-        "InJoon · Korean (ko-KR)",
-        "Regional Neural Voice",
+        "ko-KR",
+        "InJoon · Korean Guide (ko-KR)",
+        "Regional Neural Guide",
         "안녕하십니까! 반갑습니다, 조선에 오신 것을 환영합니다.",
         "Peaceful greetings! Pleased to meet you, welcome to North Korea.",
         "Annyeonghasimnikka! Bangapseumnida, Joseon-e osin geoseul hwanyeonghamnida.",
@@ -1029,7 +1030,7 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "BT": (
         "en-IN-NeerjaExpressiveNeural",
         "en-IN",
-        "Neerja · Himalayan English with Dzongkha Greeting (en-IN)",
+        "Neerja · South Asian English Guide with Dzongkha Greeting (en-IN)",
         "Regional Neural Guide",
         "Kuzu zangpo la! Warm welcome to Bhutan.",
         "May you be well! Warm welcome to Bhutan.",
@@ -1109,9 +1110,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "BN": (
         "ms-MY-OsmanNeural",
-        "ms-BN",
-        "Osman · Brunei Malay (ms-MY)",
-        "Regional Neural Voice",
+        "ms-MY",
+        "Osman · Malaysian Malay Guide (ms-MY)",
+        "Regional Neural Guide",
         "Selamat datang! Salam mesra dari Brunei Darussalam.",
         "Welcome! Warm greetings from Brunei Darussalam.",
         None,
@@ -1194,8 +1195,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "SR": (
         "nl-NL-FennaNeural",
         "nl-NL",
-        "Fenna · Surinamese Dutch (nl-NL)",
-        "Regional Neural Voice",
+        "Fenna · Dutch Guide with Sranan Tongo Greeting (nl-NL)",
+        "Regional Neural Guide",
         "Odi! Fa waka? Welkom in Suriname.",
         "Greetings! How are you? Welcome to Suriname.",
         None,
@@ -1469,9 +1470,9 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     ),
     "DJ": (
         "so-SO-UbaxNeural",
-        "so-DJ",
-        "Ubax · Somali (Djibouti) (so-SO)",
-        "Regional Neural Voice",
+        "so-SO",
+        "Ubax · Somali Guide (so-SO)",
+        "Regional Neural Guide",
         "Ma nabad baa? Kusoo dhowow Jabuuti.",
         "Is there peace? Warm welcome to Djibouti.",
         None,
@@ -1497,8 +1498,8 @@ COUNTRY_VOICES: dict[str, tuple[str, str, str, str, str, str, str | None]] = {
     "UG": (
         "sw-KE-RafikiNeural",
         "sw-KE",
-        "Rafiki · East African Swahili with Luganda Greeting (sw-KE)",
-        "Regional Neural Voice",
+        "Rafiki · Kenyan Swahili Guide with Luganda Greeting (sw-KE)",
+        "Regional Neural Guide",
         "Oli otya! Karibu sana Uganda, lulu ya Afrika.",
         "How are you! Warm welcome to Uganda, Pearl of Africa.",
         None,
@@ -1882,10 +1883,10 @@ def extract_persona_name(voice_name: str, voice_label: str) -> str:
     return f"{persona} ({locale})"
 
 
-def probe_audio_stats(m4a_path: Path) -> tuple[float, float]:
-    """Return (duration_sec, mean_volume_db) via bundled ffmpeg volumedetect."""
+def probe_audio_stats(m4a_path: Path) -> tuple[float, float, float, float]:
+    """Return (duration_sec, mean_volume_db, true_peak_dbtp, integrated_lufs) via ffmpeg ebur128+volumedetect."""
     proc = subprocess.run(
-        [str(FFMPEG_BIN), "-i", str(m4a_path), "-af", "volumedetect", "-f", "null", "-"],
+        [str(FFMPEG_BIN), "-i", str(m4a_path), "-af", "ebur128=peak=true,volumedetect", "-f", "null", "-"],
         capture_output=True,
         text=True,
     )
@@ -1898,33 +1899,136 @@ def probe_audio_stats(m4a_path: Path) -> tuple[float, float]:
 
     vol_m = re.search(r"mean_volume:\s*(-?\d+(?:\.\d+)?)\s*dB", stderr)
     mean_vol = float(vol_m.group(1)) if vol_m else -99.0
-    return duration_sec, mean_vol
+
+    tp_m = re.search(r"True peak:\s*\n\s*Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS", stderr)
+    true_peak = float(tp_m.group(1)) if tp_m else 0.0
+
+    il_m = re.search(r"Integrated loudness:\s*\n\s*I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", stderr)
+    integrated_lufs = float(il_m.group(1)) if il_m else -99.0
+    return duration_sec, mean_vol, true_peak, integrated_lufs
 
 
-def master_mp3_to_m4a(mp3_path: Path, m4a_path: Path) -> tuple[float, float]:
-    cmd = [
-        str(FFMPEG_BIN),
-        "-y",
-        "-i",
-        str(mp3_path),
-        "-af",
-        FFMPEG_AUDIO_FILTER,
-        "-c:a",
-        "aac",
-        "-b:a",
-        "64k",
-        "-ar",
-        "48000",
-        "-ac",
-        "1",
-        "-movflags",
-        "+faststart",
-        str(m4a_path),
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"ffmpeg failed for {m4a_path.name}: {proc.stderr[-400:]}")
-    return probe_audio_stats(m4a_path)
+def master_mp3_to_m4a(mp3_path: Path, m4a_path: Path) -> tuple[float, float, float, float]:
+    """2-pass calibrated EBU R128 loudnorm + 192 kHz oversampled brickwall alimiter -> 48 kHz AAC."""
+    wav_path = mp3_path.with_suffix(".trimmed.wav")
+    try:
+        # Step 1: Trim silence into lossless 48 kHz mono float WAV
+        r1 = subprocess.run(
+            [
+                str(FFMPEG_BIN),
+                "-y",
+                "-i",
+                str(mp3_path),
+                "-af",
+                FFMPEG_TRIM_FILTER,
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "-c:a",
+                "pcm_f32le",
+                str(wav_path),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if r1.returncode != 0:
+            raise RuntimeError(f"ffmpeg trim failed for {m4a_path.name}: {r1.stderr[-400:]}")
+
+        # Step 2 (Pass 1): Measure EBU R128 loudness parameters on trimmed speech
+        r2 = subprocess.run(
+            [
+                str(FFMPEG_BIN),
+                "-i",
+                str(wav_path),
+                "-af",
+                "loudnorm=I=-16:TP=-2.0:LRA=7:print_format=json",
+                "-f",
+                "null",
+                "-",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r2.stderr, re.S)
+        if not m:
+            raise RuntimeError(f"loudnorm pass 1 failed for {m4a_path.name}: {r2.stderr[-400:]}")
+        stats = json.loads(m.group(0))
+        if str(stats.get("input_i", "")).lower() in ("-inf", "inf", "nan", ""):
+            raise RuntimeError(f"Silent input detected in pass 1 for {m4a_path.name}")
+
+        # If a short clip's single sharp transient prevented linear loudnorm from reaching -16 LUFS,
+        # add gentle make-up gain into the 192 kHz oversampled lookahead limiter so volume stays uniform.
+        raw_out_i = str(stats.get("output_i", "-16.0")).lower()
+        out_i = float(raw_out_i) if raw_out_i not in ("-inf", "inf", "nan", "") else -16.0
+        makeup_db = max(0.0, min(6.0, round(-16.0 - out_i, 2))) if out_i < -17.2 else 0.0
+
+        # Step 3 (Pass 2): Calibrated loudnorm + 192 kHz oversampled brickwall alimiter -> 48 kHz AAC
+        # Verify post-AAC true peak via ebur128; if AAC MDCT reconstruction overs creep above -1.3 dBTP,
+        # apply a clean linear output trim (level_out) instead of crushing the limiter harder (which can
+        # add Gibbs ringing in lossy AAC), guaranteeing <= -1.3 dBTP with comfortable margin below -1.0 dBTP.
+        limit_lin = round(10 ** (-2.0 / 20.0), 4)
+        trim_db = 0.0
+        dur, mean_vol, true_peak, lufs = 0.0, -99.0, 0.0, -99.0
+        for _ in range(5):
+            level_out_lin = round(10 ** (trim_db / 20.0), 4)
+            filters = [
+                (
+                    f"loudnorm=I=-16:TP=-2.0:LRA=7:"
+                    f"measured_I={stats['input_i']}:measured_TP={stats['input_tp']}:"
+                    f"measured_LRA={stats['input_lra']}:measured_thresh={stats['input_thresh']}:"
+                    f"offset={stats['target_offset']}:linear=true"
+                )
+            ]
+            if makeup_db > 0.0:
+                filters.append(f"volume={makeup_db}dB")
+            filters.extend(
+                [
+                    "aformat=sample_fmts=flt:sample_rates=192000:channel_layouts=mono",
+                    (
+                        f"alimiter=limit={limit_lin}:level_out={level_out_lin}:"
+                        f"level=false:attack=2:release=40:asc=true:latency=true"
+                    ),
+                    "aresample=48000",
+                ]
+            )
+            cmd = [
+                str(FFMPEG_BIN),
+                "-y",
+                "-i",
+                str(wav_path),
+                "-af",
+                ",".join(filters),
+                "-c:a",
+                "aac",
+                "-b:a",
+                "64k",
+                "-ar",
+                "48000",
+                "-ac",
+                "1",
+                "-movflags",
+                "+faststart",
+                str(m4a_path),
+            ]
+            proc = subprocess.run(cmd, capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise RuntimeError(f"ffmpeg pass 2 failed for {m4a_path.name}: {proc.stderr[-400:]}")
+
+            dur, mean_vol, true_peak, lufs = probe_audio_stats(m4a_path)
+            if true_peak <= -1.3:
+                break
+            trim_db -= max(0.4, round(true_peak - (-1.6), 2))
+
+        if true_peak > -1.0:
+            raise RuntimeError(f"True peak still above -1.0 dBTP ({true_peak:+.2f} dBTP) for {m4a_path.name}")
+        return dur, mean_vol, true_peak, lufs
+    finally:
+        if wav_path.exists():
+            try:
+                wav_path.unlink()
+            except OSError:
+                pass
 
 
 async def synthesize_one(
@@ -1933,7 +2037,7 @@ async def synthesize_one(
     sem: asyncio.Semaphore,
     tmp_dir: Path,
     skip_existing: bool,
-) -> tuple[str, dict[str, Any], float, int]:
+) -> tuple[str, dict[str, Any], float, float, int]:
     import edge_tts
 
     voice, bcp47, voice_label, voice_source, spoken_text, english_text, romanized_text = spec
@@ -1943,13 +2047,13 @@ async def synthesize_one(
 
     async with sem:
         if skip_existing and out_path.exists() and out_path.stat().st_size > 4096:
-            dur, mean_vol = await asyncio.to_thread(probe_audio_stats, out_path)
+            dur, mean_vol, true_peak, _lufs = await asyncio.to_thread(probe_audio_stats, out_path)
             size_bytes = out_path.stat().st_size
-            if 1.2 <= dur <= 7.0 and mean_vol > -32.0:
+            if 1.2 <= dur <= 9.0 and -19.5 <= mean_vol <= -14.5 and true_peak <= -1.0:
                 entry = build_manifest_entry(
                     iso2, voice, bcp47, voice_label, voice_source, spoken_text, english_text, romanized_text, dur
                 )
-                return iso2, entry, mean_vol, size_bytes
+                return iso2, entry, mean_vol, true_peak, size_bytes
 
         last_err: Exception | None = None
         for attempt in range(1, 5):
@@ -1959,19 +2063,21 @@ async def synthesize_one(
                 if not mp3_path.exists() or mp3_path.stat().st_size < 1000:
                     raise RuntimeError(f"Empty MP3 returned for {iso2} ({voice})")
 
-                dur, mean_vol = await asyncio.to_thread(master_mp3_to_m4a, mp3_path, out_path)
+                dur, mean_vol, true_peak, _lufs = await asyncio.to_thread(master_mp3_to_m4a, mp3_path, out_path)
                 size_bytes = out_path.stat().st_size
                 if size_bytes <= 4096:
                     raise RuntimeError(f"Mastered M4A too small ({size_bytes} B) for {iso2}")
-                if not (1.2 <= dur <= 7.0):
+                if not (1.2 <= dur <= 9.0):
                     raise RuntimeError(f"Duration out of bounds ({dur}s) for {iso2}")
-                if mean_vol <= -32.0:
-                    raise RuntimeError(f"Audio too quiet/silent ({mean_vol} dB) for {iso2}")
+                if not (-19.5 <= mean_vol <= -14.5):
+                    raise RuntimeError(f"Mean volume out of bounds ({mean_vol:.1f} dB) for {iso2}")
+                if true_peak > -1.0:
+                    raise RuntimeError(f"True peak exceeds -1.0 dBTP ({true_peak:+.2f} dBTP) for {iso2}")
 
                 entry = build_manifest_entry(
                     iso2, voice, bcp47, voice_label, voice_source, spoken_text, english_text, romanized_text, dur
                 )
-                return iso2, entry, mean_vol, size_bytes
+                return iso2, entry, mean_vol, true_peak, size_bytes
             except Exception as exc:
                 last_err = exc
                 if attempt < 4:
@@ -2004,7 +2110,7 @@ def build_manifest_entry(
         "voiceLabel": voice_label,
         "voiceSource": voice_source,
         "speaker": extract_persona_name(voice, voice_label),
-        "license": "Bundled Regional Neural Audio",
+        "license": TRANSPARENT_LICENSE,
         "clipScope": "phrase",
         "durationSec": round(duration_sec, 2),
         "bcp47": bcp47,
@@ -2027,6 +2133,8 @@ def validate_specs(countries: list[dict[str, Any]], verified_voices: set[str]) -
         raise SystemExit(f"ERROR: Extra unknown ISO2 specs ({len(extra)}): {extra}")
 
     bad_voices = []
+    bad_locales = []
+    bad_sources = []
     seen_texts: dict[str, str] = {}
     dup_texts = []
     for iso2, spec in sorted(COUNTRY_VOICES.items()):
@@ -2035,6 +2143,14 @@ def validate_specs(countries: list[dict[str, Any]], verified_voices: set[str]) -
             bad_voices.append((iso2, voice))
         if voice_source not in ("Regional Neural Voice", "Regional Neural Guide"):
             raise SystemExit(f"ERROR: Invalid voiceSource for {iso2}: {voice_source}")
+        voice_parts = voice.split("-")
+        voice_locale = f"{voice_parts[0]}-{voice_parts[1]}"
+        voice_region = voice_parts[1].upper()
+        if bcp47 != voice_locale:
+            bad_locales.append((iso2, bcp47, voice_locale))
+        expected_source = "Regional Neural Voice" if voice_region == iso2 else "Regional Neural Guide"
+        if voice_source != expected_source:
+            bad_sources.append((iso2, voice_source, expected_source, voice))
         if not spoken_text.strip() or not english_text.strip():
             raise SystemExit(f"ERROR: Empty spoken/english text for {iso2}")
         norm = spoken_text.strip().lower()
@@ -2045,8 +2161,24 @@ def validate_specs(countries: list[dict[str, Any]], verified_voices: set[str]) -
 
     if bad_voices:
         raise SystemExit(f"ERROR: Unverified edge-tts voices ({len(bad_voices)}): {bad_voices}")
+    if bad_locales:
+        raise SystemExit(f"ERROR: bcp47 != voice locale ({len(bad_locales)}): {bad_locales}")
+    if bad_sources:
+        raise SystemExit(f"ERROR: Misbadged voiceSource ({len(bad_sources)}): {bad_sources}")
     if dup_texts:
         raise SystemExit(f"ERROR: Duplicate spokenText ({len(dup_texts)}): {dup_texts}")
+
+    iso3_to_iso2 = {c.get("iso3", "").upper(): c["iso2"].upper() for c in countries if c.get("iso3")}
+    border_collisions = []
+    for c in countries:
+        a = c["iso2"].upper()
+        va = COUNTRY_VOICES[a][0]
+        for b_raw in c.get("borders") or []:
+            b = iso3_to_iso2.get(str(b_raw).upper(), str(b_raw).upper())
+            if b in COUNTRY_VOICES and a < b and COUNTRY_VOICES[b][0] == va:
+                border_collisions.append((a, b, va))
+    if border_collisions:
+        raise SystemExit(f"ERROR: Bordering countries sharing exact same voice ({len(border_collisions)}): {border_collisions}")
 
 
 def prune_legacy_clips() -> list[str]:
@@ -2107,13 +2239,13 @@ async def main_async(args: argparse.Namespace) -> None:
 
         for coro in asyncio.as_completed(tasks):
             try:
-                iso2, entry, mean_vol, size_bytes = await coro
+                iso2, entry, mean_vol, true_peak, size_bytes = await coro
                 manifest[iso2] = entry
                 completed += 1
                 if completed % 20 == 0 or completed == total:
                     print(
                         f"[{completed:3d}/{total}] {iso2} -> {entry['file'].split('/')[-1]} "
-                        f"({entry['durationSec']:.2f}s, {mean_vol:.1f} dB, {size_bytes // 1024} KB)"
+                        f"({entry['durationSec']:.2f}s, {mean_vol:.1f} dB, {true_peak:+.2f} dBTP, {size_bytes // 1024} KB)"
                     )
             except Exception as exc:
                 failures.append(str(exc))

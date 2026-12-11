@@ -610,14 +610,20 @@ function resolveGreetingProvenance(country, greeting, speechEngine, displayNativ
   const speaker = String(
     ga.speaker || ga.recorder || ga.author || ga.voiceLabel || ga.voiceName || ''
   ).trim();
-  const license = String(ga.license || (isHuman ? 'CC BY-SA 4.0' : '')).trim();
+  const rawLicense = String(ga.license || (isHuman ? 'CC BY-SA 4.0' : '')).trim();
+  const license = /^bundled\s+regional\s+neural\s+audio$/i.test(rawLicense)
+    ? 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)'
+    : (rawLicense || (isRegionalNeural ? 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)' : ''));
   const voiceLabel = String(
     ga.voiceLabel || ga.voiceName || greeting?.language || ''
   ).trim();
+  const vendorCredit = /microsoft\s+azure\s+neural\s+tts/i.test(license)
+    ? 'Microsoft Azure Neural TTS'
+    : (isRegionalNeural ? 'Microsoft Azure Neural TTS' : license);
 
   const creditParts = isHuman
     ? [speaker && !/lingua\s*libre/i.test(speaker) ? speaker : '', license].filter(Boolean)
-    : [voiceLabel].filter(Boolean);
+    : [voiceLabel || speaker, vendorCredit].filter(Boolean);
 
   const clipScope = String(ga.clipScope || '').trim().toLowerCase();
   const spokenText = String(ga.spokenText || '').trim();
@@ -2662,7 +2668,7 @@ export class DossierUI {
             <span data-role="voice-source-icon" aria-hidden="true">${activeBadgeIcon}</span>
             <span data-role="voice-source-label">${this._escapeHtml(activeBadgeLabel)}</span>
           </span>
-          <span class="audio-provenance-credit" data-role="voice-provenance-credit"${activeCreditText ? '' : ' hidden'}>${activeCreditText ? this._escapeHtml(activeCreditText) : ''}</span>
+          <span class="audio-provenance-credit" data-role="voice-provenance-credit"${activeCreditText ? '' : ' hidden'}${!fallback && voiceProv.license ? ` title="${this._escapeHtml(voiceProv.license)}"` : ''}>${activeCreditText ? this._escapeHtml(activeCreditText) : ''}</span>
           <span class="audio-provenance-scope ${activeIsHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-scope" dir="auto"${activeClipScopeNote ? '' : ' hidden'}>${activeClipScopeNote ? (activeCleanSpokenText ? `Spoken in audio: “<bdi dir="auto">${this._escapeHtml(activeCleanSpokenText)}</bdi>”` : this._escapeHtml(activeClipScopeNote)) : ''}</span>
         </div>
         <div class="greeting-native${isRtl ? ' is-rtl' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" data-role="greeting-karaoke">${karaokeHtml}</div>

@@ -26,7 +26,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "am_bb_calypso",
+    musicTrackId: "am_bs_island",
     instruments: [
       {
         id: "antiguan_steelpan",
@@ -220,7 +220,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "am_bb_calypso",
+    musicTrackId: "am_bs_island",
     instruments: [
       {
         id: "goombay_drum",
@@ -750,7 +750,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "am_bb_calypso",
+    musicTrackId: "am_bs_island",
     instruments: [
       {
         id: "jing_ping_accordion",
@@ -1456,7 +1456,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "am_bb_calypso",
+    musicTrackId: "am_bs_island",
     instruments: [
       {
         id: "skn_steelpan",
@@ -3911,7 +3911,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_fm_micronesia",
     instruments: [
       {
         id: "pohnpeian_aip_drum",
@@ -4008,7 +4008,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_fm_micronesia",
     instruments: [
       {
         id: "kiribati_bwaia_box_drum",
@@ -4105,7 +4105,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_fm_micronesia",
     instruments: [
       {
         id: "marshallese_aje_drum",
@@ -4202,7 +4202,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_fm_micronesia",
     instruments: [
       {
         id: "nauruan_slit_percussion",
@@ -4511,7 +4511,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_fm_micronesia",
     instruments: [
       {
         id: "palauan_ngelo_flute",
@@ -4705,7 +4705,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_ws_polynesia",
     instruments: [
       {
         id: "fangufangu_nose_flute",
@@ -4802,7 +4802,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_ws_polynesia",
     instruments: [
       {
         id: "tuvalu_pate_slit_drum",
@@ -4996,7 +4996,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "wa_ws_ukulele",
+    musicTrackId: "wa_ws_polynesia",
     instruments: [
       {
         id: "samoan_pate_slit_drum",

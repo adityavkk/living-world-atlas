@@ -120,6 +120,8 @@ function extractGreetingInfo(country) {
   };
 }
 
+const AZURE_NEURAL_LICENSE = 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)';
+
 function sanitizeVoiceSource(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
@@ -127,6 +129,13 @@ function sanitizeVoiceSource(raw) {
   if (/^regional\s+neural\s+guide$/i.test(s)) return 'Regional Neural Guide';
   if (/^native studio voice$/i.test(s)) return 'Synthesized Voice (Apple TTS)';
   if (/^phonetic voice guide$/i.test(s)) return 'Phonetic Guide (Apple TTS)';
+  return s;
+}
+
+function sanitizeVoiceLicense(raw, isRegionalNeural = false) {
+  const s = String(raw || '').trim();
+  if (!s) return isRegionalNeural ? AZURE_NEURAL_LICENSE : null;
+  if (/^bundled\s+regional\s+neural\s+audio$/i.test(s)) return AZURE_NEURAL_LICENSE;
   return s;
 }
 
@@ -260,6 +269,7 @@ export class LanguageSpeechEngine {
     const clip = (manifestClip && manifestClip.file) ? manifestClip : (embeddedClip || manifestClip || null);
     const voiceSource = sanitizeVoiceSource(clip?.voiceSource);
     const isHuman = Boolean(voiceSource && /human|lingua\s*libre|wikimedia\s*commons/i.test(voiceSource));
+    const isRegionalNeural = Boolean(!isHuman && voiceSource && /regional\s+neural/i.test(voiceSource));
     const isNeural = Boolean(!isHuman && voiceSource && /kokoro|neural/i.test(voiceSource));
     const spokenText = clip?.spokenText || info.nativeText;
     const rawScope = String(clip?.clipScope || '').trim().toLowerCase();
@@ -281,7 +291,7 @@ export class LanguageSpeechEngine {
       voiceSource,
       speaker: clip?.speaker || null,
       sourceFile: clip?.sourceFile || null,
-      license: clip?.license || null,
+      license: sanitizeVoiceLicense(clip?.license, isRegionalNeural),
       isHuman,
       isNeural,
       durationSec: clip?.durationSec || null,
@@ -348,6 +358,7 @@ export class LanguageSpeechEngine {
     if (immediateClip?.file) {
       const immediateSource = sanitizeVoiceSource(immediateClip.voiceSource) || 'Regional Neural Voice';
       const immediateHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(immediateSource);
+      const immediateRegionalNeural = !immediateHuman && /regional\s+neural/i.test(immediateSource);
       const immediateSpoken = immediateClip.spokenText || info.nativeText;
       this._lastLang = immediateClip.bcp47 || immediateClip.langTag || info.langTag;
       this._lastMode = 'recorded-voice';
@@ -355,7 +366,7 @@ export class LanguageSpeechEngine {
       this._lastVoiceSource = immediateSource;
       this._lastSpeaker = immediateClip.speaker || null;
       this._lastSourceFile = immediateClip.sourceFile || null;
-      this._lastLicense = immediateClip.license || null;
+      this._lastLicense = sanitizeVoiceLicense(immediateClip.license, immediateRegionalNeural);
       this._lastSpokenText = immediateSpoken;
       this._lastClipScope =
         immediateClip.clipScope === 'greeting' || immediateClip.clipScope === 'phrase'
@@ -386,6 +397,7 @@ export class LanguageSpeechEngine {
       const url = normalizeAssetUrl(clip.file);
       const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Regional Neural Voice';
       const resolvedHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(resolvedSource);
+      const resolvedRegionalNeural = !resolvedHuman && /regional\s+neural/i.test(resolvedSource);
       const resolvedSpoken = clip.spokenText || info.nativeText;
       this._lastLang = clip.bcp47 || clip.langTag || info.langTag;
       this._lastMode = 'recorded-voice';
@@ -393,7 +405,7 @@ export class LanguageSpeechEngine {
       this._lastVoiceSource = resolvedSource;
       this._lastSpeaker = clip.speaker || null;
       this._lastSourceFile = clip.sourceFile || null;
-      this._lastLicense = clip.license || null;
+      this._lastLicense = sanitizeVoiceLicense(clip.license, resolvedRegionalNeural);
       this._lastSpokenText = resolvedSpoken;
       this._lastClipScope =
         clip.clipScope === 'greeting' || clip.clipScope === 'phrase'
