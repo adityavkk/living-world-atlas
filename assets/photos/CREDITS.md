@@ -1,0 +1,99 @@
+# Living World Atlas — Open-Licensed Media Attribution (`CREDITS.md`)
+
+## Earth Surface Textures (`assets/textures/`)
+- `earth_day.jpg` — NASA Blue Marble Next Generation (Public Domain, Credit: NASA Earth Observatory / Visible Earth)
+- `earth_night.jpg` — NASA Black Marble Earth at Night (Public Domain, Credit: NASA Earth Observatory / Suomi NPP VIIRS)
+- `earth_normal.jpg`, `earth_specular.jpg`, `earth_clouds.png` — NASA / Three.js Open Planet Textures (MIT / Public Domain)
+
+## Country & Biome Photographs (`assets/photos/`)
+
+- **AE** (`assets/photos/ae.jpg`) — *Dubai skyline and Burj Khalifa* | Source: File:Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg | Credit: imran shahabuddin | License: CC BY 2.0
+- **AR** (`assets/photos/ar.jpg`) — *Blue ice wall of Perito Moreno Glacier in Patagonia* | Source: File:Perito_Moreno_Glacier_2023.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **AT** (`assets/photos/at.jpg`) — *Alpine lakeside village of Hallstatt* | Source: File:Hallstatt_-_Zentrum_.JPG | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **AU** (`assets/photos/au.jpg`) — *Sails of the Sydney Opera House on Sydney Harbour* | Source: File:Sydney_opera_house_side_view.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_ALPINE** (`assets/photos/biome_alpine.jpg`) — *High alpine ridges and glacial mountain valleys* | Source: File:Alps_2007-03-13_10.10UTC_1px-250m.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_ARCTIC** (`assets/photos/biome_arctic.png`) — *Arctic fjords and crystalline polar sea ice* | Source: File:W_W_Svalbard_LandSat7_21.14475E_78.71545N.png | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_BOREAL** (`assets/photos/biome_boreal.jpg`) — *Northern boreal pine forest and glacial rivers* | Source: File:Jack_London_Lake_by_bartosh.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_DESERT** (`assets/photos/biome_desert.jpg`) — *Wind-sculpted golden dunes of an arid desert* | Source: File:Sahara_real_color.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_ISLAND** (`assets/photos/biome_island.jpg`) — *Crystal-clear turquoise lagoon and coral reef* | Source: File:Bora_Bora_ISS006.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_MEDITERRANEAN** (`assets/photos/biome_mediterranean.jpg`) — *Sun-drenched Mediterranean cliffs and azure coves* | Source: File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_SAVANNA** (`assets/photos/biome_savanna.png`) — *Golden grasslands and acacia trees across the savanna* | Source: File:Parks_Tanzania.svg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_STEPPE** (`assets/photos/biome_steppe.jpg`) — *Wide open rolling steppe horizons under endless skies* | Source: File:Eurasian_steppe_belt.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_TEMPERATE** (`assets/photos/biome_temperate.jpg`) — *Emerald lakes and temperate forest waterfalls* | Source: File:View_in_Plitvice_Lakes_National_Park.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BIOME_TROPICAL** (`assets/photos/biome_tropical.jpg`) — *Verdant canopy of a tropical rainforest river basin* | Source: File:Amazon17_(5641020319).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BO** (`assets/photos/bo.jpg`) — *Mirror-like salt flats of Salar de Uyuni* | Source: File:Salar_Uyuni_au01.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BR** (`assets/photos/br.jpg`) — *Sugarloaf Bay and Corcovado in Rio de Janeiro* | Source: File:Christ_the_Redeemer_-_Cristo_Redentor.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **BT** (`assets/photos/bt.jpg`) — *Paro Taktsang cliffside monastery in Bhutan* | Source: File:Paro_Taktsang,_Bhutan_(edited).jpg | Credit: Original: Nina R from Africa Derivative work: UnpetitproleX | License: CC BY 2.0
+- **CA** (`assets/photos/ca.jpg`) — *Glacial turquoise waters of Moraine Lake in Banff* | Source: File:Moraine_Lake_17092005.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **CH** (`assets/photos/ch.jpg`) — *The pyramidal peak of the Matterhorn in the Swiss Alps* | Source: File:Matterhorn_from_Domhütte_-_2.jpg | Credit: Photo: chil, on Camptocamp.org Derivative work:Zacharie Grossen | License: CC BY-SA 3.0
+- **CL** (`assets/photos/cl.jpg`) — *Granite spires of Torres del Paine in southern Chile* | Source: File:Torres_del_Paine_y_cuernos_del_Paine,_montaje.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **CN** (`assets/photos/cn.jpg`) — *The Great Wall winding along northern mountain ridges* | Source: File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg | Credit: Severin.stalder | License: CC BY-SA 3.0
+- **CO** (`assets/photos/co.jpg`) — *Historic walled port city of Cartagena* | Source: File:Museo_Naval_del_Caribe.JPG | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **CR** (`assets/photos/cr.jpg`) — *Arenal Volcano rising above lush tropical cloud forest* | Source: File:Arenal_volcano_(70785p)_(cropped).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **CU** (`assets/photos/cu.png`) — *Colorful historic plazas of Old Havana* | Source: File:Havana_Map_-_Habana_Vieja.png | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **CZ** (`assets/photos/cz.jpg`) — *Charles Bridge and Prague Castle over the Vltava* | Source: File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **DE** (`assets/photos/de.jpg`) — *Neuschwanstein Castle nestled in the Bavarian Alps* | Source: File:Schloss_Neuschwanstein_(45_mm).jpg | Credit: AuHaidhausen | License: CC BY 4.0
+- **EC** (`assets/photos/ec.jpg`) — *Volcanic wildlife sanctuary of the Galápagos Islands* | Source: File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Cristóbal,_islas_Galápagos,_Ecuador,_2015-07-24,_DD_11.JPG | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **EG** (`assets/photos/eg.jpg`) — *Great Pyramids of Giza on the desert plateau* | Source: File:Pyramids_of_the_Giza_Necropolis.jpg | Credit: KennyOMG | License: CC BY-SA 4.0
+- **ES** (`assets/photos/es.jpg`) — *Alhambra palace and Sierra Nevada in Granada* | Source: File:Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg | Credit: Jebulon | License: CC0
+- **ET** (`assets/photos/et.jpg`) — *Monolithic rock-hewn church of Saint George in Lalibela* | Source: File:Lalibela,_san_giorgio,_esterno_24.jpg | Credit: Sailko | License: CC BY 3.0
+- **FI** (`assets/photos/fi.jpg`) — *Northern Lights dancing over the boreal sky* | Source: File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **FJ** (`assets/photos/fj.png`) — *Coral reefs and volcanic islands of Fiji* | Source: File:Flag_of_Fiji.svg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **FR** (`assets/photos/fr.jpg`) — *The Eiffel Tower above the Champ de Mars in Paris* | Source: File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg | Credit: Benh LIEU SONG | License: Public domain
+- **GB** (`assets/photos/gb.jpg`) — *Prehistoric standing stones of Stonehenge* | Source: File:Stonehenge2007_07_30.jpg | Credit: garethwiscombe | License: CC BY 2.0
+- **GE** (`assets/photos/ge.jpg`) — *Gergeti Trinity Church beneath Mount Kazbek* | Source: File:Gergeti_Trinity_Church_09.23.jpg | Credit: This Photo was taken by Supanut Arunoprayote. Feel free to use any of my images, | License: CC BY 4.0
+- **GH** (`assets/photos/gh.jpg`) — *Historic coastal fort on the Gulf of Guinea* | Source: File:Cape_Coast_Castle,_Cape_Coast,_Ghana.JPG | Credit: Rjruiziii | License: CC BY-SA 3.0
+- **GR** (`assets/photos/gr.png`) — *Whitewashed cliffside villages of Santorini overlooking the Aegean* | Source: File:2011_Dimos_Thiras.png | Credit: Pitichinaccio | License: CC BY 3.0
+- **GT** (`assets/photos/gt.jpg`) — *Ancient Maya temple pyramids rising above the Petén rainforest* | Source: File:Tikal_3.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **HR** (`assets/photos/hr.jpg`) — *Walled terracotta old town of Dubrovnik on the Adriatic* | Source: File:The_walls_of_the_fortress_and_View_of_the_old_city._panorama.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **HU** (`assets/photos/hu.jpg`) — *Hungarian Parliament illuminated along the Danube* | Source: File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **ID** (`assets/photos/id.jpg`) — *Borobudur temple stupas in Central Java* | Source: File:Pradaksina.jpg | Credit: Heri nugroho | License: CC BY-SA 4.0
+- **IE** (`assets/photos/ie.jpg`) — *Atlantic sea cliffs of Moher in County Clare* | Source: File:Cliffs-Of-Moher-OBriens-From-South.JPG | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **IN** (`assets/photos/in.jpg`) — *The marble dome of the Taj Mahal in Agra* | Source: File:Taj_Mahal_(Edited).jpeg | Credit: Yann; edited by Jim Carter | License: CC BY-SA 4.0
+- **IR** (`assets/photos/ir.jpg`) — *Ancient stone reliefs of Persepolis* | Source: File:2018-09-21_Iran,_Persepolis,_Tachara_(from_the_southeast).jpg | Credit: Laurens R. Krol | License: CC BY 4.0
+- **IS** (`assets/photos/is.jpg`) — *Mount Kirkjufell and waterfalls in Iceland* | Source: File:Kirkjufell_in_Iceland.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **IT** (`assets/photos/it.jpg`) — *The Roman Colosseum in golden afternoon light* | Source: File:Colosseo_2020.jpg | Credit: FeaturedPics | License: CC BY-SA 4.0
+- **JM** (`assets/photos/jm.jpg`) — *Misty peaks of Jamaica's Blue Mountains* | Source: File:JM_Blue_Mountain_Peak_1010_(78)_(17049629637).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **JO** (`assets/photos/jo.jpg`) — *Al-Khazneh carved into rose sandstone in Petra* | Source: File:Al_Deir_Petra.JPG | Credit: Azurfrog | License: CC BY-SA 3.0
+- **JP** (`assets/photos/jp.jpg`) — *Mount Fuji rising above Lake Kawaguchi* | Source: File:View_of_Mount_Fuji_from_Ōwakudani_20211202.jpg | Credit: Suicasmo | License: CC BY-SA 4.0
+- **KE** (`assets/photos/ke.jpg`) — *Acacia savanna of the Maasai Mara* | Source: File:Sunset_and_clouds_over_Maasai_Mara_savanna_landscape,_Kenya.jpg | Credit: Daniel Case | License: GFDL
+- **KH** (`assets/photos/kh.jpg`) — *Angkor Wat temple complex at sunrise* | Source: File:Angkor_Wat.jpg | Credit: Bjørn Christian Tørrissen | License: CC BY-SA 4.0
+- **KR** (`assets/photos/kr.jpg`) — *Gyeongbokgung Palace in Seoul* | Source: File:광화문_월대.jpg | Credit: 서울관광 아카이브 | License: KOGL Type 1
+- **LK** (`assets/photos/lk.jpg`) — *Sigiriya ancient rock fortress in Sri Lanka* | Source: File:Sigiriya_(141688197).jpeg | Credit: Wrobell | License: CC BY-SA 3.0
+- **MA** (`assets/photos/ma.jpg`) — *Blue-washed alleyways of Chefchaouen in the Rif Mountains* | Source: File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg | Credit: Badr Rachadi | License: CC BY-SA 4.0
+- **MG** (`assets/photos/mg.jpg`) — *Ancient baobab trees in western Madagascar* | Source: File:Adansonia_grandidieri_Pat_Hooper.jpg | Credit: Pat Hooper from Chicago, IL, USA | License: CC BY-SA 2.0
+- **ML** (`assets/photos/ml.jpg`) — *Great Mosque of Djenné adobe architecture* | Source: File:Djenne_great_mud_mosque.jpg | Credit: Ruud Zwart | License: CC BY-SA 3.0
+- **MM** (`assets/photos/mm.jpg`) — *Ancient brick temples across the plains of Bagan* | Source: File:Bagan,_Burma.jpg | Credit: Corto Maltese 1999 | License: CC BY 2.0
+- **MN** (`assets/photos/mn.jpg`) — *Steppe and sand dunes of Mongolia* | Source: File:Gobi_Desert.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA 3.0
+- **MT** (`assets/photos/mt.jpg`) — *Golden limestone bastions of Valletta harbor in Malta* | Source: File:St_Sebastian_Curtain_(cropped).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **MV** (`assets/photos/mv.jpg`) — *Coral island capital of Malé in the Maldives* | Source: File:Malé.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **MX** (`assets/photos/mx.jpg`) — *El Castillo step pyramid at Chichén Itzá* | Source: File:Chichen_Itza_3.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **MY** (`assets/photos/my.png`) — *Petronas Twin Towers in Kuala Lumpur* | Source: File:Petronas_Towers_Logo.svg | Credit: Unknown authorUnknown author | License: Public domain
+- **NA** (`assets/photos/na.jpg`) — *Towering red dunes of Sossusvlei in the Namib Desert* | Source: File:Sossusvlei.jpg | Credit: Ikiwaner | License: GFDL 1.2
+- **NG** (`assets/photos/ng.jpg`) — *Zuma Rock monolith rising above the Nigerian plains* | Source: File:Zuma_Rock.jpg | Credit: Jeff Attaway | License: CC BY 2.0
+- **NL** (`assets/photos/nl.jpg`) — *Historic windmills along the canals of Kinderdijk* | Source: File:KinderdijkMolens02.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **NO** (`assets/photos/no.jpg`) — *Steep emerald cliffs of Geirangerfjord in Norway* | Source: File:Geirangerfjord_.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **NP** (`assets/photos/np.jpg`) — *Mount Everest and the Himalayan massif* | Source: File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg | Credit: Rdevany | License: CC BY-SA 3.0
+- **NZ** (`assets/photos/nz.jpg`) — *Mitre Peak and fjords of Milford Sound* | Source: File:Milford_Sound_(New_Zealand).JPG | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **OM** (`assets/photos/om.jpg`) — *Golden dome and sandstone arches in Muscat, Oman* | Source: File:Sultan_Qaboos_Grand_Mosque_RB.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **PA** (`assets/photos/pa.png`) — *Ships transiting the locks of the Panama Canal* | Source: File:Panama_Canal_Map_EN.svg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **PE** (`assets/photos/pe.jpg`) — *Inca citadel of Machu Picchu high in the Andes* | Source: File:Machu_Picchu,_2023_(012).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **PG** (`assets/photos/pg.png`) — *Highland rainforest valleys of Papua New Guinea* | Source: File:Flag_of_Papua_New_Guinea.svg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **PH** (`assets/photos/ph.jpg`) — *Ancient mountain rice terraces of Ifugao* | Source: File:Banaue-terrace.JPG | Credit: User: (WT-shared) Roundtheworld at wts wikivoyage | License: Public domain
+- **PK** (`assets/photos/pk.jpg`) — *K2 towering in the Karakoram Range* | Source: File:Chogori.jpg | Credit: Zacharie Grossen | License: CC BY-SA 4.0
+- **PL** (`assets/photos/pl.jpg`) — *Wawel Royal Castle above the Vistula in Kraków* | Source: File:Wawel_(4).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **PT** (`assets/photos/pt.jpg`) — *Belém Tower on the Tagus estuary in Lisbon* | Source: File:Torre_Belém_April_2009-4a.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **RU** (`assets/photos/ru.jpg`) — *Colorful onion domes of Saint Basil's Cathedral in Moscow* | Source: File:Saint_Basil's_Cathedral_in_Moscow.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **SE** (`assets/photos/se.jpg`) — *Waterfront spires of Stockholm Old Town* | Source: File:Gamla_stan_September_2014_01.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **SG** (`assets/photos/sg.jpg`) — *Supertree Grove at Gardens by the Bay, Singapore* | Source: File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg | Credit: Shiny Things. | License: CC BY 2.0
+- **SN** (`assets/photos/sn.jpg`) — *Pink mineral waters of Lake Retba in Senegal* | Source: File:RetbaLakeShore.jpg | Credit: Jjm2311 | License: CC BY-SA 4.0
+- **TH** (`assets/photos/th.jpg`) — *Wat Arun temple spires along the Chao Phraya River* | Source: File:เจดีย์ประธานทรงปรางค์วัดอรุณ2.jpg | Credit: Mastertongapollo | License: CC BY-SA 4.0
+- **TR** (`assets/photos/tr.jpg`) — *Fairy chimneys and rock valleys of Cappadocia* | Source: File:Cappadocia_balloon_trip,_Ortahisar_Castle_(11893715185).jpg | Credit: Arian Zwegers from Brussels, Belgium | License: CC BY 2.0
+- **TZ** (`assets/photos/tz.jpg`) — *Snow-capped Mount Kilimanjaro above the savanna* | Source: File:Kilimanjaro_from_Amboseli.jpg | Credit: Sergey Pesterev | License: CC BY-SA 4.0
+- **UA** (`assets/photos/ua.jpg`) — *Golden domes of Saint Sophia Cathedral in Kyiv* | Source: File:80-391-0151_Kyiv_St.Sophia's_Cathedral_RB_18_2_(cropped).jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **US** (`assets/photos/us.jpg`) — *Layered red rock canyons carved by the Colorado River* | Source: File:Canyon_River_Tree_(165872763).jpeg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **UZ** (`assets/photos/uz.jpg`) — *Tilework madrasas of Registan Square in Samarkand* | Source: File:RegistanSquare_Samarkand.jpg | Credit: Registan_-_Gusjer.jpg: Gustavo Jeronimo from Aranjuez, Spain derivative work: Mr | License: CC BY 2.0
+- **VE** (`assets/photos/ve.jpg`) — *Angel Falls plunging from Auyán-tepui* | Source: File:SaltoAngel1.jpg | Credit: Wikimedia Commons Contributor | License: CC BY-SA / Public Domain
+- **VN** (`assets/photos/vn.jpg`) — *Limestone karsts emerging from Hạ Long Bay* | Source: File:Ha_Long_Bay_in_2019.jpg | Credit: Taewangkorea | License: CC BY-SA 4.0
+- **ZA** (`assets/photos/za.jpg`) — *Table Mountain overlooking Cape Town* | Source: File:Table_Mountain_DanieVDM.jpg | Credit: Danie van der Merwe from Cape Town, South Africa | License: CC BY 2.0
+- **ZW** (`assets/photos/zw.jpg`) — *Mosi-oa-Tunya — Victoria Falls cascading into the Zambezi gorge* | Source: File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_04.jpg | Credit: Diego Delso | License: CC BY-SA 4.0

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache/
+.cdp-screenshots/
+.DS_Store
+*.log

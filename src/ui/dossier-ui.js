@@ -1,0 +1,1483 @@
+// Country Atlas Dossier & Interactive Instrument Studio for Living World Atlas.
+// Renders the museum-grade slide-over drawer (Desktop / iPad Landscape) and
+// expandable bottom sheet (iPad Portrait) with 4 tabs, live local clock,
+// spoken language karaoke player, 8-pad playable scale studio, and MediaTheater.
+
+import { MediaTheater } from './media-theater.js';
+import { SCALES } from '../audio/ethno-audio.js';
+
+const REGION_DISPLAY = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
+  ? new Intl.DisplayNames(['en'], { type: 'region' })
+  : null;
+
+const NUMBER_FMT = typeof Intl !== 'undefined' ? new Intl.NumberFormat('en-US') : null;
+
+const DEFAULT_SCALE_NOTES = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
+
+function fmtNumber(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '—';
+  return NUMBER_FMT ? NUMBER_FMT.format(Math.round(n)) : String(Math.round(n));
+}
+
+function fmtPopulation(pop) {
+  const n = Number(pop);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e8 ? 1 : 2)}M`;
+  if (n >= 1e4) return `${Math.round(n / 1e3).toLocaleString('en-US')}K`;
+  return fmtNumber(n);
+}
+
+function fmtArea(area) {
+  const n = Number(area);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M km²`;
+  return `${fmtNumber(n)} km²`;
+}
+
+function parseUtcOffsetHours(utcOffset, lon = 0) {
+  if (typeof utcOffset === 'number' && Number.isFinite(utcOffset)) return utcOffset;
+  if (typeof utcOffset === 'string') {
+    const trimmed = utcOffset.trim();
+    const num = Number(trimmed);
+    if (Number.isFinite(num)) return num;
+    const match = trimmed.match(/([+-])(\d{1,2})(?::?(\d{2}))?/);
+    if (match) {
+      const sign = match[1] === '-' ? -1 : 1;
+      const hrs = parseInt(match[2], 10);
+      const mins = match[3] ? parseInt(match[3], 10) : 0;
+      return sign * (hrs + mins / 60);
+    }
+  }
+  if (Number.isFinite(Number(lon))) {
+    return Math.round(Number(lon) / 15);
+  }
+  return 0;
+}
+
+function formatUtcLabel(offsetHours) {
+  const sign = offsetHours >= 0 ? '+' : '−';
+  const abs = Math.abs(offsetHours);
+  const h = Math.floor(abs);
+  const m = Math.round((abs - h) * 60);
+  return m > 0 ? `UTC${sign}${h}:${String(m).padStart(2, '0')}` : `UTC${sign}${h}`;
+}
+
+function computeLocalTime(offsetHours) {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const local = new Date(utcMs + offsetHours * 3600000);
+  const hh = local.getHours();
+  const mm = local.getMinutes();
+  const ss = local.getSeconds();
+  const isDay = hh >= 6 && hh < 19;
+  return {
+    timeStr: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`,
+    shortStr: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+    isDay,
+    utcLabel: formatUtcLabel(offsetHours)
+  };
+}
+
+function formatCurrency(cur) {
+  if (!cur) return '—';
+  if (typeof cur === 'string') return cur;
+  if (Array.isArray(cur)) {
+    return cur.map(formatCurrency).filter(Boolean).slice(0, 2).join(', ') || '—';
+  }
+  if (typeof cur === 'object') {
+    const sym = cur.symbol ? ` (${cur.symbol})` : '';
+    const code = cur.code ? ` ${cur.code}` : '';
+    return `${cur.name || cur.code || 'Local Currency'}${sym || code}`.trim();
+  }
+  return String(cur);
+}
+
+function getCapitalName(country) {
+  if (!country) return '—';
+  if (Array.isArray(country.capital)) return country.capital[0] || '—';
+  return country.capital || '—';
+}
+
+function formatBiomeLabel(country) {
+  const raw = country?.biomeLabel || country?.biome || 'Temperate';
+  return String(raw)
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function resolveGeoEntry(geoData, iso2) {
+  if (!geoData || !iso2) return null;
+  const code = String(iso2).toUpperCase();
+  if (geoData[code]) return geoData[code];
+  if (geoData.countries?.[code]) return geoData.countries[code];
+  if (geoData.byIso2?.[code]) return geoData.byIso2[code];
+  if (Array.isArray(geoData)) {
+    return geoData.find((e) => String(e.iso2 || '').toUpperCase() === code) || null;
+  }
+  if (Array.isArray(geoData.countries)) {
+    return geoData.countries.find((e) => String(e.iso2 || '').toUpperCase() === code) || null;
+  }
+  return null;
+}
+
+function getFlagMarkup(flagsMap, iso2, alt = '') {
+  const code = String(iso2 || '').toUpperCase();
+  const entry = flagsMap?.[code] || flagsMap?.[code.toLowerCase()];
+  const raw = typeof entry === 'string' ? entry : (entry?.svg || entry?.dataUrl || '');
+  if (raw.trim().startsWith('<svg')) {
+    return raw;
+  }
+  if (raw.startsWith('data:image/')) {
+    const safeAlt = String(alt || code).replace(/"/g, '&quot;');
+    return `<img src="${raw}" alt="${safeAlt} flag" class="flag-img-inner" />`;
+  }
+  // Clean heraldic monogram fallback (zero broken images)
+  const label = code || '••';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" rx="3" fill="#132540"/><rect x="2" y="2" width="56" height="36" rx="2" fill="none" stroke="#e5b869" stroke-opacity="0.55"/><text x="30" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#e5b869">${label}</text></svg>`;
+}
+
+function normalizeGreeting(country) {
+  const g = country?.greeting || {};
+  const native = g.native || g.phrase || g.text || g.phraseNative || country?.greetingNative || `Hello from ${country?.name || ''}`;
+  const phraseNative = g.phraseNative || '';
+  const romanized = g.romanized || g.pronunciation || g.phonetic || country?.greetingRomanized || '';
+  const english = g.english || g.translation || g.meaning || country?.greetingEnglish || 'Hello / Welcome';
+  const language = g.languageName || g.language || (Array.isArray(country?.languages) ? (typeof country.languages[0] === 'string' ? country.languages[0] : country.languages[0]?.name) : country?.language) || 'Local Language';
+  const family = g.languageFamily || country?.languageFamily || g.family || 'World Languages';
+  const bcp47 = g.langTag || g.bcp47 || g.lang || country?.langCode || 'en-US';
+  return { native, phraseNative, romanized, english, language, family, bcp47 };
+}
+
+function normalizeInstruments(country, ethnoAudio) {
+  const fromAudio = typeof ethnoAudio?.getCountryInstruments === 'function'
+    ? ethnoAudio.getCountryInstruments(country)
+    : typeof ethnoAudio?.getInstrumentsForCountry === 'function'
+      ? ethnoAudio.getInstrumentsForCountry(country)
+      : null;
+
+  const rawList = Array.isArray(country?.instruments) && country.instruments.length
+    ? country.instruments
+    : Array.isArray(country?.music?.instruments) && country.music.instruments.length
+      ? country.music.instruments
+      : Array.isArray(fromAudio) && fromAudio.length
+        ? fromAudio
+        : ['Acoustic Lute', 'Bamboo Flute', 'Frame Drum'];
+
+  return rawList.slice(0, 4).map((item, idx) => {
+    if (typeof item === 'string') {
+      const meta = typeof ethnoAudio?.getInstrumentMeta === 'function'
+        ? ethnoAudio.getInstrumentMeta(item)
+        : null;
+      return {
+        index: idx,
+        id: meta?.id || item.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+        name: meta?.name || item,
+        family: meta?.family || (idx === 0 ? 'Chordophone' : idx === 1 ? 'Aerophone' : 'Percussion'),
+        description: meta?.shortDesc || meta?.description || `Traditional ${country?.music?.region || country?.subregion || 'regional'} instrument.`,
+        scholarNote: meta?.scholarNote || meta?.acoustics || `Integral voice in the ${country?.music?.scaleName || 'regional modal'} ensemble tradition.`
+      };
+    }
+    const id = item.id || item.voiceType || item.voice || item.key || String(item.name || `inst_${idx}`).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const meta = typeof ethnoAudio?.getInstrumentMeta === 'function'
+      ? ethnoAudio.getInstrumentMeta(id)
+      : null;
+    return {
+      index: idx,
+      id,
+      name: item.name || meta?.name || id,
+      family: item.family || item.category || meta?.family || 'Traditional',
+      description: item.shortDesc || item.description || item.summary || meta?.shortDesc || meta?.description || `Characteristic sound of ${country?.name || 'the region'}.`,
+      scholarNote: item.scholarNote || item.ethnomusicology || item.acoustics || meta?.scholarNote || ''
+    };
+  });
+}
+
+function resolveCountryScaleId(country) {
+  const direct = country?.scaleId || country?.scale || country?.music?.scaleId || country?.music?.scale;
+  if (direct && SCALES?.[direct]) return direct;
+  const region = String(country?.subregion || country?.region || country?.continent || '').toLowerCase();
+  if (region.includes('south asia') || region.includes('india')) return 'raga_yaman';
+  if (region.includes('middle east') || region.includes('west asia') || region.includes('north africa')) return 'maqam_hijaz';
+  if (region.includes('east asia')) return 'chinese_pentatonic';
+  if (region.includes('south-eastern asia') || region.includes('southeast asia')) return 'pelog';
+  if (region.includes('west africa')) return 'west_african_penta';
+  if (region.includes('africa')) return 'mbira_hexatonic';
+  if (region.includes('northern europe')) return 'nordic_lydian';
+  if (region.includes('eastern europe') || region.includes('balkan')) return 'balkan_aksak';
+  if (region.includes('southern europe')) return 'iberian_phrygian';
+  if (region.includes('europe')) return 'celtic_dorian';
+  if (region.includes('caribbean') || region.includes('central america')) return 'caribbean_major';
+  if (region.includes('south america')) return 'andean_minor';
+  if (region.includes('north america')) return 'appalachian_mixolydian';
+  if (region.includes('oceania') || region.includes('pacific')) return 'polynesian_major';
+  return 'chinese_pentatonic';
+}
+
+function normalizeScale(country, ethnoAudio) {
+  const scaleId = resolveCountryScaleId(country);
+  const scaleDef = SCALES?.[scaleId] || null;
+  const fromNotes = typeof ethnoAudio?.getScaleNotes === 'function'
+    ? ethnoAudio.getScaleNotes(scaleId)
+    : null;
+
+  const name = country?.music?.scaleName
+    || country?.scaleName
+    || scaleDef?.name
+    || `${country?.music?.region || country?.subregion || 'Regional'} Modal Scale`;
+
+  const rawNotes = Array.isArray(fromNotes) && fromNotes.length
+    ? fromNotes
+    : Array.isArray(scaleDef?.labels) && scaleDef.labels.length
+      ? scaleDef.labels.map((label, i) => ({
+          label,
+          degree: scaleDef.degrees?.[i] || String(i + 1),
+          cents: scaleDef.cents?.[i] ?? 0
+        }))
+      : DEFAULT_SCALE_NOTES.map((label, i) => ({ label, degree: String(i + 1), cents: 0 }));
+
+  const notes = [];
+  for (let i = 0; i < 8; i++) {
+    const n = rawNotes[i % rawNotes.length];
+    if (typeof n === 'string') {
+      notes.push({ label: n, degree: String(i + 1), cents: 0 });
+    } else {
+      notes.push({
+        label: n?.label || n?.note || DEFAULT_SCALE_NOTES[i],
+        degree: n?.degree || String(i + 1),
+        cents: n?.cents ?? 0
+      });
+    }
+  }
+
+  const centsSummary = Array.isArray(scaleDef?.cents)
+    ? scaleDef.cents.slice(0, 8).map((c) => `${c}¢`).join(' · ')
+    : '';
+  const intervals = country?.music?.intervals || centsSummary;
+  const description = country?.music?.description
+    || country?.music?.ethnomusicology
+    || scaleDef?.description
+    || `Explore the signature melodic intervals and rhythmic phrasing of ${country?.name || 'this region'}.`;
+  const scholarNote = country?.music?.scholarNote
+    || country?.scholar?.music
+    || (intervals ? `Tuning intervals: ${intervals}${scaleDef?.origin ? ` (${scaleDef.origin})` : ''}.` : `Modal organization draws from historic ${country?.music?.region || country?.continent || 'regional'} tonal systems.`);
+
+  const region = country?.music?.region || country?.musicRegion || scaleDef?.origin || country?.subregion || country?.continent || 'World Music';
+
+  return { scaleId, name, notes, intervals, description, scholarNote, region };
+}
+
+function extractText(val) {
+  if (!val) return '';
+  if (typeof val === 'string') return val.trim();
+  if (Array.isArray(val)) return val.map(extractText).filter(Boolean).join(' · ');
+  if (typeof val === 'object') {
+    const parts = [val.name || val.title, val.description || val.summary || val.detail].filter(Boolean);
+    return parts.join(' — ');
+  }
+  return String(val);
+}
+
+function buildNarrativeSections(country, depthTier) {
+  const name = country?.name || 'This nation';
+  const capital = getCapitalName(country);
+  const region = country?.subregion || country?.continent || 'the world';
+  const area = Number(country?.area || 0);
+  const pop = Number(country?.population || 0);
+  const density = area > 0 && pop > 0 ? Math.round(pop / area) : null;
+
+  const w = country?.wonder || country?.wonders || {};
+  const tierObj = country?.[depthTier] || country?.tiers?.[depthTier] || country?.content?.[depthTier] || {};
+  const tierText = typeof tierObj === 'string'
+    ? tierObj
+    : (tierObj.summary || tierObj.narrative || tierObj.overview || tierObj.intro || '');
+
+  const explorerFact = extractText(w.explorerFact || country?.didYouKnow || country?.funFact || w.didYouKnow || country?.explorer?.funFact || tierObj?.funFact);
+  const navigatorSummary = extractText(w.navigatorSummary || tierText || country?.summary);
+  const scholarNote = extractText(w.scholarNote || country?.scholar?.summary || tierText);
+  const flagStory = extractText(w.flagStory || country?.flagStory || country?.explorer?.flagStory || tierObj?.flagStory);
+  const didYouKnow = explorerFact;
+  const landmark = extractText(w.landmark || country?.landmark || country?.media?.photoCaption);
+  const history = extractText(w.contribution || country?.history || country?.navigator?.history || country?.scholar?.history || tierObj?.history);
+  const geography = extractText(country?.biomeLabel ? `${country.biomeLabel} across ${region}` : (country?.geography || country?.tectonics || tierObj?.geography));
+  const geopolitics = extractText(country?.geopolitics || country?.scholar?.geopolitics || country?.scholar?.demographics || tierObj?.geopolitics);
+  const unesco = extractText(w.unesco || country?.unesco || country?.scholar?.unesco);
+
+  if (depthTier === 'explorer') {
+    return {
+      editionLabel: 'Explorer Edition',
+      lead: explorerFact || tierText || country?.summary || `Welcome to ${name} in ${region}! Its capital city is ${capital}, and it is full of amazing music, wildlife, and stories waiting to be discovered.`,
+      highlights: [
+        flagStory ? { label: 'Flag Story', text: flagStory } : null,
+        w.animal ? { label: 'Amazing Wildlife', text: extractText(w.animal) } : null,
+        w.dish ? { label: 'Signature Dish', text: extractText(w.dish) } : null,
+        landmark ? { label: 'Must-See Sight', text: landmark } : null
+      ].filter(Boolean)
+    };
+  }
+
+  if (depthTier === 'scholar') {
+    const coordStr = `${Math.abs(Number(country?.lat || 0)).toFixed(2)}°${Number(country?.lat || 0) >= 0 ? 'N' : 'S'}, ${Math.abs(Number(country?.lon ?? country?.lng ?? 0)).toFixed(2)}°${Number(country?.lon ?? country?.lng ?? 0) >= 0 ? 'E' : 'W'}`;
+    const demoNote = density
+      ? `Population of ${fmtPopulation(pop)} distributed across ${fmtArea(area)} (~${fmtNumber(density)} inhabitants/km²), centered on ${coordStr}.`
+      : `Situated in ${region} at ${coordStr}, administered from ${capital}.`;
+    return {
+      editionLabel: 'Scholar Monograph',
+      lead: scholarNote || navigatorSummary || `${name} (${country?.officialName || name}) occupies a distinctive physical and cultural position within ${region}.`,
+      highlights: [
+        { label: 'Demographics & Spatial Profile', text: geopolitics || demoNote },
+        history ? { label: 'Cultural Legacy & Innovations', text: history } : null,
+        unesco ? { label: 'UNESCO Heritage & Recognition', text: unesco } : null
+      ].filter(Boolean)
+    };
+  }
+
+  // Navigator
+  return {
+    editionLabel: 'Navigator Edition',
+    lead: navigatorSummary || `${name} is a vibrant nation in ${region}, with ${capital} as its capital and a rich tapestry of geography, language, and living cultural traditions.`,
+    highlights: [
+      landmark ? { label: 'Iconic Landmark', text: landmark } : null,
+      w.festival ? { label: 'Signature Festival', text: extractText(w.festival) } : null,
+      flagStory ? { label: 'Flag Symbolism', text: flagStory } : null
+    ].filter(Boolean)
+  };
+}
+
+function buildWonderCards(country, depthTier) {
+  const w = country?.wonder || country?.wonders || {};
+  const wildlife = extractText(w.animal || w.wildlife || country?.wildlife || country?.nationalAnimal || country?.animal);
+  const cuisine = extractText(w.dish || w.cuisine || country?.cuisine || country?.dish || country?.food);
+  const landmark = extractText(w.landmark || country?.landmark || country?.media?.photoTitle);
+  const festival = extractText(w.festival || country?.festival || country?.celebration);
+  const contribution = extractText(w.contribution || country?.contribution || country?.invention || country?.culturalContribution);
+  const unesco = extractText(w.unesco || country?.unesco);
+  const flagStory = extractText(w.flagStory || country?.flagStory);
+  const didYouKnow = extractText(w.explorerFact || w.didYouKnow || country?.didYouKnow || country?.funFact);
+
+  const cards = [
+    {
+      icon: '🐾',
+      accent: 'teal',
+      label: depthTier === 'explorer' ? 'Amazing Animal' : 'National Wildlife',
+      value: wildlife || `Native fauna adapted to ${formatBiomeLabel(country).toLowerCase()} habitats.`
+    },
+    {
+      icon: '🍲',
+      accent: 'gold',
+      label: depthTier === 'explorer' ? 'Yummy Dish' : 'Signature Cuisine',
+      value: cuisine || `Beloved regional culinary traditions of ${country?.name || 'the nation'}.`
+    },
+    {
+      icon: '🏛',
+      accent: 'gold',
+      label: 'Iconic Landmark',
+      value: landmark || `Historic architecture and natural landscapes of ${country?.name || 'the nation'}.`
+    },
+    {
+      icon: '🎉',
+      accent: 'coral',
+      label: 'Living Festival',
+      value: festival || `Seasonal music, dance, and community celebrations across ${country?.subregion || 'the region'}.`
+    },
+    {
+      icon: '✦',
+      accent: 'teal',
+      label: 'Cultural Gift',
+      value: contribution || `Enduring contributions to art, craftsmanship, storytelling, and world heritage.`
+    },
+    {
+      icon: '🌐',
+      accent: 'gold',
+      label: 'UNESCO Heritage',
+      value: unesco || `Celebrated sites of universal cultural and natural value in ${country?.name || 'the nation'}.`
+    },
+    {
+      icon: '⚑',
+      accent: 'coral',
+      label: 'Flag Story',
+      value: flagStory || `Colors and emblems representing the history, land, and aspirations of ${country?.name || 'the nation'}.`
+    },
+    {
+      icon: '💡',
+      accent: 'teal',
+      label: depthTier === 'scholar' ? 'Notable Distinction' : 'Did You Know?',
+      value: didYouKnow || `${country?.name || 'This nation'} spans ${fmtArea(country?.area)} in ${country?.subregion || country?.continent || 'its region'}.`
+    }
+  ];
+
+  return cards;
+}
+
+export class DossierUI {
+  constructor(rootEl, {
+    flagsMap = {},
+    geoData = null,
+    ethnoAudio = null,
+    speechEngine = null,
+    countries = null,
+    onSelectNeighbor = null,
+    onClose = null,
+    onStampClick = null,
+    onExpandedChange = null
+  } = {}) {
+    this.rootEl = rootEl;
+    this.flagsMap = flagsMap || {};
+    this.geoData = geoData;
+    this.ethnoAudio = ethnoAudio;
+    this.speechEngine = speechEngine;
+    this.onSelectNeighbor = onSelectNeighbor;
+    this.onClose = onClose;
+    this.onStampClick = onStampClick;
+    this.onExpandedChange = onExpandedChange;
+
+    this.mediaTheater = new MediaTheater({ ethnoAudio });
+
+    this._country = null;
+    this._depthTier = 'navigator';
+    this._activeTab = 'overview';
+    this._prevCountry = null;
+    this._distanceKm = null;
+    this._isVisited = false;
+    this._open = false;
+    this._expanded = false;
+    this._melodyPlaying = false;
+    this._speechActive = false;
+    this._selectedInstrumentId = null;
+    this._instruments = [];
+    this._scaleInfo = null;
+    this._padEnergy = 0;
+    this._clockTimer = null;
+    this._speechTimer = null;
+    this._vizRaf = null;
+    this._vizCanvas = null;
+    this._vizCtx = null;
+    this._freqBuf = new Uint8Array(64);
+    this._melodyStopTimeout = null;
+
+    // Country lookup indexes for neighbor chips (ISO2 & ISO3)
+    this._byIso2 = new Map();
+    this._byIso3 = new Map();
+    this._allCountries = [];
+    this._indexCountries(countries, geoData);
+
+    this._onKeyDown = this._handleKeyDown.bind(this);
+    window.addEventListener('keydown', this._onKeyDown);
+
+    this._initShell();
+  }
+
+  _indexCountries(countries, geoData) {
+    if (Array.isArray(countries)) {
+      this._allCountries = countries;
+      for (const c of countries) {
+        if (c?.iso2) this._byIso2.set(String(c.iso2).toUpperCase(), c);
+        if (c?.iso3) this._byIso3.set(String(c.iso3).toUpperCase(), c);
+      }
+    } else if (countries && typeof countries === 'object') {
+      for (const [k, c] of Object.entries(countries)) {
+        if (!c) continue;
+        const iso2 = String(c.iso2 || k).toUpperCase();
+        this._byIso2.set(iso2, c);
+        if (c.iso3) this._byIso3.set(String(c.iso3).toUpperCase(), c);
+        this._allCountries.push(c);
+      }
+    }
+    if (geoData && typeof geoData === 'object') {
+      const list = Array.isArray(geoData)
+        ? geoData
+        : Array.isArray(geoData.countries)
+          ? geoData.countries
+          : Object.values(geoData.countries || geoData.byIso2 || geoData);
+      for (const g of list) {
+        if (!g || typeof g !== 'object') continue;
+        const iso2 = g.iso2 ? String(g.iso2).toUpperCase() : '';
+        const iso3 = g.iso3 ? String(g.iso3).toUpperCase() : '';
+        if (iso2 && !this._byIso2.has(iso2)) this._byIso2.set(iso2, g);
+        if (iso3 && iso2 && !this._byIso3.has(iso3)) this._byIso3.set(iso3, { ...g, iso2 });
+      }
+    }
+  }
+
+  _resolveNeighbor(code) {
+    const raw = String(code || '').toUpperCase().trim();
+    if (!raw) return null;
+    if (this._byIso2.has(raw)) {
+      const c = this._byIso2.get(raw);
+      return { iso2: raw, name: c.name || this._displayRegionName(raw) };
+    }
+    if (this._byIso3.has(raw)) {
+      const c = this._byIso3.get(raw);
+      const iso2 = String(c.iso2 || '').toUpperCase();
+      if (iso2) return { iso2, name: c.name || this._displayRegionName(iso2) };
+    }
+    if (raw.length === 2) {
+      return { iso2: raw, name: this._displayRegionName(raw) };
+    }
+    return null;
+  }
+
+  _displayRegionName(iso2) {
+    try {
+      return REGION_DISPLAY?.of(iso2) || iso2;
+    } catch {
+      return iso2;
+    }
+  }
+
+  _findRegionalOceanHops(country) {
+    if (!country || !this._allCountries.length) return [];
+    const lat1 = Number(country.lat);
+    const lon1 = Number(country.lon ?? country.lng);
+    if (!Number.isFinite(lat1) || !Number.isFinite(lon1)) return [];
+    const iso2 = String(country.iso2 || '').toUpperCase();
+    return this._allCountries
+      .filter((c) => c && String(c.iso2 || '').toUpperCase() !== iso2 && Number.isFinite(Number(c.lat)))
+      .map((c) => {
+        const dLat = Number(c.lat) - lat1;
+        let dLon = Number(c.lon ?? c.lng ?? 0) - lon1;
+        if (dLon > 180) dLon -= 360;
+        if (dLon < -180) dLon += 360;
+        return { c, d2: dLat * dLat + dLon * dLon };
+      })
+      .sort((a, b) => a.d2 - b.d2)
+      .slice(0, 4)
+      .map((x) => ({ iso2: String(x.c.iso2).toUpperCase(), name: x.c.name || x.c.iso2 }));
+  }
+
+  _initShell() {
+    if (!this.rootEl) return;
+    this.rootEl.classList.add('dossier-drawer');
+    this.rootEl.setAttribute('aria-hidden', 'true');
+  }
+
+  isOpen() {
+    return this._open;
+  }
+
+  getLayoutOffsets() {
+    if (!this._open) return { dxPx: 0, dyPx: 0 };
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    // Three.js camera.setViewOffset(+dx, +dy) shifts the rendered globe LEFT (+dx) and UP (+dy)
+    if (w <= 860) {
+      const sheetFrac = this._expanded ? 0.72 : 0.47;
+      return { dxPx: 0, dyPx: Math.round(h * sheetFrac * 0.45) };
+    }
+    if (w <= 1100) {
+      return { dxPx: 186, dyPx: -14 };
+    }
+    return { dxPx: 212, dyPx: -14 };
+  }
+
+  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false } = {}) {
+    if (!country || !this.rootEl) return;
+    const isNewCountry = this._country?.iso2 !== country.iso2;
+
+    this._stopTimersAndAudio(isNewCountry);
+    this._country = country;
+    this._depthTier = depthTier || this._depthTier || 'navigator';
+    this._prevCountry = prevCountry;
+    this._distanceKm = distanceKm;
+    this._isVisited = Boolean(isVisited);
+    this._open = true;
+
+    if (isNewCountry) {
+      this._selectedInstrumentId = null;
+    }
+
+    this._renderAll();
+    this.rootEl.classList.add('is-open');
+    this.rootEl.classList.toggle('is-expanded', this._expanded);
+    this.rootEl.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('dossier-open');
+    document.body.classList.toggle('dossier-expanded', this._expanded);
+  }
+
+  setVisited(isVisited) {
+    this._isVisited = Boolean(isVisited);
+    const stampBtn = this.rootEl?.querySelector('[data-action="open-stamp"]');
+    if (stampBtn) {
+      stampBtn.classList.toggle('is-stamped', this._isVisited);
+      stampBtn.innerHTML = this._isVisited
+        ? '<span class="stamp-dot">✓</span><span>Stamped</span>'
+        : '<span class="stamp-dot">✦</span><span>Passport</span>';
+    }
+  }
+
+  setDepthTier(tier) {
+    if (!tier || tier === this._depthTier) return;
+    this._depthTier = tier;
+    if (this._open && this._country) {
+      const prevTab = this._activeTab;
+      this._renderAll();
+      this.setActiveTab(prevTab);
+    }
+  }
+
+  setActiveTab(tabId) {
+    const valid = ['overview', 'music', 'media', 'wonders'];
+    if (!valid.includes(tabId)) return;
+    this._activeTab = tabId;
+    if (!this.rootEl) return;
+
+    const tabBtns = this.rootEl.querySelectorAll('[data-dossier-tab]');
+    tabBtns.forEach((btn) => {
+      const active = btn.dataset.dossierTab === tabId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    const panels = this.rootEl.querySelectorAll('[data-dossier-panel]');
+    panels.forEach((panel) => {
+      const active = panel.dataset.dossierPanel === tabId;
+      panel.hidden = !active;
+    });
+
+    if (tabId !== 'media') {
+      this.mediaTheater.stop();
+    }
+    if (tabId === 'music') {
+      this._startVisualizerLoop();
+    } else {
+      this._stopVisualizerLoop();
+    }
+  }
+
+  close() {
+    this._closeInternal(false);
+  }
+
+  _closeInternal(userInitiated) {
+    this._stopTimersAndAudio(true);
+    this._open = false;
+    this._expanded = false;
+    if (this.rootEl) {
+      this.rootEl.classList.remove('is-open', 'is-expanded');
+      this.rootEl.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('dossier-open', 'dossier-expanded');
+    if (userInitiated) {
+      this.onClose?.();
+    }
+  }
+
+  _stopTimersAndAudio(stopPlayback = true) {
+    if (this._clockTimer) {
+      clearInterval(this._clockTimer);
+      this._clockTimer = null;
+    }
+    if (this._speechTimer) {
+      clearInterval(this._speechTimer);
+      this._speechTimer = null;
+    }
+    if (this._melodyStopTimeout) {
+      clearTimeout(this._melodyStopTimeout);
+      this._melodyStopTimeout = null;
+    }
+    this._stopVisualizerLoop();
+    this.mediaTheater.stop();
+    if (stopPlayback) {
+      this._melodyPlaying = false;
+      this._speechActive = false;
+      try {
+        this.ethnoAudio?.stop?.();
+        this.ethnoAudio?.stopMelody?.();
+      } catch {}
+      try {
+        this.speechEngine?.stop?.();
+      } catch {}
+    }
+  }
+
+  _renderAll() {
+    const country = this._country;
+    if (!country || !this.rootEl) return;
+
+    const geoEntry = resolveGeoEntry(this.geoData, country.iso2);
+    const greeting = normalizeGreeting(country);
+    const instruments = normalizeInstruments(country, this.ethnoAudio);
+    const scaleInfo = normalizeScale(country, this.ethnoAudio);
+    this._instruments = instruments;
+    this._scaleInfo = scaleInfo;
+    if (!this._selectedInstrumentId || !instruments.some((i) => i.id === this._selectedInstrumentId)) {
+      this._selectedInstrumentId = instruments[0]?.id || null;
+    }
+
+    const offsetHours = parseUtcOffsetHours(country.utcOffset, country.lon ?? country.lng);
+    const clock = computeLocalTime(offsetHours);
+    const endonym = country.nativeName || country.endonym || '';
+    const capital = getCapitalName(country);
+    const subregion = country.subregion || country.continent || country.region || 'World';
+    const continent = country.continent || country.region || '';
+    const regionLine = continent && subregion !== continent ? `${continent} · ${subregion}` : subregion;
+
+    const showDistance = this._prevCountry && this._prevCountry.iso2 !== country.iso2 && Number.isFinite(Number(this._distanceKm));
+    const prevLabel = this._prevCountry ? (getCapitalName(this._prevCountry) !== '—' ? getCapitalName(this._prevCountry) : this._prevCountry.name) : '';
+    const distanceBadge = showDistance
+      ? `<span class="dossier-distance-pill">✈ ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</span>`
+      : '';
+
+    const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);
+
+    this.rootEl.innerHTML = `
+      <div class="dossier-sheet-handle" aria-hidden="true"><span></span></div>
+
+      <header class="dossier-header">
+        <div class="dossier-hero-top">
+          <div class="dossier-flag-crest" title="${this._escapeHtml(country.name)} Flag">
+            ${flagSvg}
+            <div class="dossier-flag-sheen" aria-hidden="true"></div>
+          </div>
+
+          <div class="dossier-title-block">
+            <div class="dossier-region-eyebrow">${this._escapeHtml(regionLine)}</div>
+            <h2 class="dossier-title">${this._escapeHtml(country.name)}</h2>
+            ${endonym && endonym !== country.name ? `<div class="dossier-endonym">${this._escapeHtml(endonym)}</div>` : ''}
+          </div>
+
+          <div class="dossier-header-controls">
+            <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" title="${this._expanded ? 'Compact' : 'Expand'}">
+              ${this._expanded ? '⌄' : '⌃'}
+            </button>
+            <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country dossier" title="Close">
+              ×
+            </button>
+          </div>
+        </div>
+
+        <div class="dossier-hero-meta">
+          <span class="dossier-meta-chip">
+            <span class="meta-icon">★</span>
+            <span>${this._escapeHtml(capital)}</span>
+          </span>
+          <span class="dossier-meta-chip dossier-live-clock" data-role="live-clock">
+            <span class="clock-sky-icon">${clock.isDay ? '☀' : '☾'}</span>
+            <span class="clock-digits">${clock.timeStr}</span>
+            <span class="clock-utc">${clock.utcLabel}</span>
+          </span>
+          ${distanceBadge}
+          <button type="button" class="dossier-stamp-pill ${this._isVisited ? 'is-stamped' : ''}" data-action="open-stamp" title="Open World Passport">
+            <span class="stamp-dot">${this._isVisited ? '✓' : '✦'}</span>
+            <span>${this._isVisited ? 'Stamped' : 'Passport'}</span>
+          </button>
+        </div>
+
+        <div class="dossier-quick-actions">
+          <button type="button" class="dossier-action-btn is-language" data-action="hear-language">
+            <span class="action-icon" aria-hidden="true">🔊</span>
+            <span class="action-text">
+              <span class="action-title">Hear Language</span>
+              <span class="action-sub">${this._escapeHtml(greeting.romanized || greeting.native)}</span>
+            </span>
+            <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <button type="button" class="dossier-action-btn is-music" data-action="play-melody">
+            <span class="action-icon" aria-hidden="true">🎵</span>
+            <span class="action-text">
+              <span class="action-title" data-role="melody-btn-label">Play Music</span>
+              <span class="action-sub">${this._escapeHtml(instruments[0]?.name || scaleInfo.name)}</span>
+            </span>
+            <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+
+        <nav class="dossier-tabs" role="tablist" aria-label="Dossier sections">
+          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="overview">Overview</button>
+          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="music">Music</button>
+          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="media">Gallery</button>
+          <button type="button" role="tab" class="dossier-tab-btn" data-dossier-tab="wonders">Wonders</button>
+        </nav>
+      </header>
+
+      <div class="dossier-scroll-body">
+        <section class="dossier-panel" data-dossier-panel="overview"></section>
+        <section class="dossier-panel" data-dossier-panel="music" hidden></section>
+        <section class="dossier-panel" data-dossier-panel="media" hidden></section>
+        <section class="dossier-panel" data-dossier-panel="wonders" hidden></section>
+      </div>
+    `;
+
+    this._renderOverviewPanel(
+      this.rootEl.querySelector('[data-dossier-panel="overview"]'),
+      country,
+      greeting,
+      clock
+    );
+    this._renderMusicPanel(
+      this.rootEl.querySelector('[data-dossier-panel="music"]'),
+      country,
+      instruments,
+      scaleInfo
+    );
+    this.mediaTheater.renderInto(
+      this.rootEl.querySelector('[data-dossier-panel="media"]'),
+      country,
+      geoEntry,
+      this._depthTier
+    );
+    this._renderWondersPanel(
+      this.rootEl.querySelector('[data-dossier-panel="wonders"]'),
+      country,
+      greeting
+    );
+
+    this._bindHeaderEvents(country);
+    this._startClock(offsetHours);
+    this.setActiveTab(this._activeTab);
+  }
+
+  _renderOverviewPanel(panel, country, greeting, clock) {
+    if (!panel) return;
+
+    const words = String(greeting.native || '').split(/\s+/).filter(Boolean);
+    const karaokeHtml = words.length > 0
+      ? words.map((w, i) => `<span class="karaoke-word" data-word-idx="${i}">${this._escapeHtml(w)}</span>`).join(' ')
+      : `<span class="karaoke-word" data-word-idx="0">${this._escapeHtml(greeting.native)}</span>`;
+
+    const narrative = buildNarrativeSections(country, this._depthTier);
+
+    const rawBorders = Array.isArray(country.borders) ? country.borders : [];
+    const neighbors = rawBorders
+      .map((code) => this._resolveNeighbor(code))
+      .filter((n) => n && n.iso2 !== String(country.iso2 || '').toUpperCase());
+
+    const isIsland = neighbors.length === 0;
+    const oceanHops = isIsland ? this._findRegionalOceanHops(country) : [];
+
+    const neighborsHtml = !isIsland
+      ? `
+        <div class="neighbor-chips">
+          ${neighbors.map((n) => `
+            <button type="button" class="neighbor-chip" data-neighbor-iso2="${this._escapeHtml(n.iso2)}">
+              <span class="neighbor-flag">${getFlagMarkup(this.flagsMap, n.iso2, n.name)}</span>
+              <span class="neighbor-name">${this._escapeHtml(n.name)}</span>
+            </button>
+          `).join('')}
+        </div>
+      `
+      : `
+        <div class="island-badge">
+          <span class="island-icon">🌊</span>
+          <span>Island Nation — Surrounded by Ocean</span>
+        </div>
+        ${oceanHops.length ? `
+          <div class="ocean-hops-label">Nearby Regional Hops</div>
+          <div class="neighbor-chips">
+            ${oceanHops.map((n) => `
+              <button type="button" class="neighbor-chip is-ocean-hop" data-neighbor-iso2="${this._escapeHtml(n.iso2)}">
+                <span class="neighbor-flag">${getFlagMarkup(this.flagsMap, n.iso2, n.name)}</span>
+                <span class="neighbor-name">${this._escapeHtml(n.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+
+    panel.innerHTML = `
+      <!-- Spoken Greeting Card -->
+      <article class="dossier-card greeting-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">SPOKEN GREETING · ${this._escapeHtml(greeting.language.toUpperCase())}</span>
+          <span class="family-pill">${this._escapeHtml(greeting.family)}</span>
+        </div>
+        <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
+        ${greeting.romanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
+        <div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>
+
+        <div class="speech-wave" data-role="speech-wave" aria-hidden="true">
+          ${Array.from({ length: 14 }, (_, i) => `<span style="--bar-i:${i}"></span>`).join('')}
+        </div>
+
+        <div class="greeting-controls">
+          <button type="button" class="card-pill-btn is-primary" data-action="hear-language-card">
+            <span>🔊</span><span>Hear Native</span>
+          </button>
+          <button type="button" class="card-pill-btn" data-action="hear-language-slow">
+            <span>🐢</span><span>Slow Pronunciation</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Key Atlas Stats Grid -->
+      <div class="atlas-stats-grid">
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Capital</span>
+          <span class="stat-value">${this._escapeHtml(getCapitalName(country))}</span>
+        </div>
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Population</span>
+          <span class="stat-value">${this._escapeHtml(fmtPopulation(country.population))}</span>
+        </div>
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Area</span>
+          <span class="stat-value">${this._escapeHtml(fmtArea(country.area))}</span>
+        </div>
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Currency</span>
+          <span class="stat-value">${this._escapeHtml(formatCurrency(country.currency || country.currencies))}</span>
+        </div>
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Biome</span>
+          <span class="stat-value">${this._escapeHtml(formatBiomeLabel(country))}</span>
+        </div>
+        <div class="atlas-stat-tile">
+          <span class="stat-label">Local Time</span>
+          <span class="stat-value" data-role="stat-local-time">${clock.shortStr} ${clock.utcLabel}</span>
+        </div>
+      </div>
+
+      <!-- Depth-Adapted Narrative Card -->
+      <article class="dossier-card narrative-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">ATLAS FIELD NOTES</span>
+          <span class="tier-badge tier-${this._escapeHtml(this._depthTier)}">${this._escapeHtml(narrative.editionLabel)}</span>
+        </div>
+        <p class="narrative-lead">${this._escapeHtml(narrative.lead)}</p>
+        ${narrative.highlights.length ? `
+          <div class="narrative-highlights">
+            ${narrative.highlights.map((h) => `
+              <div class="narrative-highlight-item">
+                <div class="highlight-label">${this._escapeHtml(h.label)}</div>
+                <p class="highlight-text">${this._escapeHtml(h.text)}</p>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </article>
+
+      <!-- Bordering Neighbors -->
+      <article class="dossier-card neighbors-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">HOP ACROSS BORDERS</span>
+          <span class="card-count-badge">${isIsland ? 'Island' : `${neighbors.length} border${neighbors.length === 1 ? '' : 's'}`}</span>
+        </div>
+        ${neighborsHtml}
+      </article>
+    `;
+
+    panel.querySelector('[data-action="hear-language-card"]')?.addEventListener('click', () => {
+      this._triggerSpeech(false);
+    });
+    panel.querySelector('[data-action="hear-language-slow"]')?.addEventListener('click', () => {
+      this._triggerSpeech(true);
+    });
+    panel.querySelectorAll('[data-neighbor-iso2]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetIso = btn.dataset.neighborIso2;
+        if (targetIso) this.onSelectNeighbor?.(targetIso);
+      });
+    });
+  }
+
+  _renderMusicPanel(panel, country, instruments, scaleInfo) {
+    if (!panel) return;
+
+    const activeInst = instruments.find((i) => i.id === this._selectedInstrumentId) || instruments[0];
+
+    panel.innerHTML = `
+      <!-- Scale & Ethnomusicology Card -->
+      <article class="dossier-card music-scale-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">ETHNOMUSICOLOGY · ${this._escapeHtml(scaleInfo.region.toUpperCase())}</span>
+          <span class="family-pill is-gold">${this._escapeHtml(scaleInfo.name)}</span>
+        </div>
+        <p class="music-desc">${this._escapeHtml(scaleInfo.description)}</p>
+        ${this._depthTier === 'scholar' || scaleInfo.intervals ? `
+          <div class="scholar-music-note">
+            <span class="scholar-note-tag">Tuning &amp; Form</span>
+            <span>${this._escapeHtml(scaleInfo.scholarNote)}</span>
+          </div>
+        ` : ''}
+      </article>
+
+      <!-- Traditional Instruments Selector -->
+      <article class="dossier-card instruments-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">TRADITIONAL INSTRUMENTS</span>
+          <span class="card-hint-text">Tap to switch voice</span>
+        </div>
+        <div class="instrument-grid">
+          ${instruments.map((inst) => `
+            <button type="button" class="instrument-card ${inst.id === activeInst?.id ? 'is-selected' : ''}" data-instrument-id="${this._escapeHtml(inst.id)}">
+              <div class="instrument-card-top">
+                <span class="instrument-name">${this._escapeHtml(inst.name)}</span>
+                <span class="instrument-family">${this._escapeHtml(inst.family)}</span>
+              </div>
+              <p class="instrument-desc">${this._escapeHtml(inst.description)}</p>
+              ${this._depthTier === 'scholar' && inst.scholarNote ? `<p class="instrument-scholar">${this._escapeHtml(inst.scholarNote)}</p>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </article>
+
+      <!-- Live Visualizer & Playable 8-Pad Scale Studio -->
+      <article class="dossier-card studio-card">
+        <div class="card-header-row">
+          <span class="card-eyebrow">PLAYABLE INSTRUMENT STUDIO</span>
+          <span class="studio-voice-label" data-role="active-voice-label">${this._escapeHtml(activeInst?.name || 'Ensemble')}</span>
+        </div>
+
+        <div class="audio-viz-wrap">
+          <canvas class="audio-viz" width="360" height="84" aria-label="Live audio spectrum visualizer"></canvas>
+        </div>
+
+        <div class="studio-transport">
+          <button type="button" class="studio-melody-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="studio-play-melody">
+            <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
+            <span data-role="studio-melody-label">${this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody'}</span>
+          </button>
+        </div>
+
+        <div class="scale-pads-header">
+          <span>Tap pads or press keys <strong>1–8</strong></span>
+          <span>${this._escapeHtml(scaleInfo.name)}</span>
+        </div>
+
+        <div class="scale-pads-grid">
+          ${scaleInfo.notes.map((note, idx) => `
+            <button type="button" class="scale-pad-btn" data-pad-index="${idx}" aria-label="Play note ${idx + 1}: ${this._escapeHtml(note.label)}">
+              <span class="pad-key">${idx + 1}</span>
+              <span class="pad-note">${this._escapeHtml(note.label)}</span>
+              <span class="pad-degree">${this._escapeHtml(note.degree)}</span>
+            </button>
+          `).join('')}
+        </div>
+      </article>
+    `;
+
+    this._vizCanvas = panel.querySelector('.audio-viz');
+    this._vizCtx = this._vizCanvas ? this._vizCanvas.getContext('2d') : null;
+
+    // Instrument card selection
+    panel.querySelectorAll('.instrument-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const instId = card.dataset.instrumentId;
+        this._selectedInstrumentId = instId;
+        panel.querySelectorAll('.instrument-card').forEach((c) => {
+          c.classList.toggle('is-selected', c.dataset.instrumentId === instId);
+        });
+        const inst = instruments.find((i) => i.id === instId);
+        const voiceLabel = panel.querySelector('[data-role="active-voice-label"]');
+        if (voiceLabel && inst) voiceLabel.textContent = inst.name;
+        try {
+          this.ethnoAudio?.setInstrument?.(instId);
+        } catch {}
+        this._playPad(0);
+      });
+    });
+
+    // Studio play/stop button
+    panel.querySelector('[data-action="studio-play-melody"]')?.addEventListener('click', () => {
+      this._toggleMelody();
+    });
+
+    // 8 Scale Pads
+    panel.querySelectorAll('.scale-pad-btn').forEach((btn) => {
+      const idx = Number(btn.dataset.padIndex || 0);
+      btn.addEventListener('click', () => {
+        this._playPad(idx, btn);
+      });
+    });
+
+    if (this._activeTab === 'music') {
+      this._startVisualizerLoop();
+    }
+  }
+
+  _renderWondersPanel(panel, country, greeting) {
+    if (!panel) return;
+    const cards = buildWonderCards(country, this._depthTier);
+    const area = Number(country.area || 0);
+    const pop = Number(country.population || 0);
+    const density = area > 0 && pop > 0 ? `${fmtNumber(pop / area)} / km²` : '—';
+    const lat = Number(country.lat);
+    const lon = Number(country.lon ?? country.lng);
+    const coordText = Number.isFinite(lat) && Number.isFinite(lon)
+      ? `${Math.abs(lat).toFixed(3)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(3)}° ${lon >= 0 ? 'E' : 'W'}`
+      : '—';
+
+    panel.innerHTML = `
+      <div class="wonders-grid tier-${this._escapeHtml(this._depthTier)}">
+        ${cards.map((card) => `
+          <article class="wonder-card accent-${card.accent}">
+            <div class="wonder-card-head">
+              <span class="wonder-icon" aria-hidden="true">${card.icon}</span>
+              <span class="wonder-label">${this._escapeHtml(card.label)}</span>
+            </div>
+            <p class="wonder-value">${this._escapeHtml(card.value)}</p>
+          </article>
+        `).join('')}
+      </div>
+
+      ${this._depthTier === 'scholar' ? `
+        <article class="dossier-card scholar-datasheet">
+          <div class="card-header-row">
+            <span class="card-eyebrow">SCHOLAR CARTOGRAPHIC DATA SHEET</span>
+            <span class="family-pill is-gold">ISO ${this._escapeHtml(country.iso2 || '—')} / ${this._escapeHtml(country.iso3 || '—')}</span>
+          </div>
+          <dl class="datasheet-grid">
+            <div><dt>Official Name</dt><dd>${this._escapeHtml(country.officialName || country.name)}</dd></div>
+            <div><dt>Coordinates</dt><dd>${this._escapeHtml(coordText)}</dd></div>
+            <div><dt>Population Density</dt><dd>${this._escapeHtml(density)}</dd></div>
+            <div><dt>Language Family</dt><dd>${this._escapeHtml(greeting.family)}</dd></div>
+            <div><dt>Subregion</dt><dd>${this._escapeHtml(country.subregion || country.continent || '—')}</dd></div>
+            <div><dt>Time Zone</dt><dd>${this._escapeHtml(formatUtcLabel(parseUtcOffsetHours(country.utcOffset, lon)))}</dd></div>
+          </dl>
+        </article>
+      ` : ''}
+    `;
+  }
+
+  _bindHeaderEvents(country) {
+    if (!this.rootEl) return;
+
+    this.rootEl.querySelector('[data-action="close-dossier"]')?.addEventListener('click', () => {
+      this._closeInternal(true);
+    });
+
+    this.rootEl.querySelector('[data-action="toggle-expand"]')?.addEventListener('click', () => {
+      this._expanded = !this._expanded;
+      this.rootEl.classList.toggle('is-expanded', this._expanded);
+      document.body.classList.toggle('dossier-expanded', this._expanded);
+      const btn = this.rootEl.querySelector('[data-action="toggle-expand"]');
+      if (btn) {
+        btn.textContent = this._expanded ? '⌄' : '⌃';
+        btn.setAttribute('aria-label', this._expanded ? 'Compact panel' : 'Expand panel');
+      }
+      this.onExpandedChange?.(this._expanded);
+    });
+
+    this.rootEl.querySelector('[data-action="open-stamp"]')?.addEventListener('click', () => {
+      this.onStampClick?.(country);
+    });
+
+    this.rootEl.querySelector('[data-action="hear-language"]')?.addEventListener('click', () => {
+      this._triggerSpeech(false);
+    });
+
+    this.rootEl.querySelector('[data-action="play-melody"]')?.addEventListener('click', () => {
+      this._toggleMelody();
+    });
+
+    this.rootEl.querySelectorAll('[data-dossier-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setActiveTab(btn.dataset.dossierTab);
+      });
+    });
+  }
+
+  _startClock(offsetHours) {
+    if (this._clockTimer) clearInterval(this._clockTimer);
+    const update = () => {
+      if (!this.rootEl || !this._open) return;
+      const c = computeLocalTime(offsetHours);
+      const clockEl = this.rootEl.querySelector('[data-role="live-clock"]');
+      if (clockEl) {
+        const sky = clockEl.querySelector('.clock-sky-icon');
+        const dig = clockEl.querySelector('.clock-digits');
+        if (sky) sky.textContent = c.isDay ? '☀' : '☾';
+        if (dig) dig.textContent = c.timeStr;
+      }
+      const statClock = this.rootEl.querySelector('[data-role="stat-local-time"]');
+      if (statClock) statClock.textContent = `${c.shortStr} ${c.utcLabel}`;
+    };
+    this._clockTimer = setInterval(update, 1000);
+  }
+
+  _triggerSpeech(slow = false) {
+    if (!this._country) return;
+    if (this._speechTimer) {
+      clearInterval(this._speechTimer);
+      this._speechTimer = null;
+    }
+
+    this._speechActive = true;
+    const hearBtn = this.rootEl?.querySelector('[data-action="hear-language"]');
+    const waveEl = this.rootEl?.querySelector('[data-role="speech-wave"]');
+    const words = [...(this.rootEl?.querySelectorAll('.karaoke-word') || [])];
+
+    hearBtn?.classList.add('is-active');
+    waveEl?.classList.add('is-speaking');
+
+    let wordIdx = 0;
+    let engineDriving = false;
+    const highlightWord = (idx) => {
+      if (!words.length) return;
+      const safeIdx = Math.max(0, Math.min(words.length - 1, Number(idx) || 0));
+      words.forEach((w, i) => w.classList.toggle('is-spoken', i === safeIdx));
+    };
+    highlightWord(0);
+
+    const stepMs = slow ? 520 : 320;
+    this._speechTimer = setInterval(() => {
+      if (engineDriving) return;
+      wordIdx++;
+      if (wordIdx < words.length) {
+        highlightWord(wordIdx);
+      } else {
+        this._finishSpeechUI();
+      }
+    }, stepMs);
+
+    const onEngineWord = (idx) => {
+      engineDriving = true;
+      highlightWord(idx);
+    };
+    const onEnd = () => this._finishSpeechUI();
+
+    try {
+      if (typeof this.speechEngine?.speakGreeting === 'function') {
+        this.speechEngine.speakGreeting(this._country, {
+          slow,
+          onWord: onEngineWord,
+          onEnd
+        });
+      } else if (typeof this.speechEngine?.speak === 'function') {
+        this.speechEngine.speak(this._country, {
+          slow,
+          rate: slow ? 0.65 : 0.96,
+          onWord: onEngineWord,
+          onEnd
+        });
+      }
+    } catch {
+      // Keep UI timer clean even if engine throws
+    }
+  }
+
+  _finishSpeechUI() {
+    this._speechActive = false;
+    if (this._speechTimer) {
+      clearInterval(this._speechTimer);
+      this._speechTimer = null;
+    }
+    this.rootEl?.querySelector('[data-action="hear-language"]')?.classList.remove('is-active');
+    this.rootEl?.querySelector('[data-role="speech-wave"]')?.classList.remove('is-speaking');
+    this.rootEl?.querySelectorAll('.karaoke-word').forEach((w) => w.classList.remove('is-spoken'));
+  }
+
+  _toggleMelody() {
+    if (!this._country) return;
+    if (this._melodyPlaying) {
+      this._melodyPlaying = false;
+      if (this._melodyStopTimeout) {
+        clearTimeout(this._melodyStopTimeout);
+        this._melodyStopTimeout = null;
+      }
+      try {
+        this.ethnoAudio?.stop?.();
+        this.ethnoAudio?.stopMelody?.();
+      } catch {}
+      this._syncMelodyButtons();
+      return;
+    }
+
+    this._melodyPlaying = true;
+    this._padEnergy = 1.0;
+    this._syncMelodyButtons();
+
+    const activeIdx = Math.max(0, this._instruments.findIndex((i) => i.id === this._selectedInstrumentId));
+    try {
+      this.ethnoAudio?.playTraditionalMelody?.(this._country, {
+        instrumentIndex: activeIdx,
+        onNote: (padIdx) => {
+          this._padEnergy = 1.0;
+          this._flashPad(padIdx);
+        },
+        onEnd: () => {
+          this._melodyPlaying = false;
+          this._syncMelodyButtons();
+        }
+      });
+    } catch {}
+
+    // Safety reset in case melody engine doesn't call onEnd
+    if (this._melodyStopTimeout) clearTimeout(this._melodyStopTimeout);
+    this._melodyStopTimeout = setTimeout(() => {
+      const statusPlaying = typeof this.ethnoAudio?.getStatus === 'function'
+        ? this.ethnoAudio.getStatus().isPlaying
+        : false;
+      if (!statusPlaying && this._melodyPlaying) {
+        this._melodyPlaying = false;
+        this._syncMelodyButtons();
+      }
+    }, 12000);
+  }
+
+  _syncMelodyButtons() {
+    if (!this.rootEl) return;
+    const quickBtn = this.rootEl.querySelector('[data-action="play-melody"]');
+    const quickLbl = this.rootEl.querySelector('[data-role="melody-btn-label"]');
+    const studioBtn = this.rootEl.querySelector('[data-action="studio-play-melody"]');
+    const studioLbl = this.rootEl.querySelector('[data-role="studio-melody-label"]');
+    const transportIcon = studioBtn?.querySelector('.transport-icon');
+
+    quickBtn?.classList.toggle('is-active', this._melodyPlaying);
+    if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop Music' : 'Play Music';
+    studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
+    if (studioLbl) studioLbl.textContent = this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody';
+    if (transportIcon) transportIcon.textContent = this._melodyPlaying ? '⏹' : '▶';
+  }
+
+  _flashPad(index, btnEl = null) {
+    const targetBtn = btnEl || this.rootEl?.querySelector(`.scale-pad-btn[data-pad-index="${index}"]`);
+    if (targetBtn) {
+      targetBtn.classList.remove('is-pressed');
+      void targetBtn.offsetWidth;
+      targetBtn.classList.add('is-pressed');
+      setTimeout(() => targetBtn.classList.remove('is-pressed'), 260);
+    }
+  }
+
+  _playPad(index, btnEl = null) {
+    if (!this._country) return;
+    this._flashPad(index, btnEl);
+    this._padEnergy = 1.0;
+
+    const activeIdx = Math.max(0, this._instruments.findIndex((i) => i.id === this._selectedInstrumentId));
+
+    try {
+      if (typeof this.ethnoAudio?.playScalePad === 'function') {
+        this.ethnoAudio.playScalePad(this._country, index, activeIdx);
+      } else if (typeof this.ethnoAudio?.playScaleNote === 'function') {
+        this.ethnoAudio.playScaleNote(this._country, index, this._selectedInstrumentId);
+      } else if (typeof this.ethnoAudio?.playPadNote === 'function') {
+        this.ethnoAudio.playPadNote(this._country, index, this._selectedInstrumentId);
+      } else if (typeof this.ethnoAudio?.playNote === 'function') {
+        this.ethnoAudio.playNote(this._selectedInstrumentId || 'harp', 261.63 * Math.pow(2, index / 7));
+      }
+    } catch {}
+  }
+
+  _handleKeyDown(e) {
+    if (!this._open) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+
+    if (e.key === 'Escape') {
+      if (!document.querySelector('.atlas-lightbox-backdrop') && !document.querySelector('.atlas-modal-backdrop')) {
+        this._closeInternal(true);
+      }
+      return;
+    }
+
+    if (e.key >= '1' && e.key <= '8' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const idx = parseInt(e.key, 10) - 1;
+      this._playPad(idx);
+    }
+  }
+
+  _startVisualizerLoop() {
+    this._stopVisualizerLoop();
+    const draw = (now) => {
+      if (!this._open || this._activeTab !== 'music') return;
+      this._drawVisualizerFrame(now);
+      this._vizRaf = requestAnimationFrame(draw);
+    };
+    this._vizRaf = requestAnimationFrame(draw);
+  }
+
+  _stopVisualizerLoop() {
+    if (this._vizRaf) {
+      cancelAnimationFrame(this._vizRaf);
+      this._vizRaf = null;
+    }
+  }
+
+  _drawVisualizerFrame(now) {
+    const canvas = this._vizCanvas;
+    const ctx = this._vizCtx;
+    if (!canvas || !ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle dark cartographic grid background
+    ctx.fillStyle = 'rgba(6, 13, 24, 0.72)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(229, 184, 105, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+
+    // Sample real Web Audio analyser (ethnoAudio.getAnalyserData preferred)
+    let hasSignal = false;
+    let activeBuf = this._freqBuf;
+    try {
+      if (typeof this.ethnoAudio?.getAnalyserData === 'function') {
+        const data = this.ethnoAudio.getAnalyserData();
+        if (data && data.length) {
+          activeBuf = data;
+          for (let i = 0; i < Math.min(48, data.length); i++) {
+            if (data[i] > 4) {
+              hasSignal = true;
+              break;
+            }
+          }
+        }
+      } else {
+        const analyser = this.ethnoAudio?.getAnalyser?.() || this.ethnoAudio?.getAnalyserNode?.();
+        if (analyser && typeof analyser.getByteFrequencyData === 'function') {
+          if (this._freqBuf.length !== analyser.frequencyBinCount) {
+            this._freqBuf = new Uint8Array(analyser.frequencyBinCount);
+          }
+          analyser.getByteFrequencyData(this._freqBuf);
+          activeBuf = this._freqBuf;
+          for (let i = 0; i < Math.min(32, activeBuf.length); i++) {
+            if (activeBuf[i] > 4) {
+              hasSignal = true;
+              break;
+            }
+          }
+        }
+      }
+    } catch {}
+
+    this._padEnergy = Math.max(0, this._padEnergy * 0.94);
+    const activeEnergy = this._melodyPlaying ? Math.max(0.72, this._padEnergy) : this._padEnergy;
+    const barCount = 28;
+    const gap = 4;
+    const barW = (w - gap * (barCount + 1)) / barCount;
+    const t = now * 0.004;
+
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, '#e5b869');
+    grad.addColorStop(0.55, '#64dfdf');
+    grad.addColorStop(1, '#38d9c0');
+    ctx.fillStyle = grad;
+
+    for (let i = 0; i < barCount; i++) {
+      let norm;
+      if (hasSignal) {
+        const bin = Math.min(activeBuf.length - 1, Math.floor((i / barCount) * Math.min(48, activeBuf.length)));
+        norm = activeBuf[bin] / 255;
+      } else if (activeEnergy > 0.03) {
+        const harmonic = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 0.55) * Math.cos(t * 1.1 - i * 0.25);
+        const env = Math.sin((i / (barCount - 1)) * Math.PI);
+        norm = Math.min(1, (0.14 + harmonic * 0.78 * env) * activeEnergy);
+      } else {
+        // Gentle breathing harmonic baseline at rest
+        norm = 0.07 + 0.05 * Math.sin(t * 0.7 + i * 0.42);
+      }
+      const bh = Math.max(4, norm * (h - 14));
+      const x = gap + i * (barW + gap);
+      const y = (h - bh) / 2;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, barW, bh, 3) : ctx.rect(x, y, barW, bh);
+      ctx.fill();
+    }
+  }
+
+  _escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+}

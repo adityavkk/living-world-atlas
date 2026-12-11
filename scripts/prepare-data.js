@@ -1,0 +1,1087 @@
+#!/usr/bin/env node
+// Living World Atlas — Offline Data Pipeline (`scripts/prepare-data.js`)
+// Merges world-countries + Natural Earth 50m (world-atlas) + country-flag-icons +
+// Wikimedia/NASA photo manifest + src/data/cultural-db.js into:
+//   - dist/data/countries.json
+//   - dist/data/world-geo.json
+//   - dist/data/flags.json
+// And runs a strict automated integrity & geometric verification suite.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as topojson from 'topojson-client';
+import worldCountries from 'world-countries';
+import {
+  BIOME_META,
+  MUSIC_REGION_META,
+  VALID_SCALES,
+  INSTRUMENT_CATALOG,
+  LANGUAGE_GREETINGS,
+  SUBREGION_PROFILES,
+  COUNTRY_BASELINE,
+  COUNTRY_CULTURE_OVERRIDES,
+  COUNTRY_GEMS
+} from '../src/data/cultural-db.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const outDir = path.join(rootDir, 'dist', 'data');
+fs.mkdirSync(outDir, { recursive: true });
+
+const EXTRA_SOVEREIGN = new Set(['VA', 'PS', 'TW', 'XK']);
+const VALID_BIOMES = new Set(Object.keys(BIOME_META));
+const VALID_MUSIC_REGIONS = new Set(Object.keys(MUSIC_REGION_META));
+const VALID_VOICES = new Set(Object.keys(INSTRUMENT_CATALOG));
+const VALID_CONTINENTS = new Set([
+  'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'
+]);
+
+const CURRENCY_OVERRIDES = {
+  FM: { code: 'USD', name: 'United States dollar', symbol: '$' },
+  CU: { code: 'CUP', name: 'Cuban peso', symbol: '$' },
+  ZW: { code: 'ZWG', name: 'Zimbabwe Gold', symbol: 'ZiG' }
+};
+
+const CAPITAL_NAME_OVERRIDES = {
+  MN: 'Ulaanbaatar',
+  PS: 'Ramallah',
+  US: 'Washington, D.C.'
+};
+
+// Languages that are colonial/lingua franca when paired with a distinct indigenous/national language
+const SECONDARY_LINGUA_FRANCA = new Set(['eng', 'fra', 'rus', 'spa', 'por']);
+
+const DEG2RAD = Math.PI / 180;
+const RAD2DEG = 180 / Math.PI;
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function formatTzLabel(offset) {
+  if (offset === 0) return 'UTC+0';
+  const sign = offset > 0 ? '+' : '-';
+  const abs = Math.abs(offset);
+  const hours = Math.floor(abs);
+  const mins = Math.round((abs - hours) * 60);
+  return mins > 0 ? `UTC${sign}${hours}:${String(mins).padStart(2, '0')}` : `UTC${sign}${hours}`;
+}
+
+function mapContinent(region, subregion) {
+  if (region === 'Africa') return 'Africa';
+  if (region === 'Asia') return 'Asia';
+  if (region === 'Europe') return 'Europe';
+  if (region === 'Oceania') return 'Oceania';
+  if (region === 'Americas') {
+    return subregion === 'South America' ? 'South America' : 'North America';
+  }
+  return 'Asia';
+}
+
+// =============================================================================
+// Geometry Utilities: Antimeridian Splitting, Quantization & Interior Centroids
+// =============================================================================
+
+function ringHasAntimeridianJump(ring) {
+  for (let i = 1; i < ring.length; i++) {
+    if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) return true;
+  }
+  return false;
+}
+
+function unwrapRing(ring) {
+  if (!ring || ring.length === 0) return [];
+  const out = [[ring[0][0], ring[0][1]]];
+  for (let i = 1; i < ring.length; i++) {
+    let lon = ring[i][0];
+    const prevLon = out[i - 1][0];
+    while (lon - prevLon > 180) lon -= 360;
+    while (lon - prevLon < -180) lon += 360;
+    out.push([lon, ring[i][1]]);
+  }
+  return out;
+}
+
+// Sutherland-Hodgman clip of an unwrapped closed polygon ring against x <= bound or x >= bound
+function clipRingVertical(ring, bound, keepLessOrEqual) {
+  if (!ring || ring.length < 3) return [];
+  // Remove duplicate closing point for clean edge iteration
+  const pts = ring.slice();
+  if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) {
+    pts.pop();
+  }
+  const inside = (p) => (keepLessOrEqual ? p[0] <= bound + 1e-9 : p[0] >= bound - 1e-9);
+  const intersect = (a, b) => {
+    const dx = b[0] - a[0];
+    if (Math.abs(dx) < 1e-12) return [bound, a[1]];
+    const t = (bound - a[0]) / dx;
+    return [bound, a[1] + t * (b[1] - a[1])];
+  };
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const cur = pts[i];
+    const prev = pts[(i + pts.length - 1) % pts.length];
+    const curIn = inside(cur);
+    const prevIn = inside(prev);
+    if (curIn) {
+      if (!prevIn) out.push(intersect(prev, cur));
+      out.push(cur);
+    } else if (prevIn) {
+      out.push(intersect(prev, cur));
+    }
+  }
+  if (out.length < 3) return [];
+  out.push([out[0][0], out[0][1]]);
+  return out;
+}
+
+function shiftRingLon(ring, delta) {
+  return ring.map(([lon, lat]) => [Math.max(-180, Math.min(180, lon + delta)), lat]);
+}
+
+function splitAntimeridianPolygon(poly) {
+  const outer = poly[0];
+  if (!outer || outer.length < 4) return [];
+  if (!ringHasAntimeridianJump(outer)) return [poly];
+
+  const unwrapped = unwrapRing(outer);
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const [lon] of unwrapped) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+  }
+
+  const results = [];
+  if (maxLon > 180) {
+    const east = clipRingVertical(unwrapped, 180, true);
+    const westRaw = clipRingVertical(unwrapped, 180, false);
+    if (east.length >= 4) results.push([east]);
+    if (westRaw.length >= 4) results.push([shiftRingLon(westRaw, -360)]);
+  } else if (minLon < -180) {
+    const west = clipRingVertical(unwrapped, -180, false);
+    const eastRaw = clipRingVertical(unwrapped, -180, true);
+    if (west.length >= 4) results.push([west]);
+    if (eastRaw.length >= 4) results.push([shiftRingLon(eastRaw, 360)]);
+  } else {
+    results.push([unwrapped]);
+  }
+  return results;
+}
+
+function quantizeRing(ring) {
+  const out = [];
+  for (let i = 0; i < ring.length; i++) {
+    const x = Math.max(-180, Math.min(180, round2(ring[i][0])));
+    const y = Math.max(-90, Math.min(90, round2(ring[i][1])));
+    if (out.length === 0 || out[out.length - 1][0] !== x || out[out.length - 1][1] !== y) {
+      out.push([x, y]);
+    }
+  }
+  if (out.length >= 2) {
+    const first = out[0];
+    const last = out[out.length - 1];
+    if (first[0] !== last[0] || first[1] !== last[1]) {
+      out.push([first[0], first[1]]);
+    }
+  }
+  return out.length >= 4 ? out : null;
+}
+
+function cleanPolygons(rawPolys) {
+  const cleaned = [];
+  for (const rawPoly of rawPolys) {
+    const splitPolys = splitAntimeridianPolygon(rawPoly);
+    for (const poly of splitPolys) {
+      const qOuter = quantizeRing(poly[0]);
+      if (!qOuter) continue;
+      const rings = [qOuter];
+      for (let h = 1; h < poly.length; h++) {
+        const qHole = quantizeRing(poly[h]);
+        if (qHole) rings.push(qHole);
+      }
+      cleaned.push(rings);
+    }
+  }
+  return cleaned;
+}
+
+function synthesizeMicrostatePolygon(lat, lon, radiusDeg = 0.09) {
+  const ring = [];
+  const sides = 8;
+  const cosLat = Math.max(0.2, Math.cos(lat * DEG2RAD));
+  for (let i = 0; i < sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const pLon = Math.max(-180, Math.min(180, round2(lon + (radiusDeg / cosLat) * Math.cos(a))));
+    const pLat = Math.max(-89.9, Math.min(89.9, round2(lat + radiusDeg * Math.sin(a))));
+    ring.push([pLon, pLat]);
+  }
+  ring.push([ring[0][0], ring[0][1]]);
+  return [[ring]];
+}
+
+function ringSignedAreaAndCentroid(ring) {
+  let a2 = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const x0 = ring[i][0], y0 = ring[i][1];
+    const x1 = ring[i + 1][0], y1 = ring[i + 1][1];
+    const cross = x0 * y1 - x1 * y0;
+    a2 += cross;
+    cx += (x0 + x1) * cross;
+    cy += (y0 + y1) * cross;
+  }
+  if (Math.abs(a2) < 1e-10) {
+    let sx = 0, sy = 0;
+    const n = Math.max(1, ring.length - 1);
+    for (let i = 0; i < n; i++) { sx += ring[i][0]; sy += ring[i][1]; }
+    return { area: 0, lon: sx / n, lat: sy / n };
+  }
+  return {
+    area: Math.abs(a2) * 0.5,
+    lon: cx / (3 * a2),
+    lat: cy / (3 * a2)
+  };
+}
+
+function ringBbox(ring) {
+  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+  for (const [lon, lat] of ring) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  return [round2(minLon), round2(minLat), round2(maxLon), round2(maxLat)];
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    const intersect = ((yi > lat) !== (yj > lat)) &&
+      (lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPoly(lon, lat, poly) {
+  if (!pointInRing(lon, lat, poly[0])) return false;
+  for (let h = 1; h < poly.length; h++) {
+    if (pointInRing(lon, lat, poly[h])) return false;
+  }
+  return true;
+}
+
+function pointInPolygons(lon, lat, polys) {
+  for (const poly of polys) {
+    if (pointInPoly(lon, lat, poly)) return true;
+  }
+  return false;
+}
+
+function distSqPointToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-12) return (px - ax) ** 2 + (py - ay) ** 2;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  const cx = ax + t * dx;
+  const cy = ay + t * dy;
+  return (px - cx) ** 2 + (py - cy) ** 2;
+}
+
+function minDistToPolyEdges(lon, lat, poly) {
+  let minSq = Infinity;
+  for (const ring of poly) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const d = distSqPointToSegment(lon, lat, ring[i][0], ring[i][1], ring[i + 1][0], ring[i + 1][1]);
+      if (d < minSq) minSq = d;
+    }
+  }
+  return Math.sqrt(minSq);
+}
+
+// Fast 2-pass visual pole-of-inaccessibility finder strictly inside the largest mainland polygon
+function computeBestInteriorPoint(poly) {
+  const outer = poly[0];
+  const { lon: cx, lat: cy } = ringSignedAreaAndCentroid(outer);
+  const [minLon, minLat, maxLon, maxLat] = ringBbox(outer);
+  const spanLon = Math.max(0.01, maxLon - minLon);
+  const spanLat = Math.max(0.01, maxLat - minLat);
+
+  // If the geometric centroid is comfortably inside the polygon, verify clearance and use it
+  const cLon = round2(cx);
+  const cLat = round2(cy);
+  let best = null;
+  if (pointInPoly(cLon, cLat, poly)) {
+    const clear = minDistToPolyEdges(cLon, cLat, poly);
+    if (clear >= Math.min(spanLon, spanLat) * 0.08) {
+      return { lat: cLat, lon: cLon };
+    }
+    best = { lat: cLat, lon: cLon, score: clear };
+  }
+
+  // Coarse grid pass (16x16) across bbox to find deepest interior pocket
+  const steps = 16;
+  for (let ix = 1; ix < steps; ix++) {
+    const lon = minLon + (spanLon * ix) / steps;
+    for (let iy = 1; iy < steps; iy++) {
+      const lat = minLat + (spanLat * iy) / steps;
+      if (!pointInPoly(lon, lat, poly)) continue;
+      const d = minDistToPolyEdges(lon, lat, poly);
+      // Slight bias toward center of bbox when depths are similar
+      const centerDist = Math.hypot((lon - cx) / spanLon, (lat - cy) / spanLat);
+      const score = d - centerDist * 0.02 * Math.min(spanLon, spanLat);
+      if (!best || score > best.score) {
+        best = { lat, lon, score };
+      }
+    }
+  }
+
+  // Fine refinement pass around the winning cell
+  if (best) {
+    const rLon = spanLon / steps;
+    const rLat = spanLat / steps;
+    const baseLon = best.lon;
+    const baseLat = best.lat;
+    for (let ix = -4; ix <= 4; ix++) {
+      const lon = round2(baseLon + (rLon * ix) / 4);
+      for (let iy = -4; iy <= 4; iy++) {
+        const lat = round2(baseLat + (rLat * iy) / 4);
+        if (!pointInPoly(lon, lat, poly)) continue;
+        const d = minDistToPolyEdges(lon, lat, poly);
+        if (d > best.score) {
+          best = { lat, lon, score: d };
+        }
+      }
+    }
+    const rLat2 = round2(best.lat);
+    const rLon2 = round2(best.lon);
+    if (pointInPoly(rLon2, rLat2, poly)) {
+      return { lat: rLat2, lon: rLon2 };
+    }
+    return { lat: Number(best.lat.toFixed(4)), lon: Number(best.lon.toFixed(4)) };
+  }
+
+  // Fallback for ultra-thin rings: midpoint of bbox or vertex average
+  return { lat: round2((minLat + maxLat) * 0.5), lon: round2((minLon + maxLon) * 0.5) };
+}
+
+function selectMainlandPolygon(polys) {
+  let bestPoly = polys[0];
+  let bestWeight = -1;
+  for (const poly of polys) {
+    const { area, lat } = ringSignedAreaAndCentroid(poly[0]);
+    const weight = area * Math.max(0.15, Math.cos(lat * DEG2RAD));
+    if (weight > bestWeight) {
+      bestWeight = weight;
+      bestPoly = poly;
+    }
+  }
+  return bestPoly;
+}
+
+// =============================================================================
+// Balanced DSATUR Graph Coloring (0..7)
+// =============================================================================
+
+function assignGraphColors(countries) {
+  const numColors = 8;
+  const colorMap = new Map();
+  const adj = new Map();
+  const colorUsage = new Array(numColors).fill(0);
+
+  for (const c of countries) {
+    adj.set(c.iso2, new Set(c.borders));
+  }
+
+  const uncolored = new Set(countries.map(c => c.iso2));
+  while (uncolored.size > 0) {
+    // Pick uncolored vertex with highest saturation degree (distinct neighbor colors), tie-break by total degree
+    let pick = null;
+    let bestSat = -1;
+    let bestDeg = -1;
+    for (const iso of uncolored) {
+      const neigh = adj.get(iso);
+      const used = new Set();
+      for (const n of neigh) {
+        if (colorMap.has(n)) used.add(colorMap.get(n));
+      }
+      const sat = used.size;
+      const deg = neigh.size;
+      if (sat > bestSat || (sat === bestSat && deg > bestDeg) || (sat === bestSat && deg === bestDeg && iso < pick)) {
+        bestSat = sat;
+        bestDeg = deg;
+        pick = iso;
+      }
+    }
+
+    const forbidden = new Set();
+    for (const n of adj.get(pick)) {
+      if (colorMap.has(n)) forbidden.add(colorMap.get(n));
+    }
+
+    // Choose least-used available color from 0..7 for vibrant visual balance across continents
+    let chosen = 0;
+    let lowestUse = Infinity;
+    for (let col = 0; col < numColors; col++) {
+      if (forbidden.has(col)) continue;
+      if (colorUsage[col] < lowestUse) {
+        lowestUse = colorUsage[col];
+        chosen = col;
+      }
+    }
+    colorMap.set(pick, chosen);
+    colorUsage[chosen]++;
+    uncolored.delete(pick);
+  }
+  return colorMap;
+}
+
+// =============================================================================
+// Language, Greeting & Cultural Assembly
+// =============================================================================
+
+function chooseLanguageProfile(rawCountry, override) {
+  const rawLangs = rawCountry.languages || {};
+  const langCodes = Object.keys(rawLangs);
+
+  // 1. Explicit override preferredLang
+  if (override?.preferredLang && LANGUAGE_GREETINGS[override.preferredLang]) {
+    return {
+      code: override.preferredLang,
+      profile: LANGUAGE_GREETINGS[override.preferredLang],
+      languages: Object.values(rawLangs)
+    };
+  }
+
+  // 2. Prefer an indigenous/national language present in LANGUAGE_GREETINGS over colonial lingua franca
+  const nonColonial = langCodes.filter(c => !SECONDARY_LINGUA_FRANCA.has(c) && LANGUAGE_GREETINGS[c]);
+  if (nonColonial.length > 0) {
+    const code = nonColonial[0];
+    return {
+      code,
+      profile: LANGUAGE_GREETINGS[code],
+      languages: Object.values(rawLangs)
+    };
+  }
+
+  // 3. Any listed language present in LANGUAGE_GREETINGS
+  const anyKnown = langCodes.find(c => LANGUAGE_GREETINGS[c]);
+  if (anyKnown) {
+    return {
+      code: anyKnown,
+      profile: LANGUAGE_GREETINGS[anyKnown],
+      languages: Object.values(rawLangs)
+    };
+  }
+
+  // 4. Fallback English
+  return {
+    code: 'eng',
+    profile: LANGUAGE_GREETINGS.eng,
+    languages: Object.values(rawLangs).length ? Object.values(rawLangs) : ['English']
+  };
+}
+
+function fillCountryTemplate(str, countryName) {
+  return String(str || '').replace(/\{country\}/g, countryName);
+}
+
+function buildWonder(c, override, gem, subProfile, neighborNames, biomeLabel, instList, primaryLangName) {
+  if (override?.wonder) {
+    return { ...override.wonder };
+  }
+
+  const name = c.name;
+  const cap = c.capital;
+  const animal = gem?.animal || subProfile.animal;
+  const dish = gem?.dish || subProfile.dish;
+  const landmark = gem?.landmark || `${cap} & ${biomeLabel}`;
+  const unesco = gem?.unesco || `Heritage & Living Traditions of ${name}`;
+  const festival = subProfile.festival;
+  const contribution = subProfile.contribution;
+
+  const neighborClause = neighborNames.length > 0
+    ? `sharing land borders with ${neighborNames.slice(0, 4).join(', ')}${neighborNames.length > 4 ? ` and ${neighborNames.length - 4} more` : ''}`
+    : `surrounded by open sea horizons in ${c.subregion}`;
+
+  const areaStr = Math.round(c.area).toLocaleString('en-US');
+  const instNames = instList.map(i => i.name).join(', ');
+
+  const explorerFact = gem?.fact ||
+    `From its capital ${cap} across ${biomeLabel.toLowerCase()}, ${name} celebrates ${primaryLangName} storytelling and iconic wildlife like the ${animal}.`;
+
+  const navigatorSummary =
+    `Located in ${c.subregion} (${areaStr} km²) and ${neighborClause}, ${name} centers on ${cap} and is renowned for ${landmark} alongside rich traditions of ${dish}.`;
+
+  const scholarNote =
+    `${name} occupies a distinctive cultural niche within ${c.subregion}, where ${primaryLangName} linguistic heritage intersects with ${MUSIC_REGION_META[c.musicRegion].label} idioms—featuring ${instNames}—and conservation of sites such as ${unesco}.`;
+
+  const flagStory =
+    `The national flag of ${name} serves as a proud emblem of sovereignty, landscape, and cultural unity across ${c.subregion}.`;
+
+  return {
+    animal,
+    dish,
+    landmark,
+    unesco,
+    festival,
+    contribution,
+    explorerFact,
+    navigatorSummary,
+    scholarNote,
+    flagStory
+  };
+}
+
+function formatPhotoCredit(manifestEntry) {
+  if (!manifestEntry) return 'Wikimedia Commons (CC BY-SA)';
+  const artist = (manifestEntry.artist || 'Wikimedia Commons Contributor')
+    .replace(/This Photo was taken by\s*/i, '')
+    .replace(/\.\s*Feel free to use.*$/i, '')
+    .trim();
+  const license = manifestEntry.license || 'CC BY-SA';
+  return `${artist} · ${license}`;
+}
+
+function buildMedia(iso2, countryName, biome, biomeLabel, wonder, instList, photoManifest) {
+  const countryPhoto = photoManifest[iso2];
+  const biomePhotoKey = BIOME_META[biome].photoKey;
+  const biomePhoto = photoManifest[biomePhotoKey];
+
+  const hasDedicatedPhoto = Boolean(countryPhoto && fs.existsSync(path.join(rootDir, countryPhoto.file)));
+  const photoFile = hasDedicatedPhoto ? countryPhoto.file : biomePhoto.file;
+  const photoCaption = hasDedicatedPhoto
+    ? countryPhoto.caption
+    : `${wonder.landmark} — ${biomeLabel} of ${countryName}`;
+  const photoCredit = formatPhotoCredit(hasDedicatedPhoto ? countryPhoto : biomePhoto);
+  const secondaryBiomePhoto = biomePhoto.file;
+
+  const leadInst = instList[0]?.name || 'traditional instruments';
+  const secondInst = instList[1]?.name ? ` and ${instList[1].name}` : '';
+
+  const filmstripChapters = [
+    {
+      title: 'Land & Horizon',
+      caption: `${photoCaption}. Stretching across ${biomeLabel.toLowerCase()}, ${countryName} showcases unforgettable natural geography.`,
+      focus: 'photo'
+    },
+    {
+      title: 'Living Soundscape',
+      caption: `Listen for the ${leadInst}${secondInst} shaping ${countryName}’s musical pulse—carrying stories across festivals like ${wonder.festival}.`,
+      focus: 'instrument'
+    },
+    {
+      title: 'Cultural Wonder',
+      caption: `From ${wonder.dish} to ${wonder.unesco}, ${countryName} invites explorers to discover living artistry and enduring heritage.`,
+      focus: 'postcard'
+    }
+  ];
+
+  return {
+    photoFile,
+    photoCaption,
+    photoCredit,
+    secondaryBiomePhoto,
+    filmstripChapters
+  };
+}
+
+// =============================================================================
+// Coordinate Math Roundtrip Verification (matches src/globe/globe-engine.js)
+// =============================================================================
+
+function latLonToVec3(lat, lon, radius = 10) {
+  const phi = (180 + lon) * DEG2RAD;
+  const theta = (90 - lat) * DEG2RAD;
+  const sinT = Math.sin(theta);
+  return {
+    x: -radius * sinT * Math.cos(phi),
+    y: radius * Math.cos(theta),
+    z: radius * sinT * Math.sin(phi)
+  };
+}
+
+function vec3ToLatLon(v) {
+  const r = Math.hypot(v.x, v.y, v.z) || 1;
+  const lat = Math.asin(Math.max(-1, Math.min(1, v.y / r))) * RAD2DEG;
+  const lon = Math.atan2(-v.z, v.x) * RAD2DEG;
+  return { lat, lon };
+}
+
+// =============================================================================
+// Main Pipeline Execution
+// =============================================================================
+
+function main() {
+  const photoManifest = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'assets', 'photos', 'manifest.json'), 'utf8')
+  );
+
+  // 1. Filter sovereign nations (~197)
+  const rawSovereign = worldCountries
+    .filter(c => c.unMember || EXTRA_SOVEREIGN.has(c.cca2))
+    .sort((a, b) => a.name.common.localeCompare(b.name.common, 'en'));
+
+  const iso3ToIso2 = new Map();
+  const iso2ToName = new Map();
+  for (const c of rawSovereign) {
+    iso3ToIso2.set(c.cca3, c.cca2);
+    iso2ToName.set(c.cca2, c.name.common);
+  }
+
+  // 2. Parse & merge Natural Earth 50m polygons
+  const topo = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'node_modules', 'world-atlas', 'countries-50m.json'), 'utf8')
+  );
+  const geoRaw = topojson.feature(topo, topo.objects.countries);
+
+  // Collect raw polygons keyed by 3-digit isoNum (or special key 'XK')
+  const polysByKey = new Map();
+  const pushPolys = (key, geometry) => {
+    if (!geometry) return;
+    const list = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    if (!polysByKey.has(key)) polysByKey.set(key, []);
+    polysByKey.get(key).push(...list);
+  };
+
+  for (const feat of geoRaw.features) {
+    const propsName = feat.properties?.name || '';
+    if (feat.id !== undefined && feat.id !== null && String(feat.id).trim() !== '') {
+      const key = String(feat.id).padStart(3, '0');
+      pushPolys(key, feat.geometry);
+    } else if (propsName === 'Kosovo') {
+      pushPolys('XK', feat.geometry);
+    } else if (propsName === 'Somaliland') {
+      pushPolys('706', feat.geometry); // Merge into Somalia (706)
+    } else if (propsName === 'N. Cyprus') {
+      pushPolys('196', feat.geometry); // Merge into Cyprus (196)
+    }
+  }
+
+  // 3. Build symmetric land-border adjacency map
+  const borderSets = new Map();
+  for (const c of rawSovereign) borderSets.set(c.cca2, new Set());
+  for (const c of rawSovereign) {
+    for (const bIso3 of (c.borders || [])) {
+      const bIso2 = iso3ToIso2.get(bIso3);
+      if (bIso2 && bIso2 !== c.cca2) {
+        borderSets.get(c.cca2).add(bIso2);
+        borderSets.get(bIso2).add(c.cca2);
+      }
+    }
+  }
+
+  // 4. First pass: compute cleaned geometry, centroids, bboxes, and base country fields
+  const countries = [];
+  const geoFeatures = [];
+  const microstatesList = [];
+
+  for (const raw of rawSovereign) {
+    const iso2 = raw.cca2;
+    const iso3 = raw.cca3;
+    const isoNum = raw.ccn3 ? String(raw.ccn3).padStart(3, '0') : (iso2 === 'XK' ? '383' : '000');
+    const name = raw.name.common;
+    const officialName = raw.name.official || name;
+    const baseline = COUNTRY_BASELINE[iso2];
+    if (!baseline) throw new Error(`Missing COUNTRY_BASELINE for ${iso2}`);
+    const [population, capLatBase, capLonBase, utcOffsetBase, baselineBiome, endonymBase, romanizedBase] = baseline;
+
+    const override = COUNTRY_CULTURE_OVERRIDES[iso2] || null;
+    const gem = COUNTRY_GEMS[iso2] || null;
+    const subProfile = SUBREGION_PROFILES[raw.subregion] || SUBREGION_PROFILES['Western Europe'];
+
+    const region = raw.region;
+    const subregion = raw.subregion || region;
+    const continent = mapContinent(region, subregion);
+    const area = Number(raw.area) || 1;
+    const isMicrostate = area < 3000;
+
+    // Geometry extraction, antimeridian split & quantization
+    const polyKey = iso2 === 'XK' ? 'XK' : isoNum;
+    let rawPolys = polysByKey.get(polyKey) || [];
+    let cleanedPolys = cleanPolygons(rawPolys);
+
+    if (cleanedPolys.length === 0) {
+      // Microstate absent from 50m (e.g., Tuvalu) -> synthesize crisp octagonal polygon around capital
+      cleanedPolys = synthesizeMicrostatePolygon(capLatBase, capLonBase, 0.09);
+    }
+
+    // Main landmass polygon for accurate centroid & framing
+    const mainPoly = selectMainlandPolygon(cleanedPolys);
+    const bestPt = computeBestInteriorPoint(mainPoly);
+    const lat = bestPt.lat;
+    const lon = bestPt.lon;
+
+    // Overall bbox and mainland bbox
+    let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+    for (const poly of cleanedPolys) {
+      const [bMinLon, bMinLat, bMaxLon, bMaxLat] = ringBbox(poly[0]);
+      if (bMinLon < minLon) minLon = bMinLon;
+      if (bMinLat < minLat) minLat = bMinLat;
+      if (bMaxLon > maxLon) maxLon = bMaxLon;
+      if (bMaxLat > maxLat) maxLat = bMaxLat;
+    }
+    const bbox = [round2(minLon), round2(minLat), round2(maxLon), round2(maxLat)];
+    const mainBbox = ringBbox(mainPoly[0]);
+    const spanDeg = round2(Math.max(mainBbox[2] - mainBbox[0], mainBbox[3] - mainBbox[1]));
+
+    // Capital & currency
+    const capital = CAPITAL_NAME_OVERRIDES[iso2] || (raw.capital && raw.capital[0]) || name;
+    const capitalLat = round2(capLatBase);
+    const capitalLon = round2(capLonBase);
+
+    let currency = CURRENCY_OVERRIDES[iso2] || null;
+    if (!currency) {
+      const currEntries = Object.entries(raw.currencies || {});
+      if (currEntries.length > 0) {
+        const [code, info] = currEntries[0];
+        currency = {
+          code,
+          name: info.name || code,
+          symbol: info.symbol || code
+        };
+      } else {
+        currency = { code: 'USD', name: 'United States dollar', symbol: '$' };
+      }
+    }
+
+    // Timezone
+    const utcOffset = Number.isFinite(utcOffsetBase) ? utcOffsetBase : Math.max(-12, Math.min(14, Math.round(lon / 15)));
+    const tzLabel = formatTzLabel(utcOffset);
+
+    // Biome
+    const biome = override?.biome || baselineBiome || subProfile.biome;
+    const biomeLabel = override?.biomeLabel || BIOME_META[biome].label;
+
+    // Language & Greeting
+    const langSel = chooseLanguageProfile(raw, override);
+    const langProf = langSel.profile;
+    const languages = langSel.languages.length > 0 ? langSel.languages : [langProf.languageName];
+    const languageFamily = langProf.languageFamily;
+    const greeting = override?.greeting
+      ? { ...override.greeting }
+      : {
+          native: langProf.native,
+          phraseNative: fillCountryTemplate(langProf.phraseNative, name),
+          romanized: fillCountryTemplate(langProf.romanized, name),
+          english: fillCountryTemplate(langProf.english, name),
+          langTag: langProf.langTag,
+          languageName: langProf.languageName
+        };
+
+    // Music Region, Scale & Instruments
+    const musicRegion = override?.musicRegion || subProfile.musicRegion;
+    const musicRegionLabel = MUSIC_REGION_META[musicRegion].label;
+    const scaleId = override?.scaleId || subProfile.scaleId;
+    const instIds = (override?.instruments && override.instruments.length >= 2)
+      ? override.instruments
+      : subProfile.instruments;
+    const instruments = instIds.map(id => ({ ...INSTRUMENT_CATALOG[id] }));
+
+    const borders = [...borderSets.get(iso2)].sort();
+    const neighborNames = borders.map(code => iso2ToName.get(code)).filter(Boolean);
+
+    const countryDraft = {
+      iso2,
+      iso3,
+      isoNum,
+      name,
+      officialName,
+      endonym: endonymBase || name,
+      romanizedEndonym: romanizedBase || name,
+      capital,
+      capitalLat,
+      capitalLon,
+      lat,
+      lon,
+      area,
+      population,
+      region,
+      continent,
+      subregion,
+      borders,
+      currency,
+      utcOffset,
+      tzLabel,
+      colorIndex: 0, // assigned right after loop via DSATUR coloring
+      isMicrostate,
+      biome,
+      biomeLabel,
+      languageFamily,
+      languages,
+      greeting,
+      musicRegion,
+      musicRegionLabel,
+      scaleId,
+      instruments
+    };
+
+    countryDraft.wonder = buildWonder(
+      countryDraft,
+      override,
+      gem,
+      subProfile,
+      neighborNames,
+      biomeLabel,
+      instruments,
+      greeting.languageName
+    );
+
+    countryDraft.media = buildMedia(
+      iso2,
+      name,
+      biome,
+      biomeLabel,
+      countryDraft.wonder,
+      instruments,
+      photoManifest
+    );
+
+    countries.push(countryDraft);
+
+    // GeoJSON Feature
+    const geometry = cleanedPolys.length === 1
+      ? { type: 'Polygon', coordinates: cleanedPolys[0] }
+      : { type: 'MultiPolygon', coordinates: cleanedPolys };
+
+    geoFeatures.push({
+      type: 'Feature',
+      id: iso2,
+      bbox,
+      properties: {
+        iso2,
+        iso3,
+        isoNum,
+        name,
+        lat,
+        lon,
+        bbox,
+        mainBbox,
+        spanDeg,
+        isMicrostate
+      },
+      geometry
+    });
+
+    if (isMicrostate) {
+      microstatesList.push({ iso2, name, lat, lon, capital, area });
+    }
+  }
+
+  // 5. Assign balanced graph colors (0..7)
+  const colorMap = assignGraphColors(countries);
+  for (const c of countries) {
+    c.colorIndex = colorMap.get(c.iso2);
+  }
+
+  // 6. Build Flags Map (inline 3:2 SVGs from country-flag-icons)
+  const flagsMap = {};
+  let missingFlagCount = 0;
+  for (const c of countries) {
+    const svgPath = path.join(rootDir, 'node_modules', 'country-flag-icons', '3x2', `${c.iso2}.svg`);
+    if (fs.existsSync(svgPath)) {
+      flagsMap[c.iso2] = fs.readFileSync(svgPath, 'utf8').trim();
+    } else {
+      missingFlagCount++;
+      flagsMap[c.iso2] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 513 342"><rect width="513" height="342" fill="#173257"/><text x="256.5" y="195" text-anchor="middle" font-size="110" font-family="sans-serif" fill="#f5c96b">${c.iso2}</text></svg>`;
+    }
+  }
+
+  // 7. Write dist/data/*.json
+  const countriesPath = path.join(outDir, 'countries.json');
+  const worldGeoPath = path.join(outDir, 'world-geo.json');
+  const flagsPath = path.join(outDir, 'flags.json');
+
+  const worldGeoObj = {
+    type: 'FeatureCollection',
+    features: geoFeatures,
+    microstates: microstatesList
+  };
+
+  fs.writeFileSync(countriesPath, JSON.stringify(countries, null, 2));
+  fs.writeFileSync(worldGeoPath, JSON.stringify(worldGeoObj));
+  fs.writeFileSync(flagsPath, JSON.stringify(flagsMap));
+
+  // ===========================================================================
+  // 8. Built-in Automated Integrity & Precision Verification Suite
+  // ===========================================================================
+  const errors = [];
+
+  if (countries.length < 195) {
+    errors.push(`Expected >= 195 sovereign countries, got ${countries.length}`);
+  }
+  if (missingFlagCount > 0) {
+    errors.push(`Missing ${missingFlagCount} SVG flags in country-flag-icons/3x2`);
+  }
+
+  // Verify sorted alphabetically by name
+  for (let i = 1; i < countries.length; i++) {
+    if (countries[i - 1].name.localeCompare(countries[i].name, 'en') > 0) {
+      errors.push(`Unsorted countries: ${countries[i - 1].name} > ${countries[i].name}`);
+    }
+  }
+
+  const byIso = new Map(countries.map(c => [c.iso2, c]));
+  const featByIso = new Map(geoFeatures.map(f => [f.properties.iso2, f]));
+
+  let borderColorCollisions = 0;
+  let antimeridianJumps = 0;
+  let outsideCentroidCount = 0;
+
+  for (const c of countries) {
+    if (!VALID_BIOMES.has(c.biome)) errors.push(`Invalid biome on ${c.iso2}: ${c.biome}`);
+    if (!VALID_MUSIC_REGIONS.has(c.musicRegion)) errors.push(`Invalid musicRegion on ${c.iso2}: ${c.musicRegion}`);
+    if (!VALID_SCALES.has(c.scaleId)) errors.push(`Invalid scaleId on ${c.iso2}: ${c.scaleId}`);
+    if (!VALID_CONTINENTS.has(c.continent)) errors.push(`Invalid continent on ${c.iso2}: ${c.continent}`);
+    if (!c.capital || !Number.isFinite(c.capitalLat) || !Number.isFinite(c.capitalLon)) {
+      errors.push(`Missing capital/coords on ${c.iso2}`);
+    }
+    if (!Number.isFinite(c.population) || c.population <= 0) {
+      errors.push(`Invalid population on ${c.iso2}: ${c.population}`);
+    }
+    if (!c.greeting || !c.greeting.native || !c.greeting.phraseNative || !c.greeting.romanized || !c.greeting.english || !c.greeting.langTag) {
+      errors.push(`Incomplete greeting on ${c.iso2}`);
+    }
+    if (JSON.stringify(c.greeting).includes('{country}')) {
+      errors.push(`Unreplaced {country} token in greeting on ${c.iso2}`);
+    }
+    if (!Array.isArray(c.instruments) || c.instruments.length < 2) {
+      errors.push(`Insufficient instruments on ${c.iso2}`);
+    } else {
+      for (const inst of c.instruments) {
+        if (!VALID_VOICES.has(inst.voiceType)) {
+          errors.push(`Invalid voiceType on ${c.iso2}: ${inst.voiceType}`);
+        }
+      }
+    }
+    const wonderFields = ['animal', 'dish', 'landmark', 'unesco', 'festival', 'contribution', 'explorerFact', 'navigatorSummary', 'scholarNote', 'flagStory'];
+    for (const wf of wonderFields) {
+      if (!c.wonder?.[wf] || String(c.wonder[wf]).trim().length < 5) {
+        errors.push(`Missing/short wonder.${wf} on ${c.iso2}`);
+      }
+    }
+    if (!c.media?.photoFile || !fs.existsSync(path.join(rootDir, c.media.photoFile))) {
+      errors.push(`Missing photoFile on disk for ${c.iso2}: ${c.media?.photoFile}`);
+    }
+    if (!c.media?.secondaryBiomePhoto || !fs.existsSync(path.join(rootDir, c.media.secondaryBiomePhoto))) {
+      errors.push(`Missing secondaryBiomePhoto on disk for ${c.iso2}: ${c.media?.secondaryBiomePhoto}`);
+    }
+    if (!Array.isArray(c.media?.filmstripChapters) || c.media.filmstripChapters.length !== 3) {
+      errors.push(`Expected 3 filmstripChapters on ${c.iso2}`);
+    }
+    if (!flagsMap[c.iso2] || !flagsMap[c.iso2].startsWith('<svg')) {
+      errors.push(`Invalid flag SVG for ${c.iso2}`);
+    }
+
+    // Check graph coloring
+    for (const b of c.borders) {
+      const nb = byIso.get(b);
+      if (nb && nb.colorIndex === c.colorIndex) borderColorCollisions++;
+    }
+
+    // Check geometry & centroid containment
+    const feat = featByIso.get(c.iso2);
+    if (!feat) {
+      errors.push(`Missing GeoJSON feature for ${c.iso2}`);
+    } else {
+      const polys = feat.geometry.type === 'Polygon' ? [feat.geometry.coordinates] : feat.geometry.coordinates;
+      for (const poly of polys) {
+        for (const ring of poly) {
+          for (let i = 1; i < ring.length; i++) {
+            if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) antimeridianJumps++;
+          }
+        }
+      }
+      if (!pointInPolygons(c.lon, c.lat, polys)) {
+        outsideCentroidCount++;
+        errors.push(`Centroid (${c.lat}, ${c.lon}) outside polygon for ${c.iso2} (${c.name})`);
+      }
+    }
+  }
+
+  if (borderColorCollisions > 0) {
+    errors.push(`Found ${borderColorCollisions} neighboring border colorIndex collisions`);
+  }
+  if (antimeridianJumps > 0) {
+    errors.push(`Found ${antimeridianJumps} unsplit antimeridian polygon segments`);
+  }
+
+  // Verify world-geo.json size < 1.5 MB
+  const countriesBytes = fs.statSync(countriesPath).size;
+  const worldGeoBytes = fs.statSync(worldGeoPath).size;
+  const flagsBytes = fs.statSync(flagsPath).size;
+  if (worldGeoBytes >= 1.5 * 1024 * 1024) {
+    errors.push(`world-geo.json exceeds 1.5 MB limit: ${(worldGeoBytes / (1024 * 1024)).toFixed(2)} MB`);
+  }
+
+  // Verify latLonToVec3 / vec3ToLatLon roundtrip precision < 0.001° on 8 global cities
+  const testCities = [
+    { name: 'Tokyo', lat: 35.6762, lon: 139.6503 },
+    { name: 'New York', lat: 40.7128, lon: -74.0060 },
+    { name: 'Sydney', lat: -33.8688, lon: 151.2093 },
+    { name: 'Rio de Janeiro', lat: -22.9068, lon: -43.1729 },
+    { name: 'Cairo', lat: 30.0444, lon: 31.2357 },
+    { name: 'Reykjavik', lat: 64.1466, lon: -21.9426 },
+    { name: 'Singapore', lat: 1.3521, lon: 103.8198 },
+    { name: 'Cape Town', lat: -33.9249, lon: 18.4241 }
+  ];
+  let maxRoundtripErr = 0;
+  for (const city of testCities) {
+    const v = latLonToVec3(city.lat, city.lon, 10);
+    const rt = vec3ToLatLon(v);
+    const dLat = Math.abs(rt.lat - city.lat);
+    let dLon = Math.abs(rt.lon - city.lon);
+    if (dLon > 180) dLon = 360 - dLon;
+    const err = Math.max(dLat, dLon);
+    if (err > maxRoundtripErr) maxRoundtripErr = err;
+    if (err >= 0.001) {
+      errors.push(`Roundtrip error >= 0.001° on ${city.name}: ${err.toFixed(6)}°`);
+    }
+  }
+
+  if (errors.length > 0) {
+    console.error('❌ Data preparation verification FAILED:');
+    for (const e of errors.slice(0, 30)) console.error('  -', e);
+    if (errors.length > 30) console.error(`  ... and ${errors.length - 30} more errors`);
+    process.exit(1);
+  }
+
+  // Print clean summary
+  const continentCounts = {};
+  const colorCounts = new Array(8).fill(0);
+  let dedicatedPhotoCount = 0;
+  for (const c of countries) {
+    continentCounts[c.continent] = (continentCounts[c.continent] || 0) + 1;
+    colorCounts[c.colorIndex]++;
+    if (!c.media.photoFile.includes('biome_')) dedicatedPhotoCount++;
+  }
+
+  const sampleCheck = ['JP', 'FR', 'US', 'RU', 'NO', 'AU', 'BR', 'EG', 'IN', 'SG', 'IS', 'PE', 'XK', 'VA', 'TV']
+    .map(code => {
+      const c = byIso.get(code);
+      return `${code}(${c.lat},${c.lon})`;
+    }).join(' | ');
+
+  console.log('✅ Living World Atlas data prepared & verified cleanly!');
+  console.log(`   Countries: ${countries.length} sovereign nations (${microstatesList.length} microstates)`);
+  console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
+  console.log(`   Photos: ${dedicatedPhotoCount} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome landscapes (0 missing)`);
+  console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);
+  console.log(`   Graph Coloring: 0 border collisions; palette distribution = [${colorCounts.join(', ')}]`);
+  console.log(`   Centroid Interior Check: ${countries.length - outsideCentroidCount}/${countries.length} strictly inside polygons (0 outside)`);
+  console.log(`   Coordinate Roundtrip Max Error (8 cities): ${maxRoundtripErr.toExponential(2)}° (< 0.001° PASS)`);
+  console.log(`   Sample Centroids: ${sampleCheck}`);
+  console.log(`   Output Sizes:`);
+  console.log(`     - dist/data/countries.json : ${(countriesBytes / 1024).toFixed(1)} KB`);
+  console.log(`     - dist/data/world-geo.json : ${(worldGeoBytes / 1024).toFixed(1)} KB (${(worldGeoBytes / (1024 * 1024)).toFixed(2)} MB)`);
+  console.log(`     - dist/data/flags.json     : ${(flagsBytes / 1024).toFixed(1)} KB`);
+}
+
+main();

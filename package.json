@@ -1,0 +1,22 @@
+{
+  "name": "living-world-atlas",
+  "version": "1.0.0",
+  "description": "Living World Atlas — Immersive Open-World 3D Educational Globe, Ethnomusicology & Cultural Explorer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-data": "node scripts/prepare-data.js",
+    "build": "node scripts/build.js",
+    "verify": "node scripts/cdp-verify.js"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "country-flag-icons": "^1.5.18",
+    "esbuild": "^0.25.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "world-countries": "^5.1.0"
+  }
+}
