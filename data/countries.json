@@ -171,8 +171,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Band-e-Amir Turquoise Lakes & Minaret of Jam — High Alpine Peaks & Glacial Valleys of Afghanistan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -360,8 +366,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Ottoman Stone Houses of Berat & Gjirokastër — Mediterranean Coasts & Olive Hills of Albania",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -549,8 +561,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Tassili n’Ajjer Prehistoric Rock Galleries & Casbah of Algiers — Tassili Rock Plateaus, Sahara Erg & Tell Atlas of Algeria",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -727,8 +745,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Madriu-Perafita-Claror Glacial Valley & Casa de la Vall — High Pyrenees Glacial Valleys & Romanesque Stone Villages of Andorra",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -799,10 +823,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ao.m4a",
-      "voiceLabel": "Kokoro · Dora (pt-AO)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Kimbundu/pt)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "pt-AO",
-      "speaker": "Kokoro · Dora (pt-AO)",
+      "speaker": "Kokoro · Dora (Phonetic Kimbundu/pt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.37,
@@ -917,8 +941,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Thundering Kalandula Waterfalls & Tundavala Volcanic Gap — Kalandula Falls, Atlantic Cliffs & Miombo Plateaus of Angola",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -984,10 +1014,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ag.m4a",
-      "voiceLabel": "Kokoro · Alice (en-AG)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alice (Phonetic Antiguan Creole/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Alice (en-AG)",
+      "speaker": "Kokoro · Alice (Phonetic Antiguan Creole/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.92,
@@ -1092,8 +1122,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Nelson’s Dockyard at English Harbour & Codrington Frigatebird Lagoon — 365 Limestone Coral Coves, Frigatebird Lagoons & Naval Harbours of Antigua and Barbuda",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -1292,8 +1328,14 @@
     "media": {
       "photoFile": "assets/photos/ar.jpg",
       "photoCaption": "Blue ice wall of Perito Moreno Glacier in Patagonia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Fernando · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Fernando",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Perito_Moreno_Glacier_2023.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -1479,8 +1521,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Tatev Monastery & Garni Hellenistic Temple — Volcanic Highlands & Apricot River Gorges of Armenia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -1670,8 +1718,14 @@
     "media": {
       "photoFile": "assets/photos/au.jpg",
       "photoCaption": "Sails of the Sydney Opera House on Sydney Harbour",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mfield, Matthew Field · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Mfield, Matthew Field",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -1746,10 +1800,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/ll_de_at.m4a",
-      "voiceLabel": "Austrian German · Wikimedia Commons Contributor",
+      "voiceLabel": "Austrian German · Servus heinz",
       "voiceSource": "Human Native Speaker (Wikimedia Commons)",
       "langTag": "de-AT",
-      "speaker": "Wikimedia Commons Contributor",
+      "speaker": "Servus heinz",
       "sourceFile": "File:De-servus.ogg",
       "license": "Public domain",
       "durationSec": 1.96,
@@ -1863,8 +1917,14 @@
     "media": {
       "photoFile": "assets/photos/at.jpg",
       "photoCaption": "Alpine lakeside village of Hallstatt",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "C.Stadler/Bwag · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "C.Stadler/Bwag",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2054,8 +2114,14 @@
     "media": {
       "photoFile": "assets/photos/biome_steppe.jpg",
       "photoCaption": "Icherisheher Walled City of Baku & Gobustan Rock Art — Caspian Shores, Mud Volcanoes & Caucasus Peaks of Azerbaijan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "photoArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Eurasian_steppe_belt.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2238,8 +2304,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Dean’s Blue Hole, Exuma Turquoise Sandbars & Andros Barrier Reef — Turquoise Limestone Sandbanks, Deep Blue Holes & 700 Coral Cays of Bahamas",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2422,8 +2494,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Qal'at al-Bahrain (Dilmun Capital) & Muharraq Pearling Path — Arid Dunes & Sandstone Plateaus of Bahrain",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2609,8 +2687,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Sundarbans Mangrove Forest & Paharpur Buddhist Monastery — Mighty River Delta & Sundarbans Mangroves of Bangladesh",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2676,10 +2760,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_bb.m4a",
-      "voiceLabel": "Kokoro · Alice (en-BB)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alice (Phonetic Bajan/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Alice (en-BB)",
+      "speaker": "Kokoro · Alice (Phonetic Bajan/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.51,
@@ -2784,8 +2868,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Historic Bridgetown Garrison, Bathsheba Sea Stacks & Harrison’s Cave — Coral Limestone Terraces, Atlantic Surf Cliffs & Tropical Gullies of Barbados",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -2975,8 +3065,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Mir Castle Complex, Nesvizh Palace & Belovezhskaya Pushcha — Temperate Forest & River Valleys of Belarus",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -3166,8 +3262,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Grand-Place of Brussels & Medieval Canals of Bruges — Medieval Canal Cities, North Sea Coast & Ardennes Woods of Belgium",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -3238,10 +3340,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_bz.m4a",
-      "voiceLabel": "Kokoro · Heart (en-BZ)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Heart (Phonetic Kriol/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Heart (en-BZ)",
+      "speaker": "Kokoro · Heart (Phonetic Kriol/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.21,
@@ -3346,8 +3448,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "The Great Blue Hole Marine Sinkhole & Xunantunich Maya Temples — Barrier Reef Atolls, Maya Jungle Temples & Jaguar Pine Ridges of Belize",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -3535,8 +3643,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Stilt Village of Ganvié & Royal Palaces of Abomey — Coastal Lagoons, Sacred Groves & Pendjari Savanna of Benin",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -3720,8 +3834,14 @@
     "media": {
       "photoFile": "assets/photos/bt.jpg",
       "photoCaption": "Paro Taktsang cliffside monastery in Bhutan",
-      "photoCredit": "Original: Nina R from Africa Derivative work: UnpetitproleX · CC BY 2.0",
+      "photoCredit": "Original: Nina R from Africa; Derivative work: UnpetitproleX · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Original: Nina R from Africa; Derivative work: UnpetitproleX",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Paro_Taktsang,_Bhutan_(edited).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -3796,10 +3916,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_bo.m4a",
-      "voiceLabel": "Kokoro · Dora (es-BO)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Aymara/es)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "es-419",
-      "speaker": "Kokoro · Dora (es-BO)",
+      "speaker": "Kokoro · Dora (Phonetic Aymara/es)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.07,
@@ -3913,8 +4033,14 @@
     "media": {
       "photoFile": "assets/photos/bo.jpg",
       "photoCaption": "Mirror-like salt flats of Salar de Uyuni",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Anouchka Unel · FAL · Wikimedia Commons",
+      "photoArtist": "Anouchka Unel",
+      "photoLicense": "FAL",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Salar_Uyuni_au01.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4103,8 +4229,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Stari Most (Old Bridge) of Mostar & Sarajevo’s Baščaršija — Temperate Forest & River Valleys of Bosnia and Herzegovina",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4293,8 +4425,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Okavango Inland River Delta & Makgadikgadi Salt Pans — Okavango Inland Delta & Kalahari Salt Pans of Botswana",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4496,8 +4634,14 @@
     "media": {
       "photoFile": "assets/photos/br.jpg",
       "photoCaption": "Sugarloaf Bay and Corcovado in Rio de Janeiro",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Arne Müseler · CC BY-SA 3.0 de · Wikimedia Commons",
+      "photoArtist": "Arne Müseler",
+      "photoLicense": "CC BY-SA 3.0 de",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4674,8 +4818,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Kampong Ayer Water Village & Ulu Temburong Canopy Walk — Tropical Rainforest & River Basins of Brunei",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4864,8 +5014,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Rila Mountain Monastery & Ancient Peninsula of Nessebar — Balkan Rose Valleys, Rila Peaks & Black Sea Coast of Bulgaria",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5055,8 +5211,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Hand-Painted Courtyard Homes of Tiébélé & Ruins of Loropéni — Sahelian Red-Clay Savanna & Sindou Sandstone Peaks of Burkina Faso",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5244,8 +5406,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Gishora Royal Drum Sanctuary & Lake Tanganyika Beaches — Lake Tanganyika Escarpment & Nile-Congo Highland Ridges of Burundi",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5432,8 +5600,14 @@
     "media": {
       "photoFile": "assets/photos/kh.jpg",
       "photoCaption": "Angkor Wat temple complex at sunrise",
-      "photoCredit": "Bjørn Christian Tørrissen · CC BY-SA 4.0",
+      "photoCredit": "Bjørn Christian Tørrissen · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Bjørn Christian Tørrissen",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Angkor_Wat.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5507,10 +5681,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_cm.m4a",
-      "voiceLabel": "Kokoro · Siwis (fr)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Siwis (Phonetic Fang/fr)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-CM",
-      "speaker": "Kokoro · Siwis (fr)",
+      "speaker": "Kokoro · Siwis (Phonetic Fang/fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.22,
@@ -5625,8 +5799,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Mount Cameroon Volcano & Dja Faunal Rainforest — Volcanic Mount Cameroon, Rainforests & Sahel of Cameroon",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5821,8 +6001,14 @@
     "media": {
       "photoFile": "assets/photos/ca.jpg",
       "photoCaption": "Glacial turquoise waters of Moraine Lake in Banff",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Gorgo · Public domain · Wikimedia Commons",
+      "photoArtist": "Gorgo",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Moraine_Lake_17092005.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5888,10 +6074,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_cv.m4a",
-      "voiceLabel": "Kokoro · Dora (pt-CV)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Kabuverdianu/pt)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "pt-CV",
-      "speaker": "Kokoro · Dora (pt-CV)",
+      "speaker": "Kokoro · Dora (Phonetic Kabuverdianu/pt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.86,
@@ -6003,8 +6189,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Pico do Fogo Active Volcano & Cultural Harbor of Mindelo — Volcanic Atlantic Calderas & Trade-Wind Ridges of Cape Verde",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -6196,8 +6388,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Dzanga-Sangha Forest Clearing & Boali Waterfalls — Dzanga-Sangha Rainforest Clearings & Savanna Rivers of Central African Republic",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -6388,8 +6586,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Ennedi Sandstone Arches & Mirror Oasis Lakes of Ounianga — Ennedi Sandstone Arches, Ounianga Lakes & Zakouma Plains of Chad",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -6585,8 +6789,14 @@
     "media": {
       "photoFile": "assets/photos/cl.jpg",
       "photoCaption": "Granite spires of Torres del Paine in southern Chile",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Karen Chan 16 y Miguel.v (originales), y Jorge Morales Piderit (montaje) · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "Karen Chan 16 y Miguel.v (originales), y Jorge Morales Piderit (montaje)",
+      "photoLicense": "CC BY 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Torres_del_Paine_y_cuernos_del_Paine,_montaje.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -6793,8 +7003,14 @@
     "media": {
       "photoFile": "assets/photos/cn.jpg",
       "photoCaption": "The Great Wall winding along northern mountain ridges",
-      "photoCredit": "Severin.stalder · CC BY-SA 3.0",
+      "photoCredit": "Severin.stalder · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Severin.stalder",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:The_Great_Wall_of_China_at_Jinshanling-edit.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -6992,8 +7208,14 @@
     "media": {
       "photoFile": "assets/photos/co.jpg",
       "photoCaption": "Historic walled port city of Cartagena",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Sgonzalezb · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Sgonzalezb",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Museo_Naval_del_Caribe.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7167,8 +7389,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Mount Karthala Active Volcano & Perfume Ylang-Ylang Groves — Volcanic Karthala Crater & Ylang-Ylang Coral Reefs of Comoros",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7354,8 +7582,14 @@
     "media": {
       "photoFile": "assets/photos/cr.jpg",
       "photoCaption": "Arenal Volcano rising above lush tropical cloud forest",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Rhododendrites · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Rhododendrites",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Arenal_volcano_(70785p)_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7544,8 +7778,14 @@
     "media": {
       "photoFile": "assets/photos/hr.jpg",
       "photoCaption": "Walled terracotta old town of Dubrovnik on the Adriatic",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:The_walls_of_the_fortress_and_View_of_the_old_city._panorama.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7728,8 +7968,14 @@
     "media": {
       "photoFile": "assets/photos/cu.jpg",
       "photoCaption": "Historic architecture and plazas of Havana, Cuba",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Nigel Pacquette · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Nigel Pacquette",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:El_Capitolio_Havana_Cuba.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7913,8 +8159,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Kato Paphos Mosaics & Painted Churches of the Troodos Mountains — Mediterranean Coasts & Olive Hills of Cyprus",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8101,8 +8353,14 @@
     "media": {
       "photoFile": "assets/photos/cz.jpg",
       "photoCaption": "Charles Bridge and Prague Castle over the Vltava",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "A.Savin · FAL · Wikimedia Commons",
+      "photoArtist": "A.Savin",
+      "photoLicense": "FAL",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Prague_07-2016_view_from_Lesser_Town_Tower_of_Charles_Bridge_img3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8287,8 +8545,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Colorful Nyhavn Canal of Copenhagen & Kronborg Castle — Wind-Swept Coastal Islands, Chalk Cliffs & Beech Woods of Denmark",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8476,8 +8740,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Crystalline Salt Crater of Lake Assal & Chimneys of Lake Abbe — Afar Rift Salt Craters, Limestone Chimneys & Red Sea Reefs of Djibouti",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8543,10 +8813,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_dm.m4a",
-      "voiceLabel": "Kokoro · Alice (en-DM)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alice (Phonetic Kwéyòl/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Alice (en-DM)",
+      "speaker": "Kokoro · Alice (Phonetic Kwéyòl/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 3.2,
@@ -8651,8 +8921,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Boiling Lake Volcanic Crater, Trafalgar Twin Falls & Kalinago Territory — Volcanic Cloud Peaks, Boiling Crater Lakes & 365 Emerald Rivers of Dominica",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8837,8 +9113,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Colonial Zone of Santo Domingo, Pico Duarte & Samaná Whale Sanctuary — 3,000-Meter Caribbean Peaks, Amber Coasts & Humpback Whale Bays of Dominican Republic",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9045,8 +9327,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Virunga Volcanoes & Mighty Congo River Basin — Congo Rainforest Basin, Virunga Volcanoes & Great Lakes of DR Congo",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9232,8 +9520,14 @@
     "media": {
       "photoFile": "assets/photos/ec.jpg",
       "photoCaption": "Volcanic wildlife sanctuary of the Galápagos Islands",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Diego Delso",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Crist%C3%B3bal,_islas_Gal%C3%A1pagos,_Ecuador,_2015-07-24,_DD_11.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9428,8 +9722,14 @@
     "media": {
       "photoFile": "assets/photos/eg.jpg",
       "photoCaption": "Great Pyramids of Giza on the desert plateau",
-      "photoCredit": "KennyOMG · CC BY-SA 4.0",
+      "photoCredit": "KennyOMG · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "KennyOMG",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9606,8 +9906,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Joya de Cerén ‘Pompeii of the Americas’ & Santa Ana Emerald Crater Lake — 20+ Pacific Volcanoes, Turquoise Caldera Lakes & Black-Sand Surf Coasts of El Salvador",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9678,10 +9984,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_gq.m4a",
-      "voiceLabel": "Kokoro · Dora (es-GQ)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Fang/Bubi/es)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "es-GQ",
-      "speaker": "Kokoro · Dora (es-GQ)",
+      "speaker": "Kokoro · Dora (Phonetic Fang/Bubi/es)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.39,
@@ -9796,8 +10102,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Pico Basilé Volcanic Peak on Bioko Island & Monte Alén Forest — Volcanic Bioko Cloud Forests & Rio Muni Jungle of Equatorial Guinea",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9986,8 +10298,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Modernist Art Deco Boulevards of Asmara & Coral Dahlak Islands — Asmara Highland Plateau, Rift Escarpment & Red Sea Coral of Eritrea",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10173,8 +10491,14 @@
     "media": {
       "photoFile": "assets/photos/biome_boreal.jpg",
       "photoCaption": "Medieval Spires of Tallinn Old Town & Lahemaa Raised Bogs — Boreal Taiga & Glacial Lakes of Estonia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "photoArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "photoLicense": "CC BY 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Jack_London_Lake_by_bartosh.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10361,8 +10685,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Sibebe Granite Dome & 43,000-Year-Old Ngwenya Mine — Sibebe Granite Domes, Cloud Highlands & Lowveld Bush of Eswatini",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10426,12 +10756,12 @@
       "Amharic"
     ],
     "greeting": {
-      "native": "ሰላም! አካም!",
-      "phraseNative": "ሰላም! እንኳን ወደ ኢትዮጵያ በደህና መጡ!",
-      "romanized": "Selam! Akam! Enkuan wede Ityopya bedehna metu!",
-      "english": "Peace and greetings in Amharic and Oromo! Warm welcome to Ethiopia!",
+      "native": "ሰላም! እንኳን ደህና መጡ!",
+      "phraseNative": "ሰላም! እንኳን ደህና መጡ!",
+      "romanized": "Selam! Enkwan dehna metu!",
+      "english": "Peace! Welcome!",
       "langTag": "am-ET",
-      "languageName": "Amharic, Afaan Oromoo & Tigrinya"
+      "languageName": "Amharic"
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_et.m4a",
@@ -10441,9 +10771,9 @@
       "speaker": "Kokoro · Sara (espeak am)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.27,
-      "spokenText": "ሰላም! አካም!",
-      "clipScope": "greeting"
+      "durationSec": 1.99,
+      "spokenText": "ሰላም! እንኳን ደህና መጡ!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10561,8 +10891,14 @@
     "media": {
       "photoFile": "assets/photos/et.jpg",
       "photoCaption": "Monolithic rock-hewn church of Saint George in Lalibela",
-      "photoCredit": "Sailko · CC BY 3.0",
+      "photoCredit": "Sailko · CC BY 3.0 · Wikimedia Commons",
+      "photoArtist": "Sailko",
+      "photoLicense": "CC BY 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Lalibela,_san_giorgio,_esterno_24.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10747,8 +11083,14 @@
     "media": {
       "photoFile": "assets/photos/fj.jpg",
       "photoCaption": "Vibrant coral reefs and turquoise waters of the South Pacific",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Richard Ling · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Richard Ling",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Blue_Linckia_Starfish.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10936,8 +11278,14 @@
     "media": {
       "photoFile": "assets/photos/fi.jpg",
       "photoCaption": "Northern Lights dancing over the boreal sky",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "United States Air Force photo by Senior Airman Joshua Strang · Public domain · Wikimedia Commons",
+      "photoArtist": "United States Air Force photo by Senior Airman Joshua Strang",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11138,8 +11486,14 @@
     "media": {
       "photoFile": "assets/photos/fr.jpg",
       "photoCaption": "The Eiffel Tower above the Champ de Mars in Paris",
-      "photoCredit": "Benh LIEU SONG · Public domain",
+      "photoCredit": "Benh LIEU SONG · Public domain · Wikimedia Commons",
+      "photoArtist": "Benh LIEU SONG",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11209,10 +11563,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ga.m4a",
-      "voiceLabel": "Kokoro · Siwis (fr)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Siwis (Phonetic Fang/fr)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-GA",
-      "speaker": "Kokoro · Siwis (fr)",
+      "speaker": "Kokoro · Siwis (Phonetic Fang/fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.22,
@@ -11327,8 +11681,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Loango National Park Wild Beaches & Kongou Waterfalls — Equatorial Rainforest Coast & Ivindo Waterfalls of Gabon",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11511,8 +11871,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Winding Gambia River & Prehistoric Wassu Stone Circles — Winding Gambia River Mangroves & Baobab Plains of Gambia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11698,8 +12064,14 @@
     "media": {
       "photoFile": "assets/photos/ge.jpg",
       "photoCaption": "Gergeti Trinity Church beneath Mount Kazbek",
-      "photoCredit": "Supanut Arunoprayote · CC BY 4.0",
+      "photoCredit": "Supanut Arunoprayote · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "Supanut Arunoprayote",
+      "photoLicense": "CC BY 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Gergeti_Trinity_Church_09.23.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11901,8 +12273,14 @@
     "media": {
       "photoFile": "assets/photos/de.jpg",
       "photoCaption": "Neuschwanstein Castle nestled in the Bavarian Alps",
-      "photoCredit": "AuHaidhausen · CC BY 4.0",
+      "photoCredit": "AuHaidhausen · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "AuHaidhausen",
+      "photoLicense": "CC BY 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Schloss_Neuschwanstein_(45_mm).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12089,8 +12467,14 @@
     "media": {
       "photoFile": "assets/photos/gh.jpg",
       "photoCaption": "Historic coastal fort on the Gulf of Guinea",
-      "photoCredit": "Rjruiziii · CC BY-SA 3.0",
+      "photoCredit": "Rjruiziii · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Rjruiziii",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cape_Coast_Castle,_Cape_Coast,_Ghana.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12287,8 +12671,14 @@
     "media": {
       "photoFile": "assets/photos/gr.jpg",
       "photoCaption": "The marble columns of the Parthenon atop the Acropolis of Athens",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Steve Swayne · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Steve Swayne",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:The_Parthenon_in_Athens.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12462,8 +12852,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Molinere Underwater Sculpture Park, St. George’s Carenage & Grand Etang Crater — Volcanic Crater Lakes, Fragrant Nutmeg Hills & Underwater Reef Galleries of Grenada",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12651,8 +13047,14 @@
     "media": {
       "photoFile": "assets/photos/gt.jpg",
       "photoCaption": "Ancient Maya temple pyramids rising above the Petén rainforest",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mundo Maya · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Mundo Maya",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tikal_3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12842,8 +13244,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Mount Nimba Cloud Peaks & Fouta Djallon Waterfalls — Fouta Djallon Sandstone Highlands & Nimba Peaks of Guinea",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -12913,10 +13321,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_gw.m4a",
-      "voiceLabel": "Kokoro · Dora (pt-GW)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Kriol/pt)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "pt-GW",
-      "speaker": "Kokoro · Dora (pt-GW)",
+      "speaker": "Kokoro · Dora (Phonetic Kriol/pt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.48,
@@ -13028,8 +13436,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Bijagós Biosphere Archipelago of 88 Tidal Islands — Bijagós Tidal Archipelago & Cashew River Estuaries of Guinea-Bissau",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13207,8 +13621,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Kaieteur Falls (World’s Largest Single-Drop Waterfall by Volume) & Iwokrama Rainforest — Guiana Shield Tabletop Falls, Pristine Amazon Canopy & Rupununi Savannas of Guyana",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13277,10 +13697,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_ht.m4a",
-      "voiceLabel": "Kokoro · Siwis (fr/Kreyòl)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Siwis (Phonetic Kreyòl/fr)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-FR",
-      "speaker": "Kokoro · Siwis (fr/Kreyòl)",
+      "speaker": "Kokoro · Siwis (Phonetic Kreyòl/fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.79,
@@ -13385,8 +13805,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Citadelle Laferrière Mountaintop Fortress & Sans-Souci Palace — Cloud-Wrapped Citadel Ridges, Karst Waterfalls & Turquoise Coves of Haiti",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13564,8 +13990,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Sculpted Maya Hieroglyphic Stairway of Copán & Roatán Coral Reefs — Cloud-Forest Cordilleras, Copán Maya Valleys & Bay Islands Coral Reef of Honduras",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13754,8 +14186,14 @@
     "media": {
       "photoFile": "assets/photos/hu.jpg",
       "photoCaption": "Hungarian Parliament illuminated along the Danube",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Kilyann Le Hen · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "Kilyann Le Hen",
+      "photoLicense": "CC BY 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Hungarian_Parliament_Building_from_across_the_Danube,_2025-01-11.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13938,8 +14376,14 @@
     "media": {
       "photoFile": "assets/photos/is.jpg",
       "photoCaption": "Mount Kirkjufell and waterfalls in Iceland",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Anjali Kiggal · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Anjali Kiggal",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Kirkjufell_in_Iceland.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_arctic.jpg",
+      "biomeCredit": "Quintin Soloviev · CC BY 4.0 · Wikimedia Commons",
+      "biomeArtist": "Quintin Soloviev",
+      "biomeLicense": "CC BY 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -14141,8 +14585,14 @@
     "media": {
       "photoFile": "assets/photos/in.jpg",
       "photoCaption": "The marble dome of the Taj Mahal in Agra",
-      "photoCredit": "Yann; edited by Jim Carter · CC BY-SA 4.0",
+      "photoCredit": "Yann; edited by Jim Carter · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Yann; edited by Jim Carter",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -14338,8 +14788,14 @@
     "media": {
       "photoFile": "assets/photos/id.jpg",
       "photoCaption": "Borobudur temple stupas in Central Java",
-      "photoCredit": "Heri nugroho · CC BY-SA 4.0",
+      "photoCredit": "Heri nugroho · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Heri nugroho",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Pradaksina.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -14530,8 +14986,14 @@
     "media": {
       "photoFile": "assets/photos/ir.jpg",
       "photoCaption": "Ancient stone reliefs of Persepolis",
-      "photoCredit": "Laurens R. Krol · CC BY 4.0",
+      "photoCredit": "Laurens R. Krol · CC BY 4.0 · Wikimedia Commons",
+      "photoArtist": "Laurens R. Krol",
+      "photoLicense": "CC BY 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:2018-09-21_Iran,_Persepolis,_Tachara_(from_the_southeast).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -14721,8 +15183,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Great Ziggurat of Ur, Babylon Ishtar Gate Foundations & Erbil Citadel — Arid Dunes & Sandstone Plateaus of Iraq",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -14908,8 +15376,14 @@
     "media": {
       "photoFile": "assets/photos/ie.jpg",
       "photoCaption": "Atlantic sea cliffs of Moher in County Clare",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bjørn Christian Tørrissen · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Bjørn Christian Tørrissen",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cliffs-Of-Moher-OBriens-From-South.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15097,8 +15571,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Old City of Jerusalem, Masada Cliff Fortress & Makhtesh Ramon Crater — Mediterranean Hills, Galilee Valleys & Negev Craters of Israel",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15297,8 +15777,14 @@
     "media": {
       "photoFile": "assets/photos/it.jpg",
       "photoCaption": "The Roman Colosseum in golden afternoon light",
-      "photoCredit": "FeaturedPics · CC BY-SA 4.0",
+      "photoCredit": "FeaturedPics · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "FeaturedPics",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15487,8 +15973,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Taï Ancient Rainforest & Historic Grand-Bassam — Upper Guinean Rainforests, Lagoons & Cacao Groves of Ivory Coast",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15555,10 +16047,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_jm.m4a",
-      "voiceLabel": "Kokoro · Alice (en-JM)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alice (Phonetic Patois/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Alice (en-JM)",
+      "speaker": "Kokoro · Alice (Phonetic Patois/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.4,
@@ -15672,8 +16164,14 @@
     "media": {
       "photoFile": "assets/photos/jm.jpg",
       "photoCaption": "Misty peaks of Jamaica's Blue Mountains",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Diego Tirira from Quito, Ecuador · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Diego Tirira from Quito, Ecuador",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:JM_Blue_Mountain_Peak_1010_(78)_(17049629637).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15856,8 +16354,14 @@
     "media": {
       "photoFile": "assets/photos/jp.jpg",
       "photoCaption": "Mount Fuji rising above Lake Kawaguchi",
-      "photoCredit": "Suicasmo · CC BY-SA 4.0",
+      "photoCredit": "Suicasmo · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Suicasmo",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16044,8 +16548,14 @@
     "media": {
       "photoFile": "assets/photos/jo.jpg",
       "photoCaption": "Al-Khazneh carved into rose sandstone in Petra",
-      "photoCredit": "Azurfrog · CC BY-SA 3.0",
+      "photoCredit": "Azurfrog · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Azurfrog",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Al_Deir_Petra.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16227,8 +16737,14 @@
     "media": {
       "photoFile": "assets/photos/biome_steppe.jpg",
       "photoCaption": "Charyn Canyon, Singing Dunes of Altyn-Emel & Mausoleum of Khoja Ahmed Yasawi — Vast Eurasian Steppe & Tian Shan Snow Peaks of Kazakhstan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "photoArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Eurasian_steppe_belt.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16427,8 +16943,14 @@
     "media": {
       "photoFile": "assets/photos/ke.jpg",
       "photoCaption": "Acacia savanna of the Maasai Mara",
-      "photoCredit": "Daniel Case · GFDL",
+      "photoCredit": "Daniel Case · GFDL · Wikimedia Commons",
+      "photoArtist": "Daniel Case",
+      "photoLicense": "GFDL",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sunset_and_clouds_over_Maasai_Mara_savanna_landscape,_Kenya.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16603,8 +17125,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Phoenix Islands Protected Area, South Tarawa Lagoon & Kiritimati Coral Atoll — 33 Low-Lying Equatorial Coral Atolls & Vast Phoenix Marine Reserve of Kiribati",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16793,8 +17321,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Old Stone Bridge of Prizren, Rugova Canyon & Visoki Dečani Monastery — Accursed Mountain Peaks, Rugova Gorge & Historic Stone Bridges of Kosovo",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16978,8 +17512,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Kuwait Towers, Failaka Bronze Age Ruins & Souq Al-Mubarakiya — Arid Dunes & Sandstone Plateaus of Kuwait",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17160,8 +17700,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Issyk-Kul Alpine Lake, Song-Kul Jailoo & Tash Rabat Caravanserai — High Alpine Peaks & Glacial Valleys of Kyrgyzstan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17350,8 +17896,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Luang Prabang Golden Monasteries, Plain of Jars & Kuang Si Turquoise Falls — Tropical Rainforest & River Basins of Laos",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17539,8 +18091,14 @@
     "media": {
       "photoFile": "assets/photos/biome_boreal.jpg",
       "photoCaption": "Art Nouveau Riga, Gauja River Sandstone Cliffs & Venta Rapid Waterfall — Boreal Taiga & Glacial Lakes of Latvia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "photoArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "photoLicense": "CC BY 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Jack_London_Lake_by_bartosh.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17727,8 +18285,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Baalbek Roman Mega-Temples, Byblos Ancient Port & Cedars of God — Cedar Mountain Ridges & Phoenician Coasts of Lebanon",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17914,8 +18478,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Maletsunyane Waterfall & Thaba Bosiu Fortress Plateau — Maloti-Drakensberg Peaks & “Kingdom in the Sky” of Lesotho",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -18102,8 +18672,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Sapo Ancient Rainforest & Robertsport Surfing Peninsula — Upper Guinean Rainforests & Atlantic Surf Headlands of Liberia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -18293,8 +18869,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Roman Maritime Columns of Leptis Magna & Ubari Desert Lakes — Saharan Sand Seas, Oasis Lakes & Classical Coasts of Libya",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -18471,8 +19053,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Cliffside Vaduz Castle, Gutenberg Castle & Malbun Alpine Cirque — High Alpine Peaks & Glacial Valleys of Liechtenstein",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -18660,8 +19248,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Vilnius Baroque Old Town, Trakai Island Castle & Curonian Spit Dunes — Temperate Forest & River Valleys of Lithuania",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -18733,10 +19327,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/ll_lb.m4a",
-      "voiceLabel": "Luxembourgish · Wikimedia Commons Contributor",
+      "voiceLabel": "Luxembourgish · Soued031",
       "voiceSource": "Human Native Speaker (Wikimedia Commons)",
       "langTag": "lb-LU",
-      "speaker": "Wikimedia Commons Contributor",
+      "speaker": "Soued031",
       "sourceFile": "File:Lb-Moien.ogg",
       "license": "CC BY-SA 3.0 lu",
       "durationSec": 0.98,
@@ -18850,8 +19444,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Bock Casemates Rock Tunnels, Vianden Hilltop Castle & Mullerthal Gorges — Ardennes Forest Gorges & Storybook Valley Castles of Luxembourg",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19044,8 +19644,14 @@
     "media": {
       "photoFile": "assets/photos/mg.jpg",
       "photoCaption": "Ancient baobab trees in western Madagascar",
-      "photoCredit": "Pat Hooper from Chicago, IL, USA · CC BY-SA 2.0",
+      "photoCredit": "Pat Hooper from Chicago, IL, USA · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Pat Hooper from Chicago, IL, USA",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Adansonia_grandidieri_Pat_Hooper.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19233,8 +19839,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Sparkling “Lake of Stars” (Lake Malawi) & Mount Mulanje — Lake Malawi “Lake of Stars” & Mount Mulanje Massif of Malawi",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19422,8 +20034,14 @@
     "media": {
       "photoFile": "assets/photos/my.jpg",
       "photoCaption": "Limestone cathedral caverns and golden statue at Batu Caves",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Chainwit. · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Chainwit.",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Batu_Caves_stairs_2022-05.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19598,8 +20216,14 @@
     "media": {
       "photoFile": "assets/photos/mv.jpg",
       "photoCaption": "Coral island capital of Malé in the Maldives",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Shahee Ilyas · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Shahee Ilyas",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Mal%C3%A9.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19788,8 +20412,14 @@
     "media": {
       "photoFile": "assets/photos/ml.jpg",
       "photoCaption": "Great Mosque of Djenné adobe architecture",
-      "photoCredit": "Ruud Zwart · CC BY-SA 3.0",
+      "photoCredit": "Ruud Zwart · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Ruud Zwart",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Djenne_great_mud_mosque.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -19973,8 +20603,14 @@
     "media": {
       "photoFile": "assets/photos/mt.jpg",
       "photoCaption": "Golden limestone bastions of Valletta harbor in Malta",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mandyy88 · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Mandyy88",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:St_Sebastian_Curtain_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20149,8 +20785,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "29 Coral Atolls, Alele Stick-Chart Museum & Bikini Atoll Historic Site — 29 Coral Ring Atolls, Wave-Charted Lagoons & Coconut Palm Islets of Marshall Islands",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20335,8 +20977,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "The Eye of the Sahara (Richat Structure) & Ancient Libraries of Chinguetti — Saharan Sandstone Plateaus & Banc d’Arguin Coast of Mauritania",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20521,8 +21169,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Le Morne Brabant Basalt Peak & Chamarel Seven-Colored Earths — Volcanic Lagoons, Seven-Colored Earths & Coral Reefs of Mauritius",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20718,8 +21372,14 @@
     "media": {
       "photoFile": "assets/photos/mx.jpg",
       "photoCaption": "El Castillo step pyramid at Chichén Itzá",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Daniel Schwen · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Daniel Schwen",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Chichen_Itza_3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20893,8 +21553,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Megalithic Basalt Lagoon City of Nan Madol & Yap Rai Stone Money Banks — Basalt Lagoon Cities, Cloud-Wrapped High Islands & 600 Coral Atolls of Micronesia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21080,8 +21746,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Orheiul Vechi Cliffside Cave Monastery & Mileștii Mici Underground Wine City — Temperate Forest & River Valleys of Moldova",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21257,8 +21929,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Prince’s Palace on Le Rocher & Cliffside Oceanographic Museum — Riviera Limestone Cliffs & Azure Yacht Harbors of Monaco",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21442,8 +22120,14 @@
     "media": {
       "photoFile": "assets/photos/mn.jpg",
       "photoCaption": "Steppe and sand dunes of Mongolia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA 3.0",
+      "photoCredit": "Junming · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Junming",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Gobi_Desert.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21632,8 +22316,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Fjord-Like Bay of Kotor, Tara River Canyon & Cliffside Ostrog Monastery — Mediterranean Coasts & Olive Hills of Montenegro",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21827,8 +22517,14 @@
     "media": {
       "photoFile": "assets/photos/ma.jpg",
       "photoCaption": "Blue-washed alleyways of Chefchaouen in the Rif Mountains",
-      "photoCredit": "Badr Rachadi · CC BY-SA 4.0",
+      "photoCredit": "Badr Rachadi · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Badr Rachadi",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -21901,10 +22597,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_mz.m4a",
-      "voiceLabel": "Kokoro · Dora (pt-MZ)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Xichangana/pt)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "pt-MZ",
-      "speaker": "Kokoro · Dora (pt-MZ)",
+      "speaker": "Kokoro · Dora (Phonetic Xichangana/pt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.72,
@@ -22018,8 +22714,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Historic Island of Mozambique & Bazaruto Coral Archipelago — Coral Indian Ocean Archipelagos & Baobab Coasts of Mozambique",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -22208,8 +22910,14 @@
     "media": {
       "photoFile": "assets/photos/mm.jpg",
       "photoCaption": "Ancient brick temples across the plains of Bagan",
-      "photoCredit": "Corto Maltese 1999 · CC BY 2.0",
+      "photoCredit": "Corto Maltese 1999 · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Corto Maltese 1999",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bagan,_Burma.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -22414,8 +23122,14 @@
     "media": {
       "photoFile": "assets/photos/na.jpg",
       "photoCaption": "Towering red dunes of Sossusvlei in the Namib Desert",
-      "photoCredit": "Ikiwaner · GFDL 1.2",
+      "photoCredit": "Ikiwaner · GFDL 1.2 · Wikimedia Commons",
+      "photoArtist": "Ikiwaner",
+      "photoLicense": "GFDL 1.2",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sossusvlei.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -22590,8 +23304,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Anibare Bay Coral Pinnacles, Buada Inland Lagoon & Command Ridge — Raised Coral-Limestone Pinnacles, Inland Buada Lagoon & Equatorial Reef of Nauru",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -22777,8 +23497,14 @@
     "media": {
       "photoFile": "assets/photos/np.jpg",
       "photoCaption": "Mount Everest and the Himalayan massif",
-      "photoCredit": "Rdevany · CC BY-SA 3.0",
+      "photoCredit": "Rdevany · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Rdevany",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Mt._Everest_from_Gokyo_Ri_November_5,_2012.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -22964,8 +23690,14 @@
     "media": {
       "photoFile": "assets/photos/nl.jpg",
       "photoCaption": "Historic windmills along the canals of Kinderdijk",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Lucas Hirschegger · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Lucas Hirschegger",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:KinderdijkMolens02.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23150,8 +23882,14 @@
     "media": {
       "photoFile": "assets/photos/nz.jpg",
       "photoCaption": "Mitre Peak and fjords of Milford Sound",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Maros M r a z (Maros) · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Maros M r a z (Maros)",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Milford_Sound_(New_Zealand).JPG",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23337,8 +24075,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Twin-Volcano Ometepe Island, Masaya Glowing Lava Lake & León Cathedral — Twin-Volcano Great Lake, Active Lava Craters & Caribbean Reefs of Nicaragua",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23527,8 +24271,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Towering Adobe Minaret of Agadez & Aïr Mountains Rock Art — Aïr Mountains, Ténéré Erg & Niger River Valley of Niger",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23725,8 +24475,14 @@
     "media": {
       "photoFile": "assets/photos/ng.jpg",
       "photoCaption": "Zuma Rock monolith rising above the Nigerian plains",
-      "photoCredit": "Jeff Attaway · CC BY 2.0",
+      "photoCredit": "Jeff Attaway · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Jeff Attaway",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Zuma_Rock.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23911,8 +24667,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Mount Paektu Crater Lake, Mount Kumgang Granite Spires & Kaesong Koryo Heritage — Temperate Forest & River Valleys of North Korea",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -24101,8 +24863,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Cliffside St. John at Kaneo over Lake Ohrid & Emerald Matka Canyon — Temperate Forest & River Valleys of North Macedonia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -24291,8 +25059,14 @@
     "media": {
       "photoFile": "assets/photos/no.jpg",
       "photoCaption": "Steep emerald cliffs of Geirangerfjord in Norway",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Andreas Trepte · CC BY-SA 2.5 · Wikimedia Commons",
+      "photoArtist": "Andreas Trepte",
+      "photoLicense": "CC BY-SA 2.5",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Geirangerfjord_.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -24477,8 +25251,14 @@
     "media": {
       "photoFile": "assets/photos/om.jpg",
       "photoCaption": "Golden dome and sandstone arches in Muscat, Oman",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Richard Bartz · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Richard Bartz",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://en.wikipedia.org/wiki/File:Sultan_Qaboos_Grand_Mosque_RB.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -24667,8 +25447,14 @@
     "media": {
       "photoFile": "assets/photos/pk.jpg",
       "photoCaption": "K2 towering in the Karakoram Range",
-      "photoCredit": "Zacharie Grossen · CC BY-SA 4.0",
+      "photoCredit": "Zacharie Grossen · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zacharie Grossen",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Chogori.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -24843,8 +25629,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Emerald Rock Islands Southern Lagoon, Jellyfish Lake & Badrulchau Stone Monoliths — 445 Mushroom-Shaped Rock Islands, 52 Marine Lakes & Ancient Basalt Monoliths of Palau",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25029,8 +25821,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Bethlehem Church of the Nativity, Battir Ancient Stone Terraces & Tell es-Sultan (Jericho) — Ancient Olive Terraces & Limestone Hills of Palestine",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25216,8 +26014,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Panama Canal Miraflores Locks, Guna Yala (San Blas) Cays & Casco Viejo — Interoceanic Canal Rainforests, Cloud-Forest Volcanoes & Guna Yala Coral Cays of Panama",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25404,8 +26208,14 @@
     "media": {
       "photoFile": "assets/photos/pg.jpg",
       "photoCaption": "Rainforest highlands and exotic birdlife of Papua New Guinea",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "markaharper1 · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "markaharper1",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Raggiana_Bird-of-Paradise_wild_5.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25476,10 +26286,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_py.m4a",
-      "voiceLabel": "Kokoro · Dora (es-PY)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Guaraní/es)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "es-419",
-      "speaker": "Kokoro · Dora (es-PY)",
+      "speaker": "Kokoro · Dora (Phonetic Guaraní/es)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.2,
@@ -25493,15 +26303,15 @@
     "musicTrack": {
       "id": "paraguayan_harp",
       "file": "assets/audio/music/paraguayan_harp.m4a",
-      "title": "Alma Llanera — South American Diatonic Folk Harp",
-      "region": "Paraguay & South American Folk Harp",
-      "performer": "Traditional Venezuelan Joropo Harp Ensemble (c. 1910)",
-      "sourceFile": "File:Alma Llanera - Instrumental al arpa.ogg",
+      "title": "Rapsodia Americana (1921) — Archival Paraguayan Guitar",
+      "region": "Paraguay",
+      "performer": "Agustín Pío Barrios \"Mangoré\" (Odeón Archive, 1921)",
+      "sourceFile": "File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg",
       "license": "Public domain",
       "originCountries": [
-        "VE"
+        "PY"
       ],
-      "authenticity": "regional_standin",
+      "authenticity": "field_recording",
       "durationSec": 20
     },
     "instruments": [
@@ -25584,8 +26394,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Jesuit Ruins of La Santísima Trinidad, Itaipú Dam & Gran Chaco Wilderness — Gran Chaco Wilderness, Red-Earth Hills & Mighty Paraná River Basins of Paraguay",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25785,8 +26601,14 @@
     "media": {
       "photoFile": "assets/photos/pe.jpg",
       "photoCaption": "Inca citadel of Machu Picchu high in the Andes",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Draceane · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Draceane",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -25970,8 +26792,14 @@
     "media": {
       "photoFile": "assets/photos/ph.jpg",
       "photoCaption": "Ancient mountain rice terraces of Ifugao",
-      "photoCredit": "User: (WT-shared) Roundtheworld at wts wikivoyage · Public domain",
+      "photoCredit": "Roundtheworld (Wikivoyage) · Public domain · Wikimedia Commons",
+      "photoArtist": "Roundtheworld (Wikivoyage)",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Banaue-terrace.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26171,8 +26999,14 @@
     "media": {
       "photoFile": "assets/photos/pl.jpg",
       "photoCaption": "Wawel Royal Castle above the Vistula in Kraków",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Monika Towiańska · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Monika Towiańska",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Wawel_(4).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26366,8 +27200,14 @@
     "media": {
       "photoFile": "assets/photos/pt.jpg",
       "photoCaption": "Belém Tower on the Tagus estuary in Lisbon",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Alvesgaspar · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Alvesgaspar",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26552,8 +27392,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Museum of Islamic Art, Al Zubarah Desert Fort & Khor Al Adaid Inland Sea — Arid Dunes & Sandstone Plateaus of Qatar",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26745,8 +27591,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Odzala-Kokoua Rainforest & Brazzaville Congo River Rapids — Odzala Equatorial Rainforest & Congo River Rapids of Republic of the Congo",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26944,8 +27796,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Bran Castle, Painted Monasteries of Bucovina & Danube Delta — Carpathian Mountain Arc, Danube Delta & Painted Hills of Romania",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -27152,8 +28010,14 @@
     "media": {
       "photoFile": "assets/photos/ru.jpg",
       "photoCaption": "Colorful onion domes of Saint Basil's Cathedral in Moscow",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Tsy1980 · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Tsy1980",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Saint_Basil%27s_Cathedral_in_Moscow.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -27343,8 +28207,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Volcanoes National Park & Nyungwe Treetop Canopy — Volcanic Virunga Cloud Forests & Land of a Thousand Hills of Rwanda",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -27518,8 +28388,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Brimstone Hill Mountaintop Fortress, Mount Liamuiga & Nevis Peak — Cloud-Crowned Volcanic Cones, Brimstone Fortresses & Atlantic Sugar Cliffs of Saint Kitts and Nevis",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -27585,10 +28461,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_lc.m4a",
-      "voiceLabel": "Kokoro · Alice (en-LC)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Alice (Phonetic Kwéyòl/en)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "speaker": "Kokoro · Alice (en-LC)",
+      "speaker": "Kokoro · Alice (Phonetic Kwéyòl/en)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 2.39,
@@ -27693,8 +28569,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Twin Volcanic Spires of the Pitons (Gros Piton & Petit Piton) & Sulphur Springs — Twin Coastal Volcanic Pitons, Geothermal Springs & Emerald Rainforest of Saint Lucia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -27868,8 +28750,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "La Soufrière Volcano, Tobago Cays Coral Park & 1765 St. Vincent Botanical Gardens — La Soufrière Volcanic Ridges, Botanical Valleys & 32 Coral Grenadine Cays of Saint Vincent and the Grenadines",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28044,8 +28932,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "To-Sua Natural Ocean Trench, Lalomanu Coral Lagoon & Pulemelei Ancient Star Mound — Emerald Lava-Tube Ocean Trenches, Volcanic Crater Lakes & Coral Lagoons of Samoa",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28221,8 +29115,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Three Fortified Towers of Monte Titano (Guaita, Cesta & Montale) — Monte Titano Limestone Crest & Apennine Horizons of San Marino",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28288,10 +29188,10 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/kokoro_st.m4a",
-      "voiceLabel": "Kokoro · Dora (pt-ST)",
-      "voiceSource": "Neural Voice (Kokoro-82M)",
+      "voiceLabel": "Kokoro · Dora (Phonetic Forro/pt)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "pt-ST",
-      "speaker": "Kokoro · Dora (pt-ST)",
+      "speaker": "Kokoro · Dora (Phonetic Forro/pt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
       "durationSec": 1.57,
@@ -28396,8 +29296,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Needle-Sharp Volcanic Spire of Pico Cão Grande & Príncipe Biosphere — Volcanic Needle Spires, Cloud Jungles & Cacao Groves of São Tomé and Príncipe",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28586,8 +29492,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Hegra (AlUla) Nabataean Tombs, At-Turaif Diriyah & Edge of the World Escarpment — Vast Sand Seas, Red Sea Reefs & Canyon Oases of Saudi Arabia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28774,8 +29686,14 @@
     "media": {
       "photoFile": "assets/photos/sn.jpg",
       "photoCaption": "Pink mineral waters of Lake Retba in Senegal",
-      "photoCredit": "Jjm2311 · CC BY-SA 4.0",
+      "photoCredit": "Jjm2311 · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Jjm2311",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:RetbaLakeShore.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28967,8 +29885,14 @@
     "media": {
       "photoFile": "assets/photos/biome_temperate.jpg",
       "photoCaption": "Kalemegdan Fortress in Belgrade, Uvac River Meanders & Iron Gates Gorge — Danube Iron Gates, Fruška Gora & Dinaric Hills of Serbia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Zysko serhii",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:View_in_Plitvice_Lakes_National_Park.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -29153,8 +30077,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Sculpted Granite Boulders of Anse Source d’Argent & Vallée de Mai — Sculpted Pink-Granite Boulders & Coco-de-Mer Forests of Seychelles",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -29340,8 +30270,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Emerald Tiwai Island Sanctuary & River No. 2 Beach — Emerald Peninsula Mountains & Gola Rainforest of Sierra Leone",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -29527,8 +30463,14 @@
     "media": {
       "photoFile": "assets/photos/sg.jpg",
       "photoCaption": "Supertree Grove at Gardens by the Bay, Singapore",
-      "photoCredit": "Shiny Things. · CC BY 2.0",
+      "photoCredit": "Shiny Things · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Shiny Things",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -29715,8 +30657,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Spiš Castle Hilltop Ruins, High Tatras Peaks & Vlkolínec Timber Village — High Alpine Peaks & Glacial Valleys of Slovakia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -29904,8 +30852,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Island Church of Lake Bled, Škocjan Underground Canyon & Emerald Soča River — High Alpine Peaks & Glacial Valleys of Slovenia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -30079,8 +31033,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "East Rennell Raised Coral Atoll, Marovo Lagoon & Roviana Canoe Shrines — Nearly 1,000 Rainforest Volcanic Islands, Marovo Lagoon & Raised Coral Atolls of Solomon Islands",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -30268,8 +31228,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "5,000-Year-Old Laas Geel Cave Paintings & Historic Benadir Coast — Frankincense Escarpments, Savannahs & Longest Mainland Coast of Somalia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -30478,8 +31444,14 @@
     "media": {
       "photoFile": "assets/photos/za.jpg",
       "photoCaption": "Table Mountain overlooking Cape Town",
-      "photoCredit": "Danie van der Merwe from Cape Town, South Africa · CC BY 2.0",
+      "photoCredit": "Danie van der Merwe from Cape Town, South Africa · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Danie van der Merwe from Cape Town, South Africa",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Table_Mountain_DanieVDM.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -30662,8 +31634,14 @@
     "media": {
       "photoFile": "assets/photos/kr.jpg",
       "photoCaption": "Gyeongbokgung Palace in Seoul",
-      "photoCredit": "서울관광 아카이브 · KOGL Type 1",
+      "photoCredit": "서울관광 아카이브 · KOGL Type 1 · Wikimedia Commons",
+      "photoArtist": "서울관광 아카이브",
+      "photoLicense": "KOGL Type 1",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -30853,8 +31831,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Vast Sudd Wetlands of the White Nile & Boma-Badingilo Plains — Vast Sudd Wetlands, Boma Savanna & Imatong Peaks of South Sudan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31051,8 +32035,14 @@
     "media": {
       "photoFile": "assets/photos/es.jpg",
       "photoCaption": "Alhambra palace and Sierra Nevada in Granada",
-      "photoCredit": "Jebulon · CC0",
+      "photoCredit": "Jebulon · CC0 · Wikimedia Commons",
+      "photoArtist": "Jebulon",
+      "photoLicense": "CC0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Dawn_Charles_V_Palace_Alhambra_Granada_Andalusia_Spain.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31240,8 +32230,14 @@
     "media": {
       "photoFile": "assets/photos/lk.jpg",
       "photoCaption": "Sigiriya ancient rock fortress in Sri Lanka",
-      "photoCredit": "Wrobell · CC BY-SA 3.0",
+      "photoCredit": "Wrobell · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Wrobell",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31431,8 +32427,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Steep Nubian Pyramids of Meroë & Confluence of Blue and White Nile — Nubian Sahara, Nile Confluence & Red Sea Reefs of Sudan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31609,8 +32611,14 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoCaption": "Historic Wooden Inner City of Paramaribo & Central Suriname Nature Reserve — 93% Pristine Amazon Rainforest, Timber Paramaribo & Turtle Beaches of Suriname",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "CIAT",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31796,8 +32804,14 @@
     "media": {
       "photoFile": "assets/photos/se.jpg",
       "photoCaption": "Waterfront spires of Stockholm Old Town",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Arild Vågen · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Arild Vågen",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Gamla_stan_September_2014_01.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_boreal.jpg",
+      "biomeCredit": "Bartosh Dmytro, Ukraine, Kiev · CC BY 3.0 · Wikimedia Commons",
+      "biomeArtist": "Bartosh Dmytro, Ukraine, Kiev",
+      "biomeLicense": "CC BY 3.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31989,8 +33003,14 @@
     "media": {
       "photoFile": "assets/photos/ch.jpg",
       "photoCaption": "The pyramidal peak of the Matterhorn in the Swiss Alps",
-      "photoCredit": "Photo: chil, on Camptocamp.org Derivative work:Zacharie Grossen · CC BY-SA 3.0",
+      "photoCredit": "Photo: chil, on Camptocamp.org; Derivative work: Zacharie Grossen · CC BY-SA 3.0 · Wikimedia Commons",
+      "photoArtist": "Photo: chil, on Camptocamp.org; Derivative work: Zacharie Grossen",
+      "photoLicense": "CC BY-SA 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Matterhorn_from_Domh%C3%BCtte_-_2.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -32177,8 +33197,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Umayyad Mosque of Damascus, Ancient Palmyra Colonnades & Crac des Chevaliers — Arid Dunes & Sandstone Plateaus of Syria",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -32361,8 +33387,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Taroko Marble Gorge, Yushan (Jade Mountain) & Taipei 101 — Emerald Cloud Mountains & Pacific Coastal Cliffs of Taiwan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -32551,8 +33583,14 @@
     "media": {
       "photoFile": "assets/photos/biome_alpine.jpg",
       "photoCaption": "Pamir Highway (Roof of the World), Fann Mountains & Ancient Sarazm — High Alpine Peaks & Glacial Valleys of Tajikistan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "photoArtist": "Terra (EOS AM-1) satellite",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Alps_2007-03-13_10.10UTC_1px-250m.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_alpine.jpg",
+      "biomeCredit": "Terra (EOS AM-1) satellite · Public domain · Wikimedia Commons",
+      "biomeArtist": "Terra (EOS AM-1) satellite",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -32754,8 +33792,14 @@
     "media": {
       "photoFile": "assets/photos/tz.jpg",
       "photoCaption": "Snow-capped Mount Kilimanjaro above the savanna",
-      "photoCredit": "Sergey Pesterev · CC BY-SA 4.0",
+      "photoCredit": "Sergey Pesterev · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Sergey Pesterev",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -32943,8 +33987,14 @@
     "media": {
       "photoFile": "assets/photos/th.jpg",
       "photoCaption": "Wat Arun temple spires along the Chao Phraya River",
-      "photoCredit": "Mastertongapollo · CC BY-SA 4.0",
+      "photoCredit": "Mastertongapollo · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Mastertongapollo",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%87%E0%B8%9B%E0%B8%A3%E0%B8%B2%E0%B8%87%E0%B8%84%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%932.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33130,8 +34180,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Mount Ramelau (Tatamailau), Atauro Island Reefs & Sacred Uma Lulik Stilt Houses — Coral Atolls & Volcanic Islands of Timor-Leste",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33318,8 +34374,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Adobe Tower-Houses of Koutammakou & Mount Agou Cloud Forest — Atakora Mud-Castle Valleys, Plateaux & Lomé Coast of Togo",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33494,8 +34556,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Haʻamonga ʻa Maui 13th-Century Coral Trilithon & Vavaʻu Whale Lagoons — Coral Stone Trilithons, Humpback Whale Lagoons & 171 Polynesian Islands of Tonga",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33678,8 +34746,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Caroni Scarlet Ibis Swamp, Pitch Lake Asphalt Basin & Tobago Main Ridge Rainforest — Scarlet-Ibis Mangrove Swamps, Natural Asphalt Lake & Coral Ridges of Trinidad and Tobago",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33863,8 +34937,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "Roman Amphitheatre of El Jem & Blue-and-White Sidi Bou Said — Carthaginian Coasts, Olive Groves & Sahara Chotts of Tunisia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34056,8 +35136,14 @@
     "media": {
       "photoFile": "assets/photos/tr.jpg",
       "photoCaption": "Fairy chimneys and rock valleys of Cappadocia",
-      "photoCredit": "Arian Zwegers from Brussels, Belgium · CC BY 2.0",
+      "photoCredit": "Arian Zwegers from Brussels, Belgium · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Arian Zwegers from Brussels, Belgium",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cappadocia_balloon_trip,_Ortahisar_Castle_(11893715185).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34246,8 +35332,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Darvaza Glowing Gas Crater, Ancient Merv & Yangykala Pastel Canyons — Arid Dunes & Sandstone Plateaus of Turkmenistan",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34422,8 +35514,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Funafuti Conservation Area Lagoon, Fongafale Maneapa & Nanumea Atoll — Nine Low-Lying Coral Atolls, Funafuti Marine Lagoon & Equatorial Skies of Tuvalu",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34622,8 +35720,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Bwindi Impenetrable Forest & Murchison Falls on the Nile — Source of the Nile, Rwenzori Glaciers & Bwindi Cloud Forest of Uganda",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34814,8 +35918,14 @@
     "media": {
       "photoFile": "assets/photos/ua.jpg",
       "photoCaption": "Golden domes of Saint Sophia Cathedral in Kyiv",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Rbrechko · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Rbrechko",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:80-391-0151_Kyiv_St.Sophia%27s_Cathedral_RB_18_2_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -34999,8 +36109,14 @@
     "media": {
       "photoFile": "assets/photos/ae.jpg",
       "photoCaption": "Dubai skyline and Burj Khalifa",
-      "photoCredit": "imran shahabuddin · CC BY 2.0",
+      "photoCredit": "imran shahabuddin · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "imran shahabuddin",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Burj_Khalifa_(worlds_tallest_building)_and_the_Dubai_skyline_(25781049892).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35194,8 +36310,14 @@
     "media": {
       "photoFile": "assets/photos/gb.jpg",
       "photoCaption": "Prehistoric standing stones of Stonehenge",
-      "photoCredit": "garethwiscombe · CC BY 2.0",
+      "photoCredit": "garethwiscombe · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "garethwiscombe",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Stonehenge2007_07_30.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35390,8 +36512,14 @@
     "media": {
       "photoFile": "assets/photos/us.jpg",
       "photoCaption": "Layered red rock canyons carved by the Colorado River",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Lennart Sikkema · CC BY 3.0 · Wikimedia Commons",
+      "photoArtist": "Lennart Sikkema",
+      "photoLicense": "CC BY 3.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Canyon_River_Tree_(165872763).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_temperate.jpg",
+      "biomeCredit": "Zysko serhii · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Zysko serhii",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35577,8 +36705,14 @@
     "media": {
       "photoFile": "assets/photos/biome_steppe.jpg",
       "photoCaption": "Colonia del Sacramento Cobblestones, Montevideo Rambla & Cabo Polonio Dunes — Rolling Atlantic Pampas, Coastal Sand Dunes & Río de la Plata Estuaries of Uruguay",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "photoArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Eurasian_steppe_belt.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35768,8 +36902,14 @@
     "media": {
       "photoFile": "assets/photos/uz.jpg",
       "photoCaption": "Tilework madrasas of Registan Square in Samarkand",
-      "photoCredit": "Registan_-_Gusjer.jpg: Gustavo Jeronimo from Aranjuez, Spain derivative work: Mr · CC BY 2.0",
+      "photoCredit": "Gustavo Jeronimo from Aranjuez, Spain; derivative work: MrPanyGoff · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gustavo Jeronimo from Aranjuez, Spain; derivative work: MrPanyGoff",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:RegistanSquare_Samarkand.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_steppe.jpg",
+      "biomeCredit": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6 · Public domain · Wikimedia Commons",
+      "biomeArtist": "Mdf; derivative work: Shattered Gnome; earlier version: Cp6",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35945,8 +37085,14 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoCaption": "Mount Yasur Active Volcano, Chief Roi Mata’s Domain & Espiritu Santo Blue Holes — Glowing Active Volcanoes, Emerald Blue Holes & 83 Melanesian Islands of Vanuatu",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "photoArtist": "NASA Johnson Space Center",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
+      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
+      "biomeArtist": "NASA Johnson Space Center",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -36123,8 +37269,14 @@
     "media": {
       "photoFile": "assets/photos/biome_mediterranean.jpg",
       "photoCaption": "St. Peter’s Basilica, Sistine Chapel & Vatican Museums — Renaissance Piazza, Sistine Art & Historic Gardens of Vatican City",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "photoArtist": "Bruno Rijsman",
+      "photoLicense": "CC BY-SA 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amalfi_Coast_(Italy,_October_2020)_-_75_(50558355441).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_mediterranean.jpg",
+      "biomeCredit": "Bruno Rijsman · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "Bruno Rijsman",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -36311,8 +37463,14 @@
     "media": {
       "photoFile": "assets/photos/ve.jpg",
       "photoCaption": "Angel Falls plunging from Auyán-tepui",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Rich Childs · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Rich Childs",
+      "photoLicense": "CC BY 2.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:SaltoAngel1.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -36382,15 +37540,15 @@
     },
     "greetingAudio": {
       "file": "assets/audio/greetings/ll_vi.m4a",
-      "voiceLabel": "Vietnamese · ABAL1412",
+      "voiceLabel": "Vietnamese · NASA Voyager Golden Record",
       "voiceSource": "Human Native Speaker (Wikimedia Commons)",
       "langTag": "vi-VN",
-      "speaker": "ABAL1412",
-      "sourceFile": "File:WikiWelcome-ABAL1412-vi (north).wav",
-      "license": "CC BY-SA 4.0",
-      "durationSec": 2.37,
-      "spokenText": "Xin chào!",
-      "clipScope": "greeting"
+      "speaker": "NASA Voyager Golden Record (Trần Trọng Hải)",
+      "sourceFile": "File:Voyager Golden Record greeting in Vietnamese.ogg",
+      "license": "Public domain",
+      "durationSec": 2.93,
+      "spokenText": "Chân thành gửi tới các bạn lời chào thân hữu.",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -36499,8 +37657,14 @@
     "media": {
       "photoFile": "assets/photos/vn.jpg",
       "photoCaption": "Limestone karsts emerging from Hạ Long Bay",
-      "photoCredit": "Taewangkorea · CC BY-SA 4.0",
+      "photoCredit": "Taewangkorea · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Taewangkorea",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_in_2019.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
+      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
+      "biomeArtist": "CIAT",
+      "biomeLicense": "CC BY-SA 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -36684,8 +37848,14 @@
     "media": {
       "photoFile": "assets/photos/biome_desert.jpg",
       "photoCaption": "Old City of Sana'a Gingerbread Towers, Shibam Mudbrick Skyscrapers & Socotra Dragon's Blood Trees — Arid Dunes & Sandstone Plateaus of Yemen",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "photoArtist": "Project Apollo Archive",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sahara_real_color.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_desert.jpg",
+      "biomeCredit": "Project Apollo Archive · Public domain · Wikimedia Commons",
+      "biomeArtist": "Project Apollo Archive",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -36877,8 +38047,14 @@
     "media": {
       "photoFile": "assets/photos/biome_savanna.jpg",
       "photoCaption": "Mosi-oa-Tunya (Victoria Falls) & South Luangwa Valley — Zambezi Thunder Falls, Luangwa Valley & Miombo Woodlands of Zambia",
-      "photoCredit": "Wikimedia Commons Contributor · CC BY-SA / Public Domain",
+      "photoCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "photoArtist": "ProfessorX",
+      "photoLicense": "Public domain",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tarangire-Natpark800600.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -37089,8 +38265,14 @@
     "media": {
       "photoFile": "assets/photos/zw.jpg",
       "photoCaption": "Mosi-oa-Tunya — Victoria Falls cascading into the Zambezi gorge",
-      "photoCredit": "Diego Delso · CC BY-SA 4.0",
+      "photoCredit": "Diego Delso · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Diego Delso",
+      "photoLicense": "CC BY-SA 4.0",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria,_Zambia-Zimbabue,_2018-07-27,_DD_04.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_savanna.jpg",
+      "biomeCredit": "ProfessorX · Public domain · Wikimedia Commons",
+      "biomeArtist": "ProfessorX",
+      "biomeLicense": "Public domain",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",

@@ -1,6 +1,6 @@
 // Living World Atlas — Build-Hashed Offline-Ready Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-94439da4';
+const CACHE_NAME = 'lwa-cache-33e19634';
 
 const PRECACHE_URLS = [
   './',
@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   './data/countries.json',
   './data/world-geo.json',
   './data/flags.json',
+  './data/admin1-index.json',
   './assets/textures/earth_day.jpg',
   './assets/textures/earth_day_8k.jpg',
   './assets/textures/earth_night.jpg',
