@@ -26,7 +26,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "antiguan_steelpan",
@@ -123,7 +123,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "tuk_band_drums",
@@ -220,7 +220,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "goombay_drum",
@@ -326,7 +326,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_gt_marimba",
     instruments: [
       {
         id: "garifuna_primero_segunda",
@@ -423,7 +423,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "north_american_roots",
     scaleId: "appalachian_mixolydian",
-    musicTrackId: "banjo_north_america",
+    musicTrackId: "am_ca_celtic_fiddle",
     instruments: [
       {
         id: "cape_breton_fiddle",
@@ -538,7 +538,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_cr_folk",
     instruments: [
       {
         id: "guanacaste_marimba",
@@ -644,7 +644,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_cu_son",
     instruments: [
       {
         id: "tres_cubano",
@@ -750,7 +750,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "jing_ping_accordion",
@@ -847,7 +847,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_do_merengue",
     instruments: [
       {
         id: "dominican_tambora_guira",
@@ -953,7 +953,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "grenada_steelpan",
@@ -1050,7 +1050,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_gt_marimba",
     instruments: [
       {
         id: "marimba_doble_guatemala",
@@ -1156,7 +1156,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_gt_marimba",
     instruments: [
       {
         id: "honduran_marimba",
@@ -1253,7 +1253,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_ht_kompa",
     instruments: [
       {
         id: "rara_bamboo_vaccine",
@@ -1350,7 +1350,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_jm_reggae",
     instruments: [
       {
         id: "nyabinghi_drums",
@@ -1456,7 +1456,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "skn_steelpan",
@@ -1553,7 +1553,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "stlucia_steelpan",
@@ -1650,7 +1650,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_mx_mariachi",
     instruments: [
       {
         id: "mariachi_guitarron_vihuela",
@@ -1765,7 +1765,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_cr_folk",
     instruments: [
       {
         id: "marimba_de_arco_nicaragua",
@@ -1871,7 +1871,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_cr_folk",
     instruments: [
       {
         id: "mejorana_panama",
@@ -1977,7 +1977,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_gt_marimba",
     instruments: [
       {
         id: "marimba_de_arco_sv",
@@ -2074,7 +2074,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_tt_steelpan",
     instruments: [
       {
         id: "trinidad_steelpan",
@@ -2180,7 +2180,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "north_american_roots",
     scaleId: "appalachian_mixolydian",
-    musicTrackId: "banjo_north_america",
+    musicTrackId: "am_us_bluegrass",
     instruments: [
       {
         id: "five_string_banjo",
@@ -2295,7 +2295,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_bb_calypso",
     instruments: [
       {
         id: "svg_steelpan",
@@ -2396,7 +2396,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "tango_harmonic",
-    musicTrackId: "bandoneon_tango",
+    musicTrackId: "am_ar_tango",
     instruments: [
       {
         id: "argentine_bandoneon",
@@ -2511,7 +2511,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "andean_minor",
-    musicTrackId: "charango_andean",
+    musicTrackId: "am_bo_panpipes",
     instruments: [
       {
         id: "bolivian_charango",
@@ -2617,7 +2617,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "brazilian_samba_choro",
-    musicTrackId: "samba_brazil",
+    musicTrackId: "am_br_bossa",
     instruments: [
       {
         id: "brazilian_berimbau",
@@ -2732,7 +2732,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "andean_minor",
-    musicTrackId: "zampona_andean",
+    musicTrackId: "am_cl_cueca",
     instruments: [
       {
         id: "chilean_zampona_siku",
@@ -2847,7 +2847,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_co_cumbia",
     instruments: [
       {
         id: "vallenato_accordion",
@@ -2962,7 +2962,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "andean_minor",
-    musicTrackId: "zampona_andean",
+    musicTrackId: "am_ec_pasillo",
     instruments: [
       {
         id: "ecuadorian_rondador_zampona",
@@ -3068,7 +3068,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_gy_caribbean",
     instruments: [
       {
         id: "guyanese_steelpan",
@@ -3165,7 +3165,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "andean_minor",
-    musicTrackId: "zampona_andean",
+    musicTrackId: "am_pe_andean",
     instruments: [
       {
         id: "peruvian_zampona_siku",
@@ -3280,7 +3280,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "paraguayan_guarania",
-    musicTrackId: "paraguayan_guitar",
+    musicTrackId: "am_py_harp",
     instruments: [
       {
         id: "arpa_paraguaya",
@@ -3377,7 +3377,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "steelpan_caribbean",
+    musicTrackId: "am_gy_caribbean",
     instruments: [
       {
         id: "kawina_skratji_drums",
@@ -3474,7 +3474,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "andean_south_america",
     scaleId: "tango_harmonic",
-    musicTrackId: "bandoneon_tango",
+    musicTrackId: "am_uy_milonga",
     instruments: [
       {
         id: "candombe_tamboril_drums",
@@ -3580,7 +3580,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "latin_caribbean",
     scaleId: "caribbean_major",
-    musicTrackId: "marimba_latin",
+    musicTrackId: "am_ve_joropo",
     instruments: [
       {
         id: "cuatro_venezolano",
@@ -3690,7 +3690,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "didgeridoo_australia",
+    musicTrackId: "wa_au_didgeridoo",
     instruments: [
       {
         id: "didgeridoo_yidaki",
@@ -3805,7 +3805,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_fj_pacific",
     instruments: [
       {
         id: "fijian_lali_slit_drum",
@@ -3911,7 +3911,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "pohnpeian_aip_drum",
@@ -4008,7 +4008,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "kiribati_bwaia_box_drum",
@@ -4105,7 +4105,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "marshallese_aje_drum",
@@ -4202,7 +4202,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "nauruan_slit_percussion",
@@ -4299,7 +4299,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_nz_waiata",
     instruments: [
       {
         id: "taonga_puoro_koauau",
@@ -4405,7 +4405,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_fj_pacific",
     instruments: [
       {
         id: "kundu_hourglass_drum",
@@ -4511,7 +4511,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "palauan_ngelo_flute",
@@ -4608,7 +4608,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_fj_pacific",
     instruments: [
       {
         id: "au_ni_mako_panpipes",
@@ -4705,7 +4705,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "fangufangu_nose_flute",
@@ -4802,7 +4802,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "tuvalu_pate_slit_drum",
@@ -4899,7 +4899,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_fj_pacific",
     instruments: [
       {
         id: "atingting_tam_tam_gong",
@@ -4996,7 +4996,7 @@ export const AMERICAS_OCEANIA_DATA = {
     },
     musicRegion: "oceanic_polynesian",
     scaleId: "polynesian_major",
-    musicTrackId: "polynesian_pacific",
+    musicTrackId: "wa_ws_ukulele",
     instruments: [
       {
         id: "samoan_pate_slit_drum",

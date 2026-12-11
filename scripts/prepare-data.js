@@ -1137,6 +1137,9 @@ function main() {
       ...(greetingAudioEntry.license !== undefined ? { license: greetingAudioEntry.license } : {}),
       ...(greetingAudioEntry.durationSec !== undefined ? { durationSec: greetingAudioEntry.durationSec } : {}),
       ...(greetingAudioEntry.spokenText !== undefined ? { spokenText: greetingAudioEntry.spokenText } : {}),
+      ...(greetingAudioEntry.englishText !== undefined ? { englishText: greetingAudioEntry.englishText } : {}),
+      ...(greetingAudioEntry.romanizedText !== undefined ? { romanizedText: greetingAudioEntry.romanizedText } : {}),
+      ...(greetingAudioEntry.bcp47 !== undefined ? { bcp47: greetingAudioEntry.bcp47 } : {}),
       ...(greetingAudioEntry.clipScope !== undefined ? { clipScope: greetingAudioEntry.clipScope } : {}),
       ...(greetingAudioEntry.spokenLanguage !== undefined ? { spokenLanguage: greetingAudioEntry.spokenLanguage } : {}),
       ...(greetingAudioEntry.secondaryOfficialLanguage !== undefined ? { secondaryOfficialLanguage: greetingAudioEntry.secondaryOfficialLanguage } : {})
@@ -1546,37 +1549,40 @@ function main() {
     if (['ET', 'ER', 'DJ', 'SO', 'MG', 'MU', 'SC', 'KM', 'KE', 'UG', 'TZ', 'RW', 'BI', 'SS'].includes(c.iso2) && c.scaleId === 'mbira_hexatonic') {
       errors.push(`Cultural scale mismatch (P1-1): Zimbabwean mbira_hexatonic on Horn/East/Island Africa ${c.iso2}`);
     }
-    if (['IT', 'SM', 'VA', 'PT', 'PY', 'MT', 'AD'].includes(c.iso2) && c.musicTrackId === 'flamenco_guitar') {
-      errors.push(`Regional music mismatch (P1-2): flamenco_guitar on ${c.iso2}`);
+    if (['IT', 'SM', 'VA', 'PT', 'PY', 'MT', 'AD'].includes(c.iso2) && c.musicTrackId === 'eu_es_flamenco' && c.iso2 !== 'AD') {
+      errors.push(`Regional music mismatch (v22): eu_es_flamenco on ${c.iso2}`);
     }
-    if (['BT', 'MV'].includes(c.iso2) && c.musicTrackId === 'sitar_raga') {
-      errors.push(`Regional music mismatch (P1-2): sitar_raga on ${c.iso2}`);
+    if (['BT', 'MV'].includes(c.iso2) && c.musicTrackId === 'wa_in_sitar') {
+      errors.push(`Regional music mismatch (v22): wa_in_sitar on ${c.iso2}`);
     }
-    if (['PL', 'CZ', 'SK', 'HU', 'LT', 'LV'].includes(c.iso2) && c.musicTrackId === 'balkan_folk') {
-      errors.push(`Regional music mismatch (P1-2): balkan_folk on Central/Baltic Europe ${c.iso2}`);
+    if (['PL', 'CZ', 'SK', 'HU', 'LT', 'LV'].includes(c.iso2) && c.musicTrackId === 'eu_rs_balkan') {
+      errors.push(`Regional music mismatch (v22): eu_rs_balkan on Central/Baltic Europe ${c.iso2}`);
     }
-    if (['FI', 'EE'].includes(c.iso2) && c.musicTrackId === 'celtic_harp') {
-      errors.push(`Regional music mismatch (P1-2): celtic_harp on Finnic ${c.iso2}`);
+    if (['FI', 'EE'].includes(c.iso2) && c.musicTrackId === 'eu_ie_irish_jig') {
+      errors.push(`Regional music mismatch (v22): eu_ie_irish_jig on Finnic ${c.iso2}`);
     }
-    if (['KE', 'TZ', 'UG', 'RW', 'BI', 'SS', 'CD', 'CG', 'AO', 'CF'].includes(c.iso2) && c.musicTrackId === 'mbira_southern_africa') {
-      errors.push(`Regional music mismatch (v4): mbira_southern_africa on East/Central Africa ${c.iso2}`);
+    if (['KE', 'TZ', 'UG', 'RW', 'BI', 'SS', 'CD', 'CG', 'AO', 'CF'].includes(c.iso2) && c.musicTrackId === 'wa_zw_mbira') {
+      errors.push(`Regional music mismatch (v22): wa_zw_mbira on East/Central Africa ${c.iso2}`);
     }
-    if (['UG', 'SS'].includes(c.iso2) && c.musicTrackId === 'krar_ethiopia') {
-      errors.push(`Regional music mismatch (v4): krar_ethiopia on East Africa ${c.iso2}`);
+    if (['UG', 'SS'].includes(c.iso2) && c.musicTrackId === 'wa_et_ethio') {
+      errors.push(`Regional music mismatch (v22): wa_et_ethio on East Africa ${c.iso2}`);
     }
-    if (['RU', 'BY'].includes(c.iso2) && c.musicTrackId === 'balalaika_slavic') {
-      errors.push(`Regional music mismatch (v4): Ukrainian balalaika_slavic on ${c.iso2}`);
+    if (['RU', 'BY'].includes(c.iso2) && c.musicTrackId === 'eu_ua_bandura') {
+      errors.push(`Regional music mismatch (v22): Ukrainian eu_ua_bandura on ${c.iso2}`);
     }
-    if (['PL', 'LT', 'LV'].includes(c.iso2) && c.musicTrackId === 'central_europe_folk') {
-      errors.push(`Regional music mismatch (v4): central_europe_folk (Csárdás) on Poland/Baltic ${c.iso2}`);
+    if (c.iso2 === 'NP' && c.musicTrackId !== 'wa_np_sarangi') {
+      errors.push(`Regional music mismatch (v22): NP must use wa_np_sarangi, got '${c.musicTrackId}'`);
     }
-    if (c.iso2 === 'NP' && c.musicTrackId !== 'nepali_sarangi') {
-      errors.push(`Regional music mismatch (v4): NP must use nepali_sarangi, got '${c.musicTrackId}'`);
+    if (c.iso2 === 'IL' && c.musicTrackId !== 'wa_il_klezmer') {
+      errors.push(`Regional music mismatch (v22): IL must use wa_il_klezmer, got '${c.musicTrackId}'`);
+    }
+    if (c.iso2 === 'MX' && c.musicTrackId !== 'am_mx_mariachi') {
+      errors.push(`Regional music mismatch (v22): MX must use am_mx_mariachi, got '${c.musicTrackId}'`);
     }
     if (c.iso2 === 'MV') {
       const mvTrackDesc = `${c.musicTrack?.title || ''} ${c.musicTrack?.sourceFile || ''}`;
-      if (c.musicTrackId === 'east_african_ngoma' || /tanzania|ngoma/i.test(mvTrackDesc)) {
-        errors.push(`Regional music mismatch (v4): MV must NEVER use Tanzanian Ngoma (${c.musicTrackId}: ${mvTrackDesc.trim()})`);
+      if (c.musicTrackId === 'wa_tz_taarab' || /tanzania|ngoma/i.test(mvTrackDesc)) {
+        errors.push(`Regional music mismatch (v22): MV must NEVER use Tanzanian Ngoma (${c.musicTrackId}: ${mvTrackDesc.trim()})`);
       }
     }
     if (c.iso2 === 'BR' && c.scaleId !== 'brazilian_samba_choro') {

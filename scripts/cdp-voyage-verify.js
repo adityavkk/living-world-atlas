@@ -778,7 +778,7 @@ async function main() {
         hasVoyageCss: cachedUrls.some(u => u.endsWith('/voyage.css')),
         hasJpPhoto: cachedUrls.some(u => u.endsWith('/assets/photos/jp.jpg')),
         hasJpAdmin1: cachedUrls.some(u => u.endsWith('/data/admin1/JP.json')),
-        hasJpVoice: cachedUrls.some(u => u.endsWith('/assets/audio/greetings/ll_ja.m4a')),
+        hasJpVoice: cachedUrls.some(u => u.endsWith('/assets/audio/greetings/greet_jp.m4a')),
         totalCached: cachedUrls.length
       };
     })()`);
