@@ -1557,17 +1557,51 @@ export class DossierUI {
     return { landmark: buildFallbackLandmark(country), index: -1 };
   }
 
+  _getDioramaHeaderMeta(landmark, country) {
+    const isMap = this._dioramaMode === 'map';
+    if (isMap) {
+      const cName = country?.name || 'Country';
+      const cap = getCapitalName(country);
+      const hasDistinctCap = Boolean(
+        cap &&
+        cap !== '—' &&
+        cap.toLowerCase() !== String(cName).toLowerCase()
+      );
+      return {
+        isMap: true,
+        isBespoke: false,
+        badgeText: '🗺 Silhouette Map',
+        titleText: hasDistinctCap ? `${cName} · ${cap}` : cName,
+        hintText: 'Tap any landmark below to locate'
+      };
+    }
+    const modelInfo = safeGetLandmarkModelInfo(landmark, country);
+    return {
+      isMap: false,
+      isBespoke: Boolean(modelInfo.isBespoke),
+      badgeText: modelInfo.isBespoke ? '★ 3D Model' : (modelInfo.label || '3D Miniature'),
+      titleText: landmark?.name || country?.name || 'Landmark',
+      hintText: '↻ Drag to spin · Tap to bounce'
+    };
+  }
+
   _updateDioramaOverlay(landmark, country) {
     if (!this.rootEl || !landmark) return;
-    const modelInfo = safeGetLandmarkModelInfo(landmark, country);
+    const meta = this._getDioramaHeaderMeta(landmark, country);
     const nameEl = this.rootEl.querySelector('[data-role="diorama-model-name"]');
     const badgeEl = this.rootEl.querySelector('[data-role="diorama-model-badge"]');
+    const dragHint = this.rootEl.querySelector('[data-role="diorama-drag-hint"]');
     if (nameEl) {
-      nameEl.textContent = landmark.name || country?.name || 'Landmark';
+      nameEl.textContent = meta.titleText;
     }
     if (badgeEl) {
-      badgeEl.textContent = modelInfo.isBespoke ? '★ 3D Model' : (modelInfo.label || '3D Miniature');
-      badgeEl.classList.toggle('is-bespoke', Boolean(modelInfo.isBespoke));
+      badgeEl.textContent = meta.badgeText;
+      badgeEl.classList.toggle('is-bespoke', meta.isBespoke);
+      badgeEl.classList.toggle('is-map', meta.isMap);
+    }
+    if (dragHint) {
+      dragHint.textContent = meta.hintText;
+      dragHint.hidden = false;
     }
     const mapHost = this.rootEl.querySelector('[data-role="diorama-map"]');
     if (mapHost && this._country) {
@@ -1626,19 +1660,18 @@ export class DossierUI {
 
     const host = this.rootEl.querySelector('[data-role="diorama-host"]');
     const mapView = this.rootEl.querySelector('[data-role="diorama-map"]');
-    const dragHint = this.rootEl.querySelector('[data-role="diorama-drag-hint"]');
     if (host) host.hidden = next !== '3d';
     if (mapView) mapView.hidden = next !== 'map';
-    if (dragHint) dragHint.hidden = next !== '3d';
+
+    const active = this._getActiveLandmarkForDiorama(this._country);
+    if (active?.landmark) {
+      this._updateDioramaOverlay(active.landmark, this._country);
+    }
 
     if (next === '3d') {
       this._mountOrUpdateDiorama({ animatePop: true });
     } else {
       this._pauseDiorama();
-      const active = this._getActiveLandmarkForDiorama(this._country);
-      if (active?.landmark) {
-        this._updateDioramaOverlay(active.landmark, this._country);
-      }
     }
   }
 
@@ -2136,7 +2169,7 @@ export class DossierUI {
     const activeLandmarkEntry = this._getActiveLandmarkForDiorama(country);
     const activeLandmark = activeLandmarkEntry?.landmark || buildFallbackLandmark(country);
     const activeChipIndex = this._activeLandmarkIndex >= 0 ? this._activeLandmarkIndex : 0;
-    const activeModelInfo = safeGetLandmarkModelInfo(activeLandmark, country);
+    const dioramaMeta = this._getDioramaHeaderMeta(activeLandmark, country);
 
     const rawBorders = Array.isArray(country.borders) ? country.borders : [];
     const neighbors = rawBorders
@@ -2390,7 +2423,7 @@ export class DossierUI {
     }
 
     panel.innerHTML = `
-      <!-- 1. Interactive 3D Miniature Showcase Card (Hero Visual Centerpiece) -->
+      <!-- 1. Interactive 3D Miniature Showcase Card (3 Clean Non-Overlapping Stacked Zones) -->
       <article class="dossier-card diorama-showcase-card">
         <div class="diorama-card-head">
           <div class="diorama-head-left">
@@ -2413,23 +2446,23 @@ export class DossierUI {
           </div>
         </div>
 
+        <div class="diorama-model-pill" aria-live="polite">
+          <span class="diorama-model-badge ${dioramaMeta.isMap ? 'is-map' : (dioramaMeta.isBespoke ? 'is-bespoke' : '')}" data-role="diorama-model-badge">${this._escapeHtml(dioramaMeta.badgeText)}</span>
+          <span class="diorama-model-name" data-role="diorama-model-name">${this._escapeHtml(dioramaMeta.titleText)}</span>
+        </div>
+
         <div class="diorama-stage-frame">
           <div class="diorama-canvas-host" data-role="diorama-host"${isMapMode ? ' hidden' : ''}></div>
           <div class="diorama-map-view" data-role="diorama-map"${isMapMode ? '' : ' hidden'}>
             ${miniMapSvg}
           </div>
+        </div>
 
-          <div class="diorama-model-pill" aria-live="polite">
-            <span class="diorama-model-badge ${activeModelInfo.isBespoke ? 'is-bespoke' : ''}" data-role="diorama-model-badge">${activeModelInfo.isBespoke ? '★ 3D Model' : this._escapeHtml(activeModelInfo.label || '3D Miniature')}</span>
-            <span class="diorama-model-name" data-role="diorama-model-name">${this._escapeHtml(activeLandmark.name || country.name)}</span>
-          </div>
-
-          <div class="diorama-stage-footer">
-            <span class="diorama-drag-hint" data-role="diorama-drag-hint"${isMapMode ? ' hidden' : ''}>↻ Drag to Spin</span>
-            <button type="button" class="diorama-fly-btn" data-action="fly-active-landmark" title="Fly 3D globe directly to this landmark">
-              <span>Fly to Globe</span><span aria-hidden="true">↗</span>
-            </button>
-          </div>
+        <div class="diorama-stage-footer">
+          <span class="diorama-drag-hint" data-role="diorama-drag-hint">${this._escapeHtml(dioramaMeta.hintText)}</span>
+          <button type="button" class="diorama-fly-btn" data-action="fly-active-landmark" title="Fly 3D globe directly to this landmark">
+            <span>Fly to Globe</span><span aria-hidden="true">↗</span>
+          </button>
         </div>
 
         ${landmarksStripHtml}

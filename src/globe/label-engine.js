@@ -128,6 +128,80 @@ function computeHorizonDot(unitVec, camera) {
   return (unitVec.x * cx + unitVec.y * cy + unitVec.z * cz) / len;
 }
 
+function boxesOverlap(x1, y1, x2, y2, b) {
+  return x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1;
+}
+
+function pointInsideBox(px, py, b) {
+  return px >= b.x1 && px <= b.x2 && py >= b.y1 && py <= b.y2;
+}
+
+/**
+ * Exact Liang-Barsky test: does line segment (ax, ay) -> (bx, by) intersect AABB `box`?
+ */
+function segmentIntersectsBox(ax, ay, bx, by, box) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  let t0 = 0;
+  let t1 = 1;
+  const ps = [-dx, dx, -dy, dy];
+  const qs = [ax - box.x1, box.x2 - ax, ay - box.y1, box.y2 - ay];
+  for (let i = 0; i < 4; i++) {
+    const p = ps[i];
+    const q = qs[i];
+    if (Math.abs(p) < 1e-9) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+/**
+ * For a ray starting at interior point (ax, ay) inside `box` toward (bx, by),
+ * returns parametric t in (0, 1] where the ray exits `box` (or 0 if not inside).
+ */
+function rayExitBoxT(ax, ay, bx, by, box) {
+  if (!pointInsideBox(ax, ay, box)) return 0;
+  const dx = bx - ax;
+  const dy = by - ay;
+  let tExit = 1;
+  if (Math.abs(dx) > 1e-9) {
+    const tx = dx > 0 ? (box.x2 - ax) / dx : (box.x1 - ax) / dx;
+    if (tx >= 0 && tx < tExit) tExit = tx;
+  }
+  if (Math.abs(dy) > 1e-9) {
+    const ty = dy > 0 ? (box.y2 - ay) / dy : (box.y1 - ay) / dy;
+    if (ty >= 0 && ty < tExit) tExit = ty;
+  }
+  return clamp(tExit, 0, 1);
+}
+
+/**
+ * Exact distance along unit direction (ux, uy) from interior point (ax, ay) to exit AABB `box`.
+ */
+function rayExitDistance(ax, ay, ux, uy, box) {
+  if (!pointInsideBox(ax, ay, box)) return 0;
+  let dist = Infinity;
+  if (Math.abs(ux) > 1e-9) {
+    const tx = ux > 0 ? (box.x2 - ax) / ux : (box.x1 - ax) / ux;
+    if (tx >= 0 && tx < dist) dist = tx;
+  }
+  if (Math.abs(uy) > 1e-9) {
+    const ty = uy > 0 ? (box.y2 - ay) / uy : (box.y1 - ay) / uy;
+    if (ty >= 0 && ty < dist) dist = ty;
+  }
+  return Number.isFinite(dist) ? dist : 0;
+}
+
 export class LabelEngine {
   /**
    * @param {HTMLCanvasElement} overlayCanvasEl
@@ -156,7 +230,11 @@ export class LabelEngine {
     this._explicitSelectedLandmark = undefined;
     this._syncedGlobeDetailVersion = -1;
     this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
     this._enclavePearlBoxes = [];
+    this._resolvedEnclavePos = new Map();
+    this._drawnCapitalBoxes = [];
+    this._drawnCountryBoxes = [];
 
     // Safe viewport rectangle (CSS px) keeping all labels & landmark pills strictly clear
     // of open Dossier drawers (Desktop/Landscape) and bottom sheets (iPad Portrait)
@@ -335,6 +413,7 @@ export class LabelEngine {
   setSelected(iso2) {
     const code = iso2 ? String(iso2).toUpperCase() : null;
     this._explicitSelectedIso2 = code;
+    this._lastRenderSignature = '';
     if (!code || (this._detailIso2 && this._detailIso2 !== code)) {
       this._detailIso2 = null;
       this._detailStates = [];
@@ -346,6 +425,7 @@ export class LabelEngine {
 
   setHovered(iso2) {
     this._explicitHoveredIso2 = iso2 ? String(iso2).toUpperCase() : null;
+    this._lastRenderSignature = '';
   }
 
   /**
@@ -354,6 +434,7 @@ export class LabelEngine {
    * @param {{ admin1?: object|null, landmarks?: Array<object>, selectedLandmark?: object|null }} [detail]
    */
   setCountryDetail(iso2, detail = {}) {
+    this._lastRenderSignature = '';
     const code = iso2 ? String(iso2).toUpperCase() : null;
     if (!code || !detail) {
       this._detailIso2 = null;
@@ -523,6 +604,7 @@ export class LabelEngine {
 
   setVisible(visible) {
     this._visible = Boolean(visible);
+    this._lastRenderSignature = '';
     if (!this._visible && this.ctx) {
       this.ctx.clearRect(0, 0, this._width, this._height);
     }
@@ -530,6 +612,7 @@ export class LabelEngine {
 
   setPhysicalVisible(visible) {
     this._physicalVisible = Boolean(visible);
+    this._lastRenderSignature = '';
   }
 
   /**
@@ -540,7 +623,7 @@ export class LabelEngine {
    * @param {{ left?: number, top?: number, right?: number, bottom?: number }|null} rect
    */
   setSafeRect(rect) {
-    this._lastRenderSig = '';
+    this._lastRenderSignature = '';
     if (!rect || typeof rect !== 'object') {
       this._explicitSafeRect = null;
       return;
@@ -621,10 +704,10 @@ export class LabelEngine {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     if (w !== this._width || h !== this._height || dpr !== this._dpr) {
-      this._lastRenderSig = '';
       this._width = w;
       this._height = h;
       this._dpr = dpr;
+      this._lastRenderSignature = '';
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
       this.canvas.style.width = `${w}px`;
@@ -813,13 +896,40 @@ export class LabelEngine {
   render() {
     if (this._disposed || !this.ctx || !this.globe) return;
 
-    // Auto-sync canvas size if layout changed (e.g., viewport resize or orientation switch)
-    if (this._width <= 0 || this._height <= 0) {
-      this.resize();
+    // Periodic defensive size check (ResizeObserver + window.resize handle immediate resizes
+    // without forcing a synchronous DOM layout flush on every 60Hz frame).
+    this._sizeCheckTick = ((this._sizeCheckTick || 0) + 1) % 24;
+    if (this._sizeCheckTick === 1 || this._width <= 0 || this._height <= 0) {
+      const host = this.canvas.parentElement || this.canvas;
+      const rect = host.getBoundingClientRect();
+      if (
+        Math.abs(rect.width - this._width) > 1 ||
+        Math.abs(rect.height - this._height) > 1
+      ) {
+        this.resize();
+      }
+    }
+
+    if (!this._visible) {
+      if (this._lastRenderSignature !== 'hidden') {
+        this.ctx.clearRect(0, 0, this._width, this._height);
+        this._drawnLandmarkBoxes = [];
+        this._landmarkModelBoxes = [];
+        this._enclavePearlBoxes = [];
+        this._resolvedEnclavePos.clear();
+        this._drawnCapitalBoxes = [];
+        this._drawnCountryBoxes = [];
+        this.globe?.clearEnclaveCalloutOverrides?.();
+        this._lastRenderSignature = 'hidden';
+      }
+      return;
     }
 
     // Auto-sync Admin-1 / Landmarks if updated directly on GlobeEngine
     this._syncDetailFromGlobeIfNeeded();
+
+    // Compute per-frame safe rect once (honors explicit setSafeRect or open Dossier drawer/sheet)
+    this._frameSafeRect = this._computeFrameSafeRect();
 
     const camState = this.globe.getCameraState();
     const dist = camState.distance || 24;
@@ -836,69 +946,81 @@ export class LabelEngine {
         ? this._explicitHoveredIso2
         : this.globe.hoveredIso2;
 
-    // Fast dirty-state check: skip full 2880×1800 2D canvas clear & 150+ text redraws
-    // when camera pose, viewport offset, selection, lens, and safe rect are unchanged!
-    const safeRect = this._computeFrameSafeRect();
-    if (this._visible && camera) {
-      const cp = camera.position;
-      const cq = camera.quaternion;
-      const vo = camera.view;
-      const renderSig = [
-        this._width,
-        this._height,
-        this._dpr,
-        Math.round(cp.x * 2000),
-        Math.round(cp.y * 2000),
-        Math.round(cp.z * 2000),
-        Math.round(cq.x * 5000),
-        Math.round(cq.y * 5000),
-        Math.round(cq.z * 5000),
-        Math.round(cq.w * 5000),
-        vo?.enabled ? `${Math.round(vo.offsetX)}:${Math.round(vo.offsetY)}` : '0',
-        selectedIso || '',
-        hoveredIso || '',
-        this.globe.lens || '',
-        fogActive ? 1 : 0,
-        visitedSet ? visitedSet.size : 0,
-        this._detailIso2 || '',
-        this._detailAdmin1 ? this._detailAdmin1.length : 0,
-        this._detailLandmarks ? this._detailLandmarks.length : 0,
-        this._selectedLandmark?.name || '',
-        this.globe._comparisonBridge ? `${this.globe._comparisonBridge.isoA}-${this.globe._comparisonBridge.isoB}` : '',
-        Math.round(safeRect.left),
-        Math.round(safeRect.top),
-        Math.round(safeRect.right),
-        Math.round(safeRect.bottom)
-      ].join('|');
-      if (renderSig === this._lastRenderSig) {
-        return;
-      }
-      this._lastRenderSig = renderSig;
-    } else {
-      this._lastRenderSig = '';
+    // Fast dirty-frame check: avoid clearing & GPU-uploading a 2880x1800 2D canvas 60x/sec
+    // whenever camera pose, viewport offset, selection, safe-rect, and landmark state are unchanged.
+    const cp = camera?.position;
+    const cq = camera?.quaternion;
+    const vo = camera?.view;
+    const sr = this._frameSafeRect;
+    const activeLmKey =
+      (this._explicitSelectedLandmark?.id || this._explicitSelectedLandmark?.name || '') +
+      '|' +
+      (this._explicitHoveredLandmark?.id || this._explicitHoveredLandmark?.name || '') +
+      '|' +
+      (this.globe.selectedLandmark?.id || this.globe.selectedLandmark?.name || '') +
+      '|' +
+      (this.globe.hoveredLandmark?.id || this.globe.hoveredLandmark?.name || '') +
+      '|' +
+      (this.globe._selectedLandmarkKey || '') +
+      '|' +
+      (this.globe._hoveredLandmarkKey || '');
+    const sig =
+      `${this._width}x${this._height}@${this._dpr}|${this._physicalVisible ? 1 : 0}|` +
+      `${cp ? Math.round(cp.x * 2000) : 0},${cp ? Math.round(cp.y * 2000) : 0},${cp ? Math.round(cp.z * 2000) : 0}|` +
+      `${cq ? Math.round(cq.x * 2000) : 0},${cq ? Math.round(cq.y * 2000) : 0},${cq ? Math.round(cq.z * 2000) : 0},${cq ? Math.round(cq.w * 2000) : 0}|` +
+      `${vo?.enabled ? `${Math.round(vo.offsetX)}:${Math.round(vo.offsetY)}` : '0'}|` +
+      `${Math.round(dist * 500)}|${selectedIso || ''}|${hoveredIso || ''}|${this._detailIso2 || ''}:${this._detailStates.length}:${this._detailLandmarks.length}|` +
+      `${activeLmKey}|${fogActive ? 1 : 0}:${visitedSet ? visitedSet.size : 0}|${camState.lens || ''}|${camState.sunMode || ''}|` +
+      `${this.globe._comparisonBridge ? `${this.globe._comparisonBridge.isoA}-${this.globe._comparisonBridge.isoB}` : ''}|` +
+      `${Math.round(sr.left)},${Math.round(sr.top)},${Math.round(sr.right)},${Math.round(sr.bottom)}|` +
+      `${this.globe._landmarkPinItems ? this.globe._landmarkPinItems.length : 0}:${this.globe._ambientLandmarksGroup?.visible ? 1 : 0}`;
+    if (sig === this._lastRenderSignature) {
+      return;
     }
+    this._lastRenderSignature = sig;
 
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this._width, this._height);
     this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
     this._enclavePearlBoxes = [];
-    if (!this._visible) return;
-
-    this._frameSafeRect = safeRect;
-
+    this._resolvedEnclavePos.clear();
+    this._drawnCapitalBoxes = [];
+    this._drawnCountryBoxes = [];
+    this.globe?.clearEnclaveCalloutOverrides?.();
     const placedBoxes = [];
 
     // -------------------------------------------------------------------------
-    // LAYER 0: Enclave Callout Pearls + Hairline Golden Leaders (VA, SM, MC, LI, AD)
-    // Drawn crisply on high-DPI 2D canvas so each enclave has ONE unmistakable glowing jewel
-    // clearly offset from its enclosing host capital.
+    // LAYER 0a: 3D Monument Silhouette Avoidance Obstacles (FIRST!)
+    // Register true 5-point projected plinth+ring+8px bounding boxes for all visible
+    // 3D landmarks (active country monuments + ambient world wonders) BEFORE enclave
+    // pearls, capitals, country titles, or landmark pills so NOTHING overlaps 3D models!
+    // -------------------------------------------------------------------------
+    const detailActive =
+      Boolean(this._detailIso2) &&
+      selectedIso === this._detailIso2 &&
+      dist < 20.5;
+
+    this._collectLandmarkModelObstacles({
+      dist,
+      camera,
+      detailActive,
+      boxes: placedBoxes
+    });
+
+    // -------------------------------------------------------------------------
+    // LAYER 0b: Enclave Callout Pearls + Hairline Golden Leaders (VA, SM, MC, LI, AD)
+    // Positioned strictly clear of all 3D monument silhouettes (pearl circle + leader
+    // segment) and immediately registered in `placedBoxes` & `_enclavePearlBoxes` so
+    // capitals (Rome), country titles, and landmark pills NEVER touch a microstate pearl!
     // -------------------------------------------------------------------------
     this._renderEnclaveCalloutPearls({
       camera,
       selectedIso,
       hoveredIso,
       fogActive,
-      visitedSet
+      visitedSet,
+      boxes: placedBoxes
     });
 
     // -------------------------------------------------------------------------
@@ -907,7 +1029,7 @@ export class LabelEngine {
     if (selectedIso) {
       const sel = this._countryByIso.get(selectedIso);
       if (sel) {
-        this._renderCountryLabel(sel, {
+        const placedSel = this._renderCountryLabel(sel, {
           priority: 'selected',
           dist,
           camera,
@@ -915,6 +1037,18 @@ export class LabelEngine {
           showCapital: true,
           dimmed: false
         });
+        // Even if the country's geographic centroid scrolled off-screen during a close
+        // landmark zoom, still render the selected country's capital cleanly when visible.
+        const isSameAsCountry =
+          sel.capital && sel.capital.trim().toLowerCase() === sel.name.trim().toLowerCase();
+        if (!placedSel && sel.capital && !isSameAsCountry) {
+          this._renderCapitalLabel(
+            sel,
+            { x: -9999, y: -9999 },
+            -9999,
+            { priority: 'selected', camera, boxes: placedBoxes, horizonAlpha: 1 }
+          );
+        }
       }
     }
 
@@ -922,11 +1056,6 @@ export class LabelEngine {
     // PRIORITY 1b: Clickable Landmark Pill Badges for Active Zoomed-In Country
     // (Highest priority right after the Selected Country title!)
     // -------------------------------------------------------------------------
-    const detailActive =
-      Boolean(this._detailIso2) &&
-      selectedIso === this._detailIso2 &&
-      dist < 20.5;
-
     if (detailActive && this._detailLandmarks.length > 0) {
       this._renderLandmarkBadges({
         dist,
@@ -1097,11 +1226,8 @@ export class LabelEngine {
 
     // -------------------------------------------------------------------------
     // LAYER C: Priority-Sorted Countries & Capitals (Zero-Overlap AABB LOD)
+    // (Enclave pearl boxes are already registered in `placedBoxes` during Layer 0b.)
     // -------------------------------------------------------------------------
-    // Protect visible enclave callout pearls from being covered by normal country labels
-    for (const pb of this._enclavePearlBoxes) {
-      placedBoxes.push({ x1: pb.x1, y1: pb.y1, x2: pb.x2, y2: pb.y2 });
-    }
 
     // Adaptive LOD density by camera distance
     let minAreaForZoom = 0;
@@ -1183,7 +1309,7 @@ export class LabelEngine {
     }
   }
 
-  _renderEnclaveCalloutPearls({ camera, selectedIso, hoveredIso, fogActive, visitedSet }) {
+  _renderEnclaveCalloutPearls({ camera, selectedIso, hoveredIso, fogActive, visitedSet, boxes }) {
     const enclaves =
       typeof this.globe?.getEnclaveMicrostates === 'function'
         ? this.globe.getEnclaveMicrostates()
@@ -1192,20 +1318,19 @@ export class LabelEngine {
 
     const ctx = this.ctx;
     const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+    const DEG = Math.PI / 180;
+    const silBoxes = this._landmarkModelBoxes;
+
+    // For Vatican City (VA), strongly prefer WNW / W / WSW toward the open Tyrrhenian coast
+    // whenever Rome's Colosseum 3D plinth obstructs the default SW offset.
+    const VA_ANGLES_DEG = [
+      -155, -145, -168, 180, -135, 165, -122, 150, -108, 135, -90, 115, -65, 90, -35, 45, 0
+    ];
+    const RADIAL_DELTAS_DEG = [0, 20, -20, 42, -42, 68, -68, 95, -95, 125, -125, 155, -155, 180];
 
     for (const m of enclaves) {
-      const pos = this.globe.getMicrostateCalloutScreenPos?.(m);
-      if (!pos || !pos.visible || !pos.isCallout) continue;
-
-      // Keep callout jewels strictly inside the safe visible area (clear of Dossier drawer/sheet)
-      if (
-        pos.x < sr.left + 8 ||
-        pos.x > sr.right - 8 ||
-        pos.y < sr.top + 8 ||
-        pos.y > sr.bottom - 8
-      ) {
-        continue;
-      }
+      const basePos = this.globe.getMicrostateCalloutScreenPos?.(m, { ignoreOverride: true });
+      if (!basePos || !basePos.visible || !basePos.isCallout) continue;
 
       const rec = this._countryByIso.get(m.iso2);
       const unit = rec?.unit || latLonToVec3(m.lat, m.lon, 1);
@@ -1220,50 +1345,163 @@ export class LabelEngine {
       }
 
       const r = isSel ? 8.4 : isHov ? 8.0 : 7.5;
-      const dx = pos.x - pos.ax;
-      const dy = pos.y - pos.ay;
-      const distLen = Math.hypot(dx, dy) || 1;
-      const ux = dx / distLen;
-      const uy = dy / distLen;
-      const lineEndX = pos.x - ux * (r + 1.2);
-      const lineEndY = pos.y - uy * (r + 1.2);
+      const ax = basePos.ax;
+      const ay = basePos.ay;
+      const defOx = basePos.ox;
+      const defOy = basePos.oy;
+      const defLen = Math.max(24, Math.hypot(defOx, defOy));
+
+      // Check which 3D monument silhouettes contain the enclave's geographic anchor (e.g., VA inside Colosseum plinth)
+      const anchorBlockingSils = [];
+      for (let i = 0; i < silBoxes.length; i++) {
+        if (pointInsideBox(ax, ay, silBoxes[i])) {
+          anchorBlockingSils.push(silBoxes[i]);
+        }
+      }
+      const anchorInsideSil = anchorBlockingSils.length > 0;
+
+      // Evaluate whether candidate pearl center (cx, cy) clears safe-rect, all 3D silhouettes
+      // (both pearl ±14px box >= r=12px AND visible leader segment), and existing pearls.
+      const evaluateCandidate = (cx, cy, pearlClearHalf) => {
+        if (
+          cx < sr.left + 12 ||
+          cx > sr.right - 12 ||
+          cy < sr.top + 12 ||
+          cy > sr.bottom - 12
+        ) {
+          return null;
+        }
+        const px1 = cx - pearlClearHalf;
+        const py1 = cy - pearlClearHalf;
+        const px2 = cx + pearlClearHalf;
+        const py2 = cy + pearlClearHalf;
+
+        for (let i = 0; i < silBoxes.length; i++) {
+          if (boxesOverlap(px1, py1, px2, py2, silBoxes[i])) return null;
+        }
+        for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
+          if (boxesOverlap(px1, py1, px2, py2, this._enclavePearlBoxes[i])) return null;
+        }
+
+        const dx = cx - ax;
+        const dy = cy - ay;
+        const len = Math.hypot(dx, dy);
+        if (len < 12) return null;
+        const ux = dx / len;
+        const uy = dy / len;
+
+        let sx = ax;
+        let sy = ay;
+        if (anchorInsideSil) {
+          let maxExitDist = 0;
+          for (let i = 0; i < anchorBlockingSils.length; i++) {
+            const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[i]);
+            if (dExit > maxExitDist) maxExitDist = dExit;
+          }
+          // Start visible leader right outside the blocking silhouette boundary so it NEVER cuts across the 3D model
+          const startDist = Math.min(len - r - 2, maxExitDist + 1.0);
+          if (startDist < 0) return null;
+          sx = ax + ux * startDist;
+          sy = ay + uy * startDist;
+        }
+
+        const ex = cx - ux * (r + 1.2);
+        const ey = cy - uy * (r + 1.2);
+        for (let i = 0; i < silBoxes.length; i++) {
+          if (segmentIntersectsBox(sx, sy, ex, ey, silBoxes[i])) return null;
+        }
+
+        return { x: cx, y: cy, sx, sy, ux, uy, anchorBlocked: anchorInsideSil };
+      };
+
+      // 1. Try classic default callout position first (unchanged whenever unobstructed!)
+      let chosen = evaluateCandidate(ax + defOx, ay + defOy, 14);
+
+      // 2. If default collides with a 3D monument silhouette or another pearl, search clear radial angles
+      if (!chosen) {
+        const candidateAnglesRad =
+          m.iso2 === 'VA'
+            ? VA_ANGLES_DEG.map((d) => d * DEG)
+            : RADIAL_DELTAS_DEG.map((d) => Math.atan2(defOy, defOx) + d * DEG);
+
+        for (const clearHalf of [14, 12]) {
+          for (let aIdx = 0; aIdx < candidateAnglesRad.length && !chosen; aIdx++) {
+            const ang = candidateAnglesRad[aIdx];
+            const ux = Math.cos(ang);
+            const uy = Math.sin(ang);
+
+            let exitDist = 0;
+            if (anchorInsideSil) {
+              for (let sIdx = 0; sIdx < anchorBlockingSils.length; sIdx++) {
+                const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[sIdx]);
+                if (dExit > exitDist) exitDist = dExit;
+              }
+            }
+
+            const radii = anchorInsideSil
+              ? [exitDist + 18, exitDist + 28, exitDist + 40, exitDist + 54]
+              : [defLen, Math.max(defLen + 12, 36), 48, 62, 78];
+
+            for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+              const distR = radii[rIdx];
+              const res = evaluateCandidate(ax + ux * distR, ay + uy * distR, clearHalf);
+              if (res) {
+                chosen = res;
+                break;
+              }
+            }
+          }
+          if (chosen) break;
+        }
+      }
+
+      if (!chosen) continue;
+
+      const px = chosen.x;
+      const py = chosen.y;
+      const lineStartX = chosen.sx;
+      const lineStartY = chosen.sy;
+      const lineEndX = px - chosen.ux * (r + 1.2);
+      const lineEndY = py - chosen.uy * (r + 1.2);
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // 1. Delicate golden leader line back to exact geographic anchor (ax, ay)
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(4, 10, 24, 0.78)';
-      ctx.lineWidth = isSel ? 3.2 : 2.6;
-      ctx.beginPath();
-      ctx.moveTo(pos.ax, pos.ay);
-      ctx.lineTo(lineEndX, lineEndY);
-      ctx.stroke();
+      // 1. Delicate golden leader line back to geographic anchor (or exterior silhouette edge when anchor is inside monument)
+      if (Math.hypot(lineEndX - lineStartX, lineEndY - lineStartY) >= 2.0) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(4, 10, 24, 0.78)';
+        ctx.lineWidth = isSel ? 3.2 : 2.6;
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, lineStartY);
+        ctx.lineTo(lineEndX, lineEndY);
+        ctx.stroke();
 
-      ctx.strokeStyle = isSel
-        ? 'rgba(253, 224, 71, 0.96)'
-        : isHov
-        ? 'rgba(254, 240, 138, 0.94)'
-        : 'rgba(245, 190, 88, 0.86)';
-      ctx.lineWidth = isSel ? 1.55 : 1.25;
-      ctx.beginPath();
-      ctx.moveTo(pos.ax, pos.ay);
-      ctx.lineTo(lineEndX, lineEndY);
-      ctx.stroke();
+        ctx.strokeStyle = isSel
+          ? 'rgba(253, 224, 71, 0.96)'
+          : isHov
+          ? 'rgba(254, 240, 138, 0.94)'
+          : 'rgba(245, 190, 88, 0.86)';
+        ctx.lineWidth = isSel ? 1.55 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, lineStartY);
+        ctx.lineTo(lineEndX, lineEndY);
+        ctx.stroke();
+      }
 
-      // 2. Exact true-location pinpoint anchor dot at (ax, ay)
+      // 2. Pinpoint anchor dot (at exact (ax, ay) when unobstructed, or subtle terminal cap at silhouette rim)
       ctx.beginPath();
-      ctx.arc(pos.ax, pos.ay, 2.2, 0, Math.PI * 2);
+      ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.8 : 2.2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(4, 10, 24, 0.88)';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(pos.ax, pos.ay, 1.35, 0, Math.PI * 2);
+      ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.15 : 1.35, 0, Math.PI * 2);
       ctx.fillStyle = '#fef3c7';
       ctx.fill();
 
-      // 3. Soft glowing outer turquoise-gold halo around callout pearl (x, y)
+      // 3. Soft glowing outer turquoise-gold halo around callout pearl (px, py)
       const haloR = r * (isSel ? 2.45 : isHov ? 2.25 : 2.05);
-      const haloGrad = ctx.createRadialGradient(pos.x, pos.y, r * 0.45, pos.x, pos.y, haloR);
+      const haloGrad = ctx.createRadialGradient(px, py, r * 0.45, px, py, haloR);
       if (isSel || isHov) {
         haloGrad.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
         haloGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.34)');
@@ -1275,22 +1513,22 @@ export class LabelEngine {
       }
       ctx.fillStyle = haloGrad;
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, haloR, 0, Math.PI * 2);
+      ctx.arc(px, py, haloR, 0, Math.PI * 2);
       ctx.fill();
 
       // 4. Crisp dark contrast bezel behind jewel disc
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r + 1.1, 0, Math.PI * 2);
+      ctx.arc(px, py, r + 1.1, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(4, 10, 24, 0.86)';
       ctx.fill();
 
       // 5. High-DPI glowing turquoise-gold jewel disc (radius = 7.5px)
       const pearlGrad = ctx.createRadialGradient(
-        pos.x - r * 0.28,
-        pos.y - r * 0.28,
+        px - r * 0.28,
+        py - r * 0.28,
         r * 0.12,
-        pos.x,
-        pos.y,
+        px,
+        py,
         r
       );
       if (isSel) {
@@ -1305,7 +1543,7 @@ export class LabelEngine {
         pearlGrad.addColorStop(1, '#d97706');
       }
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+      ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fillStyle = pearlGrad;
       ctx.fill();
 
@@ -1316,20 +1554,173 @@ export class LabelEngine {
 
       // Tiny bright specular glint
       ctx.beginPath();
-      ctx.arc(pos.x - r * 0.30, pos.y - r * 0.30, r * 0.22, 0, Math.PI * 2);
+      ctx.arc(px - r * 0.30, py - r * 0.30, r * 0.22, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.fill();
 
       ctx.restore();
 
-      this._enclavePearlBoxes.push({
+      const pearlBox = {
         iso2: m.iso2,
-        x1: pos.x - r - 2,
-        y1: pos.y - r - 2,
-        x2: pos.x + r + 2,
-        y2: pos.y + r + 2
+        x1: px - 14,
+        y1: py - 14,
+        x2: px + 14,
+        y2: py + 14,
+        cx: px,
+        cy: py,
+        lineStartX,
+        lineStartY,
+        lineEndX,
+        lineEndY
+      };
+      this._enclavePearlBoxes.push(pearlBox);
+      if (boxes) {
+        boxes.push({ x1: pearlBox.x1, y1: pearlBox.y1, x2: pearlBox.x2, y2: pearlBox.y2 });
+      }
+      const ox = px - ax;
+      const oy = py - ay;
+      this._resolvedEnclavePos.set(m.iso2, {
+        x: px,
+        y: py,
+        ax,
+        ay,
+        ox,
+        oy,
+        isCallout: true,
+        visible: true
       });
+      this.globe?.setEnclaveCalloutOverride?.(m.iso2, ox, oy);
     }
+  }
+
+  _collectLandmarkModelObstacles({ dist, camera, detailActive, boxes }) {
+    if (dist >= 21.5 && !detailActive) return;
+
+    const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+    const seenKeys = new Set();
+
+    const addSilhouette = (s) => {
+      if (!s || !Number.isFinite(s.x1) || !Number.isFinite(s.y1)) return;
+      if (
+        s.x2 < sr.left - 44 ||
+        s.x1 > sr.right + 44 ||
+        s.y2 < sr.top - 44 ||
+        s.y1 > sr.bottom + 44
+      ) {
+        return;
+      }
+      const key = s.id ? `id:${s.id}` : `nm:${s.name}:${Math.round(s.baseX / 12)}:${Math.round(s.baseY / 12)}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+
+      this._landmarkModelBoxes.push(s);
+      boxes.push({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 });
+    };
+
+    if (typeof this.globe?.getLandmarkScreenSilhouettes === 'function') {
+      const sils = this.globe.getLandmarkScreenSilhouettes();
+      if (Array.isArray(sils)) {
+        for (let i = 0; i < sils.length; i++) {
+          addSilhouette(sils[i]);
+        }
+      }
+    }
+
+    // Guarantee avoidance boxes exist for every visible detail landmark even before 3D meshes finish mounting
+    if (detailActive && this._detailLandmarks.length > 0) {
+      for (let i = 0; i < this._detailLandmarks.length; i++) {
+        const lm = this._detailLandmarks[i];
+        if (lm.id && seenKeys.has(`id:${lm.id}`)) continue;
+        const pt = this.globe.projectLatLon(lm.lat, lm.lon);
+        if (!pt.visible) continue;
+        if (computeHorizonDot(lm.unit, camera) <= 0.06) continue;
+        const alreadyNear = this._landmarkModelBoxes.some(
+          (b) =>
+            !b.isAmbient &&
+            ((lm.id && b.id === lm.id) ||
+              (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 36))
+        );
+        if (alreadyNear) continue;
+
+        addSilhouette({
+          id: lm.id || null,
+          name: lm.name || '',
+          iso2: this._detailIso2 || '',
+          isAmbient: false,
+          baseX: pt.x,
+          baseY: pt.y,
+          centerX: pt.x,
+          centerY: pt.y,
+          discRadiusPx: 32,
+          topX: pt.x,
+          topY: pt.y - 46,
+          x1: pt.x - 32,
+          y1: pt.y - 46,
+          x2: pt.x + 32,
+          y2: pt.y + 28
+        });
+      }
+    }
+  }
+
+  _findBlockingLandmarkBox(x1, y1, x2, y2) {
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  _findBlockingEnclavePearlBox(x1, y1, x2, y2) {
+    for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
+      const b = this._enclavePearlBoxes[i];
+      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  _intersectsAnyBox(boxes, x1, y1, x2, y2) {
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _getLandmarkSilhouette(lm, pt) {
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (b.isAmbient) continue;
+      if (
+        (lm.id && b.id === lm.id) ||
+        (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 42)
+      ) {
+        return b;
+      }
+    }
+    return {
+      id: lm.id || null,
+      name: lm.name || '',
+      iso2: this._detailIso2 || '',
+      isAmbient: false,
+      baseX: pt.x,
+      baseY: pt.y,
+      centerX: pt.x,
+      centerY: pt.y,
+      discRadiusPx: 32,
+      topX: pt.x,
+      topY: pt.y - 46,
+      x1: pt.x - 32,
+      y1: pt.y - 46,
+      x2: pt.x + 32,
+      y2: pt.y + 28
+    };
   }
 
   _renderLandmarkBadges({ dist, camera, boxes }) {
@@ -1444,37 +1835,56 @@ export class LabelEngine {
       const pillW = Math.ceil(textW + padX * 2);
       const pillH = isSel ? 23 : 21;
 
+      const sil = this._getLandmarkSilhouette(lm, pt);
       const spread = declutterCompact ? 5 : 0;
-      const cLeftAbove = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y - (18 + spread) };
-      const cLeft = { cx: pt.x - pillW * 0.5 - (13 + spread), cy: pt.y + 4 };
-      const cLeftBelow = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y + (22 + spread) };
-      const cAbove = { cx: pt.x, cy: pt.y - (26 + spread) };
-      const cBelow = { cx: pt.x, cy: pt.y + (23 + spread) };
-      const cRightAbove = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y - (18 + spread) };
-      const cRight = { cx: pt.x + pillW * 0.5 + (13 + spread), cy: pt.y + 4 };
-      const cRightBelow = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y + (22 + spread) };
+      const gapX = pillPad + 5 + spread;
+      const gapY = pillPad + 4 + spread;
+      const silMidY = (sil.y1 + sil.y2) * 0.5;
 
-      // Prioritize Left / Above / Below candidates whenever the pin sits near safeRect right/bottom edge
-      // so East-coast landmarks ("Statue of Liberty", "Historic Pelourinho") swing cleanly clear of the drawer!
-      const nearRightEdge = pt.x + pillW + 18 > safeMaxX;
-      const nearBottomEdge = pt.y + pillH + 18 > safeMaxY;
+      // Anchor landmark pills strictly clear of the 3D monument silhouette:
+      // above the spire tip or cleanly offset laterally to left/right/below!
+      const cAbove = { cx: sil.topX, cy: sil.y1 - pillH * 0.5 - gapY };
+      const cRightAbove = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y1 + pillH * 0.5 - 2 };
+      const cLeftAbove = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y1 + pillH * 0.5 - 2 };
+      const cRight = { cx: sil.x2 + pillW * 0.5 + gapX, cy: silMidY };
+      const cLeft = { cx: sil.x1 - pillW * 0.5 - gapX, cy: silMidY };
+      const cRightBelow = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y2 + pillH * 0.5 + 2 };
+      const cLeftBelow = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y2 + pillH * 0.5 + 2 };
+      const cBelow = { cx: sil.baseX, cy: sil.y2 + pillH * 0.5 + gapY };
+      const cAboveHigh = { cx: sil.topX, cy: sil.y1 - pillH * 1.5 - gapY - 4 };
+
+      // Prioritize Left / Above / Below candidates whenever the monument sits near safeRect edges
+      // so East-coast & top/bottom landmarks swing cleanly clear of the Dossier drawer & 3D spire!
+      const nearRightEdge = sil.x2 + pillW + gapX + 6 > safeMaxX;
+      const nearBottomEdge = sil.y2 + pillH + gapY + 6 > safeMaxY;
+      const nearTopEdge = sil.y1 - pillH - gapY - 6 < safeMinY;
       let candidates;
       if (nearRightEdge && nearBottomEdge) {
-        candidates = [cLeftAbove, cAbove, cLeft, cRightAbove, cLeftBelow, cBelow];
+        candidates = [cAbove, cLeftAbove, cLeft, cAboveHigh, cLeftBelow, cRightAbove];
       } else if (nearRightEdge) {
-        candidates = [cLeftAbove, cLeft, cLeftBelow, cAbove, cBelow, cRightAbove, cRight];
+        candidates = [cAbove, cLeftAbove, cLeft, cLeftBelow, cBelow, cAboveHigh, cRightAbove];
+      } else if (nearTopEdge) {
+        candidates = [cRightAbove, cLeftAbove, cRight, cLeft, cBelow, cRightBelow, cLeftBelow];
       } else if (nearBottomEdge) {
-        candidates = [cAbove, cLeftAbove, cRightAbove, cLeft, cRight, cBelow];
+        candidates = [cAbove, cRightAbove, cLeftAbove, cLeft, cRight, cAboveHigh];
       } else {
-        candidates = [cRightAbove, cAbove, cLeftAbove, cRight, cLeft, cBelow, cLeftBelow, cRightBelow];
+        candidates = [cAbove, cRightAbove, cLeftAbove, cRight, cLeft, cRightBelow, cLeftBelow, cBelow, cAboveHigh];
       }
 
-      // Add cleanly safe-rect-clamped fallback candidates (short tether to pin) before ever dropping a pill
+      // Add cleanly safe-rect-clamped fallback candidates strictly outside silhouette before dropping a pill
       if (safeMaxX - safeMinX >= pillW + 4 && safeMaxY - safeMinY >= pillH + 4) {
-        const clampedCx = clamp(pt.x, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
-        const clampedCyUp = clamp(pt.y - 24, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
-        const clampedCyDn = clamp(pt.y + 22, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
-        if (Math.abs(clampedCx - pt.x) <= pillW * 0.72 + 28) {
+        const clampedCx = clamp(sil.topX, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
+        const clampedCyUp = clamp(
+          sil.y1 - pillH * 0.5 - gapY,
+          safeMinY + pillH * 0.5 + 2,
+          safeMaxY - pillH * 0.5 - 2
+        );
+        const clampedCyDn = clamp(
+          sil.y2 + pillH * 0.5 + gapY,
+          safeMinY + pillH * 0.5 + 2,
+          safeMaxY - pillH * 0.5 - 2
+        );
+        if (Math.abs(clampedCx - sil.topX) <= pillW * 0.78 + 32) {
           candidates.push({ cx: clampedCx, cy: clampedCyUp }, { cx: clampedCx, cy: clampedCyDn });
         }
       }
@@ -1502,13 +1912,28 @@ export class LabelEngine {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // Delicate glowing hairline tether from pin base to nearest pill edge
-      const tetherX = clamp(pt.x, x1 + 6, x2 - 6);
-      const tetherY = clamp(pt.y, y1 + 4, y2 - 4);
+      // Delicate glowing hairline tether anchored to monument tip/flank/base (never slashing across 3D model)
+      let originX = sil.baseX;
+      let originY = sil.baseY;
+      if (y2 <= sil.y1) {
+        originX = sil.topX;
+        originY = sil.y1 + 3;
+      } else if (x1 >= sil.x2) {
+        originX = sil.x2 - 4;
+        originY = clamp(cy, sil.y1 + 6, sil.baseY);
+      } else if (x2 <= sil.x1) {
+        originX = sil.x1 + 4;
+        originY = clamp(cy, sil.y1 + 6, sil.baseY);
+      } else if (y1 >= sil.y2) {
+        originX = sil.baseX;
+        originY = sil.y2 - 3;
+      }
+      const tetherX = clamp(originX, x1 + 6, x2 - 6);
+      const tetherY = clamp(originY, y1 + 4, y2 - 4);
       ctx.strokeStyle = isSel ? 'rgba(253, 224, 71, 0.85)' : `rgba(${style.rgb}, 0.65)`;
       ctx.lineWidth = isSel ? 1.5 : 1.1;
       ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
+      ctx.moveTo(originX, originY);
       ctx.lineTo(tetherX, tetherY);
       ctx.stroke();
 
@@ -2075,10 +2500,13 @@ export class LabelEngine {
     const textH = fontSize + 3;
 
     // For enclave callout microstates (VA, SM, MC, LI, AD), anchor text cleanly beside the
-    // offset callout jewel disc (in the same open direction) instead of stacking over the host capital!
+    // resolved callout jewel disc (in the same open direction) instead of stacking over the host capital!
     const callPos =
-      c.isMicrostate && typeof this.globe?.getMicrostateCalloutScreenPos === 'function'
-        ? this.globe.getMicrostateCalloutScreenPos(c)
+      c.isMicrostate
+        ? this._resolvedEnclavePos.get(c.iso2) ||
+          (typeof this.globe?.getMicrostateCalloutScreenPos === 'function'
+            ? this.globe.getMicrostateCalloutScreenPos(c)
+            : null)
         : null;
     const useEnclaveCalloutAnchor = Boolean(callPos && callPos.isCallout && callPos.visible);
 
@@ -2086,17 +2514,20 @@ export class LabelEngine {
     let drawY = pt.y;
     let usedOffset = false;
 
+    const isSameAsCountry =
+      c.capital && c.capital.trim().toLowerCase() === c.name.trim().toLowerCase();
+
     if (useEnclaveCalloutAnchor) {
       const sideSign = callPos.ox < -4 ? -1 : callPos.ox > 4 ? 1 : 0;
       const vSign = callPos.oy < -4 ? -1 : callPos.oy > 4 ? 1 : 0;
       const enclaveOffsets = [
         sideSign !== 0
-          ? { cx: callPos.x + sideSign * (textW * 0.5 + 12), cy: callPos.y + vSign * 2 }
-          : { cx: callPos.x, cy: callPos.y + (vSign || 1) * (textH * 0.5 + 12) },
-        { cx: callPos.x - textW * 0.5 - 12, cy: callPos.y },
-        { cx: callPos.x + textW * 0.5 + 12, cy: callPos.y },
-        { cx: callPos.x, cy: callPos.y + textH * 0.5 + 12 },
-        { cx: callPos.x, cy: callPos.y - textH * 0.5 - 12 }
+          ? { cx: callPos.x + sideSign * (textW * 0.5 + 18), cy: callPos.y + vSign * 2 }
+          : { cx: callPos.x, cy: callPos.y + (vSign || 1) * (textH * 0.5 + 18) },
+        { cx: callPos.x - textW * 0.5 - 18, cy: callPos.y },
+        { cx: callPos.x + textW * 0.5 + 18, cy: callPos.y },
+        { cx: callPos.x, cy: callPos.y + textH * 0.5 + 18 },
+        { cx: callPos.x, cy: callPos.y - textH * 0.5 - 18 }
       ];
       let foundEnclave = false;
       for (const off of enclaveOffsets) {
@@ -2119,18 +2550,51 @@ export class LabelEngine {
       }
       if (!foundEnclave) return false;
     } else {
-      // Multi-anchor placement for non-enclave microstates when zoomed in
-      const primaryPlaced = this._tryReserveBox(
+      // When a country's centroid title would cover its own capital's exact geographic point
+      // (e.g. Spain/Madrid, Malta/Valletta), gently nudge the regional country title north so
+      // the capital's golden diamond remains pinned at its exact true coordinate beneath it.
+      let preferredY = drawY;
+      if (showCapital && c.capital && !isSameAsCountry) {
+        const capPtPreview = this.globe.projectLatLon(c.capitalLat, c.capitalLon);
+        if (
+          capPtPreview.visible &&
+          Math.abs(capPtPreview.x - drawX) <= textW * 0.5 + 6 &&
+          Math.abs(capPtPreview.y - drawY) <= textH * 0.5 + 6
+        ) {
+          preferredY = capPtPreview.y - textH * 0.5 - (priority === 'selected' ? 10 : 8);
+        }
+      }
+
+      let primaryPlaced = this._tryReserveBox(
         boxes,
         drawX - textW * 0.5,
-        drawY - textH * 0.5,
+        preferredY - textH * 0.5,
         drawX + textW * 0.5,
-        drawY + textH * 0.5,
+        preferredY + textH * 0.5,
         pad,
         10
       );
+      if (primaryPlaced) {
+        drawY = preferredY;
+      } else if (preferredY !== pt.y) {
+        primaryPlaced = this._tryReserveBox(
+          boxes,
+          drawX - textW * 0.5,
+          pt.y - textH * 0.5,
+          drawX + textW * 0.5,
+          pt.y + textH * 0.5,
+          pad,
+          10
+        );
+      }
 
       if (!primaryPlaced) {
+        const blockingModel = this._findBlockingLandmarkBox(
+          pt.x - textW * 0.5 - pad,
+          pt.y - textH * 0.5 - pad,
+          pt.x + textW * 0.5 + pad,
+          pt.y + textH * 0.5 + pad
+        );
         if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
           const offsets = [
             { cx: pt.x - textW * 0.5 - 10, cy: pt.y - 3 },
@@ -2161,6 +2625,60 @@ export class LabelEngine {
             }
           }
           if (!found) return false;
+        } else if (priority === 'selected' || priority === 'hovered' || blockingModel) {
+          // If a 3D monument sits right on the country centroid (or multiple monuments cluster
+          // around it like Venice/Florence/Dolomites in Northern Italy), step cleanly into open space
+          const stepOffsets = blockingModel
+            ? [
+                { cx: pt.x, cy: blockingModel.y2 + textH * 0.5 + pad + 4 },
+                { cx: pt.x, cy: blockingModel.y1 - textH * 0.5 - pad - 4 },
+                { cx: blockingModel.x1 - textW * 0.5 - pad - 4, cy: pt.y },
+                { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: pt.y },
+                { cx: blockingModel.x1 - textW * 0.5 - pad - 4, cy: blockingModel.y1 + textH * 0.5 },
+                { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: blockingModel.y1 + textH * 0.5 },
+                { cx: blockingModel.x1 - textW * 0.5 - pad - 4, cy: blockingModel.y2 - textH * 0.5 },
+                { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: blockingModel.y2 - textH * 0.5 },
+                { cx: pt.x, cy: pt.y + 34 },
+                { cx: pt.x, cy: pt.y - 44 }
+              ]
+            : [
+                { cx: pt.x, cy: pt.y + 24 },
+                { cx: pt.x, cy: pt.y - 24 },
+                { cx: pt.x - textW * 0.5 - 16, cy: pt.y },
+                { cx: pt.x + textW * 0.5 + 16, cy: pt.y }
+              ];
+          if (priority === 'selected' || priority === 'hovered') {
+            for (const rOff of [52, 74, 96]) {
+              stepOffsets.push(
+                { cx: pt.x - rOff, cy: pt.y - rOff * 0.35 },
+                { cx: pt.x + rOff, cy: pt.y - rOff * 0.35 },
+                { cx: pt.x - rOff, cy: pt.y + rOff * 0.35 },
+                { cx: pt.x + rOff, cy: pt.y + rOff * 0.35 },
+                { cx: pt.x, cy: pt.y - rOff },
+                { cx: pt.x, cy: pt.y + rOff }
+              );
+            }
+          }
+          let foundStep = false;
+          for (const off of stepOffsets) {
+            if (
+              this._tryReserveBox(
+                boxes,
+                off.cx - textW * 0.5,
+                off.cy - textH * 0.5,
+                off.cx + textW * 0.5,
+                off.cy + textH * 0.5,
+                pad,
+                10
+              )
+            ) {
+              drawX = off.cx;
+              drawY = off.cy;
+              foundStep = true;
+              break;
+            }
+          }
+          if (!foundStep) return false;
         } else {
           return false;
         }
@@ -2169,6 +2687,15 @@ export class LabelEngine {
 
     const x1 = drawX - textW * 0.5;
     const y2 = drawY + textH * 0.5;
+    this._drawnCountryBoxes.push({
+      iso2: c.iso2,
+      name: c.name,
+      priority,
+      x1,
+      y1: drawY - textH * 0.5,
+      x2: drawX + textW * 0.5,
+      y2
+    });
 
     // Delicate 1px leader tick when a microstate label cleanly shifts away from an adjacent capital
     if (usedOffset) {
@@ -2204,8 +2731,6 @@ export class LabelEngine {
 
     // Optional Capital Diamond Star & Label (when zoomed in < 19 or selected)
     // Skip duplicate identical capital text for city-states (e.g., Vatican City / Monaco / Singapore)
-    const isSameAsCountry =
-      c.capital && c.capital.trim().toLowerCase() === c.name.trim().toLowerCase();
     if (showCapital && c.capital && !isSameAsCountry) {
       this._renderCapitalLabel(c, { x: drawX, y: drawY }, y2, { priority, camera, boxes, horizonAlpha });
     }
@@ -2227,9 +2752,8 @@ export class LabelEngine {
     const capFont = `500 ${capFontSize}px ${FONT_SANS}`;
     const capText = c.capital;
     const capW = this._measureTracked(capFont, capText, 0);
+    const textHalfW = capW * 0.5;
 
-    // If capital sits right on top of country centroid (e.g., compact nations),
-    // tuck the diamond + capital cleanly beneath the country name so they never collide!
     const closeToCentroid =
       Math.hypot(capPt.x - countryScreenPt.x, capPt.y - countryScreenPt.y) < 18;
 
@@ -2243,36 +2767,193 @@ export class LabelEngine {
         ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
         : `rgba(253, 224, 71, ${(alpha * 0.88).toFixed(3)})`;
     const strokeStyle = `rgba(5, 11, 24, ${(alpha * 0.96).toFixed(3)})`;
+    const halfH = capFontSize * 0.55;
+    const totalW = diamondSize * 2 + 5 + capW;
 
-    if (closeToCentroid) {
-      const totalW = diamondSize * 2 + 5 + capW;
-      const cy = countryBottomY + (priority === 'selected' ? 10.5 : 8.5);
-      const startX = countryScreenPt.x - totalW * 0.5;
-      const bx1 = startX;
-      const by1 = cy - capFontSize * 0.55;
-      const bx2 = startX + totalW;
-      const by2 = cy + capFontSize * 0.55;
+    // Geographic accuracy invariant:
+    // NEVER draw a capital diamond at a displaced offset coordinate!
+    // Check whether true geographic (capPt.x, capPt.y) sits inside a 3D monument silhouette,
+    // an enclave callout pearl, or an already-placed label box.
+    const diamondHitPad = diamondSize + 3;
+    const blockingModel = this._findBlockingLandmarkBox(
+      capPt.x - diamondHitPad,
+      capPt.y - diamondHitPad,
+      capPt.x + diamondHitPad,
+      capPt.y + diamondHitPad
+    );
+    const blockingPearl = !blockingModel
+      ? this._findBlockingEnclavePearlBox(
+          capPt.x - diamondHitPad,
+          capPt.y - diamondHitPad,
+          capPt.x + diamondHitPad,
+          capPt.y + diamondHitPad
+        )
+      : null;
 
-      if (!this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) return;
+    const tetherClearOfObstacles = (sx, sy, ex, ey, ignoreObs = null) => {
+      for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+        const b = this._landmarkModelBoxes[i];
+        if (b === ignoreObs) continue;
+        if (segmentIntersectsBox(sx, sy, ex, ey, b)) return false;
+      }
+      for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
+        const b = this._enclavePearlBoxes[i];
+        if (b === ignoreObs) continue;
+        if (segmentIntersectsBox(sx, sy, ex, ey, b)) return false;
+      }
+      return true;
+    };
 
-      this._drawCapitalDiamond(startX + diamondSize, cy, diamondSize, diamondFill, strokeStyle);
-      this._drawTrackedText(
-        capText,
-        startX + diamondSize * 2 + 5 + capW * 0.5,
-        cy,
-        capFont,
-        0,
-        fillStyle,
-        strokeStyle,
-        3.0
-      );
-    } else {
-      // Multi-anchor placement around true geographic capital diamond (Right -> Left -> Above -> Below)
-      const halfH = capFontSize * 0.55;
+    const drawTetherAndTerminalDot = (sx, sy, dotX, dotY, drawDot) => {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.lineCap = 'round';
+      if (Math.hypot(dotX - sx, dotY - sy) >= 2.0) {
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(alpha * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(dotX, dotY);
+        ctx.stroke();
+      }
+      if (drawDot) {
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(5, 11, 24, ${(alpha * 0.86).toFixed(3)})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(dotX, dotY, 2.0, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 224, 71, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    // Helper for Case 1 (monument-obstructed) and Case 3 (pearl-obstructed):
+    // Places ONLY text (NEVER a displaced map diamond!) cleanly outside ALL placedBoxes,
+    // tethered from the exterior edge of `obs` in the direction of true `capPt` with a tiny 2px golden dot.
+    const tryTextOnlyAroundObstacle = (obs) => {
+      const gap = 8;
+      const baseCy = clamp(capPt.y, obs.y1 + halfH, obs.y2 - halfH);
+      const stepped = [
+        { cx: capPt.x, cy: obs.y2 + halfH + gap },                       // Below plinth
+        { cx: obs.x2 + textHalfW + gap, cy: obs.y2 + halfH + 4 },        // Below-right
+        { cx: obs.x1 - textHalfW - gap, cy: obs.y2 + halfH + 4 },        // Below-left
+        { cx: obs.x2 + textHalfW + gap, cy: baseCy },                    // Right of base
+        { cx: obs.x1 - textHalfW - gap, cy: baseCy },                    // Left of base
+        { cx: obs.x2 + textHalfW + gap, cy: obs.y2 - halfH },            // Lower-right
+        { cx: obs.x1 - textHalfW - gap, cy: obs.y2 - halfH },            // Lower-left
+        { cx: capPt.x + textHalfW + 10, cy: obs.y2 + halfH + gap },      // Below shifted right
+        { cx: capPt.x - textHalfW - 10, cy: obs.y2 + halfH + gap },      // Below shifted left
+        { cx: capPt.x, cy: obs.y2 + halfH * 3 + gap + 6 },               // Further below
+        { cx: obs.x2 + textHalfW + gap, cy: obs.y1 + halfH },            // Upper-right
+        { cx: obs.x1 - textHalfW - gap, cy: obs.y1 + halfH },            // Upper-left
+        { cx: capPt.x, cy: obs.y1 - halfH - gap }                        // Above tip (last resort)
+      ];
+
+      for (const s of stepped) {
+        const bx1 = s.cx - textHalfW;
+        const by1 = s.cy - halfH;
+        const bx2 = s.cx + textHalfW;
+        const by2 = s.cy + halfH;
+
+        const edgeX = clamp(capPt.x, bx1, bx2);
+        const edgeY = clamp(capPt.y, by1, by2);
+        const vx = capPt.x - edgeX;
+        const vy = capPt.y - edgeY;
+        const vLen = Math.hypot(vx, vy) || 1;
+        const dotX = edgeX + (vx / vLen) * 3.5;
+        const dotY = edgeY + (vy / vLen) * 3.5;
+
+        const rx1 = Math.min(bx1, dotX - 2.5);
+        const ry1 = Math.min(by1, dotY - 2.5);
+        const rx2 = Math.max(bx2, dotX + 2.5);
+        const ry2 = Math.max(by2, dotY + 2.5);
+
+        // Compute exterior tether start on `obs` along true anchor -> label ray
+        let sx;
+        let sy;
+        if (pointInsideBox(capPt.x, capPt.y, obs)) {
+          const tExit = rayExitBoxT(capPt.x, capPt.y, dotX, dotY, obs);
+          sx = capPt.x + (dotX - capPt.x) * tExit;
+          sy = capPt.y + (dotY - capPt.y) * tExit;
+        } else {
+          sx = clamp(dotX, obs.x1, obs.x2);
+          sy = clamp(dotY, obs.y1, obs.y2);
+        }
+        // Push tether start 1px outside `obs` along ray toward dot so tether stays strictly exterior
+        const tx = dotX - sx;
+        const ty = dotY - sy;
+        const tLen = Math.hypot(tx, ty);
+        if (tLen > 2) {
+          sx += (tx / tLen) * 1.0;
+          sy += (ty / tLen) * 1.0;
+        }
+
+        if (!tetherClearOfObstacles(sx, sy, dotX, dotY, obs)) continue;
+        if (this._tryReserveBox(boxes, rx1, ry1, rx2, ry2, 3, 10)) {
+          drawTetherAndTerminalDot(sx, sy, dotX, dotY, true);
+          this._drawTrackedText(capText, s.cx, s.cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+          this._drawnCapitalBoxes.push({
+            iso2: c.iso2,
+            capital: capText,
+            capX: capPt.x,
+            capY: capPt.y,
+            hasDiamond: false,
+            diamondX: null,
+            diamondY: null,
+            x1: rx1,
+            y1: ry1,
+            x2: rx2,
+            y2: ry2
+          });
+          return true;
+        }
+      }
+      return false;
+    };
+
+    // CASE 1: True geographic capital lies inside a 3D monument silhouette (e.g., Rome/Colosseum,
+    // Paris/Eiffel, Cairo/Giza, Athens/Parthenon). Never draw a buried or displaced diamond!
+    if (blockingModel) {
+      tryTextOnlyAroundObstacle(blockingModel);
+      return;
+    }
+
+    // CASE 3a: True geographic capital lies inside an enclave callout pearl. Never draw a displaced diamond!
+    if (blockingPearl) {
+      tryTextOnlyAroundObstacle(blockingPearl);
+      return;
+    }
+
+    // Check if the diamond at true (capPt.x, capPt.y) fits inside safeRect and clears existing placed boxes
+    const sr = this._frameSafeRect;
+    const minSafeX = sr ? Math.max(10, sr.left) : 10;
+    const minSafeY = sr ? Math.max(10, sr.top) : 10;
+    const maxSafeX = sr ? Math.min(this._width - 10, sr.right) : this._width - 10;
+    const maxSafeY = sr ? Math.min(this._height - 10, sr.bottom) : this._height - 10;
+    const diamondBox = {
+      x1: capPt.x - diamondSize - 1,
+      y1: capPt.y - diamondSize - 1,
+      x2: capPt.x + diamondSize + 1,
+      y2: capPt.y + diamondSize + 1
+    };
+    const diamondInSafe =
+      diamondBox.x1 >= minSafeX &&
+      diamondBox.y1 >= minSafeY &&
+      diamondBox.x2 <= maxSafeX &&
+      diamondBox.y2 <= maxSafeY;
+    const diamondClear =
+      diamondInSafe &&
+      !this._intersectsAnyBox(boxes, diamondBox.x1, diamondBox.y1, diamondBox.x2, diamondBox.y2);
+
+    // CASE 2: True geographic (capPt.x, capPt.y) is visible & unobstructed -> ALWAYS pin diamond at exact (capPt.x, capPt.y)!
+    if (diamondClear) {
+      // 2a. Tight standard anchors around true geographic diamond (Right -> Left -> Below -> Above)
       const anchors = [
         // Right of diamond
         {
-          labelX: capPt.x + diamondSize + 5 + capW * 0.5,
+          labelX: capPt.x + diamondSize + 5 + textHalfW,
           labelY: capPt.y,
           bx1: capPt.x - diamondSize - 1,
           by1: capPt.y - halfH,
@@ -2281,7 +2962,7 @@ export class LabelEngine {
         },
         // Left of diamond
         {
-          labelX: capPt.x - diamondSize - 5 - capW * 0.5,
+          labelX: capPt.x - diamondSize - 5 - textHalfW,
           labelY: capPt.y,
           bx1: capPt.x - diamondSize - 5 - capW,
           by1: capPt.y - halfH,
@@ -2292,28 +2973,168 @@ export class LabelEngine {
         {
           labelX: capPt.x,
           labelY: capPt.y + diamondSize + halfH + 3,
-          bx1: capPt.x - capW * 0.5,
-          by1: capPt.y - diamondSize,
-          bx2: capPt.x + capW * 0.5,
+          bx1: Math.min(capPt.x - textHalfW, capPt.x - diamondSize - 1),
+          by1: capPt.y - diamondSize - 1,
+          bx2: Math.max(capPt.x + textHalfW, capPt.x + diamondSize + 1),
           by2: capPt.y + diamondSize + capFontSize + 4
         },
         // Above diamond
         {
           labelX: capPt.x,
           labelY: capPt.y - diamondSize - halfH - 3,
-          bx1: capPt.x - capW * 0.5,
+          bx1: Math.min(capPt.x - textHalfW, capPt.x - diamondSize - 1),
           by1: capPt.y - diamondSize - capFontSize - 4,
-          bx2: capPt.x + capW * 0.5,
-          by2: capPt.y + diamondSize
+          bx2: Math.max(capPt.x + textHalfW, capPt.x + diamondSize + 1),
+          by2: capPt.y + diamondSize + 1
         }
       ];
 
       for (const a of anchors) {
-        if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 3, 10)) {
+        if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 2, 10)) {
           this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
           this._drawTrackedText(capText, a.labelX, a.labelY, capFont, 0, fillStyle, strokeStyle, 3.0);
+          this._drawnCapitalBoxes.push({
+            iso2: c.iso2,
+            capital: capText,
+            capX: capPt.x,
+            capY: capPt.y,
+            hasDiamond: true,
+            diamondX: capPt.x,
+            diamondY: capPt.y,
+            x1: a.bx1,
+            y1: a.by1,
+            x2: a.bx2,
+            y2: a.by2
+          });
           return;
         }
+      }
+
+      // 2b. Tight anchors clipped a nearby box (e.g., adjacent monument or country title):
+      // Keep the golden diamond STRICTLY PINNED at exact true (capPt.x, capPt.y) and step ONLY
+      // the text label aside, connecting with a short hairline leader if displaced > 10px!
+      const steppedTextCandidates = [];
+      const nearbyObs = this._findBlockingLandmarkBox(
+        capPt.x - totalW,
+        capPt.y - 28,
+        capPt.x + totalW,
+        capPt.y + 28
+      );
+      if (nearbyObs) {
+        const gap = 8;
+        const baseCy = clamp(capPt.y, nearbyObs.y1 + halfH, nearbyObs.y2 - halfH);
+        steppedTextCandidates.push(
+          { cx: capPt.x, cy: nearbyObs.y2 + halfH + gap },
+          { cx: nearbyObs.x2 + textHalfW + gap, cy: baseCy },
+          { cx: nearbyObs.x1 - textHalfW - gap, cy: baseCy },
+          { cx: nearbyObs.x2 + textHalfW + gap, cy: nearbyObs.y2 + halfH + 4 },
+          { cx: nearbyObs.x1 - textHalfW - gap, cy: nearbyObs.y2 + halfH + 4 },
+          { cx: capPt.x, cy: nearbyObs.y1 - halfH - gap }
+        );
+      }
+      if (closeToCentroid) {
+        steppedTextCandidates.push({
+          cx: countryScreenPt.x,
+          cy: countryBottomY + (priority === 'selected' ? 11 : 9)
+        });
+      }
+      for (const distOff of [16, 28, 42]) {
+        steppedTextCandidates.push(
+          { cx: capPt.x + textHalfW + distOff, cy: capPt.y },
+          { cx: capPt.x - textHalfW - distOff, cy: capPt.y },
+          { cx: capPt.x, cy: capPt.y + halfH + distOff },
+          { cx: capPt.x, cy: capPt.y - halfH - distOff },
+          { cx: capPt.x + textHalfW + distOff * 0.75, cy: capPt.y + halfH + distOff * 0.75 },
+          { cx: capPt.x - textHalfW - distOff * 0.75, cy: capPt.y + halfH + distOff * 0.75 },
+          { cx: capPt.x + textHalfW + distOff * 0.75, cy: capPt.y - halfH - distOff * 0.75 },
+          { cx: capPt.x - textHalfW - distOff * 0.75, cy: capPt.y - halfH - distOff * 0.75 }
+        );
+      }
+
+      const diamondGuardBox = {
+        x1: capPt.x - diamondSize - 3,
+        y1: capPt.y - diamondSize - 3,
+        x2: capPt.x + diamondSize + 3,
+        y2: capPt.y + diamondSize + 3
+      };
+
+      for (const s of steppedTextCandidates) {
+        const bx1 = s.cx - textHalfW;
+        const by1 = s.cy - halfH;
+        const bx2 = s.cx + textHalfW;
+        const by2 = s.cy + halfH;
+        if (boxesOverlap(bx1, by1, bx2, by2, diamondGuardBox)) continue;
+
+        const edgeX = clamp(capPt.x, bx1, bx2);
+        const edgeY = clamp(capPt.y, by1, by2);
+        const dx = edgeX - capPt.x;
+        const dy = edgeY - capPt.y;
+        const edgeDist = Math.hypot(dx, dy);
+        if (edgeDist > 85) continue;
+
+        if (!tetherClearOfObstacles(capPt.x, capPt.y, edgeX, edgeY, null)) continue;
+
+        if (this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) {
+          boxes.push({
+            x1: diamondBox.x1,
+            y1: diamondBox.y1,
+            x2: diamondBox.x2,
+            y2: diamondBox.y2
+          });
+          this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
+          if (edgeDist > 10) {
+            const ux = dx / (edgeDist || 1);
+            const uy = dy / (edgeDist || 1);
+            const sx = capPt.x + ux * (diamondSize + 2.0);
+            const sy = capPt.y + uy * (diamondSize + 2.0);
+            const ex = edgeX - ux * 2.5;
+            const ey = edgeY - uy * 2.5;
+            drawTetherAndTerminalDot(sx, sy, ex, ey, false);
+          }
+          this._drawTrackedText(capText, s.cx, s.cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+          this._drawnCapitalBoxes.push({
+            iso2: c.iso2,
+            capital: capText,
+            capX: capPt.x,
+            capY: capPt.y,
+            hasDiamond: true,
+            diamondX: capPt.x,
+            diamondY: capPt.y,
+            x1: bx1,
+            y1: by1,
+            x2: bx2,
+            y2: by2
+          });
+          return;
+        }
+      }
+      return;
+    }
+
+    // CASE 3b: True (capPt.x, capPt.y) is covered by an already-placed label (e.g., compact nation
+    // whose country name sits right on the capital). Tuck ONLY the capital text cleanly beneath the
+    // country title — NEVER draw a misleading displaced diamond!
+    if (closeToCentroid) {
+      const cy = countryBottomY + (priority === 'selected' ? 10.5 : 8.5);
+      const bx1 = countryScreenPt.x - textHalfW;
+      const by1 = cy - halfH;
+      const bx2 = countryScreenPt.x + textHalfW;
+      const by2 = cy + halfH;
+      if (this._tryReserveBox(boxes, bx1, by1, bx2, by2, 2, 10)) {
+        this._drawTrackedText(capText, countryScreenPt.x, cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+        this._drawnCapitalBoxes.push({
+          iso2: c.iso2,
+          capital: capText,
+          capX: capPt.x,
+          capY: capPt.y,
+          hasDiamond: false,
+          diamondX: null,
+          diamondY: null,
+          x1: bx1,
+          y1: by1,
+          x2: bx2,
+          y2: by2
+        });
       }
     }
   }
@@ -2337,7 +3158,12 @@ export class LabelEngine {
     this._measureCache.clear();
     this._charWidthCache.clear();
     this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
     this._enclavePearlBoxes = [];
+    this._resolvedEnclavePos.clear();
+    this._drawnCapitalBoxes = [];
+    this._drawnCountryBoxes = [];
+    this.globe?.clearEnclaveCalloutOverrides?.();
     this._explicitSafeRect = null;
     this._frameSafeRect = null;
     this._detailStates = [];

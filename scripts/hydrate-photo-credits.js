@@ -17,12 +17,12 @@ const manifestPath = path.join(photosDir, 'manifest.json');
 const wondersManifestPath = path.join(photosDir, 'wonders-manifest.json');
 const creditsMdPath = path.join(photosDir, 'CREDITS.md');
 
-const USER_AGENT = 'LivingWorldAtlas/1.4 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
+const USER_AGENT = 'LivingWorldAtlas/1.5 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
 const BATCH_SIZE = 25;
 const BATCH_DELAY_MS = 900;
 
 const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor)$/i;
-const FORBIDDEN_LICENSE_RE = /CC\s*BY-SA\s*\/\s*Public\s*Domain/i;
+const FORBIDDEN_LICENSE_RE = /(?:CC\s*BY-SA\s*\/\s*Public\s*Domain|^Attribution$)/i;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,9 +64,14 @@ function cleanArtistText(rawHtml) {
   if (!rawHtml) return '';
   let s = stripHtmlPreserveStructure(rawHtml);
 
-  const takenByMatch = s.match(/This\s+Photo\s+was\s+taken\s+by\s+([^.;]+?)(?:\.|\s+Feel\s+free|\s*$)/i);
+  const takenByMatch = s.match(/(?:This\s+Photo\s+was\s+taken\s+by|Photography\s+captured\s+by|Photo(?:graph)?\s+by)\s+([^.;]+?)(?:\.|\s+Feel\s+free|\s*$)/i);
   if (takenByMatch) {
     s = takenByMatch[1].trim();
+  }
+
+  const creditsToMatch = s.match(/^Credits?\s+to\s+([^/]+?)(?:\s*\/\s*Wikimedia\s+Commons)?$/i);
+  if (creditsToMatch) {
+    s = creditsToMatch[1].trim();
   }
 
   const origUploaderMatch = s.match(/^Original\s+uploader\s+was\s+(.+?)(?:\s+at\s+[\w.-]+)?$/i);
@@ -83,9 +88,15 @@ function cleanArtistText(rawHtml) {
   // Strip Wikimedia signature timestamps like "19:28, 3. Jul. 2007 (CEST)" or "12:34, 5 May 2010 (UTC)"
   s = s.replace(/\s+\d{1,2}:\d{2},\s*\d{1,2}\.?\s+[A-Za-z]+\.?\s+\d{4}\s*\([A-Z]{2,5}\)/g, '');
 
-  // Clean Wikivoyage transfer boilerplate & localized User/Benutzer prefixes
-  s = s.replace(/^(?:User|Benutzer|Utilisateur|Usuario):\s*(?:\(WT-shared\)\s*)?(.+?)\s+at\s+wts\s+wikivoyage$/i, '$1 (Wikivoyage)');
-  s = s.replace(/^(?:User|Benutzer|Utilisateur|Usuario):\s*/i, '');
+  // Strip inline permission/license notes appended after a dash
+  s = s.replace(/\s*-\s*give\s+free\s+of\s+charge\s+right.*$/i, '');
+  s = s.replace(/\s*-\s*User:\s*\(WT-shared\)\s*[^\s]+\s+at\s+wts\s+wikivoyage$/i, '');
+
+  // Clean Wikivoyage transfer boilerplate & localized/interwiki User/Benutzer prefixes
+  s = s.replace(/^(?:w:[a-z-]+:)?(?:User|Benutzer|Utilisateur|Usuario):\s*(?:\(WT-shared\)\s*)?(.+?)\s+at\s+wts\s+wikivoyage$/i, '$1 (Wikivoyage)');
+  s = s.replace(/^(?:w:[a-z-]+:)?(?:User|Benutzer|Utilisateur|Usuario):\s*/i, '');
+  s = s.replace(/~(?:commons|en)wiki\b/gi, '');
+  s = s.replace(/^©\s*/u, '');
 
   // Strip Wikimedia utility links in parens & numeric footnote brackets like "[1]"
   s = s.replace(/\(\s*(?:local\s*\|\s*logs\s*\|\s*global|talk(?:\s*\|\s*contribs)?|contribs)\s*\)/gi, '');
@@ -141,6 +152,21 @@ function cleanLicense(extmetadata) {
     .replace(/^pd$/i, 'Public domain')
     .replace(/\s{2,}/g, ' ')
     .trim();
+
+  // Enrich Wikimedia Commons' bare {{Attribution}} template into an explicit named license
+  if (/^Attribution$/i.test(lic)) {
+    const terms = stripHtmlPreserveStructure(extmetadata?.UsageTerms?.value || '');
+    const licUrl = stripHtmlPreserveStructure(extmetadata?.LicenseUrl?.value || '');
+    if (terms && !/^Attribution$/i.test(terms) && terms.length <= 64) {
+      lic = terms;
+    } else if (/creativecommons\.org\/licenses\/by-sa\/(\d+\.\d+)/i.test(licUrl)) {
+      lic = `CC BY-SA ${licUrl.match(/by-sa\/(\d+\.\d+)/i)[1]}`;
+    } else if (/creativecommons\.org\/licenses\/by\/(\d+\.\d+)/i.test(licUrl)) {
+      lic = `CC BY ${licUrl.match(/by\/(\d+\.\d+)/i)[1]}`;
+    } else {
+      lic = 'Wikimedia Attribution (Free Use with Credit)';
+    }
+  }
 
   return lic;
 }
@@ -253,7 +279,7 @@ async function resolveArtist(page, host) {
     if (isUsableArtist(wtAuthor)) return wtAuthor;
   }
 
-  const uploader = String(ii?.user || '').trim();
+  const uploader = String(ii?.user || '').replace(/~(?:commons|en)wiki\b/gi, '').trim();
   if (/^own\s+work$/i.test(credit) && isUsableArtist(uploader)) {
     return uploader;
   }

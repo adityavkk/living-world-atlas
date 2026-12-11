@@ -304,20 +304,27 @@ export const EARTH_FRAG = /* glsl */ `
       float civilTwilightBand = 0.0;
       vec3 realtimeColor = vec3(0.0);
       if (dayBoostClamped < 0.999) {
-        float diffuseRT = max(ndlRelief, 0.0);
-        // Warm sunlit diffuse transitioning from amber-gold grazing light to crisp noon solar white
-        vec3 sunTint = mix(vec3(1.0, 0.84, 0.68), vec3(1.02, 1.0, 0.97), smoothstep(0.0, 0.44, ndlGeom));
-        vec3 litRealtime = dayAlbedo * sunTint * (0.045 + diffuseRT * 1.18);
-
         // Multi-stage civil -> nautical -> astronomical twilight Mie scattering along the solar terminator
-        // (automatically attenuated to 0.0 in Museum Daylight mode via realtimeColor mix)
-        goldenHourBand = gauss(ndlGeom - 0.065, 0.105);
-        civilTwilightBand = gauss(ndlGeom + 0.012, 0.095);
-        float astroTwilightBand = gauss(ndlGeom + 0.105, 0.088);
+        // (skipped outside [-0.42, +0.42] where all 3 Gaussians are < 1e-5 for locked 60 FPS)
+        float astroTwilightBand = 0.0;
+        if (ndlGeom > -0.42 && ndlGeom < 0.42) {
+          goldenHourBand = gauss(ndlGeom - 0.065, 0.105);
+          civilTwilightBand = gauss(ndlGeom + 0.012, 0.095);
+          astroTwilightBand = gauss(ndlGeom + 0.105, 0.088);
+        }
 
-        // Warm apricot-amber (#f59e4b) Mie haze illuminating sunlit terminator relief & coastlines
-        vec3 goldenScatter = vec3(0.96, 0.58, 0.25) * goldenHourBand * (0.18 + 0.46 * dayAlbedo);
-        litRealtime += goldenScatter * (1.0 - uLensOpacity * 0.50);
+        vec3 litRealtime = vec3(0.0);
+        if (dayTerm > 0.001) {
+          float diffuseRT = max(ndlRelief, 0.0);
+          // Warm sunlit diffuse transitioning from amber-gold grazing light to crisp noon solar white
+          vec3 sunTint = mix(vec3(1.0, 0.84, 0.68), vec3(1.02, 1.0, 0.97), smoothstep(0.0, 0.44, ndlGeom));
+          litRealtime = dayAlbedo * sunTint * (0.045 + diffuseRT * 1.18);
+          // Warm apricot-amber (#f59e4b) Mie haze illuminating sunlit terminator relief & coastlines
+          if (goldenHourBand > 0.0005) {
+            vec3 goldenScatter = vec3(0.96, 0.58, 0.25) * goldenHourBand * (0.18 + 0.46 * dayAlbedo);
+            litRealtime += goldenScatter * (1.0 - uLensOpacity * 0.50);
+          }
+        }
 
         // --- Museum-grade Night Hemisphere: Clean Moonlit Relief + Land-Gated Golden-Amber City Filaments ---
         // Strict coastal land gate combines landMask & (1.0 - specMask) so shallow bays & coastal seas
@@ -470,10 +477,12 @@ export const EARTH_FRAG = /* glsl */ `
 
         realtimeColor = mix(nightSide, litRealtime, dayTerm) + nightSide * (1.0 - dayTerm) * 0.12;
         // Soft rose-coral civil twilight & deep indigo astronomical dusk straddling the terminator cleanly
-        vec3 terminatorVeil =
-          vec3(0.92, 0.42, 0.22) * civilTwilightBand * (0.14 + 0.34 * dayAlbedo) +
-          vec3(0.11, 0.16, 0.38) * astroTwilightBand * (0.22 + 0.28 * dayAlbedo);
-        realtimeColor += terminatorVeil * (1.0 - uLensOpacity * 0.50);
+        if (civilTwilightBand + astroTwilightBand > 0.0005) {
+          vec3 terminatorVeil =
+            vec3(0.92, 0.42, 0.22) * civilTwilightBand * (0.14 + 0.34 * dayAlbedo) +
+            vec3(0.11, 0.16, 0.38) * astroTwilightBand * (0.22 + 0.28 * dayAlbedo);
+          realtimeColor += terminatorVeil * (1.0 - uLensOpacity * 0.50);
+        }
       }
 
       // --- Museum Daylight Exploration Mode (uniformly legible + rich directional relief) ---
@@ -487,42 +496,43 @@ export const EARTH_FRAG = /* glsl */ `
       surfaceColor = mix(realtimeColor, daylightColor, dayBoostClamped);
 
       // --- Refined Ocean Specular Sun-Glint & Bathymetric Rim Sheen (exact analytical normal, zero banding) ---
-      vec3 H = normalize(L + V);
-      float ndh = max(dot(Nspec, H), 0.0);
-      float ndvSpec = clamp(dot(Nspec, V), 0.0, 1.0);
-      float fresnelGlint = 0.68 + 0.32 * pow(1.0 - ndvSpec, 3.0);
-      float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
-      // Keep polar sea ice & tiny Pacific islets softly matte rather than glossy liquid water
-      float liquidMask = isWater * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
-      float specBroad = pow(ndh, 22.0) * 0.32;
-      float specCrisp = pow(ndh, 74.0) * 0.15;
-      float specGlint = (specBroad + specCrisp) * fresnelGlint;
-
       float sunVisForSpec = mix(
         smoothstep(-0.04, 0.28, ndlGeom),
         smoothstep(-0.25, 0.38, ndlGeom) * 0.78,
         dayBoostClamped
       );
+      if (sunVisForSpec > 0.001 && isWater > 0.001) {
+        vec3 H = normalize(L + V);
+        float ndh = max(dot(Nspec, H), 0.0);
+        float ndvSpec = clamp(dot(Nspec, V), 0.0, 1.0);
+        float fresnelGlint = 0.68 + 0.32 * pow(1.0 - ndvSpec, 3.0);
+        float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
+        // Keep polar sea ice & tiny Pacific islets softly matte rather than glossy liquid water
+        float liquidMask = isWater * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
+        float specBroad = pow(ndh, 22.0) * 0.32;
+        float specCrisp = pow(ndh, 74.0) * 0.15;
+        float specGlint = (specBroad + specCrisp) * fresnelGlint;
 
-      // Ultra-subtle animated micro-shimmer strictly inside the close-zoom sunlit glint cone
-      // (skipped on dark night hemisphere and under Fog-of-War parchment for locked 60 FPS)
-      if (sunVisForSpec >= 0.05 && !skipFogClose && uLensOpacity < 0.72) {
-        float closeWaterCone = clamp(uCloseDetail, 0.0, 1.0) * liquidMask * smoothstep(0.08, 0.46, pow(ndh, 12.0));
-        if (closeWaterCone > 0.005) {
-          float waveA = noise3(p * 310.0 + vec3(uTime * 0.16, 0.0, -uTime * 0.13));
-          float waveB = noise3(p * 520.0 - vec3(uTime * 0.11, uTime * 0.08, 0.0));
-          float shimmer = mix(1.0, 0.86 + (waveA * 0.6 + waveB * 0.4) * 0.32, closeWaterCone);
-          specGlint *= shimmer;
+        // Ultra-subtle animated micro-shimmer strictly inside the close-zoom sunlit glint cone
+        // (skipped on dark night hemisphere and under Fog-of-War parchment / full data lenses for locked 60 FPS)
+        if (sunVisForSpec >= 0.05 && !skipFogClose && uLensOpacity < 0.72) {
+          float closeWaterCone = clamp(uCloseDetail, 0.0, 1.0) * liquidMask * smoothstep(0.08, 0.46, pow(ndh, 12.0));
+          if (closeWaterCone > 0.005) {
+            float waveA = noise3(p * 310.0 + vec3(uTime * 0.16, 0.0, -uTime * 0.13));
+            float waveB = noise3(p * 520.0 - vec3(uTime * 0.11, uTime * 0.08, 0.0));
+            float shimmer = mix(1.0, 0.86 + (waveA * 0.6 + waveB * 0.4) * 0.32, closeWaterCone);
+            specGlint *= shimmer;
+          }
         }
+
+        vec3 glintColor = mix(vec3(1.0, 0.82, 0.62), vec3(0.93, 0.97, 1.0), smoothstep(0.0, 0.55, ndlGeom));
+        surfaceColor += glintColor * specGlint * liquidMask * sunVisForSpec * mix(1.0, 0.30, uLensOpacity);
+
+        // Tactile Apple-Maps-style Fresnel grazing ocean sheen (zero banding, attenuates in lenses)
+        float oceanFresnelSheen = pow(1.0 - ndvSpec, 4.2) * liquidMask * sunVisForSpec * mix(0.13, 0.03, uLensOpacity);
+        vec3 oceanSheenTint = mix(vec3(0.95, 0.56, 0.32), vec3(0.28, 0.62, 0.94), smoothstep(-0.02, 0.36, ndlGeom));
+        surfaceColor += oceanSheenTint * oceanFresnelSheen;
       }
-
-      vec3 glintColor = mix(vec3(1.0, 0.82, 0.62), vec3(0.93, 0.97, 1.0), smoothstep(0.0, 0.55, ndlGeom));
-      surfaceColor += glintColor * specGlint * liquidMask * sunVisForSpec * mix(1.0, 0.30, uLensOpacity);
-
-      // Tactile Apple-Maps-style Fresnel grazing ocean sheen (zero banding, attenuates in lenses)
-      float oceanFresnelSheen = pow(1.0 - ndvSpec, 4.2) * liquidMask * sunVisForSpec * mix(0.13, 0.03, uLensOpacity);
-      vec3 oceanSheenTint = mix(vec3(0.95, 0.56, 0.32), vec3(0.28, 0.62, 0.94), smoothstep(-0.02, 0.36, ndlGeom));
-      surfaceColor += oceanSheenTint * oceanFresnelSheen;
 
       // --- Soft Fresnel Atmospheric Horizon Sheen ---
       float ndv = clamp(dot(p, V), 0.0, 1.0);
@@ -661,10 +671,9 @@ export const EARTH_FRAG = /* glsl */ `
     gl_FragColor = vec4(surfaceColor, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    // Triangular screen-space dithering eliminates 8-bit gradient banding on ocean glint & twilight
-    float ditherR1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    float ditherR2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
-    float dither = (ditherR1 + ditherR2 - 1.0) / 180.0;
+    // Fast zero-trig Interleaved Gradient Noise dithering eliminates 8-bit gradient banding
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float dither = (ign - 0.5) / 140.0;
     gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(dither), 0.0, 1.0);
   }
 `;
@@ -706,20 +715,24 @@ export const ATMO_FRAG = /* glsl */ `
     float sunLit = mix(smoothstep(-0.28, 0.40, sunDot), 0.90, dayBoost);
 
     // Civil -> nautical -> astronomical twilight Mie scattering along the atmospheric limb
-    float dGold = (sunDot - 0.055) / 0.155;
-    float dCoral = (sunDot + 0.055) / 0.165;
-    float dIndigo = (sunDot + 0.195) / 0.155;
-    float goldenLimb = exp(-dGold * dGold) * nightMode;
-    float coralLimb = exp(-dCoral * dCoral) * nightMode;
-    float indigoLimb = exp(-dIndigo * dIndigo) * nightMode;
-    float twilightEnergy = clamp(goldenLimb * 0.85 + coralLimb * 0.75, 0.0, 1.1);
+    float twilightEnergy = 0.0;
+    vec3 twilightGlow = vec3(0.0);
+    if (nightMode > 0.001 && sunDot > -0.68 && sunDot < 0.56) {
+      float dGold = (sunDot - 0.055) / 0.155;
+      float dCoral = (sunDot + 0.055) / 0.165;
+      float dIndigo = (sunDot + 0.195) / 0.155;
+      float goldenLimb = exp(-dGold * dGold) * nightMode;
+      float coralLimb = exp(-dCoral * dCoral) * nightMode;
+      float indigoLimb = exp(-dIndigo * dIndigo) * nightMode;
+      twilightEnergy = clamp(goldenLimb * 0.85 + coralLimb * 0.75, 0.0, 1.1);
+      twilightGlow =
+        vec3(0.96, 0.62, 0.29) * goldenLimb * 0.58 +
+        vec3(0.90, 0.38, 0.24) * coralLimb * 0.48 +
+        vec3(0.14, 0.21, 0.52) * indigoLimb * 0.36;
+    }
 
     vec3 daySky = mix(vec3(0.16, 0.50, 0.98), vec3(0.56, 0.84, 1.0), pow(radial, 1.8));
     vec3 nightSky = vec3(0.055, 0.115, 0.33);
-    vec3 twilightGlow =
-      vec3(0.96, 0.62, 0.29) * goldenLimb * 0.58 +
-      vec3(0.90, 0.38, 0.24) * coralLimb * 0.48 +
-      vec3(0.14, 0.21, 0.52) * indigoLimb * 0.36;
 
     vec3 color = mix(nightSky, daySky, sunLit) + twilightGlow;
     float alpha = halo * mix(0.42, 0.92, clamp(sunLit + twilightEnergy * 0.42, 0.0, 1.0));
@@ -727,9 +740,8 @@ export const ATMO_FRAG = /* glsl */ `
     gl_FragColor = vec4(color * alpha, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    float atmoR1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    float atmoR2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
-    float atmoDither = (atmoR1 + atmoR2 - 1.0) / 220.0;
+    float atmoIgn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float atmoDither = (atmoIgn - 0.5) / 160.0;
     gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(atmoDither) * smoothstep(0.01, 0.12, alpha), 0.0, 1.0);
   }
 `;
@@ -810,11 +822,34 @@ export const CLOUD_FRAG = /* glsl */ `
 // =============================================================================
 
 export const AURORA_VERT = /* glsl */ `
-  varying vec3 vWorldPos;
+  uniform vec3 uSunDir;
+  uniform float uDaylightBoost;
+  uniform float uLensOpacity;
+  uniform float uFogStrength;
+
+  varying vec3 vMagPos;
+  varying vec3 vViewMag;
+  varying vec2 vVisSun;
+
+  // Exact orthonormal geomagnetic dipole frame tilted ~9.4° toward northern Greenland (80.6°N, -72.6°W)
+  const vec3 MAG_UP    = vec3( 0.0489778,  0.9865532, 0.1559294);
+  const vec3 MAG_RIGHT = vec3(-0.9987699,  0.0495843, 0.0000000);
+  const vec3 MAG_FWD   = vec3(-0.0077317, -0.1557376, 0.9877682);
 
   void main() {
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
-    vWorldPos = worldPos.xyz;
+    vec3 wp = worldPos.xyz;
+    vec3 vv = cameraPosition - wp;
+
+    vMagPos = vec3(dot(wp, MAG_RIGHT), dot(wp, MAG_UP), dot(wp, MAG_FWD));
+    vViewMag = vec3(dot(vv, MAG_RIGHT), dot(vv, MAG_UP), dot(vv, MAG_FWD));
+
+    float dayFade = 1.0 - smoothstep(0.10, 0.85, clamp(uDaylightBoost, 0.0, 1.0));
+    float lensFade = 1.0 - smoothstep(0.02, 0.60, clamp(uLensOpacity, 0.0, 1.0));
+    float fogFade = 1.0 - clamp(uFogStrength, 0.0, 1.0) * 0.72;
+    float sunDot = dot(normalize(wp), normalize(uSunDir));
+    vVisSun = vec2(dayFade * lensFade * fogFade, sunDot);
+
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
@@ -826,134 +861,104 @@ export const AURORA_FRAG = /* glsl */ `
   uniform float uLensOpacity;
   uniform float uFogStrength;
 
-  varying vec3 vWorldPos;
-
-  float hash31(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise3(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
-          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
-          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
-  }
+  varying vec3 vMagPos;
+  varying vec3 vViewMag;
+  varying vec2 vVisSun;
 
   void main() {
     // Strictly invisible in Museum Daylight mode and thematic choropleth Data Lenses
-    float dayFade = 1.0 - smoothstep(0.10, 0.85, clamp(uDaylightBoost, 0.0, 1.0));
-    float lensFade = 1.0 - smoothstep(0.02, 0.60, clamp(uLensOpacity, 0.0, 1.0));
-    float fogFade = 1.0 - clamp(uFogStrength, 0.0, 1.0) * 0.72;
-    float globalVis = dayFade * lensFade * fogFade;
+    float globalVis = vVisSun.x;
     if (globalVis < 0.002) discard;
 
-    vec3 p = normalize(vWorldPos);
     // Strictly confined to Earth's night hemisphere
-    float nightMask = 1.0 - smoothstep(-0.22, 0.08, dot(p, normalize(uSunDir)));
-    if (nightMask < 0.002) discard;
+    float nightMask = 1.0 - smoothstep(-0.22, 0.08, vVisSun.y);
+    if (nightMask < 0.004) discard;
 
-    // Geomagnetic dipole axis tilted ~9.4° toward northern Greenland (80.6°N, -72.6°W)
-    vec3 magUp = normalize(vec3(0.049, 0.987, 0.156));
-    float absMagY = abs(dot(p, magUp));
-    if (absMagY < 0.81 || absMagY > 0.996) discard;
-    float pMagLat = asin(clamp(absMagY, 0.0, 1.0));
-    // Soft geometric cap-edge feather guarantees zero visible mesh edge on polar-cap bands
-    float capFeather = smoothstep(0.97, 1.04, pMagLat) * (1.0 - smoothstep(1.40, 1.47, pMagLat));
-    if (capFeather < 0.002) discard;
+    vec3 m = normalize(vMagPos);
+    float absMagY = abs(m.y);
+    // Soft geomagnetic polar-cap latitude mask (zero visible mesh edge, early-discards off-oval sky!)
+    float latMask = smoothstep(0.845, 0.885, absMagY) * (1.0 - smoothstep(0.966, 0.989, absMagY));
+    float visMask = latMask * nightMask;
+    if (visMask < 0.004) discard;
 
-    vec3 magRight = normalize(cross(vec3(0.0, 0.0, 1.0), magUp));
-    vec3 magFwd = normalize(cross(magUp, magRight));
-    vec2 pEq = vec2(dot(p, magRight), dot(p, magFwd));
+    // Ultra-fast analytical trigonometric auroral oval & substorm waves (ZERO 3D noise / FBM!)
+    vec2 eq = m.xz;
+    float t = uTime;
+    float w1 = sin(eq.x * 7.8 + eq.y * 5.4 + t * 0.14);
+    float w2 = cos(eq.x * 5.2 - eq.y * 9.6 - t * 0.11 + w1 * 0.85);
+    float w3 = sin(eq.x * 13.4 - eq.y * 11.2 + t * 0.19 + w2 * 0.70);
+    float ovalWave = w1 * 0.48 + w2 * 0.34 + w3 * 0.18;
 
-    vec3 V = normalize(cameraPosition - vWorldPos);
-    float ndv = clamp(dot(p, V), 0.0, 1.0);
-    vec3 viewTan = V - p * ndv;
-    float invNdv = 1.0 / max(ndv, 0.28);
+    float driftA = ovalWave * 0.044;
+    float driftB = -ovalWave * 0.032 + w3 * 0.018;
 
-    // Single-octave geomagnetic oval drift + analytical harmonic detail (1 noise3 call!)
-    float ovalBase = noise3(p * 3.8 + vec3(uTime * 0.055, 0.2, -uTime * 0.042));
-    float ovalDetail = 0.5 + 0.5 *
-      sin(pEq.x * 14.5 - pEq.y * 11.8 + ovalBase * 3.6 + uTime * 0.18) *
-      cos(pEq.x * 9.2 + pEq.y * 13.4 - uTime * 0.13);
-    float ovalNoise = ovalBase * 0.72 + ovalDetail * 0.28;
-    float driftA = (ovalNoise - 0.5) * 0.135 + sin(pEq.x * 8.5 + pEq.y * 7.2 - uTime * 0.22) * 0.016;
-    float driftB = (0.5 - ovalNoise) * 0.082 + cos(pEq.x * 12.0 - pEq.y * 9.8 + uTime * 0.27) * 0.024;
+    // Two-layer radial parallax in magnetic equatorial plane (zero asin(), zero exp(), zero 3D normalize!)
+    vec3 V = normalize(vViewMag);
+    float ndv = clamp(dot(m, V), 0.0, 1.0);
+    vec2 viewTanEq = V.xz - eq * ndv;
+    float invNdv = 1.0 / max(ndv, 0.30);
 
-    // Slow-drifting geomagnetic substorm activity packets (seam-free analytical modulation)
-    float substormWave = 0.5 + 0.5 *
-      sin(pEq.x * 5.2 - pEq.y * 4.1 + ovalNoise * 4.2 - uTime * 0.14) *
-      cos(pEq.x * 3.1 + pEq.y * 6.3 + uTime * 0.11);
-    float activity = 0.30 + 0.70 * smoothstep(0.14, 0.82, ovalNoise * 0.62 + substormWave * 0.38);
+    float s0 = -0.005 * invNdv;
+    float s1 =  0.017 * invNdv;
+    float rsqrt1 = 1.0 - 0.5 * s1 * s1 * (1.0 - ndv * ndv);
 
-    // Crisp luminous emerald (#2ee8a6) -> arctic cyan -> subtle upper-thermosphere violet (#7c6cf0)
-    vec3 colEmerald = vec3(0.18, 0.94, 0.66);
-    vec3 colCyan = vec3(0.20, 0.86, 0.88);
-    vec3 colViolet = vec3(0.49, 0.42, 0.94);
+    vec2 eq0 = eq + viewTanEq * s0;
+    float r0 = length(eq0);
+    float dA0 = (r0 - (0.372 - driftA)) * 35.5;
+    float dB0 = (r0 - (0.312 - driftB)) * 41.5;
+    float gA0 = max(0.0, 1.0 - 0.22 * dA0 * dA0); gA0 *= gA0; gA0 *= gA0;
+    float gB0 = max(0.0, 1.0 - 0.22 * dB0 * dB0); gB0 *= gB0; gB0 *= gB0 * 0.74;
+    float env0 = (1.0 - smoothstep(0.426, 0.490, r0)) * smoothstep(0.208, 0.278, r0);
+    float ribbon0 = (max(gA0, gB0) + min(gA0, gB0) * 0.36) * env0;
 
-    // Evaluate both radial parallax slice envelopes first so off-ribbon polar fragments skip rayField!
-    vec3 q0 = normalize(p + viewTan * (-0.005 * invNdv));
-    float magLat0 = asin(clamp(abs(dot(q0, magUp)), 0.0, 1.0));
-    float dBandA0 = (magLat0 - (1.190 + driftA)) / 0.027;
-    float dBandB0 = (magLat0 - (1.253 + driftB)) / 0.023;
-    float bandA0 = exp(-dBandA0 * dBandA0);
-    float bandB0 = exp(-dBandB0 * dBandB0) * 0.72;
-    float polarEnv0 = smoothstep(1.06, 1.13, magLat0) * (1.0 - smoothstep(1.29, 1.36, magLat0));
-    float ribbon0 = (max(bandA0, bandB0) + min(bandA0, bandB0) * 0.38) * polarEnv0;
+    vec2 eq1 = (eq + viewTanEq * s1) * rsqrt1;
+    float r1 = length(eq1);
+    float dA1 = (r1 - (0.372 - driftA)) * 35.5;
+    float dB1 = (r1 - (0.312 - driftB)) * 41.5;
+    float gA1 = max(0.0, 1.0 - 0.22 * dA1 * dA1); gA1 *= gA1; gA1 *= gA1;
+    float gB1 = max(0.0, 1.0 - 0.22 * dB1 * dB1); gB1 *= gB1; gB1 *= gB1 * 0.74;
+    float env1 = (1.0 - smoothstep(0.426, 0.490, r1)) * smoothstep(0.208, 0.278, r1);
+    float ribbon1 = (max(gA1, gB1) + min(gA1, gB1) * 0.36) * env1;
 
-    vec3 q1 = normalize(p + viewTan * (0.017 * invNdv));
-    float magLat1 = asin(clamp(abs(dot(q1, magUp)), 0.0, 1.0));
-    float dBandA1 = (magLat1 - (1.190 + driftA)) / 0.027;
-    float dBandB1 = (magLat1 - (1.253 + driftB)) / 0.023;
-    float bandA1 = exp(-dBandA1 * dBandA1);
-    float bandB1 = exp(-dBandB1 * dBandB1) * 0.72;
-    float polarEnv1 = smoothstep(1.06, 1.13, magLat1) * (1.0 - smoothstep(1.29, 1.36, magLat1));
-    float ribbon1 = (max(bandA1, bandB1) + min(bandA1, bandB1) * 0.38) * polarEnv1;
+    if (max(ribbon0, ribbon1) < 0.004) discard;
 
-    if (max(ribbon0, ribbon1) <= 0.004) discard;
+    // Slow-drifting geomagnetic substorm activity packets (reuses w1/w2 — zero extra trig!)
+    float activity = 0.34 + 0.66 * smoothstep(0.12, 0.84, 0.5 + 0.5 * (w1 * 0.55 - w2 * 0.45));
+    // Ultra-cheap smooth 2D trigonometric shimmer across curtain columns
+    float shimmer = 0.5 + 0.5 * sin(eq.x * 26.0 + eq.y * 21.0 + ovalWave * 3.8 + t * 0.42);
 
-    // ONE shared rayField noise3 lookup for both slices (2 noise3 calls TOTAL per visible aurora pixel!)
-    float rayField = noise3(vec3(pEq * 20.0, uTime * 0.24));
+    // Luminous emerald (#24f29e) -> arctic cyan (#2edbe6) -> upper-thermosphere violet (#8066f5)
+    vec3 colEmerald = vec3(0.14, 0.95, 0.62);
+    vec3 colCyan    = vec3(0.18, 0.86, 0.90);
+    vec3 colViolet  = vec3(0.50, 0.40, 0.96);
 
     vec3 accumCol = vec3(0.0);
     float accumAlpha = 0.0;
 
     if (ribbon0 > 0.004) {
-      vec2 eq0 = vec2(dot(q0, magRight), dot(q0, magFwd));
-      float striationA = 0.5 + 0.5 * sin(eq0.x * 62.0 - eq0.y * 48.0 + rayField * 5.2 - uTime * 0.92);
-      float striationB = 0.5 + 0.5 * cos(eq0.x * 41.0 + eq0.y * 55.0 - rayField * 3.8 + uTime * 0.68);
-      float fineRay = striationA * 0.65 + striationB * 0.35;
-      float rays = mix(0.42, 1.0, rayField * 0.55 + fineRay * 0.45);
+      float stA = 0.5 + 0.5 * sin(eq0.x * 60.0 - eq0.y * 46.0 + shimmer * 3.6 - t * 0.92);
+      float stB = 0.5 + 0.5 * cos(eq0.x * 39.0 + eq0.y * 54.0 - shimmer * 2.8 + t * 0.68);
+      float rays = 0.44 + 0.56 * (stA * 0.58 + stB * 0.27 + shimmer * 0.15);
       float density = ribbon0 * rays * activity;
-      vec3 sliceCol = mix(colEmerald, colCyan, fineRay * 0.38);
+      vec3 sliceCol = mix(colEmerald, colCyan, stA * 0.36);
       accumCol += sliceCol * density;
       accumAlpha += density;
     }
 
     if (ribbon1 > 0.004) {
-      vec2 eq1 = vec2(dot(q1, magRight), dot(q1, magFwd));
-      // Analytical phase-shifted upper-thermosphere curtain striations (zero extra noise3!)
-      float striationA = 0.5 + 0.5 * sin(eq1.x * 62.0 - eq1.y * 48.0 + rayField * 5.2 - uTime * 0.92 + 1.65);
-      float striationB = 0.5 + 0.5 * cos(eq1.x * 41.0 + eq1.y * 55.0 - rayField * 3.8 + uTime * 0.68 - 1.28);
-      float fineRay = striationA * 0.65 + striationB * 0.35;
-      float shiftedField = mix(rayField, 0.5 + 0.5 * sin(rayField * 4.4 + eq1.x * 16.0 - eq1.y * 14.0 + uTime * 0.34), 0.55);
-      float rays = mix(0.42, 1.0, shiftedField * 0.55 + fineRay * 0.45);
+      float stA = 0.5 + 0.5 * sin(eq1.x * 60.0 - eq1.y * 46.0 + shimmer * 3.6 - t * 0.92 + 1.65);
+      float stB = 0.5 + 0.5 * cos(eq1.x * 39.0 + eq1.y * 54.0 - shimmer * 2.8 + t * 0.68 - 1.28);
+      float rays = 0.44 + 0.56 * (stA * 0.52 + stB * 0.28 + (1.0 - shimmer) * 0.20);
       float density = ribbon1 * rays * activity;
-      vec3 sliceCol = mix(colCyan, colViolet, 0.56 + 0.34 * smoothstep(0.35, 0.95, rays));
-      accumCol += sliceCol * density * 0.62;
-      accumAlpha += density * 0.62;
+      vec3 sliceCol = mix(colCyan, colViolet, 0.54 + 0.36 * stA);
+      accumCol += sliceCol * density * 0.64;
+      accumAlpha += density * 0.64;
     }
 
-    float limbLift = 0.64 + 0.54 * pow(1.0 - ndv, 1.6);
+    float oneMinusNdv = 1.0 - ndv;
+    float limbLift = 0.64 + 0.54 * oneMinusNdv * sqrt(max(oneMinusNdv, 0.0));
     float limbFeather = smoothstep(0.02, 0.14, ndv);
-    float strength = nightMask * globalVis * capFeather * limbLift * limbFeather * 0.56;
+    float strength = visMask * globalVis * limbLift * limbFeather * 0.56;
 
     vec3 finalRgb = accumCol * strength;
     float finalAlpha = clamp(accumAlpha * strength, 0.0, 0.84);
@@ -970,10 +975,12 @@ export const AURORA_FRAG = /* glsl */ `
 // =============================================================================
 
 export const MILKY_WAY_VERT = /* glsl */ `
-  varying vec3 vDir;
+  uniform mat3 uGalacticInv;
+
+  varying vec3 vGalDir;
 
   void main() {
-    vDir = normalize(position);
+    vGalDir = uGalacticInv * normalize(position);
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
@@ -982,56 +989,39 @@ export const MILKY_WAY_VERT = /* glsl */ `
 export const MILKY_WAY_FRAG = /* glsl */ `
   uniform mat3 uGalacticInv;
 
-  varying vec3 vDir;
-
-  float hash31(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise3(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
-          mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
-          mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
-  }
-
-  float fbm2(vec3 p) {
-    return noise3(p) * 0.66 + noise3(p * 2.08 + vec3(9.7, 4.3, 6.1)) * 0.34;
-  }
+  varying vec3 vGalDir;
 
   void main() {
     vec3 deepSpace = vec3(0.0009, 0.0021, 0.0060);
-    vec3 g = normalize(uGalacticInv * normalize(vDir));
+    vec3 g = normalize(vGalDir);
     float absGalY = abs(g.y);
-    // Early-out outside the galactic halo (~70% of sky pixels skip all 3D noise for locked 60 FPS!)
-    if (absGalY > 0.68) {
+    // Early-out outside the galactic halo (zero trig/exp for off-band sky pixels!)
+    if (absGalY > 0.60) {
       gl_FragColor = vec4(deepSpace, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       return;
     }
 
-    float galLat = asin(clamp(g.y, -1.0, 1.0));
+    // Fast cubic arcsin approximation accurate to <0.005 rad across |g.y| <= 0.60 (zero asin()!)
+    float galLat = g.y * (1.0 + 0.178 * g.y * g.y);
+    float bandFeather = 1.0 - smoothstep(0.44, 0.60, absGalY);
 
     // Whisper-subtle galactic plane dust band + broader slate-indigo outer halo
     float dCore = galLat / 0.165;
     float dHalo = galLat / 0.44;
     float dCenter = galLat / 0.105;
     float coreBand = exp(-dCore * dCore);
-    float haloBand = exp(-dHalo * dHalo);
+    float haloBand = exp(-dHalo * dHalo) * bandFeather;
     float centerBand = exp(-dCenter * dCenter);
     float coreLon = smoothstep(-0.35, 0.92, g.x);
 
-    float cloudA = fbm2(g * 4.2 + vec3(1.7, 0.4, 2.9));
-    float cloudB = noise3(g * 9.6 - vec3(2.3, 1.1, 0.8));
+    // Ultra-fast seam-free analytical harmonic galactic dust clouds (ZERO 3D noise / FBM!)
+    float c1 = sin(g.x * 4.6 + g.z * 3.8 + g.y * 5.2);
+    float c2 = cos(g.x * 8.4 - g.z * 7.2 + c1 * 1.15);
+    float c3 = sin(g.x * 15.2 + g.z * 13.6 - g.y * 11.4 + c2 * 0.95);
+    float cloudA = clamp(0.50 + 0.28 * c1 + 0.16 * c2 + 0.08 * c3, 0.0, 1.0);
+    float cloudB = clamp(0.50 + 0.30 * c2 - 0.22 * c3, 0.0, 1.0);
 
     // Authentic dark galactic dust lane ("Great Rift") carving delicate depth through the band
     float dRift = (galLat + (cloudA - 0.5) * 0.095) / 0.056;
@@ -1042,8 +1032,9 @@ export const MILKY_WAY_FRAG = /* glsl */ `
     vec3 outerVeil = vec3(0.0026, 0.0054, 0.0155) * haloBand * (0.50 + 0.50 * cloudA);
     vec3 milkyDust = mix(vec3(0.0075, 0.0120, 0.0255), vec3(0.0165, 0.0145, 0.0225), coreLon)
       * coreBand * (0.42 + 0.78 * cloudA) * (1.0 - riftCut * 0.70);
+    float cLon2 = coreLon * coreLon;
     vec3 coreWhisper = vec3(0.0155, 0.0112, 0.0085)
-      * centerBand * pow(max(coreLon, 0.0), 2.1)
+      * centerBand * cLon2
       * (0.55 + 0.45 * cloudB) * (1.0 - riftCut * 0.58);
 
     vec3 color = deepSpace + outerVeil + milkyDust + coreWhisper;
@@ -1051,10 +1042,9 @@ export const MILKY_WAY_FRAG = /* glsl */ `
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    // Triangular screen-space dithering eliminates 8-bit banding across ultra-subtle dark nebulae
-    float d1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-    float d2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
-    float dither = (d1 + d2 - 1.0) / 210.0;
+    // Fast zero-trig Interleaved Gradient Noise dithering eliminates 8-bit banding across dark nebulae
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float dither = (ign - 0.5) / 160.0;
     gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(dither), 0.0, 1.0);
   }
 `;

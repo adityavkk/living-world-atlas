@@ -2403,7 +2403,7 @@ body.radio-active .atlas-toast-stack {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   flex-wrap: wrap;
 }
 
@@ -2455,20 +2455,21 @@ body.radio-active .atlas-toast-stack {
 .diorama-stage-frame {
   position: relative;
   width: 100%;
-  height: 178px;
+  height: 214px;
   border-radius: 13px;
   overflow: hidden;
+  touch-action: pan-y;
   background:
-    radial-gradient(circle at 50% 42%, rgba(28, 56, 92, 0.62) 0%, rgba(7, 14, 27, 0.96) 76%);
-  border: 1px solid rgba(229, 184, 105, 0.24);
-  box-shadow: inset 0 1px 18px rgba(0, 0, 0, 0.56);
+    radial-gradient(ellipse at 50% 44%, rgba(36, 68, 108, 0.72) 0%, rgba(14, 26, 48, 0.92) 56%, rgba(7, 14, 28, 0.98) 100%);
+  border: 1px solid rgba(229, 184, 105, 0.28);
+  box-shadow: inset 0 1px 18px rgba(0, 0, 0, 0.48);
 }
 
 .diorama-canvas-host {
   width: 100%;
   height: 100%;
   position: relative;
-  touch-action: none;
+  touch-action: pan-y;
   cursor: grab;
 }
 
@@ -2480,15 +2481,18 @@ body.radio-active .atlas-toast-stack {
   display: block;
   width: 100% !important;
   height: 100% !important;
+  touch-action: pan-y;
 }
 
 .diorama-map-view {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 10px 14px;
+  touch-action: pan-y;
 }
 
 .diorama-map-view[hidden],
@@ -2502,92 +2506,88 @@ body.radio-active .atlas-toast-stack {
   display: block;
 }
 
+/* Row 2 non-overlapping title bar seated cleanly ABOVE the stage frame */
 .diorama-model-pill {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  z-index: 3;
+  position: static;
   display: flex;
   align-items: center;
-  gap: 6px;
-  pointer-events: none;
-  max-width: calc(100% - 16px);
+  gap: 7px;
+  margin-bottom: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .diorama-model-badge {
   flex: 0 0 auto;
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(6, 13, 25, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(8, 17, 33, 0.85);
   border: 1px solid rgba(56, 217, 192, 0.42);
   color: #a9fcf0;
-  font-size: 0.63rem;
+  font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .diorama-model-badge.is-bespoke {
   border-color: rgba(229, 184, 105, 0.58);
   color: var(--gold-bright);
-  background: rgba(22, 18, 9, 0.78);
+  background: rgba(28, 21, 10, 0.86);
+}
+
+.diorama-model-badge.is-map {
+  border-color: rgba(56, 217, 192, 0.52);
+  color: #a9fcf0;
+  background: rgba(9, 32, 42, 0.86);
 }
 
 .diorama-model-name {
   min-width: 0;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(6, 13, 25, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  flex: 1 1 auto;
   color: var(--ivory);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Clean non-overlapping action footer strip seated right BELOW the stage frame */
 .diorama-stage-footer {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 4;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  pointer-events: none;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 2px;
 }
 
 .diorama-drag-hint {
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: rgba(5, 11, 22, 0.64);
-  border: 1px solid rgba(244, 239, 230, 0.14);
+  min-width: 0;
+  flex: 1 1 auto;
   color: var(--ivory-muted);
-  font-size: 0.64rem;
+  font-size: 0.69rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.015em;
+  line-height: 1.3;
 }
 
 .diorama-fly-btn {
-  pointer-events: auto;
+  flex: 0 0 auto;
   margin-left: auto;
   min-height: 34px;
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(229, 184, 105, 0.52);
-  background: linear-gradient(135deg, rgba(229, 184, 105, 0.24), rgba(8, 17, 32, 0.88));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(229, 184, 105, 0.56);
+  background: linear-gradient(135deg, rgba(229, 184, 105, 0.24), rgba(10, 21, 40, 0.92));
   color: var(--gold-bright);
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 700;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -2596,7 +2596,7 @@ body.radio-active .atlas-toast-stack {
 
 @media (hover: hover) and (pointer: fine) {
   .diorama-fly-btn:hover {
-    background: linear-gradient(135deg, rgba(229, 184, 105, 0.38), rgba(14, 26, 48, 0.92));
+    background: linear-gradient(135deg, rgba(229, 184, 105, 0.38), rgba(14, 26, 48, 0.94));
     border-color: var(--gold-bright);
     transform: translateY(-1px);
   }
@@ -6889,6 +6889,7 @@ body.spotlight-open .atlas-lens-legend {
 
 /* Quest Banner, Tour Card & Expedition Narrative Card */
 .quest-banner {
+  top: calc(var(--topbar-h) + max(24px, env(safe-area-inset-top) + 12px));
   border-color: rgba(229, 184, 105, 0.42);
   background: var(--glass-bg-strong);
   backdrop-filter: var(--blur-glass);
@@ -7752,7 +7753,18 @@ html.keyboard-open .atlas-lens-legend {
     text-align: center;
   }
 
-  /* Bottom-Sheet Dossier keeping 50%+ of the 3D globe open above (46dvh / 80dvh expanded) */
+  /* Comfortable Portrait Half-Peek Sheet height when NO Quest Banner and NO Spotlight are active,
+     reverting strictly to V13-verified 46dvh whenever a Quest or Spotlight is open (0px overlap!). */
+  body {
+    --portrait-peek-h: min(585px, 56dvh);
+  }
+
+  body.quest-active,
+  body.spotlight-open {
+    --portrait-peek-h: 46dvh;
+  }
+
+  /* Bottom-Sheet Dossier keeping generous open 3D globe above (min(585px, 56dvh) peek / 46dvh with Quest or Spotlight / 80dvh expanded) */
   .dossier-drawer {
     top: auto;
     left: max(10px, env(safe-area-inset-left));
@@ -7761,7 +7773,7 @@ html.keyboard-open .atlas-lens-legend {
     width: auto;
     max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
     height: 46vh;
-    height: 46dvh;
+    height: var(--portrait-peek-h, 46dvh);
     border-radius: 22px;
     transform: translate3d(0, 24px, 0);
   }
@@ -7780,8 +7792,8 @@ html.keyboard-open .atlas-lens-legend {
      a guaranteed 76px breathing strip for the horizontal nav bar & compact Spotlight bar. */
   body.quest-active:not(.expedition-active):not(.tour-active) .dossier-drawer.is-expanded,
   body.quest-active:not(.expedition-active):not(.tour-active) .compare-panel.is-expanded {
-    height: min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
-    height: min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
+    height: min(80vh, calc(100vh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
+    height: min(80dvh, calc(100dvh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px))));
   }
 
   .dossier-sheet-handle {
@@ -7802,16 +7814,57 @@ html.keyboard-open .atlas-lens-legend {
   }
 
   .dossier-hero-banner {
-    min-height: 132px;
+    min-height: 112px;
     height: auto;
-    gap: 6px;
-    padding: 8px 12px 8px;
+    gap: 4px;
+    padding: 6px 12px 6px;
+  }
+
+  .dossier-photo-credit-popover {
+    top: 54px;
+  }
+
+  .dossier-hero-bottom {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .dossier-hero-bottom .dossier-title-block {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .dossier-header.has-hero-banner .dossier-hero-meta {
+    margin-top: 0;
+    justify-content: flex-end;
+    flex: 0 1 auto;
+    gap: 4px;
   }
 
   .dossier-drawer.is-expanded .dossier-hero-banner {
-    min-height: 148px;
+    min-height: 146px;
     height: auto;
+    gap: 6px;
     padding: 10px 13px 10px;
+  }
+
+  .dossier-drawer.is-expanded .dossier-hero-bottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  .dossier-drawer.is-expanded .dossier-hero-bottom .dossier-title-block {
+    flex: 1 1 auto;
+  }
+
+  .dossier-drawer.is-expanded .dossier-header.has-hero-banner .dossier-hero-meta {
+    margin-top: 2px;
+    justify-content: flex-start;
+    gap: 5px;
   }
 
   .dossier-header.has-hero-banner .dossier-quick-actions {
@@ -7831,24 +7884,73 @@ html.keyboard-open .atlas-lens-legend {
   }
 
   .dossier-header.has-hero-banner .dossier-title {
-    font-size: 1.24rem;
+    font-size: 1.2rem;
+    line-height: 1.08;
+  }
+
+  .dossier-header.has-hero-banner .dossier-endonym {
+    font-size: 0.82rem;
+    line-height: 1.2;
   }
 
   .dossier-header-bar {
+    padding: 4px 12px 0;
+  }
+
+  .dossier-header.has-hero-banner .dossier-tabs {
+    margin-top: 2px;
+  }
+
+  .dossier-drawer.is-expanded .dossier-header-bar {
     padding: 6px 12px 0;
   }
 
+  .dossier-drawer.is-expanded .dossier-header.has-hero-banner .dossier-tabs {
+    margin-top: 6px;
+  }
+
+  .diorama-showcase-card {
+    padding: 8px 11px 10px;
+  }
+
+  .diorama-card-head {
+    margin-bottom: 4px;
+  }
+
+  .diorama-model-pill {
+    margin-bottom: 6px;
+  }
+
+  .dossier-drawer.is-expanded .diorama-showcase-card {
+    padding: 11px 12px 12px;
+  }
+
+  .dossier-drawer.is-expanded .diorama-card-head {
+    margin-bottom: 6px;
+  }
+
+  .dossier-drawer.is-expanded .diorama-model-pill {
+    margin-bottom: 8px;
+  }
+
   .diorama-stage-frame {
-    height: 158px;
+    height: clamp(176px, 20vh, 218px);
+    height: clamp(176px, 20dvh, 218px);
   }
 
   .dossier-drawer.is-expanded .diorama-stage-frame {
-    height: 184px;
+    height: clamp(228px, 27vh, 288px);
+    height: clamp(228px, 27dvh, 288px);
   }
 
   .dossier-scroll-body,
   .dossier-body {
-    padding: 10px 13px calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 13px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dossier-drawer.is-expanded .dossier-scroll-body,
+  .dossier-drawer.is-expanded .dossier-body {
+    padding-top: 10px;
   }
 
   /* Bottom-Sheet Compare Panel matching Dossier on ALL Portrait iPads (46dvh / 80dvh expanded) */
@@ -7905,7 +8007,7 @@ html.keyboard-open .atlas-lens-legend {
   body.dossier-open .atlas-nav-controls {
     right: max(12px, env(safe-area-inset-right));
     bottom: calc(46vh + max(20px, env(safe-area-inset-bottom) + 12px));
-    bottom: calc(46dvh + max(20px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(20px, env(safe-area-inset-bottom) + 12px));
   }
 
   body.dossier-open.dossier-expanded .atlas-nav-controls {
@@ -7928,12 +8030,23 @@ html.keyboard-open .atlas-lens-legend {
     bottom: calc(80dvh + max(18px, env(safe-area-inset-bottom) + 12px));
   }
 
+  /* P2-5: When a top Quest Banner is active alongside a portrait half-peek Dossier or Compare sheet,
+     lay out the 6 nav controls horizontally (44px tall instead of 294px stacked) right above the sheet
+     so they ALWAYS clear the Quest Banner by >= 180px on 768×1024 and all portrait iPads (0px overlap!). */
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open:not(.dossier-expanded) .atlas-nav-controls,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open:not(.compare-expanded) .atlas-nav-controls {
+    flex-direction: row;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(46vh + max(18px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(46dvh + max(18px, env(safe-area-inset-bottom) + 12px));
+  }
+
   body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .atlas-nav-controls,
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .atlas-nav-controls {
     flex-direction: row;
     right: max(12px, env(safe-area-inset-right));
-    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
-    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(18px, env(safe-area-inset-bottom) + 12px));
   }
 
   body.expedition-active .atlas-lens-legend {
@@ -7945,7 +8058,7 @@ html.keyboard-open .atlas-lens-legend {
 
   body.dossier-open .radio-tuner-pill {
     bottom: calc(46vh + max(20px, env(safe-area-inset-bottom) + 12px));
-    bottom: calc(46dvh + max(20px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(20px, env(safe-area-inset-bottom) + 12px));
   }
 
   body.compare-open .radio-tuner-pill {
@@ -7963,7 +8076,7 @@ html.keyboard-open .atlas-lens-legend {
   body.dossier-open .atlas-toast-stack {
     left: 50%;
     bottom: calc(46vh + max(22px, env(safe-area-inset-bottom) + 12px));
-    bottom: calc(46dvh + max(22px, env(safe-area-inset-bottom) + 12px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(22px, env(safe-area-inset-bottom) + 12px));
     width: min(310px, calc(100vw - 130px));
     max-width: 310px;
   }
@@ -7988,7 +8101,7 @@ html.keyboard-open .atlas-lens-legend {
 
   body.dossier-open.radio-active .atlas-toast-stack {
     bottom: calc(46vh + max(86px, env(safe-area-inset-bottom) + 74px));
-    bottom: calc(46dvh + max(86px, env(safe-area-inset-bottom) + 74px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(86px, env(safe-area-inset-bottom) + 74px));
   }
 
   body.compare-open.radio-active .atlas-toast-stack {
@@ -8086,9 +8199,9 @@ html.keyboard-open .atlas-lens-legend {
     padding: 11px 13px;
   }
 
-  /* Compact Quest Banner cleanly below Topbar on all Portrait iPads */
+  /* Compact Quest Banner cleanly below Topbar (>= 10px gap) on all Portrait iPads */
   .quest-banner {
-    top: calc(var(--topbar-h) + max(14px, env(safe-area-inset-top)));
+    top: calc(var(--topbar-h) + max(20px, env(safe-area-inset-top) + 10px));
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
     transform: none;
@@ -8118,22 +8231,21 @@ html.keyboard-open .atlas-lens-legend {
     row-gap: 4px;
   }
 
-  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open .landmark-spotlight,
-  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open .landmark-spotlight-card {
-    bottom: calc(46vh + max(10px, env(safe-area-inset-bottom) + 6px));
-    bottom: calc(46dvh + max(10px, env(safe-area-inset-bottom) + 6px));
+  /* When Quest Banner + half-peek sheet are both active, float Spotlight cleanly above the horizontal nav bar */
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open:not(.dossier-expanded) .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open:not(.dossier-expanded) .landmark-spotlight-card,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open:not(.compare-expanded) .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open:not(.compare-expanded) .landmark-spotlight-card {
+    bottom: calc(46vh + max(72px, env(safe-area-inset-bottom) + 64px));
+    bottom: calc(46dvh + max(72px, env(safe-area-inset-bottom) + 64px));
+    right: max(12px, env(safe-area-inset-right));
+    max-width: calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
   }
 
   body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight,
   body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight-card {
     bottom: calc(80vh + max(10px, env(safe-area-inset-bottom) + 6px));
     bottom: calc(80dvh + max(10px, env(safe-area-inset-bottom) + 6px));
-  }
-
-  body.quest-active:not(.expedition-active):not(.tour-active).compare-open .landmark-spotlight,
-  body.quest-active:not(.expedition-active):not(.tour-active).compare-open .landmark-spotlight-card {
-    bottom: calc(46vh + max(10px, env(safe-area-inset-bottom) + 6px));
-    bottom: calc(46dvh + max(10px, env(safe-area-inset-bottom) + 6px));
   }
 
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight,
@@ -8290,8 +8402,8 @@ html.keyboard-open .atlas-lens-legend {
   body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight-card,
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight,
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight-card {
-    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
-    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 256px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(min(80vh, calc(100vh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(min(80dvh, calc(100dvh - var(--quest-banner-bottom, 262px) - 76px - max(10px, env(safe-area-inset-bottom, 0px)))) + max(16px, env(safe-area-inset-bottom) + 10px));
   }
 
   body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title-row,
@@ -8461,7 +8573,7 @@ html.keyboard-open .atlas-lens-legend {
 
   body.dossier-open:not(.expedition-active) .atlas-lens-legend:not(.is-multi-col) {
     bottom: calc(46vh + max(16px, env(safe-area-inset-bottom) + 10px));
-    bottom: calc(46dvh + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(16px, env(safe-area-inset-bottom) + 10px));
     left: max(12px, env(safe-area-inset-left));
     width: min(220px, calc(100vw - 80px));
     max-width: 220px;
@@ -8469,7 +8581,7 @@ html.keyboard-open .atlas-lens-legend {
 
   body.dossier-open:not(.expedition-active) .atlas-lens-legend.is-multi-col {
     bottom: calc(46vh + max(16px, env(safe-area-inset-bottom) + 10px));
-    bottom: calc(46dvh + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(var(--portrait-peek-h, 46dvh) + max(16px, env(safe-area-inset-bottom) + 10px));
     left: max(12px, env(safe-area-inset-left));
     width: min(280px, calc(100vw - 80px));
     max-width: 280px;
@@ -8497,6 +8609,21 @@ html.keyboard-open .atlas-lens-legend {
 
   .wonders-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tall sculptural diorama showcase on iPad Pro 13" Portrait (>= 900px wide portrait) */
+@media (orientation: portrait) and (min-width: 900px) {
+  body:not(.quest-active):not(.spotlight-open) {
+    --portrait-peek-h: min(648px, 52dvh);
+  }
+
+  .diorama-stage-frame {
+    height: 268px;
+  }
+
+  .dossier-drawer.is-expanded .diorama-stage-frame {
+    height: 288px;
   }
 }
 

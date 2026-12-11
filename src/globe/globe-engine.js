@@ -12,7 +12,9 @@ import {
   MILKY_WAY_FRAG,
   computeSunDirection
 } from './earth-shaders.js';
-import { createLandmarkModel } from './landmark-models.js';
+import * as LandmarkModels from './landmark-models.js';
+
+const createLandmarkModel = LandmarkModels.createLandmarkModel;
 
 export const GLOBE_RADIUS = 10;
 
@@ -57,6 +59,7 @@ const SELECT_INNER_RADIUS = GLOBE_RADIUS + 0.036;
 const SELECT_OUTER_RADIUS = GLOBE_RADIUS + 0.058;
 const MICROSTATE_PIN_RADIUS = GLOBE_RADIUS + 0.034;
 const LANDMARK_PIN_BASE_RADIUS = GLOBE_RADIUS + 0.045;
+const LANDMARK_RELIEF_Y_SCALE = 1.14;
 const CLOUD_RADIUS = GLOBE_RADIUS + 0.08;
 const AURORA_RADIUS = GLOBE_RADIUS + 0.14;
 const ATMO_RADIUS = GLOBE_RADIUS + 0.65;
@@ -86,18 +89,22 @@ const TIMEZONE_HALF_HOUR_COLOR = '#b86b99'; // Distinct Warm Plum-Rose for half/
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 
-/**
- * Canonical spherical-to-Cartesian transform (100% consistent across shaders, borders, picking & labels).
- */
-export function latLonToVec3(lat, lon, radius = GLOBE_RADIUS) {
+function latLonToVec3Into(lat, lon, radius, out) {
   const phi = (180 + lon) * DEG2RAD;
   const theta = (90 - lat) * DEG2RAD;
   const sinT = Math.sin(theta);
-  return new THREE.Vector3(
+  return out.set(
     -radius * sinT * Math.cos(phi),
     radius * Math.cos(theta),
     radius * sinT * Math.sin(phi)
   );
+}
+
+/**
+ * Canonical spherical-to-Cartesian transform (100% consistent across shaders, borders, picking & labels).
+ */
+export function latLonToVec3(lat, lon, radius = GLOBE_RADIUS) {
+  return latLonToVec3Into(lat, lon, radius, new THREE.Vector3());
 }
 
 /**
@@ -327,6 +334,13 @@ export const LENS_CONFIGS = {
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
+}
+
+function smoothstep(edge0, edge1, x) {
+  const denom = edge1 - edge0;
+  if (Math.abs(denom) < 1e-8) return x >= edge1 ? 1 : 0;
+  const t = clamp((x - edge0) / denom, 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 function wrapLon(lon) {
@@ -1144,6 +1158,7 @@ export class GlobeEngine {
       up: this._customCamUp
     };
     this._voyageCloudStyle = false;
+    this._tiltCurrentRad = 0;
 
     // Selection, hover & deep country detail state (Admin-1 + 3D Landmarks)
     this.selectedIso2 = null;
@@ -1167,6 +1182,10 @@ export class GlobeEngine {
     this._currentLandmarkPinScale = 1.0;
     this._currentPearlScale = 1.0;
     this._landmarkShadowTex = null;
+    this._ambientLandmarksGroup = null;
+    this._ambientLandmarkItems = [];
+    this._ambientSharedGeos = [];
+    this._enclaveCalloutOverrides = new Map();
 
     // Radio Spin reticle tracking
     this.radioSpinEnabled = false;
@@ -1269,6 +1288,19 @@ export class GlobeEngine {
     this._loadedTextures = [];
     this._tempVec = new THREE.Vector3();
     this._tempCamDir = new THREE.Vector3();
+    this._camDir = new THREE.Vector3();
+    this._camSurfacePt = new THREE.Vector3();
+    this._camEast = new THREE.Vector3();
+    this._camNorth = new THREE.Vector3();
+    this._camPosVec = new THREE.Vector3();
+    this._hemiDirScratch = new THREE.Vector3();
+    this._silBasePt = new THREE.Vector3();
+    this._silTopPt = new THREE.Vector3();
+    this._silProjVec = new THREE.Vector3();
+    this._silNormal = new THREE.Vector3();
+    this._silEast = new THREE.Vector3();
+    this._silNorth = new THREE.Vector3();
+    this._silSamplePt = new THREE.Vector3();
   }
 
   // ---------------------------------------------------------------------------
@@ -1547,18 +1579,19 @@ export class GlobeEngine {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(42, this._width / this._height, 0.25, 420);
     this.camDist = this.getDefaultDistance();
+    this._tiltCurrentRad = this._computeTargetTiltRad();
     this._applyCameraTransform();
 
-    // Lightweight 3-point museum lighting for sculpted 3D landmark miniatures
+    // Bright museum 3-point lighting for sculpted 3D landmark miniatures
     // (Existing ShaderMaterials & MeshBasicMaterials ignore lights -> zero visual regression!)
-    this._hemiLight = new THREE.HemisphereLight(0xf0f6ff, 0x26344d, 0.92);
+    this._hemiLight = new THREE.HemisphereLight(0xf6f9ff, 0x3b4d6e, 1.18);
     this.scene.add(this._hemiLight);
 
-    this._sunLight = new THREE.DirectionalLight(0xfff5de, 1.55);
+    this._sunLight = new THREE.DirectionalLight(0xfff6e5, 1.65);
     this._sunLight.position.copy(this._sunDirCurrent).multiplyScalar(40);
     this.scene.add(this._sunLight);
 
-    this._rimLight = new THREE.DirectionalLight(0x88baff, 0.48);
+    this._rimLight = new THREE.DirectionalLight(0x9ec5ff, 0.62);
     this._rimLight.position.copy(this._sunDirCurrent).multiplyScalar(-32);
     this._rimLight.position.y += 10;
     this.scene.add(this._rimLight);
@@ -1687,6 +1720,7 @@ export class GlobeEngine {
     this._buildCountryBorders();
     this._buildMicrostatePins();
     this._buildDynamicOverlayGroups();
+    this._buildAmbientLandmarks();
     this._buildCapitalBeacon();
 
     // Invisible picking sphere (exact GLOBE_RADIUS)
@@ -2279,6 +2313,172 @@ export class GlobeEngine {
 
     // Pre-allocated reusable golden stardust pool (22 motes) for zero-allocation discovery bursts
     this._buildDiscoverySparkles();
+  }
+
+  /**
+   * Build lightweight ambient world-anchor monuments (~24 iconic wonders seated at LANDMARK_PIN_BASE_RADIUS).
+   * Hidden cleanly at orbital distances (camDist >= 24.5) and during Voyage custom camera;
+   * individual anchors auto-hide whenever their country is actively selected to avoid duplicates.
+   */
+  _buildAmbientLandmarks() {
+    if (!this.scene) return;
+    this._ambientLandmarksGroup = new THREE.Group();
+    this._ambientLandmarksGroup.visible = false;
+    this._ambientLandmarksGroup.renderOrder = 4;
+    this.scene.add(this._ambientLandmarksGroup);
+
+    const anchors = Array.isArray(LandmarkModels.WORLD_ANCHOR_LANDMARKS)
+      ? LandmarkModels.WORLD_ANCHOR_LANDMARKS
+      : [];
+    if (anchors.length === 0 || typeof createLandmarkModel !== 'function') return;
+
+    if (!this._landmarkShadowTex) {
+      this._landmarkShadowTex = createContactShadowTexture();
+    }
+
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    shadowGeo.userData.sharedAsset = true;
+    this._ambientSharedGeos.push(shadowGeo);
+
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i];
+      if (!a || !Number.isFinite(Number(a.lat)) || !Number.isFinite(Number(a.lon))) continue;
+
+      const iso2 = a.iso2 ? String(a.iso2).toUpperCase() : '';
+      const country = (iso2 && this.countryByIso.get(iso2)) || (iso2 ? { iso2 } : null);
+      const lm = {
+        id: a.id || `ambient_${iso2 || 'world'}_${i}`,
+        iso2,
+        name: String(a.name || 'World Wonder'),
+        lat: Number(a.lat),
+        lon: Number(a.lon),
+        kind: String(a.kind || 'heritage').toLowerCase(),
+        ...(a.modelId ? { modelId: a.modelId } : {})
+      };
+
+      const model = createLandmarkModel(lm, country, { detail: 'globe' });
+      model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
+      const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
+      const modelRadius = model.radius || 0.11;
+      const compactScale = iso2 && this._isCompactLandmarkCountry(iso2) ? 0.80 : 1.0;
+
+      const pinGroup = new THREE.Group();
+      const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+      const normal = basePos.clone().normalize();
+      pinGroup.position.copy(basePos);
+      pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
+      pinGroup.scale.setScalar(0.001);
+      pinGroup.visible = false;
+      pinGroup.renderOrder = 6;
+
+      // Subtle contact AO shadow disc right under the miniature plinth
+      const shadowDiameter = Math.max(0.22, modelRadius * 2.35);
+      const shadowMat = new THREE.MeshBasicMaterial({
+        map: this._landmarkShadowTex,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false
+      });
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.position.y = 0.002;
+      shadowMesh.scale.set(shadowDiameter, 1, shadowDiameter);
+      shadowMesh.renderOrder = 4;
+      pinGroup.add(shadowMesh);
+
+      model.group.position.y = 0.004;
+      pinGroup.add(model.group);
+
+      this._ambientLandmarksGroup.add(pinGroup);
+      this._ambientLandmarkItems.push({
+        landmark: lm,
+        iso2,
+        group: pinGroup,
+        modelGroup: model.group,
+        modelId: model.modelId,
+        archetype: model.archetype,
+        isBespoke: Boolean(model.isBespoke),
+        normal,
+        nightMaterials: Array.isArray(model.nightMaterials) ? model.nightMaterials : [],
+        shadowMat,
+        compactScale,
+        phaseOffset: (i * 0.23) % 1,
+        modelTopLocalY,
+        modelRadius
+      });
+    }
+  }
+
+  /**
+   * Update visibility, zoom fade/scale, duplicate-country suppression, and night glow
+   * for ambient world wonder miniatures. Zero per-frame allocations.
+   */
+  _updateAmbientLandmarks() {
+    if (!this._ambientLandmarksGroup || this._ambientLandmarkItems.length === 0) return;
+    if (this._customCameraPose || this.camDist >= 24.5) {
+      this._ambientLandmarksGroup.visible = false;
+      return;
+    }
+
+    const ambientT = smoothstep(24.5, 16.0, this.camDist);
+    if (ambientT <= 0.005) {
+      this._ambientLandmarksGroup.visible = false;
+      return;
+    }
+
+    this._ambientLandmarksGroup.visible = true;
+    const basePinScale = this._computeLandmarkPinScale();
+    const camDir = latLonToVec3Into(this.camLat, this.camLon, 1, this._hemiDirScratch).normalize();
+    const nightModeFactor = clamp((0.6 - this._daylightBoostCurrent) / 0.6, 0, 1);
+    // Zoom-adaptive cone cull with generous frustum margin so off-screen limb wonders cost 0 GPU draw calls
+    const minConeDot = clamp(1.0 - Math.max(0, this.camDist - GLOBE_RADIUS) * 0.052, 0.15, 0.78);
+
+    for (let i = 0; i < this._ambientLandmarkItems.length; i++) {
+      const item = this._ambientLandmarkItems[i];
+      // Seamless handoff: hide any ambient anchor belonging to the currently detailed country
+      if (this._detailIso2 && item.iso2 === this._detailIso2) {
+        item.group.visible = false;
+        continue;
+      }
+      // Respect Fog-of-War discovery state
+      if (this.fogOfWar && item.iso2 && !this.visitedSet.has(item.iso2)) {
+        item.group.visible = false;
+        continue;
+      }
+      // Fast zoom-adaptive cone cull so far/off-screen anchors cost zero GPU draw calls
+      if (item.normal.dot(camDir) < minConeDot) {
+        item.group.visible = false;
+        continue;
+      }
+
+      item.group.visible = true;
+      const effScale = Math.max(0.001, basePinScale * item.compactScale * 0.96 * ambientT);
+      item.group.scale.setScalar(effScale);
+      if (item.shadowMat) {
+        item.shadowMat.opacity = 0.36 * ambientT;
+      }
+
+      if (item.nightMaterials.length > 0) {
+        let nightGlow = 0;
+        if (nightModeFactor > 0.001) {
+          const sunDot = item.normal.dot(this._sunDirCurrent);
+          if (sunDot < 0.12) {
+            const ramp = clamp((0.12 - sunDot) / 0.32, 0, 1);
+            nightGlow = nightModeFactor * ramp * ramp * (3 - 2 * ramp);
+          }
+        }
+        const pulse =
+          nightGlow > 0.01
+            ? 0.94 + 0.06 * Math.sin(this._elapsedSec * 2.1 + item.phaseOffset * 6.283)
+            : 1.0;
+        for (let mIdx = 0; mIdx < item.nightMaterials.length; mIdx++) {
+          const mat = item.nightMaterials[mIdx];
+          const dayEm = mat.userData?.dayEmissive ?? 0.24;
+          const nightEm = mat.userData?.nightEmissive ?? 1.90;
+          mat.emissiveIntensity = dayEm + (nightEm - dayEm) * nightGlow * pulse;
+        }
+      }
+    }
   }
 
   _buildDiscoverySparkles() {
@@ -2978,10 +3178,10 @@ export class GlobeEngine {
     const shadowGeo = new THREE.PlaneGeometry(1, 1);
     shadowGeo.rotateX(-Math.PI / 2);
 
-    const pulseRingGeo = new THREE.RingGeometry(0.114, 0.142, 28);
+    const pulseRingGeo = new THREE.RingGeometry(0.118, 0.132, 28);
     pulseRingGeo.rotateX(-Math.PI / 2);
 
-    const selRingGeo = new THREE.RingGeometry(0.130, 0.168, 36);
+    const selRingGeo = new THREE.RingGeometry(0.130, 0.152, 36);
     selRingGeo.rotateX(-Math.PI / 2);
 
     this._detailSharedGeos.push(shadowGeo, pulseRingGeo, selRingGeo);
@@ -3004,7 +3204,8 @@ export class GlobeEngine {
       const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
 
       const model = createLandmarkModel(lm, country, { detail: 'globe' });
-      const modelTopLocalY = Math.max(0.24, model.topY || 0.28);
+      model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
+      const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;
 
       const pinGroup = new THREE.Group();
@@ -3022,7 +3223,7 @@ export class GlobeEngine {
       const shadowMat = new THREE.MeshBasicMaterial({
         map: this._landmarkShadowTex,
         transparent: true,
-        opacity: 0.50,
+        opacity: 0.44,
         depthWrite: false
       });
       const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
@@ -3031,11 +3232,11 @@ export class GlobeEngine {
       shadowMesh.renderOrder = 4;
       pinGroup.add(shadowMesh);
 
-      // Kind-colored base hover/selection halo ring wrapping the plinth footprint
+      // Refined hairline kind-colored base ring wrapping the plinth footprint
       const ringMat = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: isCompact ? 0.56 : 0.72,
+        opacity: isCompact ? 0.40 : 0.48,
         side: THREE.DoubleSide,
         depthWrite: false
       });
@@ -3105,6 +3306,10 @@ export class GlobeEngine {
         }
       }
     }
+
+    // Immediately hide any ambient world anchor belonging to the newly selected country
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
+    this._updateAmbientLandmarks();
   }
 
   /**
@@ -3135,6 +3340,8 @@ export class GlobeEngine {
       this.onHoverLandmark?.(null, null, null);
     }
     this._detailVersion += 1;
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
+    this._updateAmbientLandmarks();
   }
 
   getActiveLandmarks() {
@@ -3236,10 +3443,193 @@ export class GlobeEngine {
     return this.focusLandmark(landmarkOrName, opts);
   }
 
+  /**
+   * Return true 5-point projected CSS screen-space silhouette bounding boxes for all visible
+   * 3D landmark models (active country monuments + visible ambient world anchors), covering
+   * the full circular plinth disc, selection halo, vertical spire relief, and +8px padding so
+   * LabelEngine keeps titles, capitals, enclave pearls, and landmark pills strictly clear.
+   */
+  getLandmarkScreenSilhouettes() {
+    if (!this.camera || this._width <= 0 || this._height <= 0) return [];
+    const results = [];
+    const basePinScale = this._computeLandmarkPinScale();
+    const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
+    const minDot = this._customCameraPose ? 0.01 : 0.05;
+
+    const projectBase = (worldPt) => {
+      const normal = this._tempVec.copy(worldPt).normalize();
+      const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
+      const visible = normal.dot(toCam) > minDot;
+      const proj = this._silProjVec.copy(worldPt).project(this.camera);
+      return {
+        x: (proj.x * 0.5 + 0.5) * this._width,
+        y: (-proj.y * 0.5 + 0.5) * this._height,
+        visible: visible && proj.z >= -1.0 && proj.z <= 1.0
+      };
+    };
+
+    const projectPointRaw = (worldPt) => {
+      const proj = this._silProjVec.copy(worldPt).project(this.camera);
+      return {
+        x: (proj.x * 0.5 + 0.5) * this._width,
+        y: (-proj.y * 0.5 + 0.5) * this._height,
+        valid: proj.z >= -1.0 && proj.z <= 1.0
+      };
+    };
+
+    const pushItem = (item, effScale, isAmbient, isSelectedOrHovered) => {
+      const lm = item.landmark;
+      const basePt = latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
+      const baseS = projectBase(basePt);
+      if (!baseS.visible) return;
+      if (
+        baseS.x < -120 ||
+        baseS.x > this._width + 120 ||
+        baseS.y < -120 ||
+        baseS.y > this._height + 120
+      ) {
+        return;
+      }
+
+      // Orthonormal local tangent basis (normal, east, north) at (lm.lat, lm.lon)
+      const normal = this._silNormal.copy(basePt).normalize();
+      const east = this._silEast.crossVectors(UP_VEC, normal);
+      if (east.lengthSq() < 1e-8) {
+        east.set(1, 0, 0);
+      } else {
+        east.normalize();
+      }
+      const north = this._silNorth.crossVectors(normal, east).normalize();
+
+      // True world-space outer footprint radius covering plinth + kind/selection halo ring
+      const baseDiscR =
+        Math.max(item.modelRadius || 0.13, 0.145) *
+        effScale *
+        (isSelectedOrHovered ? 1.24 : 1.12);
+
+      let minX = baseS.x;
+      let maxX = baseS.x;
+      let minY = baseS.y;
+      let maxY = baseS.y;
+
+      const includeSample = (pt) => {
+        const s = projectPointRaw(pt);
+        if (!s.valid) return null;
+        if (s.x < minX) minX = s.x;
+        if (s.x > maxX) maxX = s.x;
+        if (s.y < minY) minY = s.y;
+        if (s.y > maxY) maxY = s.y;
+        return s;
+      };
+
+      // Project 4 cardinal plinth-rim points in local tangent space (±east, ±north)
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(east, -baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
+      includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, -baseDiscR));
+
+      // Project 5th point: monument spire/crown top with 1.15x headroom
+      const topH = (item.modelTopLocalY || 0.28) * effScale;
+      const modelLift = topH * 1.15;
+      const topPt = latLonToVec3Into(
+        lm.lat,
+        lm.lon,
+        LANDMARK_PIN_BASE_RADIUS + modelLift,
+        this._silTopPt
+      );
+      const topS = includeSample(topPt);
+      const topScreenX = topS ? topS.x : baseS.x;
+
+      // Also include upper crown rim (+north, ±east at actual crown height) so wide flat-topped
+      // monuments (Colosseum, Parthenon, Pont du Gard) never clip above y1 at 37° oblique tilt!
+      const crownR = (item.modelRadius || 0.13) * effScale;
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(north, crownR)
+      );
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, crownR)
+      );
+      includeSample(
+        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, -crownR)
+      );
+
+      // Guard only against extreme near-plane singularity (96px max half-extent, never 28px!)
+      const maxHalfPx = 96;
+      const rawMinX = Math.max(baseS.x - maxHalfPx, minX);
+      const rawMaxX = Math.min(baseS.x + maxHalfPx, maxX);
+      const rawMinY = Math.max(baseS.y - maxHalfPx * 1.4, minY);
+      const rawMaxY = Math.min(baseS.y + maxHalfPx, maxY);
+
+      const x1 = rawMinX - 8;
+      const x2 = rawMaxX + 8;
+      const y1 = rawMinY - 8;
+      const y2 = rawMaxY + 8;
+      const discRadiusPx = Math.max((rawMaxX - rawMinX) * 0.5, (rawMaxY - rawMinY) * 0.5);
+
+      results.push({
+        id: lm.id || null,
+        name: lm.name || '',
+        iso2: item.iso2 || this._detailIso2 || '',
+        isAmbient,
+        baseX: baseS.x,
+        baseY: baseS.y,
+        centerX: baseS.x,
+        centerY: baseS.y,
+        discRadiusPx,
+        topX: topScreenX,
+        topY: y1,
+        x1,
+        y1,
+        x2,
+        y2
+      });
+    };
+
+    // 1. Active country detail landmarks (reserve full silhouette immediately so labels never jump)
+    if (this._landmarkPinItems.length > 0 && this.camDist < 21.5) {
+      for (let i = 0; i < this._landmarkPinItems.length; i++) {
+        const item = this._landmarkPinItems[i];
+        const isSel =
+          this.selectedLandmark !== null &&
+          (item.landmark === this.selectedLandmark ||
+            (item.landmark.id && item.landmark.id === this.selectedLandmark.id) ||
+            (item.landmark.name && item.landmark.name === this.selectedLandmark.name));
+        const isHov =
+          this.hoveredLandmark !== null &&
+          (item.landmark === this.hoveredLandmark ||
+            (item.landmark.id && item.landmark.id === this.hoveredLandmark.id) ||
+            (item.landmark.name && item.landmark.name === this.hoveredLandmark.name));
+        const boostScale = Math.max(item.currentBoost || 1.0, isSel ? 1.24 : isHov ? 1.14 : 1.0);
+        const effScale = basePinScale * (item.compactScale ?? 1) * customPoseScale * boostScale;
+        pushItem(item, effScale, false, isSel || isHov);
+      }
+    }
+
+    // 2. Visible ambient world wonder anchors (reserve once clearly visible below camDist 21.5)
+    if (
+      this._ambientLandmarksGroup?.visible &&
+      this._ambientLandmarkItems.length > 0 &&
+      !this._customCameraPose &&
+      this.camDist < 21.5
+    ) {
+      const ambientT = smoothstep(24.5, 16.0, this.camDist);
+      if (ambientT >= 0.20) {
+        for (let i = 0; i < this._ambientLandmarkItems.length; i++) {
+          const item = this._ambientLandmarkItems[i];
+          if (!item.group.visible) continue;
+          const effScale = basePinScale * (item.compactScale ?? 1) * 0.96 * ambientT;
+          pushItem(item, effScale, true, false);
+        }
+      }
+    }
+
+    return results;
+  }
+
   _computeLandmarkPinScale() {
-    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.42, 1.45);
+    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
     if (!this._customCameraPose) return baseScale;
-    return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.26, 0.75);
+    return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.32, 0.82);
   }
 
   _computeAdaptivePearlScale() {
@@ -3353,12 +3743,26 @@ export class GlobeEngine {
   }
 
   /**
+   * Sync dynamic silhouette-aware enclave callout offset from LabelEngine so click/tap hit-testing
+   * matches the rendered pearl position 100% accurately.
+   */
+  setEnclaveCalloutOverride(iso2, ox, oy) {
+    if (!iso2 || !Number.isFinite(ox) || !Number.isFinite(oy)) return;
+    this._enclaveCalloutOverrides.set(String(iso2).toUpperCase(), [ox, oy]);
+  }
+
+  clearEnclaveCalloutOverrides() {
+    this._enclaveCalloutOverrides.clear();
+  }
+
+  /**
    * Compute screen-space anchor (ax, ay) and offset callout pearl center (x, y) for a microstate.
    * For enclave microstates (VA, SM, MC, LI, AD), shifts the visible pearl & hit target into open
-   * space cleanly away from the enclosing host capital.
+   * space cleanly away from the enclosing host capital and any nearby 3D monument silhouettes.
    * @param {object|string} mOrIso
+   * @param {{ ignoreOverride?: boolean }} [opts]
    */
-  getMicrostateCalloutScreenPos(mOrIso) {
+  getMicrostateCalloutScreenPos(mOrIso, opts = {}) {
     const m =
       typeof mOrIso === 'string'
         ? this.countryByIso.get(String(mOrIso).toUpperCase())
@@ -3392,7 +3796,8 @@ export class GlobeEngine {
         visible: true
       };
     }
-    const off = ENCLAVE_CALLOUT_OFFSETS[m.iso2] || DEFAULT_ENCLAVE_CALLOUT_OFFSET;
+    const override = !opts?.ignoreOverride ? this._enclaveCalloutOverrides.get(m.iso2) : null;
+    const off = override || ENCLAVE_CALLOUT_OFFSETS[m.iso2] || DEFAULT_ENCLAVE_CALLOUT_OFFSET;
     return {
       x: anchor.x + off[0],
       y: anchor.y + off[1],
@@ -4113,9 +4518,12 @@ export class GlobeEngine {
     this.camLon = wrapLon(Number(lon) || 0);
     this.camDist = clamp(Number(targetDist) || 22, MIN_CAM_DIST, MAX_CAM_DIST);
 
-    // Snap viewport offset immediately so immediate projection/picking is exact
+    // Snap viewport offset & oblique aerial tilt immediately so immediate projection/picking/screenshots are exact
     this._viewOffsetX = this._targetViewOffsetX;
     this._viewOffsetY = this._targetViewOffsetY;
+    if (!this._customCameraPose) {
+      this._tiltCurrentRad = this._computeTargetTiltRad();
+    }
     this._applyViewOffset();
     this._applyCameraTransform();
 
@@ -4123,6 +4531,9 @@ export class GlobeEngine {
       const closeT = clamp((18.5 - this.camDist) / (18.5 - 12.8), 0, 1);
       this._earthUniforms.uCloseDetail.value = closeT * closeT * (3 - 2 * closeT);
     }
+
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
+    this._updateAmbientLandmarks();
 
     if (this.renderer && this.scene && this.camera) {
       this._updateSunUniforms(1);
@@ -4247,6 +4658,7 @@ export class GlobeEngine {
       this.velLat = 0;
       this.velLon = 0;
       this._flingCommitted = false;
+      this._tiltCurrentRad = this._computeTargetTiltRad();
       this._applyCameraTransform();
     }
   }
@@ -4316,6 +4728,21 @@ export class GlobeEngine {
     }
   }
 
+  _computeTargetTiltRad() {
+    if (this._customCameraPose || this.camDist >= 20.5) return 0;
+    const zoomT = smoothstep(20.5, 13.0, this.camDist);
+    let maxTilt;
+    if (this.selectedLandmark) {
+      maxTilt = 37 * DEG2RAD;
+    } else if (this._detailIso2 || this.selectedIso2) {
+      maxTilt = 25 * DEG2RAD;
+    } else {
+      maxTilt = 18 * DEG2RAD;
+    }
+    const polarFade = clamp((84 - Math.abs(this.camLat)) / 12, 0, 1);
+    return zoomT * maxTilt * polarFade;
+  }
+
   _applyCameraTransform() {
     if (!this.camera) return;
     if (this._customCameraPose) {
@@ -4325,10 +4752,43 @@ export class GlobeEngine {
       this.camera.updateMatrixWorld(true);
       return;
     }
-    const pos = latLonToVec3(this.camLat, this.camLon, this.camDist);
-    this.camera.position.copy(pos);
-    this.camera.up.copy(UP_VEC);
-    this.camera.lookAt(0, 0, 0);
+
+    const dir = latLonToVec3Into(this.camLat, this.camLon, 1, this._camDir).normalize();
+    const tilt = this._tiltCurrentRad;
+
+    if (tilt <= 1e-4) {
+      this._camPosVec.copy(dir).multiplyScalar(this.camDist);
+      this.camera.position.copy(this._camPosVec);
+      this.camera.up.copy(UP_VEC);
+      this.camera.lookAt(0, 0, 0);
+      this.camera.updateMatrixWorld(true);
+      return;
+    }
+
+    // Local tangent basis at focused surface point (zero gimbal flip in both hemispheres)
+    const east = this._camEast.crossVectors(UP_VEC, dir);
+    if (east.lengthSq() < 1e-8) {
+      east.set(1, 0, 0);
+    } else {
+      east.normalize();
+    }
+    const north = this._camNorth.crossVectors(dir, east).normalize();
+
+    // C∞ continuous oblique 3/4 aerial pitch: shifts southward along -north while keeping
+    // altitude distance `alt` from surfacePt and framing North strictly up on screen.
+    const surfacePt = this._camSurfacePt.copy(dir).multiplyScalar(GLOBE_RADIUS);
+    const alt = Math.max(1.2, this.camDist - GLOBE_RADIUS);
+    const cosT = Math.cos(tilt);
+    const sinT = Math.sin(tilt);
+
+    this._camPosVec
+      .copy(surfacePt)
+      .addScaledVector(dir, alt * cosT)
+      .addScaledVector(north, -alt * sinT);
+
+    this.camera.position.copy(this._camPosVec);
+    this.camera.up.copy(north);
+    this.camera.lookAt(surfacePt);
     this.camera.updateMatrixWorld(true);
   }
 
@@ -5968,7 +6428,8 @@ export class GlobeEngine {
       lens: this.lens,
       sunMode: this.sunMode,
       fogOfWar: this.fogOfWar,
-      fps: this.fps
+      fps: this.fps,
+      tiltDeg: Math.round(((this._tiltCurrentRad || 0) * 180 / Math.PI) * 100) / 100
     };
   }
 
@@ -6038,18 +6499,21 @@ export class GlobeEngine {
         this._daylightBoostCurrent < 0.86 && this._lensOpacityCurrent < 0.62;
     }
 
-    // Sync lightweight 3-point museum lights for sculpted 3D landmark miniatures
+    // Sync bright museum 3-point lights for sculpted 3D landmark miniatures
     if (this._sunLight) {
       const dayT = clamp(this._daylightBoostCurrent, 0, 1);
       this._sunLight.position.copy(this._sunDirCurrent).multiplyScalar(40);
-      this._sunLight.intensity = 1.48 + dayT * 0.28;
+      this._sunLight.intensity = 1.45 + dayT * 0.20;
       if (this._hemiLight) {
-        this._hemiLight.intensity = 0.72 + dayT * 0.28;
+        // Align sky hemisphere with local radial zenith so Northern & Southern monuments stay bright
+        latLonToVec3Into(this.camLat, this.camLon, 1, this._hemiDirScratch).normalize();
+        this._hemiLight.position.copy(this._hemiDirScratch);
+        this._hemiLight.intensity = 0.90 + dayT * 0.28;
       }
       if (this._rimLight) {
         this._rimLight.position.copy(this._sunDirCurrent).multiplyScalar(-32);
         this._rimLight.position.y += 10;
-        this._rimLight.intensity = 0.48 + (1 - dayT) * 0.14;
+        this._rimLight.intensity = 0.62 + (1 - dayT) * 0.14;
       }
     }
   }
@@ -6159,6 +6623,16 @@ export class GlobeEngine {
     // Auto-clear any stale hover highlight & tooltip whenever camera moves without mousemove
     if (cameraMoved) {
       this.clearHover();
+    }
+
+    // 3c. Smooth oblique 3/4 aerial pitch when zoomed into countries/landmarks (never touches custom Voyage pose)
+    if (!this._customCameraPose) {
+      const targetTilt = this._computeTargetTiltRad();
+      const tiltLerp = 1 - Math.exp(-6 * dt);
+      this._tiltCurrentRad += (targetTilt - this._tiltCurrentRad) * tiltLerp;
+      if (Math.abs(targetTilt - this._tiltCurrentRad) < 0.0002) {
+        this._tiltCurrentRad = targetTilt;
+      }
     }
 
     this._applyCameraTransform();
@@ -6317,15 +6791,15 @@ export class GlobeEngine {
 
         // Contact AO shadow disc beneath plinth
         if (item.shadowMat) {
-          item.shadowMat.opacity = (isSel ? 0.62 : 0.48) * popAlpha;
+          item.shadowMat.opacity = (isSel ? 0.54 : 0.44) * popAlpha;
         }
 
-        // Crisp kind-colored base halo ring around plinth
+        // Refined hairline kind-colored base halo ring around plinth
         const cycle = (this._elapsedSec * 0.54 + item.phaseOffset) % 1;
-        const ringS = isHov || isSel ? 0.96 + cycle * 0.42 : 0.92 + cycle * 0.34;
+        const ringS = isHov || isSel ? 0.96 + cycle * 0.36 : 0.94 + cycle * 0.28;
         item.ringMesh.scale.set(ringS, ringS, ringS);
-        const baseRingOp = isSel ? 0.90 : isHov ? 0.84 : this._detailIsCompact ? 0.50 : 0.64;
-        item.ringMat.opacity = (1 - cycle * 0.82) * baseRingOp * popAlpha;
+        const baseRingOp = isSel ? 0.76 : isHov ? 0.68 : this._detailIsCompact ? 0.40 : 0.48;
+        item.ringMat.opacity = (1 - cycle * 0.80) * baseRingOp * popAlpha;
 
         // Golden selection halo ring
         item.selectedRingMesh.visible = isSel;
@@ -6359,6 +6833,10 @@ export class GlobeEngine {
         }
       }
     }
+
+    // 4c. Ambient Top-24 World Wonder Miniatures (visible when camDist < 24.5 & not custom pose)
+    this._currentLandmarkPinScale = this._computeLandmarkPinScale();
+    this._updateAmbientLandmarks();
 
     this._updateSunUniforms(1 - Math.exp(-4.5 * dt));
 
@@ -6628,6 +7106,13 @@ export class GlobeEngine {
     this._fogDirty = false;
     this._frameListeners.clear();
     this.clearCountryDetail();
+    for (const geo of this._ambientSharedGeos) {
+      geo.dispose();
+    }
+    this._ambientSharedGeos = [];
+    this._ambientLandmarkItems = [];
+    this._ambientLandmarksGroup = null;
+    this._enclaveCalloutOverrides.clear();
     this.clearComparisonBridge();
     this.clearExpeditionRoute();
     this._discoveryRipple.active = false;

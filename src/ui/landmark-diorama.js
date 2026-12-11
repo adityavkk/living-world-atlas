@@ -19,21 +19,23 @@ const BASE_EMISSIVE_INTENSITY = new WeakMap();
 
 const DEG2RAD = Math.PI / 180;
 const CAMERA_FOV = 34;
-const CAMERA_ELEVATION_RAD = Math.atan2(0.31, 1.05); // ~16.45 deg classic 3/4 miniature hero angle
+const CAMERA_ELEVATION_RAD = Math.atan2(0.28, 1.05); // ~14.93 deg sculptural 3/4 gallery angle
 const SIN_ELEV = Math.sin(CAMERA_ELEVATION_RAD);
 const COS_ELEV = Math.cos(CAMERA_ELEVATION_RAD);
 const TAN_HALF_FOV_Y = Math.tan((CAMERA_FOV * 0.5) * DEG2RAD);
 
-const PLINTH_RADIUS = 0.28;
-const PLINTH_BOTTOM_Y = -0.09;
+const DEFAULT_PLINTH_RADIUS = 0.205;
+const DEFAULT_PLINTH_BOTTOM_Y = -0.068;
 
-// Studio Day & Moonlit Night Lighting Palettes (pre-allocated for zero per-frame GC)
-const DAY_KEY_COLOR = new THREE.Color(0xfff4dc);
-const NIGHT_KEY_COLOR = new THREE.Color(0x6688cc);
-const DAY_HEMI_SKY = new THREE.Color(0xdcebff);
-const NIGHT_HEMI_SKY = new THREE.Color(0x2c477c);
-const DAY_HEMI_GROUND = new THREE.Color(0x1e2c44);
-const NIGHT_HEMI_GROUND = new THREE.Color(0x0a1020);
+// Warm Museum Gallery Day & Moonlit Night Lighting Palettes (pre-allocated for zero per-frame GC)
+const DAY_KEY_COLOR = new THREE.Color(0xfff6e2);
+const NIGHT_KEY_COLOR = new THREE.Color(0x6c8fd4);
+const DAY_HEMI_SKY = new THREE.Color(0xf2f7ff);
+const NIGHT_HEMI_SKY = new THREE.Color(0x32508a);
+const DAY_HEMI_GROUND = new THREE.Color(0x3a4a68);
+const NIGHT_HEMI_GROUND = new THREE.Color(0x16223b);
+const DAY_FILL_COLOR = new THREE.Color(0xd8e8ff);
+const NIGHT_FILL_COLOR = new THREE.Color(0x5274b8);
 const DAY_RIM_COLOR = new THREE.Color(0xffe1a8);
 const NIGHT_RIM_COLOR = new THREE.Color(0x7aa8f5);
 const NIGHT_AURA_TINT = new THREE.Color(0x7aa8f5);
@@ -55,7 +57,8 @@ const DEFAULT_AURA_HEX = 0xe5b869;
 
 const POP_DURATION_MS = 360;
 const BOUNCE_DURATION_MS = 460;
-const IDLE_FRAME_INTERVAL_MS = 33; // ~30 FPS lightweight throttle during gentle idle spin
+const DIORAMA_DPR_CAP = 1.5; // Razor-sharp on 214–288px diorama card with 44% less DPR 2 fill rate
+const IDLE_FRAME_INTERVAL_MS = 36; // 24–30 Hz adaptive pacing during passive idle spin (0ms skip during active interaction)
 const INERTIA_DAMPING = 4.2;
 const NIGHT_TRANSITION_SPEED = 3.2; // ~350–450ms smooth studio lighting transition
 const HERO_SHOWCASE_YAW = -0.32;
@@ -71,6 +74,27 @@ function lerp(a, b, t) {
 function resolveBiomeKey(landmark, country) {
   const raw = country?.biome || country?.primaryBiome || landmark?.biome || 'temperate';
   return String(raw).trim().toLowerCase() || 'temperate';
+}
+
+function measurePlinthBounds(plinth) {
+  if (!plinth || !plinth.isObject3D) {
+    return { radius: DEFAULT_PLINTH_RADIUS, bottomY: DEFAULT_PLINTH_BOTTOM_Y };
+  }
+  try {
+    plinth.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(plinth);
+    if (box.isEmpty()) {
+      return { radius: DEFAULT_PLINTH_RADIUS, bottomY: DEFAULT_PLINTH_BOTTOM_Y };
+    }
+    const rx = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
+    const rz = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
+    return {
+      radius: clamp(Math.max(rx, rz), 0.14, 0.34),
+      bottomY: clamp(box.min.y, -0.14, -0.02)
+    };
+  } catch {
+    return { radius: DEFAULT_PLINTH_RADIUS, bottomY: DEFAULT_PLINTH_BOTTOM_Y };
+  }
 }
 
 function safeModelInfo(landmark, country) {
@@ -197,8 +221,13 @@ let _sharedDioramaInstance = null;
 
 export class LandmarkDioramaViewer {
   constructor(opts = {}) {
-    this._dprMax = clamp(Number(opts.dprMax) || 1.5, 1, 2);
-    this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.28;
+    const requestedDprMax = opts.dprMax != null && opts.dprMax !== '' ? Number(opts.dprMax) : DIORAMA_DPR_CAP;
+    this._dprMax = clamp(
+      Number.isFinite(requestedDprMax) && requestedDprMax > 0 ? requestedDprMax : DIORAMA_DPR_CAP,
+      1,
+      DIORAMA_DPR_CAP
+    );
+    this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.22;
     this._autoRotateResumeDelayMs = Number.isFinite(opts.autoRotateResumeDelayMs)
       ? Math.max(0, opts.autoRotateResumeDelayMs)
       : 2500;
@@ -241,6 +270,7 @@ export class LandmarkDioramaViewer {
     // Studio lights
     this._keyLight = null;
     this._hemiLight = null;
+    this._fillLight = null;
     this._rimLight = null;
     this._nightGlowLight = null;
 
@@ -251,6 +281,7 @@ export class LandmarkDioramaViewer {
     this._pendingHydrateOpts = null;
     this._hasHydratedModel = false;
     this._nightMaterials = [];
+    this._plinthBounds = { radius: DEFAULT_PLINTH_RADIUS, bottomY: DEFAULT_PLINTH_BOTTOM_Y };
     this._modelBounds = { topY: 0.30, radius: 0.11 };
     this._modelMeta = {
       modelId: null,
@@ -403,6 +434,7 @@ export class LandmarkDioramaViewer {
 
     this._landmark = landmark || null;
     this._country = country || null;
+    this._needsRender = true;
 
     const animatePop = opts.animatePop !== false;
     const hasExplicitNight = typeof opts.nightMode === 'boolean';
@@ -530,7 +562,8 @@ export class LandmarkDioramaViewer {
       label: this._modelMeta.label || '',
       isBespoke: Boolean(this._modelMeta.isBespoke),
       webglReady: Boolean(this._webglReady && !this._contextLost),
-      nightMode: Boolean(this._nightMode)
+      nightMode: Boolean(this._nightMode),
+      yaw: Math.round((this._turntableYaw || 0) * 1000) / 1000
     };
   }
 
@@ -594,6 +627,7 @@ export class LandmarkDioramaViewer {
     this._modelSlot = null;
     this._keyLight = null;
     this._hemiLight = null;
+    this._fillLight = null;
     this._rimLight = null;
     this._nightGlowLight = null;
     this._nightMaterials = [];
@@ -629,6 +663,7 @@ export class LandmarkDioramaViewer {
       const renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: true,
+        stencil: false,
         powerPreference: 'default'
       });
 
@@ -636,7 +671,7 @@ export class LandmarkDioramaViewer {
       renderer.setPixelRatio(this._dpr);
       renderer.setSize(this._width, this._height, false);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 1.12;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.setClearColor(0x000000, 0);
 
@@ -683,15 +718,19 @@ export class LandmarkDioramaViewer {
     const aspect = Math.max(this._width, 1) / Math.max(this._height, 1);
     this._camera = new THREE.PerspectiveCamera(CAMERA_FOV, aspect, 0.1, 20);
 
-    // Museum-grade studio lighting rig
-    this._keyLight = new THREE.DirectionalLight(0xfff4dc, 1.85);
+    // Warm museum gallery lighting rig (key + luminous hemisphere + cool front-fill + golden rim)
+    this._keyLight = new THREE.DirectionalLight(0xfff6e2, 2.0);
     this._keyLight.position.set(1.45, 2.25, 1.65);
     this._scene.add(this._keyLight);
 
-    this._hemiLight = new THREE.HemisphereLight(0xdcebff, 0x1e2c44, 0.95);
+    this._hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0x3a4a68, 1.15);
     this._scene.add(this._hemiLight);
 
-    this._rimLight = new THREE.DirectionalLight(0xffe1a8, 0.65);
+    this._fillLight = new THREE.DirectionalLight(0xd8e8ff, 0.55);
+    this._fillLight.position.set(-1.05, 0.72, 1.85);
+    this._scene.add(this._fillLight);
+
+    this._rimLight = new THREE.DirectionalLight(0xffe1a8, 0.72);
     this._rimLight.position.set(-1.35, 1.15, -1.65);
     this._scene.add(this._rimLight);
 
@@ -718,8 +757,9 @@ export class LandmarkDioramaViewer {
     });
     this._auraMesh = new THREE.Mesh(auraGeo, auraMat);
     this._auraMesh.rotation.x = -Math.PI * 0.5;
-    this._auraMesh.position.y = PLINTH_BOTTOM_Y + 0.006;
-    this._auraMesh.scale.set(0.84, 0.84, 1);
+    this._auraMesh.position.y = this._plinthBounds.bottomY + 0.006;
+    const initAuraScale = this._plinthBounds.radius * 2.95;
+    this._auraMesh.scale.set(initAuraScale, initAuraScale, 1);
     this._auraMesh.renderOrder = 0;
     this._stageGroup.add(this._auraMesh);
 
@@ -792,13 +832,21 @@ export class LandmarkDioramaViewer {
     // 1. Swap biome plinth if biome changed or not yet populated
     if (biome !== this._currentBiome || this._plinthSlot.children.length === 0) {
       this._clearGroupChildren(this._plinthSlot);
+      let builtPlinth = null;
       try {
         const plinth = createBiomePlinth(biome, this._country, { detail: 'diorama' });
         if (plinth && plinth.isObject3D) {
           this._plinthSlot.add(plinth);
+          builtPlinth = plinth;
         }
       } catch {
         // Guard against unexpected plinth construction errors
+      }
+      this._plinthBounds = measurePlinthBounds(builtPlinth);
+      if (this._auraMesh) {
+        this._auraMesh.position.y = this._plinthBounds.bottomY + 0.006;
+        const auraScale = this._plinthBounds.radius * 2.95;
+        this._auraMesh.scale.set(auraScale, auraScale, 1);
       }
       this._currentBiome = biome;
     }
@@ -848,7 +896,7 @@ export class LandmarkDioramaViewer {
 
     // Scale contact shadow neatly to model footprint while keeping inside the plinth top
     if (this._shadowMesh) {
-      const shadowDiameter = clamp(radius * 2.45, 0.18, PLINTH_RADIUS * 1.72);
+      const shadowDiameter = clamp(radius * 2.45, 0.16, this._plinthBounds.radius * 1.72);
       this._shadowMesh.scale.set(shadowDiameter, shadowDiameter, 1);
     }
 
@@ -893,29 +941,47 @@ export class LandmarkDioramaViewer {
   // Auto-Framing Camera & Museum Studio Lighting
   // ---------------------------------------------------------------------------
 
-  _updateCameraFramingTarget(snapImmediately = false) {
+  _computeTargetCameraPose() {
     const aspect = Math.max(this._width, 1) / Math.max(this._height, 1);
-    const topY = clamp(this._modelBounds.topY || 0.30, 0.12, 0.65);
+    const topY = clamp(this._modelBounds.topY || 0.30, 0.14, 0.65);
     const radius = clamp(this._modelBounds.radius || 0.11, 0.05, 0.32);
+    const plinthRadius = clamp(this._plinthBounds?.radius || DEFAULT_PLINTH_RADIUS, 0.14, 0.34);
+    const plinthBottomY = clamp(this._plinthBounds?.bottomY ?? DEFAULT_PLINTH_BOTTOM_Y, -0.14, -0.02);
 
-    // Projected vertical span from front-bottom of biome plinth to crown of landmark
-    const lowestProjectedY = PLINTH_BOTTOM_Y - PLINTH_RADIUS * SIN_ELEV;
-    const highestProjectedY = topY + radius * SIN_ELEV;
-    const spanY = Math.max(0.32, highestProjectedY - lowestProjectedY);
+    // Exact analytical perspective framing so the sculpted monument + museum plinth
+    // cleanly fills ~74% of the canvas height (centered with full 1.14x bounce headroom).
+    const fillY = 0.74;
+    const k = TAN_HALF_FOV_Y * fillY;
+    const zTop = radius * 0.22;
+    const zBot = plinthRadius;
+    const coeffTop = COS_ELEV + k * SIN_ELEV;
+    const coeffBot = COS_ELEV - k * SIN_ELEV;
 
-    // Horizontal span accounts for plinth rim and wide landmarks
-    const spanX = 2 * Math.max(PLINTH_RADIUS + 0.018, radius * 1.18);
+    const idealTargetY = clamp(
+      (
+        topY * coeffTop +
+        plinthBottomY * coeffBot -
+        zTop * (SIN_ELEV - k * COS_ELEV) -
+        zBot * (SIN_ELEV + k * COS_ELEV)
+      ) / (coeffTop + coeffBot),
+      0.0,
+      0.28
+    );
 
-    // Target ~70–72% fill so every landmark feels generous yet never clips on pop/bounce
-    const fillY = 0.72;
-    const fillX = 0.74;
+    const distY = ((topY - idealTargetY) * coeffTop - zTop * (SIN_ELEV - k * COS_ELEV)) / k;
 
+    // Horizontal safety framing for narrower stages so plinth & wide facades never clip sideways
+    const halfWidth = Math.max(plinthRadius * 1.08, radius * 1.18);
     const tanHalfFovX = TAN_HALF_FOV_Y * Math.max(aspect, 0.55);
-    const distY = (spanY * 0.5) / (TAN_HALF_FOV_Y * fillY);
-    const distX = (spanX * 0.5) / (tanHalfFovX * fillX);
+    const fillX = 0.78;
+    const distX = halfWidth / (tanHalfFovX * fillX) + plinthRadius * COS_ELEV * 0.35;
 
-    const idealDist = clamp(Math.max(distY, distX), 0.92, 1.95);
-    const idealTargetY = clamp((topY + PLINTH_BOTTOM_Y) * 0.52, 0.085, 0.24);
+    const idealDist = clamp(Math.max(distY, distX), 0.62, 1.85);
+    return { dist: idealDist, targetY: idealTargetY };
+  }
+
+  _updateCameraFramingTarget(snapImmediately = false) {
+    const { dist: idealDist, targetY: idealTargetY } = this._computeTargetCameraPose();
 
     this._camTargetDist = idealDist;
     this._camTargetTargetY = idealTargetY;
@@ -954,27 +1020,32 @@ export class LandmarkDioramaViewer {
 
     if (this._keyLight) {
       this._keyLight.color.copy(DAY_KEY_COLOR).lerp(NIGHT_KEY_COLOR, t);
-      this._keyLight.intensity = lerp(1.85, 0.85, t);
+      this._keyLight.intensity = lerp(2.0, 0.92, t);
     }
 
     if (this._hemiLight) {
       this._hemiLight.color.copy(DAY_HEMI_SKY).lerp(NIGHT_HEMI_SKY, t);
       this._hemiLight.groundColor.copy(DAY_HEMI_GROUND).lerp(NIGHT_HEMI_GROUND, t);
-      this._hemiLight.intensity = lerp(0.95, 0.52, t);
+      this._hemiLight.intensity = lerp(1.15, 0.62, t);
+    }
+
+    if (this._fillLight) {
+      this._fillLight.color.copy(DAY_FILL_COLOR).lerp(NIGHT_FILL_COLOR, t);
+      this._fillLight.intensity = lerp(0.55, 0.30, t);
     }
 
     if (this._rimLight) {
       this._rimLight.color.copy(DAY_RIM_COLOR).lerp(NIGHT_RIM_COLOR, t);
-      this._rimLight.intensity = lerp(0.65, 0.56, t);
+      this._rimLight.intensity = lerp(0.72, 0.60, t);
     }
 
     if (this._nightGlowLight) {
       const hasGlowingWindows = this._nightMaterials.length > 0;
-      this._nightGlowLight.intensity = t * (hasGlowingWindows ? 0.24 : 0.14);
+      this._nightGlowLight.intensity = t * (hasGlowingWindows ? 0.26 : 0.16);
     }
 
     if (this._renderer) {
-      this._renderer.toneMappingExposure = lerp(1.08, 1.14, t);
+      this._renderer.toneMappingExposure = lerp(1.12, 1.16, t);
     }
 
     if (this._auraMesh?.material) {
@@ -1171,7 +1242,7 @@ export class LandmarkDioramaViewer {
 
     // Multi-touch (e.g., pinch zoom) cancels single-finger turntable drag immediately
     if (this._activePointerId !== null && this._activePointerId !== event.pointerId) {
-      this._cancelActiveDrag();
+      this._cancelActiveDrag({ zeroVelocity: true });
       return;
     }
 
@@ -1217,26 +1288,41 @@ export class LandmarkDioramaViewer {
     if (this._dragMode === 'pending') {
       const absX = Math.abs(event.clientX - this._startX);
       const absY = Math.abs(event.clientY - this._startY);
-      if (Math.max(absX, absY) < 5) {
-        this._lastMoveTimeMs = now;
-        return;
-      }
 
-      if (this._activePointerType === 'touch' && absY > absX * 1.1) {
-        // Yield cleanly to native vertical Dossier scrolling on iPad/iOS
-        this._dragMode = 'vertical';
-        this._isPointerDown = false;
-        this._autoRotateResumeAt = now + 600;
-        this._releasePointerCapture();
-        return;
-      }
-
-      this._dragMode = 'horizontal';
-      if (this._activePointerType !== 'mouse') {
-        this._tryCapturePointer(event.pointerId);
-      }
-      if (this._renderer?.domElement) {
-        this._renderer.domElement.style.cursor = 'grabbing';
+      if (this._activePointerType === 'touch') {
+        // Yield immediately on vertical scroll intent so iPadOS Safari/Chrome scrolls .dossier-body
+        // with 100% native momentum (touch-action: pan-y) and zero pointer capture interference.
+        if (absY > 7 && absY >= absX) {
+          this._cancelActiveDrag({ zeroVelocity: true });
+          this._autoRotateResumeAt = now + 600;
+          return;
+        }
+        // Only lock into horizontal turntable spin when clearly horizontal past dead-zone
+        if (absX > 7 && absX > absY * 1.25) {
+          this._dragMode = 'horizontal';
+          this._tryCapturePointer(event.pointerId);
+          if (this._renderer?.domElement) {
+            this._renderer.domElement.style.cursor = 'grabbing';
+          }
+        } else {
+          // Ambiguous diagonal beyond 18px still yields cleanly to native scroll
+          if (Math.hypot(absX, absY) > 18) {
+            this._cancelActiveDrag({ zeroVelocity: true });
+            this._autoRotateResumeAt = now + 600;
+          } else {
+            this._lastMoveTimeMs = now;
+          }
+          return;
+        }
+      } else {
+        if (Math.max(absX, absY) < 5) {
+          this._lastMoveTimeMs = now;
+          return;
+        }
+        this._dragMode = 'horizontal';
+        if (this._renderer?.domElement) {
+          this._renderer.domElement.style.cursor = 'grabbing';
+        }
       }
     }
 
@@ -1298,8 +1384,10 @@ export class LandmarkDioramaViewer {
 
   _onPointerCancel(event) {
     if (this._activePointerId !== null && event.pointerId !== this._activePointerId) return;
-    this._cancelActiveDrag();
-    this._autoRotateResumeAt = performance.now() + Math.min(this._autoRotateResumeDelayMs, 1500);
+    // When iPadOS/Chrome takes over vertical pan-y scroll, pointercancel fires:
+    // reset drag & velocity cleanly so there is ZERO inertia jump.
+    this._cancelActiveDrag({ zeroVelocity: true });
+    this._autoRotateResumeAt = performance.now() + Math.min(this._autoRotateResumeDelayMs, 1200);
   }
 
   _onLostPointerCapture() {
@@ -1308,6 +1396,7 @@ export class LandmarkDioramaViewer {
       this._activePointerId = null;
       this._isPointerDown = false;
       this._dragMode = 'none';
+      this._yawVelocity = 0;
       if (this._renderer?.domElement) {
         this._renderer.domElement.style.cursor = 'grab';
       }
@@ -1362,24 +1451,27 @@ export class LandmarkDioramaViewer {
     this._pointerCaptured = false;
   }
 
-  _cancelActiveDrag() {
+  _cancelActiveDrag({ zeroVelocity = false } = {}) {
     this._releasePointerCapture();
     this._activePointerId = null;
     this._isPointerDown = false;
     this._dragMode = 'none';
+    if (zeroVelocity) {
+      this._yawVelocity = 0;
+    }
     if (this._renderer?.domElement) {
       this._renderer.domElement.style.cursor = 'grab';
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Animation Loop (60 FPS Active / ~30 FPS Idle Throttle / 0% When Hidden)
+  // Animation Loop (60 FPS Active / Adaptive 24–30 Hz Idle / 0% When Hidden)
   // ---------------------------------------------------------------------------
 
   _isHighActivity() {
     return (
       this._isPointerDown ||
-      Math.abs(this._yawVelocity) > 0.015 ||
+      Math.abs(this._yawVelocity) > 0.04 ||
       this._popAnim.active ||
       this._bounceAnim.active ||
       Math.abs(this._nightBlend - this._nightTarget) > 0.002 ||
@@ -1432,13 +1524,15 @@ export class LandmarkDioramaViewer {
 
     const highActivity = this._isHighActivity();
 
-    // Throttle gentle idle turntable spin to ~30 FPS for < 0.5 ms/frame on iPad DPR 2
+    // Smart adaptive pacing: full 60 Hz during active drag/flick/bounce/transitions,
+    // and 36ms (~24–30 Hz) during passive idle auto-rotation so the 2nd WebGL context
+    // keeps the main 3D Globe solidly locked at 60 FPS on Desktop DPR 2 & iPad.
     if (!highActivity && (now - this._lastRenderMs) < this._idleFrameIntervalMs) {
       this._rafId = requestAnimationFrame(this._onRaf);
       return;
     }
 
-    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.05);
+    const dt = clamp((now - this._lastStepMs) / 1000, 0.001, 0.08);
     this._lastStepMs = now;
 
     this._stepSimulation(now, dt);
