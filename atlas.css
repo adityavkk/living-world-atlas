@@ -1696,25 +1696,33 @@ body.radio-active .atlas-toast-stack {
 
 .greeting-native {
   font-family: var(--font-serif);
-  font-size: 1.48rem;
+  font-size: 1.28rem;
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.38;
   color: var(--ivory);
   user-select: text;
   overflow-wrap: break-word;
 }
 
-.karaoke-word {
-  display: inline-block;
-  padding: 0 3px;
-  border-radius: 6px;
-  transition: background 140ms ease, color 140ms ease, transform 140ms ease;
+.greeting-native.is-rtl {
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: right;
+  line-height: 1.52;
 }
 
-.karaoke-word.is-spoken {
-  background: rgba(229, 184, 105, 0.32);
+.karaoke-word {
+  display: inline;
+  padding: 0 2px;
+  border-radius: 4px;
+  transition: background 140ms ease, color 140ms ease, text-shadow 140ms ease;
+}
+
+.karaoke-word.is-spoken,
+.karaoke-word.active {
+  background: rgba(229, 184, 105, 0.28);
   color: var(--gold-bright);
-  transform: scale(1.04);
+  text-shadow: 0 0 12px rgba(229, 184, 105, 0.45);
 }
 
 .greeting-romanized {

@@ -690,15 +690,15 @@
     "bytes": 144767,
     "meanVolumeDb": -18.5
   },
-  "paraguayan_harp": {
-    "trackId": "paraguayan_harp",
-    "file": "assets/audio/music/paraguayan_harp.m4a",
+  "paraguayan_guitar": {
+    "trackId": "paraguayan_guitar",
+    "file": "assets/audio/music/paraguayan_guitar.m4a",
     "title": "Rapsodia Americana (1921) — Archival Paraguayan Guitar",
     "region": "Paraguay",
-    "performer": "Agustín Pío Barrios \"Mangoré\" (Odeón Archive, 1921)",
+    "performer": "Agustín Pío Barrios \"Mangoré\" (Odeón Studio Disc, 1921)",
     "sourceFile": "File:Rapsodia americana Agustín Barrios 613-1 1921 Odeón 54.230 (jiFynfK7Sm8).ogg",
     "license": "Public domain",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "PY"
     ],
