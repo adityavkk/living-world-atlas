@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 
 // =============================================================================
-// Living World Atlas — v18 Masterpiece 3D Landmark & Museum Biome Plinth System
+// Living World Atlas — v19 Masterpiece 3D Landmark & Museum Biome Plinth System
 // Barefoot World Atlas × Apple Maps Detailed City Experience
 //
 // Features:
-//  - 62 Bespoke Iconic 3D Architectural & Natural Miniatures (Tier A, 0 dead code!)
+//  - 64 Bespoke Iconic 3D Architectural & Natural Miniatures (Tier A, 0 dead code!)
 //    • Dual-LOD sculpting: 'diorama' (~1,000–3,200 tris museum sculpture)
 //      vs 'globe' (~220–680 tris crisp low-poly miniature)
-//  - 26 Culturally- & Geographically-Accurate Procedural Archetypes (Tier B)
+//  - 28 Culturally- & Geographically-Accurate Procedural Archetypes (Tier B)
 //    covering all 988/988 landmarks across 197 nations with ZERO contradictions
 //  - 24 WORLD_ANCHOR_LANDMARKS for ambient oblique-zoom world monument reveal
 //  - Warm Lit Museum Biome Plinths (radius 0.205, brushed brass & travertine-slate)
@@ -983,9 +983,9 @@ function addMiniTorii(ctx, x, yBottom, z, s = 1, ry = 0) {
 }
 
 // =============================================================================
-// TIER A — 58 BESPOKE ICONIC 3D MONUMENT BUILDERS (100% REAL DATA MATCHES!)
+// TIER A — 64 BESPOKE ICONIC 3D MONUMENT BUILDERS (100% REAL DATA MATCHES!)
 // Generous museum scale: footprint radius ~0.12–0.15, topY ~0.24–0.36
-// (authentic broader silhouettes like Giza / Salar de Uyuni scale naturally!)
+// (authentic broader silhouettes like Giza / Salar de Uyuni / Great Wall scale naturally!)
 // =============================================================================
 
 const BESPOKE_BUILDERS = {
@@ -2277,45 +2277,79 @@ const BESPOKE_BUILDERS = {
     addBox(ctx, 0.022, 0.026, 0.060, 'lanternWarm', 0, 0.204, 0);
   },
 
-  // 32. GREAT WALL OF CHINA (CN) — Wide Left-to-Right Sweeping S-Curving Crenellated Ming Wall + 2 Widely Spaced Low Watchtowers!
+  // 32. GREAT WALL OF CHINA (CN) — Wide Left-to-Right Sweeping Crenellated Ming Wall + 2 Widely Spaced Low Watchtowers!
+  //     Oriented perpendicular to the diorama default viewing ray (yaw ≈ 0.44 rad) with depth variation <= 0.012
+  //     so it sweeps boldly left-to-right across ~82–86% of the plinth width with projected W/H >= 1.85!
   great_wall(ctx) {
     const hi = ctx.hi;
-    // 1. Low emerald-ochre terraced hills climbing gently from left (y=0.025) to right (y=0.095),
-    //    positioned cleanly UNDER and BEHIND the sweeping Great Wall so the wall owns the entire foreground!
-    addCyl(ctx, 0.146, 0.150, 0.009, hi ? 24 : 12, 'olive', 0, 0, 0);
-    // Low terraced foothills tucked directly beneath the sweeping wall spine (strictly within r <= 0.150!)
-    addDome(ctx, 0.044, 0.40, hi ? 12 : 7, 4, 'olive',      -0.098, 0.008,  0.024);
-    addDome(ctx, 0.056, 0.58, hi ? 12 : 8, 4, 'emerald',    -0.056, 0.008,  0.016);
-    addDome(ctx, 0.066, 0.80, hi ? 14 : 8, 5, 'olive',      -0.002, 0.008, -0.002);
-    addDome(ctx, 0.066, 1.04, hi ? 14 : 8, 5, 'emerald',     0.052, 0.008, -0.026);
-    addDome(ctx, 0.052, 1.62, hi ? 14 : 9, 5, 'forestDark',  0.092, 0.008, -0.046);
-    // Subtle sunlit ochre-olive mountain terraces along the back-slope horizon
-    addDome(ctx, 0.058, 0.72, hi ? 12 : 7, 4, 'cocoaHillLt', -0.052, 0.008, -0.052);
-    addDome(ctx, 0.060, 0.94, hi ? 12 : 7, 4, 'forestDark',   0.014, 0.008, -0.070);
-    if (hi) {
-      // Gentle lower front-skirt foothill swells hugging below the wall so the wall reads as a crest ribbon (never a vertical cliff!)
-      addDome(ctx, 0.052, 0.44, 10, 4, 'olive',   -0.026, 0.008,  0.052);
-      addDome(ctx, 0.052, 0.52, 10, 4, 'emerald',  0.036, 0.008,  0.032);
-      addDome(ctx, 0.046, 0.58, 10, 4, 'olive',    0.088, 0.008,  0.014);
-    }
-
-    // 2. Long Continuous Sweeping S-Curving 7-Segment Crenellated Ming Masonry Wall!
-    //    Runs boldly LEFT-TO-RIGHT across ~85% of the diorama width cleanly across HERO_SHOWCASE_YAW!
-    const pts = [
-      [-0.136, 0.025,  0.044], // P0: Far-left ridge entry
-      [-0.088, 0.038,  0.052], // P1: Left-shoulder Watchtower 1 (low & compact!)
-      [-0.044, 0.050,  0.044], // P2: Sweeping center-left foreground curve
-      [ 0.000, 0.062,  0.025], // P3: Open central ridge saddle (WIDE uninterrupted wall — NO central tower!)
-      [ 0.042, 0.073,  0.002], // P4: Sweeping center-right ridge climb
-      [ 0.082, 0.084, -0.022], // P5: Upper-right crest Watchtower 2 (with subtle low Ming hipped roof!)
-      [ 0.108, 0.091, -0.035], // P6: High-right ridge span
-      [ 0.130, 0.095, -0.044]  // P7: Far-right mountain crest terminus
+    // Camera-aligned ridge basis for default diorama viewing angle (yaw = 0.44 rad):
+    // When rotated by turntable.rotation.y = +0.44, local (s, d) maps directly to:
+    //   X_screen = s (left-to-right sweep), Z_cam = d (depth perpendicular to camera right-axis!)
+    const VIEW_YAW = 0.44;
+    const COS_V = Math.cos(VIEW_YAW);
+    const SIN_V = Math.sin(VIEW_YAW);
+    const ridgeToModel = (s, d) => [
+      s * COS_V - d * SIN_V,
+      s * SIN_V + d * COS_V
     ];
 
+    // 1. Elongated sculpted green & autumn-ochre Yanshan mountain ridge cradling the wall
+    //    (narrower front-to-back depth along d so the entire diorama reads unmistakably wide left-to-right!)
+    const baseRidge = addCyl(ctx, 0.168, 0.174, 0.009, hi ? 24 : 14, 'olive', 0, 0, 0, 0, -VIEW_YAW, 0);
+    baseRidge.scale.set(1.0, 1.0, 0.44);
+
+    // Sculpted green & warm autumn-ochre terraced ridge domes climbing gently from left (y=0.020) to right (y=0.078)
+    const ridgeHills = [
+      // [s, d, r, hScale, mat]
+      [-0.130, -0.008, 0.044, 0.42, 'olive'],
+      [-0.082, -0.006, 0.050, 0.60, 'emerald'],
+      [-0.026, -0.012, 0.056, 0.78, 'olive'],
+      [ 0.032, -0.016, 0.058, 0.96, 'cocoaHillLt'],
+      [ 0.088, -0.014, 0.056, 1.18, 'emerald'],
+      [ 0.132, -0.010, 0.044, 1.56, 'forestDark'],
+      // Subtle back-slope autumn & pine foothills tucked cleanly behind the wall crest
+      [-0.068, -0.042, 0.046, 0.76, 'cocoaHillLt'],
+      [ 0.012, -0.046, 0.050, 0.98, 'forestDark'],
+      [ 0.078, -0.044, 0.046, 1.18, 'cocoaHill']
+    ];
+    for (const [hs, hd, hr, hh, hmat] of ridgeHills) {
+      const [hx, hz] = ridgeToModel(hs, hd);
+      addDome(ctx, hr, hh, hi ? 12 : 7, 4, hmat, hx, 0.007, hz);
+    }
+    if (hi) {
+      // Gentle lower front-skirt foothill swells below the wall so the rampart crowns a natural ridge
+      for (const [fs, fd, fr, fh, fmat] of [
+        [-0.052, 0.024, 0.042, 0.40, 'olive'],
+        [ 0.016, 0.022, 0.044, 0.48, 'emerald'],
+        [ 0.082, 0.022, 0.040, 0.56, 'cocoaHillLt']
+      ]) {
+        const [fx, fz] = ridgeToModel(fs, fd);
+        addDome(ctx, fr, fh, 10, 4, fmat, fx, 0.007, fz);
+      }
+    }
+
+    // 2. Long Continuous Sweeping 7-Segment Crenellated Ming Masonry Wall!
+    //    Spans boldly LEFT-TO-RIGHT (s: -0.174 .. +0.174, span = 0.348) with gentle organic S-curve
+    //    whose depth variation perpendicular to the camera right-axis is strictly 0.011 (<= 0.014)!
+    const spineSD = [
+      [-0.174, 0.020, -0.008], // P0: Far-left mountain ridge entry
+      [-0.116, 0.032, -0.004], // P1: Left-shoulder Ming Watchtower 1 (low square beacon tower!)
+      [-0.060, 0.042, -0.006], // P2: Sweeping center-left ridge
+      [-0.004, 0.052, -0.012], // P3: Wide uninterrupted central saddle (ZERO central tower!)
+      [ 0.052, 0.062, -0.015], // P4: Sweeping center-right ridge climb
+      [ 0.106, 0.072, -0.010], // P5: Upper-right crest Ming Watchtower 2 (with low Ming hipped roof!)
+      [ 0.142, 0.078, -0.007], // P6: High-right ridge span
+      [ 0.174, 0.082, -0.005]  // P7: Far-right mountain crest terminus
+    ];
+    const pts = spineSD.map(([s, y, d]) => {
+      const [wx, wz] = ridgeToModel(s, d);
+      return [wx, y, wz];
+    });
+
     const stepsPerSeg = hi ? 2 : 1;
-    const wallDepth = 0.022;
+    const wallDepth = 0.021;
     const parapetOffset = wallDepth * 0.5 - 0.0022;
-    const wallRiseAboveRidge = 0.025;
+    const wallRiseAboveRidge = 0.023;
 
     for (let s = 0; s < pts.length - 1; s++) {
       const a = pts[s];
@@ -2325,7 +2359,7 @@ const BESPOKE_BUILDERS = {
       const dz = b[2] - a[2];
       const hLen = Math.hypot(dx, dz);
       const yaw = Math.atan2(-dz, dx);
-      const stepW = (hLen / stepsPerSeg) * 1.14;
+      const stepW = (hLen / stepsPerSeg) * 1.13;
       const tx = dx / hLen;
       const tz = dz / hLen;
       const nx =  dz / hLen;
@@ -2338,29 +2372,28 @@ const BESPOKE_BUILDERS = {
         const pz = a[2] + dz * t;
         const deckY = py + wallRiseAboveRidge;
         // Anchor cleanly down into the underlying ridge domes so zero gaps appear from any angle
-        const skirtBottom = Math.max(0.008, py - 0.036);
+        const skirtBottom = Math.max(0.008, py - 0.032);
         const wallH = deckY - skirtBottom;
 
         // Crisp flat-sided rectangular Ming stone rampart ribbon crowning the mountain ridge
         addBox(ctx, stepW, wallH, wallDepth, (s + k) % 2 === 0 ? 'limestone' : 'graniteLt', px, skirtBottom, pz, 0, yaw, 0);
-        // Subtle projecting stone stringcourse band directly beneath the parapet walkway
         if (hi) {
-          addBox(ctx, stepW * 1.02, 0.0034, wallDepth * 1.08, 'travertine', px, deckY - 0.0035, pz, 0, yaw, 0);
+          addBox(ctx, stepW * 1.02, 0.0032, wallDepth * 1.08, 'travertine', px, deckY - 0.0034, pz, 0, yaw, 0);
         }
         // Stepped stone walkway deck recessed cleanly between the dual crenellated parapets
-        addBox(ctx, stepW * 1.02, 0.0030, wallDepth * 0.72, 'travertineLt', px, deckY, pz, 0, yaw, 0);
+        addBox(ctx, stepW * 1.02, 0.0028, wallDepth * 0.72, 'travertineLt', px, deckY, pz, 0, yaw, 0);
 
         // Dual raised crenellated parapet walls + bold repeating square merlon battlements!
         for (const side of [-1, 1]) {
           const bx = px + nx * parapetOffset * side;
           const bz = pz + nz * parapetOffset * side;
-          addBox(ctx, stepW * 1.03, 0.0056, 0.0040, 'travertine', bx, deckY + 0.002, bz, 0, yaw, 0);
+          addBox(ctx, stepW * 1.03, 0.0054, 0.0038, 'travertine', bx, deckY + 0.002, bz, 0, yaw, 0);
           if (side === 1 || hi) {
             const toothOff = stepW * 0.25;
             for (const dir of [-1, 1]) {
               const mx = bx + tx * toothOff * dir;
               const mz = bz + tz * toothOff * dir;
-              addBox(ctx, stepW * 0.30, 0.0076, 0.0046, 'marbleWarm', mx, deckY + 0.0072, mz, 0, yaw, 0);
+              addBox(ctx, stepW * 0.30, 0.0074, 0.0044, 'marbleWarm', mx, deckY + 0.0070, mz, 0, yaw, 0);
             }
           }
         }
@@ -2373,30 +2406,26 @@ const BESPOKE_BUILDERS = {
       const sin = Math.sin(yaw);
       const localToWorld = (lx, lz) => [x + lx * cos + lz * sin, z - lx * sin + lz * cos];
 
-      // Battered lower square stone masonry plinth seated cleanly into the hill ridge
-      const baseBottom = Math.max(0.008, yCrest - 0.036);
+      const baseBottom = Math.max(0.008, yCrest - 0.032);
       const plinthTop = yCrest + hShaft * 0.36;
       addBox(ctx, wBase * 1.14, plinthTop - baseBottom, wBase * 1.14, 'graniteLt', x, baseBottom, z, 0, yaw, 0);
-      // Compact flat-sided square stone watchtower chamber rising modestly above the connecting wall
       const topDeckY = yCrest + hShaft;
       addBox(ctx, wBase, topDeckY - plinthTop + 0.003, wBase, 'limestone', x, plinthTop - 0.003, z, 0, yaw, 0);
-      // Projecting square stone cornice collar beneath the rooftop battlements
-      addBox(ctx, wBase * 1.08, 0.0046, wBase * 1.08, 'travertine', x, topDeckY - 0.0025, z, 0, yaw, 0);
-      // Flat recessed stone roof deck
-      addBox(ctx, wBase * 0.84, 0.0028, wBase * 0.84, 'travertineLt', x, topDeckY + 0.002, z, 0, yaw, 0);
+      addBox(ctx, wBase * 1.08, 0.0044, wBase * 1.08, 'travertine', x, topDeckY - 0.0024, z, 0, yaw, 0);
+      addBox(ctx, wBase * 0.84, 0.0026, wBase * 0.84, 'travertineLt', x, topDeckY + 0.002, z, 0, yaw, 0);
 
       // Dark arched embrasure arrow-slit windows (with warm amber night glow!)
       const winY = plinthTop + (topDeckY - plinthTop) * 0.34;
-      const winH = Math.min(0.013, hShaft * 0.28);
+      const winH = Math.min(0.012, hShaft * 0.28);
       const slitOff = wBase * 0.23;
       for (const sgn of [-1, 1]) {
         const [wx1, wz1] = localToWorld(sgn * slitOff, 0);
-        addBox(ctx, 0.0060, winH, wBase * 1.035, 'archShadow', wx1, winY, wz1, 0, yaw, 0);
-        addBox(ctx, 0.0036, winH * 0.76, wBase * 1.05, 'windowAmber', wx1, winY + winH * 0.12, wz1, 0, yaw, 0);
+        addBox(ctx, 0.0056, winH, wBase * 1.035, 'archShadow', wx1, winY, wz1, 0, yaw, 0);
+        addBox(ctx, 0.0034, winH * 0.76, wBase * 1.05, 'windowAmber', wx1, winY + winH * 0.12, wz1, 0, yaw, 0);
         if (hi) {
           const [wx2, wz2] = localToWorld(0, sgn * slitOff);
-          addBox(ctx, wBase * 1.035, winH, 0.0060, 'archShadow', wx2, winY, wz2, 0, yaw, 0);
-          addBox(ctx, wBase * 1.05, winH * 0.76, 0.0036, 'windowAmber', wx2, winY + winH * 0.12, wz2, 0, yaw, 0);
+          addBox(ctx, wBase * 1.035, winH, 0.0056, 'archShadow', wx2, winY, wz2, 0, yaw, 0);
+          addBox(ctx, wBase * 1.05, winH * 0.76, 0.0034, 'windowAmber', wx2, winY + winH * 0.12, wz2, 0, yaw, 0);
         }
       }
 
@@ -2407,10 +2436,10 @@ const BESPOKE_BUILDERS = {
       const [bx, bz] = localToWorld(0, -pEdge);
       const [lx, lz] = localToWorld(-pEdge, 0);
       const [rx, rz] = localToWorld(pEdge, 0);
-      addBox(ctx, pLen, 0.0056, 0.0040, 'travertine', fx, topDeckY + 0.002, fz, 0, yaw, 0);
-      addBox(ctx, pLen, 0.0056, 0.0040, 'travertine', bx, topDeckY + 0.002, bz, 0, yaw, 0);
-      addBox(ctx, 0.0040, 0.0056, pLen, 'travertine', lx, topDeckY + 0.002, lz, 0, yaw, 0);
-      addBox(ctx, 0.0040, 0.0056, pLen, 'travertine', rx, topDeckY + 0.002, rz, 0, yaw, 0);
+      addBox(ctx, pLen, 0.0052, 0.0038, 'travertine', fx, topDeckY + 0.002, fz, 0, yaw, 0);
+      addBox(ctx, pLen, 0.0052, 0.0038, 'travertine', bx, topDeckY + 0.002, bz, 0, yaw, 0);
+      addBox(ctx, 0.0038, 0.0052, pLen, 'travertine', lx, topDeckY + 0.002, lz, 0, yaw, 0);
+      addBox(ctx, 0.0038, 0.0052, pLen, 'travertine', rx, topDeckY + 0.002, rz, 0, yaw, 0);
 
       const mCoords = [
         [-pEdge, -pEdge], [0, -pEdge], [pEdge, -pEdge],
@@ -2419,50 +2448,60 @@ const BESPOKE_BUILDERS = {
       ];
       for (const [lxM, lzM] of mCoords) {
         const [mx, mz] = localToWorld(lxM, lzM);
-        addBox(ctx, 0.0068, 0.0074, 0.0068, 'marbleWarm', mx, topDeckY + 0.007, mz, 0, yaw, 0);
+        addBox(ctx, 0.0064, 0.0070, 0.0064, 'marbleWarm', mx, topDeckY + 0.0068, mz, 0, yaw, 0);
       }
 
       if (opts.hasMingRoof) {
         // Subtle, LOW, broad Ming grey-slate hipped/gable roof on ONLY the upper-right summit watchtower!
         const pavW = wBase * 0.74;
         const pavD = wBase * 0.58;
-        const pavH = 0.015;
+        const pavH = 0.014;
         addBox(ctx, pavW, pavH, pavD, 'terracottaDk', x, topDeckY + 0.003, z, 0, yaw, 0);
-        addBox(ctx, pavW * 0.72, 0.0085, pavD * 1.04, 'windowAmber', x, topDeckY + 0.007, z, 0, yaw, 0);
-        addBox(ctx, pavW * 1.04, 0.0085, pavD * 0.62, 'windowAmber', x, topDeckY + 0.007, z, 0, yaw, 0);
+        addBox(ctx, pavW * 0.72, 0.0080, pavD * 1.04, 'windowAmber', x, topDeckY + 0.006, z, 0, yaw, 0);
+        addBox(ctx, pavW * 1.04, 0.0080, pavD * 0.62, 'windowAmber', x, topDeckY + 0.006, z, 0, yaw, 0);
         const roofY = topDeckY + 0.003 + pavH;
-        addBox(ctx, wBase * 1.14, 0.0040, wBase * 0.92, 'slateRoof', x, roofY - 0.001, z, 0, yaw, 0);
-        addGableRoof(ctx, wBase * 1.08, wBase * 0.84, 0.013, 'slateRoof', x, roofY + 0.0025, z, yaw);
-        addBox(ctx, wBase * 1.10, 0.0038, 0.0055, 'terracotta', x, roofY + 0.014, z, 0, yaw, 0);
+        addBox(ctx, wBase * 1.14, 0.0038, wBase * 0.92, 'slateRoof', x, roofY - 0.001, z, 0, yaw, 0);
+        addGableRoof(ctx, wBase * 1.08, wBase * 0.84, 0.012, 'slateRoof', x, roofY + 0.0022, z, yaw);
+        addBox(ctx, wBase * 1.10, 0.0036, 0.0052, 'terracotta', x, roofY + 0.013, z, 0, yaw, 0);
         for (const endSgn of [-1, 1]) {
           const [ex, ez] = localToWorld(endSgn * wBase * 0.54, 0);
-          addBox(ctx, 0.0052, 0.0060, 0.0060, 'terracotta', ex, roofY + 0.0155, ez, 0, yaw, 0);
+          addBox(ctx, 0.0048, 0.0055, 0.0055, 'terracotta', ex, roofY + 0.0145, ez, 0, yaw, 0);
         }
       } else if (opts.hasBrazier) {
         // Low watchtower stair-head & warm glowing Ming signal-fire beacon brazier
         const [sx, sz] = localToWorld(-wBase * 0.14, -wBase * 0.14);
-        addBox(ctx, wBase * 0.30, 0.010, wBase * 0.28, 'graniteLt', sx, topDeckY + 0.003, sz, 0, yaw, 0);
+        addBox(ctx, wBase * 0.30, 0.009, wBase * 0.28, 'graniteLt', sx, topDeckY + 0.003, sz, 0, yaw, 0);
         const [fxB, fzB] = localToWorld(wBase * 0.16, wBase * 0.12);
-        addBox(ctx, 0.008, 0.005, 0.008, 'ironDark', fxB, topDeckY + 0.003, fzB, 0, yaw, 0);
-        addSphere(ctx, 0.0058, 6, 4, 'lanternWarm', fxB, topDeckY + 0.010, fzB);
+        addBox(ctx, 0.0075, 0.0048, 0.0075, 'ironDark', fxB, topDeckY + 0.003, fzB, 0, yaw, 0);
+        addSphere(ctx, 0.0056, 6, 4, 'lanternWarm', fxB, topDeckY + 0.0095, fzB);
       }
     };
 
     // JUST 2 compact, low, widely separated square Ming watchtowers (left shoulder + upper-right crest)!
     // ZERO central giant stacked tower — the sweeping crenellated wall dominates 100% of the center!
-    addMingWatchtower(-0.088, 0.038,  0.052, 0.032, 0.044, 0.14, { hasBrazier: true });
-    addMingWatchtower( 0.082, 0.084, -0.022, 0.036, 0.048, 0.52, { hasMingRoof: true });
+    const t1 = pts[1];
+    const t2 = pts[5];
+    addMingWatchtower(t1[0], t1[1], t1[2], 0.031, 0.040, -VIEW_YAW + 0.06, { hasBrazier: true });
+    addMingWatchtower(t2[0], t2[1], t2[2], 0.035, 0.044, -VIEW_YAW - 0.08, { hasMingRoof: true });
 
-    // 4. Delicate dark-green mountain pines tucked cleanly on the back slopes & lower edges
+    // 4. Delicate dark-green & autumn mountain pines tucked cleanly on the back slopes
     //    so nothing ever blocks the wide horizontal sweeping Great Wall!
-    addTree(ctx, 'pine', -0.096, 0.012, -0.028, 0.66);
-    addTree(ctx, 'pine', -0.034, 0.020, -0.068, 0.70);
-    addTree(ctx, 'pine',  0.028, 0.022, -0.082, 0.68);
-    addTree(ctx, 'pine',  0.114, 0.014,  0.026, 0.60);
-    addTree(ctx, 'pine',  0.044, 0.010,  0.082, 0.52);
+    const pineSpecs = [
+      [-0.104, -0.052, 0.012, 0.60],
+      [-0.036, -0.056, 0.020, 0.64],
+      [ 0.030, -0.058, 0.022, 0.62],
+      [ 0.096, -0.054, 0.024, 0.58],
+      [ 0.052,  0.040, 0.010, 0.48]
+    ];
+    for (const [ps, pd, py, sc] of pineSpecs) {
+      const [px, pz] = ridgeToModel(ps, pd);
+      addTree(ctx, 'pine', px, py, pz, sc);
+    }
     if (hi) {
-      addTree(ctx, 'pine', -0.052, 0.010,  0.088, 0.50);
-      addTree(ctx, 'pine',  0.080, 0.024, -0.088, 0.62);
+      for (const [ps, pd, py, sc] of [[-0.062, 0.042, 0.010, 0.46], [0.138, 0.034, 0.012, 0.46]]) {
+        const [px, pz] = ridgeToModel(ps, pd);
+        addTree(ctx, 'pine', px, py, pz, sc);
+      }
     }
   },
 
@@ -3155,13 +3194,232 @@ const BESPOKE_BUILDERS = {
 
     // Warm golden limestone canyon glow
     addSphere(ctx, 0.0075, 6, 4, 'lanternWarm', 0.004, 0.054, 0.048);
+  },
+
+  // 63. MESA VERDE CLIFF PALACE (US) — Overhanging Buff-Sandstone Mesa Alcove, Terraced Flat-Roofed Pueblo Dwellings, Cedar Vigas, Ladders & Sunken Kivas!
+  //     ZERO spires, ZERO castle turrets — authentic Ancestral Puebloan architecture!
+  mesa_verde(ctx) {
+    const hi = ctx.hi;
+    const segs = hi ? 22 : 12;
+
+    // 1. Sun-baked buff Colorado Plateau canyon base & terraced sandstone ledge
+    addCyl(ctx, 0.144, 0.148, 0.014, segs, 'sandstone', 0, 0, 0);
+    addBox(ctx, 0.214, 0.014, 0.142, 'travertine', 0, 0.012, 0.008);
+    // Low dry canyon talus boulders along front canyon edge
+    addPoly(ctx, 'dodeca', 0.018, 'adobe',     -0.098, 0.016, 0.082, 1.35, 0.55, 1.15);
+    addPoly(ctx, 'icosa',  0.015, 'sandstone',  0.096, 0.015, 0.086, 1.25, 0.50, 1.10);
+
+    // 2. Dramatic Curved Overhanging Layered Buff-Sandstone Mesa Cliff & Deep Shaded Alcove!
+    // Back sheer cliff wall anchoring the deep alcove recess
+    addBox(ctx, 0.228, 0.206, 0.044, 'sandstone',   0, 0.014, -0.084);
+    addBox(ctx, 0.208, 0.140, 0.010, 'archShadow',  0, 0.024, -0.058); // Deep cool canyon cave shadow!
+    // Curving flanking sandstone canyon buttress walls framing the left & right sides of the alcove
+    addBox(ctx, 0.046, 0.194, 0.118, 'sandstone',  -0.104, 0.014, -0.024, 0,  0.14, 0);
+    addBox(ctx, 0.046, 0.194, 0.118, 'adobe',       0.104, 0.014, -0.024, 0, -0.14, 0);
+    addBox(ctx, 0.036, 0.172, 0.056, 'travertine', -0.116, 0.014,  0.024, 0,  0.22, 0);
+    addBox(ctx, 0.036, 0.172, 0.056, 'sandstone',   0.116, 0.014,  0.024, 0, -0.22, 0);
+
+    // Iconic horizontal-strata OVERHANGING MESA CLIFF BROW arching forward over the dwellings!
+    addBox(ctx, 0.244, 0.024, 0.116, 'adobe',       0, 0.158, -0.046);
+    addBox(ctx, 0.254, 0.026, 0.142, 'sandstone',   0, 0.180, -0.032);
+    addBox(ctx, 0.258, 0.024, 0.158, 'travertine',  0, 0.204, -0.022);
+    // Subtle dark underside ceiling shadow inside the cliff brow
+    addBox(ctx, 0.198, 0.008, 0.092, 'archShadow',  0, 0.154, -0.020);
+    // Flat tabletop emerald-olive Colorado mesa plateau rim crowning the overhang + pinyon-juniper trees!
+    addBox(ctx, 0.248, 0.010, 0.148, 'olive',       0, 0.226, -0.022);
+    for (const [px, pz, ps] of [[-0.088, -0.058, 0.72], [-0.028, -0.072, 0.66], [0.042, -0.064, 0.74], [0.092, -0.034, 0.62]]) {
+      addCyl(ctx, 0.0028 * ps, 0.0040 * ps, 0.014 * ps, 5, 'woodDark', px, 0.234, pz);
+      addPoly(ctx, 'icosa', 0.016 * ps, 'forestDark', px, 0.234 + 0.020 * ps, pz, 1.30, 0.72, 1.25);
+    }
+
+    // 3. Authentic Flat-Roofed Terraced Square Ancestral Puebloan Sandstone Cliff Dwellings (ZERO spires!)
+    const dwellings = [
+      // [x, y, z, w, h, d, mat, hasGlow, vigaCount]
+      [-0.064, 0.024, -0.026, 0.046, 0.044, 0.042, 'travertineLt', true,  3],
+      [-0.068, 0.068, -0.034, 0.038, 0.038, 0.032, 'sandstone',    true,  3],
+      [-0.016, 0.024, -0.032, 0.052, 0.048, 0.044, 'travertine',   true,  4],
+      [-0.018, 0.072, -0.038, 0.044, 0.044, 0.034, 'marbleWarm',   true,  3],
+      [-0.018, 0.116, -0.042, 0.032, 0.028, 0.028, 'travertineLt', false, 2],
+      [ 0.040, 0.024, -0.028, 0.050, 0.046, 0.042, 'sandstone',    true,  3],
+      [ 0.044, 0.070, -0.036, 0.038, 0.044, 0.034, 'travertineLt', true,  3],
+      [ 0.074, 0.024, -0.010, 0.028, 0.038, 0.032, 'adobe',        false, 2]
+    ];
+    for (const [dx, dy, dz, dw, dh, dd, mat, hasGlow, vigas] of dwellings) {
+      // Strictly flat-roofed stacked sandstone masonry block
+      addBox(ctx, dw, dh, dd, mat, dx, dy, dz);
+      // Recessed flat earthen plaster roof parapet lip
+      addBox(ctx, dw + 0.002, 0.0032, dd + 0.002, 'travertine', dx, dy + dh - 0.001, dz);
+      // Recessed T-shaped Ancestral Puebloan doorway / window opening
+      addBox(ctx, Math.min(0.010, dw * 0.24), Math.min(0.018, dh * 0.44), 0.005, 'archShadow', dx, dy + dh * 0.22, dz + dd * 0.5 + 0.001);
+      if (hasGlow) {
+        addBox(ctx, Math.min(0.0065, dw * 0.16), Math.min(0.013, dh * 0.32), 0.006, 'windowAmber', dx, dy + dh * 0.26, dz + dd * 0.5 + 0.0015);
+      }
+      // Tiny projecting cedar roof vigas poking cleanly out of the upper sandstone facade!
+      if (hi) {
+        for (let v = 0; v < vigas; v++) {
+          const vx = dx - dw * 0.34 + (vigas > 1 ? (v / (vigas - 1)) * dw * 0.68 : 0);
+          addCyl(ctx, 0.0014, 0.0015, 0.0085, 4, 'woodDark', vx, dy + dh - 0.005, dz + dd * 0.5 + 0.003, HALF_PI, 0, 0);
+        }
+      }
+    }
+
+    // Cliff Palace's famous flat-topped Round Sandstone Tower nestled cleanly under the alcove brow!
+    addCyl(ctx, 0.014, 0.016, 0.098, hi ? 12 : 8, 'travertineLt', 0.016, 0.024, -0.018);
+    addCyl(ctx, 0.0148, 0.0148, 0.003, hi ? 12 : 8, 'sandstone',  0.016, 0.121, -0.018);
+    addBox(ctx, 0.0065, 0.014, 0.005, 'archShadow',  0.016, 0.072, -0.003);
+    addBox(ctx, 0.0042, 0.010, 0.006, 'windowAmber', 0.016, 0.074, -0.002);
+
+    // 4. Handcrafted Wooden Puebloan Cliff Ladders leaning between terraced flat rooftops!
+    const addLadder = (xBot, yBot, zBot, xTop, yTop, zTop, w = 0.010) => {
+      addStrut(ctx, [xBot - w * 0.5, yBot, zBot], [xTop - w * 0.5, yTop, zTop], 0.0020, 0.0020, 'woodWarm');
+      addStrut(ctx, [xBot + w * 0.5, yBot, zBot], [xTop + w * 0.5, yTop, zTop], 0.0020, 0.0020, 'woodWarm');
+      if (hi) {
+        for (let r = 1; r <= 4; r++) {
+          const f = r / 5;
+          const rx = xBot + (xTop - xBot) * f;
+          const ry = yBot + (yTop - yBot) * f;
+          const rz = zBot + (zTop - zBot) * f;
+          addStrut(ctx, [rx - w * 0.5, ry, rz], [rx + w * 0.5, ry, rz], 0.0014, 0.0014, 'woodDark');
+        }
+      }
+    };
+    addLadder(-0.044, 0.024, 0.010, -0.044, 0.074, -0.006, 0.009);
+    addLadder( 0.036, 0.024, 0.010,  0.036, 0.076, -0.006, 0.009);
+
+    // 5. Two Authentic Circular Sunken Stone Kivas in the Sunlit Foreground Terrace!
+    const kivas = [
+      { x: -0.036, z: 0.048, r: 0.028 },
+      { x:  0.038, z: 0.052, r: 0.025 }
+    ];
+    for (const kv of kivas) {
+      // Circular dry-stone kiva masonry rim wall
+      addTorus(ctx, kv.r, 0.0065, 6, hi ? 18 : 10, 'travertine', kv.x, 0.029, kv.z, HALF_PI, 0, 0);
+      addCyl(ctx, kv.r + 0.004, kv.r + 0.006, 0.010, hi ? 16 : 10, 'sandstone', kv.x, 0.020, kv.z);
+      // Deep circular sunken kiva pit floor
+      addCyl(ctx, kv.r - 0.005, kv.r - 0.005, 0.004, hi ? 14 : 8, 'archShadow', kv.x, 0.027, kv.z);
+      // Warm ancestral ceremonial firepit ember + projecting kiva entry ladder poles!
+      addSphere(ctx, 0.0048, 6, 4, 'lanternWarm', kv.x, 0.031, kv.z);
+      addStrut(ctx, [kv.x - 0.004, 0.028, kv.z + 0.004], [kv.x - 0.004, 0.054, kv.z - 0.008], 0.0018, 0.0018, 'woodWarm');
+      addStrut(ctx, [kv.x + 0.004, 0.028, kv.z + 0.004], [kv.x + 0.004, 0.054, kv.z - 0.008], 0.0018, 0.0018, 'woodWarm');
+    }
+
+    // Low desert sagebrush tufts near the canyon overlook edge
+    addPoly(ctx, 'icosa', 0.009, 'olive', -0.072, 0.024, 0.090, 1.3, 0.65, 1.2);
+    addPoly(ctx, 'icosa', 0.008, 'olive',  0.074, 0.024, 0.088, 1.2, 0.60, 1.1);
+  },
+
+  // 64. NAZCA DESERT GEOGLYPHS (PE) — Sun-Baked Rust-Ochre Peruvian Desert Pampa, Low Arid Andean Foothills & Crisp Etched Hummingbird Geoglyph!
+  //     ZERO sandstone arch!
+  nazca_lines(ctx) {
+    const hi = ctx.hi;
+    const segs = hi ? 28 : 16;
+
+    // 1. Expansive Sun-Baked Flat Rust-Ochre / Terracotta Peruvian Desert Plateau (Pampa de Jumana!)
+    addCyl(ctx, 0.146, 0.150, 0.012, segs, 'adobe', 0, 0, 0);
+    addCyl(ctx, 0.142, 0.146, 0.010, segs, 'terracottaDk', 0, 0.012, 0);
+    // Warm sunlit flat iron-oxide pampa floor (y = 0.022) where pale etched geoglyphs pop with razor clarity!
+    addCyl(ctx, 0.138, 0.140, 0.003, segs, 'terracotta', 0, 0.020, 0);
+
+    // 2. Low Arid Sun-Baked Andean Foothills Bordering ONLY the Far Back Rim (z = -0.085 .. -0.118)
+    //    (Gives authentic Peruvian desert horizon silhouette while keeping the whole foreground pampa wide open!)
+    const foothills = [
+      [-0.088, -0.084, 0.044, 0.082, 5, 'roseStone',    0.30],
+      [-0.042, -0.100, 0.054, 0.118, 5, 'terracotta',   0.75],
+      [ 0.014, -0.104, 0.058, 0.128, 5, 'adobe',        0.20],
+      [ 0.068, -0.092, 0.050, 0.102, 5, 'sandstone',    1.10],
+      [ 0.104, -0.068, 0.038, 0.068, 5, 'roseStone',    0.60],
+      [-0.114, -0.058, 0.034, 0.056, 5, 'sandstone',    0.90]
+    ];
+    for (const [fx, fz, fr, fh, fs, fmat, fry] of foothills) {
+      addCone(ctx, fr, fh, fs, fmat, fx, 0.016, fz, 0, fry, 0);
+    }
+    // Subtle sun-baked foothill alluvial aprons blending into the flat pampa
+    addDome(ctx, 0.048, 0.34, 10, 4, 'adobe',     -0.064, 0.018, -0.080);
+    addDome(ctx, 0.052, 0.36, 10, 4, 'sandstone',  0.044, 0.018, -0.082);
+
+    // 3. Helper: Crisp Raised/Etched Pale-Cream Geoglyph Line Strokes Carved Cleanly Across the Desert Floor!
+    const yFloor = 0.0238;
+    const addGeoLine = (x0, z0, x1, z1, width = 0.0044, matKey = 'marble') => {
+      const dx = x1 - x0;
+      const dz = z1 - z0;
+      const len = Math.hypot(dx, dz);
+      if (len < 1e-4) return;
+      const yaw = Math.atan2(-dz, dx);
+      addBox(ctx, len + width * 0.35, 0.0028, width, matKey, (x0 + x1) * 0.5, yFloor, (z0 + z1) * 0.5, 0, yaw, 0);
+    };
+
+    // 4. Sweeping Geometric Nazca Trapezoid Runway & Intersecting Sight-Lines on the Pampa Floor!
+    // Left-flank dramatic pale scraped trapezoid runway receding toward the Andean foothills
+    addBox(ctx, 0.026, 0.0018, 0.098, 'sandLight', -0.082, yFloor - 0.0005, 0.014, 0, 0.34, 0);
+    addGeoLine(-0.106,  0.052, -0.064, -0.036, 0.0036, 'marbleWarm');
+    addGeoLine(-0.082,  0.062, -0.048, -0.030, 0.0036, 'marbleWarm');
+    addGeoLine(-0.106,  0.052, -0.082,  0.062, 0.0034, 'marbleWarm');
+    // Long laser-straight intersecting Nazca astronomical sight-lines crossing the pampa
+    addGeoLine(-0.118,  0.004,  0.114, -0.032, 0.0028, 'travertineLt');
+    addGeoLine(-0.064,  0.096,  0.116,  0.018, 0.0026, 'travertineLt');
+    if (hi) {
+      // Classic Nazca desert spiral geoglyph etched in front-right pampa
+      addTorus(ctx, 0.016, 0.0018, 4, 14, 'sandLight', 0.086, yFloor + 0.001, 0.064, HALF_PI, 0, 0, Math.PI * 1.65);
+      addTorus(ctx, 0.009, 0.0016, 4, 10, 'marble',    0.086, yFloor + 0.001, 0.064, HALF_PI, 0, 0.8, Math.PI * 1.55);
+    }
+
+    // 5. HERO ETCHED NAZCA HUMMINGBIRD GEOGLYPH (Center-Foreground Pampa, Bold & Unmistakable!)
+    //    Centered around (0.008, 0.032), facing front-right with iconic long needle beak,
+    //    twin outstretched geometric feathered wings & forked tail!
+    const hx = 0.006;
+    const hz = 0.032;
+    const rot = -0.22; // Slight sculptural diagonal facing the default 3/4 gallery angle!
+    const ch = Math.cos(rot);
+    const sh = Math.sin(rot);
+    const hb = (lx, lz) => [hx + lx * ch - lz * sh, hz + lx * sh + lz * ch];
+    const hbLine = (x0, z0, x1, z1, w = 0.0046) => {
+      const p0 = hb(x0, z0);
+      const p1 = hb(x1, z1);
+      addGeoLine(p0[0], p0[1], p1[0], p1[1], w, 'marble');
+    };
+
+    // Long slender iconic Nazca Hummingbird needle beak pointing right (+X)
+    hbLine( 0.036,  0.000,  0.096,  0.000, 0.0038);
+    // Oval etched head & slender neck leading into body
+    const [headX, headZ] = hb(0.026, 0.000);
+    addTorus(ctx, 0.0105, 0.0024, 4, 12, 'marble', headX, yFloor + 0.0012, headZ, HALF_PI, 0, 0);
+    hbLine( 0.016, -0.004, -0.016, -0.006, 0.0044);
+    hbLine( 0.016,  0.004, -0.016,  0.006, 0.0044);
+
+    // UPPER OUTSTRETCHED GEOMETRIC WING (-Z side) with 4 iconic parallel Nazca wing-feather bars!
+    hbLine( 0.008, -0.006,  0.018, -0.068, 0.0046); // Leading wing edge
+    hbLine(-0.016, -0.006, -0.028, -0.062, 0.0044); // Trailing wing edge
+    hbLine( 0.018, -0.068, -0.028, -0.062, 0.0042); // Wingtip bar
+    hbLine( 0.004, -0.012,  0.006, -0.066, 0.0038); // Feather bar 1
+    hbLine(-0.004, -0.012, -0.006, -0.065, 0.0038); // Feather bar 2
+    hbLine(-0.012, -0.012, -0.017, -0.063, 0.0038); // Feather bar 3
+
+    // LOWER OUTSTRETCHED GEOMETRIC WING (+Z side) with 4 iconic parallel Nazca wing-feather bars!
+    hbLine( 0.008,  0.006,  0.018,  0.066, 0.0046); // Leading wing edge
+    hbLine(-0.016,  0.006, -0.028,  0.060, 0.0044); // Trailing wing edge
+    hbLine( 0.018,  0.066, -0.028,  0.060, 0.0042); // Wingtip bar
+    hbLine( 0.004,  0.012,  0.006,  0.064, 0.0038); // Feather bar 1
+    hbLine(-0.004,  0.012, -0.006,  0.063, 0.0038); // Feather bar 2
+    hbLine(-0.012,  0.012, -0.017,  0.061, 0.0038); // Feather bar 3
+
+    // Iconic elongated forked Nazca Hummingbird tail feathers trailing left (-X)!
+    hbLine(-0.016, -0.005, -0.072, -0.022, 0.0046);
+    hbLine(-0.016,  0.005, -0.072,  0.022, 0.0046);
+    hbLine(-0.072, -0.022, -0.056,  0.000, 0.0040);
+    hbLine(-0.072,  0.022, -0.056,  0.000, 0.0040);
+    hbLine(-0.018,  0.000, -0.058,  0.000, 0.0038);
+
+    // 6. Tiny Pan-American Mirador wooden desert observation platform & dusk beacon at far edge for scale!
+    addCyl(ctx, 0.0022, 0.0026, 0.026, 5, 'woodDark', 0.112, 0.020, 0.044);
+    addBox(ctx, 0.014, 0.004, 0.014, 'woodWarm', 0.112, 0.046, 0.044);
+    addSphere(ctx, 0.0055, 6, 4, 'lanternWarm', 0.112, 0.054, 0.044);
   }
 };
 
 // =============================================================================
-// TIER B — 26 CULTURALLY- & GEOGRAPHICALLY-ACCURATE PROCEDURAL ARCHETYPES
-// (22 Refined Existing + 4 Brand-New Specialized Archetypes:
-//  terraced_hills, lake_wetland, geothermal_springs, historic_hall!)
+// TIER B — 28 CULTURALLY- & GEOGRAPHICALLY-ACCURATE PROCEDURAL ARCHETYPES
+// (26 Refined Existing + 2 Brand-New Specialized Archetypes:
+//  megalith_monoliths, timber_village!)
 // =============================================================================
 
 // Arid / desert / dry-savanna nations where mountains are sunlit sandstone/ochre massifs (NEVER snowy Swiss Alps!)
@@ -3192,7 +3450,7 @@ function getAlpinePeakVariant({ biome = 'temperate', country = null, landmark = 
   }
 
   // 2. Tropical / Island Verdant Emerald Granite Peaks (NO snow, NO Swiss chalet!)
-  const isNamedTropicalPeak = /\b(morne|piton|pitons|kokoda|owen\s+stanley|blue\s+and\s+john\s+crow|pico\s+duarte|pico\s+basile|pico\s+cao|kinabalu|roraima|nimba|mulanje|nyika|mahale|ramelau|wuteve|nevis\s+peak|kinyeti|kyaiktiyo|fouta\s+djallon|dame\s+de\s+mali|tana\s+toraja)\b/.test(name);
+  const isNamedTropicalPeak = /\b(morne|piton|pitons|kokoda|owen\s+stanley|blue\s+and\s+john\s+crow|pico\s+duarte|pico\s+basile|pico\s+cao|kinabalu|roraima|nimba|mulanje|nyika|mahale|ramelau|wuteve|nevis\s+peak|kinyeti|kyaiktiyo|fouta\s+djallon|dame\s+de\s+mali|tana\s+toraja|command\s+ridge)\b/.test(name);
   if (!isExplicitSnowAlpine && (isNamedTropicalPeak || b === 'tropical' || b === 'island' || (b === 'savanna' && latAbs < 22))) {
     return 'tropical';
   }
@@ -3216,9 +3474,29 @@ function getTerracedHillsVariant({ biome = 'temperate', country = null, landmark
   return 'vineyard';
 }
 
+function getTimberVillageVariant({ biome = 'temperate', country = null, landmark = null } = {}) {
+  const b = String(biome || country?.biome || landmark?.biome || 'temperate').toLowerCase();
+  const iso = String(country?.iso2 || landmark?.iso2 || '').toUpperCase();
+  const name = stripDiacritics(landmark?.name || '').toLowerCase();
+  const tagline = stripDiacritics(landmark?.tagline || '').toLowerCase();
+  const text = `${name} ${tagline}`;
+  if (/\b(rovaniemi|arctic\s+circle|santa\s+claus\s+village|lapland)\b/.test(name)
+      || (b === 'arctic' && /\b(cabin|village|reindeer|sami)\b/.test(text))) {
+    return 'arctic_cabin';
+  }
+  if (/\b(pentecost|nagol|kalinago|falekaupule|maneapa|chief\s+roi\s+mata|utheemu|carbet|longhouse)\b/.test(name)
+      || b === 'island'
+      || b === 'tropical'
+      || ['VU', 'DM', 'TV', 'KI', 'MV', 'SB', 'FJ', 'WS', 'TO', 'PG'].includes(iso)) {
+    return 'island_village';
+  }
+  return 'nordic_wharf';
+}
+
 function getArchetypeVariant(archetype, ctxInfo) {
   if (archetype === 'alpine_peak') return getAlpinePeakVariant(ctxInfo);
   if (archetype === 'terraced_hills') return getTerracedHillsVariant(ctxInfo);
+  if (archetype === 'timber_village') return getTimberVillageVariant(ctxInfo);
   return '';
 }
 
@@ -4257,12 +4535,314 @@ const ARCHETYPE_BUILDERS = {
     }
     addTree(ctx, 'cypress', -0.106, 0.014, 0.056, 0.86);
     addTree(ctx, 'cypress',  0.106, 0.014, 0.056, 0.86);
+  },
+
+  // --- 2 BRAND-NEW v19 SPECIALIZED ARCHETYPES ---
+
+  // 27. Ancient Stone Monoliths & Megaliths (Diquís Spheres, Yap Rai Stones, Lelu/Nan Madol Basalt Ruins,
+  //     Badrulchau Monoliths, Plain of Jars, Wassu Stone Circles, Göbekli Tepe, Tiwanaku, Ġgantija!)
+  //     ZERO Greek Parthenon columns, ZERO coral lagoon!
+  megalith_monoliths(ctx) {
+    const hi = ctx.hi;
+    const segs = hi ? 24 : 14;
+
+    // 1. Sculpted Sacred Mossy Grass Clearing & Low Weathered Stone-Flagged Ceremonial Mound
+    addCyl(ctx, 0.144, 0.150, 0.014, segs, 'emerald', 0, 0, 0);
+    addCyl(ctx, 0.118, 0.124, 0.006, hi ? 20 : 12, 'olive', 0, 0.012, -0.004);
+    addDome(ctx, 0.094, 0.18, hi ? 14 : 8, 4, 'emerald', -0.004, 0.014, -0.018);
+
+    // 2. Stepped Prismatic Basalt-Log Altar & Sacred Ceremonial Platform (Lelu / Nan Madol / Tiwanaku motif!)
+    addBox(ctx, 0.116, 0.016, 0.072, 'basalt',    0, 0.016, -0.044);
+    addBox(ctx, 0.092, 0.016, 0.056, 'granite',   0, 0.032, -0.044);
+    // Stacked horizontal prismatic basalt logs forming the iconic Pacific/megalithic masonry courses
+    if (hi) {
+      for (const lz of [-0.068, -0.020]) {
+        addBox(ctx, 0.098, 0.007, 0.010, 'basalt',   0, 0.048, lz);
+        addBox(ctx, 0.092, 0.007, 0.009, 'granite',  0, 0.055, lz);
+      }
+    }
+    // Weathered flat sacrificial/solar altar slab + glowing ceremonial dusk ember
+    addBox(ctx, 0.056, 0.012, 0.034, 'graniteLt', 0, 0.048, -0.044);
+    addSphere(ctx, 0.0068, 6, 4, 'lanternWarm', 0, 0.065, -0.036);
+
+    // 3. Semicircular Arc of Weathered Carved Mossy Basalt & Granite Standing Megaliths!
+    //    (Asymmetric tapering carved pillars & T-monolith honoring Badrulchau, Göbekli Tepe, Wassu, Aksum!)
+    const monoliths = [
+      // [x, z, w, h, d, ry, rz, mat, hasCap]
+      [-0.088, -0.022, 0.024, 0.132, 0.018,  0.34,  0.04, 'basalt',    false],
+      [-0.048, -0.076, 0.028, 0.178, 0.022,  0.16, -0.03, 'granite',   true],  // Tall carved T-cap / face monolith!
+      [ 0.004, -0.084, 0.032, 0.214, 0.024, -0.04,  0.02, 'basalt',    true],  // Hero central standing basalt monolith!
+      [ 0.054, -0.072, 0.026, 0.162, 0.020, -0.22, -0.04, 'graniteLt', false],
+      [ 0.088, -0.018, 0.022, 0.118, 0.018, -0.40,  0.05, 'granite',   false]
+    ];
+    for (const [mx, mz, mw, mh, md, mry, mrz, mmat, hasCap] of monoliths) {
+      // Tapering carved weathered stone standing pillar
+      addBox(ctx, mw, mh * 0.62, md, mmat, mx, 0.016, mz, 0, mry, mrz);
+      addBox(ctx, mw * 0.84, mh * 0.42, md * 0.86, mmat === 'basalt' ? 'granite' : 'graniteLt', mx, 0.016 + mh * 0.58, mz, 0, mry, mrz);
+      // Carved prehistoric horizontal lintel/T-pillar cap or recessed geometric face notch
+      if (hasCap) {
+        addBox(ctx, mw * 1.24, 0.018, md * 1.12, 'graniteLt', mx, 0.016 + mh - 0.008, mz, 0, mry, mrz);
+      }
+      if (hi) {
+        addBox(ctx, mw * 0.44, 0.012, md + 0.003, 'archShadow', mx, 0.016 + mh * 0.68, mz, 0, mry, mrz);
+      }
+      // Moss tuft hugging the weathered stone foot
+      addPoly(ctx, 'icosa', 0.012, 'forestDark', mx + 0.008, 0.022, mz + 0.010, 1.25, 0.55, 1.15);
+    }
+
+    // 4. Two Iconic Polished Prehistoric Stone Spheres on Low Ceremonial Pedestals (Diquís Stone Spheres!)
+    addCyl(ctx, 0.028, 0.032, 0.010, 10, 'travertine', -0.056, 0.014, 0.052);
+    addSphere(ctx, 0.028, hi ? 16 : 10, hi ? 12 : 8, 'graniteLt', -0.056, 0.050, 0.052);
+    addCyl(ctx, 0.019, 0.022, 0.008, 10, 'travertine', -0.096, 0.014, 0.036);
+    addSphere(ctx, 0.018, hi ? 14 : 8, hi ? 10 : 6, 'granite',   -0.096, 0.038, 0.036);
+
+    // 5. Two Iconic Carved Circular Rai Stone Money Discs with Central Holes (Yap Rai Stones!)
+    //    Upright thick travertine-aragonite stone wheels leaning subtly along the right ceremonial path!
+    addTorus(ctx, 0.028, 0.0125, hi ? 8 : 5, hi ? 18 : 10, 'travertineLt', 0.052, 0.052, 0.048, 0.14, -0.36, 0);
+    addBox(ctx, 0.026, 0.010, 0.022, 'granite', 0.052, 0.014, 0.048, 0, -0.36, 0);
+    addTorus(ctx, 0.019, 0.0085, hi ? 7 : 5, hi ? 14 : 8,  'marbleWarm',   0.090, 0.038, 0.032, 0.18, -0.58, 0);
+    addBox(ctx, 0.018, 0.008, 0.018, 'granite', 0.090, 0.014, 0.032, 0, -0.58, 0);
+
+    // 6. Carved Monolithic Sandstone Jar / Ritual Vessel on Center-Front Path (Plain of Jars!)
+    addCyl(ctx, 0.016, 0.014, 0.032, hi ? 10 : 7, 'sandstone', -0.004, 0.016, 0.068);
+    addTorus(ctx, 0.014, 0.0038, 5, hi ? 12 : 8, 'travertine', -0.004, 0.048, 0.068, HALF_PI, 0, 0);
+
+    // 7. Lush Native Ferns, Mossy Boulders & Sacred Clearing Foliage
+    const ferns = [
+      [-0.112, 0.024, -0.006, 0.018, 'forestDark'],
+      [-0.078, 0.022,  0.082, 0.015, 'emeraldLt'],
+      [ 0.026, 0.020,  0.092, 0.014, 'emerald'],
+      [ 0.106, 0.024,  0.056, 0.016, 'forestDark'],
+      [ 0.104, 0.024, -0.054, 0.017, 'emerald'],
+      [-0.088, 0.024, -0.072, 0.016, 'emeraldLt']
+    ];
+    for (const [fx, fy, fz, fr, fm] of ferns) {
+      addPoly(ctx, 'icosa', fr, fm, fx, fy, fz, 1.35, 0.62, 1.25);
+    }
+    if (hi) {
+      addTree(ctx, 'tropical', -0.108, 0.014, -0.052, 0.72);
+      addTree(ctx, 'tropical',  0.106, 0.014, -0.062, 0.68);
+    }
+  },
+
+  // 28. Biome-Aware Traditional Wooden Wharf, Arctic Cabin & Ceremonial Island Village
+  //     - 'nordic_wharf':   Colorful steep-gabled Nordic/Hanseatic wooden houses along a timber harbor quay (Bryggen, L'Anse aux Meadows, Rauma, Nyhavn!)
+  //     - 'arctic_cabin':   Snow-mantled Lapland timber log cabins, glowing amber windows, snowy spruces & Arctic Circle signpost — ZERO ocean fjord! (Rovaniemi!)
+  //     - 'island_village': Handcrafted tropical thatched ceremonial pavilion/carbet + tall lashed bamboo/timber Nagol tower in lush island greenery! (Pentecost, Kalinago, Maneapa!)
+  timber_village(ctx, { biome, country, landmark } = {}) {
+    const hi = ctx.hi;
+    const variant = getTimberVillageVariant({ biome, country, landmark });
+    const segs = hi ? 22 : 12;
+
+    if (variant === 'arctic_cabin') {
+      // ZERO ocean fjord! Pure snow-mantled inland Lapland boreal timber cabin village!
+      addCyl(ctx, 0.144, 0.150, 0.014, segs, 'snow', 0, 0, 0);
+      // Soft rolling winter snowdrifts & frosted tundra hillock
+      addDome(ctx, 0.084, 0.36, hi ? 14 : 8, 5, 'snow',    -0.056, 0.012, -0.048);
+      addDome(ctx, 0.076, 0.32, hi ? 14 : 8, 5, 'iceBlue',  0.062, 0.012, -0.054);
+      addDome(ctx, 0.054, 0.22, hi ? 12 : 7, 4, 'snow',     0.074, 0.012,  0.044);
+
+      // 1. Hero Cozy Lapland Timber Log Lodge Cabin (center-left) with thick snow-blanketed gable roof!
+      const c1x = -0.024;
+      const c1z =  0.008;
+      const c1y =  0.016;
+      addBox(ctx, 0.092, 0.056, 0.072, 'woodWarm', c1x, c1y, c1z, 0, 0.12, 0);
+      // Horizontal dark log trim bands & rustic stone foundation
+      addBox(ctx, 0.096, 0.010, 0.076, 'granite',  c1x, c1y, c1z, 0, 0.12, 0);
+      if (hi) {
+        addBox(ctx, 0.098, 0.005, 0.078, 'woodDark', c1x, c1y + 0.024, c1z, 0, 0.12, 0);
+        addBox(ctx, 0.098, 0.005, 0.078, 'woodDark', c1x, c1y + 0.044, c1z, 0, 0.12, 0);
+      }
+      // Warm glowing amber cabin windows & welcoming hearth doorway
+      addBox(ctx, 0.022, 0.022, 0.076, 'windowAmber', c1x - 0.022, c1y + 0.022, c1z, 0, 0.12, 0);
+      addBox(ctx, 0.022, 0.022, 0.076, 'windowAmber', c1x + 0.022, c1y + 0.022, c1z, 0, 0.12, 0);
+      addBox(ctx, 0.096, 0.018, 0.024, 'windowAmber', c1x,         c1y + 0.024, c1z, 0, 0.12, 0);
+      // Dark wood eaves + thick snowy pitched Lapland roof!
+      addGableRoof(ctx, 0.104, 0.084, 0.044, 'woodDark', c1x, c1y + 0.054, c1z, 0.12);
+      addGableRoof(ctx, 0.106, 0.086, 0.046, 'snow',     c1x, c1y + 0.058, c1z, 0.12);
+      // Cozy stone chimney + curling hearth woodsmoke puffs!
+      addBox(ctx, 0.015, 0.036, 0.015, 'granite', c1x - 0.020, c1y + 0.082, c1z - 0.014);
+      addPoly(ctx, 'dodeca', 0.011, 'marbleWarm', c1x - 0.018, c1y + 0.130, c1z - 0.016, 1.15, 0.85, 1.10);
+      addPoly(ctx, 'icosa',  0.014, 'snow',       c1x - 0.008, c1y + 0.148, c1z - 0.022, 1.30, 0.80, 1.15);
+
+      // 2. Companion Smaller Timber Sauna / Reindeer Herder Cabin (right-back)
+      const c2x =  0.068;
+      const c2z = -0.024;
+      addBox(ctx, 0.058, 0.042, 0.050, 'woodDark',    c2x, 0.016, c2z, 0, -0.28, 0);
+      addBox(ctx, 0.028, 0.016, 0.054, 'windowAmber', c2x, 0.028, c2z, 0, -0.28, 0);
+      addGableRoof(ctx, 0.066, 0.060, 0.032, 'snow',  c2x, 0.058, c2z, -0.28);
+
+      // 3. Iconic Wooden ARCTIC CIRCLE Signpost & Warm Lantern Beside Snowy Path (front-right)!
+      const sx = 0.044;
+      const sz = 0.072;
+      addCyl(ctx, 0.0042, 0.0052, 0.088, 6, 'woodDark', sx, 0.014, sz);
+      addBox(ctx, 0.042, 0.010, 0.005, 'whitewash', sx + 0.012, 0.076, sz, 0,  0.24, 0);
+      addBox(ctx, 0.038, 0.010, 0.005, 'ochrePlaza', sx - 0.010, 0.062, sz, 0, -0.32, 0);
+      addSphere(ctx, 0.0072, 6, 4, 'torchGold', sx, 0.106, sz);
+      // Warm glowing porch lantern beside main cabin door
+      addSphere(ctx, 0.0065, 6, 4, 'lanternWarm', c1x + 0.008, c1y + 0.036, c1z + 0.044);
+
+      // 4. Five Snow-Laden Boreal Lapland Spruces Framing the Cozy Clearing!
+      addTree(ctx, 'snowPine', -0.096, 0.016, -0.042, 1.38);
+      addTree(ctx, 'snowPine', -0.086, 0.014,  0.066, 1.12);
+      addTree(ctx, 'snowPine',  0.004, 0.018, -0.088, 1.48);
+      addTree(ctx, 'snowPine',  0.098, 0.014,  0.038, 1.18);
+      addTree(ctx, 'snowPine', -0.044, 0.016, -0.082, 1.24);
+      if (hi) {
+        // Tiny wooden Arctic sledge & timber fence rails
+        addBox(ctx, 0.032, 0.006, 0.014, 'crimson', -0.046, 0.018, 0.084, 0, 0.30, 0);
+        addBox(ctx, 0.038, 0.003, 0.003, 'woodWarm', -0.046, 0.015, 0.078, 0, 0.30, 0);
+        addBox(ctx, 0.038, 0.003, 0.003, 'woodWarm', -0.046, 0.015, 0.090, 0, 0.30, 0);
+      }
+      return;
+    }
+
+    if (variant === 'island_village') {
+      // Handcrafted tropical ceremonial pavilion (carbet / maneapa) + soaring lashed bamboo/timber Nagol tower!
+      // ZERO coral-only lagoon, ZERO generic forest canopy!
+      addCyl(ctx, 0.144, 0.150, 0.014, segs, 'emerald', 0, 0, 0);
+      // Packed warm earthy ceremonial dance plaza in the emerald village clearing
+      addCyl(ctx, 0.106, 0.112, 0.005, hi ? 20 : 12, 'sandstone', 0, 0.012, 0.006);
+      addDome(ctx, 0.074, 0.36, hi ? 12 : 8, 4, 'emeraldLt',  -0.068, 0.012, -0.056);
+      addDome(ctx, 0.068, 0.34, hi ? 12 : 8, 4, 'forestDark',  0.072, 0.012, -0.052);
+
+      // 1. Handcrafted Tropical Wooden Ceremonial Pavilion / Thatched Carbet & Maneapa Meeting House (left-center)
+      const hx = -0.046;
+      const hz =  0.006;
+      // Elevated carved timber platform & open hardwood post colonnade
+      addBox(ctx, 0.096, 0.012, 0.074, 'woodDark', hx, 0.016, hz, 0, 0.14, 0);
+      for (const [px, pz] of [[-0.040, -0.028], [0, -0.028], [0.040, -0.028], [-0.040, 0.028], [0, 0.028], [0.040, 0.028]]) {
+        addCyl(ctx, 0.0038, 0.0046, 0.044, 6, 'woodWarm', hx + px, 0.026, hz + pz);
+      }
+      // Warm glowing ceremonial hearth & woven interior bamboo screen
+      addBox(ctx, 0.058, 0.032, 0.042, 'adobe',       hx, 0.028, hz - 0.004, 0, 0.14, 0);
+      addBox(ctx, 0.034, 0.022, 0.046, 'windowAmber', hx, 0.032, hz - 0.004, 0, 0.14, 0);
+      // Sweeping steep woven palm-thatch gabled ceremonial roof + carved ridge crest poles!
+      addGableRoof(ctx, 0.112, 0.094, 0.062, 'savannaGrass', hx, 0.066, hz, 0.14);
+      addBox(ctx, 0.122, 0.007, 0.008, 'woodDark', hx, 0.126, hz, 0, 0.14, 0);
+
+      // 2. Soaring Hand-Lashed Timber & Bamboo Ceremonial Nagol Land-Diving Tower (right-center, topY ~ 0.242!)
+      const tx = 0.058;
+      const tz = 0.004;
+      const towerH = 0.214;
+      const bOff = 0.026;
+      const tOff = 0.014;
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      // 4 tapering lashed timber corner posts climbing skyward
+      for (const [sx, sz] of corners) {
+        addStrut(
+          ctx,
+          [tx + sx * bOff, 0.016, tz + sz * bOff],
+          [tx + sx * tOff, 0.016 + towerH, tz + sz * tOff],
+          0.0056, 0.0056, 'woodWarm'
+        );
+      }
+      // 5 tiered lashed horizontal scaffold platforms + diagonal X-lashing struts + projecting diving boards!
+      const levels = [0.056, 0.098, 0.140, 0.180, 0.214];
+      for (let li = 0; li < levels.length; li++) {
+        const ly = 0.016 + levels[li];
+        const frac = levels[li] / towerH;
+        const w = (bOff + (tOff - bOff) * frac) * 2.15;
+        addBox(ctx, w, 0.0055, w, 'woodDark', tx, ly, tz);
+        // Projecting cantilevered wooden diving platforms stepping out toward the front clearing!
+        if (li >= 1 && li <= 3) {
+          addBox(ctx, 0.012, 0.0045, 0.032, 'savannaGrass', tx, ly + 0.002, tz + w * 0.5 + 0.010);
+        }
+        // Diagonal timber cross-bracing between tiers
+        if (hi && li > 0) {
+          const prevY = 0.016 + levels[li - 1];
+          const prevW = (bOff + (tOff - bOff) * (levels[li - 1] / towerH));
+          const curW  = (bOff + (tOff - bOff) * frac);
+          addStrut(ctx, [tx - prevW, prevY, tz + prevW], [tx + curW, ly, tz + curW], 0.0030, 0.0030, 'woodDark');
+          addStrut(ctx, [tx + prevW, prevY, tz - prevW], [tx - curW, ly, tz - curW], 0.0030, 0.0030, 'woodDark');
+        }
+      }
+      // Lush leafy ceremonial crest & warm torch crowning the Nagol tower
+      addPoly(ctx, 'icosa', 0.016, 'emeraldLt', tx, 0.016 + towerH + 0.012, tz, 1.30, 0.72, 1.30);
+      addSphere(ctx, 0.0062, 6, 4, 'lanternWarm', tx, 0.016 + levels[2] + 0.012, tz + 0.034);
+
+      // 3. Carved Wooden Ceremonial Drum / Totem Post + Glowing Ceremonial Firepit in Plaza Foreground!
+      addCyl(ctx, 0.007, 0.009, 0.056, 7, 'woodDark', -0.002, 0.016, 0.068);
+      addBox(ctx, 0.010, 0.012, 0.010, 'terracotta', -0.002, 0.066, 0.068);
+      addCyl(ctx, 0.015, 0.018, 0.005, 8, 'basalt', 0.016, 0.016, 0.062);
+      addSphere(ctx, 0.0075, 6, 4, 'torchGold', 0.016, 0.025, 0.062);
+
+      // 4. Lush Native Tropical Island Palms, Broadleaf Trees & Hibiscus Blooms
+      addTree(ctx, 'palm',     -0.104, 0.014, -0.036, 1.35);
+      addTree(ctx, 'tropical', -0.072, 0.014, -0.088, 1.15);
+      addTree(ctx, 'palm',      0.102, 0.014, -0.048, 1.28);
+      addTree(ctx, 'tropical',  0.094, 0.014,  0.056, 1.05);
+      addTree(ctx, 'palm',     -0.084, 0.014,  0.068, 1.12);
+      if (hi) {
+        addPoly(ctx, 'icosa', 0.010, 'coralPink', -0.044, 0.024, 0.078, 1.2, 0.7, 1.2);
+        addPoly(ctx, 'icosa', 0.009, 'coralPink',  0.072, 0.024, 0.078, 1.2, 0.7, 1.2);
+      }
+      return;
+    }
+
+    // Default 'nordic_wharf': Charming Row of Colorful Steep-Gabled Nordic/Hanseatic Wooden Houses + Timber Harbor Quay!
+    // 1. Deep Nordic fjord/harbor water base + planked timber wharf deck supported on dark harbor pilings
+    addCyl(ctx, 0.144, 0.150, 0.012, segs, 'oceanDeep', 0, 0, 0);
+    addTorus(ctx, 0.124, 0.0028, 4, hi ? 20 : 12, 'waterFoam', 0, 0.013, 0.028, HALF_PI, 0, 0.18, Math.PI * 0.72);
+    // Stone & emerald hillside bank behind the harbor row
+    addBox(ctx, 0.232, 0.022, 0.128, 'granite',  0, 0.010, -0.032);
+    // Sturdy planked wooden harbor wharf/quay overhanging the front water (+Z)!
+    addBox(ctx, 0.236, 0.010, 0.058, 'woodWarm', 0, 0.022,  0.044);
+    addBox(ctx, 0.238, 0.005, 0.008, 'woodDark', 0, 0.029,  0.070);
+    for (const px of [-0.102, -0.052, 0, 0.052, 0.102]) {
+      addCyl(ctx, 0.0042, 0.0046, 0.016, 6, 'woodDark', px, 0.010, 0.068);
+    }
+
+    // 2. Iconic Tightly-Packed Row of 4 Colorful Steep-Gabled Nordic/Hanseatic Wooden Houses (Bryggen / Rauma / Nyhavn!)
+    const houses = [
+      // [x, w, h, d, wallMat, roofMat, gableH, trimMat]
+      [-0.086, 0.048, 0.084, 0.092, 'ochrePlaza',  'terracottaDk', 0.048, 'whitewash'],
+      [-0.030, 0.052, 0.102, 0.096, 'crimson',     'slateRoof',    0.056, 'marbleWarm'],
+      [ 0.028, 0.050, 0.090, 0.094, 'marbleWarm',  'terracotta',   0.050, 'woodDark'],
+      [ 0.084, 0.048, 0.080, 0.090, 'pastelBlue',  'slateRoof',    0.046, 'whitewash']
+    ];
+    for (const [hx, hw, hh, hd, wallMat, roofMat, gH, trimMat] of houses) {
+      const yBase = 0.032;
+      const hz = -0.024;
+      // Timber clapboard merchant warehouse body
+      addBox(ctx, hw, hh, hd, wallMat, hx, yBase, hz);
+      // Crisp Nordic painted trim stringcourse & white gable-bargeboard accent
+      addBox(ctx, hw + 0.002, 0.0045, hd + 0.003, trimMat, hx, yBase + hh * 0.48, hz);
+      // Steep pitched Hanseatic gable roof facing the harbor (ridge running along Z -> ry = HALF_PI!)
+      addGableRoof(ctx, hd + 0.006, hw + 0.006, gH, roofMat, hx, yBase + hh, hz, HALF_PI);
+      // Warm glowing amber multi-story timber windows facing the waterfront quay!
+      for (const wy of [0.22, 0.62]) {
+        addBox(ctx, hw * 0.24, 0.015, 0.005, 'archShadow',  hx - hw * 0.20, yBase + hh * wy, hz + hd * 0.5 + 0.001);
+        addBox(ctx, hw * 0.18, 0.011, 0.006, 'windowAmber', hx - hw * 0.20, yBase + hh * wy + 0.002, hz + hd * 0.5 + 0.0015);
+        addBox(ctx, hw * 0.24, 0.015, 0.005, 'archShadow',  hx + hw * 0.20, yBase + hh * wy, hz + hd * 0.5 + 0.001);
+        addBox(ctx, hw * 0.18, 0.011, 0.006, 'windowAmber', hx + hw * 0.20, yBase + hh * wy + 0.002, hz + hd * 0.5 + 0.0015);
+      }
+      // Classic Hanseatic loft attic window & wooden pulley crane beam poking out of gable peak!
+      addBox(ctx, hw * 0.22, 0.014, 0.006, 'windowAmber', hx, yBase + hh + gH * 0.26, hz + hd * 0.5 + 0.002);
+      if (hi) {
+        addBox(ctx, 0.004, 0.004, 0.018, 'woodDark', hx, yBase + hh + gH * 0.72, hz + hd * 0.5 + 0.009);
+      }
+    }
+
+    // 3. Moored Miniature Nordic Wooden Harbor Boat, Wharf Crates & Warm Streetlamp!
+    addBox(ctx, 0.048, 0.010, 0.018, 'woodDark',  0.036, 0.012, 0.094, 0, -0.18, 0);
+    addBox(ctx, 0.034, 0.005, 0.013, 'woodWarm',  0.036, 0.020, 0.094, 0, -0.18, 0);
+    addCyl(ctx, 0.0018, 0.0022, 0.042, 5, 'woodWarm', 0.038, 0.020, 0.094);
+    // Warm harbor quay lantern post & merchant cargo barrels
+    addCyl(ctx, 0.0022, 0.0028, 0.034, 5, 'ironDark', -0.056, 0.032, 0.058);
+    addSphere(ctx, 0.0065, 6, 4, 'lanternWarm', -0.056, 0.068, 0.058);
+    addCyl(ctx, 0.007, 0.007, 0.014, 7, 'woodDark', -0.082, 0.032, 0.052);
+    addCyl(ctx, 0.007, 0.007, 0.014, 7, 'woodWarm', -0.094, 0.032, 0.046);
+
+    // Boreal hillside pines tucked cleanly behind the wooden gable rooflines
+    addTree(ctx, 'pine', -0.096, 0.030, -0.088, 0.92);
+    addTree(ctx, 'pine',  0.088, 0.030, -0.088, 0.88);
   }
 };
 
 // =============================================================================
 // Semantic Metadata & Zero-Contradiction Matching Engine
-// 62 Bespoke Models (ALL 62 Matching Real Data!) + 26 Archetypes -> 988/988!
+// 64 Bespoke Models (ALL 64 Matching Real Data!) + 28 Archetypes -> 988/988!
 // =============================================================================
 
 function stripDiacritics(str) {
@@ -4299,17 +4879,22 @@ const ARCHETYPE_LABELS = {
   terraced_hills:     'Sunlit Agricultural Terraces',
   lake_wetland:       'Serene Lake & Reed Wetlands',
   geothermal_springs: 'Geothermal Geyser & Springs',
-  historic_hall:      'Classical Cultural Hall & Museum'
+  historic_hall:      'Classical Cultural Hall & Museum',
+  megalith_monoliths: 'Ancient Stone Monoliths & Megaliths',
+  timber_village:     'Historic Wooden Wharf & Settlement'
 };
 
 const ARCHETYPE_VARIANT_LABELS = {
-  'alpine_peak:arid':      'Desert Sandstone Massif',
-  'alpine_peak:tropical':  'Tropical Mountain Peaks',
-  'terraced_hills:rice':   'Emerald Rice Terraces',
-  'terraced_hills:tulip':  'Blooming Tulip Fields'
+  'alpine_peak:arid':              'Desert Sandstone Massif',
+  'alpine_peak:tropical':          'Tropical Mountain Peaks',
+  'terraced_hills:rice':           'Emerald Rice Terraces',
+  'terraced_hills:tulip':          'Blooming Tulip Fields',
+  'timber_village:nordic_wharf':   'Historic Wooden Wharf & Settlement',
+  'timber_village:arctic_cabin':   'Arctic Lapland Timber Village',
+  'timber_village:island_village': 'Traditional Timber & Ceremonial Village'
 };
 
-// Ordered Tier A Bespoke Rules (62 Builders — ZERO Dead Code!)
+// Ordered Tier A Bespoke Rules (64 Builders — ZERO Dead Code!)
 const BESPOKE_RULES = [
   { modelId: 'eiffel_tower',          archetype: 'modern_skyline',    label: 'Eiffel Tower',                   match: (n, iso) => n.includes('eiffel') && (!iso || iso === 'FR') },
   { modelId: 'pont_du_gard',          archetype: 'aqueduct_bridge',   label: 'Pont du Gard Aqueduct',          match: (n) => n.includes('pont du gard') },
@@ -4372,7 +4957,9 @@ const BESPOKE_RULES = [
   { modelId: 'darvaza_crater',        archetype: 'desert_arch_dunes', label: 'Darvaza Gas Crater',             match: (n) => n.includes('darvaza') },
   { modelId: 'pitch_lake',            archetype: 'rainforest_canopy', label: 'Pitch Lake (La Brea)',           match: (n) => n.includes('pitch lake') },
   { modelId: 'chocolate_hills',       archetype: 'karst_caves',       label: 'Chocolate Hills of Bohol',       match: (n) => n.includes('chocolate hills') },
-  { modelId: 'socotra_dragons',       archetype: 'rainforest_canopy', label: "Socotra Dragon's Blood Forest",  match: (n) => n.includes('socotra') || n.includes("dragon's blood") }
+  { modelId: 'socotra_dragons',       archetype: 'rainforest_canopy', label: "Socotra Dragon's Blood Forest",  match: (n) => n.includes('socotra') || n.includes("dragon's blood") },
+  { modelId: 'mesa_verde',            archetype: 'adobe_citadel',     label: 'Mesa Verde Cliff Palace',        match: (n) => n.includes('mesa verde') },
+  { modelId: 'nazca_lines',           archetype: 'desert_arch_dunes', label: 'Nazca Desert Geoglyphs',         match: (n) => n.includes('nazca') }
 ];
 
 // Geographic & Cultural Lookup Tables
@@ -4428,8 +5015,10 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   // (Strictly BEFORE volcano tagline, island/coast, and generic fallbacks!)
   // =========================================================================
 
-  // 1a. Glacier / Ice Cap / Fjord / Icefield / Arctic Circle Wilderness / Frozen Sapphire Rift Lake
-  if (/\b(glacier|glaciers|ice\s*cap|icefield|iceberg|icebergs|fjord|fjords|fiord|fiords|vatnajokull|jokulsarlon|perito\s+moreno|svalbard|ilulissat|geirangerfjord|milford\s+sound|aletsch|jokull|laponia|lapland|icehotel|baikal|lofoten)\b/.test(name)) {
+  // 1a. Glacier / Ice Cap / Fjord / Icefield / Arctic Wilderness / Frozen Sapphire Rift Lake
+  // (Exclude Rovaniemi & inland Lapland timber settlements -> timber_village:arctic_cabin!)
+  if (!/\b(rovaniemi|santa\s+claus\s+village)\b/.test(name)
+      && /\b(glacier|glaciers|ice\s*cap|icefield|iceberg|icebergs|fjord|fjords|fiord|fiords|vatnajokull|jokulsarlon|perito\s+moreno|svalbard|ilulissat|geirangerfjord|milford\s+sound|aletsch|jokull|laponia|icehotel|baikal|lofoten)\b/.test(name)) {
     return 'glacier_fjord';
   }
 
@@ -4443,9 +5032,9 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     return 'salt_flat_mirror';
   }
 
-  // 1c. Non-volcano desert / erosional / meteor craters & desert rock-art / geoglyph plateaus
-  // (Checked BEFORE karst_caves & ancient_ruins so Nazca, Laas Geel, Tadrart Acacus, Twyfelfontein & Chinguetti NEVER get Greek columns!)
-  if (/\b(gas\s+crater|meteor\s+crater|impact\s+crater|makhtesh|erosional\s+cirque|nazca|tassili|twyfelfontein|laas\s+geel|tadrart\s+acacus|chinguetti)\b/.test(name)) {
+  // 1c. Non-volcano desert / erosional / meteor craters & desert rock-art plateaus
+  // (Checked BEFORE karst_caves & ancient_ruins so Laas Geel, Tadrart Acacus & Twyfelfontein NEVER get Greek columns!)
+  if (/\b(gas\s+crater|meteor\s+crater|impact\s+crater|makhtesh|erosional\s+cirque|tassili|twyfelfontein|laas\s+geel|tadrart\s+acacus)\b/.test(name)) {
     return 'desert_arch_dunes';
   }
 
@@ -4508,9 +5097,9 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   // 1k. Biome-Aware Mountain / Peak / Alps / Summit / Ridge / Morne / Pitons / Kirkjufell / Highlands / Pico
   // (Arid Sahara/Namib/Sinai peaks get sunlit red-ochre/sandstone crags; Tropical/Island peaks get emerald granite peaks; Alpine gets snow!)
   if (/\b(mount\b|mt\b|mt\.|peak|peaks|pico\b|mountain|mountains|alps\b|alpine|summit|sierra\b|andes\b|himalaya|himalayas|kirkjufell|kinabalu|toubkal|simien|torres\s+del\s+paine|aconcagua|denali|mont\s+blanc|grossglockner|olympus|ararat|elbrus|kazbek|annapurna|rwenzori|mulanje|triglav|drakensberg|tatras|massif|crag|highland|highlands|ridge|ridges|cuillin|snowdonia|eryri|patagonia|karakoram|pamir|tien\s+shan|altai|kackar|balkan\s+mountains|carpathian|morne\b|piton\b|pitons\b|seoraksan|sibebe\s+rock|zuma\s+rock|quebrada\s+de\s+humahuaca|hallstatt|owen\s+stanley|kokoda|sary-chelek|khosrov\s+forest|day\s+forest|daallo\s+escarpment|yushan)\b/.test(name)) {
-    const isLowTropicalNonAlpine = /\b(command\s+ridge|river\s+no\.?\s*2\s+beach)\b/.test(name);
+    const isLowTropicalNonAlpine = /\b(river\s+no\.?\s*2\s+beach)\b/.test(name);
     const isForestRidgeOnly = /\b(forest\s+reserve|rainforest|cloud\s+forest)\b/.test(name) && !/\b(mount\b|peak|pico|morne|piton|owen\s+stanley|kokoda|khosrov\s+forest|yushan)\b/.test(name);
-    const isHilltopArch = kind !== 'natural' && /\b(castle|castles|fortress|fortresses|citadel|citadelle|monastery|abbey|cathedral|church|churches|palace|ruins|temple|temples|qohaito|ciudad\s+perdida|rijal\s+almaa|pohyon)\b/.test(name);
+    const isHilltopArch = kind !== 'natural' && /\b(castle|castles|fortress|fortresses|citadel|citadelle|monastery|abbey|cathedral|church|churches|palace|ruins|temple|temples|qohaito|ciudad\s+perdida|rijal\s+almaa|pohyon|lelu\s+basalt)\b/.test(name);
     if (!isLowTropicalNonAlpine && !isForestRidgeOnly && !isHilltopArch) {
       return 'alpine_peak';
     }
@@ -4555,13 +5144,27 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     return 'cathedral_spire';
   }
 
+  // 2e2. Ancient Stone Monoliths, Megaliths, Stone Spheres, Rai Stones & Basalt Ruins (megalith_monoliths!)
+  // Checked BEFORE stepped_pyramid, adobe_citadel, fortress_castle, coral_atoll & ancient_ruins so Diquís, Yap,
+  // Lelu, Nan Madol, Badrulchau, Ha'amonga, Plain of Jars, Wassu, Göbekli Tepe, Tiwanaku, Newgrange, Ġgantija & Aksum
+  // get sculpted prehistoric standing megaliths / stone spheres / Rai discs — ZERO Greek columns, ZERO coral lagoon!
+  if (/\b(diquis|stone\s+spheres|yap\s+stone\s+money|rai\s+stones|lelu\s+basalt|badrulchau|nan\s+madol|ha.amonga|trilithon|plain\s+of\s+jars|wassu|senegambian|stone\s+circles|gobekli|tiwanaku|megaliths?|megalithic|monoliths|newgrange|bru\s+na\s+boinne|jelling|runestones?|choirokoitia|stele\s+field)\b/.test(name)) {
+    return 'megalith_monoliths';
+  }
+
+  // 2e3. Traditional Wooden Wharfs, Arctic Lapland Cabins & Indigenous Timber/Ceremonial Villages (timber_village!)
+  // Checked BEFORE fortress_castle, colonial_plaza, coastal_lighthouse, coral_atoll & rainforest_canopy!
+  if (/\b(bryggen|hanseatic\s+wharf|anse\s+aux\s+meadows|viking\s+settlement|old\s+rauma|rauma\s+historic\s+timber|roros|nyhavn|vlkolinec|kuldiga\s+old\s+town|rovaniemi|arctic\s+circle\s+lapland|santa\s+claus\s+village|pentecost\s+island|nagol|kalinago|falekaupule|maneapa|chief\s+roi\s+mata|utheemu\s+ganduvaru)\b/.test(name)) {
+    return 'timber_village';
+  }
+
   // 2f. Stepped Pyramid / Mesoamerican / Andean / Nubian / Songhai / Polynesian Stepped Stone Monuments & Ziggurats
-  if (/\b(pyramid|pyramids|tikal|teotihuacan|palenque|xunantunich|tazumal|copan|caracol|calakmul|monte\s+alban|tiwanaku|ciudad\s+perdida|joya\s+de\s+ceren|ziggurat|caral|chavin|cahokia|huaca|el\s+mirador|uxmal|cholula|meroe|tomb\s+of\s+askia|pulemelei|lapaha|somapura\s+mahavihara)\b/.test(name)) {
+  if (/\b(pyramid|pyramids|tikal|teotihuacan|palenque|xunantunich|tazumal|copan|caracol|calakmul|monte\s+alban|ciudad\s+perdida|joya\s+de\s+ceren|ziggurat|caral|chavin|cahokia|huaca|el\s+mirador|uxmal|cholula|meroe|tomb\s+of\s+askia|pulemelei|lapaha|somapura\s+mahavihara)\b/.test(name)) {
     return 'stepped_pyramid';
   }
 
   // 2g. Earthen Adobe / Mudbrick / Pueblo Cliff Dwellings / Coral-Stone MENA, Silk Road Oasis, Red Sea & Sahel Citadels
-  if (/\b(ksar|kasbah|mudbrick|adobe|mesa\s+verde|chaco\s+canyon|taos\s+pueblo|bandelier|acoma|cliff\s+dwellings|casas\s+grandes|diriyah|at-turaif|timbuktu|djenne|chan\s+chan|yazd|khiva|itchan\s+kala|shibam|ait\s+benhaddou|harar|ghadames|agadez|tichitt|jeddah|al-balad|suakin|massawa|merv|margilan|rijal\s+almaa|nizwa|bahla|sanaa|sana'a|bandiagara|dogon|stone\s+town|m'zab|chefchaouen|hebron|jerusalem|bamiyan|mohenjo-daro|al\s+zubarah|al-jahra\s+red\s+palace|sarazm|loropeni|sukur|kasubi|niagassola)\b/.test(name)) {
+  if (/\b(ksar|kasbah|mudbrick|adobe|chaco\s+canyon|taos\s+pueblo|bandelier|acoma|cliff\s+dwellings|casas\s+grandes|diriyah|at-turaif|timbuktu|chinguetti|djenne|chan\s+chan|yazd|khiva|itchan\s+kala|shibam|ait\s+benhaddou|harar|ghadames|agadez|tichitt|jeddah|al-balad|suakin|massawa|merv|margilan|rijal\s+almaa|nizwa|bahla|sanaa|sana'a|bandiagara|dogon|stone\s+town|m'zab|chefchaouen|hebron|jerusalem|bamiyan|mohenjo-daro|al\s+zubarah|al-jahra\s+red\s+palace|sarazm|loropeni|sukur|kasubi|niagassola)\b/.test(name)) {
     return 'adobe_citadel';
   }
   if (ADOBE_REGION_ISOS.has(iso)
@@ -4582,19 +5185,16 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 2j. Non-Classical Indigenous Forest, Pacific Coral-Island & Desert Heritage (NEVER Greek Parthenon columns!)
-  if (/\b(sgang\s+gwaay|haida|kuk\s+early\s+agricultural|diquis|stone\s+spheres|wingfield\s+estate|lope-okanda)\b/.test(name)) {
+  if (/\b(sgang\s+gwaay|haida|kuk\s+early\s+agricultural|wingfield\s+estate|lope-okanda)\b/.test(name)) {
     return 'rainforest_canopy';
   }
-  if (/\b(skull\s+island|chief\s+roi\s+mata|yap\s+stone\s+money|rai\s+stones|nan\s+madol|lelu\s+basalt|badrulchau|ha.amonga|beau\s+vallon|command\s+ridge|falekaupule|maneapa|kalinago|galibi)\b/.test(name)) {
+  if (/\b(skull\s+island|beau\s+vallon|galibi)\b/.test(name)) {
     return 'coral_atoll';
-  }
-  if (/\b(anse\s+aux\s+meadows|viking\s+settlement)\b/.test(name)) {
-    return 'coastal_lighthouse';
   }
   if (/\b(chongoni|ngwenya|gishora)\b/.test(name)) {
     return 'baobab_savanna';
   }
-  if (/\b(al\s+ain\s+oasis|qohaito)\b/.test(name)) {
+  if (/\b(al\s+ain\s+oasis)\b/.test(name)) {
     return 'desert_arch_dunes';
   }
 
@@ -4631,7 +5231,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   // =========================================================================
 
   // 3a. EXPLICIT Rainforest / Cloud Forest / Jungle / Primeval Forest / Canopy (STRICTLY genuinely forested sites!)
-  if (/\b(rainforest|rainforests|cloud\s+forest|cloud-forest|forest|forests|jungle|mangrove|mangroves|canopy|taiga|woodland|bamboo|bwindi|kibira|kakum|kasanka|filfil|tiwai|monarch\s+butterfly|madidi|vallee\s+de\s+mai|nino\s+konis|pentecost\s+island|principe\s+unesco|abuko|osun-osogbo|okapi|salonga|bonobo|kahuzi-biega|monte\s+alen|dzanga\s+bai|dja\s+faunal|iwokrama|ulu\s+temburong|minkebe|ta[iï]\s+national|sapo\s+national|andasibe|kinabatangan|darien|odzala|nouabale|nyungwe|tacugama|gola\s+rainforest|bukit\s+timah|central\s+suriname|brownsberg|khao\s+yai|sinharaja|tobago\s+main\s+ridge|wolong|cocora\s+valley|chiribiquete|cockscomb|rio\s+platano|defensores\s+del\s+chaco|botanic|botanical)\b/.test(name)
+  if (/\b(rainforest|rainforests|cloud\s+forest|cloud-forest|forest|forests|jungle|mangrove|mangroves|canopy|taiga|woodland|bamboo|bwindi|kibira|kakum|kasanka|filfil|tiwai|monarch\s+butterfly|madidi|vallee\s+de\s+mai|nino\s+konis|principe\s+unesco|abuko|osun-osogbo|okapi|salonga|bonobo|kahuzi-biega|monte\s+alen|dzanga\s+bai|dja\s+faunal|iwokrama|ulu\s+temburong|minkebe|ta[iï]\s+national|sapo\s+national|andasibe|kinabatangan|darien|odzala|nouabale|nyungwe|tacugama|gola\s+rainforest|bukit\s+timah|central\s+suriname|brownsberg|khao\s+yai|sinharaja|tobago\s+main\s+ridge|wolong|cocora\s+valley|chiribiquete|cockscomb|rio\s+platano|botanic|botanical)\b/.test(name)
       || ((kind === 'wildlife' || kind === 'natural')
           && /\b(rainforest|cloud\s+forest|montane\s+rainforest|gorilla|chimpanzee|chimpanzees|bonobo|orangutan|oyamel\s+fir|primeval)\b/.test(tagline)
           && !/\b(coral\s+reef|barrier\s+reef|atoll|lagoon|blue\s+hole|dune|dunes|desert|sahara|serengeti|mara\b|kruger|baobabs?|savanna|savannah|okavango|kalahari|amboseli|akagera|manovo-gounda|loango)\b/.test(name))) {
@@ -4640,8 +5240,9 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     }
   }
 
-  // 3b. Baobab & Savanna Wildlife Sanctuary (STRICTLY Sub-Saharan Africa & Madagascar ONLY!)
-  if (isSSA && /\b(baobabs?|serengeti|mara\b|kruger|amboseli|hwange|luangwa|tarangire|chobe|zakouma|savanna|savannah|safari|wildebeest|kalahari|gorongosa|pendjari|kissama|mlilwane|hlane|liwonde|yankari|boma|badingilo|fazao|queen\s+elizabeth|lower\s+zambezi|mana\s+pools|w\s+national\s+park|koure\s+giraffe|akagera|manovo-gounda|matobo\s+hills|loango)\b/.test(name)) {
+  // 3b. Baobab & Dry Savanna Wildlife Sanctuary (Sub-Saharan Africa, Madagascar & Dry Gran Chaco Savanna!)
+  if (/\b(defensores\s+del\s+chaco)\b/.test(name)
+      || (isSSA && /\b(baobabs?|serengeti|mara\b|kruger|amboseli|hwange|luangwa|tarangire|chobe|zakouma|savanna|savannah|safari|wildebeest|kalahari|gorongosa|pendjari|kissama|mlilwane|hlane|liwonde|yankari|boma|badingilo|fazao|queen\s+elizabeth|lower\s+zambezi|mana\s+pools|w\s+national\s+park|koure\s+giraffe|akagera|manovo-gounda|matobo\s+hills|loango)\b/.test(name))) {
     return 'baobab_savanna';
   }
 
@@ -4653,7 +5254,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 3d. Coastal Headland & Lighthouse (strictly coastal lighthouses, harbors, capes, sea cliffs & seaside headlands!)
-  if (/\b(lighthouse|harbour|harbor|wharf|bryggen|coast|cliff|cliffs|cape\b|headland|sea\s+stack|apostles|hopewell\s+rocks|causeway|promontory|strait|waterfront|corniche|malecon|belem|galle|amalfi|cinque\s+terre|moher|wadden\s+sea|valdes\s+peninsula|shiretoko|punta\s+del\s+este|casapueblo|cabo\s+polonio|pigeon\s+island|marigot\s+bay|piran|curonian\s+spit|cape\s+kolka|maracas\s+bay|banana\s+islands|grenen|skagen)\b/.test(name)
+  if (/\b(lighthouse|harbour|harbor|wharf|coast|cliff|cliffs|cape\b|headland|sea\s+stack|apostles|hopewell\s+rocks|causeway|promontory|strait|waterfront|corniche|malecon|belem|galle|amalfi|cinque\s+terre|moher|wadden\s+sea|valdes\s+peninsula|shiretoko|punta\s+del\s+este|casapueblo|cabo\s+polonio|pigeon\s+island|marigot\s+bay|piran|curonian\s+spit|cape\s+kolka|maracas\s+bay|banana\s+islands|grenen|skagen)\b/.test(name)
       && !LIGHTHOUSE_FORBIDDEN_RE.test(name)
       && (!/\b(national\s+park)\b/.test(name) || /\b(cabo\s+polonio)\b/.test(name))) {
     return 'coastal_lighthouse';

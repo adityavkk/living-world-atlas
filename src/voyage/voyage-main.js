@@ -885,18 +885,30 @@ async function bootVoyageOdyssey() {
   }
 
   function computeSmartOrbitalDist(iso2, country) {
-    if (typeof globe?._computeSmartFramingDist === 'function') {
-      try {
-        const d = globe._computeSmartFramingDist(iso2, country);
-        if (Number.isFinite(d)) return clamp(d, 13.4, 26.5);
-      } catch {}
+    const code = String(iso2 || country?.iso2 || '').trim().toUpperCase();
+    if (country?.isMicrostate || (country?.area && country.area < 4500)) {
+      return 13.5;
     }
-    const area = Number(country?.area) || 120000;
-    if (area < 5000) return 14.0;
-    if (area < 80000) return 15.6;
-    if (area < 600000) return 17.4;
-    if (area < 2500000) return 19.6;
-    return 22.8;
+
+    // Compute viewport-aspect-independent orbital target distance directly from country span
+    // so VoyageCamera's pre-portrait `tiltDist` stays identical on Desktop & iPad Portrait
+    // (VoyageCamera applies single-stage portrait breathing to `effDist` without weakening tilt).
+    const geoRec = (worldRefs?.geoByIso || globe?.geoByIso)?.get?.(code) || null;
+    let effSpan = null;
+    if (geoRec?.mainSpanDeg != null && Number.isFinite(geoRec.mainSpanDeg)) {
+      effSpan = geoRec.mainSpanDeg;
+    } else if (geoRec?.primaryPoly) {
+      const p = geoRec.primaryPoly;
+      const cosLat = Math.max(0.28, Math.cos(p.centerLat * DEG2RAD));
+      effSpan = Math.max(p.latSpan, Math.min(72, p.lonSpan * cosLat));
+    }
+
+    if (effSpan !== null) {
+      return clamp(13.4 + effSpan * 0.24, 13.5, 19.2);
+    }
+
+    const area = Number(country?.area) || 100000;
+    return clamp(13.4 + Math.log10(Math.max(100, area)) * 0.85, 13.5, 19.2);
   }
 
   function getSafeSatelliteViewCenter() {
@@ -926,13 +938,19 @@ async function bootVoyageOdyssey() {
     }
   }
 
+  function getCachedAdmin1(iso2) {
+    const code = String(iso2 || '').trim().toUpperCase();
+    if (!code) return null;
+    const cached = admin1Cache.get(code);
+    return cached && typeof cached.then !== 'function' ? cached : null;
+  }
+
   function applyCountryDetailAsync(country) {
     if (!country) return;
     const code = country.iso2;
     const reqId = ++detailRequestSeq;
     const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
-    const cached = admin1Cache.get(code);
-    const immediateAdmin1 = cached && typeof cached.then !== 'function' ? cached : null;
+    const immediateAdmin1 = getCachedAdmin1(code);
 
     globe.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
     labelEngine.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
@@ -942,7 +960,11 @@ async function bootVoyageOdyssey() {
       loadAdmin1ForIso2(code).then((admin1) => {
         if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
         globe.setCountryDetail(code, { admin1, landmarks });
-        labelEngine.setCountryDetail(code, { admin1, landmarks });
+        labelEngine.setCountryDetail(code, {
+          admin1,
+          landmarks,
+          selectedLandmark: globe?.selectedLandmark || undefined
+        });
         dossierUI?.setAdmin1Data?.(code, admin1);
       });
     }
@@ -1046,13 +1068,13 @@ async function bootVoyageOdyssey() {
       ) {
         const curHdg = physics.getState().headingDeg;
         physics.teleportTo(fullCountry.lat, fullCountry.lon, { headingDeg: curHdg, craft: 'satellite' });
+        craftFleet.resetTrails();
         voyageCamera.resetOrbitOffset?.();
       }
 
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
@@ -1060,8 +1082,10 @@ async function bootVoyageOdyssey() {
         distanceKm: null,
         isVisited: isFieldStamped,
         isOrbitalScan: true,
-        canDescend: true
+        canDescend: true,
+        admin1Data: getCachedAdmin1(code)
       });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1100,15 +1124,16 @@ async function bootVoyageOdyssey() {
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
         prevCountry: null,
         distanceKm: null,
         isVisited: false,
-        canDescend: true
+        canDescend: true,
+        admin1Data: getCachedAdmin1(code)
       });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1144,15 +1169,16 @@ async function bootVoyageOdyssey() {
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
         prevCountry: null,
         distanceKm: null,
         isVisited: true,
-        canDescend: isSatelliteMode()
+        canDescend: isSatelliteMode(),
+        admin1Data: getCachedAdmin1(code)
       });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -1222,15 +1248,16 @@ async function bootVoyageOdyssey() {
     // Highlight country + Admin-1 + sculpted 3D monuments on globe (without hijacking follow camera!)
     globe.selectCountry(code, { fly: false, prevIso2: null });
     labelEngine.setSelected(code);
-    applyCountryDetailAsync(fullCountry);
 
     dossierUI.open(fullCountry, {
       depthTier: currentDepth,
       prevCountry,
       distanceKm: distFromPrev,
       isVisited: true,
-      travelIcon: CRAFT_ICONS[craftState.craft] || '⛵'
+      travelIcon: CRAFT_ICONS[craftState.craft] || '⛵',
+      admin1Data: getCachedAdmin1(code)
     });
+    applyCountryDetailAsync(fullCountry);
 
     const summary = logbook.getSummary();
     hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);

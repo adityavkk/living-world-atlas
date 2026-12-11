@@ -3196,24 +3196,63 @@ export class GlobeEngine {
     const country = this.countryByIso.get(code) || { iso2: code };
     const pinScale = this._computeLandmarkPinScale();
     this._currentLandmarkPinScale = pinScale;
+    const scanDist = this._computeSmartFramingDist(code, country);
+    const scanPinScale = clamp((scanDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
     const nowMs = performance.now();
     this._landmarksSpawnStartMs = nowMs;
     if (!this._admin1FadeStartMs) this._admin1FadeStartMs = nowMs;
 
     let maxTopY = 0.28;
 
+    // Build models first so iterative geodesic repulsion knows each monument's exact plinth footprint & height
+    const staged = [];
     for (let i = 0; i < normalizedLandmarks.length; i++) {
       const lm = normalizedLandmarks[i];
-      const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
-
       const model = createLandmarkModel(lm, country, { detail: 'globe' });
       model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
       const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;
 
+      const origDir = latLonToVec3(lm.lat, lm.lon, 1).normalize();
+      const origPoly = this._pickPolygonAtLatLon(lm.lat, lm.lon);
+      const isCapitalAnchor =
+        Number.isFinite(country.capitalLat) &&
+        Number.isFinite(country.capitalLon) &&
+        angularDistanceDeg(lm.lat, lm.lon, country.capitalLat, country.capitalLon) < 0.35;
+
+      staged.push({
+        idx: i,
+        lm,
+        model,
+        modelTopLocalY,
+        modelRadius: model.radius || 0.11,
+        origLat: lm.lat,
+        origLon: lm.lon,
+        renderLat: lm.lat,
+        renderLon: lm.lon,
+        origDir,
+        dir: origDir.clone(),
+        origOnPoly: origPoly === code,
+        isAnchored: isCapitalAnchor || (i === 0 && !Number.isFinite(country.capitalLat)),
+        isPrimary: i === 0,
+        pairScale: 1.0
+      });
+    }
+
+    // P2-6: Lightweight iterative geodesic repulsion pass so adjacent 3D landmark plinths
+    // in the same country (e.g. IT Dolomites vs Venice, FR Eiffel Tower vs Chambord) never overlap!
+    if (staged.length > 1) {
+      this._resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale);
+    }
+
+    for (let i = 0; i < staged.length; i++) {
+      const entry = staged[i];
+      const { lm, model, modelTopLocalY, modelRadius } = entry;
+      const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
+
       const pinGroup = new THREE.Group();
-      const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
-      const normal = basePos.clone().normalize();
+      const normal = entry.dir.clone().normalize();
+      const basePos = normal.clone().multiplyScalar(LANDMARK_PIN_BASE_RADIUS);
       pinGroup.position.copy(basePos);
       pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
       // Start tiny for crisp staggered spring-pop entrance in _renderFrame()
@@ -3222,7 +3261,7 @@ export class GlobeEngine {
       pinGroup.renderOrder = 6;
 
       // Subtle radial dark contact AO shadow disc right under the miniature plinth (y = 0.002)
-      const shadowDiameter = Math.max(0.23, (model.radius || 0.11) * 2.45);
+      const shadowDiameter = Math.max(0.23, modelRadius * 2.45);
       const shadowMat = new THREE.MeshBasicMaterial({
         map: this._landmarkShadowTex,
         transparent: true,
@@ -3276,18 +3315,20 @@ export class GlobeEngine {
         label: model.label,
         isBespoke: Boolean(model.isBespoke),
         normal,
+        renderLat: entry.renderLat,
+        renderLon: entry.renderLon,
         nightMaterials: Array.isArray(model.nightMaterials) ? model.nightMaterials : [],
         shadowMat,
         ringMesh,
         ringMat,
         selectedRingMesh,
         selRingMat,
-        compactScale,
+        compactScale: compactScale * entry.pairScale,
         staggerMs: i * 55,
         phaseOffset: (i * 0.27) % 1,
         currentBoost: 1.0,
         modelTopLocalY,
-        modelRadius: model.radius || 0.11
+        modelRadius
       });
     }
 
@@ -3313,6 +3354,173 @@ export class GlobeEngine {
     // Immediately hide any ambient world anchor belonging to the newly selected country
     this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
+  }
+
+  /**
+   * P2-6: Lightweight iterative geodesic repulsion pass between landmarks of the same country
+   * so adjacent 3D plinths & oblique spires (e.g. Dolomites/Venice, Eiffel/Chambord) never overlap.
+   * Keeps capital/primary monuments anchored, strictly clamps nudged sites inside their own country
+   * polygon, and falls back to 0.86x pair scaling when border constraints leave residual contact.
+   */
+  _resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale) {
+    const n = staged.length;
+    if (n < 2) return;
+
+    const effBaseScale = scanPinScale * compactScale;
+    const tAB = new THREE.Vector3();
+    const tBA = new THREE.Vector3();
+    const perp = new THREE.Vector3();
+    const dirT = new THREE.Vector3();
+    const cand = new THREE.Vector3();
+    const fallbackAxis = new THREE.Vector3(0, 1, 0);
+
+    const angBetween = (a, b) => Math.acos(clamp(a.dot(b), -1, 1));
+
+    const computePairMinSepRad = (a, b, includeObliqueSpire = true) => {
+      const ra = Math.max(a.modelRadius || 0.13, 0.145) * effBaseScale * a.pairScale;
+      const rb = Math.max(b.modelRadius || 0.13, 0.145) * effBaseScale * b.pairScale;
+      let minArc = (ra + rb) * 1.18;
+      if (includeObliqueSpire) {
+        const dLat = Math.abs(a.renderLat - b.renderLat);
+        const midLat = (a.renderLat + b.renderLat) * 0.5;
+        const dLon = Math.abs(wrapDeltaLon(a.renderLon, b.renderLon)) * Math.max(0.25, Math.cos(midLat * DEG2RAD));
+        const nsAlign = dLat / Math.max(1e-4, Math.hypot(dLat, dLon));
+        const south = a.renderLat < b.renderLat ? a : b;
+        const southTopH = (south.modelTopLocalY || 0.28) * effBaseScale * south.pairScale;
+        minArc += southTopH * 0.24 * nsAlign;
+      }
+      return minArc / LANDMARK_PIN_BASE_RADIUS;
+    };
+
+    const canPlaceAt = (entry, candDir, maxNudgeRad, allowCoastalFallback) => {
+      if (angBetween(entry.origDir, candDir) > maxNudgeRad) return false;
+      const ll = vec3ToLatLon(candDir);
+      const polyIso = this._pickPolygonAtLatLon(ll.lat, ll.lon);
+      if (polyIso === code) return true;
+      if (allowCoastalFallback && !entry.origOnPoly && polyIso === null) {
+        return this._pickCountryAtLatLon(ll.lat, ll.lon) === code;
+      }
+      return false;
+    };
+
+    const tryNudgeEntry = (entry, tangent, stepRad, maxNudgeRad) => {
+      if (stepRad <= 1e-6) return false;
+      perp.crossVectors(entry.dir, tangent);
+      if (perp.lengthSq() < 1e-10) {
+        perp.crossVectors(entry.dir, fallbackAxis);
+      }
+      if (perp.lengthSq() < 1e-10) return false;
+      perp.normalize();
+
+      const slideAnglesDeg = [0, 30, -30, 58, -58, 82, -82];
+      const stepScales = [1.0, 0.65, 0.35];
+
+      // Pass 1: strictly inside own land polygon; Pass 2 (coastal sites only): own-country coastal snap
+      const passModes = entry.origOnPoly ? [false] : [false, true];
+      for (let p = 0; p < passModes.length; p++) {
+        const allowCoastal = passModes[p];
+        for (let ai = 0; ai < slideAnglesDeg.length; ai++) {
+          const rad = slideAnglesDeg[ai] * DEG2RAD;
+          const c = Math.cos(rad);
+          const s = Math.sin(rad);
+          dirT
+            .copy(tangent)
+            .multiplyScalar(c)
+            .addScaledVector(perp, s)
+            .normalize();
+          for (let si = 0; si < stepScales.length; si++) {
+            const d = stepRad * stepScales[si];
+            cand
+              .copy(entry.dir)
+              .multiplyScalar(Math.cos(d))
+              .addScaledVector(dirT, Math.sin(d))
+              .normalize();
+            if (canPlaceAt(entry, cand, maxNudgeRad, allowCoastal)) {
+              entry.dir.copy(cand);
+              const ll = vec3ToLatLon(cand);
+              entry.renderLat = ll.lat;
+              entry.renderLon = wrapLon(ll.lon);
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    };
+
+    // 8 lightweight iterations resolve pairwise plinth/spire contact cleanly while staying inside borders
+    const MAX_ITERS = 8;
+    for (let iter = 0; iter < MAX_ITERS; iter++) {
+      let anyMoved = false;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = staged[i];
+          const b = staged[j];
+          const distRad = angBetween(a.dir, b.dir);
+          const minSepRad = computePairMinSepRad(a, b, true);
+          if (distRad >= minSepRad) continue;
+
+          const deficit = minSepRad - distRad;
+          const dotAB = clamp(a.dir.dot(b.dir), -1, 1);
+
+          // Unit tangent from a -> b at b
+          tAB.copy(b.dir).addScaledVector(a.dir, -dotAB);
+          if (tAB.lengthSq() < 1e-10) {
+            tAB.crossVectors(a.dir, fallbackAxis);
+            if (tAB.lengthSq() < 1e-10) tAB.set(1, 0, 0);
+          }
+          tAB.normalize();
+
+          // Unit tangent from b -> a at a
+          tBA.copy(a.dir).addScaledVector(b.dir, -dotAB);
+          if (tBA.lengthSq() < 1e-10) {
+            tBA.copy(tAB).negate();
+          } else {
+            tBA.normalize();
+          }
+
+          const maxNudge = Math.min(0.024, minSepRad * 0.72);
+          let wa;
+          let wb;
+          if (a.isAnchored && !b.isAnchored) {
+            wa = 0.0;
+            wb = 1.0;
+          } else if (b.isAnchored && !a.isAnchored) {
+            wa = 1.0;
+            wb = 0.0;
+          } else if (a.isPrimary && !b.isPrimary) {
+            wa = 0.18;
+            wb = 0.82;
+          } else if (b.isPrimary && !a.isPrimary) {
+            wa = 0.82;
+            wb = 0.18;
+          } else {
+            wa = 0.48;
+            wb = 0.52;
+          }
+
+          const movedB = wb > 0 ? tryNudgeEntry(b, tAB, deficit * wb * 0.65, maxNudge) : false;
+          const movedA = wa > 0 ? tryNudgeEntry(a, tBA, deficit * wa * 0.65, maxNudge) : false;
+          if (movedA || movedB) anyMoved = true;
+        }
+      }
+      if (!anyMoved) break;
+    }
+
+    // Fallback: if border constraints still leave any pair closer than its separation target,
+    // gently scale the colliding pair by 0.86x so both plinths sit cleanly side-by-side!
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = staged[i];
+        const b = staged[j];
+        const distRad = angBetween(a.dir, b.dir);
+        const minSepRad = computePairMinSepRad(a, b, true);
+        if (distRad < minSepRad) {
+          a.pairScale = Math.min(a.pairScale, 0.86);
+          b.pairScale = Math.min(b.pairScale, 0.86);
+        }
+      }
+    }
   }
 
   /**
@@ -3416,17 +3624,22 @@ export class GlobeEngine {
     this.selectedLandmark = target;
     this._detailVersion += 1;
 
+    let matchedPinItem = null;
     for (const item of this._landmarkPinItems) {
       const isSel =
         item.landmark === target ||
         (item.landmark.id && item.landmark.id === target.id) ||
         item.landmark.name === target.name;
       item.selectedRingMesh.visible = isSel;
+      if (isSel) matchedPinItem = item;
     }
+
+    const focusLat = Number.isFinite(matchedPinItem?.renderLat) ? matchedPinItem.renderLat : target.lat;
+    const focusLon = Number.isFinite(matchedPinItem?.renderLon) ? matchedPinItem.renderLon : target.lon;
 
     if (fly) {
       const targetDist = clamp(Math.min(this.camDist * 0.88, 13.4), MIN_CAM_DIST + 0.4, 14.8);
-      this.flyToLatLon(target.lat, target.lon, targetDist, { durationMs: 720 });
+      this.flyToLatLon(focusLat, focusLon, targetDist, { durationMs: 720 });
     }
 
     if (notify) {
@@ -3435,7 +3648,7 @@ export class GlobeEngine {
         : this.selectedIso2
         ? this.countryByIso.get(this.selectedIso2) || null
         : null;
-      const screenPos = this.projectLatLon(target.lat, target.lon);
+      const screenPos = this.projectLatLon(focusLat, focusLon);
       this.onSelectLandmark?.(target, activeCountry, screenPos);
     }
 
@@ -3485,7 +3698,12 @@ export class GlobeEngine {
 
     const pushItem = (item, effScale, isAmbient, isSelectedOrHovered) => {
       const lm = item.landmark;
-      const basePt = latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
+      // Lock 100% onto each 3D model's actual rendered world position (`pinGroup.position`)
+      // so silhouettes, labels & tethers stay locked with 0px drift after geodesic repulsion!
+      const basePt =
+        item.group?.position && item.group.position.lengthSq() > 1
+          ? this._silBasePt.copy(item.group.position)
+          : latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
       const baseS = projectBase(basePt);
       if (!baseS.visible) return;
       if (
@@ -3590,14 +3808,9 @@ export class GlobeEngine {
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, -baseDiscR));
 
-      // Project 5th point: EXACT real monument spire/crown tip (NO 1.15x lift, NO -6px padding!)
+      // Project 5th point: EXACT real monument spire/crown tip directly along rendered `normal`
       const topH = (item.modelTopLocalY || 0.28) * effScale;
-      const topPt = latLonToVec3Into(
-        lm.lat,
-        lm.lon,
-        LANDMARK_PIN_BASE_RADIUS + topH,
-        this._silTopPt
-      );
+      const topPt = this._silTopPt.copy(basePt).addScaledVector(normal, topH);
       const topS = includeSample(topPt);
       const spireTopX = topS ? topS.x : baseS.x;
       const spireTopY = topS ? topS.y : baseS.y;
@@ -3769,12 +3982,15 @@ export class GlobeEngine {
     if (this._landmarkPinItems.length > 0) {
       for (const item of this._landmarkPinItems) {
         const lm = item.landmark;
-        const basePt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+        const basePt =
+          item.group?.position && item.group.position.lengthSq() > 1
+            ? item.group.position
+            : latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
         const baseScreen = this._projectWorldPoint(basePt);
         if (!baseScreen.visible) continue;
 
         const modelLift = item.modelTopLocalY * pinScale * (item.compactScale ?? 1) * customPoseScale;
-        const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + modelLift);
+        const topPt = basePt.clone().addScaledVector(item.normal, modelLift);
         const topScreen = this._projectWorldPoint(topPt);
 
         const dPx = topScreen.visible
@@ -4546,7 +4762,12 @@ export class GlobeEngine {
 
     this.clearHover();
 
-    const previous = prevIso2 ? String(prevIso2).toUpperCase() : this.selectedIso2;
+    const previous =
+      prevIso2 === null
+        ? null
+        : prevIso2
+          ? String(prevIso2).toUpperCase()
+          : this.selectedIso2;
     // Clear stale Admin-1 / Landmark pins if switching to a different country
     if (this._detailIso2 && this._detailIso2 !== code) {
       this.clearCountryDetail();
@@ -4910,18 +5131,21 @@ export class GlobeEngine {
   }
 
   _computeTargetTiltRad() {
-    if (this._customCameraPose || this.camDist >= 21.8) return 0;
-    const zoomT = smoothstep(21.8, 13.0, this.camDist);
-    let maxTilt;
-    if (this.selectedLandmark) {
-      maxTilt = 37 * DEG2RAD;
-    } else if (this._detailIso2 || this.selectedIso2) {
-      maxTilt = 26.5 * DEG2RAD;
-    } else {
-      maxTilt = 18 * DEG2RAD;
-    }
+    if (this._customCameraPose) return 0;
     const polarFade = clamp((84 - Math.abs(this.camLat)) / 12, 0, 1);
-    return zoomT * maxTilt * polarFade;
+    const hasSelectedLm = Boolean(this.selectedLandmark);
+    const hasDetailCountry = Boolean(this._detailIso2 || this.selectedIso2);
+    if (hasSelectedLm || hasDetailCountry) {
+      if (this.camDist >= 24.0) return 0;
+      const zoomT = smoothstep(21.5, 13.0, this.camDist);
+      const maxTiltDeg = hasSelectedLm ? 37.0 : 26.5;
+      const rawTiltDeg = 16.0 + (maxTiltDeg - 16.0) * zoomT;
+      const farFade = 1 - smoothstep(21.5, 24.0, this.camDist);
+      return rawTiltDeg * farFade * polarFade * DEG2RAD;
+    }
+    if (this.camDist >= 21.8) return 0;
+    const zoomT = smoothstep(21.8, 13.0, this.camDist);
+    return zoomT * 18.0 * polarFade * DEG2RAD;
   }
 
   _applyCameraTransform() {
@@ -6912,6 +7136,15 @@ export class GlobeEngine {
     if (this._pearlUniforms) {
       this._pearlUniforms.uTime.value = this._elapsedSec;
       this._pearlUniforms.uPinScale.value = this._currentPearlScale;
+    }
+    // Suppress unlabelled 3D ocean-microstate dots while scanning a non-microstate country
+    // (prevents orphan unlabelled Malta/Luxembourg dots on iPad Portrait scans while keeping
+    // ocean microstate pearls interactive during free global/regional exploration!)
+    if (this._microstatePinsMesh) {
+      const showOceanPins =
+        !this.selectedIso2 ||
+        this.oceanMicrostates.some((m) => m.iso2 === this.selectedIso2);
+      this._microstatePinsMesh.visible = showOceanPins;
     }
     if (this._hoverGroup) {
       for (const child of this._hoverGroup.children) {

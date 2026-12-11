@@ -120,8 +120,17 @@ function pluralizeAdminType(rawType, count) {
 
 function getAdmin1Summary(country, admin1) {
   const states = Array.isArray(admin1?.states) ? admin1.states : [];
-  const count = Number(admin1?.count ?? states.length ?? country?.admin1Count ?? 0);
-  if (!Number.isFinite(count) || count <= 0) {
+  const admin1Count = Number(admin1?.count);
+  const countryCount = Number(country?.admin1Count);
+  const count =
+    Number.isFinite(admin1Count) && admin1Count > 0
+      ? admin1Count
+      : states.length > 0
+        ? states.length
+        : Number.isFinite(countryCount) && countryCount > 0
+          ? countryCount
+          : 0;
+  if (count <= 0) {
     return { count: 0, label: '', unit: 'Regions', states: [] };
   }
   const iso2 = String(country?.iso2 || admin1?.iso2 || '').trim().toUpperCase();
@@ -1213,6 +1222,7 @@ export class DossierUI {
 
     this._country = null;
     this._admin1Data = null;
+    this._admin1CacheByIso2 = new Map();
     this._activeLandmarkIndex = -1;
     this._depthTier = 'navigator';
     this._activeTab = 'overview';
@@ -1489,9 +1499,19 @@ export class DossierUI {
     return this._loopFallback;
   }
 
-  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false, travelIcon = '✈' } = {}) {
+  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false, travelIcon = '✈', admin1Data = null } = {}) {
     if (!country || !this.rootEl) return;
-    const isNewCountry = this._country?.iso2 !== country.iso2;
+    const code = String(country.iso2 || '').trim().toUpperCase();
+    const isNewCountry = String(this._country?.iso2 || '').trim().toUpperCase() !== code;
+
+    if (
+      code &&
+      admin1Data &&
+      (Number(admin1Data.count) > 0 || (Array.isArray(admin1Data.states) && admin1Data.states.length > 0))
+    ) {
+      this._admin1CacheByIso2.set(code, admin1Data);
+    }
+    const resolvedAdmin1 = admin1Data || (code ? this._admin1CacheByIso2.get(code) || null : null);
 
     this._cancelSheetDrag();
     if (this._sheetSnapTimer) {
@@ -1511,11 +1531,13 @@ export class DossierUI {
 
     if (isNewCountry) {
       this._selectedInstrumentId = null;
-      this._admin1Data = null;
+      this._admin1Data = resolvedAdmin1;
       this._activeLandmarkIndex = -1;
       this._voiceFallbackOverride = null;
       this._photoCreditOpen = false;
       this._resetMotifState(false);
+    } else if (resolvedAdmin1) {
+      this._admin1Data = resolvedAdmin1;
     }
 
     this._renderAll({ deferDiorama: true });
@@ -1687,9 +1709,18 @@ export class DossierUI {
   }
 
   setAdmin1Data(iso2, admin1Data) {
-    const code = String(iso2 || '').toUpperCase();
-    if (!this._country || String(this._country.iso2 || '').toUpperCase() !== code) return;
-    this._admin1Data = admin1Data || null;
+    const code = String(iso2 || '').trim().toUpperCase();
+    const hasValidAdmin1 = Boolean(
+      admin1Data &&
+      (Number(admin1Data.count) > 0 || (Array.isArray(admin1Data.states) && admin1Data.states.length > 0))
+    );
+    if (code && hasValidAdmin1) {
+      this._admin1CacheByIso2.set(code, admin1Data);
+    }
+    if (!this._country || String(this._country.iso2 || '').trim().toUpperCase() !== code) return;
+    // Never overwrite valid Admin-1 data with a null/empty payload
+    if (!hasValidAdmin1 && this._admin1Data) return;
+    this._admin1Data = hasValidAdmin1 ? admin1Data : (this._admin1CacheByIso2.get(code) || null);
     const summary = getAdmin1Summary(this._country, this._admin1Data);
 
     const badge = this.rootEl?.querySelector('[data-role="admin1-count-badge"]');
@@ -2446,9 +2477,9 @@ export class DossierUI {
           </div>
         </div>
 
-        <div class="diorama-model-pill" aria-live="polite">
-          <span class="diorama-model-badge ${dioramaMeta.isMap ? 'is-map' : (dioramaMeta.isBespoke ? 'is-bespoke' : '')}" data-role="diorama-model-badge">${this._escapeHtml(dioramaMeta.badgeText)}</span>
-          <span class="diorama-model-name" data-role="diorama-model-name">${this._escapeHtml(dioramaMeta.titleText)}</span>
+        <div class="diorama-model-pill" aria-live="polite" style="min-height:24px;">
+          <span class="diorama-model-badge ${dioramaMeta.isMap ? 'is-map' : (dioramaMeta.isBespoke ? 'is-bespoke' : '')}" data-role="diorama-model-badge" style="display:inline-flex;align-items:center;height:22px;line-height:1;box-sizing:border-box;">${this._escapeHtml(dioramaMeta.badgeText)}</span>
+          <span class="diorama-model-name" data-role="diorama-model-name" style="line-height:22px;">${this._escapeHtml(dioramaMeta.titleText)}</span>
         </div>
 
         <div class="diorama-stage-frame">

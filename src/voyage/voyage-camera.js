@@ -208,6 +208,7 @@ export class VoyageCamera {
     this._orbitViewLon = 0;
     this._orbitEffDist = ORBIT_DIST_DEFAULT;
     this._orbitTiltRad = 0;
+    this._smoothOrbitTiltRad = 0;
     this._orbitSurfacePt = new THREE.Vector3();
     this._orbitViewDir = new THREE.Vector3();
     this._orbitEast = new THREE.Vector3();
@@ -244,6 +245,7 @@ export class VoyageCamera {
       this._orbitFlyTarget = null;
       this._orbitYawRad = 0;
       this._orbitPitchRad = 0;
+      this._smoothOrbitTiltRad = 0;
       this._dragIdleSec = ORBIT_RELAX_IDLE_SEC;
     }
     return this._mode;
@@ -585,7 +587,7 @@ export class VoyageCamera {
     if (this._mode === 'follow') {
       this._computeFollowDesiredPose(craftState, craftRadius, safeDt);
     } else {
-      this._computeOrbitDesiredPose(lat, lon);
+      this._computeOrbitDesiredPose(lat, lon, safeDt, immediate);
     }
 
     // Clamp desired camera radius strictly outside Rayleigh atmosphere (ATMO_RADIUS = 10.65)
@@ -734,13 +736,13 @@ export class VoyageCamera {
     this._desiredUp.copy(this._up);
   }
 
-  _computeOrbitDesiredPose(craftLat, craftLon) {
+  _computeOrbitDesiredPose(craftLat, craftLon, dt = 0, immediate = false) {
     const viewLat = clamp(craftLat + this._orbitLatOffset, -82, 82);
     const viewLon = wrapLon(craftLon + this._orbitLonOffset);
 
     // Subtle portrait breathing boost so the entire curved Earth fits gracefully on iPad Portrait.
     // Keep pre-portrait logical zoom distance (`tiltDist`) separate from portrait-inflated `effDist`
-    // so iPad Portrait gets the EXACT same dramatic ~19–22° country tilt & ~35–37° landmark tilt as Desktop!
+    // so iPad Portrait gets the EXACT same dramatic oblique country tilt & ~35–37° landmark tilt as Desktop!
     const tiltDist = this._smoothOrbitDist;
     let effDist = tiltDist;
     if (typeof window !== 'undefined' && window.innerHeight > 0) {
@@ -754,18 +756,46 @@ export class VoyageCamera {
     this._orbitViewLon = viewLon;
     this._orbitEffDist = effDist;
 
-    // C-infinity smooth oblique 3/4 aerial tilt below tiltDist 21.8 (matching Living World Atlas v17!)
-    // Strictly 0° at orbital distance (>= 21.8), ramping to 37° landmark / 26.5° country / 18° free zoom
-    let tiltRad = 0;
-    if (tiltDist < 21.8) {
+    // C1-continuous oblique 3/4 aerial tilt:
+    // - Free global space orbit (!hasDetailCountry && !hasSelectedLm): strictly 0° at tiltDist >= 21.8,
+    //   ramping smoothly up to 18° on close free zoom.
+    // - Focused/scanned country (hasDetailCountry): extended scan tilt envelope up to tiltDist < 24.0
+    //   with a smooth 16.0° oblique tilt floor below 21.5 (ramping up to 26.5° on tighter scans and
+    //   fading C1-continuously to 0° over [21.5, 24.0]) so EVERY scanned country — including large
+    //   continental nations (US, BR, IN, CN, AU, MX, AR, CA, RU, CL, DZ) — stays in 16°–26.5° on both
+    //   Desktop and iPad Portrait!
+    // - Focused 3D landmark (hasSelectedLm): ~35–37° diorama tilt, fading smoothly over [21.5, 24.0].
+    const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
+    const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
+    const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
+    let targetTiltRad = 0;
+    if (hasSelectedLm || hasDetailCountry) {
+      if (tiltDist < 24.0) {
+        const u = clamp((21.5 - tiltDist) / (21.5 - 13.0), 0, 1);
+        const t = u * u * (3 - 2 * u);
+        const maxTiltDeg = hasSelectedLm ? 37.0 : 26.5;
+        const floorTiltDeg = 16.0;
+        const rawTiltDeg = floorTiltDeg + (maxTiltDeg - floorTiltDeg) * t;
+        const f = clamp((tiltDist - 21.5) / (24.0 - 21.5), 0, 1);
+        const farFade = 1 - f * f * (3 - 2 * f);
+        targetTiltRad = rawTiltDeg * farFade * polarDamp * DEG2RAD;
+      }
+    } else if (tiltDist < 21.8) {
       const u = clamp((21.8 - tiltDist) / (21.8 - 13.0), 0, 1);
       const t = u * u * (3 - 2 * u);
-      const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
-      const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
-      const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
-      const maxTiltDeg = hasSelectedLm ? 37.0 : (hasDetailCountry ? 26.5 : 18.0);
-      tiltRad = t * polarDamp * maxTiltDeg * DEG2RAD;
+      targetTiltRad = t * polarDamp * 18.0 * DEG2RAD;
     }
+
+    if (immediate || dt <= 0) {
+      this._smoothOrbitTiltRad = targetTiltRad;
+    } else {
+      const tiltAlpha = 1 - Math.exp(-7.5 * dt);
+      this._smoothOrbitTiltRad += (targetTiltRad - this._smoothOrbitTiltRad) * tiltAlpha;
+      if (Math.abs(targetTiltRad - this._smoothOrbitTiltRad) < 1e-4) {
+        this._smoothOrbitTiltRad = targetTiltRad;
+      }
+    }
+    const tiltRad = this._smoothOrbitTiltRad;
     this._orbitTiltRad = tiltRad;
 
     if (tiltRad < 1e-4) {
