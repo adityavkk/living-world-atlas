@@ -229,15 +229,18 @@ function resolveGreetingProvenance(country, greeting, speechEngine) {
   };
 
   const rawSource = String(ga.voiceSource || '').trim();
-  const isHuman = /human|lingua\s*libre/i.test(rawSource)
+  const isHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(rawSource)
     || ga.isHuman === true
     || String(ga.authenticity || '').toLowerCase() === 'human';
+  const isKokoro = !isHuman && /kokoro|neural/i.test(rawSource);
   const isPhoneticGuide = !isHuman && /phonetic/i.test(rawSource);
 
-  const badgeIcon = isHuman ? '🎙️' : '🔊';
+  const badgeIcon = isHuman ? '🎙️' : (isKokoro ? '✨' : '🔊');
   const badgeLabel = isHuman
-    ? 'Human Native Speaker (Lingua Libre)'
-    : (isPhoneticGuide ? 'Phonetic Guide (Apple TTS)' : 'Synthesized Voice (Apple TTS)');
+    ? (/wikimedia\s*commons/i.test(rawSource) ? 'Human Native Speaker (Wikimedia Commons)' : 'Human Native Speaker (Lingua Libre)')
+    : isKokoro
+      ? (isPhoneticGuide ? 'Neural Phonetic Guide (Kokoro-82M)' : 'Neural Voice (Kokoro-82M)')
+      : (isPhoneticGuide ? 'Phonetic Guide (TTS)' : 'Synthesized Voice (TTS)');
 
   const speaker = String(
     ga.speaker || ga.recorder || ga.author || ga.voiceLabel || ga.voiceName || ''
