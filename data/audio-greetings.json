@@ -8,6 +8,7 @@
     "sourceFile": "File:LL-Q7026 (cat)-Unjoanqualsevol-hola.wav",
     "langTag": "ca-ES",
     "spokenText": "Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.74
   },
   "AE": {
@@ -19,6 +20,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-AE",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "AF": {
@@ -30,6 +32,7 @@
     "sourceFile": "File:LL-Q9168 (fas)-Afsham23-سَلام.wav",
     "langTag": "fa-AF",
     "spokenText": "سلام!",
+    "clipScope": "greeting",
     "durationSec": 0.69
   },
   "AG": {
@@ -38,6 +41,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Wha'ppen! Welcome to Antigua and Barbuda!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Alice (en-AG)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -52,6 +56,7 @@
     "sourceFile": "File:Sq-përshëndetje.oga",
     "langTag": "sq-AL",
     "spokenText": "Përshëndetje!",
+    "clipScope": "greeting",
     "durationSec": 1.11
   },
   "AM": {
@@ -63,6 +68,7 @@
     "sourceFile": "File:Hy-բարև.ogg",
     "langTag": "hy-AM",
     "spokenText": "Բարև!",
+    "clipScope": "greeting",
     "durationSec": 1.34
   },
   "AO": {
@@ -71,6 +77,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "pt-AO",
     "spokenText": "Kiwá! Olá! Mbote!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Dora (pt-AO)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -85,6 +92,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "AT": {
@@ -96,6 +104,7 @@
     "sourceFile": "File:De-servus.ogg",
     "langTag": "de-AT",
     "spokenText": "Servus!",
+    "clipScope": "greeting",
     "durationSec": 1.96
   },
   "AU": {
@@ -107,6 +116,7 @@
     "sourceFile": "File:En-au-g'day.ogg",
     "langTag": "en-AU",
     "spokenText": "G'day!",
+    "clipScope": "greeting",
     "durationSec": 1.2
   },
   "AZ": {
@@ -118,6 +128,7 @@
     "sourceFile": "File:LL-Q9292 (aze)-Azerbaijani audiorecordings-salam.wav",
     "langTag": "az-AZ",
     "spokenText": "Salam!",
+    "clipScope": "greeting",
     "durationSec": 0.74
   },
   "BA": {
@@ -129,6 +140,7 @@
     "sourceFile": "File:Sr-здраво!.flac",
     "langTag": "bs-BA",
     "spokenText": "Здраво!",
+    "clipScope": "greeting",
     "durationSec": 1.3
   },
   "BB": {
@@ -137,6 +149,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Wha' gwaan! Welcome to Barbados!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Alice (en-BB)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -151,6 +164,7 @@
     "sourceFile": "File:LL-Q9610 (ben)-Titodutta-নমস্কার.wav",
     "langTag": "bn-BD",
     "spokenText": "নমস্কার!",
+    "clipScope": "greeting",
     "durationSec": 1.08
   },
   "BE": {
@@ -162,6 +176,7 @@
     "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-hallo.wav",
     "langTag": "nl-BE",
     "spokenText": "Hallo!",
+    "clipScope": "greeting",
     "durationSec": 0.8
   },
   "BF": {
@@ -170,6 +185,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-BF",
     "spokenText": "Ne y yibeogo! Yaa wa Burkina Faso!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -184,6 +200,7 @@
     "sourceFile": "File:LL-Q7918 (bul)-Kiril kovachev-здравейте.wav",
     "langTag": "bg-BG",
     "spokenText": "Здравейте!",
+    "clipScope": "greeting",
     "durationSec": 0.91
   },
   "BH": {
@@ -195,6 +212,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
     "langTag": "ar-BH",
     "spokenText": "أهلاً وسهلاً!",
+    "clipScope": "greeting",
     "durationSec": 1.19
   },
   "BI": {
@@ -203,6 +221,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "rn-BI",
     "spokenText": "Amahoro! Kaze neza mu Burundi!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -214,6 +233,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-BJ",
     "spokenText": "Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -228,6 +248,7 @@
     "sourceFile": "File:Ms-MY-selamat.ogg",
     "langTag": "ms-BN",
     "spokenText": "Selamat!",
+    "clipScope": "greeting",
     "durationSec": 0.89
   },
   "BO": {
@@ -236,6 +257,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "es-419",
     "spokenText": "Kamisaraki! ¡Bienvenidos a Bolivia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (es-BO)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -250,6 +272,7 @@
     "sourceFile": "File:LL-Q5146 (por)-Santamarcanda-olá.wav",
     "langTag": "pt-BR",
     "spokenText": "Olá!",
+    "clipScope": "greeting",
     "durationSec": 0.67
   },
   "BS": {
@@ -261,6 +284,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "BT": {
@@ -269,6 +293,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "dz-BT",
     "spokenText": "Kuzu zangpo la! Druk Yul gi lamsol dang rolyang la zig nang.",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Dzongkha)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -280,6 +305,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-BW",
     "spokenText": "Dumela! Pula!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (Setswana)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -294,6 +320,7 @@
     "sourceFile": "File:Be-прывітанне.ogg",
     "langTag": "be-BY",
     "spokenText": "Прывітанне!",
+    "clipScope": "greeting",
     "durationSec": 1
   },
   "BZ": {
@@ -302,6 +329,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Weh di go aan! Welcome to Belize!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Heart (en-BZ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -316,6 +344,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "CD": {
@@ -327,6 +356,7 @@
     "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
     "langTag": "fr-CD",
     "spokenText": "Mbote!",
+    "clipScope": "greeting",
     "durationSec": 0.94
   },
   "CF": {
@@ -335,6 +365,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-CF",
     "spokenText": "Bara ala! Nzoni gango na Bêafrîka!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Sango & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -349,6 +380,7 @@
     "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
     "langTag": "fr-CG",
     "spokenText": "Mbote!",
+    "clipScope": "greeting",
     "durationSec": 0.94
   },
   "CH": {
@@ -360,6 +392,7 @@
     "sourceFile": "File:Gsw-züritüütsch-Grüezi.ogg",
     "langTag": "de-CH",
     "spokenText": "Grüezi!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "CI": {
@@ -368,6 +401,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-CI",
     "spokenText": "Akwaba! I ni ce! Welcome to Côte d'Ivoire!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -382,6 +416,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "CM": {
@@ -390,6 +425,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "fr-CM",
     "spokenText": "Mbolo! Bonjour!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Siwis (fr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -404,6 +440,7 @@
     "sourceFile": "File:LL-Q9192 (cmn)-Bakerkobe-你好.wav",
     "langTag": "zh-CN",
     "spokenText": "你好！",
+    "clipScope": "greeting",
     "durationSec": 0.97
   },
   "CO": {
@@ -415,6 +452,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "CR": {
@@ -423,6 +461,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "es-MX",
     "spokenText": "¡Pura Vida! ¡Bienvenidos a Costa Rica!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (es-CR)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -437,6 +476,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "CV": {
@@ -445,6 +485,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "pt-CV",
     "spokenText": "Módi ki bu sta? Benvindu!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (pt-CV)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -459,6 +500,7 @@
     "sourceFile": "File:EL-γεια-σας.ogg",
     "langTag": "el-CY",
     "spokenText": "Γεια σας!",
+    "clipScope": "greeting",
     "durationSec": 1.69
   },
   "CZ": {
@@ -470,6 +512,7 @@
     "sourceFile": "File:Cs-ahoj.oga",
     "langTag": "cs-CZ",
     "spokenText": "Ahoj!",
+    "clipScope": "greeting",
     "durationSec": 1.09
   },
   "DE": {
@@ -481,6 +524,7 @@
     "sourceFile": "File:LL-Q188 (deu)-Natschoba-hallo.wav",
     "langTag": "de-DE",
     "spokenText": "Hallo!",
+    "clipScope": "greeting",
     "durationSec": 0.74
   },
   "DJ": {
@@ -492,6 +536,7 @@
     "sourceFile": "File:LL-Q13275 (som)-sihaam (1llahz)-salaam.wav",
     "langTag": "so-DJ",
     "spokenText": "Salaam!",
+    "clipScope": "greeting",
     "durationSec": 0.69
   },
   "DK": {
@@ -503,6 +548,7 @@
     "sourceFile": "File:LL-Q9035 (dan)-Punsisil-Hej.wav",
     "langTag": "da-DK",
     "spokenText": "Hej!",
+    "clipScope": "greeting",
     "durationSec": 0.85
   },
   "DM": {
@@ -510,7 +556,8 @@
     "voiceLabel": "Kokoro · Alice (en-DM)",
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
-    "spokenText": "Bonjou! Welcome to Waitukubuli , Dominica!",
+    "spokenText": "Bonjou! Welcome to Waitukubuli, Dominica!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Alice (en-DM)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -525,6 +572,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "DZ": {
@@ -536,6 +584,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-DZ",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "EC": {
@@ -547,6 +596,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "EE": {
@@ -558,6 +608,7 @@
     "sourceFile": "File:LL-Q9072 (ekk)-ProdHertz-Tere.wav",
     "langTag": "et-EE",
     "spokenText": "Tere!",
+    "clipScope": "greeting",
     "durationSec": 0.51
   },
   "EG": {
@@ -569,6 +620,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-EG",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "ER": {
@@ -577,6 +629,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "ti-ER",
     "spokenText": "ሰላም! ከመይ ኣለኹም!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak ti)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -591,6 +644,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-ES",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "ET": {
@@ -599,6 +653,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "am-ET",
     "spokenText": "ሰላም! አካም!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak am)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -613,6 +668,7 @@
     "sourceFile": "File:Fi-terve.ogg",
     "langTag": "fi-FI",
     "spokenText": "Terve!",
+    "clipScope": "greeting",
     "durationSec": 0.82
   },
   "FJ": {
@@ -621,6 +677,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Bula vinaka! Mai sarava na vanua ko Viti!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -632,6 +689,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Kaselehlie! Welcome to Micronesia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -646,6 +704,7 @@
     "sourceFile": "File:LL-Q150 (fra)-LoquaxFR-bonjour.wav",
     "langTag": "fr-FR",
     "spokenText": "Bonjour !",
+    "clipScope": "greeting",
     "durationSec": 0.76
   },
   "GA": {
@@ -654,6 +713,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "fr-GA",
     "spokenText": "Mbolo! Bonjour!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Siwis (fr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -668,6 +728,7 @@
     "sourceFile": "File:En-uk-hello.ogg",
     "langTag": "en-GB",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 1.08
   },
   "GD": {
@@ -679,6 +740,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "GE": {
@@ -687,6 +749,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "ka-GE",
     "spokenText": "გამარჯობა!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak ka)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -698,6 +761,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-GH",
     "spokenText": "Akwaaba! Woezɔ! Welcome to Ghana's living culture!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -709,6 +773,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-GM",
     "spokenText": "Ee beh nyah dee! Ee bee-see-mee-lah Gambia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -720,6 +785,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-GN",
     "spokenText": "I ni ce! On jaaraama e Gine!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -731,6 +797,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "es-GQ",
     "spokenText": "Mbolo! ¡Hola! Bote!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Dora (es-GQ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -745,6 +812,7 @@
     "sourceFile": "File:EL-γεια-σας.ogg",
     "langTag": "el-GR",
     "spokenText": "Γεια σας!",
+    "clipScope": "greeting",
     "durationSec": 1.69
   },
   "GT": {
@@ -756,6 +824,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "GW": {
@@ -764,6 +833,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "pt-GW",
     "spokenText": "Kuma ku bu sta? Suma!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (pt-GW)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -778,6 +848,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "HN": {
@@ -789,6 +860,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "HR": {
@@ -797,6 +869,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "hr-HR",
     "spokenText": "Bok! Dobro došli!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak hr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -808,6 +881,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "fr-FR",
     "spokenText": "Bonjou! Byenvini ann Ayiti!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Siwis (fr/Kreyòl)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -822,6 +896,7 @@
     "sourceFile": "File:Hu-szia.ogg",
     "langTag": "hu-HU",
     "spokenText": "Szia!",
+    "clipScope": "greeting",
     "durationSec": 0.89
   },
   "ID": {
@@ -833,6 +908,7 @@
     "sourceFile": "File:LL-Q9240 (ind)-Akbar Soepadhi-halo.wav",
     "langTag": "id-ID",
     "spokenText": "Halo!",
+    "clipScope": "greeting",
     "durationSec": 0.81
   },
   "IE": {
@@ -841,6 +917,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-IE",
     "spokenText": "Dia dhuit! Fáilte go hÉirinn!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Emma (Irish ga)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -855,6 +932,7 @@
     "sourceFile": "File:LL-Q9288 (heb)-Buffer-שלום.wav",
     "langTag": "he-IL",
     "spokenText": "שלום!",
+    "clipScope": "greeting",
     "durationSec": 0.77
   },
   "IN": {
@@ -866,6 +944,7 @@
     "sourceFile": "File:LL-Q1568 (hin)-QueerEcofeminist-नमस्ते.wav",
     "langTag": "hi-IN",
     "spokenText": "नमस्ते!",
+    "clipScope": "greeting",
     "durationSec": 1.01
   },
   "IQ": {
@@ -877,6 +956,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-IQ",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "IR": {
@@ -888,6 +968,7 @@
     "sourceFile": "File:LL-Q9168 (fas)-Afsham23-سَلام.wav",
     "langTag": "fa-IR",
     "spokenText": "سلام!",
+    "clipScope": "greeting",
     "durationSec": 0.69
   },
   "IS": {
@@ -896,6 +977,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "is-IS",
     "spokenText": "Halló! Góðan daginn! Velkomin til Íslands!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak is)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -910,6 +992,7 @@
     "sourceFile": "File:LL-Q652 (ita)-LangPao-ciao.wav",
     "langTag": "it-IT",
     "spokenText": "Ciao!",
+    "clipScope": "greeting",
     "durationSec": 0.71
   },
   "JM": {
@@ -918,6 +1001,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Wah gwaan! Welcome to Jamaica!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Alice (en-JM)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -932,6 +1016,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
     "langTag": "ar-JO",
     "spokenText": "أهلاً وسهلاً!",
+    "clipScope": "greeting",
     "durationSec": 1.19
   },
   "JP": {
@@ -943,6 +1028,7 @@
     "sourceFile": "File:LL-Q5287 (jpn)-Fukujinzuke-こんにちは.wav",
     "langTag": "ja-JP",
     "spokenText": "こんにちは！",
+    "clipScope": "greeting",
     "durationSec": 1
   },
   "KE": {
@@ -954,6 +1040,7 @@
     "sourceFile": "File:Sw-ke-jambo.flac",
     "langTag": "sw-KE",
     "spokenText": "Jambo!",
+    "clipScope": "greeting",
     "durationSec": 0.75
   },
   "KG": {
@@ -962,6 +1049,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "ky-KG",
     "spokenText": "Саламатсызбы!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak ky)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -973,6 +1061,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "km-KH",
     "spokenText": "Choum reap suor!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (Phonetic Khmer)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -984,6 +1073,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Mauri! Welcome to Kiribati!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -998,6 +1088,7 @@
     "sourceFile": "File:LL-Q7838 (swa)-Rigolearning (WikiLucas00)-karibu.wav",
     "langTag": "fr-KM",
     "spokenText": "Karibu!",
+    "clipScope": "greeting",
     "durationSec": 1.8
   },
   "KN": {
@@ -1009,6 +1100,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "KP": {
@@ -1020,6 +1112,7 @@
     "sourceFile": "File:LL-Q9176 (kor)-Gaillon27-안녕하세요.wav",
     "langTag": "ko-KP",
     "spokenText": "안녕하세요!",
+    "clipScope": "greeting",
     "durationSec": 1.26
   },
   "KR": {
@@ -1031,6 +1124,7 @@
     "sourceFile": "File:LL-Q9176 (kor)-Gaillon27-안녕하세요.wav",
     "langTag": "ko-KR",
     "spokenText": "안녕하세요!",
+    "clipScope": "greeting",
     "durationSec": 1.26
   },
   "KW": {
@@ -1042,6 +1136,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-KW",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "KZ": {
@@ -1050,6 +1145,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "kk-KZ",
     "spokenText": "Сәлеметсіз бе!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak kk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1064,6 +1160,7 @@
     "sourceFile": "File:LL-Q9211 (lao)-RenWikiLA-ສະບາຍດີ.wav",
     "langTag": "lo-LA",
     "spokenText": "ສະບາຍດີ!",
+    "clipScope": "greeting",
     "durationSec": 1.17
   },
   "LB": {
@@ -1075,6 +1172,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-LB",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "LC": {
@@ -1083,6 +1181,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Bonjou! Welcome to Saint Lucia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Alice (en-LC)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1097,18 +1196,20 @@
     "sourceFile": "File:Gsw-züritüütsch-Grüezi.ogg",
     "langTag": "de-LI",
     "spokenText": "Grüezi!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "LK": {
-    "file": "assets/audio/greetings/ll_ta.m4a",
-    "voiceLabel": "Tamil · Sriveenkat",
-    "voiceSource": "Human Native Speaker (Lingua Libre)",
-    "speaker": "Sriveenkat",
-    "license": "CC BY-SA 4.0",
-    "sourceFile": "File:LL-Q5885 (tam)-Sriveenkat-வணக்கம்.wav",
+    "file": "assets/audio/greetings/kokoro_lk.m4a",
+    "voiceLabel": "Kokoro · Alpha (Sinhala si-LK)",
+    "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "si-LK",
-    "spokenText": "வணக்கம்!",
-    "durationSec": 0.96
+    "spokenText": "ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!",
+    "clipScope": "phrase",
+    "speaker": "Kokoro · Alpha (Sinhala si-LK)",
+    "license": "Apache 2.0 (Kokoro-82M)",
+    "sourceFile": null,
+    "durationSec": 3.7
   },
   "LR": {
     "file": "assets/audio/greetings/kokoro_lr.m4a",
@@ -1116,6 +1217,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-LR",
     "spokenText": "I ya! How de body? Welcome to Liberia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1127,6 +1229,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-LS",
     "spokenText": "Lumela! Khotso, Pula, Nala!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Sesotho & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1138,6 +1241,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "lt-LT",
     "spokenText": "Labas! Sveiki atvykę į Lietuvą!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak lt)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1152,6 +1256,7 @@
     "sourceFile": "File:Lb-Moien.ogg",
     "langTag": "lb-LU",
     "spokenText": "Moien!",
+    "clipScope": "greeting",
     "durationSec": 0.98
   },
   "LV": {
@@ -1163,6 +1268,7 @@
     "sourceFile": "File:Lv-riga-labrīt.ogg",
     "langTag": "lv-LV",
     "spokenText": "Labrīt!",
+    "clipScope": "greeting",
     "durationSec": 1.59
   },
   "LY": {
@@ -1174,6 +1280,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-LY",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "MA": {
@@ -1185,6 +1292,7 @@
     "sourceFile": "File:Ar-السلام عليكم.oga",
     "langTag": "ar-MA",
     "spokenText": "السلام عليكم!",
+    "clipScope": "greeting",
     "durationSec": 1.15
   },
   "MC": {
@@ -1196,6 +1304,7 @@
     "sourceFile": "File:LL-Q150 (fra)-LoquaxFR-bonjour.wav",
     "langTag": "fr-MC",
     "spokenText": "Bonjour !",
+    "clipScope": "greeting",
     "durationSec": 0.76
   },
   "MD": {
@@ -1207,6 +1316,7 @@
     "sourceFile": "File:LL-Q7913 (ron)-Andreea Teodoraa-bună ziua.wav",
     "langTag": "ro-MD",
     "spokenText": "Bună ziua!",
+    "clipScope": "greeting",
     "durationSec": 0.96
   },
   "ME": {
@@ -1218,6 +1328,7 @@
     "sourceFile": "File:Sr-здраво!.flac",
     "langTag": "sr-ME",
     "spokenText": "Здраво!",
+    "clipScope": "greeting",
     "durationSec": 1.3
   },
   "MG": {
@@ -1229,6 +1340,7 @@
     "sourceFile": "File:LL-Q7930 (mlg)-mamisoa (David Wadie Fisher-Freberg)-Salama.wav",
     "langTag": "mg-MG",
     "spokenText": "Salama!",
+    "clipScope": "greeting",
     "durationSec": 1.24
   },
   "MH": {
@@ -1237,6 +1349,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Yokwe! Welcome to the Marshall Islands!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1248,6 +1361,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "mk-MK",
     "spokenText": "Здраво! Добредојдовте!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak mk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1259,6 +1373,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-ML",
     "spokenText": "Ee nee cheh! Ahw bee-see-mee-lah Mali la!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1273,6 +1388,7 @@
     "sourceFile": "File:Mya-မင်္ဂလာပါ.wav",
     "langTag": "my-MM",
     "spokenText": "မင်္ဂလာပါ!",
+    "clipScope": "greeting",
     "durationSec": 1.78
   },
   "MN": {
@@ -1281,6 +1397,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "mn-MN",
     "spokenText": "Sain bain uu!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (Phonetic Mongolian)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1295,6 +1412,7 @@
     "sourceFile": "File:Ar-السلام عليكم.oga",
     "langTag": "ar-MR",
     "spokenText": "السلام عليكم!",
+    "clipScope": "greeting",
     "durationSec": 1.15
   },
   "MT": {
@@ -1303,6 +1421,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "mt-MT",
     "spokenText": "Bonġu! Merħba f'Malta!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak mt)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1314,6 +1433,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-MU",
     "spokenText": "Bonzour! Ki manier! Byenvini dan Moris!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1325,6 +1445,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "dv-MV",
     "spokenText": "Maruhabaa!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (Phonetic Dhivehi)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1336,6 +1457,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-MW",
     "spokenText": "Moni! Muli bwanji! Takulandirani ku Malaŵi!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1350,6 +1472,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "MY": {
@@ -1361,6 +1484,7 @@
     "sourceFile": "File:Ms-MY-selamat.ogg",
     "langTag": "ms-MY",
     "spokenText": "Selamat!",
+    "clipScope": "greeting",
     "durationSec": 0.89
   },
   "MZ": {
@@ -1369,6 +1493,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "pt-MZ",
     "spokenText": "Xeweni! Olá! Kanimambo!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Dora (pt-MZ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1380,6 +1505,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NA",
     "spokenText": "Wa uhala po! !Gâi tsēs! Welcome to Namibia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1394,6 +1520,7 @@
     "sourceFile": "File:LL-Q12068060(hau)-Mndetatsin-sannu(Salut).wav",
     "langTag": "fr-NE",
     "spokenText": "Sannu!",
+    "clipScope": "greeting",
     "durationSec": 1.91
   },
   "NG": {
@@ -1405,6 +1532,7 @@
     "sourceFile": "File:LL-Q33578 (ibo)-Nwonwu Uchechukwu P-Ndêwó.wav",
     "langTag": "en-NG",
     "spokenText": "Ndewo!",
+    "clipScope": "greeting",
     "durationSec": 1
   },
   "NI": {
@@ -1416,6 +1544,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "NL": {
@@ -1427,6 +1556,7 @@
     "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-hallo.wav",
     "langTag": "nl-NL",
     "spokenText": "Hallo!",
+    "clipScope": "greeting",
     "durationSec": 0.8
   },
   "NO": {
@@ -1438,6 +1568,7 @@
     "sourceFile": "File:LL-Q9043 (nor)-Telaneo-velkommen.wav",
     "langTag": "nb-NO",
     "spokenText": "Velkommen!",
+    "clipScope": "greeting",
     "durationSec": 0.73
   },
   "NP": {
@@ -1446,6 +1577,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "ne-NP",
     "spokenText": "नमस्ते!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Alpha (espeak ne)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1457,6 +1589,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Ekamowir omo! Welcome to Naoero (Nauru)!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1471,6 +1604,7 @@
     "sourceFile": "File:LL-Q1860 (eng)-Pohewatanga-kia ora.wav",
     "langTag": "en-NZ",
     "spokenText": "Kia ora!",
+    "clipScope": "greeting",
     "durationSec": 0.98
   },
   "OM": {
@@ -1482,6 +1616,7 @@
     "sourceFile": "File:Ar-السلام عليكم.oga",
     "langTag": "ar-OM",
     "spokenText": "السلام عليكم!",
+    "clipScope": "greeting",
     "durationSec": 1.15
   },
   "PA": {
@@ -1493,6 +1628,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "PE": {
@@ -1504,6 +1640,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "PG": {
@@ -1512,6 +1649,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Gude! Welkam long Papua Niugini!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1526,6 +1664,7 @@
     "sourceFile": "File:LL-Q34057 (tgl)-LuzViMindaLife-mabuhay.wav",
     "langTag": "fil-PH",
     "spokenText": "Mabuhay!",
+    "clipScope": "greeting",
     "durationSec": 1.09
   },
   "PK": {
@@ -1537,6 +1676,7 @@
     "sourceFile": "File:LL-Q1617 (urd)-نعم البدل-السلام علیکم.wav",
     "langTag": "ur-PK",
     "spokenText": "السلام علیکم!",
+    "clipScope": "greeting",
     "durationSec": 1.48
   },
   "PL": {
@@ -1548,6 +1688,7 @@
     "sourceFile": "File:Pl-cześć.ogg",
     "langTag": "pl-PL",
     "spokenText": "Cześć!",
+    "clipScope": "greeting",
     "durationSec": 1.18
   },
   "PS": {
@@ -1559,6 +1700,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
     "langTag": "ar-PS",
     "spokenText": "أهلاً وسهلاً!",
+    "clipScope": "greeting",
     "durationSec": 1.19
   },
   "PT": {
@@ -1570,6 +1712,7 @@
     "sourceFile": "File:LL-Q5146 (por)-Santamarcanda-olá.wav",
     "langTag": "pt-PT",
     "spokenText": "Olá!",
+    "clipScope": "greeting",
     "durationSec": 0.67
   },
   "PW": {
@@ -1578,6 +1721,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-US",
     "spokenText": "Alii! Welcome to Belau (Palau)!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1589,6 +1733,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "es-419",
     "spokenText": "Mba'éichapa! ¡Bienvenidos a Paraguay!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (es-PY)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1603,6 +1748,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-QA",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "RO": {
@@ -1614,6 +1760,7 @@
     "sourceFile": "File:LL-Q7913 (ron)-Andreea Teodoraa-bună ziua.wav",
     "langTag": "ro-RO",
     "spokenText": "Bună ziua!",
+    "clipScope": "greeting",
     "durationSec": 0.96
   },
   "RS": {
@@ -1625,6 +1772,7 @@
     "sourceFile": "File:Sr-здраво!.flac",
     "langTag": "sr-RS",
     "spokenText": "Здраво!",
+    "clipScope": "greeting",
     "durationSec": 1.3
   },
   "RU": {
@@ -1636,6 +1784,7 @@
     "sourceFile": "File:LL-Q7737 (rus)-Tatiana Kerbush-здравствуйте.wav",
     "langTag": "ru-RU",
     "spokenText": "Здравствуйте!",
+    "clipScope": "greeting",
     "durationSec": 1.11
   },
   "RW": {
@@ -1647,6 +1796,7 @@
     "sourceFile": "File:LL-Q33573 (kin)-Daviswrites-Muraho.wav",
     "langTag": "rw-RW",
     "spokenText": "Muraho!",
+    "clipScope": "greeting",
     "durationSec": 1.81
   },
   "SA": {
@@ -1658,6 +1808,7 @@
     "sourceFile": "File:Ar-السلام عليكم.oga",
     "langTag": "ar-SA",
     "spokenText": "السلام عليكم!",
+    "clipScope": "greeting",
     "durationSec": 1.15
   },
   "SB": {
@@ -1666,6 +1817,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Halo! Welkam long Solomon Aelan!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1677,6 +1829,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-SC",
     "spokenText": "Bonzour! Ki mannyer! Byenveni Sesel!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1691,6 +1844,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-SD",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "SE": {
@@ -1702,6 +1856,7 @@
     "sourceFile": "File:LL-Q9027 (swe)-Punsisil-hej.wav",
     "langTag": "sv-SE",
     "spokenText": "Hej!",
+    "clipScope": "greeting",
     "durationSec": 0.74
   },
   "SG": {
@@ -1713,6 +1868,7 @@
     "sourceFile": "File:Ms-MY-selamat.ogg",
     "langTag": "zh-SG",
     "spokenText": "Selamat!",
+    "clipScope": "greeting",
     "durationSec": 0.89
   },
   "SI": {
@@ -1721,6 +1877,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "sl-SI",
     "spokenText": "Živjo! Dober dan! Dobrodošli v Sloveniji!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak sl)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1735,6 +1892,7 @@
     "sourceFile": "File:LL-Q9058 (slk)-TomášPolonec-ahoj.wav",
     "langTag": "sk-SK",
     "spokenText": "Ahoj!",
+    "clipScope": "greeting",
     "durationSec": 0.73
   },
   "SL": {
@@ -1743,6 +1901,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-SL",
     "spokenText": "Kushe-o! Welkɔm to Salone!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1757,6 +1916,7 @@
     "sourceFile": "File:LL-Q652 (ita)-LangPao-ciao.wav",
     "langTag": "it-SM",
     "spokenText": "Ciao!",
+    "clipScope": "greeting",
     "durationSec": 0.71
   },
   "SN": {
@@ -1765,6 +1925,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-SN",
     "spokenText": "Nanga def! Dalal ak jamm ci Sénégal!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Wolof & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1779,6 +1940,7 @@
     "sourceFile": "File:LL-Q13275 (som)-sihaam (1llahz)-salaam.wav",
     "langTag": "so-SO",
     "spokenText": "Salaam!",
+    "clipScope": "greeting",
     "durationSec": 0.69
   },
   "SR": {
@@ -1790,6 +1952,7 @@
     "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-welkom.wav",
     "langTag": "nl-NL",
     "spokenText": "Welkom!",
+    "clipScope": "greeting",
     "durationSec": 0.86
   },
   "SS": {
@@ -1798,6 +1961,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-SS",
     "spokenText": "Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1809,6 +1973,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "pt-ST",
     "spokenText": "Kuma ku bô sê? Olá!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Dora (pt-ST)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1823,6 +1988,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-MX",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "SY": {
@@ -1834,6 +2000,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
     "langTag": "ar-SY",
     "spokenText": "أهلاً وسهلاً!",
+    "clipScope": "greeting",
     "durationSec": 1.19
   },
   "SZ": {
@@ -1842,6 +2009,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-SZ",
     "spokenText": "Sawubona! Unjani! Welcome to Eswatini!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1856,6 +2024,7 @@
     "sourceFile": "File:Ar-السلام عليكم.oga",
     "langTag": "ar-TD",
     "spokenText": "السلام عليكم!",
+    "clipScope": "greeting",
     "durationSec": 1.15
   },
   "TG": {
@@ -1864,6 +2033,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "fr-TG",
     "spokenText": "Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1875,6 +2045,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "th-TH",
     "spokenText": "สวัสดีครับ / ค่ะ!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak th)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1886,6 +2057,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "tg-TJ",
     "spokenText": "Khush omaded! Biyoed kūhhoi Pomir va musiqii Tojikistonro yakjoya binem.",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tajik)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1897,6 +2069,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "tet-TL",
     "spokenText": "Bondia! Mai ita koñese kultura Tais no múzika furak husi Timór Lorosa'e.",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tetum)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1908,6 +2081,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "tk-TM",
     "spokenText": "Salam! Hoş geldiňiz!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (espeak tk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1922,6 +2096,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
     "langTag": "ar-TN",
     "spokenText": "مرحباً!",
+    "clipScope": "greeting",
     "durationSec": 0.92
   },
   "TO": {
@@ -1930,6 +2105,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
     "spokenText": "Mālō e lelei! Welcome to Tonga!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1944,6 +2120,7 @@
     "sourceFile": "File:LL-Q256 (tur)-ToprakM-merhaba.wav",
     "langTag": "tr-TR",
     "spokenText": "Merhaba!",
+    "clipScope": "greeting",
     "durationSec": 0.75
   },
   "TT": {
@@ -1955,6 +2132,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "TV": {
@@ -1963,6 +2141,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
     "spokenText": "Talofa! Welcome to Tuvalu!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -1977,6 +2156,7 @@
     "sourceFile": "File:LL-Q9192 (cmn)-Bakerkobe-你好.wav",
     "langTag": "zh-TW",
     "spokenText": "你好！",
+    "clipScope": "greeting",
     "durationSec": 0.97
   },
   "TZ": {
@@ -1988,6 +2168,7 @@
     "sourceFile": "File:Sw-ke-habari.flac",
     "langTag": "sw-TZ",
     "spokenText": "Habari!",
+    "clipScope": "greeting",
     "durationSec": 0.77
   },
   "UA": {
@@ -1999,6 +2180,7 @@
     "sourceFile": "File:Uk-привіт.ogg",
     "langTag": "uk-UA",
     "spokenText": "Привіт!",
+    "clipScope": "greeting",
     "durationSec": 0.97
   },
   "UG": {
@@ -2007,6 +2189,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-UG",
     "spokenText": "Oli otya! Tukwaniriza mu Uganda!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2021,6 +2204,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "UY": {
@@ -2032,6 +2216,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "UZ": {
@@ -2040,6 +2225,7 @@
     "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "uz-UZ",
     "spokenText": "Assalomu alaykum!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Sara (espeak uz)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2054,6 +2240,7 @@
     "sourceFile": "File:LL-Q652 (ita)-Happypheasant-salve.wav",
     "langTag": "it-IT",
     "spokenText": "Salve!",
+    "clipScope": "greeting",
     "durationSec": 0.89
   },
   "VC": {
@@ -2065,6 +2252,7 @@
     "sourceFile": "File:En-us-hello.ogg",
     "langTag": "en-US",
     "spokenText": "Hello!",
+    "clipScope": "greeting",
     "durationSec": 0.47
   },
   "VE": {
@@ -2076,6 +2264,7 @@
     "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
     "langTag": "es-419",
     "spokenText": "¡Hola!",
+    "clipScope": "greeting",
     "durationSec": 0.78
   },
   "VN": {
@@ -2087,6 +2276,7 @@
     "sourceFile": "File:WikiWelcome-ABAL1412-vi (north).wav",
     "langTag": "vi-VN",
     "spokenText": "Xin chào!",
+    "clipScope": "greeting",
     "durationSec": 2.37
   },
   "VU": {
@@ -2095,6 +2285,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-AU",
     "spokenText": "Halo! Welkam long Vanuatu!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2106,6 +2297,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-NZ",
     "spokenText": "Talofa lava! Welcome to Sāmoa!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2120,6 +2312,7 @@
     "sourceFile": "File:Sq-përshëndetje.oga",
     "langTag": "sq-XK",
     "spokenText": "Përshëndetje!",
+    "clipScope": "greeting",
     "durationSec": 1.11
   },
   "YE": {
@@ -2131,6 +2324,7 @@
     "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
     "langTag": "ar-YE",
     "spokenText": "أهلاً وسهلاً!",
+    "clipScope": "greeting",
     "durationSec": 1.19
   },
   "ZA": {
@@ -2139,6 +2333,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-ZA",
     "spokenText": "Sawubona! Hello!",
+    "clipScope": "greeting",
     "speaker": "Kokoro · Alice (Zulu/SA)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2150,6 +2345,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-ZM",
     "spokenText": "Muli shani! Mwaiseni mu Zambia!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
@@ -2161,6 +2357,7 @@
     "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
     "langTag": "en-ZW",
     "spokenText": "Mhoro! Salibonani! Welcome to Zimbabwe!",
+    "clipScope": "phrase",
     "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,

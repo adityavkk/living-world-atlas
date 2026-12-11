@@ -266,17 +266,17 @@ input:focus-visible {
 /* Instant Search */
 .atlas-search-wrap {
   position: relative;
-  flex: 1 1 210px;
-  min-width: 130px;
-  max-width: 280px;
+  flex: 1 1 245px;
+  min-width: 215px;
+  max-width: 310px;
   display: flex;
   align-items: center;
 }
 
 .search-icon {
   position: absolute;
-  left: 11px;
-  font-size: 1rem;
+  left: 10px;
+  font-size: 0.98rem;
   color: var(--gold);
   opacity: 0.8;
   pointer-events: none;
@@ -285,19 +285,24 @@ input:focus-visible {
 .atlas-search-input {
   width: 100%;
   height: 38px;
-  padding: 0 36px 0 32px;
+  padding: 0 34px 0 30px;
   border-radius: 11px;
   border: 1px solid var(--glass-border-subtle);
   background: rgba(5, 11, 22, 0.65);
   color: var(--ivory);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
   user-select: text;
 }
 
+.atlas-search-input:placeholder-shown {
+  padding-right: 10px;
+}
+
 .atlas-search-input::placeholder {
   color: var(--ivory-dim);
+  font-size: 0.80rem;
 }
 
 .atlas-search-input:focus {
@@ -725,6 +730,19 @@ input:focus-visible {
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
   flex: 0 0 28px;
+}
+
+.tooltip-disputed-swatch {
+  width: 28px;
+  height: 19px;
+  border-radius: 3px;
+  flex: 0 0 28px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #8c96a6 0 3px,
+    #a9b4c4 3px 6px
+  );
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .tooltip-flag svg,
@@ -1563,6 +1581,14 @@ body.dossier-open .atlas-nav-controls {
   color: var(--ivory-muted);
   line-height: 1.3;
   overflow-wrap: break-word;
+}
+
+.audio-provenance-scope {
+  flex-basis: 100%;
+  font-size: 0.68rem;
+  color: rgba(167, 243, 208, 0.82);
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 
 .audio-provenance-pill .prov-sep,
@@ -3416,8 +3442,9 @@ body.spotlight-open .atlas-lens-legend {
   }
 
   .atlas-search-wrap {
-    flex: 1 1 160px;
-    max-width: 220px;
+    flex: 1 1 215px;
+    min-width: 196px;
+    max-width: 280px;
   }
 }
 
@@ -3434,13 +3461,27 @@ body.spotlight-open .atlas-lens-legend {
   }
 
   .atlas-topbar {
-    gap: 6px;
+    gap: 5px;
     padding: 6px 8px;
+  }
+
+  .search-icon {
+    left: 9px;
+    font-size: 0.92rem;
   }
 
   .atlas-search-input {
     height: 44px;
-    font-size: 0.86rem;
+    padding: 0 38px 0 27px;
+    font-size: 0.82rem;
+  }
+
+  .atlas-search-input:placeholder-shown {
+    padding-right: 8px;
+  }
+
+  .atlas-search-input::placeholder {
+    font-size: 0.76rem;
   }
 
   .search-clear-btn {
@@ -3451,15 +3492,15 @@ body.spotlight-open .atlas-lens-legend {
 
   .depth-btn {
     min-height: 44px;
-    min-width: 62px;
-    padding: 0 9px;
-    font-size: 0.76rem;
+    min-width: 58px;
+    padding: 0 7px;
+    font-size: 0.75rem;
   }
 
   .hud-pill-btn {
     min-height: 44px;
     min-width: 44px;
-    padding: 0 10px;
+    padding: 0 8px;
   }
 
   .hud-pill-btn.is-passport-lbl,
@@ -3521,14 +3562,18 @@ body.spotlight-open .atlas-lens-legend {
   }
 
   .atlas-search-wrap {
-    flex: 1 1 120px;
-    min-width: 112px;
+    flex: 1 1 200px;
+    min-width: 185px;
     max-width: none;
   }
 
   .atlas-search-input {
-    padding: 0 36px 0 28px;
-    font-size: 0.82rem;
+    padding: 0 38px 0 27px;
+    font-size: 0.81rem;
+  }
+
+  .atlas-search-input:placeholder-shown {
+    padding-right: 8px;
   }
 
   /* Collapse secondary tools into Tools ☰ popover cleanly */

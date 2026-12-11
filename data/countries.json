@@ -60,7 +60,9 @@
       "speaker": "Afsham23",
       "sourceFile": "File:LL-Q9168 (fas)-Afsham23-سَلام.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.69
+      "durationSec": 0.69,
+      "spokenText": "سلام!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -247,7 +249,9 @@
       "speaker": "Bluxk",
       "sourceFile": "File:Sq-përshëndetje.oga",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.11
+      "durationSec": 1.11,
+      "spokenText": "Përshëndetje!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -436,7 +440,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -619,7 +625,9 @@
       "speaker": "Unjoanqualsevol",
       "sourceFile": "File:LL-Q7026 (cat)-Unjoanqualsevol-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.74
+      "durationSec": 0.74,
+      "spokenText": "Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -797,7 +805,9 @@
       "speaker": "Kokoro · Dora (pt-AO)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.37
+      "durationSec": 1.37,
+      "spokenText": "Kiwá! Olá! Mbote!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -980,7 +990,9 @@
       "speaker": "Kokoro · Alice (en-AG)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.92
+      "durationSec": 2.92,
+      "spokenText": "Wha'ppen! Welcome to Antigua and Barbuda!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -989,13 +1001,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -1160,7 +1172,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -1356,7 +1370,9 @@
       "speaker": "Azniv Stepanian (WMAM)",
       "sourceFile": "File:Hy-բարև.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.34
+      "durationSec": 1.34,
+      "spokenText": "Բարև!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -1536,7 +1552,9 @@
       "speaker": "Commander Keane",
       "sourceFile": "File:En-au-g'day.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.2
+      "durationSec": 1.2,
+      "spokenText": "G'day!",
+      "clipScope": "greeting"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -1734,7 +1752,9 @@
       "speaker": "Wikimedia Commons Contributor",
       "sourceFile": "File:De-servus.ogg",
       "license": "Public domain",
-      "durationSec": 1.96
+      "durationSec": 1.96,
+      "spokenText": "Servus!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -1923,7 +1943,9 @@
       "speaker": "Azerbaijani audiorecordings",
       "sourceFile": "File:LL-Q9292 (aze)-Azerbaijani audiorecordings-salam.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.74
+      "durationSec": 0.74,
+      "spokenText": "Salam!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -2016,7 +2038,7 @@
         "detail": "Semi-desert plains and brackish lagoons host Central Asia’s finest protected herds of jeyran gazelles alongside migrating flamingos and pelicans."
       }
     ],
-    "admin1Count": 78,
+    "admin1Count": 75,
     "wonder": {
       "animal": "Karabakh Horse & Goitered Gazelle",
       "dish": "Saffron Shah Plov (Crown Pilaf), Qutab Herb Flatbreads & Pomegranate Narsharab",
@@ -2105,7 +2127,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -2114,15 +2138,15 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
-      "authenticity": "regional_standin",
+      "authenticity": "field_recording",
       "durationSec": 20
     },
     "instruments": [
@@ -2287,7 +2311,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.19
+      "durationSec": 1.19,
+      "spokenText": "أهلاً وسهلاً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -2304,7 +2330,7 @@
       "originCountries": [
         "EG"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 16.6
     },
     "instruments": [
@@ -2472,7 +2498,9 @@
       "speaker": "Titodutta",
       "sourceFile": "File:LL-Q9610 (ben)-Titodutta-নমস্কার.wav",
       "license": "CC0",
-      "durationSec": 1.08
+      "durationSec": 1.08,
+      "spokenText": "নমস্কার!",
+      "clipScope": "greeting"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -2481,10 +2509,10 @@
     "musicTrack": {
       "id": "sitar_raga",
       "file": "assets/audio/music/sitar_raga.m4a",
-      "title": "Raga Yaman — Classical Hindustani Sitar",
+      "title": "Raga Bag Bhim — Classical Hindustani Sitar & Tabla",
       "region": "South Asia",
-      "performer": "Tito Dutta",
-      "sourceFile": "File:Sitar sample yaman.ogg",
+      "performer": "Ranjit Makkuni (sitar) & Mithilesh Jha (tabla)",
+      "sourceFile": "File:Raga Bag Bhim, Ranjit Makkuni.ogg",
       "license": "CC BY-SA 3.0",
       "originCountries": [
         "IN"
@@ -2654,7 +2682,9 @@
       "speaker": "Kokoro · Alice (en-BB)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.51
+      "durationSec": 2.51,
+      "spokenText": "Wha' gwaan! Welcome to Barbados!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -2663,13 +2693,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -2834,7 +2864,9 @@
       "speaker": "Ігор Кучміенко, Nicolas Vion",
       "sourceFile": "File:Be-прывітанне.ogg",
       "license": "CC BY 3.0 us",
-      "durationSec": 1
+      "durationSec": 1,
+      "spokenText": "Прывітанне!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -3023,7 +3055,9 @@
       "speaker": "Robin van der Vliet",
       "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-hallo.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.8
+      "durationSec": 0.8,
+      "spokenText": "Hallo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -3210,7 +3244,9 @@
       "speaker": "Kokoro · Heart (en-BZ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.21
+      "durationSec": 2.21,
+      "spokenText": "Weh di go aan! Welcome to Belize!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -3388,7 +3424,9 @@
       "speaker": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.11
+      "durationSec": 2.11,
+      "spokenText": "Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -3403,9 +3441,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -3575,7 +3611,9 @@
       "speaker": "Kokoro · Sara (Phonetic Dzongkha)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.6
+      "durationSec": 3.6,
+      "spokenText": "Kuzu zangpo la! Druk Yul gi lamsol dang rolyang la zig nang.",
+      "clipScope": "phrase"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -3764,7 +3802,9 @@
       "speaker": "Kokoro · Dora (es-BO)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.07
+      "durationSec": 2.07,
+      "spokenText": "Kamisaraki! ¡Bienvenidos a Bolivia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -3952,7 +3992,9 @@
       "speaker": "Saša Vićentijević",
       "sourceFile": "File:Sr-здраво!.flac",
       "license": "CC BY 3.0 us",
-      "durationSec": 1.3
+      "durationSec": 1.3,
+      "spokenText": "Здраво!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -4140,7 +4182,9 @@
       "speaker": "Kokoro · Sara (Setswana)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.27
+      "durationSec": 1.27,
+      "spokenText": "Dumela! Pula!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -4149,7 +4193,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -4332,7 +4376,9 @@
       "speaker": "Santamarcanda",
       "sourceFile": "File:LL-Q5146 (por)-Santamarcanda-olá.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.67
+      "durationSec": 0.67,
+      "spokenText": "Olá!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -4525,7 +4571,9 @@
       "speaker": "PeaceSeekers",
       "sourceFile": "File:Ms-MY-selamat.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.89
+      "durationSec": 0.89,
+      "spokenText": "Selamat!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -4534,11 +4582,11 @@
     "musicTrack": {
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
-      "title": "Balinese Gamelan Xylophone — Field Recording",
+      "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
       "region": "Southeast Asia",
-      "performer": "thedialogueproject",
-      "sourceFile": "File:Bali xylophone.ogg",
-      "license": "CC0",
+      "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+      "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+      "license": "CC BY 4.0",
       "originCountries": [
         "ID"
       ],
@@ -4705,7 +4753,9 @@
       "speaker": "Kiril kovachev",
       "sourceFile": "File:LL-Q7918 (bul)-Kiril kovachev-здравейте.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.91
+      "durationSec": 0.91,
+      "spokenText": "Здравейте!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -4894,7 +4944,9 @@
       "speaker": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.62
+      "durationSec": 2.62,
+      "spokenText": "Ne y yibeogo! Yaa wa Burkina Faso!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -4909,11 +4961,9 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -5083,7 +5133,9 @@
       "speaker": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.05
+      "durationSec": 2.05,
+      "spokenText": "Amahoro! Kaze neza mu Burundi!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -5269,7 +5321,9 @@
       "speaker": "Kokoro · Sara (Phonetic Khmer)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.37
+      "durationSec": 1.37,
+      "spokenText": "Choum reap suor!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -5459,7 +5513,9 @@
       "speaker": "Kokoro · Siwis (fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.22
+      "durationSec": 1.22,
+      "spokenText": "Mbolo! Bonjour!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -5645,7 +5701,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "north_american_roots",
     "musicRegionLabel": "North American Roots & Folk",
@@ -5836,7 +5894,9 @@
       "speaker": "Kokoro · Dora (pt-CV)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.86
+      "durationSec": 1.86,
+      "spokenText": "Módi ki bu sta? Benvindu!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -5845,17 +5905,12 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
+      "originCountries": [],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -6029,7 +6084,9 @@
       "speaker": "Kokoro · Sara (Phonetic Sango & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.27
+      "durationSec": 2.27,
+      "spokenText": "Bara ala! Nzoni gango na Bêafrîka!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -6220,7 +6277,9 @@
       "speaker": "TwoThirty at English Wikibooks",
       "sourceFile": "File:Ar-السلام عليكم.oga",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.15
+      "durationSec": 1.15,
+      "spokenText": "السلام عليكم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -6235,9 +6294,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -6408,7 +6465,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -6614,7 +6673,9 @@
       "speaker": "Bakerkobe",
       "sourceFile": "File:LL-Q9192 (cmn)-Bakerkobe-你好.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.97
+      "durationSec": 0.97,
+      "spokenText": "你好！",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -6623,15 +6684,15 @@
     "musicTrack": {
       "id": "guzheng_china",
       "file": "assets/audio/music/guzheng_china.m4a",
-      "title": "Yangguan Sandie — Classical Chinese Guqin Zither",
+      "title": "Yangguan Sandie — Classical Chinese Guqin Studio Performance",
       "region": "East Asia",
-      "performer": "CharlieHuang",
+      "performer": "Charlie Huang (Home Studio Recording)",
       "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
       "license": "CC BY-SA 3.0",
       "originCountries": [
         "CN"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -6811,7 +6872,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -7004,7 +7067,9 @@
       "speaker": "Rigolearning",
       "sourceFile": "File:LL-Q7838 (swa)-Rigolearning (WikiLucas00)-karibu.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.8
+      "durationSec": 1.8,
+      "spokenText": "Karibu!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -7178,7 +7243,9 @@
       "speaker": "Kokoro · Dora (es-CR)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.32
+      "durationSec": 2.32,
+      "spokenText": "¡Pura Vida! ¡Bienvenidos a Costa Rica!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -7366,7 +7433,9 @@
       "speaker": "Kokoro · Sara (espeak hr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.44
+      "durationSec": 1.44,
+      "spokenText": "Bok! Dobro došli!",
+      "clipScope": "phrase"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -7548,7 +7617,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -7731,7 +7802,9 @@
       "speaker": "Sarri.greek",
       "sourceFile": "File:EL-γεια-σας.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.69
+      "durationSec": 1.69,
+      "spokenText": "Γεια σας!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -7919,7 +7992,9 @@
       "speaker": "Ivana K, Nicolas Vion",
       "sourceFile": "File:Cs-ahoj.oga",
       "license": "CC BY 2.0 fr",
-      "durationSec": 1.09
+      "durationSec": 1.09,
+      "spokenText": "Ahoj!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -8101,7 +8176,9 @@
       "speaker": "Punsisil",
       "sourceFile": "File:LL-Q9035 (dan)-Punsisil-Hej.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.85
+      "durationSec": 0.85,
+      "spokenText": "Hej!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -8110,7 +8187,7 @@
     "musicTrack": {
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
-      "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "title": "Swedish Nyckelharpa — Museum Acoustic Sound Example",
       "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
@@ -8288,7 +8365,9 @@
       "speaker": "sihaam",
       "sourceFile": "File:LL-Q13275 (som)-sihaam (1llahz)-salaam.wav",
       "license": "CC0",
-      "durationSec": 0.69
+      "durationSec": 0.69,
+      "spokenText": "Salaam!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -8297,7 +8376,7 @@
     "musicTrack": {
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "title": "Ethiopian Begena Lyre — Plucked Scale Demonstration",
       "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
@@ -8470,7 +8549,9 @@
       "speaker": "Kokoro · Alice (en-DM)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.2
+      "durationSec": 3.2,
+      "spokenText": "Bonjou! Welcome to Waitukubuli, Dominica!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -8479,13 +8560,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -8645,7 +8726,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -8841,7 +8924,9 @@
       "speaker": "Rigolearning",
       "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.94
+      "durationSec": 0.94,
+      "spokenText": "Mbote!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -9036,7 +9121,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -9223,7 +9310,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -9415,7 +9504,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -9593,7 +9684,9 @@
       "speaker": "Kokoro · Dora (es-GQ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.39
+      "durationSec": 1.39,
+      "spokenText": "Mbolo! ¡Hola! Bote!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -9782,7 +9875,9 @@
       "speaker": "Kokoro · Sara (espeak ti)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.61
+      "durationSec": 1.61,
+      "spokenText": "ሰላም! ከመይ ኣለኹም!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -9791,7 +9886,7 @@
     "musicTrack": {
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "title": "Ethiopian Begena Lyre — Plucked Scale Demonstration",
       "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
@@ -9967,7 +10062,9 @@
       "speaker": "ProdHertz",
       "sourceFile": "File:LL-Q9072 (ekk)-ProdHertz-Tere.wav",
       "license": "CC0",
-      "durationSec": 0.51
+      "durationSec": 0.51,
+      "spokenText": "Tere!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -9976,7 +10073,7 @@
     "musicTrack": {
       "id": "kantele_nordic",
       "file": "assets/audio/music/kantele_nordic.m4a",
-      "title": "Traditional 5-String Kantele — Finnish Plucked Zither",
+      "title": "5-String Kantele — Plucked Acoustic Sample",
       "region": "Finland & Baltic Finnic Europe",
       "performer": "Olli Niemitalo",
       "sourceFile": "File:DIY kantele sample raw.ogg",
@@ -10153,7 +10250,9 @@
       "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56
+      "durationSec": 2.56,
+      "spokenText": "Sawubona! Unjani! Welcome to Eswatini!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10162,7 +10261,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -10342,7 +10441,9 @@
       "speaker": "Kokoro · Sara (espeak am)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.27
+      "durationSec": 1.27,
+      "spokenText": "ሰላም! አካም!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10351,7 +10452,7 @@
     "musicTrack": {
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "title": "Ethiopian Begena Lyre — Plucked Scale Demonstration",
       "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
@@ -10359,7 +10460,7 @@
       "originCountries": [
         "ET"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -10535,7 +10636,9 @@
       "speaker": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.69
+      "durationSec": 2.69,
+      "spokenText": "Bula vinaka! Mai sarava na vanua ko Viti!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -10722,7 +10825,9 @@
       "speaker": "Vassilik",
       "sourceFile": "File:Fi-terve.ogg",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.82
+      "durationSec": 0.82,
+      "spokenText": "Terve!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -10731,7 +10836,7 @@
     "musicTrack": {
       "id": "kantele_nordic",
       "file": "assets/audio/music/kantele_nordic.m4a",
-      "title": "Traditional 5-String Kantele — Finnish Plucked Zither",
+      "title": "5-String Kantele — Plucked Acoustic Sample",
       "region": "Finland & Baltic Finnic Europe",
       "performer": "Olli Niemitalo",
       "sourceFile": "File:DIY kantele sample raw.ogg",
@@ -10739,7 +10844,7 @@
       "originCountries": [
         "FI"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -10913,7 +11018,9 @@
       "speaker": "LoquaxFR",
       "sourceFile": "File:LL-Q150 (fra)-LoquaxFR-bonjour.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.76
+      "durationSec": 0.76,
+      "spokenText": "Bonjour !",
+      "clipScope": "greeting"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -11108,7 +11215,9 @@
       "speaker": "Kokoro · Siwis (fr)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.22
+      "durationSec": 1.22,
+      "spokenText": "Mbolo! Bonjour!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11293,7 +11402,9 @@
       "speaker": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.48
+      "durationSec": 2.48,
+      "spokenText": "Ee beh nyah dee! Ee bee-see-mee-lah Gambia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11302,18 +11413,13 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -11483,7 +11589,9 @@
       "speaker": "Kokoro · Sara (espeak ka)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.18
+      "durationSec": 1.18,
+      "spokenText": "გამარჯობა!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -11673,24 +11781,26 @@
       "speaker": "Natschoba",
       "sourceFile": "File:LL-Q188 (deu)-Natschoba-hallo.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.74
+      "durationSec": 0.74,
+      "spokenText": "Hallo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
     "scaleId": "nordic_lydian",
-    "musicTrackId": "alphorn_alpine",
+    "musicTrackId": "german_folk",
     "musicTrack": {
-      "id": "alphorn_alpine",
-      "file": "assets/audio/music/alphorn_alpine.m4a",
-      "title": "Swiss Alphorn Ensemble at Walensee — Alpine Horn",
-      "region": "Alpine Europe (Switzerland, Austria & Liechtenstein)",
-      "performer": "Walensee Alphorn Players (rec. Shesmax)",
-      "sourceFile": "File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm",
-      "license": "CC BY-SA 4.0",
+      "id": "german_folk",
+      "file": "assets/audio/music/german_folk.m4a",
+      "title": "Solang der alte Peter (1929) — Bavarian Tegernseer Ländler",
+      "region": "Germany & Bavarian Alps",
+      "performer": "Tegernseer Ländler-Kapelle Kapellmeister Moar Jr. (1929)",
+      "sourceFile": "File:Solang der alte Peter - Volksweise - Tegernseer Ländler - Kapelle Moar Jr. (1929).ogg",
+      "license": "Public domain",
       "originCountries": [
-        "CH"
+        "DE"
       ],
-      "authenticity": "regional_standin",
+      "authenticity": "field_recording",
       "durationSec": 20
     },
     "instruments": [
@@ -11868,7 +11978,9 @@
       "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.1
+      "durationSec": 3.1,
+      "spokenText": "Akwaaba! Woezɔ! Welcome to Ghana's living culture!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11883,9 +11995,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -12057,7 +12167,9 @@
       "speaker": "Sarri.greek",
       "sourceFile": "File:EL-γεια-σας.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.69
+      "durationSec": 1.69,
+      "spokenText": "Γεια σας!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -12248,7 +12360,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -12257,13 +12371,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -12426,7 +12540,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -12615,7 +12731,9 @@
       "speaker": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.01
+      "durationSec": 2.01,
+      "spokenText": "I ni ce! On jaaraama e Gine!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12630,9 +12748,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -12803,7 +12919,9 @@
       "speaker": "Kokoro · Dora (pt-GW)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.48
+      "durationSec": 1.48,
+      "spokenText": "Kuma ku bu sta? Suma!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12812,17 +12930,12 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
+      "originCountries": [],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -12992,7 +13105,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -13001,13 +13116,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -13168,7 +13283,9 @@
       "speaker": "Kokoro · Siwis (fr/Kreyòl)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.79
+      "durationSec": 1.79,
+      "spokenText": "Bonjou! Byenvini ann Ayiti!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -13177,13 +13294,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -13345,7 +13462,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -13526,7 +13645,9 @@
       "speaker": "Panda10",
       "sourceFile": "File:Hu-szia.ogg",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.89
+      "durationSec": 0.89,
+      "spokenText": "Szia!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -13617,7 +13738,7 @@
         "detail": "Designated the world’s very first officially classified wine region in 1737, Tokaj’s misty river confluences ripen noble-rot Furmint grapes aged inside labyrinthine mossy cellar tunnels."
       }
     ],
-    "admin1Count": 43,
+    "admin1Count": 42,
     "wonder": {
       "animal": "Puli Corded Herding Dog, Grey Steppe Cattle & Great Bustard",
       "dish": "Paprika-Spiced Gulyás Soup, Crispy Lángos Flatbread & Caramel-Topped Dobos Torte",
@@ -13706,7 +13827,9 @@
       "speaker": "Kokoro · Sara (espeak is)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.74
+      "durationSec": 2.74,
+      "spokenText": "Halló! Góðan daginn! Velkomin til Íslands!",
+      "clipScope": "phrase"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -13715,7 +13838,7 @@
     "musicTrack": {
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
-      "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "title": "Swedish Nyckelharpa — Museum Acoustic Sound Example",
       "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
@@ -13898,7 +14021,9 @@
       "speaker": "QueerEcofeminist",
       "sourceFile": "File:LL-Q1568 (hin)-QueerEcofeminist-नमस्ते.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.01
+      "durationSec": 1.01,
+      "spokenText": "नमस्ते!",
+      "clipScope": "greeting"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -13907,10 +14032,10 @@
     "musicTrack": {
       "id": "sitar_raga",
       "file": "assets/audio/music/sitar_raga.m4a",
-      "title": "Raga Yaman — Classical Hindustani Sitar",
+      "title": "Raga Bag Bhim — Classical Hindustani Sitar & Tabla",
       "region": "South Asia",
-      "performer": "Tito Dutta",
-      "sourceFile": "File:Sitar sample yaman.ogg",
+      "performer": "Ranjit Makkuni (sitar) & Mithilesh Jha (tabla)",
+      "sourceFile": "File:Raga Bag Bhim, Ranjit Makkuni.ogg",
       "license": "CC BY-SA 3.0",
       "originCountries": [
         "IN"
@@ -14093,7 +14218,9 @@
       "speaker": "Akbar Soepadhi",
       "sourceFile": "File:LL-Q9240 (ind)-Akbar Soepadhi-halo.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.81
+      "durationSec": 0.81,
+      "spokenText": "Halo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -14102,11 +14229,11 @@
     "musicTrack": {
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
-      "title": "Balinese Gamelan Xylophone — Field Recording",
+      "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
       "region": "Southeast Asia",
-      "performer": "thedialogueproject",
-      "sourceFile": "File:Bali xylophone.ogg",
-      "license": "CC0",
+      "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+      "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+      "license": "CC BY 4.0",
       "originCountries": [
         "ID"
       ],
@@ -14292,7 +14419,9 @@
       "speaker": "Afsham23",
       "sourceFile": "File:LL-Q9168 (fas)-Afsham23-سَلام.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.69
+      "durationSec": 0.69,
+      "spokenText": "سلام!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -14483,7 +14612,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -14666,7 +14797,9 @@
       "speaker": "Kokoro · Emma (Irish ga)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.06
+      "durationSec": 2.06,
+      "spokenText": "Dia dhuit! Fáilte go hÉirinn!",
+      "clipScope": "phrase"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -14759,7 +14892,7 @@
         "detail": "Anchored by Muckross Abbey and Ireland’s only surviving native red deer herd, Killarney frames MacGillycuddy’s Reeks and sweeping Atlantic peninsula coastlines."
       }
     ],
-    "admin1Count": 30,
+    "admin1Count": 29,
     "wonder": {
       "animal": "Irish Hare, Atlantic Puffin & Killarney Red Deer",
       "dish": "Warm Buttermilk Soda Bread, Boxty Potato Pancakes & Hearty Irish Stew",
@@ -14855,7 +14988,9 @@
       "speaker": "Buffer",
       "sourceFile": "File:LL-Q9288 (heb)-Buffer-שלום.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.77
+      "durationSec": 0.77,
+      "spokenText": "שלום!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -15042,7 +15177,9 @@
       "speaker": "LangPao",
       "sourceFile": "File:LL-Q652 (ita)-LangPao-ciao.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.71
+      "durationSec": 0.71,
+      "spokenText": "Ciao!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -15239,7 +15376,9 @@
       "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.66
+      "durationSec": 2.66,
+      "spokenText": "Akwaba! I ni ce! Welcome to Côte d'Ivoire!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -15254,9 +15393,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "field_recording",
       "durationSec": 20
@@ -15424,7 +15561,9 @@
       "speaker": "Kokoro · Alice (en-JM)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.4
+      "durationSec": 2.4,
+      "spokenText": "Wah gwaan! Welcome to Jamaica!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -15433,13 +15572,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -15606,7 +15745,9 @@
       "speaker": "Fukujinzuke",
       "sourceFile": "File:LL-Q5287 (jpn)-Fukujinzuke-こんにちは.wav",
       "license": "CC BY 4.0",
-      "durationSec": 1
+      "durationSec": 1,
+      "spokenText": "こんにちは！",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -15794,7 +15935,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.19
+      "durationSec": 1.19,
+      "spokenText": "أهلاً وسهلاً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -15981,7 +16124,9 @@
       "speaker": "Kokoro · Sara (espeak kk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.35
+      "durationSec": 1.35,
+      "spokenText": "Сәлеметсіз бе!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -16162,7 +16307,9 @@
       "speaker": "Waithera Were",
       "sourceFile": "File:Sw-ke-jambo.flac",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.75
+      "durationSec": 0.75,
+      "spokenText": "Jambo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -16354,7 +16501,9 @@
       "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.97
+      "durationSec": 1.97,
+      "spokenText": "Mauri! Welcome to Kiribati!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -16533,7 +16682,9 @@
       "speaker": "Bluxk",
       "sourceFile": "File:Sq-përshëndetje.oga",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.11
+      "durationSec": 1.11,
+      "spokenText": "Përshëndetje!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -16718,7 +16869,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -16904,7 +17057,9 @@
       "speaker": "Kokoro · Sara (espeak ky)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.31
+      "durationSec": 1.31,
+      "spokenText": "Саламатсызбы!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -17084,7 +17239,9 @@
       "speaker": "RenWikiLA",
       "sourceFile": "File:LL-Q9211 (lao)-RenWikiLA-ສະບາຍດີ.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.17
+      "durationSec": 1.17,
+      "spokenText": "ສະບາຍດີ!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -17271,7 +17428,9 @@
       "speaker": "Neitrāls vārds",
       "sourceFile": "File:Lv-riga-labrīt.ogg",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.59
+      "durationSec": 1.59,
+      "spokenText": "Labrīt!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -17364,7 +17523,7 @@
         "detail": "Home to the indigenous Livonian maritime community, Cape Kolka’s windswept sandbars host one of Europe’s mightiest spring bird-migration corridors."
       }
     ],
-    "admin1Count": 119,
+    "admin1Count": 43,
     "wonder": {
       "animal": "White Wagtail (National Bird), Black Stork & Baltic Gray Seal",
       "dish": "Hearty Dark Rye Rupjmaize, Gray Peas with Bacon & Layered Rupjmaizes Kārtojums Trifle",
@@ -17457,7 +17616,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -17474,7 +17635,7 @@
       "originCountries": [
         "EG"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 16.6
     },
     "instruments": [
@@ -17642,7 +17803,9 @@
       "speaker": "Kokoro · Sara (Phonetic Sesotho & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.87
+      "durationSec": 1.87,
+      "spokenText": "Lumela! Khotso, Pula, Nala!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -17651,7 +17814,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -17828,7 +17991,9 @@
       "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.41
+      "durationSec": 2.41,
+      "spokenText": "I ya! How de body? Welcome to Liberia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -17843,9 +18008,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -18019,7 +18182,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -18036,7 +18201,7 @@
       "originCountries": [
         "EG"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 16.6
     },
     "instruments": [
@@ -18204,7 +18369,9 @@
       "speaker": "Terfili",
       "sourceFile": "File:Gsw-züritüütsch-Grüezi.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "Grüezi!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -18382,7 +18549,9 @@
       "speaker": "Kokoro · Sara (espeak lt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.44
+      "durationSec": 2.44,
+      "spokenText": "Labas! Sveiki atvykę į Lietuvą!",
+      "clipScope": "phrase"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -18570,7 +18739,9 @@
       "speaker": "Wikimedia Commons Contributor",
       "sourceFile": "File:Lb-Moien.ogg",
       "license": "CC BY-SA 3.0 lu",
-      "durationSec": 0.98
+      "durationSec": 0.98,
+      "spokenText": "Moien!",
+      "clipScope": "greeting"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -18753,7 +18924,9 @@
       "speaker": "mamisoa",
       "sourceFile": "File:LL-Q7930 (mlg)-mamisoa (David Wadie Fisher-Freberg)-Salama.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.24
+      "durationSec": 1.24,
+      "spokenText": "Salama!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -18949,7 +19122,9 @@
       "speaker": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.66
+      "durationSec": 2.66,
+      "spokenText": "Moni! Muli bwanji! Takulandirani ku Malaŵi!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -18958,7 +19133,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -19136,7 +19311,9 @@
       "speaker": "PeaceSeekers",
       "sourceFile": "File:Ms-MY-selamat.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.89
+      "durationSec": 0.89,
+      "spokenText": "Selamat!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -19145,11 +19322,11 @@
     "musicTrack": {
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
-      "title": "Balinese Gamelan Xylophone — Field Recording",
+      "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
       "region": "Southeast Asia",
-      "performer": "thedialogueproject",
-      "sourceFile": "File:Bali xylophone.ogg",
-      "license": "CC0",
+      "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+      "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+      "license": "CC BY 4.0",
       "originCountries": [
         "ID"
       ],
@@ -19318,7 +19495,9 @@
       "speaker": "Kokoro · Sara (Phonetic Dhivehi)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.01
+      "durationSec": 1.01,
+      "spokenText": "Maruhabaa!",
+      "clipScope": "greeting"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -19500,7 +19679,9 @@
       "speaker": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.29
+      "durationSec": 2.29,
+      "spokenText": "Ee nee cheh! Ahw bee-see-mee-lah Mali la!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -19509,18 +19690,13 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -19686,7 +19862,9 @@
       "speaker": "Kokoro · Sara (espeak mt)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.79
+      "durationSec": 1.79,
+      "spokenText": "Bonġu! Merħba f'Malta!",
+      "clipScope": "phrase"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -19869,7 +20047,9 @@
       "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.39
+      "durationSec": 2.39,
+      "spokenText": "Yokwe! Welcome to the Marshall Islands!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -20046,7 +20226,9 @@
       "speaker": "TwoThirty at English Wikibooks",
       "sourceFile": "File:Ar-السلام عليكم.oga",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.15
+      "durationSec": 1.15,
+      "spokenText": "السلام عليكم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -20228,7 +20410,9 @@
       "speaker": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.5
+      "durationSec": 2.5,
+      "spokenText": "Bonzour! Ki manier! Byenvini dan Moris!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -20414,7 +20598,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -20605,7 +20791,9 @@
       "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.3
+      "durationSec": 2.3,
+      "spokenText": "Kaselehlie! Welcome to Micronesia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -20781,7 +20969,9 @@
       "speaker": "Andreea Teodoraa",
       "sourceFile": "File:LL-Q7913 (ron)-Andreea Teodoraa-bună ziua.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.96
+      "durationSec": 0.96,
+      "spokenText": "Bună ziua!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -20965,7 +21155,9 @@
       "speaker": "LoquaxFR",
       "sourceFile": "File:LL-Q150 (fra)-LoquaxFR-bonjour.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.76
+      "durationSec": 0.76,
+      "spokenText": "Bonjour !",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -21141,7 +21333,9 @@
       "speaker": "Kokoro · Sara (Phonetic Mongolian)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.23
+      "durationSec": 1.23,
+      "spokenText": "Sain bain uu!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -21327,7 +21521,9 @@
       "speaker": "Saša Vićentijević",
       "sourceFile": "File:Sr-здраво!.flac",
       "license": "CC BY 3.0 us",
-      "durationSec": 1.3
+      "durationSec": 1.3,
+      "spokenText": "Здраво!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -21513,7 +21709,9 @@
       "speaker": "TwoThirty at English Wikibooks",
       "sourceFile": "File:Ar-السلام عليكم.oga",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.15
+      "durationSec": 1.15,
+      "spokenText": "السلام عليكم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -21709,7 +21907,9 @@
       "speaker": "Kokoro · Dora (pt-MZ)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.72
+      "durationSec": 1.72,
+      "spokenText": "Xeweni! Olá! Kanimambo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -21718,7 +21918,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -21897,7 +22097,9 @@
       "speaker": "Eren maker 2009",
       "sourceFile": "File:Mya-မင်္ဂလာပါ.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.78
+      "durationSec": 1.78,
+      "spokenText": "မင်္ဂလာပါ!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -22092,7 +22294,9 @@
       "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.56
+      "durationSec": 2.56,
+      "spokenText": "Wa uhala po! !Gâi tsēs! Welcome to Namibia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -22101,7 +22305,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -22284,7 +22488,9 @@
       "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.67
+      "durationSec": 2.67,
+      "spokenText": "Ekamowir omo! Welcome to Naoero (Nauru)!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -22460,7 +22666,9 @@
       "speaker": "Kokoro · Alpha (espeak ne)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 0.97
+      "durationSec": 0.97,
+      "spokenText": "नमस्ते!",
+      "clipScope": "greeting"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -22645,7 +22853,9 @@
       "speaker": "Robin van der Vliet",
       "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-hallo.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.8
+      "durationSec": 0.8,
+      "spokenText": "Hallo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -22829,7 +23039,9 @@
       "speaker": "Pohewatanga",
       "sourceFile": "File:LL-Q1860 (eng)-Pohewatanga-kia ora.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.98
+      "durationSec": 0.98,
+      "spokenText": "Kia ora!",
+      "clipScope": "greeting"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -23014,7 +23226,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -23204,7 +23418,9 @@
       "speaker": "Goethe-Institut Cameroon",
       "sourceFile": "File:LL-Q12068060(hau)-Mndetatsin-sannu(Salut).wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.91
+      "durationSec": 1.91,
+      "spokenText": "Sannu!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -23213,17 +23429,12 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
+      "originCountries": [],
       "authenticity": "regional_standin",
       "durationSec": 20
     },
@@ -23394,7 +23605,9 @@
       "speaker": "Nwonwu Uchechukwu P",
       "sourceFile": "File:LL-Q33578 (ibo)-Nwonwu Uchechukwu P-Ndêwó.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1
+      "durationSec": 1,
+      "spokenText": "Ndewo!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -23409,9 +23622,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -23591,7 +23802,9 @@
       "speaker": "Gaillon27",
       "sourceFile": "File:LL-Q9176 (kor)-Gaillon27-안녕하세요.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.26
+      "durationSec": 1.26,
+      "spokenText": "안녕하세요!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -23777,7 +23990,9 @@
       "speaker": "Kokoro · Sara (espeak mk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.75
+      "durationSec": 1.75,
+      "spokenText": "Здраво! Добредојдовте!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -23965,7 +24180,9 @@
       "speaker": "Telaneo",
       "sourceFile": "File:LL-Q9043 (nor)-Telaneo-velkommen.wav",
       "license": "CC0",
-      "durationSec": 0.73
+      "durationSec": 0.73,
+      "spokenText": "Velkommen!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -23974,7 +24191,7 @@
     "musicTrack": {
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
-      "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "title": "Swedish Nyckelharpa — Museum Acoustic Sound Example",
       "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
@@ -24058,7 +24275,7 @@
         "detail": "Positioned squarely inside the aurora oval at 69° North, lively island-city Tromsø glows beneath shimmering polar twilight and alpine ridges descending straight into icy bays."
       }
     ],
-    "admin1Count": 21,
+    "admin1Count": 11,
     "wonder": {
       "animal": "Arctic Reindeer, Orca Whale, Musk Ox & Atlantic Puffin",
       "dish": "Caramelized Brunost Brown Cheese, Cured Gravlax Salmon & Heart-Shaped Crisp Waffles",
@@ -24151,7 +24368,9 @@
       "speaker": "TwoThirty at English Wikibooks",
       "sourceFile": "File:Ar-السلام عليكم.oga",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.15
+      "durationSec": 1.15,
+      "spokenText": "السلام عليكم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -24337,7 +24556,9 @@
       "speaker": "نعم البدل",
       "sourceFile": "File:LL-Q1617 (urd)-نعم البدل-السلام علیکم.wav",
       "license": "CC0",
-      "durationSec": 1.48
+      "durationSec": 1.48,
+      "spokenText": "السلام علیکم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -24354,7 +24575,7 @@
       "originCountries": [
         "IN"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -24520,7 +24741,9 @@
       "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.04
+      "durationSec": 2.04,
+      "spokenText": "Alii! Welcome to Belau (Palau)!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -24697,7 +24920,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.19
+      "durationSec": 1.19,
+      "spokenText": "أهلاً وسهلاً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -24880,7 +25105,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -25066,7 +25293,9 @@
       "speaker": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.31
+      "durationSec": 2.31,
+      "spokenText": "Gude! Welkam long Papua Niugini!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -25253,7 +25482,9 @@
       "speaker": "Kokoro · Dora (es-PY)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.2
+      "durationSec": 2.2,
+      "spokenText": "Mba'éichapa! ¡Bienvenidos a Paraguay!",
+      "clipScope": "phrase"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -25434,7 +25665,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -25626,7 +25859,9 @@
       "speaker": "LuzViMindaLife",
       "sourceFile": "File:LL-Q34057 (tgl)-LuzViMindaLife-mabuhay.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.09
+      "durationSec": 1.09,
+      "spokenText": "Mabuhay!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -25635,11 +25870,11 @@
     "musicTrack": {
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
-      "title": "Balinese Gamelan Xylophone — Field Recording",
+      "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
       "region": "Southeast Asia",
-      "performer": "thedialogueproject",
-      "sourceFile": "File:Bali xylophone.ogg",
-      "license": "CC0",
+      "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+      "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+      "license": "CC BY 4.0",
       "originCountries": [
         "ID"
       ],
@@ -25816,7 +26051,9 @@
       "speaker": "Tomasz \" odder \" Kozlowski",
       "sourceFile": "File:Pl-cześć.ogg",
       "license": "CC BY-SA 2.5",
-      "durationSec": 1.18
+      "durationSec": 1.18,
+      "spokenText": "Cześć!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -26009,7 +26246,9 @@
       "speaker": "Santamarcanda",
       "sourceFile": "File:LL-Q5146 (por)-Santamarcanda-olá.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.67
+      "durationSec": 0.67,
+      "spokenText": "Olá!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -26202,7 +26441,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -26219,7 +26460,7 @@
       "originCountries": [
         "EG"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 16.6
     },
     "instruments": [
@@ -26392,7 +26633,9 @@
       "speaker": "Rigolearning",
       "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.94
+      "durationSec": 0.94,
+      "spokenText": "Mbote!",
+      "clipScope": "greeting"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -26581,7 +26824,9 @@
       "speaker": "Andreea Teodoraa",
       "sourceFile": "File:LL-Q7913 (ron)-Andreea Teodoraa-bună ziua.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.96
+      "durationSec": 0.96,
+      "spokenText": "Bună ziua!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -26787,7 +27032,9 @@
       "speaker": "Tatiana Kerbush",
       "sourceFile": "File:LL-Q7737 (rus)-Tatiana Kerbush-здравствуйте.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.11
+      "durationSec": 1.11,
+      "spokenText": "Здравствуйте!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -26889,7 +27136,7 @@
         "detail": "Preserving snow leopards, Siberian ibex, and living Altai kai throat-singing folklore, this rugged range marks the pristine meeting point of Siberian taiga and Central Asian steppe."
       }
     ],
-    "admin1Count": 85,
+    "admin1Count": 83,
     "wonder": {
       "animal": "Siberian (Amur) Tiger, Baikal Freshwater Seal (Nerpa) & Brown Bear",
       "dish": "Golden Blini Crêpes, Hand-Pinched Pelmeni Dumplings & Spiced Honey Medovik Cake",
@@ -26985,7 +27232,9 @@
       "speaker": "Daviswrites",
       "sourceFile": "File:LL-Q33573 (kin)-Daviswrites-Muraho.wav",
       "license": "CC BY 4.0",
-      "durationSec": 1.81
+      "durationSec": 1.81,
+      "spokenText": "Muraho!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -27167,7 +27416,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -27176,13 +27427,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27340,7 +27591,9 @@
       "speaker": "Kokoro · Alice (en-LC)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.39
+      "durationSec": 2.39,
+      "spokenText": "Bonjou! Welcome to Saint Lucia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -27349,13 +27602,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27513,7 +27766,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -27522,13 +27777,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -27687,7 +27942,9 @@
       "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.15
+      "durationSec": 2.15,
+      "spokenText": "Talofa lava! Welcome to Sāmoa!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -27862,7 +28119,9 @@
       "speaker": "LangPao",
       "sourceFile": "File:LL-Q652 (ita)-LangPao-ciao.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.71
+      "durationSec": 0.71,
+      "spokenText": "Ciao!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -28035,7 +28294,9 @@
       "speaker": "Kokoro · Dora (pt-ST)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.57
+      "durationSec": 1.57,
+      "spokenText": "Kuma ku bô sê? Olá!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -28050,9 +28311,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -28218,7 +28477,9 @@
       "speaker": "TwoThirty at English Wikibooks",
       "sourceFile": "File:Ar-السلام عليكم.oga",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.15
+      "durationSec": 1.15,
+      "spokenText": "السلام عليكم!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -28404,7 +28665,9 @@
       "speaker": "Kokoro · Sara (Phonetic Wolof & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.52
+      "durationSec": 2.52,
+      "spokenText": "Nanga def! Dalal ak jamm ci Sénégal!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -28413,18 +28676,13 @@
     "musicTrack": {
       "id": "kora_west_africa",
       "file": "assets/audio/music/kora_west_africa.m4a",
-      "title": "West African Kora & Calabash — Live Field Recording",
+      "title": "West African Kora & Calabash — Live Performance",
       "region": "West Africa",
       "performer": "Lizikus",
       "sourceFile": "File:The calabash and the kora.ogv",
       "license": "CC BY-SA 4.0",
-      "originCountries": [
-        "ML",
-        "SN",
-        "GM",
-        "GN"
-      ],
-      "authenticity": "field_recording",
+      "originCountries": [],
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -28598,7 +28856,9 @@
       "speaker": "Saša Vićentijević",
       "sourceFile": "File:Sr-здраво!.flac",
       "license": "CC BY 3.0 us",
-      "durationSec": 1.3
+      "durationSec": 1.3,
+      "spokenText": "Здраво!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -28782,7 +29042,9 @@
       "speaker": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.42
+      "durationSec": 2.42,
+      "spokenText": "Bonzour! Ki mannyer! Byenveni Sesel!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -28967,7 +29229,9 @@
       "speaker": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.97
+      "durationSec": 1.97,
+      "spokenText": "Kushe-o! Welkɔm to Salone!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -28982,9 +29246,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -29154,7 +29416,9 @@
       "speaker": "PeaceSeekers",
       "sourceFile": "File:Ms-MY-selamat.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.89
+      "durationSec": 0.89,
+      "spokenText": "Selamat!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -29163,9 +29427,9 @@
     "musicTrack": {
       "id": "guzheng_china",
       "file": "assets/audio/music/guzheng_china.m4a",
-      "title": "Yangguan Sandie — Classical Chinese Guqin Zither",
+      "title": "Yangguan Sandie — Classical Chinese Guqin Studio Performance",
       "region": "East Asia",
-      "performer": "CharlieHuang",
+      "performer": "Charlie Huang (Home Studio Recording)",
       "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
       "license": "CC BY-SA 3.0",
       "originCountries": [
@@ -29342,7 +29606,9 @@
       "speaker": "TomášPolonec",
       "sourceFile": "File:LL-Q9058 (slk)-TomášPolonec-ahoj.wav",
       "license": "CC BY 4.0",
-      "durationSec": 0.73
+      "durationSec": 0.73,
+      "spokenText": "Ahoj!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -29527,7 +29793,9 @@
       "speaker": "Kokoro · Sara (espeak sl)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.67
+      "durationSec": 2.67,
+      "spokenText": "Živjo! Dober dan! Dobrodošli v Sloveniji!",
+      "clipScope": "phrase"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -29709,7 +29977,9 @@
       "speaker": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.21
+      "durationSec": 2.21,
+      "spokenText": "Halo! Welkam long Solomon Aelan!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -29887,7 +30157,9 @@
       "speaker": "sihaam",
       "sourceFile": "File:LL-Q13275 (som)-sihaam (1llahz)-salaam.wav",
       "license": "CC0",
-      "durationSec": 0.69
+      "durationSec": 0.69,
+      "spokenText": "Salaam!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -29896,7 +30168,7 @@
     "musicTrack": {
       "id": "krar_ethiopia",
       "file": "assets/audio/music/krar_ethiopia.m4a",
-      "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+      "title": "Ethiopian Begena Lyre — Plucked Scale Demonstration",
       "region": "Horn of Africa",
       "performer": "Temesgen Hussein (Temambiru)",
       "sourceFile": "File:BegenaScalePlucked.ogg",
@@ -30086,7 +30358,9 @@
       "speaker": "Kokoro · Alice (Zulu/SA)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.8
+      "durationSec": 1.8,
+      "spokenText": "Sawubona! Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -30095,7 +30369,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -30279,7 +30553,9 @@
       "speaker": "Gaillon27",
       "sourceFile": "File:LL-Q9176 (kor)-Gaillon27-안녕하세요.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 1.26
+      "durationSec": 1.26,
+      "spokenText": "안녕하세요!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -30466,7 +30742,9 @@
       "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 3.1
+      "durationSec": 3.1,
+      "spokenText": "Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -30653,7 +30931,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -30662,7 +30942,7 @@
     "musicTrack": {
       "id": "flamenco_guitar",
       "file": "assets/audio/music/flamenco_guitar.m4a",
-      "title": "Tango de Triana — Andalusian Flamenco Guitar",
+      "title": "Tango de Triana — Home Acoustic Flamenco Demonstration",
       "region": "Spain & Iberia",
       "performer": "Pachinko",
       "sourceFile": "File:Tango de triana.ogg",
@@ -30670,7 +30950,7 @@
       "originCountries": [
         "ES"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -30840,14 +31120,16 @@
       "languageName": "Sinhala & Tamil"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ll_ta.m4a",
-      "voiceLabel": "Tamil · Sriveenkat",
-      "voiceSource": "Human Native Speaker (Lingua Libre)",
+      "file": "assets/audio/greetings/kokoro_lk.m4a",
+      "voiceLabel": "Kokoro · Alpha (Sinhala si-LK)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "si-LK",
-      "speaker": "Sriveenkat",
-      "sourceFile": "File:LL-Q5885 (tam)-Sriveenkat-வணக்கம்.wav",
-      "license": "CC BY-SA 4.0",
-      "durationSec": 0.96
+      "speaker": "Kokoro · Alpha (Sinhala si-LK)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.7,
+      "spokenText": "ආයුබෝවන්! ශ්‍රී ලංකාවට සාදරයෙන් පිළිගනිමු!",
+      "clipScope": "phrase"
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -30864,7 +31146,7 @@
       "originCountries": [
         "IN"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -31038,7 +31320,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -31129,7 +31413,7 @@
         "detail": "Once Nubia’s bustling maritime gateway to Arabia and the Indian Ocean, Suakin’s carved coral arches overlook crystalline reefs teeming with tropical fish."
       }
     ],
-    "admin1Count": 17,
+    "admin1Count": 18,
     "wonder": {
       "animal": "Nubian Ibex & Secretary Bird",
       "dish": "Ful Medames, Tangy Kisra Sorghum Crepes & Ruby Hibiscus Karkadeh",
@@ -31221,7 +31505,9 @@
       "speaker": "Robin van der Vliet",
       "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-welkom.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.86
+      "durationSec": 0.86,
+      "spokenText": "Welkom!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -31230,13 +31516,13 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -31397,7 +31683,9 @@
       "speaker": "Punsisil",
       "sourceFile": "File:LL-Q9027 (swe)-Punsisil-hej.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.74
+      "durationSec": 0.74,
+      "spokenText": "Hej!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -31406,7 +31694,7 @@
     "musicTrack": {
       "id": "nyckelharpa_nordic",
       "file": "assets/audio/music/nyckelharpa_nordic.m4a",
-      "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+      "title": "Swedish Nyckelharpa — Museum Acoustic Sound Example",
       "region": "Scandinavia & North Atlantic",
       "performer": "Swedish Museum of Performing Arts (SMV)",
       "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
@@ -31414,7 +31702,7 @@
       "originCountries": [
         "SE"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 20
     },
     "instruments": [
@@ -31588,7 +31876,9 @@
       "speaker": "Terfili",
       "sourceFile": "File:Gsw-züritüütsch-Grüezi.ogg",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "Grüezi!",
+      "clipScope": "greeting"
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -31776,7 +32066,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.19
+      "durationSec": 1.19,
+      "spokenText": "أهلاً وسهلاً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -31956,7 +32248,9 @@
       "speaker": "Bakerkobe",
       "sourceFile": "File:LL-Q9192 (cmn)-Bakerkobe-你好.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.97
+      "durationSec": 0.97,
+      "spokenText": "你好！",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -31967,7 +32261,7 @@
       "file": "assets/audio/music/erhu_china.m4a",
       "title": "Erquan Yingyue — Expressive Chinese Erhu",
       "region": "East Asia",
-      "performer": "Abing (trad.), recorded by David290",
+      "performer": "Zhang Peijian (comp. Abing, rec. David290)",
       "sourceFile": "File:二泉映月.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
@@ -32144,7 +32438,9 @@
       "speaker": "Kokoro · Sara (Phonetic Tajik)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 4.3
+      "durationSec": 4.3,
+      "spokenText": "Khush omaded! Biyoed kūhhoi Pomir va musiqii Tojikistonro yakjoya binem.",
+      "clipScope": "phrase"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -32336,7 +32632,9 @@
       "speaker": "Waithera Were",
       "sourceFile": "File:Sw-ke-habari.flac",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.77
+      "durationSec": 0.77,
+      "spokenText": "Habari!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -32532,7 +32830,9 @@
       "speaker": "Kokoro · Sara (espeak th)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.13
+      "durationSec": 2.13,
+      "spokenText": "สวัสดีครับ / ค่ะ!",
+      "clipScope": "greeting"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -32717,7 +33017,9 @@
       "speaker": "Kokoro · Sara (Phonetic Tetum)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 4.4
+      "durationSec": 4.4,
+      "spokenText": "Bondia! Mai ita koñese kultura Tais no múzika furak husi Timór Lorosa'e.",
+      "clipScope": "phrase"
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -32726,11 +33028,11 @@
     "musicTrack": {
       "id": "gamelan_indonesia",
       "file": "assets/audio/music/gamelan_indonesia.m4a",
-      "title": "Balinese Gamelan Xylophone — Field Recording",
+      "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
       "region": "Southeast Asia",
-      "performer": "thedialogueproject",
-      "sourceFile": "File:Bali xylophone.ogg",
-      "license": "CC0",
+      "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+      "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+      "license": "CC BY 4.0",
       "originCountries": [
         "ID"
       ],
@@ -32903,7 +33205,9 @@
       "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.94
+      "durationSec": 2.94,
+      "spokenText": "Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!",
+      "clipScope": "phrase"
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -32918,9 +33222,7 @@
       "sourceFile": "File:Performance musicale sénoufo, balafon accompagné du djembé.ogg",
       "license": "CC BY 4.0",
       "originCountries": [
-        "CI",
-        "BF",
-        "ML"
+        "CI"
       ],
       "authenticity": "regional_standin",
       "durationSec": 20
@@ -33088,7 +33390,9 @@
       "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.2
+      "durationSec": 2.2,
+      "spokenText": "Mālō e lelei! Welcome to Tonga!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -33261,7 +33565,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -33270,15 +33576,15 @@
     "musicTrack": {
       "id": "steelpan_caribbean",
       "file": "assets/audio/music/steelpan_caribbean.m4a",
-      "title": "Court House Scandal (1957) — Caribbean Calypso",
+      "title": "Court House Scandal (1957) — Bahamian Calypso",
       "region": "Caribbean",
-      "performer": "Calypso Mama (1957)",
+      "performer": "Calypso Mama (Maureen DuValier, 1957)",
       "sourceFile": "File:Court House Scandal, Calypso.ogg",
       "license": "CC BY-SA 4.0",
       "originCountries": [
-        "TT"
+        "BS"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "regional_standin",
       "durationSec": 20
     },
     "instruments": [
@@ -33446,7 +33752,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -33635,7 +33943,9 @@
       "speaker": "ToprakM",
       "sourceFile": "File:LL-Q256 (tur)-ToprakM-merhaba.wav",
       "license": "CC BY 4.0",
-      "durationSec": 0.75
+      "durationSec": 0.75,
+      "spokenText": "Merhaba!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -33644,13 +33954,15 @@
     "musicTrack": {
       "id": "saz_turkey",
       "file": "assets/audio/music/saz_turkey.m4a",
-      "title": "Bağlama Saz — Anatolian Long-Necked Lute Demo",
+      "title": "Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble",
       "region": "Anatolia",
-      "performer": "Poniol",
-      "sourceFile": "File:Saz (sonido del instrumento).ogg",
-      "license": "CC BY-SA 3.0",
-      "originCountries": [],
-      "authenticity": "studio_demo",
+      "performer": "Hafız Kemal Bey (kemençe) & Hayriye Hanım (oud), Gallica Archive",
+      "sourceFile": "File:Husseyni Saz Semayissi .ogg",
+      "license": "Public domain",
+      "originCountries": [
+        "TR"
+      ],
+      "authenticity": "field_recording",
       "durationSec": 20
     },
     "instruments": [
@@ -33821,7 +34133,9 @@
       "speaker": "Kokoro · Sara (espeak tk)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.6
+      "durationSec": 1.6,
+      "spokenText": "Salam! Hoş geldiňiz!",
+      "clipScope": "phrase"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -34004,7 +34318,9 @@
       "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.97
+      "durationSec": 1.97,
+      "spokenText": "Talofa! Welcome to Tuvalu!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -34184,7 +34500,9 @@
       "speaker": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.29
+      "durationSec": 2.29,
+      "spokenText": "Oli otya! Tukwaniriza mu Uganda!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -34334,8 +34652,8 @@
     "capital": "Kyiv",
     "capitalLat": 50.45,
     "capitalLon": 30.52,
-    "lat": 49.16,
-    "lon": 31.25,
+    "lat": 49,
+    "lon": 31.38,
     "area": 603500,
     "population": 37860221,
     "region": "Europe",
@@ -34383,7 +34701,9 @@
       "speaker": "Галя Раптова, Nicolas Vion",
       "sourceFile": "File:Uk-привіт.ogg",
       "license": "CC BY 3.0 us",
-      "durationSec": 0.97
+      "durationSec": 0.97,
+      "spokenText": "Привіт!",
+      "clipScope": "greeting"
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -34476,7 +34796,7 @@
         "detail": "Designed by Viennese masters Fellner and Helmer in warm shell-limestone, Odesa’s glittering port city celebrates witty maritime humor, jazz heritage, and classical conservatory brilliance."
       }
     ],
-    "admin1Count": 25,
+    "admin1Count": 27,
     "wonder": {
       "animal": "White Stork (Leleka), Steppe Eagle & Carpathian Lynx",
       "dish": "UNESCO-Inscribed Ukrainian Borscht with Garlic Pampushky & Hand-Pinched Varenyky Dumplings",
@@ -34568,7 +34888,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-مرحبا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 0.92
+      "durationSec": 0.92,
+      "spokenText": "مرحباً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -34659,7 +34981,7 @@
         "detail": "Founded as a royal conservation reserve in 1971, this salt-dome island harbors over 17,000 free-roaming desert animals alongside an excavated seventh-century monastery."
       }
     ],
-    "admin1Count": 9,
+    "admin1Count": 8,
     "wonder": {
       "animal": "Arabian Oryx, Peregrine Falcon & Hawksbill Sea Turtle (Saadiyat Coast)",
       "dish": "Machboos Spiced Rice, Luqaimat Date-Syrup Fritters, Regag Paper-Thin Crepes & Karak Cardamom Tea",
@@ -34750,7 +35072,9 @@
       "speaker": "Association Shtooka, Judith Franck",
       "sourceFile": "File:En-uk-hello.ogg",
       "license": "CC BY 3.0 us",
-      "durationSec": 1.08
+      "durationSec": 1.08,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -34944,7 +35268,9 @@
       "speaker": "Dvortygirl",
       "sourceFile": "File:En-us-hello.ogg",
       "license": "Public domain",
-      "durationSec": 0.47
+      "durationSec": 0.47,
+      "spokenText": "Hello!",
+      "clipScope": "greeting"
     },
     "musicRegion": "north_american_roots",
     "musicRegionLabel": "North American Roots & Folk",
@@ -35138,7 +35464,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -35327,7 +35655,9 @@
       "speaker": "Kokoro · Sara (espeak uz)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.41
+      "durationSec": 1.41,
+      "spokenText": "Assalomu alaykum!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -35511,7 +35841,9 @@
       "speaker": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 1.94
+      "durationSec": 1.94,
+      "spokenText": "Halo! Welkam long Vanuatu!",
+      "clipScope": "phrase"
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -35687,7 +36019,9 @@
       "speaker": "Happypheasant",
       "sourceFile": "File:LL-Q652 (ita)-Happypheasant-salve.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.89
+      "durationSec": 0.89,
+      "spokenText": "Salve!",
+      "clipScope": "greeting"
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -35864,7 +36198,9 @@
       "speaker": "Nicolas Lopez de Silanes WMFr",
       "sourceFile": "File:LL-Q1321 (spa)-Nicolas Lopez de Silanes WMFr-hola.wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 0.78
+      "durationSec": 0.78,
+      "spokenText": "¡Hola!",
+      "clipScope": "greeting"
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -36050,7 +36386,9 @@
       "speaker": "ABAL1412",
       "sourceFile": "File:WikiWelcome-ABAL1412-vi (north).wav",
       "license": "CC BY-SA 4.0",
-      "durationSec": 2.37
+      "durationSec": 2.37,
+      "spokenText": "Xin chào!",
+      "clipScope": "greeting"
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -36235,7 +36573,9 @@
       "speaker": "Zinou2go",
       "sourceFile": "File:LL-Q13955 (ara)-Zinou2go-أهلا وسهلا.wav",
       "license": "CC BY-SA 3.0",
-      "durationSec": 1.19
+      "durationSec": 1.19,
+      "spokenText": "أهلاً وسهلاً!",
+      "clipScope": "greeting"
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -36424,7 +36764,9 @@
       "speaker": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.19
+      "durationSec": 2.19,
+      "spokenText": "Muli shani! Mwaiseni mu Zambia!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -36433,7 +36775,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -36625,7 +36967,9 @@
       "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
       "sourceFile": null,
       "license": "Apache 2.0 (Kokoro-82M)",
-      "durationSec": 2.51
+      "durationSec": 2.51,
+      "spokenText": "Mhoro! Salibonani! Welcome to Zimbabwe!",
+      "clipScope": "phrase"
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -36634,7 +36978,7 @@
     "musicTrack": {
       "id": "mbira_southern_africa",
       "file": "assets/audio/music/mbira_southern_africa.m4a",
-      "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+      "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
       "region": "Southern Africa",
       "performer": "ClawisJM",
       "sourceFile": "File:Kalimba Saungweme.ogg",
@@ -36642,7 +36986,7 @@
       "originCountries": [
         "ZW"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "studio_demo",
       "durationSec": 13.5
     },
     "instruments": [

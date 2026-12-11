@@ -2,18 +2,18 @@
   "sitar_raga": {
     "trackId": "sitar_raga",
     "file": "assets/audio/music/sitar_raga.m4a",
-    "title": "Raga Yaman — Classical Hindustani Sitar",
+    "title": "Raga Bag Bhim — Classical Hindustani Sitar & Tabla",
     "region": "South Asia",
-    "performer": "Tito Dutta",
-    "sourceFile": "File:Sitar sample yaman.ogg",
+    "performer": "Ranjit Makkuni (sitar) & Mithilesh Jha (tabla)",
+    "sourceFile": "File:Raga Bag Bhim, Ranjit Makkuni.ogg",
     "license": "CC BY-SA 3.0",
     "authenticity": "field_recording",
     "originCountries": [
       "IN"
     ],
     "durationSec": 20,
-    "bytes": 145103,
-    "meanVolumeDb": -20.8
+    "bytes": 145017,
+    "meanVolumeDb": -19.5
   },
   "tabla_rhythm": {
     "trackId": "tabla_rhythm",
@@ -112,12 +112,12 @@
   "guzheng_china": {
     "trackId": "guzheng_china",
     "file": "assets/audio/music/guzheng_china.m4a",
-    "title": "Yangguan Sandie — Classical Chinese Guqin Zither",
+    "title": "Yangguan Sandie — Classical Chinese Guqin Studio Performance",
     "region": "East Asia",
-    "performer": "CharlieHuang",
+    "performer": "Charlie Huang (Home Studio Recording)",
     "sourceFile": "File:Guqin-Yangguan Sandie.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "CN"
     ],
@@ -130,7 +130,7 @@
     "file": "assets/audio/music/erhu_china.m4a",
     "title": "Erquan Yingyue — Expressive Chinese Erhu",
     "region": "East Asia",
-    "performer": "Abing (trad.), recorded by David290",
+    "performer": "Zhang Peijian (comp. Abing, rec. David290)",
     "sourceFile": "File:二泉映月.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
@@ -232,16 +232,18 @@
   "saz_turkey": {
     "trackId": "saz_turkey",
     "file": "assets/audio/music/saz_turkey.m4a",
-    "title": "Bağlama Saz — Anatolian Long-Necked Lute Demo",
+    "title": "Hüseyni Saz Semaisi — Archival Turkish Classical Ensemble",
     "region": "Anatolia",
-    "performer": "Poniol",
-    "sourceFile": "File:Saz (sonido del instrumento).ogg",
-    "license": "CC BY-SA 3.0",
-    "authenticity": "studio_demo",
-    "originCountries": [],
+    "performer": "Hafız Kemal Bey (kemençe) & Hayriye Hanım (oud), Gallica Archive",
+    "sourceFile": "File:Husseyni Saz Semayissi .ogg",
+    "license": "Public domain",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "TR"
+    ],
     "durationSec": 20,
-    "bytes": 144775,
-    "meanVolumeDb": -18.1
+    "bytes": 144795,
+    "meanVolumeDb": -18.9
   },
   "komuz_central_asia": {
     "trackId": "komuz_central_asia",
@@ -262,18 +264,18 @@
   "gamelan_indonesia": {
     "trackId": "gamelan_indonesia",
     "file": "assets/audio/music/gamelan_indonesia.m4a",
-    "title": "Balinese Gamelan Xylophone — Field Recording",
+    "title": "Kraton Ngayogyakarta Gamelan — Royal Javanese Court Ensemble",
     "region": "Southeast Asia",
-    "performer": "thedialogueproject",
-    "sourceFile": "File:Bali xylophone.ogg",
-    "license": "CC0",
+    "performer": "Court Musicians of the Sultan's Palace, Yogyakarta (rec. RTB45)",
+    "sourceFile": "File:Gamelan angka 1 Kraton Ngayogyakarta.ogg",
+    "license": "CC BY 4.0",
     "authenticity": "field_recording",
     "originCountries": [
       "ID"
     ],
     "durationSec": 20,
-    "bytes": 144998,
-    "meanVolumeDb": -18.1
+    "bytes": 144791,
+    "meanVolumeDb": -18.9
   },
   "khaen_southeast_asia": {
     "trackId": "khaen_southeast_asia",
@@ -310,18 +312,13 @@
   "kora_west_africa": {
     "trackId": "kora_west_africa",
     "file": "assets/audio/music/kora_west_africa.m4a",
-    "title": "West African Kora & Calabash — Live Field Recording",
+    "title": "West African Kora & Calabash — Live Performance",
     "region": "West Africa",
     "performer": "Lizikus",
     "sourceFile": "File:The calabash and the kora.ogv",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "ML",
-      "SN",
-      "GM",
-      "GN"
-    ],
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "durationSec": 20,
     "bytes": 144959,
     "meanVolumeDb": -19
@@ -336,9 +333,7 @@
     "license": "CC BY 4.0",
     "authenticity": "field_recording",
     "originCountries": [
-      "CI",
-      "BF",
-      "ML"
+      "CI"
     ],
     "durationSec": 20,
     "bytes": 144738,
@@ -380,12 +375,12 @@
   "mbira_southern_africa": {
     "trackId": "mbira_southern_africa",
     "file": "assets/audio/music/mbira_southern_africa.m4a",
-    "title": "Shona Kalimba / Mbira (Saungweme Tuning)",
+    "title": "Kalimba (Lamellophone) — Acoustic Tuning Sample",
     "region": "Southern Africa",
     "performer": "ClawisJM",
     "sourceFile": "File:Kalimba Saungweme.ogg",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "ZW"
     ],
@@ -396,12 +391,12 @@
   "krar_ethiopia": {
     "trackId": "krar_ethiopia",
     "file": "assets/audio/music/krar_ethiopia.m4a",
-    "title": "Ethiopian Begena Lyre — Traditional Horn of Africa Strings",
+    "title": "Ethiopian Begena Lyre — Plucked Scale Demonstration",
     "region": "Horn of Africa",
     "performer": "Temesgen Hussein (Temambiru)",
     "sourceFile": "File:BegenaScalePlucked.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "ET"
     ],
@@ -460,12 +455,12 @@
   "flamenco_guitar": {
     "trackId": "flamenco_guitar",
     "file": "assets/audio/music/flamenco_guitar.m4a",
-    "title": "Tango de Triana — Andalusian Flamenco Guitar",
+    "title": "Tango de Triana — Home Acoustic Flamenco Demonstration",
     "region": "Spain & Iberia",
     "performer": "Pachinko",
     "sourceFile": "File:Tango de triana.ogg",
     "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "ES"
     ],
@@ -508,12 +503,12 @@
   "nyckelharpa_nordic": {
     "trackId": "nyckelharpa_nordic",
     "file": "assets/audio/music/nyckelharpa_nordic.m4a",
-    "title": "Swedish Nyckelharpa — Nordic Keyed Fiddle",
+    "title": "Swedish Nyckelharpa — Museum Acoustic Sound Example",
     "region": "Scandinavia & North Atlantic",
     "performer": "Swedish Museum of Performing Arts (SMV)",
     "sourceFile": "File:Sound example Nyckelharpa - SMV - X5361.wav",
     "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "SE"
     ],
@@ -524,18 +519,34 @@
   "kantele_nordic": {
     "trackId": "kantele_nordic",
     "file": "assets/audio/music/kantele_nordic.m4a",
-    "title": "Traditional 5-String Kantele — Finnish Plucked Zither",
+    "title": "5-String Kantele — Plucked Acoustic Sample",
     "region": "Finland & Baltic Finnic Europe",
     "performer": "Olli Niemitalo",
     "sourceFile": "File:DIY kantele sample raw.ogg",
     "license": "CC0",
-    "authenticity": "field_recording",
+    "authenticity": "studio_demo",
     "originCountries": [
       "FI"
     ],
     "durationSec": 20,
     "bytes": 144824,
     "meanVolumeDb": -21.1
+  },
+  "german_folk": {
+    "trackId": "german_folk",
+    "file": "assets/audio/music/german_folk.m4a",
+    "title": "Solang der alte Peter (1929) — Bavarian Tegernseer Ländler",
+    "region": "Germany & Bavarian Alps",
+    "performer": "Tegernseer Ländler-Kapelle Kapellmeister Moar Jr. (1929)",
+    "sourceFile": "File:Solang der alte Peter - Volksweise - Tegernseer Ländler - Kapelle Moar Jr. (1929).ogg",
+    "license": "Public domain",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "DE"
+    ],
+    "durationSec": 20,
+    "bytes": 144710,
+    "meanVolumeDb": -18.6
   },
   "alphorn_alpine": {
     "trackId": "alphorn_alpine",
@@ -762,14 +773,14 @@
   "steelpan_caribbean": {
     "trackId": "steelpan_caribbean",
     "file": "assets/audio/music/steelpan_caribbean.m4a",
-    "title": "Court House Scandal (1957) — Caribbean Calypso",
+    "title": "Court House Scandal (1957) — Bahamian Calypso",
     "region": "Caribbean",
-    "performer": "Calypso Mama (1957)",
+    "performer": "Calypso Mama (Maureen DuValier, 1957)",
     "sourceFile": "File:Court House Scandal, Calypso.ogg",
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
     "originCountries": [
-      "TT"
+      "BS"
     ],
     "durationSec": 20,
     "bytes": 145044,
