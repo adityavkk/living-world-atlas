@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-e46bc4b0';
+const CACHE_NAME = 'lwa-cache-aa19c770';
 
 const PRECACHE_URLS = [
   './',
@@ -911,6 +911,7 @@ const PRECACHE_MEDIA_URLS = [
   "./assets/audio/music/am_bb_calypso.m4a",
   "./assets/audio/music/am_bo_panpipes.m4a",
   "./assets/audio/music/am_br_bossa.m4a",
+  "./assets/audio/music/am_bs_island.m4a",
   "./assets/audio/music/am_ca_celtic_fiddle.m4a",
   "./assets/audio/music/am_cl_cueca.m4a",
   "./assets/audio/music/am_co_cumbia.m4a",
@@ -978,6 +979,7 @@ const PRECACHE_MEDIA_URLS = [
   "./assets/audio/music/wa_eg_qanun.m4a",
   "./assets/audio/music/wa_et_ethio.m4a",
   "./assets/audio/music/wa_fj_pacific.m4a",
+  "./assets/audio/music/wa_fm_micronesia.m4a",
   "./assets/audio/music/wa_ge_polyphony.m4a",
   "./assets/audio/music/wa_gh_highlife.m4a",
   "./assets/audio/music/wa_id_gamelan.m4a",
@@ -1012,7 +1014,7 @@ const PRECACHE_MEDIA_URLS = [
   "./assets/audio/music/wa_tz_taarab.m4a",
   "./assets/audio/music/wa_uz_dutar.m4a",
   "./assets/audio/music/wa_vn_danbau.m4a",
-  "./assets/audio/music/wa_ws_ukulele.m4a",
+  "./assets/audio/music/wa_ws_polynesia.m4a",
   "./assets/audio/music/wa_za_marimba.m4a",
   "./assets/audio/music/wa_zw_mbira.m4a"
 ];
