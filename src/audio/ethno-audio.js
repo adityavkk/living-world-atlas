@@ -1,9 +1,9 @@
 // Ethnomusicology Physical-Modeling Web Audio Engine for Living World Atlas
-// Features 20 authentic world musical scales (including microtonal Pelog, Slendro,
-// Maqam Hijaz/Bayati, and Shona Mbira tunings) and 35 physical-modeling instrument
-// voices across plucked strings (fractional-delay Karplus-Strong), modal bronze &
-// metallic idiophones, breath-filtered formant winds, bowed/free-reed instruments,
-// and tuned hand percussion.
+// Features 25 authentic world musical scales (including microtonal Pelog, Slendro,
+// Maqam Hijaz/Bayati, Shona Mbira, Korean Pyeongjo, Steppe Pentatonic, Ethiopian
+// Qenet, Malagasy Valiha, and East African Rift Valley tunings) and 35 physical-
+// modeling instrument voices alongside 47 curated Wikimedia Commons recordings
+// with seamless crossfaded looping.
 
 const TWO_PI = Math.PI * 2;
 
@@ -26,7 +26,7 @@ function mulberry32(seed) {
 }
 
 // ============================================================================
-// 20 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
+// 25 Authentic World Musical Scales (Exact Microtonal Cents + Scholar Metadata)
 // ============================================================================
 
 export const SCALES = {
@@ -582,6 +582,142 @@ export const SCALES = {
       { pad: 2, beats: 0.5, vel: 0.78, dur: 1.2, perc: null },
       { pad: 0, beats: 1.5, vel: 0.88, dur: 2.2, perc: 'bass' }
     ]
+  },
+
+  korean_pyeongjo: {
+    id: 'korean_pyeongjo',
+    name: 'Korean Pyeongjo & Gyemyeonjo',
+    origin: 'Korean Gugak Court & Pansori Folk Tradition',
+    rootHz: 261.63,
+    cents: [0, 200, 500, 700, 900, 1200, 1400, 1700],
+    labels: ['Hwang', 'Tae', 'Jung', 'Im', 'Nam', "Hwang'", "Tae'", "Jung'"],
+    degrees: ['1', '2', '4', '5', '6', '8', '9', '11'],
+    description:
+      'Expressive Korean anhemitonic pentatonic mode (Pyeongjo / Gyemyeonjo) shaped by deep nonghyeon string vibrato on the gayageum and geomungo.',
+    tempoBpm: 86,
+    percussionVoice: 'taiko',
+    defaultVoice: 'koto',
+    phrase: [
+      { pad: 0, beats: 1.0, vel: 0.84, dur: 1.6, perc: 'bass' },
+      { pad: 2, beats: 0.75, vel: 0.8, dur: 1.4, perc: null },
+      { pad: 3, beats: 1.25, vel: 0.88, dur: 1.8, perc: 'tone' },
+      { pad: 4, beats: 0.75, vel: 0.82, dur: 1.3, perc: null },
+      { pad: 5, beats: 1.0, vel: 0.9, dur: 1.8, perc: 'bass' },
+      { pad: 6, beats: 0.75, vel: 0.84, dur: 1.4, perc: null },
+      { pad: 5, beats: 0.75, vel: 0.82, dur: 1.4, perc: 'tone' },
+      { pad: 3, beats: 1.0, vel: 0.86, dur: 1.6, perc: null },
+      { pad: 2, beats: 0.75, vel: 0.8, dur: 1.4, perc: 'tone' },
+      { pad: 0, beats: 1.75, vel: 0.88, dur: 2.4, perc: 'bass' }
+    ]
+  },
+
+  mongolian_pentatonic: {
+    id: 'mongolian_pentatonic',
+    name: 'Steppe Pentatonic (Urtyn Duu & Küy)',
+    origin: 'Mongolian & Central Asian Steppe Tradition',
+    rootHz: 220,
+    cents: [0, 200, 400, 700, 900, 1200, 1400, 1600],
+    labels: ['A', 'B', 'C♯', 'E', 'F♯', "A'", "B'", "C♯'"],
+    degrees: ['1', '2', '3', '5', '6', '8', '9', '10'],
+    description:
+      'Wide-spanning anhemitonic steppe pentatonic scale carried by Mongolian morin khuur horsehead fiddles, Kyrgyz komuz, and Kazakh dombra küy.',
+    tempoBpm: 92,
+    percussionVoice: null,
+    defaultVoice: 'morin_khuur',
+    phrase: [
+      { pad: 0, beats: 1.0, vel: 0.84, dur: 1.8, perc: null },
+      { pad: 3, beats: 1.0, vel: 0.88, dur: 1.8, perc: null },
+      { pad: 4, beats: 0.75, vel: 0.82, dur: 1.5, perc: null },
+      { pad: 5, beats: 1.25, vel: 0.92, dur: 2.1, perc: null },
+      { pad: 7, beats: 1.0, vel: 0.88, dur: 1.9, perc: null },
+      { pad: 5, beats: 0.75, vel: 0.84, dur: 1.5, perc: null },
+      { pad: 4, beats: 0.75, vel: 0.8, dur: 1.4, perc: null },
+      { pad: 3, beats: 1.0, vel: 0.86, dur: 1.8, perc: null },
+      { pad: 1, beats: 0.75, vel: 0.78, dur: 1.4, perc: null },
+      { pad: 0, beats: 1.75, vel: 0.9, dur: 2.5, perc: null }
+    ]
+  },
+
+  ethiopian_qenet: {
+    id: 'ethiopian_qenet',
+    name: 'Ethiopian Qenet (Tizita / Ambassel)',
+    origin: 'Horn of Africa — Ethiopian & Eritrean Qenet',
+    rootHz: 246.94,
+    cents: [0, 200, 400, 700, 900, 1200, 1400, 1600],
+    labels: ['B', 'C♯', 'D♯', 'F♯', 'G♯', "B'", "C♯'", "D♯'"],
+    degrees: ['1', '2', '3', '5', '6', '8', '9', '10'],
+    description:
+      'Distinctive Horn of Africa five-tone qenet tuning system (Tizita, Bati, Ambassel, Anchihoye) woven on the krar lyre and bowed masinko.',
+    tempoBpm: 100,
+    percussionVoice: 'djembe',
+    defaultVoice: 'kora',
+    phrase: [
+      { pad: 0, beats: 0.67, vel: 0.84, dur: 1.3, perc: 'bass' },
+      { pad: 2, beats: 0.33, vel: 0.76, dur: 0.9, perc: null },
+      { pad: 3, beats: 0.67, vel: 0.86, dur: 1.4, perc: 'tone' },
+      { pad: 4, beats: 0.67, vel: 0.84, dur: 1.3, perc: null },
+      { pad: 5, beats: 1.0, vel: 0.9, dur: 1.7, perc: 'bass' },
+      { pad: 4, beats: 0.67, vel: 0.82, dur: 1.2, perc: 'tone' },
+      { pad: 3, beats: 0.33, vel: 0.78, dur: 1.0, perc: null },
+      { pad: 2, beats: 0.67, vel: 0.84, dur: 1.3, perc: 'slap' },
+      { pad: 1, beats: 0.67, vel: 0.78, dur: 1.2, perc: null },
+      { pad: 0, beats: 1.34, vel: 0.88, dur: 2.1, perc: 'bass' }
+    ]
+  },
+
+  malagasy_valiha: {
+    id: 'malagasy_valiha',
+    name: 'Malagasy Valiha & Indian Ocean Modal',
+    origin: 'Madagascar & Western Indian Ocean Islands',
+    rootHz: 261.63,
+    cents: [0, 200, 400, 500, 700, 900, 1100, 1200],
+    labels: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si', "Do'"],
+    degrees: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    description:
+      "Sparkling diatonic-modal harp-zither tuning of Madagascar's tubular bamboo valiha, blending Austronesian and East African island polyrhythms.",
+    tempoBpm: 114,
+    percussionVoice: 'djembe',
+    defaultVoice: 'harp',
+    phrase: [
+      { pad: 0, beats: 0.5, vel: 0.84, dur: 1.3, perc: 'bass' },
+      { pad: 2, beats: 0.5, vel: 0.78, dur: 1.2, perc: null },
+      { pad: 4, beats: 0.5, vel: 0.86, dur: 1.4, perc: 'tone' },
+      { pad: 6, beats: 0.5, vel: 0.82, dur: 1.3, perc: null },
+      { pad: 7, beats: 0.75, vel: 0.9, dur: 1.6, perc: 'bass' },
+      { pad: 5, beats: 0.5, vel: 0.82, dur: 1.3, perc: 'tone' },
+      { pad: 4, beats: 0.5, vel: 0.84, dur: 1.3, perc: null },
+      { pad: 3, beats: 0.5, vel: 0.78, dur: 1.2, perc: 'slap' },
+      { pad: 2, beats: 0.5, vel: 0.8, dur: 1.2, perc: null },
+      { pad: 1, beats: 0.5, vel: 0.76, dur: 1.1, perc: 'tone' },
+      { pad: 0, beats: 1.25, vel: 0.88, dur: 2.0, perc: 'bass' }
+    ]
+  },
+
+  east_african_lyre: {
+    id: 'east_african_lyre',
+    name: 'East African Rift Valley Pentatonic',
+    origin: 'East African Great Lakes & Rift Valley',
+    rootHz: 293.66,
+    cents: [0, 200, 400, 700, 900, 1200, 1400, 1600],
+    labels: ['D', 'E', 'F♯', 'A', 'B', "D'", "E'", "F♯'"],
+    degrees: ['1', '2', '3', '5', '6', '8', '9', '10'],
+    description:
+      'Interlocking five-tone tuning of the Luo nyatiti lyre, Baganda endongo, and East African ngoma percussion ensembles.',
+    tempoBpm: 116,
+    percussionVoice: 'djembe',
+    defaultVoice: 'kora',
+    phrase: [
+      { pad: 0, beats: 0.5, vel: 0.86, dur: 1.2, perc: 'bass' },
+      { pad: 3, beats: 0.5, vel: 0.82, dur: 1.2, perc: 'tone' },
+      { pad: 2, beats: 0.5, vel: 0.8, dur: 1.1, perc: null },
+      { pad: 4, beats: 0.5, vel: 0.86, dur: 1.3, perc: 'slap' },
+      { pad: 5, beats: 0.75, vel: 0.9, dur: 1.5, perc: 'bass' },
+      { pad: 4, beats: 0.5, vel: 0.82, dur: 1.2, perc: null },
+      { pad: 3, beats: 0.5, vel: 0.84, dur: 1.2, perc: 'tone' },
+      { pad: 1, beats: 0.5, vel: 0.78, dur: 1.1, perc: 'slap' },
+      { pad: 2, beats: 0.5, vel: 0.82, dur: 1.2, perc: null },
+      { pad: 0, beats: 1.25, vel: 0.9, dur: 1.9, perc: 'bass' }
+    ]
   }
 };
 
@@ -615,6 +751,16 @@ const VOICE_ALIASES = {
   pipa: 'koto',
   shamisen: 'banjo',
   gayageum: 'koto',
+  geomungo: 'koto',
+  krar: 'harp',
+  begena: 'harp',
+  valiha: 'harp',
+  nyatiti: 'kora',
+  endongo: 'kora',
+  dramnyen: 'oud',
+  dranyen: 'oud',
+  guitarra_portuguesa: 'guitar',
+  arpa_paraguaya: 'harp',
   dan_tranh: 'guzheng',
   guqin: 'guzheng',
   santoor: 'kantele',
@@ -670,6 +816,7 @@ const VOICE_ALIASES = {
   sarangi: 'kamancheh',
   rebab: 'kamancheh',
   masenqo: 'kamancheh',
+  masinko: 'kamancheh',
   gadulka: 'kamancheh',
   cello: 'morin_khuur',
   gusle: 'morin_khuur',
@@ -691,6 +838,8 @@ const VOICE_ALIASES = {
   frame_drum: 'bodhran',
   riq: 'darbuka',
   cajon: 'djembe',
+  ngoma: 'djembe',
+  boduberu: 'djembe',
   pandeiro: 'bodhran',
   maracas: 'darbuka'
 };
@@ -1001,56 +1150,65 @@ function findCountryPercussionVoice(country, scaleId) {
 }
 
 // ============================================================================
-// Canonical 40 Real World Music Tracks — Resolution & Metadata Defaults
+// Canonical 47 Real World Music Tracks — Resolution & Metadata Defaults
 // ============================================================================
 
 const TRACK_DEFAULTS = {
-  sitar_raga: { title: 'Raga Yaman — Classical Hindustani Sitar', region: 'South Asia' },
-  tabla_rhythm: { title: 'Hindustani Tabla — Classical Percussion', region: 'South Asia' },
-  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia' },
-  shakuhachi_japan: { title: 'Shika no Tone — Bamboo Shakuhachi Flute', region: 'East Asia' },
-  guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Zither', region: 'East Asia' },
-  erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia' },
-  gayageum_korea: { title: 'Gayageum — Traditional Korean 12-String Zither', region: 'East Asia' },
-  morin_khuur_mongolia: { title: 'Steppe Overtone & Khoomei — Mongolia & Tuva', region: 'Inner Asia' },
-  oud_arabic: { title: 'Maqam Taqsim — Classical Arabic Oud', region: 'Middle East & North Africa' },
-  darbuka_middle_east: { title: 'Darbuka — Middle Eastern Goblet Drum Rhythms', region: 'Middle East & North Africa' },
-  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia' },
-  duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Soul Melody', region: 'Caucasus' },
-  saz_turkey: { title: 'Bağlama Saz — Anatolian Long-Necked Lute', region: 'Anatolia' },
-  komuz_central_asia: { title: 'Silk Road Ensemble — Central Asian Lutes & Percussion', region: 'Central Asia' },
-  gamelan_indonesia: { title: 'Balinese Gamelan — Shimmering Bronze Metallophones', region: 'Southeast Asia' },
-  khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Mainland Southeast Asia', region: 'Southeast Asia' },
-  dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia' },
-  kora_west_africa: { title: 'Mandé Griot Instrumental — West African Balafon & Strings', region: 'West Africa' },
-  djembe_balafon_africa: { title: 'Sénoufo Djembe & Balafon — West African Polyrhythm', region: 'West & Central Africa' },
-  mbira_southern_africa: { title: 'Shona Mbira (Saungweme & Nyamaropa Tuning)', region: 'Southern & East Africa' },
-  krar_ethiopia: { title: 'East African Acoustic Pluck & Groove', region: 'Horn & East Africa' },
-  valiha_madagascar: { title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha', region: 'Madagascar & Indian Ocean' },
-  bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles' },
-  celtic_harp: { title: 'Achaidh Cheide — Traditional Irish Acoustic Air', region: 'Ireland & Atlantic Europe' },
-  flamenco_guitar: { title: 'Tango de Triana — Andalusian Flamenco Guitar', region: 'Iberia & Mediterranean' },
-  nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle', region: 'Nordic & Baltic Europe' },
-  alphorn_alpine: { title: 'Mountain Tulnic & Alpine Wooden Horn', region: 'Alpine Europe' },
-  accordion_musette: { title: 'Parisian — French Solo Accordion Musette', region: 'Western Europe' },
-  balalaika_slavic: { title: 'Korobeiniki — Eastern European Folk Ensemble', region: 'Slavic & Eastern Europe' },
-  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean' },
-  balkan_folk: { title: 'Oj Javore i Kolo — Traditional Balkan Dance', region: 'Balkans & Southeastern Europe' },
-  bandoneon_tango: { title: 'Solo Bandoneón — Rioplatense Tango Bellows', region: 'Southern Cone' },
-  zampona_andean: { title: 'Sikus Malta — Andean Zampoña Panpipe Ensemble', region: 'Central Andes' },
-  charango_andean: { title: 'Peras Peras — Cusco Andean Folk Strings', region: 'Andean Highlands' },
-  samba_brazil: { title: 'Choro Carioca — Brazilian Acoustic Strings & Rhythm', region: 'Brazil' },
-  marimba_latin: { title: 'Las Chiapanecas — Latin American Wooden Marimba', region: 'Mesoamerica & Central America' },
-  steelpan_caribbean: { title: 'Calypso Rhythm — Caribbean Island Groove', region: 'Caribbean' },
-  banjo_north_america: { title: 'Appalachian Old-Time Banjo', region: 'North America' },
-  didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Australian Circular Drone', region: 'Australia' },
-  polynesian_pacific: { title: 'Pacific Island Ukulele — Sunlit Oceanic Melody', region: 'Polynesia & Pacific Islands' }
+  sitar_raga: { title: 'Raga Yaman — Classical Hindustani Sitar', region: 'South Asia', authenticity: 'field_recording' },
+  tabla_rhythm: { title: 'Hindustani Tabla — Classical Percussion Demo', region: 'South Asia', authenticity: 'field_recording' },
+  himalayan_folk: { title: 'Himalayan Gandarbha Sarangi — Mountain Folk Strings', region: 'Himalayas (Bhutan & Nepal)', authenticity: 'regional_standin' },
+  indian_ocean_percussion: { title: 'Swahili Coast Ngoma — Indian Ocean Maritime Drum Tradition', region: 'Indian Ocean Maritime Islands', authenticity: 'regional_standin' },
+  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia', authenticity: 'field_recording' },
+  shakuhachi_japan: { title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute', region: 'East Asia', authenticity: 'field_recording' },
+  guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Guqin Zither', region: 'East Asia', authenticity: 'field_recording' },
+  erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia', authenticity: 'field_recording' },
+  gayageum_korea: { title: 'Traditional Gayageum — Korean 12-String Zither', region: 'East Asia', authenticity: 'field_recording' },
+  morin_khuur_mongolia: { title: 'Tuvan Sygyt Overtone Singing — Inner Asian Steppe Khoomei', region: 'Inner Asia', authenticity: 'regional_standin' },
+  oud_arabic: { title: 'Solo Arabic Oud — Maqam Improvisation', region: 'Middle East & North Africa', authenticity: 'field_recording' },
+  darbuka_middle_east: { title: 'Egyptian Darbuka — Middle Eastern Goblet Drum', region: 'Middle East & North Africa', authenticity: 'field_recording' },
+  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia', authenticity: 'field_recording' },
+  duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Double-Reed Melody', region: 'Caucasus', authenticity: 'field_recording' },
+  saz_turkey: { title: 'Bağlama Saz — Anatolian Long-Necked Lute', region: 'Anatolia', authenticity: 'field_recording' },
+  komuz_central_asia: { title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road', region: 'Central Asia', authenticity: 'field_recording' },
+  gamelan_indonesia: { title: 'Balinese Gamelan Xylophone — Field Recording', region: 'Southeast Asia', authenticity: 'field_recording' },
+  khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Wat Khung Taphao, Thailand', region: 'Southeast Asia', authenticity: 'field_recording' },
+  dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia', authenticity: 'field_recording' },
+  kora_west_africa: { title: 'West African Kora & Calabash — Live Field Recording', region: 'West Africa', authenticity: 'field_recording' },
+  djembe_balafon_africa: { title: 'Sénoufo Balafon & Djembe — West African Polyrhythm', region: 'West & Central Africa', authenticity: 'field_recording' },
+  mbira_southern_africa: { title: 'Shona Kalimba / Mbira (Saungweme Tuning)', region: 'Southern & East Africa', authenticity: 'field_recording' },
+  krar_ethiopia: { title: 'Ethiopian Begena Lyre — Traditional Horn of Africa Strings', region: 'Horn & East Africa', authenticity: 'field_recording' },
+  valiha_madagascar: { title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha', region: 'Madagascar & Indian Ocean', authenticity: 'field_recording' },
+  bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles', authenticity: 'field_recording' },
+  celtic_harp: { title: "Ar C'hraoñv Kelvez — Traditional Celtic Harp", region: 'Ireland & Atlantic Celtic Europe', authenticity: 'field_recording' },
+  flamenco_guitar: { title: 'Tango de Triana — Andalusian Flamenco Guitar', region: 'Spain & Iberia', authenticity: 'field_recording' },
+  italian_folk: { title: 'Celebre Tarantella — Traditional Neapolitan Ensemble', region: 'Italy & Central Mediterranean', authenticity: 'field_recording' },
+  portuguese_fado: { title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble', region: 'Portugal & Lusophone Atlantic', authenticity: 'field_recording' },
+  nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle', region: 'Scandinavia & North Atlantic', authenticity: 'field_recording' },
+  kantele_nordic: { title: 'Traditional 5-String Kantele — Finnish Plucked Zither', region: 'Finland & Baltic Finnic Europe', authenticity: 'field_recording' },
+  alphorn_alpine: { title: 'Swiss Alphorn Ensemble at Walensee — Alpine Horn', region: 'Alpine Europe', authenticity: 'field_recording' },
+  accordion_musette: { title: 'Joinville-Musette (1935) — French Bal-Musette Accordion', region: 'Western Europe', authenticity: 'field_recording' },
+  central_europe_folk: { title: 'Csárdás — Central European & Hungarian Folk Dance', region: 'Central & Baltic Europe', authenticity: 'field_recording' },
+  balalaika_slavic: { title: 'Dudochka — Traditional East Slavic Bandura Dance', region: 'Slavic & Eastern Europe', authenticity: 'field_recording' },
+  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean', authenticity: 'field_recording' },
+  balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'field_recording' },
+  bandoneon_tango: { title: 'Solo Bandoneón — Rioplatense Tango Bellows', region: 'Southern Cone', authenticity: 'field_recording' },
+  paraguayan_harp: { title: 'Alma Llanera — South American Diatonic Folk Harp', region: 'Paraguay & South American Harp', authenticity: 'regional_standin' },
+  zampona_andean: { title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble', region: 'Central Andes', authenticity: 'field_recording' },
+  charango_andean: { title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)', region: 'Andean Highlands', authenticity: 'field_recording' },
+  samba_brazil: { title: 'Choro n°1 — Brazilian Acoustic Choro Strings', region: 'Brazil', authenticity: 'field_recording' },
+  marimba_latin: { title: 'Las Chiapanecas — Chiapas Wooden Marimba', region: 'Mesoamerica & Central America', authenticity: 'field_recording' },
+  steelpan_caribbean: { title: 'Court House Scandal (1957) — Caribbean Calypso', region: 'Caribbean', authenticity: 'field_recording' },
+  banjo_north_america: { title: "Don't Let Your Deal Go Down — Appalachian Banjo", region: 'North America', authenticity: 'field_recording' },
+  didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Australian Circular Drone', region: 'Australia', authenticity: 'field_recording' },
+  polynesian_pacific: { title: 'Resonator Ukulele — Pacific Island Plucked Strings', region: 'Polynesia & Pacific Islands', authenticity: 'field_recording' }
 };
 
 const ISO2_TO_TRACK = {
-  // South Asia
-  IN: 'sitar_raga', BD: 'sitar_raga', PK: 'sitar_raga', AF: 'sitar_raga', NP: 'sitar_raga', BT: 'sitar_raga',
-  LK: 'tabla_rhythm', MV: 'tabla_rhythm',
+  // South Asia & Himalayas
+  IN: 'sitar_raga', BD: 'sitar_raga', PK: 'sitar_raga', AF: 'sitar_raga', NP: 'sitar_raga',
+  BT: 'himalayan_folk',
+  LK: 'tabla_rhythm',
+  MV: 'indian_ocean_percussion',
   // East & Inner Asia
   JP: 'koto_japan', CN: 'guzheng_china', TW: 'guzheng_china', SG: 'guzheng_china',
   KR: 'gayageum_korea', KP: 'gayageum_korea', MN: 'morin_khuur_mongolia',
@@ -1079,22 +1237,27 @@ const ISO2_TO_TRACK = {
   LS: 'mbira_southern_africa', RW: 'mbira_southern_africa', BI: 'mbira_southern_africa',
   // Europe
   GB: 'bagpipes_celtic', IE: 'celtic_harp',
-  ES: 'flamenco_guitar', PT: 'flamenco_guitar', IT: 'flamenco_guitar', MT: 'flamenco_guitar', CY: 'flamenco_guitar',
-  SE: 'nyckelharpa_nordic', NO: 'nyckelharpa_nordic', FI: 'nyckelharpa_nordic', IS: 'nyckelharpa_nordic',
-  DK: 'nyckelharpa_nordic', EE: 'nyckelharpa_nordic', LV: 'nyckelharpa_nordic', LT: 'nyckelharpa_nordic',
+  ES: 'flamenco_guitar',
+  PT: 'portuguese_fado',
+  IT: 'italian_folk', SM: 'italian_folk', VA: 'italian_folk', MT: 'italian_folk',
+  CY: 'bouzouki_greek',
+  SE: 'nyckelharpa_nordic', NO: 'nyckelharpa_nordic', IS: 'nyckelharpa_nordic', DK: 'nyckelharpa_nordic',
+  FI: 'kantele_nordic', EE: 'kantele_nordic',
   CH: 'alphorn_alpine', AT: 'alphorn_alpine', LI: 'alphorn_alpine',
   FR: 'accordion_musette', BE: 'accordion_musette', NL: 'accordion_musette', LU: 'accordion_musette',
-  MC: 'accordion_musette', DE: 'accordion_musette', SM: 'accordion_musette', VA: 'accordion_musette', AD: 'accordion_musette',
+  MC: 'accordion_musette', DE: 'accordion_musette', AD: 'accordion_musette',
+  PL: 'central_europe_folk', CZ: 'central_europe_folk', SK: 'central_europe_folk',
+  HU: 'central_europe_folk', LT: 'central_europe_folk', LV: 'central_europe_folk',
   RU: 'balalaika_slavic', BY: 'balalaika_slavic', UA: 'balalaika_slavic', MD: 'balalaika_slavic',
-  PL: 'balalaika_slavic', CZ: 'balalaika_slavic', SK: 'balalaika_slavic',
   GR: 'bouzouki_greek',
   RS: 'balkan_folk', HR: 'balkan_folk', BA: 'balkan_folk', ME: 'balkan_folk', MK: 'balkan_folk',
-  AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', HU: 'balkan_folk', SI: 'balkan_folk',
+  AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', SI: 'balkan_folk',
   XK: 'balkan_folk', GE: 'balkan_folk',
   // Americas
   AR: 'bandoneon_tango', UY: 'bandoneon_tango',
+  PY: 'paraguayan_harp',
   PE: 'zampona_andean', EC: 'zampona_andean',
-  BO: 'charango_andean', CL: 'charango_andean', PY: 'charango_andean', VE: 'charango_andean',
+  BO: 'charango_andean', CL: 'charango_andean', VE: 'charango_andean',
   BR: 'samba_brazil',
   MX: 'marimba_latin', GT: 'marimba_latin', BZ: 'marimba_latin', HN: 'marimba_latin',
   SV: 'marimba_latin', NI: 'marimba_latin', CR: 'marimba_latin', PA: 'marimba_latin', CO: 'marimba_latin',
@@ -1113,6 +1276,8 @@ const ISO2_TO_TRACK = {
 const VOICE_TO_TRACK = {
   sitar: 'sitar_raga',
   tabla: 'tabla_rhythm',
+  dramnyen: 'himalayan_folk',
+  boduberu: 'indian_ocean_percussion',
   koto: 'koto_japan',
   shakuhachi: 'shakuhachi_japan',
   guzheng: 'guzheng_china',
@@ -1130,11 +1295,18 @@ const VOICE_TO_TRACK = {
   kora: 'kora_west_africa',
   djembe: 'djembe_balafon_africa',
   mbira: 'mbira_southern_africa',
+  krar: 'krar_ethiopia',
+  begena: 'krar_ethiopia',
+  valiha: 'valiha_madagascar',
   bagpipes: 'bagpipes_celtic',
   harp: 'celtic_harp',
   guitar: 'flamenco_guitar',
+  mandolin: 'italian_folk',
+  guitarra_portuguesa: 'portuguese_fado',
+  arpa_paraguaya: 'paraguayan_harp',
   nyckelharpa: 'nyckelharpa_nordic',
-  kantele: 'nyckelharpa_nordic',
+  kantele: 'kantele_nordic',
+  cimbalom: 'central_europe_folk',
   alphorn: 'alphorn_alpine',
   accordion: 'accordion_musette',
   balalaika: 'balalaika_slavic',
@@ -1157,6 +1329,11 @@ const SCALE_TO_TRACK = {
   yo_pentatonic: 'koto_japan',
   in_pentatonic: 'shakuhachi_japan',
   chinese_pentatonic: 'guzheng_china',
+  korean_pyeongjo: 'gayageum_korea',
+  mongolian_pentatonic: 'morin_khuur_mongolia',
+  ethiopian_qenet: 'krar_ethiopia',
+  malagasy_valiha: 'valiha_madagascar',
+  east_african_lyre: 'krar_ethiopia',
   pelog: 'gamelan_indonesia',
   slendro: 'gamelan_indonesia',
   west_african_penta: 'kora_west_africa',
@@ -1267,6 +1444,20 @@ export class EthnoAudioEngine {
     this._currentTrackTitle = null;
     this._currentTrackPerformer = null;
     this._currentTrackLicense = null;
+    this._currentTrackSourceFile = null;
+    this._currentTrackAuthenticity = null;
+
+    // Seamless crossfaded looping & playback progress state (default loop=true in Music Studio)
+    this._loopEnabled = true;
+    this._sessionLoop = true;
+    this._playbackStartCtxTime = 0;
+    this._playbackStartWallMs = 0;
+    this._playbackDurationSec = 0;
+    this._loopOverlapSec = 0.85;
+    this._activeTrackBuffer = null;
+    this._activeTrackVolume = 0.94;
+    this._activeLoopSources = [];
+    this._loopScheduleTimer = null;
 
     // Melody / real-track playback state
     this._melodyToken = 0;
@@ -1342,19 +1533,21 @@ export class EthnoAudioEngine {
       (instrumentSpec === null || instrumentSpec === undefined || instrumentSpec === 0)
     ) {
       const mt = country.musicTrack;
-      const trackId = mt.trackId || country.musicTrackId || resolveCountryTrackId(country);
+      const trackId = mt.trackId || mt.id || country.musicTrackId || resolveCountryTrackId(country);
       const manifestHit = this._musicManifest[trackId] || {};
       const defaults = TRACK_DEFAULTS[trackId] || {};
+      const file = manifestHit.file || mt.file;
       return {
         trackId,
-        file: mt.file,
-        url: normalizeAssetUrl(mt.file),
-        title: mt.title || manifestHit.title || defaults.title || 'Traditional World Music',
-        performer: mt.performer || manifestHit.performer || 'Traditional Ensemble',
-        sourceFile: mt.sourceFile || manifestHit.sourceFile || '',
-        license: mt.license || manifestHit.license || 'Open License',
-        region: mt.region || manifestHit.region || defaults.region || country.musicRegionLabel || '',
-        durationSec: mt.durationSec || manifestHit.durationSec || 12
+        file,
+        url: normalizeAssetUrl(file),
+        title: manifestHit.title || mt.title || defaults.title || 'Traditional World Music',
+        performer: manifestHit.performer || mt.performer || 'Traditional Ensemble',
+        sourceFile: manifestHit.sourceFile || mt.sourceFile || '',
+        license: manifestHit.license || mt.license || 'Open License',
+        authenticity: manifestHit.authenticity || mt.authenticity || defaults.authenticity || 'field_recording',
+        region: manifestHit.region || mt.region || defaults.region || country.musicRegionLabel || '',
+        durationSec: manifestHit.durationSec || mt.durationSec || 20
       };
     }
 
@@ -1371,8 +1564,112 @@ export class EthnoAudioEngine {
       performer: manifestHit.performer || 'Wikimedia Commons Recording',
       sourceFile: manifestHit.sourceFile || '',
       license: manifestHit.license || 'CC BY-SA / Public Domain',
+      authenticity: manifestHit.authenticity || defaults.authenticity || 'field_recording',
       region: manifestHit.region || defaults.region || country?.musicRegionLabel || '',
-      durationSec: manifestHit.durationSec || 12
+      durationSec: manifestHit.durationSec || 20
+    };
+  }
+
+  setLoop(enabled) {
+    this._loopEnabled = Boolean(enabled);
+    this._sessionLoop = this._loopEnabled;
+
+    if (this._activeHtmlAudio) {
+      try {
+        this._activeHtmlAudio.loop = this._loopEnabled;
+      } catch {}
+    }
+
+    if (this._melodyPlaying && this._activeTrackBuffer && this.ctx) {
+      if (!this._loopEnabled) {
+        // Cancel any upcoming crossfade loop timer and stop any future-queued pass that hasn't begun
+        if (this._loopScheduleTimer) {
+          clearTimeout(this._loopScheduleTimer);
+          this._loopScheduleTimer = null;
+        }
+        const now = this.ctx.currentTime;
+        const kept = [];
+        for (const entry of this._activeLoopSources) {
+          if (entry.startCtxTime > now + 0.05) {
+            try {
+              entry.src.onended = null;
+              entry.src.stop();
+            } catch {}
+          } else {
+            kept.push(entry);
+          }
+        }
+        this._activeLoopSources = kept;
+      } else if (!this._loopScheduleTimer && this._activeLoopSources.length > 0) {
+        // Re-arm seamless crossfade loop for the currently active pass
+        const latest = this._activeLoopSources[this._activeLoopSources.length - 1];
+        const dur = this._activeTrackBuffer.duration || this._playbackDurationSec || 20;
+        const overlap = dur >= 4.0 ? 0.85 : Math.min(0.35, dur * 0.2);
+        const nextStart = Math.max(this.ctx.currentTime + 0.05, latest.endCtxTime - overlap);
+        this._scheduleNextLoopPass(
+          this._melodyToken,
+          this._activeTrackBuffer,
+          this._activeTrackVolume,
+          nextStart,
+          overlap
+        );
+      }
+    }
+
+    return this._loopEnabled;
+  }
+
+  isLoopEnabled() {
+    return Boolean(this._loopEnabled);
+  }
+
+  getPlaybackProgress() {
+    const duration = Math.round((this._playbackDurationSec || 0) * 100) / 100;
+    const looping = Boolean(this._melodyPlaying ? this._sessionLoop : this._loopEnabled);
+
+    if (!this._melodyPlaying) {
+      return {
+        currentTime: 0,
+        duration,
+        ratio: 0,
+        looping
+      };
+    }
+
+    if (this._activeHtmlAudio) {
+      const elDur = Number.isFinite(this._activeHtmlAudio.duration) && this._activeHtmlAudio.duration > 0
+        ? this._activeHtmlAudio.duration
+        : (duration || 20);
+      const cur = Number.isFinite(this._activeHtmlAudio.currentTime)
+        ? clamp(this._activeHtmlAudio.currentTime, 0, elDur)
+        : 0;
+      const ratio = elDur > 0 ? clamp(cur / elDur, 0, 1) : 0;
+      return {
+        currentTime: Math.round(cur * 100) / 100,
+        duration: Math.round(elDur * 100) / 100,
+        ratio: Math.round(ratio * 10000) / 10000,
+        looping
+      };
+    }
+
+    const effDur = duration > 0 ? duration : 20;
+    let rawElapsed = 0;
+    if (this.ctx && this._playbackStartCtxTime > 0) {
+      rawElapsed = Math.max(0, this.ctx.currentTime - this._playbackStartCtxTime);
+    } else if (this._playbackStartWallMs > 0) {
+      rawElapsed = Math.max(0, (performance.now() - this._playbackStartWallMs) / 1000);
+    }
+
+    const currentTime = looping
+      ? (rawElapsed % effDur)
+      : clamp(rawElapsed, 0, effDur);
+    const ratio = effDur > 0 ? clamp(currentTime / effDur, 0, 1) : 0;
+
+    return {
+      currentTime: Math.round(currentTime * 100) / 100,
+      duration: Math.round(effDur * 100) / 100,
+      ratio: Math.round(ratio * 10000) / 10000,
+      looping
     };
   }
 
@@ -2762,6 +3059,7 @@ export class EthnoAudioEngine {
     let onNote = null;
     let onEnd = null;
     let volumeScale = 1.0;
+    let loopOverride = null;
 
     if (typeof optionsOrInstrument === 'string' || typeof optionsOrInstrument === 'number') {
       instrumentSpec = optionsOrInstrument;
@@ -2773,6 +3071,9 @@ export class EthnoAudioEngine {
         0;
       onNote = optionsOrInstrument.onNote || null;
       onEnd = optionsOrInstrument.onEnd || null;
+      if (typeof optionsOrInstrument.loop === 'boolean') {
+        loopOverride = optionsOrInstrument.loop;
+      }
       if (typeof optionsOrInstrument.volume === 'number' && Number.isFinite(optionsOrInstrument.volume)) {
         volumeScale = clamp(optionsOrInstrument.volume, 0.15, 1.0);
       } else if (optionsOrInstrument.soft) {
@@ -2790,14 +3091,20 @@ export class EthnoAudioEngine {
     const token = this._melodyToken;
     this._melodyPlaying = true;
     this._melodyOnEnd = typeof onEnd === 'function' ? onEnd : null;
+    this._sessionLoop = loopOverride !== null ? loopOverride : this._loopEnabled;
 
     this._audioSource = 'recorded';
     this._currentTrackId = trackInfo.trackId;
     this._currentTrackTitle = trackInfo.title;
     this._currentTrackPerformer = trackInfo.performer;
     this._currentTrackLicense = trackInfo.license;
+    this._currentTrackSourceFile = trackInfo.sourceFile || null;
+    this._currentTrackAuthenticity = trackInfo.authenticity || 'field_recording';
+    this._playbackDurationSec = trackInfo.durationSec || 20;
+    this._playbackStartCtxTime = this.ctx ? this.ctx.currentTime : 0;
+    this._playbackStartWallMs = performance.now();
     this._lastVoice = trackInfo.trackId;
-    this.notifyExternalAudioActivity((trackInfo.durationSec || 12) * 1000, 380);
+    this.notifyExternalAudioActivity((trackInfo.durationSec || 20) * 1000, 380);
 
     // Kick off real recorded .m4a playback (Web Audio decoded AudioBuffer -> HTML5 <audio> fallback -> synth fallback)
     this._startRecordedPlayback({
@@ -2818,8 +3125,14 @@ export class EthnoAudioEngine {
       clearInterval(this._padPulseInterval);
       this._padPulseInterval = null;
     }
+    if (this._loopScheduleTimer) {
+      clearTimeout(this._loopScheduleTimer);
+      this._loopScheduleTimer = null;
+    }
     for (const t of this._melodyTimers) clearTimeout(t);
     this._melodyTimers = [];
+    this._activeLoopSources = [];
+    this._activeTrackBuffer = null;
     this._activeTrackSource = null;
     this._activeTrackGain = null;
     this._activeHtmlAudio = null;
@@ -2898,6 +3211,82 @@ export class EthnoAudioEngine {
     }, 110);
   }
 
+  _launchBufferPass(token, buffer, targetVol, passStartCtxTime, isFirstPass, overlapSec) {
+    if (token !== this._melodyToken || !this.ctx || !this.directBus) return;
+    const ctx = this.ctx;
+    const dur = Math.max(0.5, buffer.duration);
+    const startAt = Math.max(ctx.currentTime + 0.005, passStartCtxTime);
+    const fadeInSec = isFirstPass ? 0.15 : Math.min(overlapSec, dur * 0.25);
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.linearRampToValueAtTime(targetVol, startAt + fadeInSec);
+
+    // Subtle smooth fade-out tail so overlapping loop crossfades stay completely click-free
+    const tailStart = Math.max(startAt + fadeInSec + 0.05, startAt + dur - overlapSec);
+    gain.gain.setValueAtTime(targetVol, tailStart);
+    gain.gain.linearRampToValueAtTime(0.0001, startAt + dur);
+
+    src.connect(gain);
+    gain.connect(this.directBus);
+
+    const entry = {
+      src,
+      gain,
+      startCtxTime: startAt,
+      endCtxTime: startAt + dur
+    };
+    this._activeLoopSources.push(entry);
+    this._activeTrackSource = src;
+    this._activeTrackGain = gain;
+    this._playbackDurationSec = dur;
+    this._playbackStartCtxTime = startAt;
+    this._playbackStartWallMs = performance.now() + Math.max(0, (startAt - ctx.currentTime) * 1000);
+
+    const durMs = Math.round(dur * 1000);
+    this.notifyExternalAudioActivity(durMs + 450, 380);
+
+    src.onended = () => {
+      this._activeLoopSources = this._activeLoopSources.filter((s) => s !== entry);
+      if (token === this._melodyToken && !this._sessionLoop && this._activeLoopSources.length === 0) {
+        this._finishMelodySession(token);
+      }
+    };
+
+    src.start(startAt);
+
+    if (this._sessionLoop) {
+      const nextStartCtxTime = startAt + Math.max(0.5, dur - overlapSec);
+      this._scheduleNextLoopPass(token, buffer, targetVol, nextStartCtxTime, overlapSec);
+    } else {
+      const safety = setTimeout(() => {
+        if (token === this._melodyToken && !this._sessionLoop) {
+          this._finishMelodySession(token);
+        }
+      }, durMs + 750);
+      this._melodyTimers.push(safety);
+    }
+  }
+
+  _scheduleNextLoopPass(token, buffer, targetVol, nextStartCtxTime, overlapSec) {
+    if (this._loopScheduleTimer) {
+      clearTimeout(this._loopScheduleTimer);
+      this._loopScheduleTimer = null;
+    }
+    if (!this.ctx) return;
+    // Arm ~0.45s before the exact Web Audio sample-accurate crossfade start time
+    const leadSec = 0.45;
+    const waitMs = Math.max(40, Math.round((nextStartCtxTime - this.ctx.currentTime - leadSec) * 1000));
+    this._loopScheduleTimer = setTimeout(() => {
+      this._loopScheduleTimer = null;
+      if (token !== this._melodyToken || !this._melodyPlaying || !this._sessionLoop || !this.ctx) return;
+      this._launchBufferPass(token, buffer, targetVol, nextStartCtxTime, false, overlapSec);
+    }, waitMs);
+  }
+
   async _startRecordedPlayback({ token, country, trackInfo, notes, scaleId, instrumentSpec, volumeScale, onNote }) {
     const url = trackInfo.url;
 
@@ -2913,37 +3302,15 @@ export class EthnoAudioEngine {
           }
           if (token !== this._melodyToken) return;
 
-          const src = ctx.createBufferSource();
-          src.buffer = buffer;
-
-          const gain = ctx.createGain();
-          const now = ctx.currentTime + 0.005;
           const targetVol = clamp(volumeScale * 0.94, 0.08, 1.0);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(targetVol, now + 0.15);
+          const overlapSec = buffer.duration >= 4.0 ? this._loopOverlapSec : Math.min(0.35, buffer.duration * 0.2);
 
-          src.connect(gain);
-          gain.connect(this.directBus);
-
-          this._activeTrackSource = src;
-          this._activeTrackGain = gain;
+          this._activeTrackBuffer = buffer;
+          this._activeTrackVolume = targetVol;
           this._audioSource = 'recorded';
 
-          const durMs = Math.round(buffer.duration * 1000);
-          this.notifyExternalAudioActivity(durMs + 250, 380);
           this._startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote);
-
-          src.onended = () => {
-            this._finishMelodySession(token);
-          };
-
-          // Safety timer in case onended never fires on a suspended tab
-          const safety = setTimeout(() => {
-            this._finishMelodySession(token);
-          }, durMs + 650);
-          this._melodyTimers.push(safety);
-
-          src.start(now);
+          this._launchBufferPass(token, buffer, targetVol, ctx.currentTime + 0.005, true, overlapSec);
           return;
         }
       } catch {
@@ -2979,6 +3346,7 @@ export class EthnoAudioEngine {
       el.preload = 'auto';
       el.crossOrigin = 'anonymous';
       el.src = url;
+      el.loop = Boolean(this._sessionLoop);
       el.muted = this._muted;
       el.volume = clamp(volumeScale * 0.86, 0.05, 1.0);
 
@@ -2990,7 +3358,9 @@ export class EthnoAudioEngine {
       };
 
       el.onended = () => {
-        this._finishMelodySession(token);
+        if (!el.loop) {
+          this._finishMelodySession(token);
+        }
       };
       el.onerror = () => {
         if (this._activeHtmlAudio === el) this._activeHtmlAudio = null;
@@ -3008,11 +3378,18 @@ export class EthnoAudioEngine {
               return;
             }
             this._audioSource = 'recorded-html5';
-            const estMs = Math.round(((Number.isFinite(el.duration) && el.duration > 1 ? el.duration : trackInfo.durationSec) || 12) * 1000);
+            const durSec = (Number.isFinite(el.duration) && el.duration > 1 ? el.duration : trackInfo.durationSec) || 20;
+            this._playbackDurationSec = durSec;
+            this._playbackStartWallMs = performance.now();
+            const estMs = Math.round(durSec * 1000);
             this.notifyExternalAudioActivity(estMs + 250, 380);
             this._startPadEnergyPulses(token, notes, scaleId, trackInfo, onNote);
-            const safety = setTimeout(() => this._finishMelodySession(token), estMs + 800);
-            this._melodyTimers.push(safety);
+            if (!this._sessionLoop) {
+              const safety = setTimeout(() => {
+                if (!this._sessionLoop) this._finishMelodySession(token);
+              }, estMs + 800);
+              this._melodyTimers.push(safety);
+            }
             done(true);
           })
           .catch(() => {
@@ -3109,14 +3486,24 @@ export class EthnoAudioEngine {
       clearInterval(this._padPulseInterval);
       this._padPulseInterval = null;
     }
+    if (this._loopScheduleTimer) {
+      clearTimeout(this._loopScheduleTimer);
+      this._loopScheduleTimer = null;
+    }
     for (const t of this._melodyTimers) clearTimeout(t);
     this._melodyTimers = [];
 
-    if (this._activeTrackSource) {
-      const src = this._activeTrackSource;
-      const gain = this._activeTrackGain;
-      this._activeTrackSource = null;
-      this._activeTrackGain = null;
+    const activeEntries = this._activeLoopSources.length > 0
+      ? this._activeLoopSources
+      : (this._activeTrackSource ? [{ src: this._activeTrackSource, gain: this._activeTrackGain }] : []);
+    this._activeLoopSources = [];
+    this._activeTrackBuffer = null;
+    this._activeTrackSource = null;
+    this._activeTrackGain = null;
+
+    for (const entry of activeEntries) {
+      const { src, gain } = entry;
+      if (!src) continue;
       src.onended = null;
       try {
         if (this.ctx && gain) {
@@ -3304,6 +3691,8 @@ export class EthnoAudioEngine {
     this._currentTrackTitle = trackInfo.title;
     this._currentTrackPerformer = trackInfo.performer;
     this._currentTrackLicense = trackInfo.license;
+    this._currentTrackSourceFile = trackInfo.sourceFile || null;
+    this._currentTrackAuthenticity = trackInfo.authenticity || 'field_recording';
     this._audioSource = 'recorded';
 
     const playRealExcerpt = async () => {
@@ -3468,12 +3857,17 @@ export class EthnoAudioEngine {
       lastVoice: this._lastVoice,
       lastScale: this._lastScale,
       audioSource: this._audioSource,
+      looping: Boolean(this._loopEnabled),
       currentTrackId: this._currentTrackId,
       currentTrackTitle: this._currentTrackTitle,
       currentTrackPerformer: this._currentTrackPerformer,
       currentTrackLicense: this._currentTrackLicense,
+      currentTrackSourceFile: this._currentTrackSourceFile,
+      currentTrackAuthenticity: this._currentTrackAuthenticity,
+      progress: this.getPlaybackProgress(),
       manifestLoaded: Object.keys(this._musicManifest).length > 0,
-      trackCount: Object.keys(this._musicManifest).length
+      trackCount: Object.keys(this._musicManifest).length,
+      scaleCount: Object.keys(SCALES).length
     };
   }
 }

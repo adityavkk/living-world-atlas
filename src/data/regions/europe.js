@@ -123,7 +123,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'iberian_phrygian',
-    musicTrackId: 'flamenco_guitar',
+    musicTrackId: 'accordion_musette',
     instruments: [
       {
         id: 'acordio_diatonic_ad',
@@ -946,7 +946,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'balkan_folk',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'dudy_cz',
@@ -1154,7 +1154,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'celtic_harp',
+    musicTrackId: 'kantele_nordic',
     instruments: [
       {
         id: 'kannel_ee',
@@ -1258,7 +1258,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'celtic_harp',
+    musicTrackId: 'kantele_nordic',
     instruments: [
       {
         id: 'kantele_fi',
@@ -1701,7 +1701,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'balkan_aksak',
-    musicTrackId: 'balkan_folk',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'cimbalom_hu',
@@ -2013,7 +2013,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'iberian_phrygian',
-    musicTrackId: 'flamenco_guitar',
+    musicTrackId: 'italian_folk',
     instruments: [
       {
         id: 'mandolin_it',
@@ -2230,7 +2230,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'balalaika_slavic',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'kokles_lv',
@@ -2429,7 +2429,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'balkan_folk',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'kankles_lt',
@@ -2637,7 +2637,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'iberian_phrygian',
-    musicTrackId: 'flamenco_guitar',
+    musicTrackId: 'italian_folk',
     instruments: [
       {
         id: 'kitarra_ghana_mt',
@@ -3356,7 +3356,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'balkan_folk',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'suka_bilgorajska_pl',
@@ -3469,7 +3469,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'iberian_phrygian',
-    musicTrackId: 'flamenco_guitar',
+    musicTrackId: 'portuguese_fado',
     instruments: [
       {
         id: 'guitarra_portuguesa_pt',
@@ -3808,7 +3808,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'iberian_phrygian',
-    musicTrackId: 'accordion_musette',
+    musicTrackId: 'italian_folk',
     instruments: [
       {
         id: 'romagnolo_organetto_sm',
@@ -4007,7 +4007,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'balkan_aksak',
-    musicTrackId: 'balkan_folk',
+    musicTrackId: 'central_europe_folk',
     instruments: [
       {
         id: 'fujara_sk',
@@ -4753,7 +4753,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'mediterranean_iberian',
     scaleId: 'celtic_dorian',
-    musicTrackId: 'accordion_musette',
+    musicTrackId: 'italian_folk',
     instruments: [
       {
         id: 'vatican_pipe_organ_va',

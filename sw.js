@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   './assets/textures/earth_night.jpg',
   './assets/textures/earth_normal.jpg',
   './assets/textures/earth_specular.jpg',
-  './assets/textures/earth_clouds.png'
+  './assets/textures/earth_clouds.jpg'
 ];
 
 self.addEventListener('install', (event) => {

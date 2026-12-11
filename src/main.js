@@ -148,6 +148,18 @@ function createEthnoAudioBridge(ethnoAudio) {
 
     setMuted: (m) => ethnoAudio.setMuted(m),
     isMuted: () => ethnoAudio.isMuted(),
+    isLoopEnabled: () =>
+      typeof ethnoAudio.isLoopEnabled === 'function'
+        ? Boolean(ethnoAudio.isLoopEnabled())
+        : true,
+    setLoop: (enabled) =>
+      typeof ethnoAudio.setLoop === 'function'
+        ? ethnoAudio.setLoop(Boolean(enabled))
+        : Boolean(enabled),
+    getPlaybackProgress: () =>
+      typeof ethnoAudio.getPlaybackProgress === 'function'
+        ? ethnoAudio.getPlaybackProgress()
+        : null,
     getTrackInfo: (country, instSpec = null) =>
       typeof ethnoAudio.getTrackInfo === 'function'
         ? ethnoAudio.getTrackInfo(country, instSpec)
@@ -286,11 +298,11 @@ async function bootAtlas() {
     const iso2 = String(c.iso2 || c.code || c.cca2 || '').toUpperCase();
     if (!iso2) continue;
     const merged = { ...c, iso2 };
-    if (!merged.musicTrack && musicByIso2.has(iso2)) {
-      merged.musicTrack = musicByIso2.get(iso2);
+    if (musicByIso2.has(iso2)) {
+      merged.musicTrack = { ...(merged.musicTrack || {}), ...musicByIso2.get(iso2) };
     }
-    if (!merged.greetingAudio && greetingsByIso2.has(iso2)) {
-      merged.greetingAudio = greetingsByIso2.get(iso2);
+    if (greetingsByIso2.has(iso2)) {
+      merged.greetingAudio = { ...(merged.greetingAudio || {}), ...greetingsByIso2.get(iso2) };
     }
     countryByIso2.set(iso2, merged);
   }
@@ -348,12 +360,31 @@ async function bootAtlas() {
   let passportQuests = null;
   let touchController = null;
 
-  // Sync Dossier drawer / bottom-sheet layout offset to GlobeEngine perspective viewOffset.
-  // DossierUI.getLayoutOffsets() returns positive Three.js camera.setViewOffset(+dx, +dy) shifts
-  // which move the rendered globe LEFT (+dx) away from the right drawer and UP (+dy) above the portrait sheet.
+  // Sync Dossier drawer / bottom-sheet layout offset to GlobeEngine perspective viewOffset
+  // and unobstructed safe viewport rect to LabelEngine so landmark pills never clip under panels.
+  // Three.js camera.setViewOffset(+dx, +dy) shifts the rendered globe LEFT (+dx) and UP (+dy).
   function syncViewportOffset() {
-    if (!globe || !dossierUI) return;
-    const { dxPx = 0, dyPx = 0 } = dossierUI.getLayoutOffsets();
+    if (!dossierUI) return;
+    const safeRect = dossierUI.getSafeViewportRect();
+    labelEngine?.setSafeRect?.(safeRect);
+
+    if (!globe) return;
+    let { dxPx = 0, dyPx = 0 } = dossierUI.getLayoutOffsets();
+
+    // On Portrait (<= 860px) when the compact top-left Landmark Spotlight is open,
+    // give the focused landmark pin downward visual breathing space into the open
+    // middle band [cardBottom .. sheetTop - 40px] so the spotlight card never covers the pin.
+    if (window.innerWidth <= 860 && atlasUI?.isLandmarkSpotlightOpen?.()) {
+      const h = window.innerHeight;
+      const spotRect = atlasUI.getLandmarkSpotlightRect?.();
+      const cardBottom = spotRect && spotRect.height > 0 ? spotRect.bottom : 210;
+      const bandTop = Math.min(Math.max(210, cardBottom + 16), safeRect.bottom - 60);
+      const bandBottom = Math.max(bandTop + 40, safeRect.bottom - 26);
+      const targetPinY = Math.round((bandTop + bandBottom) * 0.5);
+      const desiredDy = Math.round(h * 0.5 - targetPinY);
+      dyPx = Math.max(0, Math.min(dyPx, desiredDy));
+    }
+
     globe.setViewportOffset(dxPx, dyPx);
   }
 
@@ -393,7 +424,11 @@ async function bootAtlas() {
     }
   }
 
-  function openLandmarkSpotlight(landmarkOrIdx, countryOverride = null) {
+  function openLandmarkSpotlight(
+    landmarkOrIdx,
+    countryOverride = null,
+    { fly = true, playChime = true } = {}
+  ) {
     const country = countryOverride || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
     if (!country) return null;
     const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
@@ -420,16 +455,13 @@ async function bootAtlas() {
     currentCountryDetail.activeLandmarkIndex = idx;
     currentCountryDetail.activeLandmark = landmark;
 
-    ethnoAudio.unlock();
-    ethnoAudio.playSelectionChime(country);
-
-    if (typeof globe?.focusLandmark === 'function') {
-      globe.focusLandmark(landmark, { fly: true, notify: false });
-    } else if (Number.isFinite(Number(landmark.lat)) && Number.isFinite(Number(landmark.lon ?? landmark.lng))) {
-      globe?.flyToLatLon?.(Number(landmark.lat), Number(landmark.lon ?? landmark.lng), 13.8, { durationMs: 750 });
+    if (playChime) {
+      ethnoAudio.unlock();
+      ethnoAudio.playSelectionChime(country);
     }
 
     dossierUI?.setActiveLandmark?.(idx);
+    labelEngine?.setSelectedLandmark?.(landmark);
     atlasUI?.showLandmarkSpotlight?.(landmark, country, {
       index: idx,
       total: Math.max(1, landmarks.length),
@@ -447,10 +479,26 @@ async function bootAtlas() {
         currentCountryDetail.activeLandmarkIndex = -1;
         currentCountryDetail.activeLandmark = null;
         dossierUI?.setActiveLandmark?.(-1);
+        labelEngine?.setSelectedLandmark?.(null);
+        syncViewportOffset();
       }
     });
 
+    // Recompute portrait breathing space right after spotlight mounts into DOM
+    syncViewportOffset();
+
+    if (typeof globe?.focusLandmark === 'function') {
+      globe.focusLandmark(landmark, { fly, notify: false });
+    } else if (fly && Number.isFinite(Number(landmark.lat)) && Number.isFinite(Number(landmark.lon ?? landmark.lng))) {
+      globe?.flyToLatLon?.(Number(landmark.lat), Number(landmark.lon ?? landmark.lng), 13.8, { durationMs: 750 });
+    }
+
     return landmark;
+  }
+
+  function selectLandmarkByIndex(index, opts = {}) {
+    if (!Number.isInteger(index) || index < 0) return null;
+    return openLandmarkSpotlight(index, opts.country || null, opts);
   }
 
   function applyCountryDetailAsync(country) {
@@ -481,7 +529,11 @@ async function bootAtlas() {
         if (reqId !== detailRequestSeq || selectedIso2 !== code) return;
         currentCountryDetail.admin1 = admin1;
         globe?.setCountryDetail?.(code, { admin1, landmarks });
-        labelEngine?.setCountryDetail?.(code, { admin1, landmarks });
+        labelEngine?.setCountryDetail?.(code, {
+          admin1,
+          landmarks,
+          selectedLandmark: currentCountryDetail.activeLandmark
+        });
         dossierUI?.setAdmin1Data?.(code, admin1);
       }).catch(() => {
         // Gracefully ignore missing admin1 subdivision files
@@ -497,6 +549,9 @@ async function bootAtlas() {
       globe.clearSelection();
     }
     labelEngine?.setSelected?.(null);
+    if (dossierUI) {
+      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+    }
     ethnoAudio.stopMelody();
     speechEngine.stop();
   }
@@ -556,10 +611,17 @@ async function bootAtlas() {
     } else if (dossierUI?.isOpen()) {
       dossierUI.close();
       globe?.setViewportOffset(0, 0);
+      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
     }
 
+    const hasValidLandmark =
+      Number.isInteger(landmarkIndex) &&
+      landmarkIndex >= 0 &&
+      Array.isArray(country.landmarks) &&
+      Boolean(country.landmarks[landmarkIndex]);
+
     globe?.selectCountry(code, {
-      fly,
+      fly: fly && !hasValidLandmark,
       prevIso2: prevCountry ? prevCountry.iso2 : null
     });
     labelEngine?.setSelected?.(code);
@@ -567,12 +629,12 @@ async function bootAtlas() {
     // Load Admin-1 subdivisions + activate 3D Landmark pins & labels
     applyCountryDetailAsync(country);
 
-    if (Number.isFinite(landmarkIndex) && landmarkIndex >= 0 && Array.isArray(country.landmarks) && country.landmarks[landmarkIndex]) {
-      setTimeout(() => {
-        if (selectedIso2 === code) {
-          openLandmarkSpotlight(landmarkIndex, country);
-        }
-      }, 360);
+    if (hasValidLandmark) {
+      selectLandmarkByIndex(landmarkIndex, {
+        country,
+        fly,
+        playChime: false
+      });
     }
 
     if (passportQuests) {
@@ -589,6 +651,9 @@ async function bootAtlas() {
     passportQuests?.saveDepth(normalized);
     atlasUI?.setDepthUI(normalized);
     dossierUI?.setDepthTier(normalized);
+    if (atlasUI?.isLandmarkSpotlightOpen?.()) {
+      syncViewportOffset();
+    }
     return currentDepth;
   }
 
@@ -747,6 +812,9 @@ async function bootAtlas() {
     }
   });
 
+  // Sync initial unobstructed safe viewport rect to LabelEngine
+  labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+
   // 7. Initialize Atlas HUD & Controls
   atlasUI = new AtlasUI(hudRoot, {
     countries: normalizedCountries,
@@ -756,7 +824,7 @@ async function bootAtlas() {
       ethnoAudio.unlock();
       selectCountryByIso2(iso2, {
         fly: true,
-        landmarkIndex: Number.isFinite(meta?.landmarkIndex) ? meta.landmarkIndex : -1
+        landmarkIndex: Number.isInteger(meta?.landmarkIndex) ? meta.landmarkIndex : -1
       });
     },
     onSetLens: (lensId) => setLens(lensId),
@@ -840,8 +908,18 @@ async function bootAtlas() {
   // 9. Initialize Universal Desktop & iPad Touch/Pinch/Keyboard Controller
   const interactionTarget = globe.renderer?.domElement || globeContainer;
   touchController = new TouchController(interactionTarget, {
-    onDrag: (dx, dy) => {
-      globe.applyDragDelta(dx, dy);
+    onDragStart: (x, y) => {
+      globe.beginDrag?.(x, y);
+    },
+    onDragMove: (x, y, dx, dy) => {
+      if (typeof globe.dragTo === 'function') {
+        globe.dragTo(x, y);
+      } else {
+        globe.applyDragDelta(dx, dy);
+      }
+    },
+    onDragEnd: () => {
+      globe.endDrag?.();
     },
     onPinch: (ratio) => {
       globe.applyPinchScale(ratio);
@@ -852,11 +930,12 @@ async function bootAtlas() {
     onHover: (clientX, clientY) => {
       globe.hoverAtScreen(clientX, clientY);
     },
-    onTap: (clientX, clientY) => {
+    onTap: (clientX, clientY, tapMeta = {}) => {
+      const isTouch = Boolean(tapMeta?.isTouch);
       ethnoAudio.unlock();
 
       // 1. Check 2D landmark pill badge hit first (tapping label opens Landmark Spotlight)
-      const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY);
+      const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY, { isTouch });
       if (labelHit) {
         const hitCountry = labelHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
         openLandmarkSpotlight(labelHit, hitCountry);
@@ -864,15 +943,15 @@ async function bootAtlas() {
       }
 
       // 2. Check 3D landmark pin raycast hit before country polygon picking
-      const pinHit = globe?.pickLandmarkAtScreen?.(clientX, clientY);
+      const pinHit = globe?.pickLandmarkAtScreen?.(clientX, clientY, { isTouch });
       if (pinHit) {
         const hitCountry = pinHit.country || (selectedIso2 ? countryByIso2.get(selectedIso2) : null);
         openLandmarkSpotlight(pinHit, hitCountry);
         return;
       }
 
-      // 3. Standard country polygon picking
-      const iso2 = globe.pickAtScreen(clientX, clientY);
+      // 3. Standard country polygon picking (touch taps get generous enclave/landmark hit radius)
+      const iso2 = globe.pickAtScreen(clientX, clientY, { isTouch });
       if (!iso2) return;
       const country = countryByIso2.get(iso2);
       if (!country) return;
@@ -884,9 +963,10 @@ async function bootAtlas() {
         selectCountryByIso2(iso2, { fly: true });
       }
     },
-    onDoubleTap: (clientX, clientY) => {
+    onDoubleTap: (clientX, clientY, tapMeta = {}) => {
+      const isTouch = Boolean(tapMeta?.isTouch);
       ethnoAudio.unlock();
-      const iso2 = globe.pickAtScreen(clientX, clientY);
+      const iso2 = globe.pickAtScreen(clientX, clientY, { isTouch });
       const cam = globe.getCameraState();
       if (iso2 && countryByIso2.has(iso2)) {
         const c = countryByIso2.get(iso2);
@@ -947,6 +1027,9 @@ async function bootAtlas() {
     globe.resize();
     labelEngine.resize();
     syncViewportOffset();
+    if (dossierUI) {
+      labelEngine?.setSafeRect?.(dossierUI.getSafeViewportRect());
+    }
   };
   window.addEventListener('resize', handleResize);
   window.addEventListener('orientationchange', () => {
@@ -997,8 +1080,11 @@ async function bootAtlas() {
       activeLandmark: currentCountryDetail.activeLandmark,
       spotlightOpen: Boolean(atlasUI?.isLandmarkSpotlightOpen?.())
     }),
-    selectLandmark: (index) => openLandmarkSpotlight(index),
-    closeLandmarkSpotlight: () => atlasUI?.hideLandmarkSpotlight?.(true),
+    selectLandmark: (index) => selectLandmarkByIndex(index),
+    closeLandmarkSpotlight: () => {
+      atlasUI?.hideLandmarkSpotlight?.(true);
+      syncViewportOffset();
+    },
     setLens: (lensId) => setLens(lensId),
     setDepth: (tier) => setDepth(tier),
     setSunMode: (mode) => setSunMode(mode),
@@ -1011,7 +1097,7 @@ async function bootAtlas() {
     focusLatLonImmediate: (lat, lon, distance = 22) =>
       globe.focusLatLonImmediate(lat, lon, distance),
     projectLatLon: (lat, lon) => globe.projectLatLon(lat, lon),
-    pickAtScreen: (x, y) => globe.pickAtScreen(x, y),
+    pickAtScreen: (x, y, opts) => globe.pickAtScreen(x, y, opts),
     getAudioStatus: () => ({
       ethno: ethnoAudio.getStatus(),
       speech: speechEngine.getStatus()

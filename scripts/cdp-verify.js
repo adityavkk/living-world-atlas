@@ -379,14 +379,50 @@ async function main() {
     })()`);
     shots.push(await cdp.screenshot('04-desktop-media-theater'));
 
-    // 5. Switch Data Lenses (Political & Musical Regions)
+    // 4b. Test Italy zoom (20 Regions + Vatican/San Marino callout pearls) + Korea Pyeongjo music + Machu Picchu Search Enter!
+    await cdp.eval(`window.__ATLAS__.selectCountry('IT')`);
+    await sleep(1100);
+    shots.push(await cdp.screenshot('02c-desktop-italy-enclaves'));
+
     await cdp.eval(`(() => {
+      window.__ATLAS__.selectCountry('KR');
+      document.querySelector('[data-depth="scholar"]')?.click();
+    })()`);
+    await sleep(700);
+    await cdp.eval(`document.querySelector('[data-dossier-tab="music"]')?.click()`);
+    await sleep(400);
+    shots.push(await cdp.screenshot('03b-desktop-korea-music'));
+
+    // Search "Machu Picchu" + Enter -> verify Peru & Landmark Spotlight opens automatically!
+    report.checks.landmarkSearchEnter = await cdp.eval(`(async () => {
+      const inp = document.querySelector('#atlas-search');
+      if (!inp) return { ok: false, reason: 'no search input' };
+      inp.focus();
+      inp.value = 'Machu Picchu';
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 120));
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise(r => setTimeout(r, 600));
+      const det = window.__ATLAS__.getCountryDetailState();
+      return { ok: det.iso2 === 'PE' && det.spotlightOpen === true, iso2: det.iso2, spotlightOpen: det.spotlightOpen, landmark: det.activeLandmark?.name };
+    })()`);
+
+    // 5. Switch Data Lenses (Political, Languages, Musical Regions)
+    await cdp.eval(`(() => {
+      window.__ATLAS__.closeLandmarkSpotlight?.();
       window.__ATLAS__.closeDossier();
       window.__ATLAS__.setLens('political');
       window.__ATLAS__.focusLatLonImmediate(22, 18, 25);
     })()`);
     await sleep(700);
     shots.push(await cdp.screenshot('05-desktop-lens-political'));
+
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('languages');
+      window.__ATLAS__.focusLatLonImmediate(8, 22, 25);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06b-desktop-lens-languages'));
 
     await cdp.eval(`(() => {
       window.__ATLAS__.setLens('music');
@@ -443,6 +479,9 @@ async function main() {
     await cdp.eval(`window.__ATLAS__.selectCountry('EG')`);
     await sleep(1000);
     shots.push(await cdp.screenshot('10-ipad-portrait'));
+    await cdp.eval(`window.__ATLAS__.selectLandmark(0)`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('10b-ipad-portrait-spotlight'));
 
     report.viewports.ipadPortrait = await cdp.eval(`(() => {
       const btns = [...document.querySelectorAll('button:not([hidden])')].filter(b => {

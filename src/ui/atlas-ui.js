@@ -199,41 +199,77 @@ function formatLandmarkCoords(lat, lon) {
 
 function extractCountryLandmarksForSearch(country) {
   const entries = [];
-  const seen = new Set();
-  const addEntry = (label, landmarkIndex = -1) => {
+  const seen = new Map();
+
+  const addEntry = (label, landmarkIndex = -1, displayLabel = null) => {
     const clean = String(label || '').trim();
     if (!clean) return;
     const norm = normalizeSearchText(clean);
-    if (!norm || seen.has(norm)) return;
-    seen.add(norm);
-    entries.push({ label: clean, norm, landmarkIndex });
+    if (!norm) return;
+    const resolvedIdx = Number.isInteger(landmarkIndex) && landmarkIndex >= 0 ? landmarkIndex : -1;
+    const existingPos = seen.get(norm);
+    if (existingPos !== undefined) {
+      // Upgrade an unindexed entry (-1) if we have a real indexed 3D landmark
+      if (entries[existingPos].landmarkIndex < 0 && resolvedIdx >= 0) {
+        entries[existingPos].landmarkIndex = resolvedIdx;
+        if (displayLabel) entries[existingPos].label = displayLabel;
+      }
+      return;
+    }
+    seen.set(norm, entries.length);
+    entries.push({ label: displayLabel || clean, norm, landmarkIndex: resolvedIdx });
   };
 
+  // 1. Index real country.landmarks entries FIRST with their exact 0-based landmarkIndex
+  const realLandmarks = [];
   if (Array.isArray(country?.landmarks)) {
     country.landmarks.forEach((lm, idx) => {
-      if (lm && typeof lm === 'object') {
-        addEntry(lm.name, idx);
-        if (lm.altName) addEntry(lm.altName, idx);
-      } else if (typeof lm === 'string') {
-        addEntry(lm, idx);
+      const name = lm && typeof lm === 'object' ? String(lm.name || '').trim() : (typeof lm === 'string' ? lm.trim() : '');
+      if (!name) return;
+      const normName = normalizeSearchText(name);
+      realLandmarks.push({ idx, name, norm: normName });
+      addEntry(name, idx, name);
+      if (lm && typeof lm === 'object' && lm.altName) {
+        addEntry(lm.altName, idx, name);
+      }
+      // Also index sub-segments & parenthetical names (e.g., "Taj Mahal", "Uluru", "Ayers Rock", "Mount Fuji")
+      for (const seg of name.split(/[&,;/()]+/)) {
+        const trimmed = seg.trim();
+        if (trimmed.length >= 3) {
+          addEntry(trimmed, idx, name);
+        }
       }
     });
   }
 
+  const resolveRealLandmarkIndex = (text) => {
+    const norm = normalizeSearchText(text);
+    if (!norm || norm.length < 3) return -1;
+    for (const rl of realLandmarks) {
+      if (rl.norm === norm || rl.norm.includes(norm) || norm.includes(rl.norm)) {
+        return rl.idx;
+      }
+    }
+    return -1;
+  };
+
   const wonderLandmark = country?.wonder?.landmark || country?.wonders?.landmark;
   if (typeof wonderLandmark === 'string' && wonderLandmark.trim()) {
-    addEntry(wonderLandmark, -1);
+    addEntry(wonderLandmark, resolveRealLandmarkIndex(wonderLandmark));
     for (const part of wonderLandmark.split(/[&,;/]/)) {
-      if (part.trim().length >= 3) addEntry(part.trim(), -1);
+      const trimmed = part.trim();
+      if (trimmed.length >= 3) {
+        addEntry(trimmed, resolveRealLandmarkIndex(trimmed));
+      }
     }
   }
   const photoTitle = country?.media?.photoTitle;
   if (typeof photoTitle === 'string' && photoTitle.trim()) {
-    addEntry(photoTitle, -1);
+    addEntry(photoTitle, resolveRealLandmarkIndex(photoTitle));
   }
   const unesco = country?.wonder?.unesco;
   if (typeof unesco === 'string' && unesco.trim()) {
-    addEntry(unesco, -1);
+    addEntry(unesco, resolveRealLandmarkIndex(unesco));
   }
   return entries;
 }
@@ -778,15 +814,24 @@ export class AtlasUI {
       let matchTag = '';
       let matchedLandmarkIndex = -1;
 
-      // Check landmark match
+      // Check landmark match (always prefer real indexed landmarks >= 0 over unindexed wonder snippets)
       let lmHit = null;
+      let lmRank = 0;
       for (const lm of item.landmarks) {
-        if (lm.norm === q || lm.norm.startsWith(q)) {
-          lmHit = { ...lm, exact: true };
-          break;
+        const isIndexed = Number.isInteger(lm.landmarkIndex) && lm.landmarkIndex >= 0;
+        let rank = 0;
+        if (lm.norm === q) {
+          rank = isIndexed ? 6 : 3;
+        } else if (lm.norm.startsWith(q)) {
+          rank = isIndexed ? 5 : 2;
+        } else if (lm.norm.includes(` ${q}`)) {
+          rank = isIndexed ? 4 : 2;
+        } else if (lm.norm.includes(q)) {
+          rank = isIndexed ? 3 : 1;
         }
-        if (!lmHit && lm.norm.includes(q)) {
-          lmHit = { ...lm, exact: false };
+        if (rank > lmRank) {
+          lmRank = rank;
+          lmHit = { ...lm, exact: rank >= 4 };
         }
       }
 
@@ -861,7 +906,7 @@ export class AtlasUI {
         !m.matchTag && m.instruments.length ? m.instruments[0] : ''
       ].filter(Boolean);
       return `
-        <button type="button" class="search-result-item ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}">
+        <button type="button" class="search-result-item ${idx === 0 ? 'is-focused' : ''}" role="option" data-search-idx="${idx}" data-landmark-index="${m.matchedLandmarkIndex}">
           <span class="search-result-flag">${getFlagMarkup(this.flagsMap, m.iso2)}</span>
           <span class="search-result-text">
             <span class="search-result-name">
@@ -878,7 +923,11 @@ export class AtlasUI {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.searchIdx || 0);
         const match = this._searchMatches[idx];
-        if (match) this._pickSearchCountry(match.country, match.matchedLandmarkIndex);
+        const attrLmIdx = Number.parseInt(btn.dataset.landmarkIndex ?? '-1', 10);
+        const lmIdx = Number.isInteger(attrLmIdx) && attrLmIdx >= 0
+          ? attrLmIdx
+          : (Number.isInteger(match?.matchedLandmarkIndex) ? match.matchedLandmarkIndex : -1);
+        if (match) this._pickSearchCountry(match.country, lmIdx);
       });
     });
 
@@ -902,8 +951,11 @@ export class AtlasUI {
     if (clearBtn) clearBtn.hidden = true;
     this._hideSearchResults();
     if (country?.iso2) {
+      const lmIdx = Number.isInteger(matchedLandmarkIndex) && matchedLandmarkIndex >= 0
+        ? matchedLandmarkIndex
+        : -1;
       this.callbacks.onSelectCountry?.(country.iso2, {
-        landmarkIndex: Number.isFinite(matchedLandmarkIndex) ? matchedLandmarkIndex : -1
+        landmarkIndex: lmIdx
       });
     }
   }
@@ -1260,5 +1312,11 @@ export class AtlasUI {
 
   isLandmarkSpotlightOpen() {
     return Boolean(this._spotlightState);
+  }
+
+  getLandmarkSpotlightRect() {
+    const el = this.rootEl?.querySelector('[data-role="landmark-spotlight"]');
+    if (!el || el.hidden) return null;
+    return el.getBoundingClientRect();
   }
 }

@@ -54,10 +54,13 @@ export class TouchController {
    * @param {HTMLElement} canvasEl
    * @param {{
    *   onDrag?: (dx: number, dy: number) => void,
+   *   onDragStart?: (clientX: number, clientY: number) => void,
+   *   onDragMove?: (clientX: number, clientY: number, dx: number, dy: number) => void,
+   *   onDragEnd?: () => void,
    *   onPinch?: (ratio: number, midX?: number, midY?: number) => void,
    *   onWheel?: (deltaY: number, clientX?: number, clientY?: number) => void,
-   *   onTap?: (clientX: number, clientY: number) => void,
-   *   onDoubleTap?: (clientX: number, clientY: number) => void,
+   *   onTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
+   *   onDoubleTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
    *   onHover?: (clientX: number | null, clientY: number | null) => void,
    *   onKeyAction?: (action: { type: string, [key: string]: any }) => boolean | void
    * }} [callbacks]
@@ -70,6 +73,7 @@ export class TouchController {
     this.pointers = new Map();
 
     this._wasPinching = false;
+    this._arcballActive = false;
     this._prevPinchDist = 0;
     this._smoothPinchLog = 0;
     this._pinchGuardUntil = 0;
@@ -164,6 +168,10 @@ export class TouchController {
 
     if (this.pointers.size >= 2) {
       // Transition cleanly into 2-finger pinch: cancel any in-flight 1-finger drag or tap
+      if (this._arcballActive) {
+        this._arcballActive = false;
+        this.callbacks.onDragEnd?.();
+      }
       this._wasPinching = true;
       this._tapCandidate = null;
       this._smoothPinchLog = 0;
@@ -175,15 +183,18 @@ export class TouchController {
       return;
     }
 
-    // Single pointer down outside pinch release guard -> eligible for clean tap
+    // Single pointer down outside pinch release guard -> eligible for clean tap & arcball anchor
     if (this.pointers.size === 1 && now >= this._pinchGuardUntil) {
       this._tapCandidate = {
         id: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
+        pointerType: e.pointerType || 'mouse',
         downTime: now,
         totalTravel: 0
       };
+      this._arcballActive = true;
+      this.callbacks.onDragStart?.(e.clientX, e.clientY);
     } else {
       this._tapCandidate = null;
     }
@@ -250,13 +261,19 @@ export class TouchController {
       return;
     }
 
-    // 1-finger or mouse drag
+    // 1-finger or mouse drag (true arcball onDragStart/onDragMove + legacy onDrag)
     if (!ptr.dragStarted) {
       if (ptr.totalTravel >= DRAG_ACTIVATION_PX) {
         ptr.dragStarted = true;
+        if (!this._arcballActive) {
+          this._arcballActive = true;
+          this.callbacks.onDragStart?.(ptr.startX, ptr.startY);
+        }
+        this.callbacks.onDragMove?.(e.clientX, e.clientY, dx, dy);
         this.callbacks.onDrag?.(dx, dy);
       }
     } else if (dx !== 0 || dy !== 0) {
+      this.callbacks.onDragMove?.(e.clientX, e.clientY, dx, dy);
       this.callbacks.onDrag?.(dx, dy);
     }
   }
@@ -265,6 +282,7 @@ export class TouchController {
     if (this._disposed) return;
 
     const prevCount = this.pointers.size;
+    const prevEntry = this.pointers.get(e.pointerId);
     const hadPointer = this.pointers.delete(e.pointerId);
     try {
       if (this.canvasEl.hasPointerCapture?.(e.pointerId)) {
@@ -280,6 +298,10 @@ export class TouchController {
 
     // Lifting from 2+ fingers down to 1 (or ending a pinch): arm 180ms guard & re-anchor remaining finger
     if (prevCount >= 2 || this._wasPinching) {
+      if (this._arcballActive) {
+        this._arcballActive = false;
+        this.callbacks.onDragEnd?.();
+      }
       this._pinchGuardUntil = now + PINCH_RELEASE_GUARD_MS;
       this._prevPinchDist = 0;
       this._smoothPinchLog = 0;
@@ -296,6 +318,11 @@ export class TouchController {
         this._wasPinching = false;
       }
       return;
+    }
+
+    if (this._arcballActive) {
+      this._arcballActive = false;
+      this.callbacks.onDragEnd?.();
     }
 
     // Clean single-pointer tap vs drag discrimination
@@ -315,6 +342,7 @@ export class TouchController {
         disp < TAP_MAX_TRAVEL_PX &&
         duration < TAP_MAX_DURATION_MS
       ) {
+        const isTouch = (e.pointerType || prevEntry?.pointerType || candidate.pointerType) === 'touch';
         const last = this._lastTap;
         if (
           last &&
@@ -322,10 +350,10 @@ export class TouchController {
           Math.hypot(e.clientX - last.x, e.clientY - last.y) < DOUBLE_TAP_MAX_DIST_PX
         ) {
           this._lastTap = null;
-          this.callbacks.onDoubleTap?.(e.clientX, e.clientY);
+          this.callbacks.onDoubleTap?.(e.clientX, e.clientY, { isTouch });
         } else {
           this._lastTap = { time: now, x: e.clientX, y: e.clientY };
-          this.callbacks.onTap?.(e.clientX, e.clientY);
+          this.callbacks.onTap?.(e.clientX, e.clientY, { isTouch });
         }
       }
     }
@@ -385,6 +413,7 @@ export class TouchController {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._arcballActive = false;
     this.pointers.clear();
     this._tapCandidate = null;
     this._lastTap = null;

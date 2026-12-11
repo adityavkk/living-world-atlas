@@ -19,7 +19,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Wha'ppen! Welcome to Antigua and Barbuda!",
       phraseNative: "Wha'ppen! Come discover the 365 beaches and steelpan rhythms of Antigua and Barbuda!",
-      romanized: "WHA-pen! Welcome to Antigua and Barbuda!",
+      romanized: "Wha'ppen! Welcome to Antigua and Barbuda!",
       english: "What's happening! Welcome to Antigua and Barbuda!",
       langTag: "en-US",
       languageName: "Antiguan & Barbudan English / Creole"
@@ -116,7 +116,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Wha' gwaan! Welcome to Barbados!",
       phraseNative: "Wha' gwaan! Come feel the Tuk Band rhythms and coral breezes of Barbados!",
-      romanized: "Wha GWAHN! Welcome to Barbados!",
+      romanized: "Wha' gwaan! Welcome to Barbados!",
       english: "How are you doing! Welcome to Barbados!",
       langTag: "en-US",
       languageName: "Barbadian English & Bajan Creole"
@@ -319,7 +319,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Weh di go aan! Welcome to Belize!",
       phraseNative: "Weh di go aan! Come explore the Maya temples, Garifuna drums, and coral reefs of Belize!",
-      romanized: "Weh dee goh AHN! Welcome to Belize!",
+      romanized: "Weh di go aan! Welcome to Belize!",
       english: "How are things going! Welcome to Belize!",
       langTag: "en-US",
       languageName: "Belizean Kriol & English"
@@ -416,7 +416,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Hello & Bonjour! Welcome to Canada!",
       phraseNative: "Hello & Bonjour! Welcome to Canada — from Pacific rainforests and Inuit Arctic skies to Maritime fiddle shores!",
-      romanized: "Hello and Bon-ZHOOR! Welcome to Canada!",
+      romanized: "Hello & Bonjour! Welcome to Canada!",
       english: "Hello and good day! Welcome to Canada!",
       langTag: "en-US",
       languageName: "Canadian English & Canadian French"
@@ -531,7 +531,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Pura Vida! ¡Bienvenidos a Costa Rica!",
       phraseNative: "¡Pura Vida! Exploremos los bosques nubosos y las marimbas de Costa Rica.",
-      romanized: "POO-rah VEE-dah! Byen-veh-NEE-dohs ah KOH-stah REE-kah!",
+      romanized: "¡Pura Vida! ¡Bienvenidos a Costa Rica!",
       english: "Pure Life! Welcome to explore the cloud forests and marimbas of Costa Rica.",
       langTag: "es-MX",
       languageName: "Costa Rican Spanish"
@@ -637,7 +637,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Cuba!",
       phraseNative: "¡Hola! Sintamos el ritmo del tres cubano, el son y la historia de Cuba.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah KOO-bah!",
+      romanized: "¡Hola! ¡Bienvenidos a Cuba!",
       english: "Hello! Welcome to feel the rhythm of the Cuban tres, son, and heritage of Cuba.",
       langTag: "es-MX",
       languageName: "Cuban Spanish"
@@ -743,7 +743,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Bonjou! Welcome to Waitukubuli — Dominica!",
       phraseNative: "Bonjou! Sa ka fèt? Come explore the rainforests, waterfalls, and Jing Ping music of Dominica!",
-      romanized: "Bohn-ZHOO! Welcome to Wy-too-koo-BOO-lee — Dominica!",
+      romanized: "Bonjou! Welcome to Waitukubuli — Dominica!",
       english: "Good day! Welcome to Waitukubuli (Tall Is Her Body) — Dominica!",
       langTag: "en-US",
       languageName: "Dominican English & Kwéyòl"
@@ -840,7 +840,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a República Dominicana!",
       phraseNative: "¡Hola! ¡Qué lo qué! Disfrutemos el merengue, la bachata y la historia de Quisqueya.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Reh-POO-blee-kah Doh-mee-nee-KAH-nah!",
+      romanized: "¡Hola! ¡Bienvenidos a República Dominicana!",
       english: "Hello! Welcome to enjoy the merengue, bachata, and heritage of the Dominican Republic.",
       langTag: "es-MX",
       languageName: "Dominican Spanish"
@@ -946,7 +946,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Welcome to Grenada, the Spice Isle!",
       phraseNative: "Good day! Come smell the nutmeg groves and hear the steelpans and Big Drum of Grenada!",
-      romanized: "Welcome to Greh-NAY-dah, the Spice Isle!",
+      romanized: "Welcome to Grenada, the Spice Isle!",
       english: "Welcome to Grenada, the Spice Isle!",
       langTag: "en-US",
       languageName: "Grenadian English & Creole"
@@ -1043,7 +1043,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! Saqarik — ¡Bienvenidos a Guatemala!",
       phraseNative: "¡Hola! Saqarik! Descubramos los volcanes, textiles mayas y la marimba de Guatemala.",
-      romanized: "OH-lah! Sah-kah-REEK! Byen-veh-NEE-dohs ah Gwah-teh-MAH-lah!",
+      romanized: "¡Hola! Saqarik — ¡Bienvenidos a Guatemala!",
       english: "Hello! Good morning (K’iche’ Maya) — welcome to Guatemala!",
       langTag: "es-MX",
       languageName: "Guatemalan Spanish & K’iche’ Maya"
@@ -1149,7 +1149,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Honduras!",
       phraseNative: "¡Hola! Conozcamos las esculturas mayas de Copán, el coral y la música de Honduras.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Ohn-DOO-rahs!",
+      romanized: "¡Hola! ¡Bienvenidos a Honduras!",
       english: "Hello! Welcome to discover the Maya sculptures of Copán, reefs, and music of Honduras.",
       langTag: "es-MX",
       languageName: "Honduran Spanish"
@@ -1246,7 +1246,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Bonjou! Byenvini ann Ayiti!",
       phraseNative: "Bonjou! Sak pase? Byenvini nan atizay, istwa ak mizik Ayiti!",
-      romanized: "Bohn-ZHOO! Byen-vee-NEE ahn Ah-yee-TEE!",
+      romanized: "Bonjou! Byenvini ann Ayiti!",
       english: "Good day! Welcome to the art, history, and music of Haiti!",
       langTag: "fr-FR",
       languageName: "Haitian Creole & French"
@@ -1343,7 +1343,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Wah gwaan! Welcome to Jamaica!",
       phraseNative: "Wah gwaan! One Love — come feel the Nyabinghi pulse and reggae spirit of Jamaica!",
-      romanized: "Wah GWAHN! Welcome to Jah-MAY-kah!",
+      romanized: "Wah gwaan! Welcome to Jamaica!",
       english: "How is it going! Welcome to Jamaica!",
       langTag: "en-US",
       languageName: "Jamaican Patois & English"
@@ -1449,7 +1449,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Welcome to Saint Kitts and Nevis!",
       phraseNative: "Good day! Come hear the Sugar Mas steelpans and explore twin volcanic islands of Saint Kitts and Nevis!",
-      romanized: "Welcome to Saint Kitts and NEE-vis!",
+      romanized: "Welcome to Saint Kitts and Nevis!",
       english: "Welcome to Saint Kitts and Nevis!",
       langTag: "en-US",
       languageName: "Kittitian & Nevisian English / Creole"
@@ -1546,7 +1546,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Bonjou! Welcome to Saint Lucia!",
       phraseNative: "Bonjou! Sa ka fèt? Welcome beneath the twin Pitons and living Kwéyòl music of Saint Lucia!",
-      romanized: "Bohn-ZHOO! Welcome to Saint LOO-shah!",
+      romanized: "Bonjou! Welcome to Saint Lucia!",
       english: "Good day! Welcome to Saint Lucia!",
       langTag: "en-US",
       languageName: "Saint Lucian English & Kwéyòl"
@@ -1643,7 +1643,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a México!",
       phraseNative: "¡Hola! ¡Bienvenidos a México! Descubramos el mariachi, la marimba y las maravillas de nuestra tierra.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah MEH-hee-koh!",
+      romanized: "¡Hola! ¡Bienvenidos a México!",
       english: "Hello! Welcome to Mexico! Let’s discover mariachi, marimba, and the wonders of our land.",
       langTag: "es-MX",
       languageName: "Mexican Spanish"
@@ -1758,7 +1758,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Nicaragua!",
       phraseNative: "¡Hola! Descubramos los lagos, volcanes y la marimba de arco de Nicaragua.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Nee-kah-RAH-gwah!",
+      romanized: "¡Hola! ¡Bienvenidos a Nicaragua!",
       english: "Hello! Welcome to discover the lakes, volcanoes, and bow marimba of Nicaragua.",
       langTag: "es-MX",
       languageName: "Nicaraguan Spanish"
@@ -1864,7 +1864,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Panamá!",
       phraseNative: "¡Hola! Descubramos el Canal, las molas gunas y la mejorana de Panamá.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Pah-nah-MAH!",
+      romanized: "¡Hola! ¡Bienvenidos a Panamá!",
       english: "Hello! Welcome to discover the Canal, Guna molas, and mejorana music of Panama.",
       langTag: "es-MX",
       languageName: "Panamanian Spanish"
@@ -1970,7 +1970,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a El Salvador!",
       phraseNative: "¡Hola! ¡Padiux! Descubramos los volcanes, las pupusas y la marimba de El Salvador.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Ehl Sahl-vah-DOHR!",
+      romanized: "¡Hola! ¡Bienvenidos a El Salvador!",
       english: "Hello! Welcome to discover the volcanoes, pupusas, and marimba of El Salvador.",
       langTag: "es-MX",
       languageName: "Salvadoran Spanish"
@@ -2067,7 +2067,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Welcome to Trinidad and Tobago!",
       phraseNative: "Good day! Come hear the birth of the Steelpan, Calypso, and Soca in Trinidad and Tobago!",
-      romanized: "Welcome to TRIN-ih-dad and toh-BAY-goh!",
+      romanized: "Welcome to Trinidad and Tobago!",
       english: "Welcome to Trinidad and Tobago!",
       langTag: "en-US",
       languageName: "Trinbagonian English & Creole"
@@ -2288,7 +2288,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Welcome to Saint Vincent and the Grenadines!",
       phraseNative: "Good day! Come explore the 32 islands, Tobago Cays turtles, and steelpan melodies of Hairouna!",
-      romanized: "Welcome to Saint VIN-sent and the GREN-ah-deenz!",
+      romanized: "Welcome to Saint Vincent and the Grenadines!",
       english: "Welcome to Saint Vincent and the Grenadines!",
       langTag: "en-US",
       languageName: "Vincentian English & Creole"
@@ -2389,7 +2389,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a la Argentina!",
       phraseNative: "¡Hola! ¡Che, qué alegría! Escuchemos el bandoneón, el bombo legüero y el tango argentino.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah lah Ahr-hehn-TEE-nah!",
+      romanized: "¡Hola! ¡Bienvenidos a la Argentina!",
       english: "Hello! Welcome to Argentina! Let’s listen to the bandoneón, bombo legüero, and Argentine tango.",
       langTag: "es-419",
       languageName: "Rioplatense Spanish"
@@ -2504,7 +2504,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Kamisaraki! ¡Bienvenidos a Bolivia!",
       phraseNative: "Kamisaraki! Allillanchu! Descubramos el Salar de Uyuni, el charango y el Altiplano de Bolivia.",
-      romanized: "Kah-mee-sah-RAH-kee! Byen-veh-NEE-dohs ah Boh-LEE-vyah!",
+      romanized: "Kamisaraki! ¡Bienvenidos a Bolivia!",
       english: "How are you (Aymara)! Welcome to discover Salar de Uyuni, charango, and the Altiplano of Bolivia.",
       langTag: "es-419",
       languageName: "Bolivian Spanish with Aymara & Quechua"
@@ -2610,7 +2610,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Olá! Bem-vindos ao Brasil!",
       phraseNative: "Olá! Tudo bem? Vamos sentir o samba, o berimbau e as belezas naturais do Brasil!",
-      romanized: "Oh-LAH! Behng-VEEN-dohs ow Brah-ZEEW!",
+      romanized: "Olá! Bem-vindos ao Brasil!",
       english: "Hello! Welcome to Brazil! Let’s feel the samba, berimbau, and natural wonders of Brazil!",
       langTag: "pt-BR",
       languageName: "Brazilian Portuguese"
@@ -2725,7 +2725,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Chile!",
       phraseNative: "¡Hola! Mari mari! Recorramos desde el desierto de Atacama hasta la Patagonia y Rapa Nui en Chile.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah CHEE-leh!",
+      romanized: "¡Hola! Mari mari — ¡Bienvenidos a Chile!",
       english: "Hello! Welcome to journey from the Atacama Desert to Patagonia and Rapa Nui in Chile.",
       langTag: "es-419",
       languageName: "Chilean Spanish (with Mapudungun Heritage)"
@@ -2840,7 +2840,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Colombia!",
       phraseNative: "¡Hola! ¡Qué chévere! Escuchemos la cumbia, la gaita, el vallenato y la marimba de Colombia.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Koh-LOHM-byah!",
+      romanized: "¡Hola! ¡Bienvenidos a Colombia!",
       english: "Hello! Welcome to listen to the cumbia, gaita, vallenato, and marimba of Colombia.",
       langTag: "es-419",
       languageName: "Colombian Spanish"
@@ -2955,7 +2955,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! Alli shamushka Ecuador!",
       phraseNative: "¡Hola! Alli shamushka! Descubramos los volcanes, las Galápagos y la música de Ecuador.",
-      romanized: "OH-lah! AH-yee shah-MOOSH-kah Eh-kwah-DOHR!",
+      romanized: "¡Hola! Alli shamushka Ecuador!",
       english: "Hello! Welcome (Kichwa) to discover the volcanoes, Galápagos, and music of Ecuador.",
       langTag: "es-419",
       languageName: "Ecuadorian Spanish & Kichwa"
@@ -3061,7 +3061,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Good day! Welcome to Guyana!",
       phraseNative: "Good day! Come hear the Steelpan and Tassa drums and marvel at Kaieteur Falls in Guyana!",
-      romanized: "Good day! Welcome to Gye-AH-nah!",
+      romanized: "Good day! Welcome to Guyana!",
       english: "Good day! Welcome to Guyana — ‘Land of Many Waters’!",
       langTag: "en-US",
       languageName: "Guyanese English & Creolese"
@@ -3158,7 +3158,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! Allillanchu — ¡Bienvenidos al Perú!",
       phraseNative: "¡Hola! Allillanchu! Descubramos Machu Picchu, la zampoña, el charango y la herencia viva del Perú.",
-      romanized: "OH-lah! Ah-yee-YAHN-choo — Byen-veh-NEE-dohs ahl Peh-ROO!",
+      romanized: "¡Hola! Allillanchu — ¡Bienvenidos al Perú!",
       english: "Hello! How are you (Quechua) — welcome to discover Machu Picchu, zampoña, and Peru!",
       langTag: "es-419",
       languageName: "Peruvian Spanish & Quechua"
@@ -3273,14 +3273,14 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Mba'éichapa! ¡Bienvenidos a Paraguay!",
       phraseNative: "Mba'éichapa! Tereguahẽ porãite! Escuchemos el arpa paraguaya y la guitarra de Paraguay.",
-      romanized: "Mbah-EH-ee-shah-pah! Byen-veh-NEE-dohs ah Pah-rah-GWYE!",
+      romanized: "Mba'éichapa! ¡Bienvenidos a Paraguay!",
       english: "How are you (Guaraní)! Warm welcome to listen to the Paraguayan harp and guitar of Paraguay.",
       langTag: "es-419",
       languageName: "Guaraní & Paraguayan Spanish"
     },
     musicRegion: "andean_south_america",
     scaleId: "caribbean_major",
-    musicTrackId: "flamenco_guitar",
+    musicTrackId: "paraguayan_harp",
     instruments: [
       {
         id: "paraguayan_harp",
@@ -3370,7 +3370,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Odi! Welkom in Suriname!",
       phraseNative: "Odi! Fa waka? Welkom in Suriname — ontdek onze Kawina-drums, Kaseko en het regenwoud!",
-      romanized: "OH-dee! VEL-kom een Soo-ree-NAH-meh!",
+      romanized: "Odi! Welkom in Suriname!",
       english: "Greetings (Sranan Tongo)! Welcome to Suriname!",
       langTag: "nl-NL",
       languageName: "Sranan Tongo & Surinamese Dutch"
@@ -3467,7 +3467,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos al Uruguay!",
       phraseNative: "¡Hola! ¡Bienvenidos al Uruguay! Escuchemos el candombe, el bandoneón y la rambla de Montevideo.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ahl Oo-roo-GWYE!",
+      romanized: "¡Hola! ¡Bienvenidos al Uruguay!",
       english: "Hello! Welcome to Uruguay! Let’s listen to Candombe, bandoneón, and Montevideo’s Rambla.",
       langTag: "es-419",
       languageName: "Uruguayan Spanish"
@@ -3573,7 +3573,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "¡Hola! ¡Bienvenidos a Venezuela!",
       phraseNative: "¡Hola! ¡Qué chévere! Escuchemos el cuatro, el arpa llanera y las maravillas de Venezuela.",
-      romanized: "OH-lah! Byen-veh-NEE-dohs ah Veh-neh-SWEH-lah!",
+      romanized: "¡Hola! ¡Bienvenidos a Venezuela!",
       english: "Hello! Welcome to listen to the cuatro, plains harp, and natural wonders of Venezuela.",
       langTag: "es-419",
       languageName: "Venezuelan Spanish"
@@ -3683,7 +3683,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "G'day! Welcome to Australia!",
       phraseNative: "G'day! Welcome to Australia — let's explore ancient Aboriginal Country, coral reefs, and the Outback!",
-      romanized: "Guh-DAY! Welcome to Aw-STRAY-lyah!",
+      romanized: "G'day! Welcome to Australia!",
       english: "Good day! Welcome to Australia!",
       langTag: "en-AU",
       languageName: "Australian English (with Aboriginal & Torres Strait Islander Heritage)"
@@ -3798,7 +3798,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Bula vinaka! Mai sarava na vanua ko Viti!",
       phraseNative: "Bula vinaka! Mai sarava na vanua ko Viti — welcome to the lali drums and coral islands of Fiji!",
-      romanized: "MBOO-lah vee-NAH-kah! My sah-RAH-vah nah vah-NOO-ah koh VEE-tee!",
+      romanized: "Bula vinaka! Mai sarava na vanua ko Viti!",
       english: "Warmest health and life! Come behold the land of Fiji!",
       langTag: "en-AU",
       languageName: "Fijian (Vosa Vakaviti) & Fijian English"
@@ -3904,7 +3904,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Kaselehlie!",
       phraseNative: "Kaselehlie! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
-      romanized: "Kah-seh-LEH-lee-eh! Welcome to My-kroh-NEE-zhah!",
+      romanized: "Kaselehlie! Welcome to Micronesia!",
       english: "Warm greetings (Pohnpeian)! Welcome to the Federated States of Micronesia!",
       langTag: "en-US",
       languageName: "Pohnpeian & Micronesian English"
@@ -4001,7 +4001,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Mauri!",
       phraseNative: "Mauri! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
-      romanized: "MOW-ree! Welcome to KEE-ree-bahs!",
+      romanized: "Mauri! Welcome to Kiribati!",
       english: "Blessings and health! Welcome to Kiribati!",
       langTag: "en-AU",
       languageName: "Gilbertese (Taetae ni Kiribati) & English"
@@ -4098,7 +4098,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Yokwe!",
       phraseNative: "Yokwe! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
-      romanized: "YAHK-weh! Welcome to the Marshall Islands!",
+      romanized: "Yokwe! Welcome to the Marshall Islands!",
       english: "Hello, love, and rainbow greetings! Welcome to the Marshall Islands!",
       langTag: "en-US",
       languageName: "Marshallese (Kajin M̧ajeļ) & English"
@@ -4195,7 +4195,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Ekamowir omo!",
       phraseNative: "Ekamowir omo! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Naoero!",
-      romanized: "Eh-kah-moh-WEER OH-moh! Welcome to Nah-OO-roo!",
+      romanized: "Ekamowir omo! Welcome to Naoero (Nauru)!",
       english: "Warmest welcome and blessings! Welcome to Nauru!",
       langTag: "en-AU",
       languageName: "Nauruan (Dorerin Naoero) & English"
@@ -4292,7 +4292,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Kia ora! Nau mai ki Aotearoa!",
       phraseNative: "Kia ora! Nau mai, haere mai ki Aotearoa — explore the taonga pūoro flutes and dramatic peaks of New Zealand!",
-      romanized: "KEE-ah OH-rah! Now MY kee Ah-oh-teh-ah-ROH-ah!",
+      romanized: "Kia ora! Nau mai ki Aotearoa!",
       english: "Be well! Welcome to Aotearoa (‘Land of the Long White Cloud’)!",
       langTag: "en-NZ",
       languageName: "Te Reo Māori & New Zealand English"
@@ -4398,7 +4398,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Gude! Welkam long Papua Niugini!",
       phraseNative: "Gude! Welkam long Papua Niugini — hear the kundu and garamut drums of Earth’s most linguistically diverse nation!",
-      romanized: "Goo-DAY! WEL-kahm long PAH-pwah Nyoo-GEE-nee!",
+      romanized: "Gude! Welkam long Papua Niugini!",
       english: "Good day! Welcome to Papua New Guinea!",
       langTag: "en-AU",
       languageName: "Tok Pisin & Papua New Guinean English"
@@ -4504,7 +4504,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Alii!",
       phraseNative: "Alii! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Belau — Palau!",
-      romanized: "Ah-LEE! Welcome to Beh-LOW (Palau)!",
+      romanized: "Alii! Welcome to Belau (Palau)!",
       english: "Hello! Welcome to Palau!",
       langTag: "en-US",
       languageName: "Palauan (Tekoi er a Belau) & English"
@@ -4601,7 +4601,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Halo! Welkam long Solomon Aelan!",
       phraseNative: "Halo! Welkam long Solomon Aelan — listen to the ’Au Ni Mako bamboo panpipes and coral lagoons of the Solomons!",
-      romanized: "HAH-loh! WEL-kahm long SOH-loh-mohn EYE-lahn!",
+      romanized: "Halo! Welkam long Solomon Aelan!",
       english: "Hello! Welcome to the Solomon Islands!",
       langTag: "en-AU",
       languageName: "Solomon Islands Pijin & English"
@@ -4698,7 +4698,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Mālō e lelei!",
       phraseNative: "Mālō e lelei! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
-      romanized: "Mah-LOH eh leh-LAY-ee! Welcome to TOHNG-ah!",
+      romanized: "Mālō e lelei! Welcome to Tonga!",
       english: "Thank you for being well! Warm welcome to the Kingdom of Tonga!",
       langTag: "en-NZ",
       languageName: "Tongan (Lea Faka-Tonga) & English"
@@ -4795,7 +4795,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Talofa!",
       phraseNative: "Talofa! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
-      romanized: "Tah-LOH-fah! Welcome to Too-VAH-loo!",
+      romanized: "Talofa! Welcome to Tuvalu!",
       english: "Warm love and greetings! Welcome to Tuvalu!",
       langTag: "en-NZ",
       languageName: "Tuvaluan (Te Ggana Tuvalu) & English"
@@ -4892,7 +4892,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Halo! Welkam long Vanuatu!",
       phraseNative: "Halo! Welkam long Vanuatu — hear the tam-tam slit gongs, Vanuatu water drumming, and living kastom!",
-      romanized: "HAH-loh! WEL-kahm long Vah-noo-AH-too!",
+      romanized: "Halo! Welkam long Vanuatu!",
       english: "Hello! Welcome to Vanuatu!",
       langTag: "en-AU",
       languageName: "Bislama & Vanuatuan English"
@@ -4989,7 +4989,7 @@ export const AMERICAS_OCEANIA_DATA = {
     greeting: {
       native: "Talofa lava!",
       phraseNative: "Talofa lava! Welcome to Sāmoa — the heart of Polynesia, Fa’a Sāmoa hospitality, and pate slit drums!",
-      romanized: "Tah-LOH-fah LAH-vah! Welcome to Sah-MOH-ah!",
+      romanized: "Talofa lava! Welcome to Sāmoa!",
       english: "Warmest love and greetings! Welcome to Samoa!",
       langTag: "en-NZ",
       languageName: "Samoan (Gagana Sāmoa) & English"

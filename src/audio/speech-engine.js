@@ -1,13 +1,14 @@
-// Recorded Native Studio Voice Speech Engine for Living World Atlas
+// Recorded Human Native-Speaker & Honest TTS Speech Engine for Living World Atlas
 //
-// Tier 1 (Primary): Real pre-rendered human-quality native studio voice clips (.m4a)
-//         decoded via Web Audio AudioBufferSourceNode (playbackRate = slow ? 0.78 : 1.0)
-//         routed cleanly through ethnoAudio's master chain & AnalyserNode, with exact
+// Tier 1 (Primary): Real pre-fetched human native-speaker recordings (Lingua Libre /
+//         Wikimedia Commons) and honestly labeled Apple TTS clips (.m4a), decoded via
+//         Web Audio AudioBufferSourceNode (playbackRate = slow ? 0.78 : 1.0) routed
+//         cleanly through ethnoAudio's master chain & AnalyserNode, with exact
 //         buffer-duration word karaoke synchronization.
 // Tier 2: HTML5 <audio> element fallback (with pitch-preserving slow speed) if
 //         decodeAudioData is unavailable or rejects.
-// Tier 3: Native OS window.speechSynthesis fallback if an offline clip is unavailable.
-//         (Zero robotic Web Audio formant babble!)
+// Tier 3: Browser window.speechSynthesis fallback if an offline clip is unavailable.
+//         (Zero robotic Web Audio formant babble, and 100% honest provenance labels!)
 
 function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
@@ -110,6 +111,14 @@ function extractGreetingInfo(country) {
   };
 }
 
+function sanitizeVoiceSource(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^native studio voice$/i.test(s)) return 'Synthesized Voice (Apple TTS)';
+  if (/^phonetic voice guide$/i.test(s)) return 'Phonetic Guide (Apple TTS)';
+  return s;
+}
+
 function mapCharIndexToWord(text, charIndex, wordCount) {
   if (wordCount <= 1 || !text || charIndex <= 0) return 0;
   const prefix = text.slice(0, Math.min(charIndex, text.length)).trim();
@@ -139,6 +148,9 @@ export class LanguageSpeechEngine {
     this._lastMode = 'idle';
     this._lastVoiceLabel = null;
     this._lastVoiceSource = null;
+    this._lastSpeaker = null;
+    this._lastSourceFile = null;
+    this._lastLicense = null;
     this._isSpeaking = false;
     this._voices = [];
 
@@ -189,15 +201,25 @@ export class LanguageSpeechEngine {
 
   getGreetingInfo(country) {
     const info = extractGreetingInfo(country);
-    const clip = info.greetingAudio?.file
+    const manifestClip = info.iso2 ? (this._manifest[info.iso2] || null) : null;
+    const embeddedClip = info.greetingAudio && typeof info.greetingAudio === 'object'
       ? info.greetingAudio
-      : (info.iso2 ? this._manifest[info.iso2] || null : null);
+      : null;
+    // Prefer live manifest clip when loaded so updated Lingua Libre / honest TTS provenance takes effect immediately
+    const clip = manifestClip || embeddedClip || null;
+    const voiceSource = sanitizeVoiceSource(clip?.voiceSource || embeddedClip?.voiceSource);
+    const isHuman = Boolean(voiceSource && /human|lingua\s*libre/i.test(voiceSource));
     return {
       ...info,
-      file: clip?.file || null,
-      voiceLabel: clip?.voiceLabel || null,
-      voiceSource: clip?.voiceSource || null,
-      spokenText: clip?.spokenText || info.nativeText
+      file: clip?.file || embeddedClip?.file || null,
+      voiceLabel: clip?.voiceLabel || embeddedClip?.voiceLabel || null,
+      voiceSource,
+      speaker: clip?.speaker || embeddedClip?.speaker || null,
+      sourceFile: clip?.sourceFile || embeddedClip?.sourceFile || null,
+      license: clip?.license || embeddedClip?.license || null,
+      isHuman,
+      durationSec: clip?.durationSec || embeddedClip?.durationSec || null,
+      spokenText: clip?.spokenText || embeddedClip?.spokenText || info.nativeText
     };
   }
 
@@ -309,14 +331,20 @@ export class LanguageSpeechEngine {
     this._activeOnEnd = typeof onEnd === 'function' ? onEnd : null;
 
     // Optimistically populate clip metadata synchronously if already available
-    const immediateClip = info.greetingAudio?.file
-      ? info.greetingAudio
-      : (info.iso2 ? this._manifest[info.iso2] || null : null);
+    // Prefer live manifest clip over potentially older embedded country metadata
+    const manifestHit = info.iso2 ? (this._manifest[info.iso2] || null) : null;
+    const immediateClip = manifestHit?.file
+      ? manifestHit
+      : (info.greetingAudio?.file ? info.greetingAudio : null);
 
     if (immediateClip?.file) {
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = immediateClip.voiceLabel || 'Studio Voice';
-      this._lastVoiceSource = immediateClip.voiceSource || 'Native Studio Voice';
+      this._lastVoiceLabel = immediateClip.voiceLabel || 'Apple TTS';
+      this._lastVoiceSource =
+        sanitizeVoiceSource(immediateClip.voiceSource) || 'Synthesized Voice (Apple TTS)';
+      this._lastSpeaker = immediateClip.speaker || null;
+      this._lastSourceFile = immediateClip.sourceFile || null;
+      this._lastLicense = immediateClip.license || null;
     }
 
     this._runRecordedSpeechPipeline(session, info, immediateClip, { slow, onWord });
@@ -324,7 +352,13 @@ export class LanguageSpeechEngine {
 
   async _runRecordedSpeechPipeline(session, info, immediateClip, { slow, onWord }) {
     let clip = immediateClip;
-    if (!clip?.file && info.iso2) {
+    if (info.iso2 && Object.keys(this._manifest).length === 0) {
+      const manifest = await this._ensureManifestReady();
+      if (session !== this._sessionId) return;
+      if (manifest?.[info.iso2]?.file) {
+        clip = manifest[info.iso2];
+      }
+    } else if (!clip?.file && info.iso2) {
       const manifest = await this._ensureManifestReady();
       if (session !== this._sessionId) return;
       clip = manifest?.[info.iso2] || null;
@@ -333,8 +367,12 @@ export class LanguageSpeechEngine {
     if (clip?.file) {
       const url = normalizeAssetUrl(clip.file);
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = clip.voiceLabel || 'Studio Voice';
-      this._lastVoiceSource = clip.voiceSource || 'Native Studio Voice';
+      this._lastVoiceLabel = clip.voiceLabel || 'Apple TTS';
+      this._lastVoiceSource =
+        sanitizeVoiceSource(clip.voiceSource) || 'Synthesized Voice (Apple TTS)';
+      this._lastSpeaker = clip.speaker || null;
+      this._lastSourceFile = clip.sourceFile || null;
+      this._lastLicense = clip.license || null;
 
       // Tier 1: Decoded Web Audio AudioBufferSourceNode routed through ethnoAudio master chain & AnalyserNode
       const playedWebAudio = await this._playClipViaWebAudio(session, url, info, clip, { slow, onWord });
@@ -550,6 +588,9 @@ export class LanguageSpeechEngine {
       this._lastMode = 'unavailable';
       this._lastVoiceLabel = null;
       this._lastVoiceSource = null;
+      this._lastSpeaker = null;
+      this._lastSourceFile = null;
+      this._lastLicense = null;
       this._scheduleWordHighlights(session, info.displayWordCount, slow ? 1.6 : 1.1, onWord);
       const t = setTimeout(() => this._finishSession(session), slow ? 1700 : 1200);
       this._timers.push(t);
@@ -560,7 +601,12 @@ export class LanguageSpeechEngine {
     const speakText = useRomanized ? info.romanizedText : info.nativeText;
     this._lastMode = useRomanized ? 'speech-synthesis-romanized' : 'speech-synthesis';
     this._lastVoiceLabel = voice.name || info.langTag;
-    this._lastVoiceSource = useRomanized ? 'Phonetic Voice Guide' : 'OS Studio Voice';
+    this._lastVoiceSource = useRomanized
+      ? 'Phonetic Guide (Browser TTS)'
+      : 'Synthesized Voice (Browser TTS)';
+    this._lastSpeaker = null;
+    this._lastSourceFile = null;
+    this._lastLicense = null;
 
     try {
       const utter = new SpeechSynthesisUtterance(speakText);
@@ -772,6 +818,10 @@ export class LanguageSpeechEngine {
       lastMode: this._lastMode,
       lastVoiceLabel: this._lastVoiceLabel,
       lastVoiceSource: this._lastVoiceSource,
+      voiceSource: this._lastVoiceSource,
+      speaker: this._lastSpeaker,
+      sourceFile: this._lastSourceFile,
+      license: this._lastLicense,
       isSpeaking: this._isSpeaking,
       availableVoices: Array.isArray(voices) ? voices.length : 0,
       manifestCount: Object.keys(this._manifest).length

@@ -539,7 +539,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_yaman",
-    musicTrackId: "sitar_raga",
+    musicTrackId: "himalayan_folk",
     instruments: [
       {
         id: "dramnyen",
@@ -1805,7 +1805,7 @@ export const ASIA_DATA = {
       languageName: "Kazakh"
     },
     musicRegion: "east_asian_pentatonic",
-    scaleId: "chinese_pentatonic",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "komuz_central_asia",
     instruments: [
       {
@@ -2005,7 +2005,7 @@ export const ASIA_DATA = {
       languageName: "Kyrgyz"
     },
     musicRegion: "east_asian_pentatonic",
-    scaleId: "chinese_pentatonic",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "komuz_central_asia",
     instruments: [
       {
@@ -2414,7 +2414,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_bhairav",
-    musicTrackId: "sitar_raga",
+    musicTrackId: "indian_ocean_percussion",
     instruments: [
       {
         id: "bodu_beru",
@@ -2509,7 +2509,7 @@ export const ASIA_DATA = {
       languageName: "Mongolian"
     },
     musicRegion: "east_asian_pentatonic",
-    scaleId: "chinese_pentatonic",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "morin_khuur_mongolia",
     instruments: [
       {
@@ -2821,7 +2821,7 @@ export const ASIA_DATA = {
       languageName: "Korean"
     },
     musicRegion: "east_asian_pentatonic",
-    scaleId: "yo_pentatonic",
+    scaleId: "korean_pyeongjo",
     musicTrackId: "gayageum_korea",
     instruments: [
       {
@@ -3653,7 +3653,7 @@ export const ASIA_DATA = {
       languageName: "Korean"
     },
     musicRegion: "east_asian_pentatonic",
-    scaleId: "in_pentatonic",
+    scaleId: "korean_pyeongjo",
     musicTrackId: "gayageum_korea",
     instruments: [
       {
@@ -4069,7 +4069,7 @@ export const ASIA_DATA = {
       languageName: "Tajik"
     },
     musicRegion: "middle_east_maqam",
-    scaleId: "maqam_bayati",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "santoor_persia",
     instruments: [
       {
@@ -4485,7 +4485,7 @@ export const ASIA_DATA = {
       languageName: "Turkmen"
     },
     musicRegion: "middle_east_maqam",
-    scaleId: "maqam_hijaz",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "komuz_central_asia",
     instruments: [
       {
@@ -4693,7 +4693,7 @@ export const ASIA_DATA = {
       languageName: "Uzbek"
     },
     musicRegion: "middle_east_maqam",
-    scaleId: "maqam_bayati",
+    scaleId: "mongolian_pentatonic",
     musicTrackId: "komuz_central_asia",
     instruments: [
       {

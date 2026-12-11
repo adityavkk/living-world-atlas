@@ -126,10 +126,42 @@ async function build() {
     }
   }
 
-  // 4. Copy Earth textures, open-licensed photos, Admin-1 JSONs, and recorded audio assets
+  // 4. Copy Earth textures (including progressive 8K day texture), open-licensed photos,
+  // Admin-1 JSONs, and recorded audio assets
+  const texturesSrcDir = path.join(rootDir, 'assets', 'textures');
+  const texturesDistDir = path.join(distDir, 'assets', 'textures');
+  fs.mkdirSync(texturesDistDir, { recursive: true });
+
+  // Remove stale texture artifacts (e.g. legacy earth_clouds.png) no longer present in assets/textures/
+  if (fs.existsSync(texturesDistDir)) {
+    for (const entry of fs.readdirSync(texturesDistDir, { withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      if (!fs.existsSync(path.join(texturesSrcDir, entry.name))) {
+        fs.unlinkSync(path.join(texturesDistDir, entry.name));
+      }
+    }
+  }
+
+  const coreTextures = [
+    'earth_day.jpg',
+    'earth_night.jpg',
+    'earth_normal.jpg',
+    'earth_specular.jpg',
+    'earth_clouds.jpg'
+  ];
+  for (const texName of coreTextures) {
+    copyFileSafe(
+      path.join(texturesSrcDir, texName),
+      path.join(texturesDistDir, texName)
+    );
+  }
+  const earth8kSize = copyFileOptional(
+    path.join(texturesSrcDir, 'earth_day_8k.jpg'),
+    path.join(texturesDistDir, 'earth_day_8k.jpg')
+  );
   const textures = copyDirFiltered(
-    path.join(rootDir, 'assets', 'textures'),
-    path.join(distDir, 'assets', 'textures'),
+    texturesSrcDir,
+    texturesDistDir,
     (name) => !name.startsWith('.')
   );
   const photos = copyDirFiltered(
@@ -203,7 +235,7 @@ async function build() {
   console.log(`  audio (music)   : ${formatBytes(audioMusic.bytes)} (${audioMusic.count} files)`);
   console.log(`  audio (voices)  : ${formatBytes(audioGreetings.bytes)} (${audioGreetings.count} files)`);
   console.log(`  icons           : ${formatBytes(iconsBytes)} (${iconsCount} files)`);
-  console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files)`);
+  console.log(`  textures        : ${formatBytes(textures.bytes)} (${textures.count} files${earth8kSize > 0 ? `, includes earth_day_8k.jpg ${formatBytes(earth8kSize)}` : ''})`);
   console.log(`  photos & credits: ${formatBytes(photos.bytes)} (${photos.count} files)`);
   console.log(`  completed in    : ${elapsedMs} ms\n`);
 }

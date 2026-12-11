@@ -45,7 +45,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'مرحباً! Azul!',
       phraseNative: 'مرحباً بكم في الجزائر! Azul fell-awen deg Dzayer!',
-      romanized: 'Marḥaban bikum fī al-Jazā’ir! Ah-ZOOL fel-LAH-wen deg Dzayer!',
+      romanized: 'Marḥaban bikum fī al-Jazā’ir! Azul fell-awen deg Dzayer!',
       english: 'Hello and peace! Welcome to Algeria in Arabic and Tamazight!',
       langTag: 'ar-DZ',
       languageName: 'Algerian Arabic & Tamazight'
@@ -372,7 +372,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'السلام عليكم! Azul!',
       phraseNative: 'مرحباً بكم في المغرب! Azul fllawen gh Lmeghrib!',
-      romanized: 'As-salāmu ‘alaykum! Ah-ZOOL flah-wen gh Lmeghrib!',
+      romanized: 'As-salāmu ‘alaykum! Azul fllawen gh Lmeghrib!',
       english: 'Peace be upon you! Welcome to Morocco in Arabic and Amazigh!',
       langTag: 'ar-MA',
       languageName: 'Moroccan Arabic (Darija) & Amazigh'
@@ -806,7 +806,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Kwabɔ! Kú àbọ̀!',
       phraseNative: 'Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin, tò Vodun kpo tan xóxó kpo tɔn mɛ.',
-      romanized: 'Kwah-BOH! Mee doh kwah-BOH noo mee doh Benin!',
+      romanized: 'Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin!',
       english: 'Welcome! We warmly welcome you to Benin, land of ancient kingdoms and living heritage.',
       langTag: 'fr-BJ',
       languageName: 'Fon, Yoruba & French'
@@ -912,7 +912,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Ne y yibeogo! I ni sɔgɔma!',
       phraseNative: 'Ne y yibeogo! Yaa wa Burkina Faso, nin-tɩrsd-rãmb tẽnga!',
-      romanized: 'Neh ee yee-beh-OH-goh! Yah wah Burkina Faso!',
+      romanized: 'Ne y yibeogo! Yaa wa Burkina Faso!',
       english: 'Good day and welcome to Burkina Faso, Land of Upright People!',
       langTag: 'fr-BF',
       languageName: 'Mooré, Dioula & French'
@@ -1018,7 +1018,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Módi ki bu sta? Benvindu!',
       phraseNative: 'Módi ki bu sta? Benvindu na Kabu Verdi, téra di morna i sodade!',
-      romanized: 'MOH-dee kee boo stah? Ben-VEEN-doo nah Kah-boo VEHR-dee!',
+      romanized: 'Módi ki bu sta? Benvindu na Kabu Verdi!',
       english: 'How are you? Welcome to Cabo Verde, islands of morna music and oceanic longing!',
       langTag: 'pt-CV',
       languageName: 'Kabuverdianu (Cabo Verdean Creole) & Portuguese'
@@ -1124,7 +1124,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Akwaba! I ni ce!',
       phraseNative: 'Akwaba! Mo ba Côte d’Ivoire, klɔ m’ɔ ti kpa!',
-      romanized: 'Ah-KWAH-bah! Ee nee cheh! Welcome to Côte d’Ivoire!',
+      romanized: 'Akwaba! I ni ce! Welcome to Côte d’Ivoire!',
       english: 'Warm welcome in Baoulé and Dioula! Discover the living rhythms of Côte d’Ivoire!',
       langTag: 'fr-CI',
       languageName: 'Baoulé, Dioula & French'
@@ -1336,7 +1336,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Akwaaba! Woezɔ!',
       phraseNative: 'Akwaaba! Yɛma mo akwaaba ba Ghana amammerɛ ne nnwom mu.',
-      romanized: 'Ah-KWAH-bah! Woh-eh-ZOH! Welcome to Ghana’s living culture!',
+      romanized: 'Akwaaba! Woezɔ! Welcome to Ghana’s living culture!',
       english: 'Warmest welcome in Akan (Twi) and Ewe! Step into Ghana’s heritage and music.',
       langTag: 'en-GH',
       languageName: 'Akan (Twi), Ewe & English'
@@ -1442,7 +1442,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'I ni ce! On jaaraama!',
       phraseNative: 'I ni ce! On jaaraama e Gine, leydi maaje e balafon!',
-      romanized: 'Ee nee cheh! Ohn jah-RAH-mah eh Gee-neh!',
+      romanized: 'I ni ce! On jaaraama e Gine!',
       english: 'Warm greetings in Maninka and Pular! Welcome to Guinea, water tower of West Africa!',
       langTag: 'fr-GN',
       languageName: 'Pular, Maninka, Susu & French'
@@ -1548,7 +1548,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Kuma ku bu sta? Suma!',
       phraseNative: 'Kuma ku bu sta? Ben-bindu na Guiné-Bissau, tera di gumbe i Bijagós!',
-      romanized: 'KOO-mah koo boo stah? Ben-BEEN-doo nah Gee-NEH Bee-SAU!',
+      romanized: 'Kuma ku bu sta? Ben-bindu na Guiné-Bissau!',
       english: 'How are you doing? Welcome to Guinea-Bissau, home of gumbe rhythm and the Bijagós islands!',
       langTag: 'pt-GW',
       languageName: 'Kriol (Guinea-Bissau Creole), Balanta & Portuguese'
@@ -1654,7 +1654,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'I ya! How de body?',
       phraseNative: 'I ya! Welcome to Liberia—we glad to see you in our rainforest homeland!',
-      romanized: 'Ee yah! How deh BAH-dee? Welcome to Liberia!',
+      romanized: 'I ya! How de body? Welcome to Liberia!',
       english: 'Warm greetings in Kpelle and Liberian English! Welcome to our rainforest homeland!',
       langTag: 'en-LR',
       languageName: 'Kpelle, Liberian Kreyol & English'
@@ -1866,7 +1866,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Sannu! Fofo! Oyoyoo!',
       phraseNative: 'Sannu da zuwa Nijar! Mate ni goo? Barkanku da zuwa!',
-      romanized: 'SAHN-noo dah ZOO-wah Nee-JAR! Foh-foh!',
+      romanized: 'Sannu da zuwa Nijar! Fofo!',
       english: 'Warm welcome to Niger in Hausa and Zarma! Peace and joy to you!',
       langTag: 'fr-NE',
       languageName: 'Hausa, Zarma & Tamasheq'
@@ -1972,7 +1972,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Ẹ kú àbọ̀! Sannu! Ndewo!',
       phraseNative: 'Ẹ kú àbọ̀! Sannu da zuwa! Ndewo! Welcome to vibrant Nigeria!',
-      romanized: 'Eh koo AH-boh! SAHN-noo! Ndeh-WOH!',
+      romanized: 'Ẹ kú àbọ̀! Sannu! Ndewo!',
       english: 'Warm welcome in Yoruba, Hausa, and Igbo! Discover Nigeria’s rhythms and stories.',
       langTag: 'en-NG',
       languageName: 'Yoruba, Hausa, Igbo & English'
@@ -2087,7 +2087,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Nanga def! Teranga!',
       phraseNative: 'Nanga def! Dalal ak jamm ci Sénégal, réewum Teranga.',
-      romanized: 'NAHN-gah def! Dah-LAHL ahk jahm see Senegal!',
+      romanized: 'Nanga def! Dalal ak jamm ci Sénégal!',
       english: 'How are you! Welcome in peace to Senegal, land of Teranga hospitality.',
       langTag: 'fr-SN',
       languageName: 'Wolof & French'
@@ -2193,7 +2193,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Kushe! Bua! Seke!',
       phraseNative: 'Kushe-o! Welkɔm to Salone, lan fɔ smayl ɛn bɛst bich dɛm!',
-      romanized: 'KOO-sheh-oh! Wel-KUM to Sah-LOHN!',
+      romanized: 'Kushe-o! Welkɔm to Salone!',
       english: 'Warm greetings in Krio, Mende, and Temne! Welcome to Sierra Leone!',
       langTag: 'en-SL',
       languageName: 'Krio, Mende, Temne & English'
@@ -2299,7 +2299,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Woezɔ! Nyaa yɛ!',
       phraseNative: 'Woezɔ ɖe Togo! Miawoe zɔ nyuie va míaƒe dukɔ me!',
-      romanized: 'Woh-eh-ZOH deh TOH-goh! Welcome warmly in Ewe and Kabiyè!',
+      romanized: 'Woezɔ ɖe Togo! Welcome warmly in Ewe and Kabiyè!',
       english: 'Welcome to Togo! We greet you with joy in our homeland!',
       langTag: 'fr-TG',
       languageName: 'Ewe, Kabiyè & French'
@@ -2406,7 +2406,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Kiwá! Olá! Mbote!',
       phraseNative: 'Kiwá! Bem-vindos a Angola, terra de Semba e cataratas!',
-      romanized: 'Kee-WAH! Bem-VEEN-doosh ah Ahn-GOH-lah!',
+      romanized: 'Kiwá! Bem-vindos a Angola!',
       english: 'Warm greetings in Kimbundu and Portuguese! Welcome to Angola, land of Semba and waterfalls!',
       langTag: 'pt-AO',
       languageName: 'Kimbundu, Umbundu & Portuguese'
@@ -2512,7 +2512,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbolo! Bonjour!',
       phraseNative: 'Mbolo! Bonjour et bienvenue au Cameroun, l’Afrique en miniature!',
-      romanized: 'Mm-BOH-loh! Bohn-ZHOOR! Welcome to Cameroon!',
+      romanized: 'Mbolo! Bonjour! Welcome to Cameroon!',
       english: 'Hello and warm welcome to Cameroon, Africa in miniature!',
       langTag: 'fr-CM',
       languageName: 'Duala, Ewondo, French & English'
@@ -2618,7 +2618,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Bara ala! Singila!',
       phraseNative: 'Bara ala! Nzoni gango na Bêafrîka, kôdôrô tî sîrîrî!',
-      romanized: 'BAH-rah AH-lah! Nzoh-nee GAHN-goh nah Beh-ah-FREE-kah!',
+      romanized: 'Bara ala! Nzoni gango na Bêafrîka!',
       english: 'Hello to all! Warm welcome to the Central African Republic, heart of Africa!',
       langTag: 'fr-CF',
       languageName: 'Sango & French'
@@ -2724,7 +2724,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Lalé! السلام عليكم!',
       phraseNative: 'Lalé! Marhaba bikum fi Tchad, qalb Ifriqiya!',
-      romanized: 'Lah-LEH! Mar-HAH-bah BEE-kum fee Tchad!',
+      romanized: 'Lalé! Marḥaban bikum fī Tchad!',
       english: 'Joyful welcome to Chad, beating heart of Africa!',
       langTag: 'ar-TD',
       languageName: 'Chadian Arabic, Sara & French'
@@ -2830,7 +2830,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbote! Jambo! Moyo!',
       phraseNative: 'Mbote mingi! Boyei malamu na Congo, mboka ya Rumba na zamba monene!',
-      romanized: 'Mm-BOH-teh MEEN-gee! Boy-YEH mah-LAH-moo nah Congo!',
+      romanized: 'Mbote mingi! Boyei malamu na Congo!',
       english: 'Warmest greetings in Lingala, Swahili, and Tshiluba! Welcome to DR Congo, home of Rumba!',
       langTag: 'fr-CD',
       languageName: 'Lingala, Kiswahili, Tshiluba, Kikongo & French'
@@ -2945,7 +2945,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbote! Kiambote!',
       phraseNative: 'Mbote! Boyei malamu na Congo-Brazzaville, mboka ya Sape na Rumba!',
-      romanized: 'Mm-BOH-teh! Boy-YEH mah-LAH-moo nah Congo-Brazzaville!',
+      romanized: 'Mbote! Boyei malamu na Congo-Brazzaville!',
       english: 'Warm greetings in Lingala and Kituba! Welcome to Republic of the Congo!',
       langTag: 'fr-CG',
       languageName: 'Kituba, Lingala & French'
@@ -3051,7 +3051,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbolo! ¡Hola! Bote!',
       phraseNative: 'Mbolo! ¡Bienvenidos a Guinea Ecuatorial, entre Bioko y Río Muni!',
-      romanized: 'Mm-BOH-loh! Byen-veh-NEE-dohs ah Gee-NEH-ah Eh-kwah-toh-RYAHL!',
+      romanized: 'Mbolo! ¡Bienvenidos a Guinea Ecuatorial!',
       english: 'Warm greetings in Fang, Bubi, and Spanish! Welcome to Equatorial Guinea!',
       langTag: 'es-GQ',
       languageName: 'Fang, Bubi & Spanish'
@@ -3157,7 +3157,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mbolo! Bonjour!',
       phraseNative: 'Mbolo! Bienvenue au Gabon, sanctuaire de la forêt équatoriale!',
-      romanized: 'Mm-BOH-loh! Byan-veh-NOO oh Gah-BOHN!',
+      romanized: 'Mbolo! Bienvenue au Gabon!',
       english: 'Hello and warm welcome to Gabon, sanctuary of the equatorial rainforest!',
       langTag: 'fr-GA',
       languageName: 'Fang, Myene, Punu & French'
@@ -3263,7 +3263,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Kuma ku bô sê? Olá!',
       phraseNative: 'Kuma ku bô sê? Benvindu na Són Tómé ku Plínsipi, têla di xokôlati!',
-      romanized: 'KOO-mah koo boh seh? Ben-VEEN-doo nah Sawn Toh-MEH!',
+      romanized: 'Kuma ku bô sê? Benvindu na São Tomé e Príncipe!',
       english: 'How are you? Welcome to São Tomé and Príncipe, equatorial islands of cacao!',
       langTag: 'pt-ST',
       languageName: 'Forro (Sãotomense), Angolar & Portuguese'
@@ -3331,7 +3331,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Kirundi & Kiswahili',
     musicRegion: 'east_south_african',
     musicTrackId: 'mbira_southern_africa',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'karyenda_ingoma',
@@ -3361,7 +3361,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Amahoro! Bwakeye!',
       phraseNative: 'Amahoro! Kaze neza mu Burundi, igihugu c’ingoma n’imisozi!',
-      romanized: 'Ah-mah-HOH-roh! KAH-zeh NEH-zah moo Boo-ROON-dee!',
+      romanized: 'Amahoro! Kaze neza mu Burundi!',
       english: 'Peace to you! Warm welcome to Burundi, land of royal drums and green hills!',
       langTag: 'rn-BI',
       languageName: 'Kirundi, Kiswahili & French'
@@ -3437,7 +3437,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Shikomori (Shingazidja, Shindzuani & Shimwali — Swahili-group Bantu)',
     musicRegion: 'east_south_african',
     musicTrackId: 'oud_arabic',
-    scaleId: 'maqam_bayati',
+    scaleId: 'malagasy_valiha',
     instruments: [
       {
         id: 'gabusi_km',
@@ -3467,7 +3467,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Bariza! Karibu Komori!',
       phraseNative: 'Bariza ndjema! Karibu Komori, madzisiwa ya harufu ndjema!',
-      romanized: 'Bah-REE-zah njeh-mah! Kah-REE-boo Koh-MOH-ree!',
+      romanized: 'Bariza ndjema! Karibu Komori!',
       english: 'Good news and peace! Welcome to Comoros, the Perfume Islands!',
       langTag: 'fr-KM',
       languageName: 'Shikomori (Comorian), Arabic & French'
@@ -3534,7 +3534,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Somali & Afar',
     musicRegion: 'east_south_african',
     musicTrackId: 'krar_ethiopia',
-    scaleId: 'maqam_bayati',
+    scaleId: 'ethiopian_qenet',
     instruments: [
       {
         id: 'tanbura_dj',
@@ -3564,7 +3564,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Salaam! Ma nabad baa? Nagaa!',
       phraseNative: 'Ma nabad baa? Kusoo dhowow Jabuuti, dalka Badda Cas!',
-      romanized: 'Mah nah-BAHD bah? Koo-soh dho-WOHW Jah-BOO-tee!',
+      romanized: 'Ma nabad baa? Kusoo dhowow Jabuuti!',
       english: 'Is there peace? Warm welcome to Djibouti, crossroads of the Red Sea!',
       langTag: 'so-DJ',
       languageName: 'Somali, Afar, Arabic & French'
@@ -3640,7 +3640,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Tigrinya, Tigre, Saho, Bilen, Afar, Hedareb & Kunama',
     musicRegion: 'east_south_african',
     musicTrackId: 'krar_ethiopia',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'ethiopian_qenet',
     instruments: [
       {
         id: 'eritrean_krar',
@@ -3670,7 +3670,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'ሰላም! ከመይ ኣለኹም!',
       phraseNative: 'ሰላም! ናብ ኤርትራ እንቋዕ ብደሓን መጻእኩም!',
-      romanized: 'Seh-LAHM! Kah-MAY ah-leh-KHOOM! En-KWAH b-deh-HAHN meh-tsah-KOOM!',
+      romanized: 'Selam! Kemey alekhum! Enkwa bidehan metsakum!',
       english: 'Peace! How are you? Warm welcome to Eritrea!',
       langTag: 'ti-ER',
       languageName: 'Tigrinya, Tigre & Arabic'
@@ -3746,7 +3746,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Afaan Oromoo, Amharic, Somali, Tigrinya, Sidamo & 80+ languages',
     musicRegion: 'east_south_african',
     musicTrackId: 'krar_ethiopia',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'ethiopian_qenet',
     instruments: [
       {
         id: 'ethiopian_krar',
@@ -3776,7 +3776,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'ሰላም! አካም!',
       phraseNative: 'ሰላም! እንኳን ወደ ኢትዮጵያ በደህና መጡ!',
-      romanized: 'Seh-LAHM! Ah-KAHM! En-KWAHN weh-deh Ee-tyoh-pyah beh-deh-nah meh-TOO!',
+      romanized: 'Selam! Akam! Enkuan wede Ityopya bedehna metu!',
       english: 'Peace and greetings in Amharic and Oromo! Warm welcome to Ethiopia!',
       langTag: 'am-ET',
       languageName: 'Amharic, Afaan Oromoo & Tigrinya'
@@ -3861,7 +3861,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Kiswahili, Kikuyu, Luhya, Kalenjin (Nilotic), Luo (Nilotic) & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
     musicTrackId: 'mbira_southern_africa',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'nyatiti',
@@ -3891,7 +3891,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Jambo! Habari! Karibu Kenya!',
       phraseNative: 'Habari yako! Karibu Kenya, nchi ya utamaduni na wanyamapori!',
-      romanized: 'JAHM-boh! Hah-BAH-ree! Kah-REE-boo KEN-yah!',
+      romanized: 'Jambo! Habari! Karibu Kenya!',
       english: 'Hello! How are you? Warm welcome to Kenya, land of living culture and wildlife!',
       langTag: 'sw-KE',
       languageName: 'Kiswahili & English'
@@ -3914,7 +3914,7 @@ export const AFRICA_DATA = {
         lat: -1.49,
         lon: 35.14,
         kind: 'wildlife',
-        state: 'Rift Valley',
+        state: 'Narok County',
         tagline: 'Golden acacia savannas hosting the legendary Great Wildebeest Migration across the Mara River',
         detail: 'Stewarded alongside Maasai community conservancies, the rolling grasslands shelter prides of lions, cheetahs, elephants, and dramatic river crossings every July through October.'
       },
@@ -3923,7 +3923,7 @@ export const AFRICA_DATA = {
         lat: -0.15,
         lon: 37.31,
         kind: 'natural',
-        state: 'Central',
+        state: 'Nyeri & Meru Counties',
         tagline: 'Africa’s second-highest peak (5,199 m), rising straight off the equator with alpine glaciers',
         detail: 'Revered as Kirinyaga (“Mountain of Brightness”) by the Kikuyu, its jagged volcanic spires tower over giant lobelia moorlands and bamboo forests.'
       },
@@ -3932,7 +3932,7 @@ export const AFRICA_DATA = {
         lat: -2.27,
         lon: 40.90,
         kind: 'heritage',
-        state: 'Coast',
+        state: 'Lamu County',
         tagline: 'Car-free 14th-century coral-stone island town navigated by wooden dhows and donkeys',
         detail: 'East Africa’s oldest and best-preserved Swahili settlement enchants visitors with intricately carved mangrove doors, shady inner courtyards, and annual lateen-sail dhow races.'
       },
@@ -3941,7 +3941,7 @@ export const AFRICA_DATA = {
         lat: -2.65,
         lon: 37.26,
         kind: 'wildlife',
-        state: 'Rift Valley',
+        state: 'Kajiado County',
         tagline: 'Iconic spring-fed wetland oasis where giant-tusked elephant families walk beneath Kilimanjaro',
         detail: 'Home to one of the world’s longest-running elephant research projects, Amboseli pairs unforgettable wildlife viewing with panoramic views across the border to Kilimanjaro’s snowcap.'
       },
@@ -3950,7 +3950,7 @@ export const AFRICA_DATA = {
         lat: -0.91,
         lon: 36.31,
         kind: 'natural',
-        state: 'Rift Valley',
+        state: 'Nakuru County',
         tagline: 'Red volcanic rock towers and steaming geothermal canyon where cyclists ride past zebras',
         detail: 'Famous for inspiring the scenery of The Lion King, Hell’s Gate lets visitors walk and bike freely beside towering Fischer’s Tower basalt plugs and peaceful grazing giraffes.'
       },
@@ -3959,7 +3959,7 @@ export const AFRICA_DATA = {
         lat: 3.95,
         lon: 36.19,
         kind: 'natural',
-        state: 'Eastern',
+        state: 'Turkana & Marsabit Counties',
         tagline: 'World’s largest desert alkaline lake and renowned fossil treasury at Koobi Fora',
         detail: 'Glowing vivid jade-green beneath volcanic desert hills, Lake Turkana preserves early human ancestor fossils alongside vibrant Rendille, El Molo, and Turkana cultural traditions.'
       }
@@ -3976,7 +3976,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Malagasy (Merina, Betsileo, Sakalava, Betsimisaraka & 18 dialects)',
     musicRegion: 'east_south_african',
     musicTrackId: 'valiha_madagascar',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'malagasy_valiha',
     instruments: [
       {
         id: 'valiha',
@@ -4006,7 +4006,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Salama! Manao ahoana!',
       phraseNative: 'Salama tompoko! Tongasoa eto Madagasikara, nosy maitso!',
-      romanized: 'Sah-LAH-mah tohm-POH-koh! Tohn-gah-SOH-ah eh-toh Mah-dah-gah-see-KAH-rah!',
+      romanized: 'Salama tompoko! Tongasoa eto Madagasikara!',
       english: 'Peace and respect! Welcome to Madagascar, the emerald island!',
       langTag: 'mg-MG',
       languageName: 'Malagasy & French'
@@ -4091,7 +4091,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Morisien (Mauritian Creole — African, Malagasy & French heritage) & Bhojpuri',
     musicRegion: 'east_south_african',
     musicTrackId: 'valiha_madagascar',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'malagasy_valiha',
     instruments: [
       {
         id: 'ravanne_mu',
@@ -4121,7 +4121,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Bonzour! Ki manier!',
       phraseNative: 'Bonzour! Byenvini dan Moris, lil Sega ek larmoni!',
-      romanized: 'Bohn-ZOOR! Kee mahn-YEH! Byen-vee-nee dahn Moh-REES!',
+      romanized: 'Bonzour! Ki manier! Byenvini dan Moris!',
       english: 'Good day! How are you? Welcome to Mauritius, island of Sega and harmony!',
       langTag: 'fr-MU',
       languageName: 'Morisien (Mauritian Creole), Bhojpuri & English'
@@ -4197,7 +4197,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Kinyarwanda',
     musicRegion: 'east_south_african',
     musicTrackId: 'mbira_southern_africa',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'inanga_rw',
@@ -4227,7 +4227,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Muraho! Murakaza neza!',
       phraseNative: 'Muraho! Murakaza neza mu Rwanda, igihugu cy’imisozi igihumbi!',
-      romanized: 'Moo-RAH-hoh! Moo-rah-KAH-zah NEH-zah moo RWAHN-dah!',
+      romanized: 'Muraho! Murakaza neza mu Rwanda!',
       english: 'Hello! Warm welcome to Rwanda, Land of a Thousand Hills!',
       langTag: 'rw-RW',
       languageName: 'Kinyarwanda, English & French'
@@ -4303,7 +4303,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Seselwa (Kreol Seselwa — East African, Malagasy & French heritage)',
     musicRegion: 'east_south_african',
     musicTrackId: 'valiha_madagascar',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'malagasy_valiha',
     instruments: [
       {
         id: 'moutya_drum',
@@ -4333,7 +4333,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Bonzour! Ki mannyer!',
       phraseNative: 'Bonzour! Byenveni Sesel, nou zoli pei kreol!',
-      romanized: 'Bohn-ZOOR! Kee mahn-YEH! Byen-veh-nee Seh-SEL!',
+      romanized: 'Bonzour! Ki mannyer! Byenveni Sesel!',
       english: 'Good day! How are you? Welcome to Seychelles, our beautiful Creole homeland!',
       langTag: 'fr-SC',
       languageName: 'Seselwa (Seychellois Creole), English & French'
@@ -4409,7 +4409,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Somali (Maxaa Tiri & Maay)',
     musicRegion: 'east_south_african',
     musicTrackId: 'oud_arabic',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'ethiopian_qenet',
     instruments: [
       {
         id: 'kaban_so',
@@ -4439,7 +4439,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Salaam! Iska warran!',
       phraseNative: 'As-salaamu calaykum! Kusoo dhowow Soomaaliya, dalka gabayga!',
-      romanized: 'Sah-LAHM! Is-kah wahr-RAHN! Koo-soh dho-WOHW Soh-mah-LEE-yah!',
+      romanized: 'Salaam! Iska warran! Kusoo dhowow Soomaaliya!',
       english: 'Peace and what’s the good news? Welcome to Somalia, Nation of Poets!',
       langTag: 'so-SO',
       languageName: 'Somali & Arabic'
@@ -4515,7 +4515,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Dinka (Thuɔŋjäŋ), Nuer (Thok Naath), Bari, Zande, Shilluk & Juba Arabic',
     musicRegion: 'east_south_african',
     musicTrackId: 'krar_ethiopia',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'thom_lyre_ss',
@@ -4545,7 +4545,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Salam! Male!',
       phraseNative: 'Salam! Male! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!',
-      romanized: 'Sah-LAHM! MAH-leh! Welcome in Juba Arabic, Dinka, and Bari!',
+      romanized: 'Salam! Male! Welcome in Juba Arabic, Dinka, and Bari!',
       english: 'Peace and warm greetings! Welcome to South Sudan, land of the White Nile and Sudd!',
       langTag: 'en-SS',
       languageName: 'Dinka, Nuer, Bari, Juba Arabic & English'
@@ -4621,7 +4621,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Kiswahili, Sukuma, Chagga, Haya, Nyamwezi & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
     musicTrackId: 'mbira_southern_africa',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'zeze_tz',
@@ -4651,7 +4651,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Habari! Karibu Tanzania!',
       phraseNative: 'Habari za leo! Karibu sana Tanzania, nchi ya Kilimanjaro na Serengeti!',
-      romanized: 'Hah-BAH-ree zah LEH-oh! Kah-REE-boo SAH-nah Tahn-zah-NEE-ah!',
+      romanized: 'Habari za leo! Karibu sana Tanzania!',
       english: 'How is your day? Warmest welcome to Tanzania, land of Kilimanjaro and Serengeti!',
       langTag: 'sw-TZ',
       languageName: 'Kiswahili & English'
@@ -4736,7 +4736,7 @@ export const AFRICA_DATA = {
     indigenousLanguage: 'Luganda, Runyankole-Rukiga, Lusoga, Acholi (Nilotic) & Ateso (Nilotic)',
     musicRegion: 'east_south_african',
     musicTrackId: 'krar_ethiopia',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: [
       {
         id: 'endongo_adungu',
@@ -4766,7 +4766,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Oli otya! Gyebale ko!',
       phraseNative: 'Oli otya! Tukwaniriza mu Uganda, ekkula ly’Afirika!',
-      romanized: 'OH-lee OH-tyah! Too-kwah-nee-REE-zah moo Oo-GAHN-dah!',
+      romanized: 'Oli otya! Tukwaniriza mu Uganda!',
       english: 'How are you! Warm welcome to Uganda, Pearl of Africa!',
       langTag: 'en-UG',
       languageName: 'Luganda, Kiswahili & English'
@@ -4882,7 +4882,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Dumela! Pula!',
       phraseNative: 'Dumela! O amogelesegile mo Botswana, lefatshe la pula le kagiso!',
-      romanized: 'Doo-MEH-lah! POO-lah! Welcome to Botswana, land of rain and peace!',
+      romanized: 'Dumela! Pula! Welcome to Botswana, land of rain and peace!',
       english: 'Hello and blessings of rain! Welcome to Botswana!',
       langTag: 'en-BW',
       languageName: 'Setswana & English'
@@ -4988,7 +4988,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Sawubona! Unjani!',
       phraseNative: 'Sawubona! Wemukelekile eSwatini, live lemandla nemasiko!',
-      romanized: 'Sah-woo-BOH-nah! Oon-JAH-nee! Welcome to Eswatini!',
+      romanized: 'Sawubona! Unjani! Welcome to Eswatini!',
       english: 'I see you! How are you? Warm welcome to Eswatini, land of heritage and mountains!',
       langTag: 'en-SZ',
       languageName: 'siSwati & English'
@@ -5094,7 +5094,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Lumela! Khotso, Pula, Nala!',
       phraseNative: 'Lumela! Rea u amohela Lesotho, ’Muso o Holimo!',
-      romanized: 'Doo-MEH-lah! KHOH-tsoh, POO-lah, NAH-lah!',
+      romanized: 'Lumela! Khotso, Pula, Nala!',
       english: 'Hello! Peace, Rain, and Prosperity! Welcome to Lesotho, Kingdom in the Sky!',
       langTag: 'en-LS',
       languageName: 'Sesotho & English'
@@ -5200,7 +5200,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Moni! Muli bwanji!',
       phraseNative: 'Moni! Takulandirani ku Malaŵi, mtima wofunda wa Afirika!',
-      romanized: 'MOH-nee! MOO-lee BWAHN-jee! Tah-koo-lahn-dee-RAH-nee koo Mah-LAH-wee!',
+      romanized: 'Moni! Muli bwanji! Takulandirani ku Malaŵi!',
       english: 'Hello! How are you? Warm welcome to Malawi, the Warm Heart of Africa!',
       langTag: 'en-MW',
       languageName: 'Chichewa, Chitumbuka & English'
@@ -5306,7 +5306,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Xeweni! Olá! Kanimambo!',
       phraseNative: 'Xeweni! Bem-vindos a Moçambique, terra da Marrabenta e da Timbila!',
-      romanized: 'Sheh-WEH-nee! Kah-nee-MAHM-boh! Welcome to Mozambique!',
+      romanized: 'Xeweni! Kanimambo! Welcome to Mozambique!',
       english: 'Hello and thank you in Xichangana and Portuguese! Welcome to Mozambique!',
       langTag: 'pt-MZ',
       languageName: 'Emakhuwa, Xichangana & Portuguese'
@@ -5412,7 +5412,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Wa uhala po! !Gâi tsēs!',
       phraseNative: 'Wa uhala po! Welcome to Namibia, Land of the Brave and Endless Horizons!',
-      romanized: 'Wah oo-HAH-lah poh! GAI tsehs! Welcome to Namibia!',
+      romanized: 'Wa uhala po! !Gâi tsēs! Welcome to Namibia!',
       english: 'Good day in Oshiwambo and Khoekhoegowab! Welcome to Namibia!',
       langTag: 'en-NA',
       languageName: 'Oshiwambo, Khoekhoegowab, Otjiherero & English'
@@ -5527,7 +5527,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Sawubona! Hello!',
       phraseNative: 'Sawubona! Molo! Welcome to South Africa (Mzansi), Rainbow Nation of 12 languages!',
-      romanized: 'Sah-woo-BOH-nah! MOH-loh! Welcome to South Africa (Mzansi)!',
+      romanized: 'Sawubona! Molo! Welcome to South Africa (Mzansi)!',
       english: 'I see you! Hello! Welcome to South Africa (Mzansi)!',
       langTag: 'en-ZA',
       languageName: 'isiZulu, isiXhosa & South African English'
@@ -5642,7 +5642,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Muli shani!',
       phraseNative: 'Muli shani! Mwaiseni mu Zambia, chalo cha Mosi-oa-Tunya!',
-      romanized: 'MOO-lee SHAH-nee! Mwah-ee-SEH-nee moo ZAHM-byah!',
+      romanized: 'Muli shani! Mwaiseni mu Zambia!',
       english: 'How are you! Warm welcome to Zambia, land of the Smoke That Thunders!',
       langTag: 'en-ZM',
       languageName: 'Bemba, Nyanja & English'
@@ -5748,7 +5748,7 @@ export const AFRICA_DATA = {
     greeting: {
       native: 'Mhoro! Salibonani!',
       phraseNative: 'Mhoro! Salibonani! Mauya kuZimbabwe, nyika yeMbira neDzimba dzaMabwe!',
-      romanized: 'Mm-HOH-roh! Sah-lee-boh-NAH-nee! Welcome to Zimbabwe!',
+      romanized: 'Mhoro! Salibonani! Welcome to Zimbabwe!',
       english: 'Hello in Shona and Ndebele! Welcome to Zimbabwe, land of the Mbira and Houses of Stone!',
       langTag: 'en-ZW',
       languageName: 'Shona, Northern Ndebele & English'

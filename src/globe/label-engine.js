@@ -133,6 +133,12 @@ export class LabelEngine {
     this._explicitSelectedLandmark = undefined;
     this._syncedGlobeDetailVersion = -1;
     this._drawnLandmarkBoxes = [];
+    this._enclavePearlBoxes = [];
+
+    // Safe viewport rectangle (CSS px) keeping all labels & landmark pills strictly clear
+    // of open Dossier drawers (Desktop/Landscape) and bottom sheets (iPad Portrait)
+    this._explicitSafeRect = null;
+    this._frameSafeRect = null;
 
     // Cached open-ocean UTC slots for the Time Zones lens (computed lazily once)
     this._tzOceanSlots = null;
@@ -317,16 +323,17 @@ export class LabelEngine {
    * Accepts viewport (clientX, clientY) or canvas-local (x, y) coordinates.
    * @param {number} x
    * @param {number} y
+   * @param {{ isTouch?: boolean }} [opts]
    * @returns {object|null}
    */
-  pickLandmarkLabelAtScreen(x, y) {
+  pickLandmarkLabelAtScreen(x, y, opts = null) {
     if (!this._drawnLandmarkBoxes.length || !Number.isFinite(x) || !Number.isFinite(y)) {
       return null;
     }
     const rect = this.canvas?.getBoundingClientRect?.() || { left: 0, top: 0 };
     const lx = x - rect.left;
     const ly = y - rect.top;
-    const pad = 4;
+    const pad = opts?.isTouch ? 8 : 4;
 
     for (let i = this._drawnLandmarkBoxes.length - 1; i >= 0; i--) {
       const box = this._drawnLandmarkBoxes[i];
@@ -412,6 +419,85 @@ export class LabelEngine {
     if (!this._visible && this.ctx) {
       this.ctx.clearRect(0, 0, this._width, this._height);
     }
+  }
+
+  /**
+   * Constrain all labels, enclave callout pearls, and landmark pill badges strictly inside
+   * `rect` (`{ left, top, right, bottom }` in canvas-relative CSS px) so nothing clips beneath
+   * an open Dossier drawer (Desktop/Landscape) or bottom sheet (iPad Portrait).
+   * Pass `null` to restore automatic viewport / drawer-aware safe bounds.
+   * @param {{ left?: number, top?: number, right?: number, bottom?: number }|null} rect
+   */
+  setSafeRect(rect) {
+    if (!rect || typeof rect !== 'object') {
+      this._explicitSafeRect = null;
+      return;
+    }
+    const left = Number.isFinite(Number(rect.left)) ? Number(rect.left) : 0;
+    const top = Number.isFinite(Number(rect.top)) ? Number(rect.top) : 0;
+    const right = Number.isFinite(Number(rect.right)) ? Number(rect.right) : this._width;
+    const bottom = Number.isFinite(Number(rect.bottom)) ? Number(rect.bottom) : this._height;
+    this._explicitSafeRect = { left, top, right, bottom };
+  }
+
+  getSafeRect() {
+    return this._computeFrameSafeRect();
+  }
+
+  _computeFrameSafeRect() {
+    const w = Math.max(1, this._width);
+    const h = Math.max(1, this._height);
+
+    if (this._explicitSafeRect) {
+      const left = clamp(this._explicitSafeRect.left, 0, w);
+      const top = clamp(this._explicitSafeRect.top, 0, h);
+      const right = clamp(this._explicitSafeRect.right, left, w);
+      const bottom = clamp(this._explicitSafeRect.bottom, top, h);
+      return { left, top, right, bottom };
+    }
+
+    let left = 0;
+    let top = 0;
+    let right = w;
+    let bottom = h;
+
+    // Automatic fallback protection when Dossier drawer/bottom-sheet is open even if setSafeRect wasn't called yet
+    let appliedFromDom = false;
+    if (typeof document !== 'undefined' && this.canvas?.getBoundingClientRect) {
+      const dossierEl =
+        document.getElementById('dossier-root') || document.querySelector('.dossier-drawer');
+      if (dossierEl && dossierEl.classList?.contains('is-open')) {
+        const dRect = dossierEl.getBoundingClientRect();
+        const cRect = this.canvas.getBoundingClientRect();
+        if (dRect.width > 40 && dRect.height > 40 && cRect.width > 0 && cRect.height > 0) {
+          const localLeft = dRect.left - cRect.left;
+          const localTop = dRect.top - cRect.top;
+          const localBottom = dRect.bottom - cRect.top;
+          if (dRect.width < cRect.width * 0.72 && localLeft > cRect.width * 0.30) {
+            // Desktop / Landscape right-side slide-over drawer
+            right = Math.min(right, Math.max(80, localLeft - 14));
+            appliedFromDom = true;
+          } else if (localTop > cRect.height * 0.16 && localBottom >= cRect.height * 0.80) {
+            // Portrait bottom sheet
+            bottom = Math.min(bottom, Math.max(80, localTop - 14));
+            appliedFromDom = true;
+          }
+        }
+      }
+    }
+
+    if (!appliedFromDom && this.globe) {
+      const ox = Number(this.globe._targetViewOffsetX) || 0;
+      const oy = Number(this.globe._targetViewOffsetY) || 0;
+      if (ox > 20) {
+        right = Math.min(right, Math.max(80, w - Math.round(ox * 2) - 14));
+      }
+      if (oy > 20) {
+        bottom = Math.min(bottom, Math.max(80, h - Math.round(oy / 0.45) - 14));
+      }
+    }
+
+    return { left, top, right, bottom };
   }
 
   resize() {
@@ -525,7 +611,13 @@ export class LabelEngine {
   // ---------------------------------------------------------------------------
 
   _tryReserveBox(boxes, x1, y1, x2, y2, pad = 4, margin = 12) {
-    if (x1 < margin || y1 < margin || x2 > this._width - margin || y2 > this._height - margin) {
+    const sr = this._frameSafeRect;
+    const minX = sr ? Math.max(margin, sr.left) : margin;
+    const minY = sr ? Math.max(margin, sr.top) : margin;
+    const maxX = sr ? Math.min(this._width - margin, sr.right) : this._width - margin;
+    const maxY = sr ? Math.min(this._height - margin, sr.bottom) : this._height - margin;
+
+    if (x1 < minX || y1 < minY || x2 > maxX || y2 > maxY) {
       return false;
     }
     const px1 = x1 - pad;
@@ -563,10 +655,14 @@ export class LabelEngine {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this._width, this._height);
     this._drawnLandmarkBoxes = [];
+    this._enclavePearlBoxes = [];
     if (!this._visible) return;
 
     // Auto-sync Admin-1 / Landmarks if updated directly on GlobeEngine
     this._syncDetailFromGlobeIfNeeded();
+
+    // Compute per-frame safe rect once (honors explicit setSafeRect or open Dossier drawer/sheet)
+    this._frameSafeRect = this._computeFrameSafeRect();
 
     const camState = this.globe.getCameraState();
     const dist = camState.distance || 24;
@@ -584,6 +680,19 @@ export class LabelEngine {
         : this.globe.hoveredIso2;
 
     const placedBoxes = [];
+
+    // -------------------------------------------------------------------------
+    // LAYER 0: Enclave Callout Pearls + Hairline Golden Leaders (VA, SM, MC, LI, AD)
+    // Drawn crisply on high-DPI 2D canvas so each enclave has ONE unmistakable glowing jewel
+    // clearly offset from its enclosing host capital.
+    // -------------------------------------------------------------------------
+    this._renderEnclaveCalloutPearls({
+      camera,
+      selectedIso,
+      hoveredIso,
+      fogActive,
+      visitedSet
+    });
 
     // -------------------------------------------------------------------------
     // PRIORITY 1: Selected Country (always claims screen space first!)
@@ -649,30 +758,53 @@ export class LabelEngine {
     }
 
     // -------------------------------------------------------------------------
-    // LAYER A: 5 Major Oceans (refined italic serif, tracked muted ice-blue)
+    // LAYER A: Major Oceans (strict horizon alignment + full string inside globe disc rim)
     // -------------------------------------------------------------------------
     const oceanZoomAlpha = smoothstep(13.2, 17.5, dist);
     if (oceanZoomAlpha > 0.04) {
       const oceanFontSize = dist > 25 ? 12.5 : 11.5;
       const oceanFont = `italic 500 ${oceanFontSize}px ${FONT_SERIF}`;
       const oceanTracking = dist > 25 ? 3.8 : 2.8;
+      const globeBounds =
+        typeof this.globe.getGlobeScreenBounds === 'function'
+          ? this.globe.getGlobeScreenBounds()
+          : null;
+      const maxOceanDiscR = globeBounds && globeBounds.radiusPx > 0 ? globeBounds.radiusPx * 0.92 : 0;
 
       for (const ocean of this._oceans) {
         const pt = this.globe.projectLatLon(ocean.lat, ocean.lon);
         if (!pt.visible) continue;
         const hDot = computeHorizonDot(ocean.unit, camera);
-        const alpha = oceanZoomAlpha * smoothstep(0.12, 0.42, hDot) * 0.56;
+        if (hDot <= 0.36) continue;
+        const alpha = oceanZoomAlpha * smoothstep(0.34, 0.55, hDot) * 0.56;
         if (alpha < 0.05) continue;
 
         const w = this._measureTracked(oceanFont, ocean.name, oceanTracking);
         const h = oceanFontSize + 4;
+        const halfW = w * 0.5;
+        const halfH = h * 0.5;
+
+        // Verify BOTH left & right ends of the ocean label lie strictly inside the projected Earth disc
+        // so ocean names NEVER spill past Earth's silhouette rim into black space on Desktop or Portrait!
+        if (maxOceanDiscR > 0) {
+          const dCenter = Math.hypot(pt.x - globeBounds.cx, pt.y - globeBounds.cy);
+          if (dCenter + halfW >= maxOceanDiscR) continue;
+          const dLT = Math.hypot(pt.x - halfW - globeBounds.cx, pt.y - halfH - globeBounds.cy);
+          const dRT = Math.hypot(pt.x + halfW - globeBounds.cx, pt.y - halfH - globeBounds.cy);
+          const dLB = Math.hypot(pt.x - halfW - globeBounds.cx, pt.y + halfH - globeBounds.cy);
+          const dRB = Math.hypot(pt.x + halfW - globeBounds.cx, pt.y + halfH - globeBounds.cy);
+          if (dLT >= maxOceanDiscR || dRT >= maxOceanDiscR || dLB >= maxOceanDiscR || dRB >= maxOceanDiscR) {
+            continue;
+          }
+        }
+
         if (
           !this._tryReserveBox(
             placedBoxes,
-            pt.x - w * 0.5,
-            pt.y - h * 0.5,
-            pt.x + w * 0.5,
-            pt.y + h * 0.5,
+            pt.x - halfW,
+            pt.y - halfH,
+            pt.x + halfW,
+            pt.y + halfH,
             8,
             18
           )
@@ -740,6 +872,11 @@ export class LabelEngine {
     // -------------------------------------------------------------------------
     // LAYER C: Priority-Sorted Countries & Capitals (Zero-Overlap AABB LOD)
     // -------------------------------------------------------------------------
+    // Protect visible enclave callout pearls from being covered by normal country labels
+    for (const pb of this._enclavePearlBoxes) {
+      placedBoxes.push({ x1: pb.x1, y1: pb.y1, x2: pb.x2, y2: pb.y2 });
+    }
+
     // Adaptive LOD density by camera distance
     let minAreaForZoom = 0;
     let maxCountriesToDraw = 95;
@@ -796,11 +933,165 @@ export class LabelEngine {
     }
   }
 
+  _renderEnclaveCalloutPearls({ camera, selectedIso, hoveredIso, fogActive, visitedSet }) {
+    const enclaves =
+      typeof this.globe?.getEnclaveMicrostates === 'function'
+        ? this.globe.getEnclaveMicrostates()
+        : [];
+    if (!enclaves || enclaves.length === 0) return;
+
+    const ctx = this.ctx;
+    const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+
+    for (const m of enclaves) {
+      const pos = this.globe.getMicrostateCalloutScreenPos?.(m);
+      if (!pos || !pos.visible || !pos.isCallout) continue;
+
+      // Keep callout jewels strictly inside the safe visible area (clear of Dossier drawer/sheet)
+      if (
+        pos.x < sr.left + 8 ||
+        pos.x > sr.right - 8 ||
+        pos.y < sr.top + 8 ||
+        pos.y > sr.bottom - 8
+      ) {
+        continue;
+      }
+
+      const rec = this._countryByIso.get(m.iso2);
+      const unit = rec?.unit || latLonToVec3(m.lat, m.lon, 1);
+      const hDot = computeHorizonDot(unit, camera);
+      let alpha = smoothstep(0.08, 0.30, hDot);
+      if (alpha < 0.05) continue;
+
+      const isSel = m.iso2 === selectedIso;
+      const isHov = m.iso2 === hoveredIso;
+      if (fogActive && !visitedSet?.has(m.iso2) && !isSel && !isHov) {
+        alpha *= 0.68;
+      }
+
+      const r = isSel ? 8.4 : isHov ? 8.0 : 7.5;
+      const dx = pos.x - pos.ax;
+      const dy = pos.y - pos.ay;
+      const distLen = Math.hypot(dx, dy) || 1;
+      const ux = dx / distLen;
+      const uy = dy / distLen;
+      const lineEndX = pos.x - ux * (r + 1.2);
+      const lineEndY = pos.y - uy * (r + 1.2);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // 1. Delicate golden leader line back to exact geographic anchor (ax, ay)
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(4, 10, 24, 0.78)';
+      ctx.lineWidth = isSel ? 3.2 : 2.6;
+      ctx.beginPath();
+      ctx.moveTo(pos.ax, pos.ay);
+      ctx.lineTo(lineEndX, lineEndY);
+      ctx.stroke();
+
+      ctx.strokeStyle = isSel
+        ? 'rgba(253, 224, 71, 0.96)'
+        : isHov
+        ? 'rgba(254, 240, 138, 0.94)'
+        : 'rgba(245, 190, 88, 0.86)';
+      ctx.lineWidth = isSel ? 1.55 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(pos.ax, pos.ay);
+      ctx.lineTo(lineEndX, lineEndY);
+      ctx.stroke();
+
+      // 2. Exact true-location pinpoint anchor dot at (ax, ay)
+      ctx.beginPath();
+      ctx.arc(pos.ax, pos.ay, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 10, 24, 0.88)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pos.ax, pos.ay, 1.35, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fill();
+
+      // 3. Soft glowing outer turquoise-gold halo around callout pearl (x, y)
+      const haloR = r * (isSel ? 2.45 : isHov ? 2.25 : 2.05);
+      const haloGrad = ctx.createRadialGradient(pos.x, pos.y, r * 0.45, pos.x, pos.y, haloR);
+      if (isSel || isHov) {
+        haloGrad.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
+        haloGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.34)');
+        haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      } else {
+        haloGrad.addColorStop(0, 'rgba(103, 232, 249, 0.52)');
+        haloGrad.addColorStop(0.55, 'rgba(245, 190, 88, 0.24)');
+        haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      }
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. Crisp dark contrast bezel behind jewel disc
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 1.1, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(4, 10, 24, 0.86)';
+      ctx.fill();
+
+      // 5. High-DPI glowing turquoise-gold jewel disc (radius = 7.5px)
+      const pearlGrad = ctx.createRadialGradient(
+        pos.x - r * 0.28,
+        pos.y - r * 0.28,
+        r * 0.12,
+        pos.x,
+        pos.y,
+        r
+      );
+      if (isSel) {
+        pearlGrad.addColorStop(0, '#fffbeb');
+        pearlGrad.addColorStop(0.42, '#fde047');
+        pearlGrad.addColorStop(0.78, '#38bdf8');
+        pearlGrad.addColorStop(1, '#0284c7');
+      } else {
+        pearlGrad.addColorStop(0, '#fffdf0');
+        pearlGrad.addColorStop(0.38, '#a5f3fc');
+        pearlGrad.addColorStop(0.74, '#38bdf8');
+        pearlGrad.addColorStop(1, '#d97706');
+      }
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = pearlGrad;
+      ctx.fill();
+
+      // Crisp golden-ivory rim stroke
+      ctx.lineWidth = isSel ? 1.7 : 1.3;
+      ctx.strokeStyle = isSel ? '#fde047' : 'rgba(254, 243, 199, 0.94)';
+      ctx.stroke();
+
+      // Tiny bright specular glint
+      ctx.beginPath();
+      ctx.arc(pos.x - r * 0.30, pos.y - r * 0.30, r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fill();
+
+      ctx.restore();
+
+      this._enclavePearlBoxes.push({
+        iso2: m.iso2,
+        x1: pos.x - r - 2,
+        y1: pos.y - r - 2,
+        x2: pos.x + r + 2,
+        y2: pos.y + r + 2
+      });
+    }
+  }
+
   _renderLandmarkBadges({ dist, camera, boxes }) {
     const zoomAlpha = smoothstep(20.5, 18.0, dist);
     if (zoomAlpha < 0.05) return;
 
     const ctx = this.ctx;
+    const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+    const safeMinX = Math.max(12, sr.left);
+    const safeMinY = Math.max(12, sr.top);
+    const safeMaxX = Math.min(this._width - 12, sr.right);
+    const safeMaxY = Math.min(this._height - 12, sr.bottom);
     const activeSelected =
       this._explicitSelectedLandmark !== undefined
         ? this._explicitSelectedLandmark
@@ -822,6 +1113,16 @@ export class LabelEngine {
       const pt = this.globe.projectLatLon(lm.lat, lm.lon);
       if (!pt.visible) continue;
 
+      // Skip landmark pins buried deep beneath the open Dossier drawer / bottom sheet
+      if (
+        pt.x < safeMinX - 28 ||
+        pt.x > safeMaxX + 28 ||
+        pt.y < safeMinY - 28 ||
+        pt.y > safeMaxY + 28
+      ) {
+        continue;
+      }
+
       const hDot = computeHorizonDot(lm.unit, camera);
       const alpha = zoomAlpha * smoothstep(0.06, 0.25, hDot);
       if (alpha < 0.08) continue;
@@ -840,15 +1141,39 @@ export class LabelEngine {
       const pillW = Math.ceil(textW + padX * 2);
       const pillH = isSel ? 23 : 21;
 
-      // Try clean multi-anchor offsets around the 3D glowing pin so nearby landmarks never collide
-      const candidates = [
-        { cx: pt.x + pillW * 0.5 + 11, cy: pt.y - 18 },
-        { cx: pt.x, cy: pt.y - 26 },
-        { cx: pt.x - pillW * 0.5 - 11, cy: pt.y - 18 },
-        { cx: pt.x + pillW * 0.5 + 13, cy: pt.y + 4 },
-        { cx: pt.x - pillW * 0.5 - 13, cy: pt.y + 4 },
-        { cx: pt.x, cy: pt.y + 23 }
-      ];
+      const cLeftAbove = { cx: pt.x - pillW * 0.5 - 11, cy: pt.y - 18 };
+      const cLeft = { cx: pt.x - pillW * 0.5 - 13, cy: pt.y + 4 };
+      const cLeftBelow = { cx: pt.x - pillW * 0.5 - 11, cy: pt.y + 22 };
+      const cAbove = { cx: pt.x, cy: pt.y - 26 };
+      const cBelow = { cx: pt.x, cy: pt.y + 23 };
+      const cRightAbove = { cx: pt.x + pillW * 0.5 + 11, cy: pt.y - 18 };
+      const cRight = { cx: pt.x + pillW * 0.5 + 13, cy: pt.y + 4 };
+      const cRightBelow = { cx: pt.x + pillW * 0.5 + 11, cy: pt.y + 22 };
+
+      // Prioritize Left / Above / Below candidates whenever the pin sits near safeRect right/bottom edge
+      // so East-coast landmarks ("Statue of Liberty", "Historic Pelourinho") swing cleanly clear of the drawer!
+      const nearRightEdge = pt.x + pillW + 18 > safeMaxX;
+      const nearBottomEdge = pt.y + pillH + 18 > safeMaxY;
+      let candidates;
+      if (nearRightEdge && nearBottomEdge) {
+        candidates = [cLeftAbove, cAbove, cLeft, cRightAbove, cLeftBelow, cBelow];
+      } else if (nearRightEdge) {
+        candidates = [cLeftAbove, cLeft, cLeftBelow, cAbove, cBelow, cRightAbove, cRight];
+      } else if (nearBottomEdge) {
+        candidates = [cAbove, cLeftAbove, cRightAbove, cLeft, cRight, cBelow];
+      } else {
+        candidates = [cRightAbove, cAbove, cLeftAbove, cRight, cLeft, cBelow, cLeftBelow, cRightBelow];
+      }
+
+      // Add cleanly safe-rect-clamped fallback candidates (short tether to pin) before ever dropping a pill
+      if (safeMaxX - safeMinX >= pillW + 4 && safeMaxY - safeMinY >= pillH + 4) {
+        const clampedCx = clamp(pt.x, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
+        const clampedCyUp = clamp(pt.y - 24, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
+        const clampedCyDn = clamp(pt.y + 22, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
+        if (Math.abs(clampedCx - pt.x) <= pillW * 0.72 + 28) {
+          candidates.push({ cx: clampedCx, cy: clampedCyUp }, { cx: clampedCx, cy: clampedCyDn });
+        }
+      }
 
       let placedRect = null;
       for (const cand of candidates) {
@@ -1073,55 +1398,96 @@ export class LabelEngine {
     const textW = this._measureTracked(font, labelText, 0);
     const textH = fontSize + 3;
 
-    // Multi-anchor placement for microstates when zoomed in (e.g., Vatican City beside Rome,
-    // San Marino beside Rimini, Monaco beside Nice) so microstates are never buried under capitals!
+    // For enclave callout microstates (VA, SM, MC, LI, AD), anchor text cleanly beside the
+    // offset callout jewel disc (in the same open direction) instead of stacking over the host capital!
+    const callPos =
+      c.isMicrostate && typeof this.globe?.getMicrostateCalloutScreenPos === 'function'
+        ? this.globe.getMicrostateCalloutScreenPos(c)
+        : null;
+    const useEnclaveCalloutAnchor = Boolean(callPos && callPos.isCallout && callPos.visible);
+
     let drawX = pt.x;
     let drawY = pt.y;
     let usedOffset = false;
 
-    const primaryPlaced = this._tryReserveBox(
-      boxes,
-      drawX - textW * 0.5,
-      drawY - textH * 0.5,
-      drawX + textW * 0.5,
-      drawY + textH * 0.5,
-      pad,
-      10
-    );
-
-    if (!primaryPlaced) {
-      if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
-        const offsets = [
-          { cx: pt.x - textW * 0.5 - 10, cy: pt.y - 3 },
-          { cx: pt.x - textW * 0.5 - 8, cy: pt.y - 14 },
-          { cx: pt.x - textW * 0.5 - 8, cy: pt.y + 13 },
-          { cx: pt.x + textW * 0.5 + 10, cy: pt.y - 12 },
-          { cx: pt.x, cy: pt.y - 16 },
-          { cx: pt.x, cy: pt.y + 16 }
-        ];
-        let found = false;
-        for (const off of offsets) {
-          if (
-            this._tryReserveBox(
-              boxes,
-              off.cx - textW * 0.5,
-              off.cy - textH * 0.5,
-              off.cx + textW * 0.5,
-              off.cy + textH * 0.5,
-              3,
-              10
-            )
-          ) {
-            drawX = off.cx;
-            drawY = off.cy;
-            usedOffset = true;
-            found = true;
-            break;
-          }
+    if (useEnclaveCalloutAnchor) {
+      const sideSign = callPos.ox < -4 ? -1 : callPos.ox > 4 ? 1 : 0;
+      const vSign = callPos.oy < -4 ? -1 : callPos.oy > 4 ? 1 : 0;
+      const enclaveOffsets = [
+        sideSign !== 0
+          ? { cx: callPos.x + sideSign * (textW * 0.5 + 12), cy: callPos.y + vSign * 2 }
+          : { cx: callPos.x, cy: callPos.y + (vSign || 1) * (textH * 0.5 + 12) },
+        { cx: callPos.x - textW * 0.5 - 12, cy: callPos.y },
+        { cx: callPos.x + textW * 0.5 + 12, cy: callPos.y },
+        { cx: callPos.x, cy: callPos.y + textH * 0.5 + 12 },
+        { cx: callPos.x, cy: callPos.y - textH * 0.5 - 12 }
+      ];
+      let foundEnclave = false;
+      for (const off of enclaveOffsets) {
+        if (
+          this._tryReserveBox(
+            boxes,
+            off.cx - textW * 0.5,
+            off.cy - textH * 0.5,
+            off.cx + textW * 0.5,
+            off.cy + textH * 0.5,
+            3,
+            10
+          )
+        ) {
+          drawX = off.cx;
+          drawY = off.cy;
+          foundEnclave = true;
+          break;
         }
-        if (!found) return false;
-      } else {
-        return false;
+      }
+      if (!foundEnclave) return false;
+    } else {
+      // Multi-anchor placement for non-enclave microstates when zoomed in
+      const primaryPlaced = this._tryReserveBox(
+        boxes,
+        drawX - textW * 0.5,
+        drawY - textH * 0.5,
+        drawX + textW * 0.5,
+        drawY + textH * 0.5,
+        pad,
+        10
+      );
+
+      if (!primaryPlaced) {
+        if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
+          const offsets = [
+            { cx: pt.x - textW * 0.5 - 10, cy: pt.y - 3 },
+            { cx: pt.x - textW * 0.5 - 8, cy: pt.y - 14 },
+            { cx: pt.x - textW * 0.5 - 8, cy: pt.y + 13 },
+            { cx: pt.x + textW * 0.5 + 10, cy: pt.y - 12 },
+            { cx: pt.x, cy: pt.y - 16 },
+            { cx: pt.x, cy: pt.y + 16 }
+          ];
+          let found = false;
+          for (const off of offsets) {
+            if (
+              this._tryReserveBox(
+                boxes,
+                off.cx - textW * 0.5,
+                off.cy - textH * 0.5,
+                off.cx + textW * 0.5,
+                off.cy + textH * 0.5,
+                3,
+                10
+              )
+            ) {
+              drawX = off.cx;
+              drawY = off.cy;
+              usedOffset = true;
+              found = true;
+              break;
+            }
+          }
+          if (!found) return false;
+        } else {
+          return false;
+        }
       }
     }
 
@@ -1294,6 +1660,9 @@ export class LabelEngine {
     }
     this._measureCache.clear();
     this._drawnLandmarkBoxes = [];
+    this._enclavePearlBoxes = [];
+    this._explicitSafeRect = null;
+    this._frameSafeRect = null;
     this._detailStates = [];
     this._detailLandmarks = [];
     this._tzOceanSlots = null;

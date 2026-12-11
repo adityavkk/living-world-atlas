@@ -192,22 +192,77 @@ function friendlyInstrumentFamily(family) {
   return String(family || 'Traditional').replace(/\s*\([^)]*\)/g, '').trim() || 'Traditional';
 }
 
+function normalizeGreetingComparable(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+    .trim();
+}
+
+function formatPlaybackClock(sec) {
+  const n = Number(sec);
+  if (!Number.isFinite(n) || n < 0) return '0:00';
+  const total = Math.floor(n);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 function resolveGreetingProvenance(country, greeting, speechEngine) {
   const fromEngine = typeof speechEngine?.getGreetingInfo === 'function'
     ? speechEngine.getGreetingInfo(country)
     : (typeof speechEngine?.getGreetingMeta === 'function' ? speechEngine.getGreetingMeta(country) : null);
-  const ga = country?.greetingAudio || fromEngine || null;
-  const hasRecording = Boolean(ga?.file || ga?.url || ga?.src || fromEngine?.file);
-  const voiceSource = ga?.voiceSource
-    || fromEngine?.voiceSource
-    || (hasRecording ? 'Recorded Voice' : 'Studio Voice');
-  const voiceLabel = ga?.voiceLabel
-    || fromEngine?.voiceLabel
-    || ga?.speaker
-    || ga?.voiceName
-    || greeting?.language
-    || 'Native Guide';
-  return { voiceSource, voiceLabel, hasRecording, raw: ga };
+  const countryAudio = country?.greetingAudio && typeof country.greetingAudio === 'object'
+    ? country.greetingAudio
+    : null;
+  const engAudio = fromEngine && typeof fromEngine === 'object' ? fromEngine : null;
+  const ga = {
+    ...(engAudio || {}),
+    ...(countryAudio || {}),
+    ...(engAudio?.voiceSource ? { voiceSource: engAudio.voiceSource } : {}),
+    ...(engAudio?.voiceLabel ? { voiceLabel: engAudio.voiceLabel } : {}),
+    ...(engAudio?.speaker ? { speaker: engAudio.speaker } : {}),
+    ...(engAudio?.license ? { license: engAudio.license } : {}),
+    ...(engAudio?.sourceFile ? { sourceFile: engAudio.sourceFile } : {})
+  };
+
+  const rawSource = String(ga.voiceSource || '').trim();
+  const isHuman = /human|lingua\s*libre/i.test(rawSource)
+    || ga.isHuman === true
+    || String(ga.authenticity || '').toLowerCase() === 'human';
+  const isPhoneticGuide = !isHuman && /phonetic/i.test(rawSource);
+
+  const badgeIcon = isHuman ? '🎙️' : '🔊';
+  const badgeLabel = isHuman
+    ? 'Human Native Speaker (Lingua Libre)'
+    : (isPhoneticGuide ? 'Phonetic Guide (Apple TTS)' : 'Synthesized Voice (Apple TTS)');
+
+  const speaker = String(
+    ga.speaker || ga.recorder || ga.author || ga.voiceLabel || ga.voiceName || ''
+  ).trim();
+  const license = String(ga.license || (isHuman ? 'CC BY-SA 4.0' : '')).trim();
+  const voiceLabel = String(
+    ga.voiceLabel || ga.voiceName || greeting?.language || ''
+  ).trim();
+
+  const creditParts = isHuman
+    ? [speaker && !/lingua\s*libre/i.test(speaker) ? speaker : '', license].filter(Boolean)
+    : [voiceLabel].filter(Boolean);
+
+  return {
+    isHuman,
+    isPhoneticGuide,
+    badgeIcon,
+    badgeLabel,
+    speaker,
+    license,
+    voiceLabel,
+    creditText: creditParts.join(' · '),
+    hasRecording: Boolean(ga.file || ga.url || ga.src),
+    raw: ga
+  };
 }
 
 function resolveMusicTrack(country, ethnoAudio) {
@@ -216,19 +271,39 @@ function resolveMusicTrack(country, ethnoAudio) {
     : (typeof ethnoAudio?.getMusicTrack === 'function'
       ? ethnoAudio.getMusicTrack(country)
       : (typeof ethnoAudio?.getTrackForCountry === 'function' ? ethnoAudio.getTrackForCountry(country) : null));
-  const track = country?.musicTrack || fromEngine || null;
-  if (!track || typeof track !== 'object') return null;
+  const baseTrack = country?.musicTrack && typeof country.musicTrack === 'object' ? country.musicTrack : null;
+  const engTrack = fromEngine && typeof fromEngine === 'object' ? fromEngine : null;
+  if (!baseTrack && !engTrack) return null;
+
+  const track = { ...(baseTrack || {}), ...(engTrack || {}) };
   const title = track.title || track.name || '';
   const file = track.file || track.url || track.src || '';
   if (!title && !file) return null;
+
+  const authenticity = String(engTrack?.authenticity || baseTrack?.authenticity || 'field_recording').trim().toLowerCase();
+  const isRegionalStandin = authenticity === 'regional_standin';
+  const sourceFile = String(track.sourceFile || baseTrack?.sourceFile || '').trim();
+  const durationSec = Number(track.durationSec || baseTrack?.durationSec) || 12;
+
   return {
+    trackId: track.trackId || '',
     title: title || `${country?.name || 'Regional'} Traditional Performance`,
     performer: track.performer || track.artist || track.author || track.creator || 'Traditional Ensemble',
     source: track.source || track.archive || 'Wikimedia Commons',
+    sourceFile,
     license: track.license || 'CC BY-SA / Public Domain',
+    authenticity,
+    isRegionalStandin,
+    badgeIcon: isRegionalStandin ? '🎵' : '🎧',
+    badgeLabel: isRegionalStandin ? 'Regional Tradition Recording' : 'Archive Field Recording',
+    eyebrowIdle: isRegionalStandin ? 'REGIONAL TRADITION RECORDING' : 'ARCHIVE FIELD RECORDING',
+    eyebrowPlaying: isRegionalStandin
+      ? 'NOW PLAYING — REGIONAL TRADITION RECORDING'
+      : 'NOW PLAYING — ARCHIVE FIELD RECORDING',
+    durationSec,
     file,
     pageUrl: track.pageUrl || track.wikiUrl || '',
-    notes: track.notes || track.description || (track.sourceFile ? `Archive: ${track.sourceFile}` : '')
+    notes: track.notes || track.description || ''
   };
 }
 
@@ -350,7 +425,27 @@ function normalizeGreeting(country) {
   const language = g.languageName || g.language || (Array.isArray(country?.languages) ? (typeof country.languages[0] === 'string' ? country.languages[0] : country.languages[0]?.name) : country?.language) || 'Local Language';
   const family = g.languageFamily || country?.languageFamily || g.family || 'World Languages';
   const bcp47 = g.langTag || g.bcp47 || g.lang || country?.langCode || 'en-US';
-  return { native, phraseNative, romanized, english, language, family, bcp47 };
+
+  const normNative = normalizeGreetingComparable(native);
+  const normPhrase = normalizeGreetingComparable(phraseNative);
+  const normRomanized = normalizeGreetingComparable(romanized);
+  const normEnglish = normalizeGreetingComparable(english);
+
+  const showRomanized = Boolean(
+    romanized &&
+    normRomanized &&
+    normRomanized !== normNative &&
+    normRomanized !== normPhrase
+  );
+  const showEnglish = Boolean(
+    english &&
+    normEnglish &&
+    normEnglish !== normNative &&
+    normEnglish !== normPhrase &&
+    (!showRomanized || normEnglish !== normRomanized)
+  );
+
+  return { native, phraseNative, romanized, english, showRomanized, showEnglish, language, family, bcp47 };
 }
 
 function normalizeInstruments(country, ethnoAudio) {
@@ -672,6 +767,9 @@ export class DossierUI {
     this._open = false;
     this._expanded = false;
     this._melodyPlaying = false;
+    this._melodyStartTime = 0;
+    this._currentTrackDurationSec = 12;
+    this._loopFallback = true;
     this._speechActive = false;
     this._selectedInstrumentId = null;
     this._instruments = [];
@@ -798,6 +896,40 @@ export class DossierUI {
       return { dxPx: 186, dyPx: -14 };
     }
     return { dxPx: 212, dyPx: -14 };
+  }
+
+  /**
+   * Returns the exact unobstructed globe viewport rect { left, top, right, bottom } in CSS px
+   * so LabelEngine never draws or clips landmark pill badges beneath the Dossier Drawer or Sheet.
+   */
+  getSafeViewportRect() {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 900;
+    const top = 74;
+
+    if (!this._open) {
+      return { left: 14, top, right: Math.max(14, w - 14), bottom: Math.max(top, h - 18) };
+    }
+    if (w <= 860) {
+      const sheetFrac = this._expanded ? 0.72 : 0.47;
+      return {
+        left: 12,
+        top,
+        right: Math.max(12, w - 12),
+        bottom: Math.max(top + 20, Math.round(h * (1 - sheetFrac)) - 14)
+      };
+    }
+    if (w <= 1100) {
+      return { left: 14, top, right: Math.max(14, w - 384), bottom: Math.max(top, h - 18) };
+    }
+    return { left: 14, top, right: Math.max(14, w - 434), bottom: Math.max(top, h - 18) };
+  }
+
+  _isLoopEnabled() {
+    if (typeof this.ethnoAudio?.isLoopEnabled === 'function') {
+      return Boolean(this.ethnoAudio.isLoopEnabled());
+    }
+    return this._loopFallback;
   }
 
   open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false } = {}) {
@@ -1042,7 +1174,7 @@ export class DossierUI {
             <span class="action-icon" aria-hidden="true">🔊</span>
             <span class="action-text">
               <span class="action-title">Hear Language</span>
-              <span class="action-sub">${this._escapeHtml(greeting.romanized || greeting.native)}</span>
+              <span class="action-sub">${this._escapeHtml((greeting.showRomanized ? greeting.romanized : greeting.native) || greeting.native)}</span>
             </span>
             <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
@@ -1382,23 +1514,22 @@ export class DossierUI {
     }
 
     panel.innerHTML = `
-      <!-- Spoken Greeting Card with Transparent Voice Provenance -->
+      <!-- Spoken Greeting Card with Honest Voice Provenance -->
       <article class="dossier-card greeting-card">
         <div class="card-header-row">
           <span class="card-eyebrow">SPOKEN GREETING · ${this._escapeHtml(greeting.language.toUpperCase())}</span>
           <span class="family-pill">${this._escapeHtml(greeting.family)}</span>
         </div>
         <div class="greeting-provenance-row">
-          <span class="audio-provenance-pill ${voiceProv.hasRecording ? 'is-recorded' : 'is-studio'}" data-role="voice-provenance-badge">
-            <span aria-hidden="true">${voiceProv.hasRecording ? '🎙' : '✦'}</span>
-            <span>${this._escapeHtml(voiceProv.voiceSource)}</span>
-            <span class="prov-sep">·</span>
-            <span>${this._escapeHtml(voiceProv.voiceLabel)}</span>
+          <span class="audio-provenance-pill ${voiceProv.isHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-badge">
+            <span aria-hidden="true">${voiceProv.badgeIcon}</span>
+            <span>${this._escapeHtml(voiceProv.badgeLabel)}</span>
           </span>
+          ${voiceProv.creditText ? `<span class="audio-provenance-credit" data-role="voice-provenance-credit">${this._escapeHtml(voiceProv.creditText)}</span>` : ''}
         </div>
         <div class="greeting-native" data-role="greeting-karaoke">${karaokeHtml}</div>
-        ${greeting.romanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
-        <div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>
+        ${greeting.showRomanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
+        ${greeting.showEnglish ? `<div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>` : ''}
 
         <div class="speech-wave" data-role="speech-wave" aria-hidden="true">
           ${Array.from({ length: 14 }, (_, i) => `<span style="--bar-i:${i}"></span>`).join('')}
@@ -1455,42 +1586,98 @@ export class DossierUI {
     const tier = this._depthTier;
     const activeInst = instruments.find((i) => i.id === this._selectedInstrumentId) || instruments[0];
     const track = musicTrack || resolveMusicTrack(country, this.ethnoAudio);
+    const loopEnabled = this._isLoopEnabled();
+    this._currentTrackDurationSec = track?.durationSec || 12;
+
+    const studioPlayLabel = track
+      ? (track.isRegionalStandin
+        ? (this._melodyPlaying ? 'Stop Regional Recording' : 'Play Regional Recording')
+        : (this._melodyPlaying ? 'Stop Archive Recording' : 'Play Archive Recording'))
+      : (this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody');
 
     const recordingCardHtml = track
       ? `
-        <article class="dossier-card recording-card ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
+        <article class="dossier-card recording-card ${track.isRegionalStandin ? 'is-regional' : 'is-archive'} ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
           <div class="card-header-row">
-            <span class="card-eyebrow" data-role="recording-eyebrow">${this._melodyPlaying ? 'NOW PLAYING — AUTHENTIC RECORDING' : 'AUTHENTIC RECORDING'}</span>
-            <span class="audio-provenance-pill is-recorded">🎧 ${this._escapeHtml(track.license)}</span>
+            <span class="card-eyebrow" data-role="recording-eyebrow">${this._escapeHtml(this._melodyPlaying ? track.eyebrowPlaying : track.eyebrowIdle)}</span>
+            <span class="audio-provenance-pill ${track.isRegionalStandin ? 'is-regional' : 'is-archive'}" data-role="music-provenance-badge">${track.badgeIcon} ${this._escapeHtml(track.badgeLabel)}</span>
           </div>
           <div class="recording-main">
             <div class="recording-info">
               <div class="recording-title">${this._escapeHtml(track.title)}</div>
               <div class="recording-credit">${this._escapeHtml(track.performer)} · ${this._escapeHtml(track.source)}</div>
+              <div class="recording-archive-meta">
+                ${track.sourceFile ? `<span class="recording-archive-file" title="${this._escapeHtml(track.sourceFile)}">${this._escapeHtml(track.sourceFile)}</span><span class="prov-sep">·</span>` : ''}
+                <span class="recording-license">${this._escapeHtml(track.license)}</span>
+              </div>
               ${tier === 'scholar' && track.notes ? `<div class="recording-scholar-note">${this._escapeHtml(track.notes)}</div>` : ''}
             </div>
-            <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop authentic recording' : 'Play authentic recording'}">
-              <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
-              <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
-            </button>
+            <div class="recording-controls">
+              <button
+                type="button"
+                class="recording-loop-btn ${loopEnabled ? 'is-active' : ''}"
+                data-action="toggle-loop"
+                aria-pressed="${loopEnabled ? 'true' : 'false'}"
+                aria-label="${loopEnabled ? 'Disable seamless loop' : 'Enable seamless loop'}"
+                title="${loopEnabled ? 'Seamless Loop: On' : 'Seamless Loop: Off'}"
+              >
+                <span aria-hidden="true">🔁</span>
+                <span class="loop-btn-text">Loop</span>
+              </button>
+              <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop recording' : 'Play recording'}">
+                <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
+                <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
+              </button>
+            </div>
+          </div>
+          <div class="recording-progress-wrap ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-progress-wrap">
+            <div class="recording-progress-track" role="progressbar" aria-label="Recording playback progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-role="recording-progress-track">
+              <div class="recording-progress-fill" data-role="recording-progress-fill" style="width:0%"></div>
+            </div>
+            <div class="recording-progress-meta">
+              <span class="recording-loop-status" data-role="recording-loop-status">${loopEnabled ? '🔁 Seamless loop' : 'Single play'}</span>
+              <span class="recording-progress-time" data-role="recording-progress-time">${formatPlaybackClock(track.durationSec)}</span>
+            </div>
           </div>
         </article>
       `
       : `
         <article class="dossier-card recording-card is-synth ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
           <div class="card-header-row">
-            <span class="card-eyebrow" data-role="recording-eyebrow">${this._melodyPlaying ? 'NOW PLAYING — STUDIO ENSEMBLE' : 'AUTHENTIC SCALE PERFORMANCE'}</span>
-            <span class="audio-provenance-pill is-studio">🎛 Acoustic Model</span>
+            <span class="card-eyebrow" data-role="recording-eyebrow">${this._melodyPlaying ? 'NOW PLAYING — ACOUSTIC SYNTHESIS' : 'PHYSICAL-MODEL SCALE PERFORMANCE'}</span>
+            <span class="audio-provenance-pill is-synthesized" data-role="music-provenance-badge">🎛 Acoustic Model</span>
           </div>
           <div class="recording-main">
             <div class="recording-info">
               <div class="recording-title">${this._escapeHtml(scaleInfo.name)}</div>
               <div class="recording-credit">${this._escapeHtml(activeInst?.name || 'Traditional Ensemble')} · ${this._escapeHtml(scaleInfo.region)}</div>
             </div>
-            <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop music' : 'Play music'}">
-              <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
-              <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
-            </button>
+            <div class="recording-controls">
+              <button
+                type="button"
+                class="recording-loop-btn ${loopEnabled ? 'is-active' : ''}"
+                data-action="toggle-loop"
+                aria-pressed="${loopEnabled ? 'true' : 'false'}"
+                aria-label="${loopEnabled ? 'Disable seamless loop' : 'Enable seamless loop'}"
+                title="${loopEnabled ? 'Seamless Loop: On' : 'Seamless Loop: Off'}"
+              >
+                <span aria-hidden="true">🔁</span>
+                <span class="loop-btn-text">Loop</span>
+              </button>
+              <button type="button" class="recording-play-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="recording-play-melody" aria-label="${this._melodyPlaying ? 'Stop music' : 'Play music'}">
+                <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
+                <span data-role="recording-btn-label">${this._melodyPlaying ? 'Stop' : 'Play'}</span>
+              </button>
+            </div>
+          </div>
+          <div class="recording-progress-wrap ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-progress-wrap">
+            <div class="recording-progress-track" role="progressbar" aria-label="Playback progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-role="recording-progress-track">
+              <div class="recording-progress-fill" data-role="recording-progress-fill" style="width:0%"></div>
+            </div>
+            <div class="recording-progress-meta">
+              <span class="recording-loop-status" data-role="recording-loop-status">${loopEnabled ? '🔁 Seamless loop' : 'Single play'}</span>
+              <span class="recording-progress-time" data-role="recording-progress-time">0:12</span>
+            </div>
           </div>
         </article>
       `;
@@ -1564,7 +1751,7 @@ export class DossierUI {
         <div class="studio-transport">
           <button type="button" class="studio-melody-btn ${this._melodyPlaying ? 'is-playing' : ''}" data-action="studio-play-melody">
             <span class="transport-icon">${this._melodyPlaying ? '⏹' : '▶'}</span>
-            <span data-role="studio-melody-label">${this._melodyPlaying ? (track ? 'Stop Authentic Music' : 'Stop Traditional Melody') : (track ? 'Play Authentic Music' : 'Play Traditional Melody')}</span>
+            <span data-role="studio-melody-label">${this._escapeHtml(studioPlayLabel)}</span>
           </button>
         </div>
 
@@ -1606,12 +1793,15 @@ export class DossierUI {
       });
     });
 
-    // Studio & Recording play/stop buttons
+    // Studio & Recording play/stop buttons + seamless Loop toggle
     panel.querySelector('[data-action="studio-play-melody"]')?.addEventListener('click', () => {
       this._toggleMelody();
     });
     panel.querySelector('[data-action="recording-play-melody"]')?.addEventListener('click', () => {
       this._toggleMelody();
+    });
+    panel.querySelector('[data-action="toggle-loop"]')?.addEventListener('click', () => {
+      this._toggleLoop();
     });
 
     // 8 Scale Pads
@@ -1830,6 +2020,7 @@ export class DossierUI {
     }
 
     this._melodyPlaying = true;
+    this._melodyStartTime = performance.now();
     this._padEnergy = 1.0;
     this._syncMelodyButtons();
 
@@ -1848,17 +2039,102 @@ export class DossierUI {
       });
     } catch {}
 
-    // Safety reset in case melody engine doesn't call onEnd
+    // Safety reset only when seamless loop is OFF, in case engine doesn't fire onEnd
     if (this._melodyStopTimeout) clearTimeout(this._melodyStopTimeout);
-    this._melodyStopTimeout = setTimeout(() => {
-      const statusPlaying = typeof this.ethnoAudio?.getStatus === 'function'
-        ? this.ethnoAudio.getStatus().isPlaying
-        : false;
-      if (!statusPlaying && this._melodyPlaying) {
-        this._melodyPlaying = false;
-        this._syncMelodyButtons();
+    if (!this._isLoopEnabled()) {
+      const track = resolveMusicTrack(this._country, this.ethnoAudio);
+      const waitMs = Math.max(12000, Math.round(((track?.durationSec || 12) + 3) * 1000));
+      this._melodyStopTimeout = setTimeout(() => {
+        const st = typeof this.ethnoAudio?.getStatus === 'function' ? this.ethnoAudio.getStatus() : null;
+        const statusPlaying = Boolean(st?.playingMelody || st?.isPlaying);
+        if (!statusPlaying && this._melodyPlaying) {
+          this._melodyPlaying = false;
+          this._syncMelodyButtons();
+        }
+      }, waitMs);
+    }
+  }
+
+  _toggleLoop() {
+    const nextLoop = !this._isLoopEnabled();
+    this._loopFallback = nextLoop;
+    try {
+      this.ethnoAudio?.setLoop?.(nextLoop);
+    } catch {}
+    this._syncLoopButtons();
+  }
+
+  _syncLoopButtons() {
+    if (!this.rootEl) return;
+    const loopOn = this._isLoopEnabled();
+    this.rootEl.querySelectorAll('[data-action="toggle-loop"]').forEach((btn) => {
+      btn.classList.toggle('is-active', loopOn);
+      btn.setAttribute('aria-pressed', loopOn ? 'true' : 'false');
+      btn.setAttribute('aria-label', loopOn ? 'Disable seamless loop' : 'Enable seamless loop');
+      btn.title = loopOn ? 'Seamless Loop: On' : 'Seamless Loop: Off';
+    });
+    const statusEl = this.rootEl.querySelector('[data-role="recording-loop-status"]');
+    if (statusEl) {
+      statusEl.textContent = loopOn ? '🔁 Seamless loop' : 'Single play';
+    }
+  }
+
+  _updatePlaybackProgressUI() {
+    if (!this.rootEl) return;
+    const fillEl = this.rootEl.querySelector('[data-role="recording-progress-fill"]');
+    const trackEl = this.rootEl.querySelector('[data-role="recording-progress-track"]');
+    const wrapEl = this.rootEl.querySelector('[data-role="recording-progress-wrap"]');
+    const timeEl = this.rootEl.querySelector('[data-role="recording-progress-time"]');
+    if (!fillEl) return;
+
+    wrapEl?.classList.toggle('is-playing', this._melodyPlaying);
+
+    if (!this._melodyPlaying) {
+      fillEl.style.width = '0%';
+      trackEl?.setAttribute('aria-valuenow', '0');
+      if (timeEl) timeEl.textContent = formatPlaybackClock(this._currentTrackDurationSec);
+      return;
+    }
+
+    let progress = null;
+    let currentSec = null;
+    let durationSec = this._currentTrackDurationSec || 12;
+
+    try {
+      const raw = typeof this.ethnoAudio?.getPlaybackProgress === 'function'
+        ? this.ethnoAudio.getPlaybackProgress()
+        : null;
+      if (typeof raw === 'number' && Number.isFinite(raw)) {
+        progress = Math.max(0, Math.min(1, raw));
+        currentSec = progress * durationSec;
+      } else if (raw && typeof raw === 'object') {
+        const d = Number(raw.durationSec ?? raw.duration);
+        if (Number.isFinite(d) && d > 0) durationSec = d;
+        const c = Number(raw.currentSec ?? raw.elapsedSec ?? raw.currentTime);
+        if (Number.isFinite(c) && c >= 0) currentSec = c;
+        const p = Number(raw.progress ?? raw.ratio);
+        if (Number.isFinite(p)) {
+          progress = Math.max(0, Math.min(1, p));
+          if (currentSec === null) currentSec = progress * durationSec;
+        } else if (currentSec !== null && durationSec > 0) {
+          progress = Math.max(0, Math.min(1, currentSec / durationSec));
+        }
       }
-    }, 12000);
+    } catch {}
+
+    if (progress === null) {
+      const elapsedSec = Math.max(0, (performance.now() - (this._melodyStartTime || performance.now())) / 1000);
+      const posSec = this._isLoopEnabled() ? (elapsedSec % durationSec) : Math.min(durationSec, elapsedSec);
+      currentSec = posSec;
+      progress = durationSec > 0 ? Math.max(0, Math.min(1, posSec / durationSec)) : 0;
+    }
+
+    const pct = Math.max(0, Math.min(100, progress * 100));
+    fillEl.style.width = `${pct.toFixed(1)}%`;
+    trackEl?.setAttribute('aria-valuenow', String(Math.round(pct)));
+    if (timeEl) {
+      timeEl.textContent = `${formatPlaybackClock(currentSec ?? 0)} / ${formatPlaybackClock(durationSec)}`;
+    }
   }
 
   _syncMelodyButtons() {
@@ -1879,20 +2155,24 @@ export class DossierUI {
     if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop Music' : 'Play Music';
     studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
     if (studioLbl) {
-      studioLbl.textContent = this._melodyPlaying
-        ? (track ? 'Stop Authentic Music' : 'Stop Traditional Melody')
-        : (track ? 'Play Authentic Music' : 'Play Traditional Melody');
+      studioLbl.textContent = track
+        ? (track.isRegionalStandin
+          ? (this._melodyPlaying ? 'Stop Regional Recording' : 'Play Regional Recording')
+          : (this._melodyPlaying ? 'Stop Archive Recording' : 'Play Archive Recording'))
+        : (this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody');
     }
     if (transportIcon) transportIcon.textContent = this._melodyPlaying ? '⏹' : '▶';
     recCard?.classList.toggle('is-playing', this._melodyPlaying);
     if (recEyebrow) {
       recEyebrow.textContent = this._melodyPlaying
-        ? (track ? 'NOW PLAYING — AUTHENTIC RECORDING' : 'NOW PLAYING — STUDIO ENSEMBLE')
-        : (track ? 'AUTHENTIC RECORDING' : 'AUTHENTIC SCALE PERFORMANCE');
+        ? (track ? track.eyebrowPlaying : 'NOW PLAYING — ACOUSTIC SYNTHESIS')
+        : (track ? track.eyebrowIdle : 'PHYSICAL-MODEL SCALE PERFORMANCE');
     }
     recBtn?.classList.toggle('is-playing', this._melodyPlaying);
     if (recLbl) recLbl.textContent = this._melodyPlaying ? 'Stop' : 'Play';
     if (recIcon) recIcon.textContent = this._melodyPlaying ? '⏹' : '▶';
+    this._syncLoopButtons();
+    this._updatePlaybackProgressUI();
   }
 
   _flashPad(index, btnEl = null) {
@@ -1965,6 +2245,7 @@ export class DossierUI {
   }
 
   _drawVisualizerFrame(now) {
+    this._updatePlaybackProgressUI();
     const canvas = this._vizCanvas;
     const ctx = this._vizCtx;
     if (!canvas || !ctx) return;

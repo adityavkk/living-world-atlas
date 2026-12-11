@@ -833,13 +833,14 @@ function main() {
       ? musicManifest[musicTrackId]
       : Object.values(musicManifest)[0] || null;
     const musicTrack = musicTrackEntry ? {
-      id: musicTrackId || musicTrackEntry.id,
+      id: musicTrackId || musicTrackEntry.trackId || musicTrackEntry.id,
       file: musicTrackEntry.file,
       title: musicTrackEntry.title,
       instrument: musicTrackEntry.instrument,
       performer: musicTrackEntry.performer,
       sourceFile: musicTrackEntry.sourceFile,
       license: musicTrackEntry.license,
+      ...(musicTrackEntry.authenticity !== undefined ? { authenticity: musicTrackEntry.authenticity } : {}),
       durationSec: musicTrackEntry.durationSec || 12
     } : null;
 
@@ -848,7 +849,11 @@ function main() {
       file: greetingAudioEntry.file,
       voiceLabel: greetingAudioEntry.voiceLabel,
       voiceSource: greetingAudioEntry.voiceSource,
-      langTag: greetingAudioEntry.langTag || greeting.langTag
+      langTag: greetingAudioEntry.langTag || greeting.langTag,
+      ...(greetingAudioEntry.speaker !== undefined ? { speaker: greetingAudioEntry.speaker } : {}),
+      ...(greetingAudioEntry.sourceFile !== undefined ? { sourceFile: greetingAudioEntry.sourceFile } : {}),
+      ...(greetingAudioEntry.license !== undefined ? { license: greetingAudioEntry.license } : {}),
+      ...(greetingAudioEntry.durationSec !== undefined ? { durationSec: greetingAudioEntry.durationSec } : {})
     } : null;
 
     // Landmarks & Admin-1 Count
@@ -1078,6 +1083,55 @@ function main() {
     }
     if (c.iso2 !== 'JP' && c.instruments.some(i => /\b(koto|taiko|shakuhachi)\b/i.test(i.name))) {
       errors.push(`Cultural mismatch: Japanese instrument on non-JP ${c.iso2}`);
+    }
+    if (c.iso2 !== 'JP' && (c.scaleId === 'yo_pentatonic' || c.scaleId === 'in_pentatonic')) {
+      errors.push(`Cultural scale mismatch (P1-1): Japanese scale '${c.scaleId}' on non-JP ${c.iso2}`);
+    }
+    if (['MN', 'KZ', 'KG', 'UZ', 'TM', 'TJ'].includes(c.iso2) && c.scaleId === 'chinese_pentatonic') {
+      errors.push(`Cultural scale mismatch (P1-1): chinese_pentatonic on Steppe/Central Asia ${c.iso2}`);
+    }
+    if (['ET', 'ER', 'DJ', 'SO', 'MG', 'MU', 'SC', 'KM', 'KE', 'UG', 'TZ', 'RW', 'BI', 'SS'].includes(c.iso2) && c.scaleId === 'mbira_hexatonic') {
+      errors.push(`Cultural scale mismatch (P1-1): Zimbabwean mbira_hexatonic on Horn/East/Island Africa ${c.iso2}`);
+    }
+    if (['IT', 'SM', 'VA', 'PT', 'PY', 'MT', 'AD'].includes(c.iso2) && c.musicTrackId === 'flamenco_guitar') {
+      errors.push(`Regional music mismatch (P1-2): flamenco_guitar on ${c.iso2}`);
+    }
+    if (['BT', 'MV'].includes(c.iso2) && c.musicTrackId === 'sitar_raga') {
+      errors.push(`Regional music mismatch (P1-2): sitar_raga on ${c.iso2}`);
+    }
+    if (['PL', 'CZ', 'SK', 'HU', 'LT', 'LV'].includes(c.iso2) && c.musicTrackId === 'balkan_folk') {
+      errors.push(`Regional music mismatch (P1-2): balkan_folk on Central/Baltic Europe ${c.iso2}`);
+    }
+    if (['FI', 'EE'].includes(c.iso2) && c.musicTrackId === 'celtic_harp') {
+      errors.push(`Regional music mismatch (P1-2): celtic_harp on Finnic ${c.iso2}`);
+    }
+    if (c.musicTrackId && Object.keys(musicManifest).length > 0 && !musicManifest[c.musicTrackId]) {
+      errors.push(`Missing musicTrackId '${c.musicTrackId}' in assets/audio/music/manifest.json for ${c.iso2}`);
+    }
+    if (c.musicTrackId && musicManifest[c.musicTrackId]?.authenticity !== undefined && c.musicTrack?.authenticity !== musicManifest[c.musicTrackId].authenticity) {
+      errors.push(`musicTrack.authenticity not preserved from manifest for ${c.iso2}`);
+    }
+    if (greetingsManifest[c.iso2]) {
+      const gmEntry = greetingsManifest[c.iso2];
+      for (const field of ['speaker', 'sourceFile', 'license', 'voiceSource']) {
+        if (gmEntry[field] !== undefined && c.greetingAudio?.[field] !== gmEntry[field]) {
+          errors.push(`greetingAudio.${field} not preserved from manifest for ${c.iso2}`);
+        }
+      }
+    }
+    if (/\b[A-Z]{2,}-[a-z]{2,}\b|\b[a-z]{2,}-[A-Z]{2,}\b/.test(c.greeting.romanized || '')) {
+      errors.push(`ALL-CAPS phonetic syllable string in greeting.romanized on ${c.iso2}: ${c.greeting.romanized}`);
+    }
+    const admin1File = path.join(rootDir, 'assets', 'admin1', `${c.iso2}.json`);
+    if (fs.existsSync(admin1File)) {
+      try {
+        const a1 = JSON.parse(fs.readFileSync(admin1File, 'utf8'));
+        if (a1.count !== (a1.states?.length ?? 0)) {
+          errors.push(`Truncated Admin-1 file for ${c.iso2}: count=${a1.count} !== states.length=${a1.states?.length ?? 0}`);
+        }
+      } catch (err) {
+        errors.push(`Invalid JSON in assets/admin1/${c.iso2}.json: ${err.message}`);
+      }
     }
     if (c.continent !== 'Africa' && c.instruments.some(i => /\bdjembe\b/i.test(i.name))) {
       errors.push(`Cultural mismatch: African djembe on non-Africa ${c.iso2}`);

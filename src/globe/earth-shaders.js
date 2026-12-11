@@ -88,6 +88,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform float uFogStrength;
   uniform float uDaylightBoost;
   uniform float uHasTextures;
+  uniform float uCloseDetail;
 
   varying vec3 vObj;
   varying vec3 vWorldPos;
@@ -176,14 +177,39 @@ export const EARTH_FRAG = /* glsl */ `
       max(normTex.b * 2.0 - 1.0, 0.12)
     );
     float polarDamp = smoothstep(0.992, 0.92, abs(p.y));
-    float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp;
-    vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength);
+    float waterSmooth = smoothstep(0.25, 0.75, specMask);
+    float landMask = clamp(1.0 - specMask, 0.0, 1.0);
+
+    // Subtle analytical 3D fBm micro-relief on close-zoom land (seam-free across poles & ±180°)
+    float microH = 0.0;
+    vec3 microSlope = vec3(0.0);
+    float closeMix = clamp(uCloseDetail, 0.0, 1.0) * landMask * texMix;
+    if (closeMix > 0.005) {
+      vec3 sp = p * 115.0 + vec3(3.7, 1.9, 5.1);
+      float h0 = fbm3(sp);
+      float hFine = noise3(p * 260.0 + vec3(11.3, 4.7, 8.9));
+      float hVal = h0 * 0.68 + hFine * 0.32;
+      float eps = 0.0022;
+      float hE = fbm3((p + T * eps) * 115.0 + vec3(3.7, 1.9, 5.1));
+      float hN = fbm3((p + B * eps) * 115.0 + vec3(3.7, 1.9, 5.1));
+      float dE = (hE - h0) * 1.85;
+      float dN = (hN - h0) * 1.85;
+      microH = (hVal - 0.5) * 2.0;
+      microSlope = (T * -dE + B * -dN) * closeMix * mix(1.0, 0.45, uLensOpacity);
+      dayAlbedo *= 1.0 + microH * 0.042 * closeMix * mix(1.0, 0.35, uLensOpacity);
+    }
+
+    float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
+    vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength + microSlope * 0.28);
+    // Blend water shading normal smoothly toward exact analytical sphere normal p
+    // so 8-bit normal-map quantization never creates concentric rings in ocean sun-glint
+    vec3 Nspec = normalize(mix(N, p, waterSmooth));
 
     // View & Sun vectors
     vec3 L = normalize(uSunDir);
     vec3 V = normalize(cameraPosition - vWorldPos);
     float ndlGeom = dot(p, L);
-    float ndlRelief = dot(N, L);
+    float ndlRelief = dot(Nspec, L);
 
     // Sculptural topographic hillshade accent (makes Himalayas, Andes, Alps, Rockies read crisply)
     float hillSlope = clamp(ndlRelief - ndlGeom, -0.45, 0.45);
@@ -243,11 +269,10 @@ export const EARTH_FRAG = /* glsl */ `
 
     vec3 surfaceColor = mix(realtimeColor, daylightColor, clamp(uDaylightBoost, 0.0, 1.0));
 
-    // --- Refined Ocean Specular Sun-Glint (soft Fresnel glint, zero blown-out white patch) ---
+    // --- Refined Ocean Specular Sun-Glint (exact analytical water normal, zero banding rings) ---
     vec3 H = normalize(L + V);
-    vec3 oceanN = normalize(mix(p, N, 0.25));
-    float ndh = max(dot(oceanN, H), 0.0);
-    float ndvSpec = max(dot(oceanN, V), 0.0);
+    float ndh = max(dot(Nspec, H), 0.0);
+    float ndvSpec = max(dot(Nspec, V), 0.0);
     float fresnelGlint = 0.70 + 0.30 * pow(1.0 - ndvSpec, 3.0);
     float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
     // Keep polar sea ice softly matte rather than glossy liquid water
@@ -293,6 +318,11 @@ export const EARTH_FRAG = /* glsl */ `
     gl_FragColor = vec4(surfaceColor, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    // Triangular screen-space dithering eliminates 8-bit gradient banding on ocean glint & twilight
+    float ditherR1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float ditherR2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
+    float dither = (ditherR1 + ditherR2 - 1.0) / 180.0;
+    gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(dither), 0.0, 1.0);
   }
 `;
 
@@ -341,6 +371,10 @@ export const ATMO_FRAG = /* glsl */ `
     gl_FragColor = vec4(color * alpha, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    float atmoR1 = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    float atmoR2 = fract(sin(dot(gl_FragCoord.xy + vec2(0.73, 1.37), vec2(39.346, 11.135))) * 43758.5453);
+    float atmoDither = (atmoR1 + atmoR2 - 1.0) / 220.0;
+    gl_FragColor.rgb = clamp(gl_FragColor.rgb + vec3(atmoDither) * smoothstep(0.01, 0.12, alpha), 0.0, 1.0);
   }
 `;
 

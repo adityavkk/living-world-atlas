@@ -142,7 +142,9 @@ export const MUSIC_REGION_META = {
 export const VALID_SCALES = new Set([
   'raga_yaman', 'raga_bhairav', 'maqam_hijaz', 'maqam_bayati',
   'yo_pentatonic', 'in_pentatonic', 'chinese_pentatonic',
+  'korean_pyeongjo', 'mongolian_pentatonic',
   'pelog', 'slendro', 'west_african_penta', 'mbira_hexatonic',
+  'ethiopian_qenet', 'malagasy_valiha', 'east_african_lyre',
   'celtic_dorian', 'iberian_phrygian', 'nordic_lydian', 'balkan_aksak',
   'andean_minor', 'tango_harmonic', 'caribbean_major',
   'appalachian_mixolydian', 'polynesian_major'
@@ -1996,7 +1998,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'temperate',
     biomeLabel: 'Granite Mountains & Coastal Forests',
     musicRegion: 'east_asian_pentatonic',
-    scaleId: 'in_pentatonic',
+    scaleId: 'korean_pyeongjo',
     instruments: ['koto', 'taiko', 'flute'],
     greeting: {
       native: '안녕하세요!',
@@ -2137,7 +2139,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'alpine',
     biomeLabel: 'Eastern Himalayan Forests & Dzong Monasteries',
     musicRegion: 'south_asian_raga',
-    scaleId: 'yo_pentatonic',
+    scaleId: 'raga_yaman',
     instruments: ['flute', 'taiko', 'harp'],
     preferredLang: 'dzo',
     wonder: {
@@ -2265,7 +2267,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'steppe',
     biomeLabel: 'Silk Road Oases & Turquoise Tile Citadels',
     musicRegion: 'middle_east_maqam',
-    scaleId: 'maqam_bayati',
+    scaleId: 'mongolian_pentatonic',
     instruments: ['kamancheh', 'oud', 'darbuka'],
     preferredLang: 'uzb',
     wonder: {
@@ -2285,7 +2287,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'steppe',
     biomeLabel: 'Endless Rolling Steppe & Gobi Singing Dunes',
     musicRegion: 'east_asian_pentatonic',
-    scaleId: 'yo_pentatonic',
+    scaleId: 'mongolian_pentatonic',
     instruments: ['morin_khuur', 'flute', 'taiko'],
     wonder: {
       animal: 'Przewalski’s Wild Horse (Takhi) & Bactrian Camel',
@@ -2583,7 +2585,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'steppe',
     biomeLabel: 'Vast Eurasian Steppe & Tian Shan Snow Peaks',
     musicRegion: 'middle_east_maqam',
-    scaleId: 'maqam_bayati',
+    scaleId: 'mongolian_pentatonic',
     instruments: ['morin_khuur', 'kamancheh', 'oud'],
     preferredLang: 'kaz',
     wonder: {
@@ -2663,7 +2665,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'savanna',
     biomeLabel: 'Great Rift Valley & Maasai Mara Savanna',
     musicRegion: 'east_south_african',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: ['djembe', 'mbira', 'flute'],
     preferredLang: 'swa',
     wonder: {
@@ -2683,7 +2685,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'savanna',
     biomeLabel: 'Serengeti Plains, Kilimanjaro & Spice Islands',
     musicRegion: 'east_south_african',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: ['mbira', 'djembe', 'oud'],
     preferredLang: 'swa',
     wonder: {
@@ -2723,7 +2725,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'alpine',
     biomeLabel: 'Ethiopian Highlands, Rift Lakes & Simien Cliffs',
     musicRegion: 'east_south_african',
-    scaleId: 'in_pentatonic',
+    scaleId: 'ethiopian_qenet',
     instruments: ['harp', 'djembe', 'flute'],
     preferredLang: 'amh',
     wonder: {
@@ -2770,7 +2772,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'tropical',
     biomeLabel: 'Baobab Savannas, Spiny Deserts & Tsingy Karst',
     musicRegion: 'east_south_african',
-    scaleId: 'polynesian_major',
+    scaleId: 'malagasy_valiha',
     instruments: ['harp', 'mbira', 'djembe'],
     preferredLang: 'mlg',
     wonder: {
@@ -2948,7 +2950,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'tropical',
     biomeLabel: 'Volcanic Virunga Cloud Forests & Thousand Hills',
     musicRegion: 'east_south_african',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: ['harp', 'djembe', 'flute'],
     preferredLang: 'kin',
     wonder: {
@@ -2968,7 +2970,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'savanna',
     biomeLabel: 'Source of the Nile, Crater Lakes & Impenetrable Forest',
     musicRegion: 'east_south_african',
-    scaleId: 'mbira_hexatonic',
+    scaleId: 'east_african_lyre',
     instruments: ['marimba', 'harp', 'djembe'],
     preferredLang: 'swa',
     wonder: {
@@ -3084,7 +3086,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'island',
     biomeLabel: 'Volcanic Lagoons, Seven-Colored Earths & Coral Reefs',
     musicRegion: 'east_south_african',
-    scaleId: 'caribbean_major',
+    scaleId: 'malagasy_valiha',
     instruments: ['djembe', 'guitar', 'accordion'],
     preferredLang: 'mfe',
     wonder: {
@@ -3104,7 +3106,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
     biome: 'island',
     biomeLabel: 'Sculpted Granite Boulders & Coco-de-Mer Palms',
     musicRegion: 'east_south_african',
-    scaleId: 'caribbean_major',
+    scaleId: 'malagasy_valiha',
     instruments: ['djembe', 'guitar', 'accordion'],
     preferredLang: 'crs',
     wonder: {
