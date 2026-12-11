@@ -388,19 +388,19 @@ export const EARTH_FRAG = /* glsl */ `
     if (rippleActive > 0.001) {
       rippleAng = acos(clamp(dot(p, normalize(uRippleOrigin)), -1.0, 1.0));
       float rDist = rippleAng - rippleWaveR;
-      rippleFade = smoothstep(0.0, 0.06, rippleProg) * (1.0 - smoothstep(0.56, 1.0, rippleProg)) * rippleActive;
-      ripplePrimary = gauss(rDist, 0.021);
-      rippleTrail = smoothstep(-0.13, 0.0, rDist) * (1.0 - smoothstep(0.0, 0.016, rDist)) * 0.52;
-      rippleSecondary = gauss(rDist + 0.044, 0.013) * 0.40;
+      rippleFade = smoothstep(0.0, 0.06, rippleProg) * (1.0 - smoothstep(0.58, 1.0, rippleProg)) * rippleActive;
+      ripplePrimary = gauss(rDist, 0.015);
+      rippleTrail = smoothstep(-0.085, 0.0, rDist) * (1.0 - smoothstep(0.0, 0.012, rDist)) * 0.34;
+      rippleSecondary = gauss(rDist + 0.032, 0.010) * 0.34;
     }
 
     // --- Civilization-Inspired Antique Cartographic Parchment Fog-of-War Shader ---
     if (uFogStrength > 0.001) {
-      // Seamless 3D vellum paper-fiber grain & aged foxing (zero ±180° / polar seams)
-      float vellumMacro = fbm3(p * 14.0 + vec3(4.2, 1.7, 8.3));
-      float vellumFiber = noise3(p * 135.0 + vec3(9.1, 3.4, 2.6));
-      float vellumFine = noise3(p * 260.0 + vec3(2.8, 7.5, 6.1));
-      float paperGrain = (vellumMacro - 0.5) * 0.14 + (vellumFiber - 0.5) * 0.065 + (vellumFine - 0.5) * 0.035;
+      // Fast seamless 3D vellum foxing (1 noise3) + analytical sine-weave parchment fiber micro-grain (60 FPS, zero seams)
+      float vellumMacro = noise3(p * 16.0 + vec3(4.2, 1.7, 8.3));
+      float fiberWeaveA = sin(p.x * 180.0 + vellumMacro * 2.4) * cos(p.z * 180.0 - vellumMacro * 2.1);
+      float fiberWeaveB = sin(p.y * 195.0 + p.x * 84.0) * cos(p.z * 108.0 - p.y * 132.0);
+      float paperGrain = (vellumMacro - 0.5) * 0.15 + fiberWeaveA * 0.036 + fiberWeaveB * 0.022;
 
       // Preserve engraved underlying topographic relief luminance & mountain hillshade
       float rawTopoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
@@ -482,9 +482,9 @@ export const EARTH_FRAG = /* glsl */ `
     // --- Luminous Golden Cartographic Discovery Shockwave Ring (Fog-of-War & normal mode) ---
     if (rippleActive > 0.001) {
       vec3 rippleGold =
-        vec3(1.0, 0.86, 0.46) * ripplePrimary * 0.82 +
-        vec3(0.94, 0.68, 0.26) * rippleTrail * 0.48 +
-        vec3(1.0, 0.94, 0.74) * rippleSecondary * 0.42;
+        vec3(1.0, 0.85, 0.42) * ripplePrimary * 0.92 +
+        vec3(0.95, 0.68, 0.24) * rippleTrail * 0.36 +
+        vec3(1.0, 0.94, 0.72) * rippleSecondary * 0.36;
       surfaceColor += rippleGold * rippleFade;
     }
 
@@ -640,11 +640,9 @@ export const CLOUD_FRAG = /* glsl */ `
 // =============================================================================
 
 export const AURORA_VERT = /* glsl */ `
-  varying vec3 vObj;
   varying vec3 vWorldPos;
 
   void main() {
-    vObj = position;
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vWorldPos = worldPos.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPos;
@@ -658,7 +656,6 @@ export const AURORA_FRAG = /* glsl */ `
   uniform float uLensOpacity;
   uniform float uFogStrength;
 
-  varying vec3 vObj;
   varying vec3 vWorldPos;
 
   float hash31(vec3 p) {
@@ -680,14 +677,10 @@ export const AURORA_FRAG = /* glsl */ `
     );
   }
 
-  float fbm3(vec3 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 3; i++) {
-      v += a * noise3(p);
-      p = p * 2.06 + vec3(11.3, 5.7, 7.1);
-      a *= 0.5;
-    }
+  // Fast 2-octave 3D fBm (2 noise3 calls total) for geomagnetic oval drift
+  float fbm2(vec3 p) {
+    float v = 0.62 * noise3(p);
+    v += 0.38 * noise3(p * 2.08 + vec3(11.3, 5.7, 7.1));
     return v;
   }
 
@@ -699,76 +692,88 @@ export const AURORA_FRAG = /* glsl */ `
     float globalVis = dayFade * lensFade * fogFade;
     if (globalVis < 0.002) discard;
 
-    vec3 p = normalize(vObj);
+    vec3 p = normalize(vWorldPos);
     // Strictly confined to Earth's night hemisphere
-    float nightMask = smoothstep(0.08, -0.22, dot(p, normalize(uSunDir)));
+    float nightMask = 1.0 - smoothstep(-0.22, 0.08, dot(p, normalize(uSunDir)));
     if (nightMask < 0.002) discard;
 
     // Geomagnetic dipole axis tilted ~9.4° toward northern Greenland (80.6°N, -72.6°W)
     vec3 magUp = normalize(vec3(0.049, 0.987, 0.156));
     float absMagY = abs(dot(p, magUp));
-    // Early discard outside polar auroral caps (zero GPU cost over temperate/equatorial globe)
-    if (absMagY < 0.80) discard;
+    if (absMagY < 0.81 || absMagY > 0.996) discard;
+    float pMagLat = asin(clamp(absMagY, 0.0, 1.0));
+    // Soft geometric cap-edge feather guarantees zero visible mesh edge on polar-cap bands
+    float capFeather = smoothstep(0.97, 1.04, pMagLat) * (1.0 - smoothstep(1.40, 1.47, pMagLat));
+    if (capFeather < 0.002) discard;
 
     vec3 magRight = normalize(cross(vec3(0.0, 0.0, 1.0), magUp));
     vec3 magFwd = normalize(cross(magUp, magRight));
+    vec2 pEq = vec2(dot(p, magRight), dot(p, magFwd));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
     float ndv = clamp(dot(p, V), 0.0, 1.0);
     vec3 viewTan = V - p * ndv;
     float invNdv = 1.0 / max(ndv, 0.28);
 
-    // 4-slice radial parallax volumetric curtain integration (zero ±180° or polar seams)
-    vec3 colEmerald = vec3(0.18, 0.94, 0.66); // Luminous emerald #2ee8a6 / #38f2a8
-    vec3 colCyan = vec3(0.22, 0.84, 0.88);    // Arctic cyan transition
-    vec3 colViolet = vec3(0.49, 0.42, 0.94);  // Upper-thermosphere violet #7c6cf0
+    // Compute magnetic oval drift ONCE per fragment via 2-octave fbm2 (2 noise3 calls)
+    float ovalNoise = fbm2(p * 3.8 + vec3(uTime * 0.055, 0.2, -uTime * 0.042));
+    float driftA = (ovalNoise - 0.5) * 0.135 + sin(pEq.x * 8.5 + pEq.y * 7.2 - uTime * 0.22) * 0.016;
+    float driftB = (0.5 - ovalNoise) * 0.082 + cos(pEq.x * 12.0 - pEq.y * 9.8 + uTime * 0.27) * 0.024;
+
+    // Slow-drifting geomagnetic substorm activity packets (seam-free analytical modulation)
+    float substormWave = 0.5 + 0.5 *
+      sin(pEq.x * 5.2 - pEq.y * 4.1 + ovalNoise * 4.2 - uTime * 0.14) *
+      cos(pEq.x * 3.1 + pEq.y * 6.3 + uTime * 0.11);
+    float activity = 0.30 + 0.70 * smoothstep(0.14, 0.82, ovalNoise * 0.62 + substormWave * 0.38);
+
+    // Crisp luminous emerald (#2ee8a6) -> arctic cyan -> subtle upper-thermosphere violet (#7c6cf0)
+    vec3 colEmerald = vec3(0.18, 0.94, 0.66);
+    vec3 colCyan = vec3(0.20, 0.86, 0.88);
+    vec3 colViolet = vec3(0.49, 0.42, 0.94);
 
     vec3 accumCol = vec3(0.0);
     float accumAlpha = 0.0;
 
-    for (int i = 0; i < 4; i++) {
-      float tH = float(i) / 3.0;
-      float dh = (tH - 0.22) * 0.024;
+    // 2 lightweight radial parallax slices (<= 4 total noise3 calls per fragment — ~10x faster!)
+    for (int i = 0; i < 2; i++) {
+      float tH = float(i);
+      float dh = mix(-0.005, 0.017, tH);
       vec3 q = normalize(p + viewTan * (dh * invNdv));
 
       float magLat = asin(clamp(abs(dot(q, magUp)), 0.0, 1.0));
-      vec2 eq = vec2(dot(q, magRight), dot(q, magFwd));
-
-      // Organic sinusoidal / fBm oval meanders drifting gently around 64°–75° magnetic ovals
-      float driftA = (fbm3(q * 3.8 + vec3(uTime * 0.055, 0.2, -uTime * 0.042)) - 0.5) * 0.135;
-      float driftB = (fbm3(q * 5.6 - vec3(uTime * 0.072, -0.35, uTime * 0.051)) - 0.5) * 0.105;
-
-      float dBandA = (magLat - (1.190 + driftA)) / 0.028;
-      float dBandB = (magLat - (1.253 + driftB)) / 0.024;
+      float dBandA = (magLat - (1.190 + driftA)) / 0.027;
+      float dBandB = (magLat - (1.253 + driftB)) / 0.023;
       float bandA = exp(-dBandA * dBandA);
-      float bandB = exp(-dBandB * dBandB) * 0.70;
-      float polarEnv = smoothstep(1.06, 1.13, magLat) * smoothstep(1.36, 1.29, magLat);
-      float ribbon = (max(bandA, bandB) + min(bandA, bandB) * 0.35) * polarEnv;
+      float bandB = exp(-dBandB * dBandB) * 0.72;
+      float polarEnv = smoothstep(1.06, 1.13, magLat) * (1.0 - smoothstep(1.29, 1.36, magLat));
+      float ribbon = (max(bandA, bandB) + min(bandA, bandB) * 0.38) * polarEnv;
 
-      // Shimmering vertical magnetic curtain ray striations
-      float rayField = noise3(vec3(eq * 24.0, uTime * 0.28 + dot(q, magUp) * 3.0));
-      float fineRay = 0.55 + 0.45 * sin(eq.x * 58.0 - eq.y * 46.0 + rayField * 5.4 - uTime * 0.95);
-      float rays = mix(0.45, 1.0, rayField * 0.65 + fineRay * 0.35);
+      if (ribbon > 0.004) {
+        vec2 eq = vec2(dot(q, magRight), dot(q, magFwd));
+        // ONE cheap noise3 ray lookup + fast analytical sine/cosine curtain striations
+        float rayField = noise3(vec3(eq * 22.0, uTime * 0.26 + tH * 0.55));
+        float striationA = 0.5 + 0.5 * sin(eq.x * 62.0 - eq.y * 48.0 + rayField * 5.2 - uTime * 0.92);
+        float striationB = 0.5 + 0.5 * cos(eq.x * 41.0 + eq.y * 55.0 - rayField * 3.8 + uTime * 0.68);
+        float fineRay = striationA * 0.65 + striationB * 0.35;
+        float rays = mix(0.42, 1.0, rayField * 0.55 + fineRay * 0.45);
 
-      // Slow-drifting geomagnetic substorm activity packets
-      float activity = smoothstep(0.20, 0.78, fbm3(q * 2.5 + vec3(-uTime * 0.032, 0.6, uTime * 0.038)));
-      float density = ribbon * rays * (0.28 + 0.72 * activity);
+        float density = ribbon * rays * activity;
+        vec3 sliceCol = i == 0
+          ? mix(colEmerald, colCyan, fineRay * 0.38)
+          : mix(colCyan, colViolet, 0.56 + 0.34 * smoothstep(0.35, 0.95, rays));
+        float heightWeight = mix(1.0, 0.62, tH);
 
-      vec3 sliceCol = tH < 0.45
-        ? mix(colEmerald, colCyan, tH / 0.45)
-        : mix(colCyan, colViolet, (tH - 0.45) / 0.55);
-      float heightWeight = mix(1.0, 0.46, tH);
-
-      accumCol += sliceCol * density * heightWeight;
-      accumAlpha += density * heightWeight;
+        accumCol += sliceCol * density * heightWeight;
+        accumAlpha += density * heightWeight;
+      }
     }
 
-    float limbLift = 0.62 + 0.54 * pow(1.0 - ndv, 1.6);
+    float limbLift = 0.64 + 0.54 * pow(1.0 - ndv, 1.6);
     float limbFeather = smoothstep(0.02, 0.14, ndv);
-    float strength = nightMask * globalVis * limbLift * limbFeather * 0.30;
+    float strength = nightMask * globalVis * capFeather * limbLift * limbFeather * 0.56;
 
     vec3 finalRgb = accumCol * strength;
-    float finalAlpha = clamp(accumAlpha * strength, 0.0, 0.82);
+    float finalAlpha = clamp(accumAlpha * strength, 0.0, 0.84);
     if (finalAlpha < 0.002) discard;
 
     gl_FragColor = vec4(finalRgb, finalAlpha);

@@ -362,8 +362,64 @@ const GENERIC_POLITICAL_STOPWORDS = new Set([
   'koninkrijk', 'respublika', 'respublikasi', 'republik', 'republika',
   'muttahidah', 'arabiyah', 'al-mamlakah', 'al-jumhuriyyah', 'minjujuui',
   'inmin', 'konghwaguk', 'arab', 'land', 'lands', 'coast', 'isle', 'isles',
-  'free', 'royal', 'holy', 'see', 'king', 'queen', 'prince', 'port', 'saint'
+  'free', 'royal', 'holy', 'see', 'king', 'queen', 'prince', 'port',
+  // Continental & macro-regional single-word skip list (ONLY filters single-word splits,
+  // NEVER full country names or multi-word protected phrases!)
+  'america', 'american', 'americans', 'americ',
+  'africa', 'african', 'africans', 'afric',
+  'asia', 'asian', 'asians',
+  'europe', 'european', 'europeans',
+  'oceania', 'oceanic',
+  'caribbean', 'pacific',
+  'arabic', 'arabian',
+  'nordic', 'balkan', 'slavic', 'andean', 'celtic', 'latin',
+  'polynesian', 'melanesian', 'micronesian',
+  'northern', 'southern', 'eastern', 'western'
 ]);
+
+// Whole-phrase & abbreviation country names registered BEFORE single-word splitting
+// so GENERIC_POLITICAL_STOPWORDS never filters out full names like "United States",
+// "South Africa", or "Central African Republic".
+const PROTECTED_COUNTRY_PHRASES = {
+  US: ['United States', 'United States of America', 'USA', 'U.S.A.', 'U.S.'],
+  GB: ['United Kingdom', 'United Kingdom of Great Britain and Northern Ireland', 'Great Britain', 'UK', 'U.K.'],
+  AE: ['United Arab Emirates', 'UAE', 'U.A.E.'],
+  ZA: ['South Africa', 'Republic of South Africa', 'South African', 'South Africans'],
+  KR: ['South Korea', 'Republic of Korea'],
+  KP: ['North Korea', "Democratic People's Republic of Korea"],
+  NZ: ['New Zealand'],
+  SA: ['Saudi Arabia', 'Kingdom of Saudi Arabia'],
+  CZ: ['Czech Republic', 'Czechia'],
+  DO: ['Dominican Republic'],
+  CF: ['Central African Republic', 'Central African', 'Central Africans'],
+  CR: ['Costa Rica'],
+  SV: ['El Salvador'],
+  LK: ['Sri Lanka'],
+  SL: ['Sierra Leone'],
+  CI: ['Ivory Coast', "Côte d'Ivoire", 'Cote d Ivoire'],
+  BF: ['Burkina Faso'],
+  CV: ['Cape Verde', 'Cabo Verde'],
+  PG: ['Papua New Guinea'],
+  SB: ['Solomon Islands'],
+  MH: ['Marshall Islands'],
+  TT: ['Trinidad and Tobago'],
+  AG: ['Antigua and Barbuda'],
+  LC: ['Saint Lucia', 'St. Lucia'],
+  BA: ['Bosnia and Herzegovina'],
+  MK: ['North Macedonia'],
+  SS: ['South Sudan'],
+  CD: ['DR Congo', 'D.R. Congo', 'Democratic Republic of the Congo'],
+  CG: ['Republic of the Congo'],
+  GQ: ['Equatorial Guinea'],
+  GW: ['Guinea-Bissau'],
+  TL: ['Timor-Leste', 'East Timor'],
+  ST: ['São Tomé and Príncipe', 'Sao Tome and Principe'],
+  VC: ['Saint Vincent and the Grenadines', 'St. Vincent and the Grenadines'],
+  KN: ['Saint Kitts and Nevis', 'St. Kitts and Nevis'],
+  FM: ['Micronesia', 'Federated States of Micronesia'],
+  VA: ['Vatican City', 'Holy See'],
+  SM: ['San Marino']
+};
 
 // Compact demonym, exonym, vernacular endonym, and irregular inflection stem index
 // so Mystery & Daily clues achieve 100% zero-spoiler redaction across all 197 nations.
@@ -399,7 +455,7 @@ const COUNTRY_SPOILER_ALIASES = {
   CM: ['cameroun', 'cameroon'],
   CA: ['canad'],
   CV: ['cabo verd', 'kabu verd', 'cape verd'],
-  CF: ['beafr', 'central african'],
+  CF: ['beafr'],
   TD: ['chad', 'tchad', 'تشاد'],
   CL: ['chile'],
   CN: ['chin', 'zhongguo', 'sino', '中国'],
@@ -442,7 +498,7 @@ const COUNTRY_SPOILER_ALIASES = {
   HT: ['haiti', 'ayiti', 'ayisyen'],
   HN: ['hondur'],
   HU: ['hungar', 'magyar'],
-  IS: ['icelan', 'islan'],
+  IS: ['icelan', 'islan', 'islensk'],
   IN: ['india', 'bharat', 'hindustan', 'भारत'],
   ID: ['indonesi', 'nusantara'],
   IR: ['iran', 'persi'],
@@ -528,7 +584,7 @@ const COUNTRY_SPOILER_ALIASES = {
   SI: ['sloven'],
   SB: ['solomon'],
   SO: ['somal'],
-  ZA: ['south afric', 'mzansi'],
+  ZA: ['mzansi'],
   KR: ['korea', 'hangug', 'hanguk', 'daehan', '한국'],
   SS: ['south sudan', 'sudan'],
   ES: ['spain', 'spani', 'espan'],
@@ -553,8 +609,8 @@ const COUNTRY_SPOILER_ALIASES = {
   UG: ['ugand'],
   UA: ['ukrain', 'ukrayin', 'украин'],
   AE: ['emirat', 'imarat', 'امارات'],
-  GB: ['united kingdom', 'britain', 'british', 'england', 'scotland', 'wales'],
-  US: ['united states', 'america'],
+  GB: ['britain', 'british', 'england', 'scotland', 'wales'],
+  US: [],
   UY: ['urugua'],
   UZ: ['uzbek', 'ozbek'],
   VU: ['vanuat'],
@@ -615,29 +671,38 @@ const _forbiddenCache = new WeakMap();
 
 function buildCountrySpoilerProfile(countryOrName) {
   if (!countryOrName) {
-    return { phrases: [], exactTokens: new Set(), stemTokens: [], cjkTerms: [] };
+    return { phrases: [], exactTokens: new Set(), stemTokens: [], cjkTerms: [], contextualRegexes: [] };
   }
   if (typeof countryOrName === 'object' && _forbiddenCache.has(countryOrName)) {
     return _forbiddenCache.get(countryOrName);
   }
 
+  const protectedSources = [];
   const rawSources = [];
   let iso2 = '';
   if (typeof countryOrName === 'string') {
+    protectedSources.push(countryOrName);
     rawSources.push(countryOrName);
   } else if (typeof countryOrName === 'object') {
     iso2 = String(countryOrName.iso2 || countryOrName.cca2 || countryOrName.code || '').trim().toUpperCase();
-    rawSources.push(
+    const primaryFields = [
       countryOrName.name,
       countryOrName.officialName,
       countryOrName.endonym,
       countryOrName.nativeName,
       countryOrName.romanizedEndonym
-    );
+    ];
+    protectedSources.push(...primaryFields);
+    rawSources.push(...primaryFields);
     if (Array.isArray(countryOrName.capital)) {
+      protectedSources.push(...countryOrName.capital);
       rawSources.push(...countryOrName.capital);
     } else if (countryOrName.capital) {
+      protectedSources.push(countryOrName.capital);
       rawSources.push(countryOrName.capital);
+    }
+    if (iso2 && PROTECTED_COUNTRY_PHRASES[iso2]) {
+      protectedSources.push(...PROTECTED_COUNTRY_PHRASES[iso2]);
     }
     if (iso2 && COUNTRY_SPOILER_ALIASES[iso2]) {
       rawSources.push(...COUNTRY_SPOILER_ALIASES[iso2]);
@@ -648,6 +713,49 @@ function buildCountrySpoilerProfile(countryOrName) {
   const exactTokens = new Set();
   const stemSet = new Set();
   const cjkSet = new Set();
+  const contextualRegexes = [];
+
+  // 1. ALWAYS register full country name, officialName, endonym, romanizedEndonym, capital,
+  //    and protected multi-word / dotted / acronym aliases BEFORE single-word splitting
+  //    so GENERIC_POLITICAL_STOPWORDS NEVER filters out full country names like "United States".
+  const registerProtectedWhole = (rawPhrase, allowShortAcronym = false) => {
+    const raw = String(rawPhrase || '').trim();
+    if (!raw) return;
+    const segments = raw.split(/[\/,()–—]+/).map((s) => s.trim()).filter(Boolean);
+    for (const seg of segments) {
+      const normSeg = normalizeForSpoilerMatch(seg).replace(/\s+/g, ' ').trim();
+      if (!normSeg) continue;
+      if (CJK_OR_NOSPACE_RE.test(normSeg)) {
+        if (normSeg.length >= 2) cjkSet.add(normSeg.replace(/\s+/g, ''));
+        continue;
+      }
+      const isMultiOrPunct = /[\s\-.]/.test(normSeg);
+      if (isMultiOrPunct && normSeg.length >= 3) {
+        phrasesSet.add(normSeg);
+      } else if (allowShortAcronym && normSeg.length >= 2) {
+        // Explicit whole-word acronym / alias (e.g. "usa", "uk", "uae", "czechia", "micronesia")
+        // Registered in phrasesSet so it matches ONLY exact word boundaries, never prefix stems.
+        phrasesSet.add(normSeg);
+      }
+    }
+  };
+
+  const explicitProtectedStart =
+    typeof countryOrName === 'object' && iso2 && PROTECTED_COUNTRY_PHRASES[iso2]
+      ? protectedSources.length - PROTECTED_COUNTRY_PHRASES[iso2].length
+      : protectedSources.length;
+
+  for (let i = 0; i < protectedSources.length; i++) {
+    registerProtectedWhole(protectedSources[i], i >= explicitProtectedStart);
+  }
+
+  // Contextual rule for US: catch standalone "American" / "Americans" / "America"
+  // ONLY when NOT preceded by macro-regional or cultural modifiers (North, South, Central, Latin, Native, Pan-).
+  if (iso2 === 'US') {
+    contextualRegexes.push(
+      /(?<!(?:north|south|central|latin|native|pan|meso|inter|afro|indo|euro|anglo|hispan)[\s-])(?<![\p{L}\p{N}])(?:americans?|america)(?![\p{L}\p{N}])/iu
+    );
+  }
 
   const registerToken = (tok, isPrimary = false) => {
     const clean = stripLeadingClitics(normalizeForSpoilerMatch(tok));
@@ -708,7 +816,8 @@ function buildCountrySpoilerProfile(countryOrName) {
     phrases: [...phrasesSet].sort((a, b) => b.length - a.length),
     exactTokens,
     stemTokens: [...stemSet].sort((a, b) => b.length - a.length),
-    cjkTerms: [...cjkSet].sort((a, b) => b.length - a.length)
+    cjkTerms: [...cjkSet].sort((a, b) => b.length - a.length),
+    contextualRegexes
   };
 
   if (typeof countryOrName === 'object') {
@@ -781,6 +890,11 @@ function containsCountrySpoiler(text, countryOrName) {
       return true;
     }
   }
+  if (Array.isArray(profile.contextualRegexes)) {
+    for (const cre of profile.contextualRegexes) {
+      if (cre.test(normAll)) return true;
+    }
+  }
 
   const wordMatches = str.match(/[\p{L}\p{N}\p{M}]+(?:['’‘ʻʼʾʿ-][\p{L}\p{N}\p{M}]+)*/gu) || [];
   for (const tok of wordMatches) {
@@ -827,7 +941,7 @@ export function sanitizeMysteryClue(text, countryOrName) {
     }
   }
 
-  // 2. Redact multi-word forbidden phrases cleanly with Unicode-safe boundaries
+  // 2. Redact multi-word / dotted / protected whole phrases cleanly with Unicode-safe boundaries
   if (profile.phrases.length > 0) {
     for (const phrase of profile.phrases) {
       const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s\\-]+');
@@ -844,6 +958,23 @@ export function sanitizeMysteryClue(text, countryOrName) {
     }
   }
 
+  // 2b. Redact contextual country-specific patterns (e.g., standalone US "American"/"America"
+  //     only when NOT preceded by North/South/Central/Latin/Native/Pan-)
+  if (Array.isArray(profile.contextualRegexes) && profile.contextualRegexes.length > 0) {
+    for (const cre of profile.contextualRegexes) {
+      let guard = 0;
+      while (guard++ < 8) {
+        const { normStr, map } = buildNormalizedIndexMap(out);
+        const match = cre.exec(normStr);
+        if (!match) break;
+        const origStart = map[match.index][0];
+        const origEnd = map[match.index + match[0].length - 1][1];
+        const replacement = /ans?$/i.test(match[0]) ? 'Native' : 'this nation';
+        out = out.slice(0, origStart) + replacement + out.slice(origEnd);
+      }
+    }
+  }
+
   // 3. Redact single-token names, capitals, endonyms, demonyms & inflections
   out = out.replace(/[\p{L}\p{N}\p{M}]+(?:['’‘ʻʼʾʿ-][\p{L}\p{N}\p{M}]+)*/gu, (token) => {
     if (!tokenMatchesSpoiler(token, profile)) return token;
@@ -855,6 +986,7 @@ export function sanitizeMysteryClue(text, countryOrName) {
   // 4. Clean up redundant phrasing after redaction
   out = out
     .replace(/\b(?:the\s+)?this nation(?:\s+this nation)+\b/gi, 'this nation')
+    .replace(/\bthe\s+this nation\b/gi, 'this nation')
     .replace(/\bNative\s+Native\b/g, 'Native')
     .replace(/\s{2,}/g, ' ')
     .trim();
@@ -1133,7 +1265,7 @@ export function extractDailyMusicClue(country) {
 }
 
 const WELCOME_PREP_SPLIT_RE =
-  /\s+(?:bikum\s+fī|bikum\s+fi|بكم\s+في|في|fī|fi|till|til|to|into|in|en|a|al|ao|na|mu|ku|në|u|w|в|į|gh|deg|dan|long|ki|zu|la|de|von|da\s+zuwa|van|of)\s+|(?:\s+[fdl][’']|\s*[—–]\s*)/i;
+  /\s+(?:bikum\s+fī|bikum\s+fi|بكم\s+في|في|fī|fi|till|til|to|into|in|en|a|al|ao|na|mu|ku|në|u|w|в|į|gh|deg|dan|long|ki|zu|la|de|ɖe|von|da\s+zuwa|van|of)\s+|(?:\s+[fdl][’']|\s*[—–]\s*)/i;
 
 const BARE_WELCOME_ONLY_RE =
   /^[¡¿\s]*(?:welcome|bienvenidos|bienvenido|bienvenue|benvenuto|benvenuti|bem-vindos?|velkommen|velkomin|willkommen|welkom|dobro\s+do[šs]li|laipni\s+lūdzam|sveiki\s+atvyk[ęe]|witamy|vitajte|bine\s+a[țt]i\s+venit|mirë\s+se\s+vini|üdvözöljük|benvinguts|wëllkomm|welkam|karibu(?:\s+sana)?|nau\s+mai|tongasoa|takulandirani|mauya|mwaiseni|byenvini|merħba|benvindu|marḥaban(?:\s+bikum)?|yā\s+marḥaban(?:\s+bikum)?|ahlan(?:\s+bikum)?|أهلاً(?:\s+بكم)?|مرحباً(?:\s+بكم)?|حبابكم|daghe|talitali\s+fiefia|kaze\s+neza|boyei\s+malamu|tukwaniriza|o\s+amogelesegile|yaa\s+wa|nzoni\s+gango|ahw\s+bee-see-mee-lah|mǐ\s+do\s+kwabɔ)[!¡?.،,\s]*$/i;
@@ -1328,11 +1460,18 @@ function sanitizeLanguageFamilyForClue(country) {
   // Extract top-level linguistic family without parenthetical nation-revealing branches
   let top = raw.split(/[(\/,]/)[0].trim();
   const topLower = top.toLowerCase();
+  const iso2 = getCountryIso2(country);
   if (topLower === 'japonic' || topLower === 'koreanic') {
     top = 'East Asian Heritage Family';
   } else if (topLower === 'mongolic') {
     top = 'Steppe Altaic Heritage';
-  } else if (topLower === 'turkic' && getCountryIso2(country) === 'TR') {
+  } else if (topLower === 'sino-tibetan' && iso2 === 'CN') {
+    top = 'East Asian Tonal Family';
+  } else if (topLower === 'niger-congo' && (iso2 === 'CD' || iso2 === 'CG' || iso2 === 'NG' || iso2 === 'NE')) {
+    top = 'Sub-Saharan Atlantic-Bantu Family';
+  } else if (topLower === 'trans-new guinea' && iso2 === 'PG') {
+    top = 'Highland Oceanic Heritage Family';
+  } else if (topLower === 'turkic' && iso2 === 'TR') {
     top = 'Eurasian Agglutinative Family';
   } else if (containsCountrySpoiler(top, country)) {
     top = sanitizeMysteryClue(top, country);
@@ -2472,9 +2611,9 @@ function ensureFallbackStyles() {
       bottom: max(18px, env(safe-area-inset-bottom) + 14px);
       width: min(418px, calc(100vw - 88px));
       max-width: 418px;
-      max-height: min(62vh, 460px);
+      max-height: min(560px, calc(100vh - 104px));
       overflow-y: auto;
-      padding: 14px 16px;
+      padding: 13px 15px;
       border-radius: 18px;
       background: linear-gradient(160deg, rgba(10, 21, 39, 0.94), rgba(6, 14, 28, 0.96));
       border: 1px solid rgba(229, 184, 91, 0.42);
@@ -2485,8 +2624,27 @@ function ensureFallbackStyles() {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 7px;
       box-sizing: border-box;
+    }
+    :where(.pq-exp-actions) {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(9, 15, 29, 0.96);
+      padding-top: 8px;
+      margin-top: 4px;
+    }
+    :where(.pq-exp-btn) {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      gap: 5px;
     }
     @media (max-width: 860px) {
       :where(.expedition-card) {
@@ -3498,7 +3656,7 @@ export class PassportQuestsController {
       <section class="pq-quest-section" aria-label="Daily World Discovery Challenge">
         <div class="pq-section-head">
           <h3>🌍 Daily World Discovery Challenge</h3>
-          <span>${escapeHtml(dailyState.date)} · 🔥 Streak: ${dailyState.currentStreak} (Best: ${dailyState.bestStreak})</span>
+          <span>${escapeHtml(dailyState.date)} · ${dailyState.currentStreak > 0 ? `🔥 Streak: ${dailyState.currentStreak}` : 'Streak: 0'} (Best: ${dailyState.bestStreak})</span>
         </div>
         <div class="pq-daily-spotlight">
           <div class="pq-banner-top" style="flex-wrap:wrap;">
@@ -4087,7 +4245,10 @@ export class PassportQuestsController {
     const prevKey = getPreviousDateKey(dateKey);
     const todayResult = daily.history?.[dateKey] || null;
     const completedToday = Boolean(todayResult) || (daily.completedDates || []).includes(dateKey);
-    const streakAlive = daily.lastCompletedDate === dateKey || daily.lastCompletedDate === prevKey;
+    const todayAllRevealed = Boolean(todayResult && Number(todayResult.totalScore || 0) <= 0);
+    const streakAlive =
+      !todayAllRevealed &&
+      (daily.lastCompletedDate === dateKey || daily.lastCompletedDate === prevKey);
     const currentStreak = streakAlive ? Math.max(0, Number(daily.currentStreak) || 0) : 0;
     const bestStreak = Math.max(currentStreak, Number(daily.bestStreak) || 0);
 
@@ -4185,6 +4346,7 @@ export class PassportQuestsController {
         iso2: round.targetIso2,
         name: getCountryName(target),
         tries: attemptNum,
+        solved: true,
         revealed: false,
         score: scored.score,
         emoji: scored.emoji
@@ -4249,17 +4411,25 @@ export class PassportQuestsController {
       iso2: round.targetIso2,
       name: getCountryName(target),
       tries: q.guesses.length,
+      solved: false,
       revealed: true,
       score: scored.score,
       emoji: scored.emoji
     });
     q.feedback =
       customMessage ||
-      `${scored.emoji} Revealed: ${getCountryName(target)} (${getCountryCapital(target) || normalizeContinent(target)}).`;
+      `${scored.emoji} Revealed: ${getCountryName(target)} (${getCountryCapital(target) || normalizeContinent(target)}) — revealed answers don't stamp your Passport.`;
 
-    this.recordVisit(target);
+    // NEVER stamp the Passport or inflate Explorer Rank on a Reveal!
     if (this.onSelectCountry) {
-      this.onSelectCountry(round.targetIso2, { openDossier: false, fly: true, recordStamp: false, source: 'quest-win' });
+      this.onSelectCountry(round.targetIso2, {
+        openDossier: false,
+        fly: true,
+        recordStamp: false,
+        recordVisit: false,
+        isReveal: true,
+        source: 'quest-reveal'
+      });
     } else {
       this._flyToCountry(target);
     }
@@ -4304,6 +4474,10 @@ export class PassportQuestsController {
     q.finished = true;
     q.totalScore = q.roundResults.reduce((acc, r) => acc + (Number(r.score) || 0), 0);
     q.emojis = q.roundResults.map((r) => r.emoji || '🟧');
+    const solvedCount = q.roundResults.filter(
+      (r) => !r.revealed && (r.solved === true || Number(r.score) > 0)
+    ).length;
+    const earnedStreak = solvedCount >= 1 && q.totalScore > 0;
 
     if (!this.state.daily) {
       this.state.daily = this._defaultState().daily;
@@ -4311,14 +4485,6 @@ export class PassportQuestsController {
 
     const alreadyRecorded = (this.state.daily.completedDates || []).includes(q.date);
     if (!alreadyRecorded && !q.isReplay) {
-      const prevKey = getPreviousDateKey(q.date);
-      const nextStreak =
-        this.state.daily.lastCompletedDate === prevKey
-          ? (Number(this.state.daily.currentStreak) || 0) + 1
-          : 1;
-      this.state.daily.currentStreak = nextStreak;
-      this.state.daily.bestStreak = Math.max(Number(this.state.daily.bestStreak) || 0, nextStreak);
-      this.state.daily.lastCompletedDate = q.date;
       if (!Array.isArray(this.state.daily.completedDates)) this.state.daily.completedDates = [];
       this.state.daily.completedDates.push(q.date);
       if (!this.state.daily.history) this.state.daily.history = {};
@@ -4326,16 +4492,40 @@ export class PassportQuestsController {
         date: q.date,
         totalScore: q.totalScore,
         maxScore: 300,
+        solvedCount,
+        allRevealed: !earnedStreak,
         emojis: [...q.emojis],
         rounds: q.roundResults.map((r) => ({ ...r })),
         completedAt: new Date().toISOString()
       };
-      this._saveState();
-      this._markQuestCompleted(`daily:${q.date}`);
-      this.onToast?.(
-        `Daily Challenge Complete: ${q.totalScore}/300`,
-        `${q.emojis.join('')} · 🔥 Explorer Streak: ${nextStreak} ${nextStreak === 1 ? 'day' : 'days'}!`
-      );
+
+      if (earnedStreak) {
+        const prevKey = getPreviousDateKey(q.date);
+        const nextStreak =
+          this.state.daily.lastCompletedDate === prevKey
+            ? (Number(this.state.daily.currentStreak) || 0) + 1
+            : 1;
+        this.state.daily.currentStreak = nextStreak;
+        this.state.daily.bestStreak = Math.max(Number(this.state.daily.bestStreak) || 0, nextStreak);
+        this.state.daily.lastCompletedDate = q.date;
+        this._saveState();
+        this._markQuestCompleted(`daily:${q.date}`);
+        this.onToast?.(
+          `Daily Challenge Complete: ${q.totalScore}/300`,
+          `${q.emojis.join('')} · 🔥 Explorer Streak: ${nextStreak} ${nextStreak === 1 ? 'day' : 'days'}!`
+        );
+      } else {
+        // 0/300 (all rounds revealed): NEVER grant a streak or bump Explorer Rank!
+        this.state.daily.currentStreak = 0;
+        if (this.state.daily.lastCompletedDate === q.date) {
+          this.state.daily.lastCompletedDate = null;
+        }
+        this._saveState();
+        this.onToast?.(
+          'Daily Challenge Complete: 0/300',
+          'All rounds revealed. Solve at least 1 round tomorrow to start a streak!'
+        );
+      }
     }
 
     this._renderBanner();
@@ -4345,7 +4535,13 @@ export class PassportQuestsController {
     if (!q || q.type !== 'daily') return '';
     const dailyState = this.getDailyState(q.date);
     const grid = (q.emojis || []).join('');
-    const streakSuffix = dailyState.currentStreak > 0 ? ` · 🔥 ${dailyState.currentStreak}d` : '';
+    const solvedCount = (q.roundResults || []).filter(
+      (r) => !r.revealed && (r.solved === true || Number(r.score) > 0)
+    ).length;
+    const streakSuffix =
+      solvedCount >= 1 && Number(q.totalScore) > 0 && dailyState.currentStreak > 0
+        ? ` · 🔥 ${dailyState.currentStreak}d`
+        : '';
     return `Living World Atlas · ${q.date} · ${grid} · ${q.totalScore}/300${streakSuffix}`;
   }
 
@@ -4407,7 +4603,8 @@ export class PassportQuestsController {
       clueLevel: 1, // 1: Music, 2: Greeting, 3: Continent+Animal/Dish, 4: Flag
       guesses: [],
       feedback: null,
-      solved: false
+      solved: false,
+      revealed: false
     };
 
     this._playMelody(target);
@@ -4417,7 +4614,7 @@ export class PassportQuestsController {
   _handleMysteryClick(clicked) {
     const q = this.activeQuest;
     if (!q || q.type !== 'mystery') return { consumed: false };
-    if (q.solved) return { consumed: false };
+    if (q.solved || q.revealed) return { consumed: false };
 
     const clickedIso2 = getCountryIso2(clicked);
     const target = q.target;
@@ -4438,7 +4635,7 @@ export class PassportQuestsController {
 
       // Highlight & fly smoothly to the discovered nation without blocking the celebration banner
       if (this.onSelectCountry) {
-        this.onSelectCountry(q.targetIso2, { openDossier: false, fly: true, source: 'quest-win' });
+        this.onSelectCountry(q.targetIso2, { openDossier: false, fly: true, recordStamp: false, source: 'quest-win' });
       } else {
         this._flyToCountry(target);
       }
@@ -5000,10 +5197,10 @@ export class PassportQuestsController {
       isLast && earned
         ? `
           <div class="pq-exp-medallion-win">
-            <div style="flex:0 0 auto;">${renderMedallionSvg(expedition, true)}</div>
-            <div style="min-width:0;">
-              <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:#f6d586;font-weight:700;">Expedition Medallion Earned</div>
-              <div style="font-size:0.92rem;font-weight:700;color:#fff6df;">🏅 ${escapeHtml(expedition.medallionName)}</div>
+            <div class="pq-exp-medallion-icon">${renderMedallionSvg(expedition, true)}</div>
+            <div class="pq-exp-medallion-copy">
+              <div class="pq-exp-medallion-kicker">Expedition Medallion Earned</div>
+              <div class="pq-exp-medallion-name">🏅 ${escapeHtml(expedition.medallionName)}</div>
             </div>
           </div>
         `
@@ -5025,7 +5222,7 @@ export class PassportQuestsController {
         <div class="pq-tour-header">
           ${this._renderFlagMarkup(stop.iso2, 'pq-tour-flag')}
           <div style="flex:1;min-width:0;">
-            <div style="font-size:0.74rem;color:rgba(215,229,245,0.75);font-weight:600;">${escapeHtml(stop.chapterTitle)}</div>
+            <div style="font-size:0.72rem;color:rgba(215,229,245,0.75);font-weight:600;line-height:1.2;">${escapeHtml(stop.chapterTitle)}</div>
             <div class="pq-tour-title">${escapeHtml(countryName)} — ${escapeHtml(stop.placeLabel)}</div>
           </div>
         </div>
@@ -5033,25 +5230,21 @@ export class PassportQuestsController {
         <div class="pq-exp-story">${escapeHtml(storyText)}</div>
 
         <div class="pq-exp-meta-row">
-          <span class="pq-clue-chip" style="font-size:0.74rem;">📍 ${escapeHtml(stop.highlightLandmark)}</span>
-          <span class="pq-clue-chip" style="font-size:0.74rem;">🎵 ${escapeHtml(stop.soundCue)}</span>
+          <span class="pq-clue-chip">📍 ${escapeHtml(stop.highlightLandmark)}</span>
+          <span class="pq-clue-chip">🎵 ${escapeHtml(stop.soundCue)}</span>
         </div>
 
         ${medallionBanner}
 
-        <div class="pq-actions-row" style="justify-content:space-between;align-items:center;">
-          <div class="pq-actions-row">
-            <button type="button" class="pq-btn" data-pq-banner="exp-prev" ${isFirst ? 'disabled style="opacity:0.45;cursor:default;"' : ''} aria-label="Previous stop">◀ Prev</button>
-            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="exp-listen" aria-label="Hear regional music">🎵 Listen</button>
-            <button type="button" class="pq-btn" data-pq-banner="exp-dossier" aria-label="Open full country dossier">📖 Dossier</button>
-          </div>
-          <div class="pq-actions-row">
-            ${isLast
-              ? `<button type="button" class="pq-btn pq-btn-primary" data-pq-banner="exp-passport">🛂 Passport</button>`
-              : `<button type="button" class="pq-btn pq-btn-primary" data-pq-banner="exp-next">Next Stop ▶</button>`
-            }
-            <button type="button" class="pq-btn" data-pq-banner="exp-exit" aria-label="Exit Expedition">✕ Exit</button>
-          </div>
+        <div class="pq-exp-actions">
+          <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-prev" ${isFirst ? 'disabled style="opacity:0.45;cursor:default;"' : ''} aria-label="Previous stop">◀ Prev</button>
+          <button type="button" class="pq-btn pq-btn-teal pq-exp-btn" data-pq-banner="exp-listen" aria-label="Hear regional music">🎵 Listen</button>
+          <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-dossier" aria-label="Open full country dossier">📖 Dossier</button>
+          ${isLast
+            ? `<button type="button" class="pq-btn pq-btn-primary pq-exp-btn" data-pq-banner="exp-passport">🛂 Passport</button>`
+            : `<button type="button" class="pq-btn pq-btn-primary pq-exp-btn" data-pq-banner="exp-next">Next ▶</button>`
+          }
+          <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-exit" aria-label="Exit Expedition">✕ Exit</button>
         </div>
       </div>
     `;
@@ -5065,6 +5258,13 @@ export class PassportQuestsController {
     // Daily Completion Summary Card
     if (q.finished) {
       const shareText = this._formatDailyShareText(q);
+      const solvedCount = (q.roundResults || []).filter(
+        (r) => !r.revealed && (r.solved === true || Number(r.score) > 0)
+      ).length;
+      const allRevealed = solvedCount === 0 || Number(q.totalScore) <= 0;
+      const summaryBadge = allRevealed
+        ? `${q.totalScore}/300 · No Streak`
+        : `🔥 Streak ${dailyState.currentStreak} · ${q.totalScore}/300`;
       const rowsHtml = q.roundResults
         .map((r, idx) => {
           const spec = q.challenge.rounds[idx];
@@ -5091,8 +5291,13 @@ export class PassportQuestsController {
                 ${escapeHtml(shareText)}
               </div>
             </div>
-            <span class="pq-banner-badge">🔥 Streak ${dailyState.currentStreak} · ${q.totalScore}/300</span>
+            <span class="pq-banner-badge">${escapeHtml(summaryBadge)}</span>
           </div>
+
+          ${allRevealed
+            ? `<div class="pq-feedback">0 / 300 — All rounds revealed. Solve at least 1 round tomorrow to start a streak!</div>`
+            : ''
+          }
 
           <div class="pq-daily-summary-rows">
             ${rowsHtml}
@@ -5145,6 +5350,7 @@ export class PassportQuestsController {
             <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="daily-next-round">
               ${q.roundIndex < q.challenge.rounds.length - 1 ? `Next Round (${q.roundIndex + 2}/3) →` : '🏆 View Daily Summary'}
             </button>
+            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="daily-inspect">📖 Inspect</button>
             <button type="button" class="pq-btn" data-pq-banner="stop-quest">✕ Exit</button>
           </div>
         </div>
@@ -5213,22 +5419,23 @@ export class PassportQuestsController {
     const q = this.activeQuest;
     const t = q.target;
 
-    if (q.solved) {
+    if (q.solved || q.revealed) {
+      const isSolved = Boolean(q.solved && !q.revealed);
       return `
-        <div class="quest-banner" role="region" aria-label="Mystery Solved">
+        <div class="quest-banner" role="region" aria-label="${isSolved ? 'Mystery Solved' : 'Mystery Revealed'}">
           <div class="pq-banner-top">
             <div style="display:flex;align-items:center;gap:10px;">
               ${this._renderFlagMarkup(q.targetIso2, 'pq-flag-clue')}
               <div>
-                <div class="pq-banner-title">🎉 ${escapeHtml(getCountryName(t))} Discovered!</div>
+                <div class="pq-banner-title">${isSolved ? `🎉 ${escapeHtml(getCountryName(t))} Discovered!` : `👁 ${escapeHtml(getCountryName(t))} Revealed`}</div>
                 <div style="font-size:0.78rem;color:rgba(213,227,243,0.8);">
                   ${escapeHtml(getCountryCapital(t))} · ${escapeHtml(normalizeContinent(t))}
                 </div>
               </div>
             </div>
-            <span class="pq-banner-badge">🔥 Streak ${this.state.mysteryStreak}</span>
+            <span class="pq-banner-badge">${isSolved ? `🔥 Streak ${this.state.mysteryStreak}` : 'Streak 0'}</span>
           </div>
-          <div class="pq-feedback is-win">${escapeHtml(q.feedback)}</div>
+          <div class="pq-feedback ${isSolved ? 'is-win' : ''}">${escapeHtml(q.feedback)}</div>
           <div class="pq-actions-row">
             <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="next-mystery">🎵 Next Mystery</button>
             <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-target-dossier">📖 Open Dossier</button>
@@ -5274,6 +5481,7 @@ export class PassportQuestsController {
             ? `<button type="button" class="pq-btn" data-pq-banner="mystery-hint">💡 Hint</button>`
             : ''
           }
+          <button type="button" class="pq-btn" data-pq-banner="reveal-mystery">👁 Reveal</button>
           <button type="button" class="pq-btn" data-pq-banner="skip-mystery">⏭ Skip</button>
           <button type="button" class="pq-btn" data-pq-banner="stop-quest">✕ Exit</button>
         </div>
@@ -5481,6 +5689,19 @@ export class PassportQuestsController {
       }
     } else if (action === 'daily-reveal' && q?.type === 'daily') {
       this._revealDailyRound();
+    } else if (action === 'daily-inspect' && q?.type === 'daily') {
+      const round = q.challenge.rounds[q.roundIndex];
+      if (round && this.onSelectCountry) {
+        const isReveal = Boolean(q.roundRevealed && !q.roundSolved);
+        this.onSelectCountry(round.targetIso2, {
+          openDossier: true,
+          fly: true,
+          recordStamp: !isReveal,
+          recordVisit: !isReveal,
+          isReveal,
+          source: isReveal ? 'quest-reveal' : 'quest-win'
+        });
+      }
     } else if (action === 'daily-next-round' && q?.type === 'daily') {
       this._advanceDailyRound();
     } else if (action === 'daily-copy' && q?.type === 'daily') {
@@ -5504,6 +5725,29 @@ export class PassportQuestsController {
         this._playQuestHint();
         this._renderBanner();
       }
+    } else if (action === 'reveal-mystery' && q?.type === 'mystery') {
+      if (!q.solved && !q.revealed) {
+        const target = q.target;
+        q.revealed = true;
+        q.clueLevel = 4;
+        this.state.mysteryStreak = 0;
+        this._saveState();
+        q.feedback = `Revealed: ${getCountryName(target)} (${getCountryCapital(target) || normalizeContinent(target)}) — revealed answers don't stamp your Passport.`;
+        // Inspect/focus WITHOUT stamping the Passport or inflating Explorer Rank
+        if (this.onSelectCountry) {
+          this.onSelectCountry(q.targetIso2, {
+            openDossier: false,
+            fly: true,
+            recordStamp: false,
+            recordVisit: false,
+            isReveal: true,
+            source: 'quest-reveal'
+          });
+        } else {
+          this._flyToCountry(target);
+        }
+        this._renderBanner();
+      }
     } else if (action === 'skip-mystery' && q?.type === 'mystery') {
       const skippedName = getCountryName(q.target);
       this.state.mysteryStreak = 0;
@@ -5514,8 +5758,16 @@ export class PassportQuestsController {
       this.startMysteryQuest();
     } else if (action === 'open-target-dossier' && q?.type === 'mystery') {
       const iso2 = q.targetIso2;
+      const isReveal = Boolean(q.revealed && !q.solved);
       this.stopQuest();
-      this.onSelectCountry?.(iso2, { openDossier: true, fly: true });
+      this.onSelectCountry?.(iso2, {
+        openDossier: true,
+        fly: true,
+        recordStamp: !isReveal,
+        recordVisit: !isReveal,
+        isReveal,
+        source: isReveal ? 'quest-reveal' : 'quest-win'
+      });
     } else if (action === 'borderhop-hint' && q?.type === 'borderhop') {
       const curr = q.chain[q.chain.length - 1];
       const shortest = this._findShortestLandPath(curr, q.route.end);

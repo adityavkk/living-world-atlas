@@ -266,15 +266,18 @@ async function main() {
       };
     })()`);
 
-    report.checks.fps = await cdp.eval(`new Promise(res => {
+    const measureFps = () => cdp.eval(`new Promise(res => {
       let frames = 0; const t0 = performance.now();
       function step() {
         frames++;
-        if (performance.now() - t0 >= 1200) res(Math.round(frames * 1000 / (performance.now() - t0)));
+        const elapsed = performance.now() - t0;
+        if (elapsed >= 1200) res(Math.round(frames * 1000 / elapsed));
         else requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
     })`);
+
+    report.checks.fps = await measureFps();
 
     // 1b. Static Data Audit (R6 P1-1 + R7 P2-2/P2-3/P2-5):
     //     - Verify 0 placeholder photo credits in dist/data/countries.json & PE credits Draceane + CC BY-SA 4.0
@@ -848,23 +851,37 @@ async function main() {
     shots.push(await cdp.screenshot('08-desktop-quests'));
     await cdp.eval(`window.__ATLAS__.closeModal()`);
 
-    // 6b. AAA v9 Visual & Gameplay Showcase Verification
-    // (a) Night Aurora & Golden-Hour Twilight
+    // 6b. AAA v9/v10 Visual, Performance & Gameplay Showcase Verification
+    // (a) Night Mode Boot View + Iceland Mid/Close Aurora 60 FPS Hard Benchmarks (DPR 2, 1440x900)
     await cdp.eval(`(() => {
+      window.__ATLAS__.closeModal?.();
+      window.__ATLAS__.closeDossier?.();
       window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.setFogOfWar(false);
       window.__ATLAS__.setSunMode('night');
-      window.__ATLAS__.focusLatLonImmediate(64, 15, 22.5);
+      window.__ATLAS__.focusLatLonImmediate(22, 12, 24);
     })()`);
-    await sleep(700);
+    await sleep(850);
+    report.checks.nightBootFps = await measureFps();
+
+    await cdp.eval(`window.__ATLAS__.focusLatLonImmediate(64, -18, 20)`);
+    await sleep(450);
+    report.checks.nightIcelandFps = await measureFps();
     shots.push(await cdp.screenshot('11-desktop-night-aurora'));
 
-    // (b) Antique Parchment Fog-of-War
+    await cdp.eval(`window.__ATLAS__.focusLatLonImmediate(64, -18, 12.6)`);
+    await sleep(450);
+    report.checks.nightIcelandCloseFps = await measureFps();
+    shots.push(await cdp.screenshot('11b-desktop-night-iceland-close'));
+
+    // (b) Antique Parchment Fog-of-War 60 FPS Benchmark + Cloud-Free Parchment Screenshot
     await cdp.eval(`(() => {
       window.__ATLAS__.setSunMode('daylight');
       window.__ATLAS__.setFogOfWar(true);
       window.__ATLAS__.focusLatLonImmediate(22, 16, 23.5);
     })()`);
-    await sleep(700);
+    await sleep(850);
+    report.checks.fogOfWarFps = await measureFps();
     shots.push(await cdp.screenshot('12-desktop-parchment-fog'));
     await cdp.eval(`window.__ATLAS__.setFogOfWar(false)`);
 
@@ -926,15 +943,52 @@ async function main() {
     shots.push(await cdp.screenshot('14-desktop-compare-jp-br'));
     await cdp.eval(`window.__ATLAS__.closeCompare()`);
 
-    // (f) Curated Voyager Expedition (Silk Road)
+    // (f) Curated Voyager Expedition (Silk Road) + Final-Stop Above-the-Fold Button Fit Assertion
     await cdp.eval(`window.__ATLAS__.startExpedition('silk_road')`);
     await sleep(900);
     report.checks.expedition = await cdp.eval(`(() => {
       const st = window.__ATLAS__.getActiveExpedition();
       const card = document.querySelector('.expedition-card');
-      return { ok: Boolean(st && st.id === 'silk_road' && card), id: st?.id || null, stop: st?.activeStopIndex ?? null };
+      return { ok: Boolean(st && st.id === 'silk_road' && card), id: st?.id || null, stop: st?.activeIndex ?? st?.activeStopIndex ?? null };
     })()`);
     shots.push(await cdp.screenshot('15-desktop-expedition-silkroad'));
+
+    await cdp.eval(`(() => {
+      for (let i = 0; i < 4; i++) window.__ATLAS__.advanceExpedition();
+    })()`);
+    await sleep(500);
+    report.checks.expeditionFinalStopFit = await cdp.eval(`(() => {
+      const st = window.__ATLAS__.getActiveExpedition();
+      const card = document.querySelector('.expedition-card');
+      const exitBtn = card?.querySelector('[data-pq-banner="exp-exit"]');
+      const cardRect = card?.getBoundingClientRect() || null;
+      const exitRect = exitBtn?.getBoundingClientRect() || null;
+      const stopIdx = st?.activeIndex ?? st?.activeStopIndex ?? null;
+      const totalStops = st?.totalStops ?? null;
+      const hasMedallion = Boolean(card?.querySelector('.pq-exp-medallion-win'));
+      const fitsCard = Boolean(cardRect && exitRect && exitRect.bottom <= cardRect.bottom + 2);
+      const fitsViewport = Boolean(exitRect && exitRect.bottom <= window.innerHeight + 1);
+      return {
+        ok: Boolean(
+          st &&
+          totalStops > 0 &&
+          stopIdx === totalStops - 1 &&
+          hasMedallion &&
+          fitsCard &&
+          fitsViewport
+        ),
+        stopIdx,
+        totalStops,
+        hasMedallion,
+        cardBottom: cardRect ? Math.round(cardRect.bottom) : null,
+        exitBtnBottom: exitRect ? Math.round(exitRect.bottom) : null,
+        scrollHeight: card?.scrollHeight ?? null,
+        clientHeight: card?.clientHeight ?? null,
+        fitsCard,
+        fitsViewport
+      };
+    })()`);
+    shots.push(await cdp.screenshot('15b-desktop-expedition-silkroad-final'));
     await cdp.eval(`window.__ATLAS__.exitExpedition()`);
 
     // (g) Daily World Discovery Challenge
@@ -1074,10 +1128,17 @@ async function main() {
       Boolean(report.checks.compareUI?.ok) &&
       Boolean(report.checks.expedition?.ok) &&
       Boolean(report.checks.dailyChallenge?.ok);
+    report.checks.v10AssertionsOk =
+      report.checks.v9AssertionsOk &&
+      report.checks.nightBootFps >= 55 &&
+      report.checks.nightIcelandFps >= 55 &&
+      report.checks.nightIcelandCloseFps >= 55 &&
+      report.checks.fogOfWarFps >= 55 &&
+      Boolean(report.checks.expeditionFinalStopFit?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v9AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v10AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

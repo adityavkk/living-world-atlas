@@ -5503,11 +5503,11 @@ body.spotlight-open .atlas-lens-legend {
   position: fixed;
   left: 16px;
   bottom: max(18px, env(safe-area-inset-bottom));
-  width: 360px;
+  width: min(416px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
-  max-height: min(60vh, 450px);
+  max-height: min(560px, calc(100vh - 104px));
   overflow-y: auto;
-  padding: 14px 15px;
+  padding: 13px 15px;
   border-radius: 18px;
   background: linear-gradient(160deg, rgba(11, 21, 40, 0.94), rgba(6, 13, 26, 0.96));
   backdrop-filter: var(--blur-glass);
@@ -5515,21 +5515,33 @@ body.spotlight-open .atlas-lens-legend {
   border: 1px solid rgba(229, 184, 105, 0.44);
   box-shadow: var(--shadow-glass);
   color: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
   transition: bottom 260ms cubic-bezier(0.22, 1, 0.36, 1), left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.expedition-card .pq-tour-header {
+  gap: 10px;
+}
+
+.expedition-card .pq-tour-title {
+  font-size: 0.96rem;
+  line-height: 1.22;
 }
 
 .pq-exp-stepper {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin: -6px 0;
+  margin: -5px 0;
 }
 
 button.pq-exp-step-dot {
   position: relative;
   flex: 1;
-  height: 22px;
-  min-height: 22px;
+  height: 20px;
+  min-height: 20px;
   min-width: 0;
   padding: 0;
   border: none;
@@ -5570,15 +5582,84 @@ button.pq-exp-step-dot.is-current::before {
 }
 
 .pq-exp-story {
-  font-size: 0.84rem;
-  line-height: 1.5;
+  font-size: 0.81rem;
+  line-height: 1.42;
   color: rgba(244, 239, 230, 0.9);
   user-select: text;
 }
 
+.expedition-card .pq-exp-meta-row {
+  gap: 5px;
+}
+
+.expedition-card .pq-exp-meta-row .pq-clue-chip {
+  font-size: 0.71rem;
+  padding: 3px 8px;
+  line-height: 1.25;
+}
+
 .pq-exp-medallion-win {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 11px;
   background: linear-gradient(135deg, rgba(229, 184, 105, 0.22), rgba(56, 217, 192, 0.15));
-  border-color: rgba(229, 184, 105, 0.56);
+  border: 1px solid rgba(229, 184, 105, 0.56);
+}
+
+.pq-exp-medallion-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.expedition-card .pq-exp-medallion-icon .pq-medallion-svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.pq-exp-medallion-copy {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.pq-exp-medallion-kicker {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #f6d586;
+  font-weight: 700;
+}
+
+.pq-exp-medallion-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff6df;
+}
+
+.pq-exp-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: rgba(9, 15, 29, 0.96);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.expedition-card .pq-exp-btn {
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 9px;
+  font-size: 0.77rem;
+  gap: 4px;
+  border-radius: 10px;
 }
 
 /* Zero-Collision Desktop & iPad Landscape Quest/Tour Constraint when Side Drawer is Open */
@@ -5877,6 +5958,16 @@ button.pq-exp-step-dot.is-current::before {
   .compare-action-btn {
     min-height: 44px;
     min-width: 44px;
+  }
+
+  .expedition-card {
+    width: min(376px, calc(100vw - 32px));
+  }
+
+  .expedition-card .pq-exp-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
   }
 
   .pq-exp-stepper {
@@ -6259,6 +6350,124 @@ button.pq-exp-step-dot.is-current::before {
     max-width: calc(100vw - 24px);
     padding: 9px 12px;
     gap: 6px;
+  }
+
+  /* Sleek compact horizontal Landmark Spotlight bar anchored cleanly above bottom sheet
+     whenever a top Quest Banner is active, keeping the middle globe strip (y = 210..390px) open */
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight-card {
+    left: 12px;
+    right: 64px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    max-width: calc(100vw - 76px);
+    padding: 10px 12px;
+    border-radius: 15px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open .landmark-spotlight-card {
+    bottom: calc(47vh + 10px);
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).dossier-open.dossier-expanded .landmark-spotlight-card {
+    bottom: calc(74vh + 10px);
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open .landmark-spotlight-card {
+    bottom: calc(48vh + 10px);
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight,
+  body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight-card {
+    bottom: calc(78vh + 10px);
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-title-row {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 0;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-header {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-badges {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-cat-pill,
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-unesco-pill {
+    padding: 2px 7px;
+    font-size: 0.62rem;
+    white-space: nowrap;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-title {
+    font-size: 0.92rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-country {
+    font-size: 0.7rem;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-desc {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.75rem;
+    line-height: 1.32;
+    -webkit-line-clamp: 2;
+    margin: 0;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight[data-tier="explorer"] .spotlight-desc {
+    font-size: 0.78rem;
+    line-height: 1.34;
+    -webkit-line-clamp: 2;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-meta-row {
+    display: none;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-nav-row {
+    grid-column: 2;
+    grid-row: 2;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-nav-btn {
+    padding: 0 10px;
+    font-size: 0.74rem;
   }
 
   /* Ultra-compact single-col Lens Legend on iPad Portrait */

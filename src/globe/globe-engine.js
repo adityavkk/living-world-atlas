@@ -1199,6 +1199,7 @@ export class GlobeEngine {
     this._initialized = false;
     this._width = 1;
     this._height = 1;
+    this._dpr = 1;
     this._placeholderTextures = [];
     this._loadedTextures = [];
     this._tempVec = new THREE.Vector3();
@@ -1459,7 +1460,8 @@ export class GlobeEngine {
       alpha: false,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this._dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.renderer.setPixelRatio(this._dpr);
     this.renderer.setSize(this._width, this._height, false);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
@@ -1855,9 +1857,29 @@ export class GlobeEngine {
     this._cloudMesh.renderOrder = 3;
     this.scene.add(this._cloudMesh);
 
-    // Polar Aurora Borealis & Australis Volumetric Parallax Shell (radius 10.14)
-    // Automatically hidden in Daylight mode and thematic Data Lenses (0.00 ms GPU cost!)
-    const auroraGeo = new THREE.SphereGeometry(AURORA_RADIUS, 96, 64);
+    // Polar Aurora Borealis & Australis Lightweight Dual Polar-Cap Bands (radius 10.14)
+    // Oriented by the ~9.4° geomagnetic dipole quaternion so zero fragments are ever rasterized
+    // over temperate/equatorial Earth (~85% fewer fragments) and hidden completely in Daylight & Data Lenses!
+    const auroraNorthGeo = new THREE.SphereGeometry(
+      AURORA_RADIUS,
+      64,
+      18,
+      0,
+      Math.PI * 2,
+      0.09,
+      0.52
+    );
+    auroraNorthGeo.computeBoundingSphere();
+    const auroraSouthGeo = new THREE.SphereGeometry(
+      AURORA_RADIUS,
+      64,
+      18,
+      0,
+      Math.PI * 2,
+      Math.PI - 0.61,
+      0.52
+    );
+    auroraSouthGeo.computeBoundingSphere();
     this._auroraUniforms = {
       uTime: { value: 0 },
       uSunDir: { value: this._sunDirCurrent.clone() },
@@ -1875,9 +1897,17 @@ export class GlobeEngine {
       depthTest: true,
       side: THREE.FrontSide
     });
-    this._auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
-    this._auroraMesh.renderOrder = 4.6;
-    this._auroraMesh.visible = false;
+    const auroraGroup = new THREE.Group();
+    const magDipoleUp = new THREE.Vector3(0.049, 0.987, 0.156).normalize();
+    auroraGroup.quaternion.setFromUnitVectors(UP_VEC, magDipoleUp);
+    const auroraNorthMesh = new THREE.Mesh(auroraNorthGeo, auroraMat);
+    auroraNorthMesh.renderOrder = 4.6;
+    const auroraSouthMesh = new THREE.Mesh(auroraSouthGeo, auroraMat);
+    auroraSouthMesh.renderOrder = 4.6;
+    auroraGroup.add(auroraNorthMesh, auroraSouthMesh);
+    auroraGroup.renderOrder = 4.6;
+    auroraGroup.visible = false;
+    this._auroraMesh = auroraGroup;
     this.scene.add(this._auroraMesh);
 
     // Rayleigh Atmospheric Limb Halo (BackSide outer shell, radius 10.65)
@@ -2652,15 +2682,23 @@ export class GlobeEngine {
     const ringVerts = radialSegments + 1;
     const vertColors = new Float32Array(vertCount * 3);
     const cStart = new THREE.Color(colorStart);
-    const cMid = new THREE.Color(colorMid);
+    const hasMid = colorMid !== null && colorMid !== undefined;
+    const cMid = hasMid ? new THREE.Color(colorMid) : null;
     const cEnd = new THREE.Color(colorEnd);
     const cMix = new THREE.Color();
     for (let seg = 0; seg <= tubularSegments; seg++) {
       const t = seg / tubularSegments;
-      if (t <= 0.5) {
-        cMix.copy(cStart).lerp(cMid, t / 0.5);
+      if (hasMid) {
+        if (t <= 0.5) {
+          cMix.copy(cStart).lerp(cMid, t / 0.5);
+        } else {
+          cMix.copy(cMid).lerp(cEnd, (t - 0.5) / 0.5);
+        }
       } else {
-        cMix.copy(cMid).lerp(cEnd, (t - 0.5) / 0.5);
+        // Crisp saturated 2-tone dual-nation transition across the midpoint (zero pale cream wash)
+        const uRaw = clamp((t - 0.40) / 0.20, 0, 1);
+        const u = uRaw * uRaw * (3 - 2 * uRaw);
+        cMix.copy(cStart).lerp(cEnd, u);
       }
       for (let r = 0; r < ringVerts; r++) {
         const vIdx = (seg * ringVerts + r) * 3;
@@ -4898,24 +4936,25 @@ export class GlobeEngine {
         this._comparisonBridgeGroup.add(ring);
       }
     };
-    addNationCrown(codeA, cA, 0xfef08a, 0xf59e0b);
-    addNationCrown(codeB, cB, 0x5eead4, 0x38bdf8);
+    addNationCrown(codeA, cA, 0xf5b83d, 0xd97706);
+    addNationCrown(codeB, cB, 0x00e5c8, 0x0ea5e9);
 
     // 2. Dual-colored obsidian-cased 3D geodesic TubeGeometry bridge arc
+    // Rich warm antique gold (#f5b83d) on Nation A's half transitioning crisply to turquoise-teal (#00e5c8) on Nation B's half
     const angDeg = angularDistanceDeg(latA, lonA, latB, lonB);
     const angRad = angDeg * DEG2RAD;
     const lift = Math.min(1.85, 0.24 + angRad * 0.56);
     const tube = this._buildCasedGeodesicTube(latA, lonA, latB, lonB, lift, {
       tubularSegments: 72,
       radialSegments: 7,
-      casingRadius: 0.036,
-      coreRadius: 0.019,
+      casingRadius: 0.038,
+      coreRadius: 0.021,
       casingColor: 0x040914,
-      casingOpacity: 0.85,
-      coreOpacity: 0.98,
-      colorStart: '#ffd166',
-      colorMid: '#f8fafc',
-      colorEnd: '#2dd4bf',
+      casingOpacity: 0.86,
+      coreOpacity: 0.99,
+      colorStart: '#f5b83d',
+      colorMid: null,
+      colorEnd: '#00e5c8',
       renderOrderBase: 5.5
     });
     tube.casingGeo.setDrawRange(0, tube.indicesPerSeg);
@@ -4964,8 +5003,8 @@ export class GlobeEngine {
       this._comparisonBridgeGroup.add(bGroup);
       beacons.push({ group: bGroup, rings });
     };
-    addCapitalBeacon(latA, lonA, 0xfef3c7, 0xfbbf24, 0xfde68a, 0.0);
-    addCapitalBeacon(latB, lonB, 0xccfbf1, 0x2dd4bf, 0x38bdf8, 0.25);
+    addCapitalBeacon(latA, lonA, 0xfde047, 0xf5b83d, 0xfbbf24, 0.0);
+    addCapitalBeacon(latB, lonB, 0x5eead4, 0x00e5c8, 0x38bdf8, 0.25);
 
     // 4. Midpoint metadata (also feeds floating km pill seamlessly)
     const midIdx = Math.floor((tube.count - 1) * 0.5) * 3;
@@ -5597,12 +5636,17 @@ export class GlobeEngine {
     if (this._cloudUniforms) {
       this._cloudUniforms.uTime.value = this._elapsedSec;
       this._cloudUniforms.uHasClouds.value = this._hasCloudsCurrent;
-      // Smoothly fade clouds out below camDist 15.5 -> 0.0 by 13.0 so zoomed-in terrain & states stay razor-sharp!
+      // Smoothly fade clouds out below camDist 15.5 -> 0.0 by 13.0 so zoomed-in terrain & states stay razor-sharp,
+      // and fade cleanly to 0 as Fog-of-War activates so clouds never drift across antique parchment oceans!
       const zoomCloudT = clamp((this.camDist - 13.0) / (15.5 - 13.0), 0, 1);
       const cloudZoomFade = zoomCloudT * zoomCloudT * (3 - 2 * zoomCloudT);
+      const fogCloudFade = clamp(1 - this._fogStrengthCurrent, 0, 1);
       const cloudTargetOpacity = 0.34 * (1 - this._lensOpacityCurrent) + 0.10 * this._lensOpacityCurrent;
-      this._cloudUniforms.uOpacity.value =
-        cloudTargetOpacity * (1 - this._fogStrengthCurrent * 0.45) * cloudZoomFade;
+      const finalCloudOpacity = cloudTargetOpacity * fogCloudFade * cloudZoomFade;
+      this._cloudUniforms.uOpacity.value = finalCloudOpacity;
+      if (this._cloudMesh) {
+        this._cloudMesh.visible = finalCloudOpacity > 0.004 && this._hasCloudsCurrent > 0.01;
+      }
     }
 
     if (this._starUniforms) {
@@ -5816,12 +5860,13 @@ export class GlobeEngine {
     const rect = this.containerEl?.getBoundingClientRect?.();
     const w = Math.max(1, Math.round(rect?.width || window.innerWidth || 1280));
     const h = Math.max(1, Math.round(rect?.height || window.innerHeight || 800));
-    if (w === this._width && h === this._height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w === this._width && h === this._height && dpr === this._dpr) return;
 
     const prevDefaultDist = this.getDefaultDistance();
     this._width = w;
     this._height = h;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this._dpr = dpr;
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;

@@ -477,26 +477,81 @@ async function bootAtlas() {
   function syncViewportOffset() {
     const activePanel = getActiveSidePanel();
     if (!activePanel) return;
-    const safeRect = activePanel.getSafeViewportRect();
-    labelEngine?.setSafeRect?.(safeRect);
+    atlasUI?.syncHudStateClasses?.();
 
-    if (!globe) return;
+    const safeRect = activePanel.getSafeViewportRect();
+    let effectiveSafeRect = safeRect;
+
+    if (!globe) {
+      labelEngine?.setSafeRect?.(effectiveSafeRect);
+      return;
+    }
     let { dxPx = 0, dyPx = 0 } = activePanel.getLayoutOffsets();
 
-    // On Portrait (<= 860px) when the compact top-left Landmark Spotlight is open,
-    // give the focused landmark pin downward visual breathing space into the open
-    // middle band [cardBottom .. sheetTop - 40px] so the spotlight card never covers the pin.
-    if (window.innerWidth <= 860 && atlasUI?.isLandmarkSpotlightOpen?.()) {
+    // On Portrait (<= 860px), compute the exact unobstructed vertical globe strip
+    // between any top Quest Banner and either a bottom-anchored Spotlight bar (when Quest +
+    // Spotlight are both open) or a top-anchored Spotlight card (no Quest Banner).
+    if (window.innerWidth <= 860) {
       const h = window.innerHeight;
-      const spotRect = atlasUI.getLandmarkSpotlightRect?.();
-      const cardBottom = spotRect && spotRect.height > 0 ? spotRect.bottom : 210;
-      const bandTop = Math.min(Math.max(210, cardBottom + 16), safeRect.bottom - 60);
-      const bandBottom = Math.max(bandTop + 40, safeRect.bottom - 26);
-      const targetPinY = Math.round((bandTop + bandBottom) * 0.5);
-      const desiredDy = Math.round(h * 0.5 - targetPinY);
-      dyPx = Math.max(0, Math.min(dyPx, desiredDy));
+      const questBannerEl = document.querySelector('#quest-banner-root .quest-banner');
+      const questRect = questBannerEl ? questBannerEl.getBoundingClientRect() : null;
+      const hasTopQuest = Boolean(questRect && questRect.height > 0);
+      const spotOpen = Boolean(
+        atlasUI?.isLandmarkSpotlightOpen?.() ||
+        document.body?.classList?.contains('spotlight-open')
+      );
+      const spotRect = spotOpen ? atlasUI?.getLandmarkSpotlightRect?.() : null;
+      const hasSpotRect = Boolean(spotRect && spotRect.height > 0);
+
+      let openTop = safeRect.top;
+      let openBottom = safeRect.bottom;
+
+      if (hasTopQuest) {
+        openTop = Math.max(openTop, Math.round(questRect.bottom) + 12);
+      }
+
+      let spotIsBottomAnchored = false;
+      if (hasSpotRect) {
+        const spotCenterY = (spotRect.top + spotRect.bottom) * 0.5;
+        const midY = (openTop + openBottom) * 0.5;
+        spotIsBottomAnchored = hasTopQuest || spotCenterY >= midY;
+        if (spotIsBottomAnchored) {
+          openBottom = Math.min(openBottom, Math.round(spotRect.top) - 12);
+        } else {
+          openTop = Math.max(openTop, Math.round(spotRect.bottom) + 14);
+        }
+      }
+
+      if (hasTopQuest || hasSpotRect) {
+        effectiveSafeRect = {
+          ...safeRect,
+          top: Math.min(openTop, Math.max(safeRect.top, openBottom - 48)),
+          bottom: Math.max(openBottom, openTop + 48)
+        };
+      }
+
+      if (spotOpen) {
+        const bandTop = Math.min(openTop, Math.max(safeRect.top, openBottom - 40));
+        const bandBottom = Math.max(bandTop + 40, openBottom);
+        // Aim the focused landmark pin + floating label right into the open center strip
+        // (globe center projects to screenY = h * 0.5 - dyPx).
+        const targetPinY = Math.round((bandTop + bandBottom) * 0.5);
+        const desiredDy = Math.round(h * 0.5 - targetPinY);
+        if (hasTopQuest && spotIsBottomAnchored) {
+          // Bottom-anchored compact Spotlight bar + top Quest Banner:
+          // center the landmark cleanly inside [questBottom .. spotlightTop]
+          // (bump vertical offset cleanly if spotlight rect hasn't settled yet).
+          dyPx = hasSpotRect
+            ? Math.max(-120, Math.min(Math.round(h * 0.38), desiredDy))
+            : Math.min(Math.round(h * 0.38), dyPx + 75);
+        } else {
+          // Top-anchored Spotlight card (no top Quest Banner): give downward breathing space
+          dyPx = Math.max(0, Math.min(dyPx, desiredDy));
+        }
+      }
     }
 
+    labelEngine?.setSafeRect?.(effectiveSafeRect);
     globe.setViewportOffset(dxPx, dyPx);
   }
 
@@ -733,9 +788,13 @@ async function bootAtlas() {
       openDossier = true,
       silent = false,
       recordStamp = true,
+      recordVisit = true,
+      isReveal = false,
       source = null,
       landmarkIndex = -1
     } = opts || {};
+
+    const shouldRecordStamp = Boolean(recordStamp && recordVisit && !isReveal);
 
     const code = String(iso2 || '').trim().toUpperCase();
     const country = countryByIso2.get(code);
@@ -754,7 +813,7 @@ async function bootAtlas() {
 
     const wasVisited = passportQuests ? passportQuests.getVisitedSet().has(code) : false;
     let visitRes = null;
-    if (recordStamp) {
+    if (shouldRecordStamp) {
       suppressPassportRippleIso2 = code;
       try {
         visitRes = passportQuests?.recordVisit(country);
@@ -764,19 +823,24 @@ async function bootAtlas() {
     }
 
     const isNewlyDiscovered = Boolean(
-      recordStamp && passportQuests && (visitRes?.isNew ?? !wasVisited)
+      shouldRecordStamp && passportQuests && (visitRes?.isNew ?? !wasVisited)
     );
+    const isQuietSource =
+      isReveal ||
+      source === 'tour' ||
+      source === 'quest-win' ||
+      source === 'quest-reveal' ||
+      source === 'expedition';
     if (isNewlyDiscovered) {
       globe?.triggerDiscoveryRipple?.(country.lat, country.lon);
       if (!silent) {
         audioBridge.playUiSound('stamp');
       }
-    } else if (!silent && source !== 'tour' && source !== 'quest-win' && source !== 'expedition') {
+    } else if (!silent && !isQuietSource) {
       audioBridge.playUiSound('select');
     }
 
-    const shouldPlayChime =
-      !silent && source !== 'tour' && source !== 'quest-win' && source !== 'expedition';
+    const shouldPlayChime = !silent && !isQuietSource;
     if (shouldPlayChime) {
       ethnoAudio.unlock();
       ethnoAudio.playSelectionChime(country);
@@ -1006,6 +1070,7 @@ async function bootAtlas() {
       passportQuests?.startMysteryQuest();
     }
     atlasUI?.setTourUI(Boolean(passportQuests?.isTourActive()));
+    syncViewportOffset();
   }
 
   function toggleTour() {
@@ -1254,11 +1319,12 @@ async function bootAtlas() {
     }
   });
 
-  // Keep HUD tour pill synced if the user stops/exits the tour via the floating Tour card
+  // Keep HUD tour pill & portrait viewport offsets synced when quest/tour banner changes
   if (questBannerRoot) {
     questBannerRoot.addEventListener('click', () => {
       queueMicrotask(() => {
         atlasUI?.setTourUI(Boolean(passportQuests?.isTourActive()));
+        syncViewportOffset();
       });
     });
   }
@@ -1533,7 +1599,9 @@ async function bootAtlas() {
       atlasUI?.dismissWelcome?.();
       if (compareUI?.isOpen?.()) compareUI.close();
       if (dossierUI?.isOpen?.()) closeDossier();
-      return passportQuests.startDailyChallenge(dateStr, opts);
+      const res = passportQuests.startDailyChallenge(dateStr, opts);
+      syncViewportOffset();
+      return res;
     },
     getDailyState: (dateStr) => passportQuests.getDailyState(dateStr),
     surpriseDestination: () => surpriseDestination(),

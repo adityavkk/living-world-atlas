@@ -204,21 +204,27 @@ export class LabelEngine {
           font = isMajor ? PHYS_FONT_SEA_MAJOR : PHYS_FONT_SEA_REG;
           fontSize = isMajor ? 10.8 : 10.0;
           tracking = isMajor ? 1.35 : 1.0;
-          strokeWidth = 2.8;
-          baseAlpha = 0.78;
+          strokeWidth = 3.0;
+          baseAlpha = 0.92;
         } else if (f.kind === 'river') {
           font = PHYS_FONT_RIVER;
           fontSize = 9.5;
           tracking = 0.55;
-          strokeWidth = 2.5;
-          baseAlpha = 0.76;
+          strokeWidth = 2.8;
+          baseAlpha = 0.92;
+        } else if (f.kind === 'lake') {
+          font = PHYS_FONT_SEA_REG;
+          fontSize = 9.8;
+          tracking = 0.7;
+          strokeWidth = 2.8;
+          baseAlpha = 0.92;
         } else {
           // strait / reef
           font = PHYS_FONT_STRAIT;
           fontSize = 9.3;
           tracking = 0.5;
-          strokeWidth = 2.5;
-          baseAlpha = 0.76;
+          strokeWidth = 2.8;
+          baseAlpha = 0.92;
         }
       } else {
         // mountain / desert / basin / plateau — tracked upright warm ochre-parchment small-caps
@@ -676,19 +682,30 @@ export class LabelEngine {
     return w;
   }
 
-  _drawTrackedText(text, cx, cy, font, tracking, fillStyle, strokeStyle, strokeWidth) {
+  _drawTrackedText(text, cx, cy, font, tracking, fillStyle, strokeStyle, strokeWidth, shadow = null) {
     const ctx = this.ctx;
     ctx.font = font;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
+    const hasShadow = Boolean(shadow && shadow.color && shadow.blur > 0);
 
     if (tracking <= 0 || text.length <= 1) {
       ctx.textAlign = 'center';
       if (strokeStyle && strokeWidth > 0) {
+        if (hasShadow) {
+          ctx.save();
+          ctx.shadowColor = shadow.color;
+          ctx.shadowBlur = shadow.blur;
+          ctx.shadowOffsetX = 0;
+          ctx.shadowOffsetY = 0;
+        }
         ctx.strokeStyle = strokeStyle;
         ctx.lineWidth = strokeWidth;
         ctx.strokeText(text, cx, cy);
+        if (hasShadow) {
+          ctx.restore();
+        }
       }
       ctx.fillStyle = fillStyle;
       ctx.fillText(text, cx, cy);
@@ -697,16 +714,38 @@ export class LabelEngine {
 
     const totalW = this._measureTracked(font, text, tracking);
     const fontMap = this._getFontCharMap(font);
-    let cursorX = cx - totalW * 0.5;
+    const startX = cx - totalW * 0.5;
     ctx.textAlign = 'left';
 
     const hasStroke = Boolean(strokeStyle && strokeWidth > 0);
     if (hasStroke) {
+      if (hasShadow) {
+        ctx.save();
+        ctx.shadowColor = shadow.color;
+        ctx.shadowBlur = shadow.blur;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+      }
       ctx.strokeStyle = strokeStyle;
       ctx.lineWidth = strokeWidth;
+      let strokeX = startX;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        let cw = fontMap.get(ch);
+        if (cw === undefined) {
+          cw = ctx.measureText(ch).width;
+          fontMap.set(ch, cw);
+        }
+        ctx.strokeText(ch, strokeX, cy);
+        strokeX += cw + tracking;
+      }
+      if (hasShadow) {
+        ctx.restore();
+      }
     }
-    ctx.fillStyle = fillStyle;
 
+    ctx.fillStyle = fillStyle;
+    let fillX = startX;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       let cw = fontMap.get(ch);
@@ -714,11 +753,8 @@ export class LabelEngine {
         cw = ctx.measureText(ch).width;
         fontMap.set(ch, cw);
       }
-      if (hasStroke) {
-        ctx.strokeText(ch, cursorX, cy);
-      }
-      ctx.fillText(ch, cursorX, cy);
-      cursorX += cw + tracking;
+      ctx.fillText(ch, fillX, cy);
+      fillX += cw + tracking;
     }
   }
 
@@ -1906,11 +1942,17 @@ export class LabelEngine {
 
       // 6. National Geographic Cartographic Ink Rendering
       const fillStyle = f.isWater
-        ? `rgba(154, 212, 245, ${finalAlpha.toFixed(3)})`
+        ? `rgba(202, 234, 255, ${finalAlpha.toFixed(3)})`
         : `rgba(226, 203, 158, ${finalAlpha.toFixed(3)})`;
       const strokeStyle = f.isWater
-        ? `rgba(3, 12, 28, ${(finalAlpha * 0.92).toFixed(3)})`
+        ? `rgba(2, 8, 22, ${Math.min(0.95, finalAlpha * 0.96).toFixed(3)})`
         : `rgba(10, 12, 18, ${(finalAlpha * 0.94).toFixed(3)})`;
+      const waterShadow = f.isWater
+        ? {
+            color: `rgba(2, 8, 22, ${(0.88 * clamp(finalAlpha / 0.92, 0, 1)).toFixed(3)})`,
+            blur: 3.5
+          }
+        : null;
 
       if (f.hasAngle) {
         ctx.save();
@@ -1924,7 +1966,8 @@ export class LabelEngine {
           f.tracking,
           fillStyle,
           strokeStyle,
-          f.strokeWidth
+          f.strokeWidth,
+          waterShadow
         );
         ctx.restore();
       } else {
@@ -1936,7 +1979,8 @@ export class LabelEngine {
           f.tracking,
           fillStyle,
           strokeStyle,
-          f.strokeWidth
+          f.strokeWidth,
+          waterShadow
         );
       }
 

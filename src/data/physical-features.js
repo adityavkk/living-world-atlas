@@ -10,6 +10,7 @@ export const PHYSICAL_FEATURE_KINDS = Object.freeze([
   'sea',
   'strait',
   'reef',
+  'lake',
   'basin',
   'plateau'
 ]);
@@ -21,7 +22,7 @@ export const LANDFORM_KINDS = new Set(['mountain', 'desert', 'basin', 'plateau']
  * @typedef {Object} PhysicalFeature
  * @property {string} id
  * @property {string} name
- * @property {'mountain'|'desert'|'river'|'sea'|'strait'|'reef'|'basin'|'plateau'} kind
+ * @property {'mountain'|'desert'|'river'|'sea'|'strait'|'reef'|'lake'|'basin'|'plateau'} kind
  * @property {number} lat
  * @property {number} lon
  * @property {number} minDist
@@ -875,7 +876,7 @@ export const PHYSICAL_FEATURES = Object.freeze([
   {
     id: 'lake_victoria',
     name: 'Lake Victoria',
-    kind: 'sea',
+    kind: 'lake',
     lat: -1.1,
     lon: 32.9,
     minDist: 12.6,
@@ -886,7 +887,7 @@ export const PHYSICAL_FEATURES = Object.freeze([
   {
     id: 'lake_baikal',
     name: 'Lake Baikal',
-    kind: 'sea',
+    kind: 'lake',
     lat: 53.5,
     lon: 108.1,
     minDist: 12.6,
@@ -897,7 +898,7 @@ export const PHYSICAL_FEATURES = Object.freeze([
   {
     id: 'lake_titicaca',
     name: 'Lake Titicaca',
-    kind: 'sea',
+    kind: 'lake',
     lat: -15.84,
     lon: -69.34,
     minDist: 12.6,
