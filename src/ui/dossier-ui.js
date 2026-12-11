@@ -1022,6 +1022,7 @@ export class DossierUI {
     this._activeTab = 'overview';
     this._prevCountry = null;
     this._distanceKm = null;
+    this._travelIcon = '✈';
     this._isVisited = false;
     this._open = false;
     this._expanded = false;
@@ -1282,7 +1283,7 @@ export class DossierUI {
     return this._loopFallback;
   }
 
-  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false } = {}) {
+  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false, travelIcon = '✈' } = {}) {
     if (!country || !this.rootEl) return;
     const isNewCountry = this._country?.iso2 !== country.iso2;
 
@@ -1298,6 +1299,7 @@ export class DossierUI {
     this._depthTier = depthTier || this._depthTier || 'navigator';
     this._prevCountry = prevCountry;
     this._distanceKm = distanceKm;
+    this._travelIcon = travelIcon || '✈';
     this._isVisited = Boolean(isVisited);
     this._open = true;
 
@@ -1568,7 +1570,7 @@ export class DossierUI {
     const prevLabel = this._prevCountry ? (getCapitalName(this._prevCountry) !== '—' ? getCapitalName(this._prevCountry) : this._prevCountry.name) : '';
     const prevCountryName = this._prevCountry?.name || prevLabel;
     const distanceBadge = showDistance
-      ? `<button type="button" class="dossier-distance-pill is-clickable" data-action="compare-previous" title="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}" aria-label="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}">✈ ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</button>`
+      ? `<button type="button" class="dossier-distance-pill is-clickable" data-action="compare-previous" title="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}" aria-label="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}">${this._escapeHtml(this._travelIcon)} ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</button>`
       : '';
 
     const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);

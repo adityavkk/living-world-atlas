@@ -7,6 +7,9 @@ const PRECACHE_URLS = [
   './index.html',
   './atlas.bundle.js',
   './atlas.css',
+  './voyage.html',
+  './voyage.bundle.js',
+  './voyage.css',
   './manifest.json',
   './icon-180.png',
   './icon-192.png',
@@ -27,22 +30,41 @@ const PRECACHE_URLS = [
   './assets/textures/earth_clouds.jpg'
 ];
 
+// Stamped at build time with all bundled voices, Admin-1 borders, photos, music tracks & manifests
+const PRECACHE_MEDIA_URLS = __PRECACHE_MEDIA_URLS__;
+
+const MEDIA_PRECACHE_CHUNK_SIZE = 24;
+
+async function precacheUrl(cache, url) {
+  try {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (response && response.status === 200) {
+      await cache.put(url, response.clone());
+    }
+  } catch {
+    // Never block SW install if a single asset fails on a slow/intermittent link
+  }
+}
+
+async function precacheInChunks(cache, urls, chunkSize = MEDIA_PRECACHE_CHUNK_SIZE) {
+  for (let i = 0; i < urls.length; i += chunkSize) {
+    const chunk = urls.slice(i, i + chunkSize);
+    await Promise.allSettled(chunk.map((url) => precacheUrl(cache, url)));
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(
-        PRECACHE_URLS.map((url) =>
-          fetch(url, { cache: 'no-cache' })
-            .then((response) => {
-              if (response && response.ok) {
-                return cache.put(url, response.clone());
-              }
-              return undefined;
-            })
-            .catch(() => undefined)
-        )
-      )
-    ).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then(async (cache) => {
+        // 1. Precache core shell, bundles, JSON datasets, and globe textures first
+        await Promise.allSettled(PRECACHE_URLS.map((url) => precacheUrl(cache, url)));
+        // 2. Precache all bundled planetary media in polite parallel chunks of 24
+        if (Array.isArray(PRECACHE_MEDIA_URLS) && PRECACHE_MEDIA_URLS.length > 0) {
+          await precacheInChunks(cache, PRECACHE_MEDIA_URLS, MEDIA_PRECACHE_CHUNK_SIZE);
+        }
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -94,15 +116,22 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.status === 200) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }
           return response;
         })
         .catch(() =>
-          caches.match(request)
-            .then((cached) => cached || caches.match('./index.html'))
+          caches.match(request, { ignoreSearch: true })
+            .then((cached) => {
+              if (cached) return cached;
+              if (url.pathname.endsWith('voyage.html')) {
+                return caches.match('./voyage.html', { ignoreSearch: true })
+                  .then((v) => v || caches.match('./index.html', { ignoreSearch: true }));
+              }
+              return caches.match('./index.html', { ignoreSearch: true });
+            })
             .then((fallback) => fallback || new Response('Offline', { status: 503, statusText: 'Offline' }))
         )
     );
@@ -113,10 +142,10 @@ self.addEventListener('fetch', (event) => {
   if (isStaleWhileRevalidateAsset(url)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
-        cache.match(request).then((cached) => {
+        cache.match(request, { ignoreSearch: true }).then((cached) => {
           const networkPromise = fetch(request)
             .then((response) => {
-              if (response && response.ok) {
+              if (response && response.status === 200) {
                 cache.put(request, response.clone()).catch(() => {});
               }
               return response;
@@ -139,11 +168,11 @@ self.addEventListener('fetch', (event) => {
   // 3. Cache-first for immutable media (textures, photos, audio recordings, icons)
   if (isImmutableMedia(url)) {
     event.respondWith(
-      caches.match(request).then((cached) => {
+      caches.match(request, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return fetch(request)
           .then((response) => {
-            if (response && response.ok) {
+            if (response && response.status === 200) {
               const copy = response.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
             }
@@ -157,10 +186,10 @@ self.addEventListener('fetch', (event) => {
 
   // Fallback: stale-while-revalidate for any other same-origin GET asset
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
       const networkPromise = fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          if (response && response.status === 200) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }

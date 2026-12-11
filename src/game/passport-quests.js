@@ -2025,8 +2025,10 @@ function ensureFallbackStyles() {
       font-size: 18px;
       cursor: pointer;
     }
-    :where(.modal-close:hover) {
-      background: rgba(255, 255, 255, 0.14);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.modal-close:hover) {
+        background: rgba(255, 255, 255, 0.14);
+      }
     }
     :where(.pq-modal-body) {
       overflow-y: auto;
@@ -2150,11 +2152,17 @@ function ensureFallbackStyles() {
       cursor: pointer;
       transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
     }
-    :where(.pq-ring-btn:hover),
     :where(.pq-ring-btn.is-active) {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(229, 184, 91, 0.55);
       transform: translateY(-1px);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      :where(.pq-ring-btn:hover) {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(229, 184, 91, 0.55);
+        transform: translateY(-1px);
+      }
     }
     :where(.pq-ring-label) {
       font-size: 0.74rem;
@@ -2210,10 +2218,12 @@ function ensureFallbackStyles() {
       transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
       text-align: center;
     }
-    :where(.stamp-card:hover) {
-      transform: translateY(-2px);
-      border-color: rgba(229, 184, 91, 0.58);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.stamp-card:hover) {
+        transform: translateY(-2px);
+        border-color: rgba(229, 184, 91, 0.58);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+      }
     }
     :where(.pq-stamp-svg) {
       width: 100%;
@@ -2258,8 +2268,10 @@ function ensureFallbackStyles() {
       gap: 7px;
       white-space: nowrap;
     }
-    :where(.pq-btn:hover) {
-      background: rgba(255, 255, 255, 0.14);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.pq-btn:hover) {
+        background: rgba(255, 255, 255, 0.14);
+      }
     }
     :where(.pq-btn-primary) {
       background: linear-gradient(135deg, #e5b85b, #cc9433);
@@ -2267,8 +2279,10 @@ function ensureFallbackStyles() {
       color: #0b1426;
       font-weight: 700;
     }
-    :where(.pq-btn-primary:hover) {
-      filter: brightness(1.06);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.pq-btn-primary:hover) {
+        filter: brightness(1.06);
+      }
     }
     :where(.pq-btn-teal) {
       background: rgba(92, 225, 230, 0.16);
@@ -2562,8 +2576,10 @@ function ensureFallbackStyles() {
       border-radius: 999px;
       border: 2px solid rgba(6, 13, 26, 0.5);
     }
-    :where(.pq-modal-body::-webkit-scrollbar-thumb:hover) {
-      background: rgba(229, 184, 91, 0.62);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.pq-modal-body::-webkit-scrollbar-thumb:hover) {
+        background: rgba(229, 184, 91, 0.62);
+      }
     }
 
     /* Tactile ink-stamp arrival press animation */
@@ -2615,9 +2631,11 @@ function ensureFallbackStyles() {
       border-color: rgba(229, 184, 91, 0.48);
       background: radial-gradient(circle at 50% 25%, rgba(229, 184, 91, 0.16), rgba(9, 19, 36, 0.8));
     }
-    :where(.pq-medallion-tile:hover) {
-      transform: translateY(-2px);
-      border-color: rgba(229, 184, 91, 0.72);
+    @media (hover: hover) and (pointer: fine) {
+      :where(.pq-medallion-tile:hover) {
+        transform: translateY(-2px);
+        border-color: rgba(229, 184, 91, 0.72);
+      }
     }
     :where(.pq-medallion-name) {
       font-size: 0.69rem;
