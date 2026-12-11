@@ -898,7 +898,7 @@ function buildNarrativeSections(country, depthTier) {
       highlights: [
         { label: 'Demographics & Spatial Profile', text: geopolitics || demoNote },
         history ? { label: 'Cultural Legacy & Innovations', text: history } : null,
-        unesco ? { label: 'UNESCO Heritage & Recognition', text: unesco } : null
+        unesco ? { label: String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO Heritage & Recognition', text: unesco } : null
       ].filter(Boolean)
     };
   }
@@ -960,7 +960,7 @@ function buildWonderCards(country, depthTier) {
     {
       icon: '🌐',
       accent: 'gold',
-      label: 'UNESCO Heritage',
+      label: String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential Heritage' : 'UNESCO Heritage',
       value: unesco || `Celebrated sites of universal cultural and natural value in ${country?.name || 'the nation'}.`
     },
     {
@@ -1087,6 +1087,14 @@ export class DossierUI {
 
   set sheetExpanded(val) {
     this._expanded = Boolean(val);
+  }
+
+  get isExpanded() {
+    return this._expanded;
+  }
+
+  setExpanded(nextExpanded, opts = {}) {
+    this._setExpanded(Boolean(nextExpanded), opts);
   }
 
   get currentCountry() {
@@ -1907,7 +1915,7 @@ export class DossierUI {
             </div>
           </dl>
           <div class="scholar-unesco-citation">
-            <span class="scholar-note-tag">UNESCO World Heritage Citation</span>
+            <span class="scholar-note-tag">${String(country?.iso2 || '').toUpperCase() === 'TW' ? 'Potential World Heritage Sites' : 'UNESCO World Heritage Citation'}</span>
             <p>${this._escapeHtml(unescoCitation)}</p>
           </div>
         </article>
@@ -2439,7 +2447,7 @@ export class DossierUI {
     const tier = this._depthTier;
     const allCards = buildWonderCards(country, tier);
     const cards = tier === 'explorer'
-      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Cultural Gift')
+      ? allCards.filter((c) => c.label !== 'UNESCO Heritage' && c.label !== 'Potential Heritage' && c.label !== 'Cultural Gift')
       : allCards;
 
     const density = fmtDensity(country.population, country.area);

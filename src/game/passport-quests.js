@@ -1125,7 +1125,23 @@ function cleanUnescoFragment(raw) {
 function truncateText(str, maxLen) {
   const s = String(str ?? '').trim();
   if (s.length <= maxLen) return s;
-  const cut = s.slice(0, Math.max(1, maxLen - 1)).trimEnd();
+  let cut = s.slice(0, Math.max(1, maxLen - 1));
+  // Never slice mid-word: step back to the nearest whitespace or punctuation boundary
+  const nextCh = s[cut.length] || '';
+  if (/[\p{L}\p{N}]/u.test(nextCh)) {
+    const lastBreak = cut.search(/[\s,;:\-–—\/][^\s,;:\-–—\/]*$/);
+    if (lastBreak >= Math.floor(maxLen * 0.4)) {
+      cut = cut.slice(0, lastBreak);
+    }
+  }
+  cut = cut.replace(/[\s,;:\-–—\/]+$/, '');
+  // Avoid stranding a lone trailing preposition/article/conjunction before ellipsis
+  const strippedTrailingStop = cut
+    .replace(/\s+(?:and|or|of|in|on|at|to|for|the|a|an|with|by|de|del|la|le|les|du|des|et|y|&)$/i, '')
+    .replace(/[\s,;:\-–—\/]+$/, '');
+  if (strippedTrailingStop.length >= Math.floor(maxLen * 0.35)) {
+    cut = strippedTrailingStop;
+  }
   let depth = 0;
   let lastUnclosedIdx = -1;
   for (let i = 0; i < cut.length; i++) {
@@ -1143,7 +1159,7 @@ function truncateText(str, maxLen) {
       return beforeParen;
     }
   }
-  return cut + '…';
+  return cut.length < s.length ? cut + '…' : cut;
 }
 
 function hashString(str) {
@@ -1513,10 +1529,18 @@ export function extractLandmarkHeritageClue(country) {
     landmarkText = typeof first === 'string' ? first : (first?.name || '');
   }
 
-  // Optional UNESCO wonder snippet (paren-depth-aware splitting, zero double "UNESCO: UNESCO", spoiler-sanitized)
+  // Optional UNESCO / heritage wonder snippet (paren-depth-aware, word-boundary safe, zero mid-word cuts)
+  const iso2 = getCountryIso2(country);
+  const rawUnescoStr = String(country?.wonder?.unesco || '').trim();
+  const isNonUnescoPotential =
+    iso2 === 'TW' || /potential world heritage|non-unesco/i.test(rawUnescoStr);
   let unescoText = '';
-  if (country?.wonder?.unesco) {
-    const uParts = splitTopLevelList(country.wonder.unesco);
+  if (rawUnescoStr) {
+    const strippedLead = rawUnescoStr
+      .replace(/^Potential World Heritage(?: Sites)?(?:\s*\([^)]*\))?\s*[:\-–—]\s*/i, '')
+      .trim();
+    const uParts = splitTopLevelList(strippedLead);
+    const candidates = [];
     for (const rawPart of uParts) {
       if (containsCountrySpoiler(rawPart, country)) continue;
       const cleaned = cleanUnescoFragment(rawPart);
@@ -1525,8 +1549,14 @@ export function extractLandmarkHeritageClue(country) {
       if (landmarkText && prefixKey.length >= 6 && landmarkText.toLowerCase().includes(prefixKey)) {
         continue;
       }
-      unescoText = truncateText(cleaned, 36);
-      break;
+      candidates.push(cleaned);
+    }
+    if (candidates.length) {
+      // Prefer the first whole site that fits cleanly within 44 chars without truncation,
+      // otherwise pick the shortest candidate and break cleanly on a word boundary.
+      const wholeFit = candidates.find((c) => c.length <= 44);
+      const chosen = wholeFit || [...candidates].sort((a, b) => a.length - b.length)[0];
+      unescoText = truncateText(chosen, 44);
     }
   }
 
@@ -1538,7 +1568,7 @@ export function extractLandmarkHeritageClue(country) {
       .replace(/^(?:UNESCO(?:[\s\-–—]+Inscribed)?\s*[:\-–—]?\s*)+/i, '')
       .trim();
     if (sanitizedUnesco && hasBalancedParens(sanitizedUnesco)) {
-      bits.push(`UNESCO: ${sanitizedUnesco}`);
+      bits.push(`${isNonUnescoPotential ? 'Heritage' : 'UNESCO'}: ${sanitizedUnesco}`);
     }
   }
   return sanitizeMysteryClue(bits.join(' · '), country);
@@ -2805,6 +2835,7 @@ export class PassportQuestsController {
     ethnoAudio = null,
     speechEngine = null,
     onSelectCountry = null,
+    onClearSelection = null,
     onPassportChange = null,
     onExpeditionRoute = null,
     onToast = null
@@ -2819,6 +2850,7 @@ export class PassportQuestsController {
     this.ethnoAudio = ethnoAudio;
     this.speechEngine = speechEngine;
     this.onSelectCountry = typeof onSelectCountry === 'function' ? onSelectCountry : null;
+    this.onClearSelection = typeof onClearSelection === 'function' ? onClearSelection : null;
     this.onPassportChange = typeof onPassportChange === 'function' ? onPassportChange : null;
     this.onExpeditionRoute = typeof onExpeditionRoute === 'function' ? onExpeditionRoute : null;
     this.onToast = typeof onToast === 'function' ? onToast : null;
@@ -4150,6 +4182,7 @@ export class PassportQuestsController {
     this.activeExpedition = null;
     this._stopAudio();
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
     if (!silent) {
       this._renderBanner();
     }
@@ -4361,6 +4394,7 @@ export class PassportQuestsController {
     if (this.tourState.active) this.stopTour();
     if (this.activeExpedition) this.exitExpedition({ silent: true });
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
 
     const dateKey = String(dateStr || getTodayDateKey()).trim();
     const dailyState = this.getDailyState(dateKey);
@@ -4672,6 +4706,7 @@ export class PassportQuestsController {
     if (this.tourState.active) this.stopTour();
     if (this.activeExpedition) this.exitExpedition({ silent: true });
     this._clearGlobeQuestVisuals();
+    try { this.onClearSelection?.(); } catch {}
 
     const pool = ICONIC_MYSTERY_POOL
       .map(code => this.byIso2.get(code))

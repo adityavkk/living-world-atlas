@@ -6592,6 +6592,27 @@ html.keyboard-open .atlas-lens-legend {
     bottom: calc(46dvh + max(86px, env(safe-area-inset-bottom) + 74px));
   }
 
+  /* When a non-satellite Lens Legend is visible on Portrait iPads (including iPad Mini 744px),
+     shift celebratory Passport Toasts cleanly right of the legend and left of nav controls (0px overlap). */
+  body.lens-legend-visible .atlas-toast-stack,
+  body.lens-legend-visible.dossier-open .atlas-toast-stack,
+  body.lens-legend-visible.compare-open .atlas-toast-stack {
+    left: auto;
+    right: max(68px, calc(env(safe-area-inset-right) + 60px));
+    transform: none;
+    width: min(296px, calc(100vw - 368px));
+    max-width: 296px;
+  }
+
+  body.lens-legend-visible.dossier-open.dossier-expanded .atlas-toast-stack,
+  body.lens-legend-visible.compare-open.compare-expanded .atlas-toast-stack {
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+    transform: none;
+    width: min(310px, calc(100vw - 284px));
+    max-width: 310px;
+  }
+
   /* Expedition & Tour Cards anchored cleanly on Portrait */
   .expedition-card,
   .tour-card {
@@ -6700,8 +6721,8 @@ html.keyboard-open .atlas-lens-legend {
 
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight,
   body.quest-active:not(.expedition-active):not(.tour-active).compare-open.compare-expanded .landmark-spotlight-card {
-    bottom: calc(80vh + max(10px, env(safe-area-inset-bottom) + 6px));
-    bottom: calc(80dvh + max(10px, env(safe-area-inset-bottom) + 6px));
+    bottom: calc(80vh + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(80dvh + max(16px, env(safe-area-inset-bottom) + 10px));
   }
 
   .landmark-spotlight .spotlight-header {
@@ -6815,6 +6836,125 @@ html.keyboard-open .atlas-lens-legend {
   body.quest-active:not(.expedition-active):not(.tour-active) .landmark-spotlight .spotlight-nav-btn {
     padding: 0 10px;
     font-size: 0.74rem;
+  }
+
+  /* Defensive Portrait Expanded-Sheet Spotlight Bar (with OR without Quest active):
+     Placed after quest-active rules so even if the user drags the Dossier or Compare sheet
+     UP to 80dvh while a Landmark Spotlight is open, Spotlight morphs into a sleek 1-row bar
+     safely above the sheet & handle and left of the horizontal nav controls (0px overlap!). */
+  body.dossier-open.dossier-expanded .landmark-spotlight,
+  body.dossier-open.dossier-expanded .landmark-spotlight-card,
+  body.compare-open.compare-expanded .landmark-spotlight,
+  body.compare-open.compare-expanded .landmark-spotlight-card,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight-card,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight-card {
+    top: auto;
+    bottom: calc(80vh + max(16px, env(safe-area-inset-bottom) + 10px));
+    bottom: calc(80dvh + max(16px, env(safe-area-inset-bottom) + 10px));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(268px, calc(env(safe-area-inset-right) + 260px));
+    width: auto;
+    max-width: none;
+    padding: 6px 8px;
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto;
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title-row,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-title-row,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title-row,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-title-row {
+    grid-column: 1;
+    grid-row: 1;
+    margin-bottom: 0;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-titles,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-titles,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-titles,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-titles {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-title,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-title,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-title {
+    font-size: 0.86rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-country,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-country,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-country,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-country {
+    font-size: 0.68rem;
+    line-height: 1.15;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-nav-row,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-nav-row,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-nav-row,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-nav-row {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-nav-btn,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-nav-btn,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-nav-btn,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-nav-btn {
+    padding: 0 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-header,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-header,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-header,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-header {
+    grid-column: 3;
+    grid-row: 1;
+    margin-bottom: 0;
+    gap: 0;
+    justify-content: flex-end;
+  }
+
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-badges,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-badges,
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-desc,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-desc,
+  body.dossier-open.dossier-expanded .landmark-spotlight .spotlight-meta-row,
+  body.compare-open.compare-expanded .landmark-spotlight .spotlight-meta-row,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-badges,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-badges,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-desc,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-desc,
+  body.quest-active.dossier-open.dossier-expanded .landmark-spotlight .spotlight-meta-row,
+  body.quest-active.compare-open.compare-expanded .landmark-spotlight .spotlight-meta-row {
+    display: none;
   }
 
   /* Compact single-col & 2-col Lens Legend on Portrait iPads */

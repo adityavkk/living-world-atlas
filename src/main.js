@@ -642,6 +642,16 @@ async function bootAtlas() {
     }
     if (!landmark) return null;
 
+    // On portrait tablets (iPad Mini -> iPad Pro 13" Portrait), smoothly glide an expanded
+    // Dossier bottom sheet back to half-peek whenever a landmark is tapped/focused so the
+    // 3D landmark pin and Spotlight card both enjoy full unobstructed framing.
+    const isPortraitSheet =
+      window.innerWidth <= 860 ||
+      (window.innerHeight > window.innerWidth && window.innerWidth <= 1080);
+    if (isPortraitSheet && dossierUI?.isOpen?.() && dossierUI?.sheetExpanded) {
+      dossierUI.setExpanded(false);
+    }
+
     currentCountryDetail.activeLandmarkIndex = idx;
     currentCountryDetail.activeLandmark = landmark;
 
@@ -1078,9 +1088,7 @@ async function bootAtlas() {
     if (compareUI?.isOpen?.()) {
       compareUI.close();
     }
-    if (dossierUI?.isOpen()) {
-      closeDossier();
-    }
+    closeDossier();
     const target = String(mode || 'mystery').toLowerCase();
     if (target === 'borderhop' || target === 'border-hop') {
       passportQuests?.startBorderHopQuest();
@@ -1291,6 +1299,9 @@ async function bootAtlas() {
     speechEngine,
     onSelectCountry: (iso2, opts) => {
       selectCountryByIso2(iso2, opts);
+    },
+    onClearSelection: () => {
+      closeDossier();
     },
     onExpeditionRoute: (stops, activeIdx) => {
       if (Array.isArray(stops) && stops.length) {
@@ -1660,18 +1671,21 @@ async function bootAtlas() {
       ethnoAudio.unlock();
       atlasUI?.dismissWelcome?.();
       if (compareUI?.isOpen?.()) compareUI.close();
-      if (dossierUI?.isOpen?.()) closeDossier();
+      closeDossier();
       return passportQuests.startExpedition(id);
     },
     advanceExpedition: () => passportQuests.advanceExpedition(),
     prevExpeditionStop: () => passportQuests.prevExpeditionStop(),
-    exitExpedition: () => passportQuests.exitExpedition(),
+    exitExpedition: () => {
+      passportQuests.exitExpedition();
+      closeDossier();
+    },
     getActiveExpedition: () => passportQuests.getActiveExpeditionState(),
     startDailyChallenge: (dateStr, opts) => {
       ethnoAudio.unlock();
       atlasUI?.dismissWelcome?.();
       if (compareUI?.isOpen?.()) compareUI.close();
-      if (dossierUI?.isOpen?.()) closeDossier();
+      closeDossier();
       const res = passportQuests.startDailyChallenge(dateStr, opts);
       syncViewportOffset();
       return res;

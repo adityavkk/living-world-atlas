@@ -2553,7 +2553,7 @@ export const COUNTRY_CULTURE_OVERRIDES = {
       animal: 'Formosan Black Bear & Mikado Pheasant',
       dish: 'Beef Noodle Soup, Xiao Long Bao & Bubble Tea',
       landmark: 'Taroko Marble Gorge & Taipei 101',
-      unesco: 'Indigenous Austronesian Heritage & Alishan Mountain Railway',
+      unesco: 'Potential World Heritage Sites (non-UNESCO State Party): Taroko Gorge, Alishan Mountain Railway & Yushan',
       festival: 'Pingxi Sky Lantern Festival & Dragon Boat Races',
       contribution: 'High-mountain oolong tea, bubble tea invention, semiconductor engineering, and Austronesian linguistic roots',
       explorerFact: 'Linguists trace the ancestral homeland of the entire Austronesian language family—spoken all the way from Madagascar to Hawaii and New Zealand—right back to Taiwan’s Indigenous peoples!',

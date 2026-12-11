@@ -1178,13 +1178,20 @@ async function main() {
     shots.push(await cdp.screenshot('15b-desktop-expedition-silkroad-final'));
     await cdp.eval(`window.__ATLAS__.exitExpedition()`);
 
-    // (g) Daily World Discovery Challenge
+    // (g) Daily World Discovery Challenge (also verifies P2-3 clean teardown from Expedition!)
     await cdp.eval(`window.__ATLAS__.startDailyChallenge()`);
     await sleep(500);
     report.checks.dailyChallenge = await cdp.eval(`(() => {
       const st = window.__ATLAS__.getDailyState();
       const banner = document.querySelector('#quest-banner-root .quest-banner');
-      return { ok: Boolean(st?.date && banner), date: st?.date || null };
+      const appState = window.__ATLAS__.getState?.() || {};
+      const cleanSelection = appState.selectedIso2 === null || appState.selectedIso2 === undefined;
+      return {
+        ok: Boolean(st?.date && banner && cleanSelection),
+        date: st?.date || null,
+        selectedIso2: appState.selectedIso2 ?? null,
+        cleanSelection
+      };
     })()`);
     shots.push(await cdp.screenshot('16-desktop-daily-challenge'));
     await cdp.eval(`window.__ATLAS__.cancelQuest?.()`);
@@ -1809,6 +1816,175 @@ async function main() {
       shotType: 'pro13-portrait-expanded'
     });
 
+    // 9d. V12 P1-1 & P2-4 Regression Gates:
+    //     - Portrait Expanded Dossier + Landmark Spotlight (both auto-collapse on chip tap AND defensive manual re-expand!)
+    //     - iPad Mini Portrait Political Lens Legend vs Passport Toast clearance (0px overlap!)
+    const v12PortraitChecks = await (async () => {
+      const spotlightResults = [];
+      for (const vp of [
+        { name: 'ipadMiniPortrait', width: 744, height: 1133, takeShot: true },
+        { name: 'ipadPro13Portrait', width: 1024, height: 1366, takeShot: false }
+      ]) {
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width: vp.width, height: vp.height, deviceScaleFactor: 2, mobile: true
+        });
+        await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+        await resetTabletOverlays();
+        await sleep(300);
+        await cdp.eval(`window.__ATLAS__.selectCountry('JP')`);
+        await sleep(500);
+        // Step 1: Expand Dossier sheet to 80dvh via real toggle button
+        await cdp.eval(`(() => {
+          const btn = document.querySelector('.dossier-expand-btn, [data-action="toggle-expand"]');
+          if (btn && !document.querySelector('.dossier-drawer.is-expanded')) btn.click();
+        })()`);
+        await sleep(450);
+
+        const wasExpandedBeforeChip = await cdp.eval(`Boolean(document.querySelector('.dossier-drawer.is-expanded'))`);
+
+        // Step 2: Tap a landmark chip inside the expanded sheet -> must auto-collapse to half-peek with 0px overlap!
+        await cdp.eval(`(() => {
+          const chip = document.querySelector('.landmark-chip');
+          chip?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          chip?.click();
+        })()`);
+        await sleep(500);
+
+        const afterChipTap = await cdp.eval(`(() => {
+          const sheet = document.querySelector('.dossier-drawer');
+          const spot = document.querySelector('.landmark-spotlight:not([hidden])');
+          const sr = sheet?.getBoundingClientRect();
+          const lr = spot?.getBoundingClientRect();
+          const expanded = Boolean(sheet?.classList.contains('is-expanded'));
+          const overlapY = sr && lr ? Math.max(0, Math.round(lr.bottom - sr.top)) : -1;
+          return { expanded, hasSpotlight: Boolean(spot), overlapY, spotBottom: lr ? Math.round(lr.bottom) : null, sheetTop: sr ? Math.round(sr.top) : null };
+        })()`);
+
+        // Step 3: Manually re-expand sheet while Spotlight stays open -> compact bar must clear topbar, sheet, handle & nav!
+        await cdp.eval(`(() => {
+          const btn = document.querySelector('.dossier-expand-btn, [data-action="toggle-expand"]');
+          if (btn && !document.querySelector('.dossier-drawer.is-expanded')) btn.click();
+        })()`);
+        await sleep(450);
+
+        if (vp.takeShot) {
+          shots.push(await cdp.screenshot('v12-ipad-mini-expanded-spotlight'));
+        }
+
+        const afterManualReExpand = await cdp.eval(`(() => {
+          const sheet = document.querySelector('.dossier-drawer');
+          const spot = document.querySelector('.landmark-spotlight:not([hidden])');
+          const nav = document.querySelector('.atlas-nav-controls');
+          const topbar = document.querySelector('.atlas-topbar');
+          const sr = sheet?.getBoundingClientRect();
+          const lr = spot?.getBoundingClientRect();
+          const nr = nav?.getBoundingClientRect();
+          const tr = topbar?.getBoundingClientRect();
+          const btns = spot ? [...spot.querySelectorAll('button')] : [];
+          const minBtn = btns.reduce((acc, b) => {
+            const r = b.getBoundingClientRect();
+            return Math.min(acc, Math.round(r.width), Math.round(r.height));
+          }, 999);
+          const overlapSheet = sr && lr ? Math.max(0, Math.round(lr.bottom - sr.top)) : -1;
+          const overlapNav = nr && lr && lr.bottom > nr.top && lr.top < nr.bottom ? Math.max(0, Math.round(lr.right - nr.left)) : 0;
+          const overlapTopbar = tr && lr ? Math.max(0, Math.round(tr.bottom - lr.top)) : -1;
+          return {
+            expanded: Boolean(sheet?.classList.contains('is-expanded')),
+            overlapSheet,
+            overlapNav,
+            overlapTopbar,
+            minBtnPx: btns.length ? minBtn : null,
+            spotRect: lr ? { left: Math.round(lr.left), top: Math.round(lr.top), right: Math.round(lr.right), bottom: Math.round(lr.bottom), height: Math.round(lr.height) } : null,
+            sheetTop: sr ? Math.round(sr.top) : null,
+            navLeft: nr ? Math.round(nr.left) : null
+          };
+        })()`);
+
+        const ok =
+          wasExpandedBeforeChip &&
+          afterChipTap.hasSpotlight &&
+          !afterChipTap.expanded &&
+          afterChipTap.overlapY === 0 &&
+          afterManualReExpand.expanded &&
+          afterManualReExpand.overlapSheet === 0 &&
+          afterManualReExpand.overlapNav === 0 &&
+          afterManualReExpand.overlapTopbar === 0 &&
+          (afterManualReExpand.minBtnPx === null || afterManualReExpand.minBtnPx >= 44);
+        spotlightResults.push({ viewport: vp.name, ok, wasExpandedBeforeChip, afterChipTap, afterManualReExpand });
+      }
+
+      // P2-4: iPad Mini Portrait (744x1133) Political Lens Legend vs Passport Toast clearance
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 744, height: 1133, deviceScaleFactor: 2, mobile: true
+      });
+      await resetTabletOverlays();
+      await sleep(250);
+      await cdp.eval(`(() => {
+        window.__ATLAS__.setLens('political');
+        window.__ATLAS__.selectCountry('FR');
+      })()`);
+      await sleep(500);
+      // Show a fresh passport toast explicitly via DOM/controller if FR was already visited
+      const toastLegend = await cdp.eval(`(() => {
+        let stack = document.querySelector('.atlas-toast-stack');
+        if (stack && !stack.children.length) {
+          const t = document.createElement('div');
+          t.className = 'atlas-toast';
+          t.innerHTML = '<span class="atlas-toast-icon">🛂</span><div class="atlas-toast-body"><div class="atlas-toast-title">France Stamped!</div><div class="atlas-toast-sub">Passport updated</div></div>';
+          stack.appendChild(t);
+        }
+        const leg = document.querySelector('.atlas-lens-legend:not([hidden])');
+        const lr = leg?.getBoundingClientRect();
+        const tr = stack?.getBoundingClientRect();
+        const overlapX = lr && tr ? Math.max(0, Math.min(lr.right, tr.right) - Math.max(lr.left, tr.left)) : 0;
+        const overlapY = lr && tr ? Math.max(0, Math.min(lr.bottom, tr.bottom) - Math.max(lr.top, tr.top)) : 0;
+        const overlaps = overlapX > 0 && overlapY > 0;
+        return {
+          ok: Boolean(lr && tr && !overlaps && tr.right <= 744),
+          overlaps,
+          overlapX: Math.round(overlapX),
+          overlapY: Math.round(overlapY),
+          legendRect: lr ? { left: Math.round(lr.left), right: Math.round(lr.right), top: Math.round(lr.top), bottom: Math.round(lr.bottom) } : null,
+          toastRect: tr ? { left: Math.round(tr.left), right: Math.round(tr.right), top: Math.round(tr.top), bottom: Math.round(tr.bottom) } : null
+        };
+      })()`);
+
+      // P2-1 & P2-2: Verify 0 mid-word truncations and Taiwan Heritage label across all 197 nations
+      const countriesData = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist', 'data', 'countries.json'), 'utf8'));
+      const countryArr = Array.isArray(countriesData) ? countriesData : countriesData.countries;
+      let midWordCount = 0;
+      let twUsesUnesco = false;
+      for (const c of countryArr) {
+        const clue = extractLandmarkHeritageClue(c);
+        if (c.iso2 === 'TW' && /\bUNESCO:/i.test(clue)) twUsesUnesco = true;
+        if (clue.includes('…')) {
+          const rawAll = [c.wonder?.unesco || '', c.wonder?.landmark || '', ...(c.landmarks || []).map(l => l.name || '')].join(' ');
+          for (const seg of clue.split(' · ').filter(s => s.includes('…'))) {
+            const m = seg.match(/([^\s·]+)…/);
+            if (m) {
+              const frag = m[1].replace(/^(?:UNESCO|Heritage):\s*/i, '');
+              const esc = frag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              if (!new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:$|[^\\p{L}\\p{N}])`, 'u').test(rawAll)) {
+                midWordCount++;
+              }
+            }
+          }
+        }
+      }
+      const unescoWordBoundary = { ok: midWordCount === 0 && !twUsesUnesco, midWordCount, twUsesUnesco };
+
+      await cdp.eval(`window.__ATLAS__.setLens('satellite')`);
+      await resetTabletOverlays();
+
+      return {
+        ok: spotlightResults.every(r => r.ok) && toastLegend.ok && unescoWordBoundary.ok,
+        spotlightResults,
+        toastLegend,
+        unescoWordBoundary
+      };
+    })();
+    report.checks.v12PortraitAndClues = v12PortraitChecks;
+
     report.checks.tabletSub44Violations = allTabletSub44;
     report.checks.tabletSuiteOk =
       allTabletSub44.length === 0 &&
@@ -1869,10 +2045,13 @@ async function main() {
       Boolean(report.checks.tabletGestures?.bottomSheetDrag?.ok) &&
       Boolean(report.checks.tabletGestures?.scalePadZeroLatency?.ok) &&
       Boolean(report.checks.tabletGestures?.gallerySwipe?.ok);
+    report.checks.v12AssertionsOk =
+      report.checks.v11AssertionsOk &&
+      Boolean(report.checks.v12PortraitAndClues?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v11AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v12AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {

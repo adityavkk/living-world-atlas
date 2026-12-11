@@ -2399,6 +2399,7 @@ export class AtlasUI {
     this.rootEl?.querySelectorAll('[data-lens-id]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.lensId === id);
     });
+    document.body?.classList.toggle('lens-legend-visible', id !== 'satellite');
 
     // Update bottom-left Lens Legend Card (hidden cleanly in pure Satellite mode)
     const legendEl = this.rootEl?.querySelector('[data-role="lens-legend"]');
