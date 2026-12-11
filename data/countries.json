@@ -776,11 +776,14 @@
       "languageName": "Kimbundu, Umbundu & Portuguese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ao.m4a",
-      "voiceLabel": "Portuguese · Joana (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ao.m4a",
+      "voiceLabel": "Kokoro · Dora (pt-AO)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "pt-AO",
-      "durationSec": 2.32
+      "speaker": "Kokoro · Dora (pt-AO)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.43
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -951,11 +954,14 @@
       "languageName": "Antiguan & Barbudan English / Creole"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ag.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ag.m4a",
+      "voiceLabel": "Kokoro · Alice (en-AG)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 2.62
+      "speaker": "Kokoro · Alice (en-AG)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.99
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -2590,11 +2596,14 @@
       "languageName": "Barbadian English & Bajan Creole"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bb.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bb.m4a",
+      "voiceLabel": "Kokoro · Alice (en-BB)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 2.38
+      "speaker": "Kokoro · Alice (en-BB)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.6
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -3131,11 +3140,14 @@
       "languageName": "Belizean Kriol & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bz.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bz.m4a",
+      "voiceLabel": "Kokoro · Heart (en-BZ)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 2.73
+      "speaker": "Kokoro · Heart (en-BZ)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.28
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -3302,11 +3314,14 @@
       "languageName": "Fon, Yoruba & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bj.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bj.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-BJ",
-      "durationSec": 2.26
+      "speaker": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.15
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -3480,11 +3495,14 @@
       "languageName": "Dzongkha"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bt.m4a",
-      "voiceLabel": "Italian Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bt.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Dzongkha)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "dz-BT",
-      "durationSec": 1
+      "speaker": "Kokoro · Sara (Phonetic Dzongkha)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.63
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -3664,11 +3682,14 @@
       "languageName": "Bolivian Spanish with Aymara & Quechua"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bo.m4a",
-      "voiceLabel": "Spanish (Americas) · Paulina (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bo.m4a",
+      "voiceLabel": "Kokoro · Dora (es-BO)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "es-419",
-      "durationSec": 2.73
+      "speaker": "Kokoro · Dora (es-BO)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.11
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -4029,11 +4050,14 @@
       "languageName": "Setswana & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bw.m4a",
-      "voiceLabel": "English (South Africa) · Tessa (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bw.m4a",
+      "voiceLabel": "Kokoro · Sara (Setswana)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-BW",
-      "durationSec": 1.45
+      "speaker": "Kokoro · Sara (Setswana)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.3
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -4764,11 +4788,14 @@
       "languageName": "Mooré, Dioula & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bf.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bf.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-BF",
-      "durationSec": 2.08
+      "speaker": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.67
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -4944,11 +4971,14 @@
       "languageName": "Kirundi, Kiswahili & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/bi.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_bi.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "rn-BI",
-      "durationSec": 1.47
+      "speaker": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.07
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -5123,11 +5153,14 @@
       "languageName": "Khmer"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kh.m4a",
-      "voiceLabel": "Spanish Phonetic · Mónica (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_kh.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Khmer)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "km-KH",
-      "durationSec": 1.22
+      "speaker": "Kokoro · Sara (Phonetic Khmer)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.41
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -5306,11 +5339,14 @@
       "languageName": "Duala, Ewondo, French & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cm.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cm.m4a",
+      "voiceLabel": "Kokoro · Siwis (fr)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "fr-CM",
-      "durationSec": 1.64
+      "speaker": "Kokoro · Siwis (fr)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.26
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -5671,11 +5707,14 @@
       "languageName": "Kabuverdianu (Cabo Verdean Creole) & Portuguese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cv.m4a",
-      "voiceLabel": "Portuguese · Joana (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cv.m4a",
+      "voiceLabel": "Kokoro · Dora (pt-CV)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "pt-CV",
-      "durationSec": 2.3
+      "speaker": "Kokoro · Dora (pt-CV)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.9
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -5854,11 +5893,14 @@
       "languageName": "Sango & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cf.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cf.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Sango & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-CF",
-      "durationSec": 1.68
+      "speaker": "Kokoro · Sara (Phonetic Sango & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.3
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -6803,11 +6845,14 @@
       "languageName": "Shikomori (Comorian), Arabic & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/km.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_km.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-KM",
-      "durationSec": 1.97
+      "speaker": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.26
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -6972,11 +7017,14 @@
       "languageName": "Costa Rican Spanish"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cr.m4a",
-      "voiceLabel": "Spanish (Americas) · Paulina (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cr.m4a",
+      "voiceLabel": "Kokoro · Dora (es-CR)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "es-MX",
-      "durationSec": 2.75
+      "speaker": "Kokoro · Dora (es-CR)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.39
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -7153,11 +7201,14 @@
       "languageName": "Croatian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/hr.m4a",
-      "voiceLabel": "Croatian · Lana (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_hr.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak hr)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "hr-HR",
-      "durationSec": 1.61
+      "speaker": "Kokoro · Sara (espeak hr)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.47
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -8232,11 +8283,14 @@
       "languageName": "Dominican English & Kwéyòl"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/dm.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_dm.m4a",
+      "voiceLabel": "Kokoro · Alice (en-DM)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 3.3
+      "speaker": "Kokoro · Alice (en-DM)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.29
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -8592,11 +8646,14 @@
       "languageName": "Lingala, Kiswahili, Tshiluba, Kikongo & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cd.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cd.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-CD",
-      "durationSec": 2.15
+      "speaker": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.43
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -9326,11 +9383,14 @@
       "languageName": "Fang, Bubi & Spanish"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/gq.m4a",
-      "voiceLabel": "Spanish · Mónica (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_gq.m4a",
+      "voiceLabel": "Kokoro · Dora (es-GQ)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "es-GQ",
-      "durationSec": 1.73
+      "speaker": "Kokoro · Dora (es-GQ)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.43
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -9507,11 +9567,14 @@
       "languageName": "Tigrinya, Tigre & Arabic"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/er.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_er.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak ti)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "ti-ER",
-      "durationSec": 0.69
+      "speaker": "Kokoro · Sara (espeak ti)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.64
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -9867,11 +9930,14 @@
       "languageName": "siSwati & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sz.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sz.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic siSwati & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-SZ",
-      "durationSec": 1.73
+      "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.6
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10049,11 +10115,14 @@
       "languageName": "Amharic, Afaan Oromoo & Tigrinya"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/et.m4a",
-      "voiceLabel": "Italian Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_et.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak am)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "am-ET",
-      "durationSec": 0.69
+      "speaker": "Kokoro · Sara (espeak am)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.3
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -10235,11 +10304,14 @@
       "languageName": "Fijian (Vosa Vakaviti) & Fijian English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/fj.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_fj.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 3.1
+      "speaker": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.73
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -10793,11 +10865,14 @@
       "languageName": "Fang, Myene, Punu & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cm.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ga.m4a",
+      "voiceLabel": "Kokoro · Siwis (fr)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "fr-GA",
-      "durationSec": 1.64
+      "speaker": "Kokoro · Siwis (fr)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.26
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -10970,11 +11045,14 @@
       "languageName": "Mandinka, Wolof & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/gm.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_gm.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-GM",
-      "durationSec": 2.14
+      "speaker": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.52
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -11150,11 +11228,14 @@
       "languageName": "Georgian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ge.m4a",
-      "voiceLabel": "Italian Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ge.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak ka)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "ka-GE",
-      "durationSec": 0.86
+      "speaker": "Kokoro · Sara (espeak ka)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.22
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -11526,11 +11607,14 @@
       "languageName": "Akan (Twi), Ewe & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/gh.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_gh.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-GH",
-      "durationSec": 1.54
+      "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.09
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12252,11 +12336,14 @@
       "languageName": "Pular, Maninka, Susu & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/gn.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_gn.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-GN",
-      "durationSec": 1.9
+      "speaker": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.05
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12431,11 +12518,14 @@
       "languageName": "Kriol (Guinea-Bissau Creole), Balanta & Portuguese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/gw.m4a",
-      "voiceLabel": "Portuguese · Joana (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_gw.m4a",
+      "voiceLabel": "Kokoro · Dora (pt-GW)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "pt-GW",
-      "durationSec": 2.07
+      "speaker": "Kokoro · Dora (pt-GW)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.56
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -12782,11 +12872,14 @@
       "languageName": "Haitian Creole & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ht.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ht.m4a",
+      "voiceLabel": "Kokoro · Siwis (fr/Kreyòl)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "fr-FR",
-      "durationSec": 2.17
+      "speaker": "Kokoro · Siwis (fr/Kreyòl)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.83
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -13307,11 +13400,14 @@
       "languageName": "Icelandic"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/is.m4a",
-      "voiceLabel": "Nordic Phonetic · Nora (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_is.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak is)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "is-IS",
-      "durationSec": 3.9
+      "speaker": "Kokoro · Sara (espeak is)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.77
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -14246,11 +14342,14 @@
       "languageName": "Irish & Hiberno-English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ie.m4a",
-      "voiceLabel": "English (Ireland) · Moira (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ie.m4a",
+      "voiceLabel": "Kokoro · Emma (Irish ga)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-IE",
-      "durationSec": 2.56
+      "speaker": "Kokoro · Emma (Irish ga)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.09
     },
     "musicRegion": "celtic_western_europe",
     "musicRegionLabel": "Celtic & Western European Folk",
@@ -14806,11 +14905,14 @@
       "languageName": "Baoulé, Dioula & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ci.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ci.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-CI",
-      "durationSec": 1.5
+      "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.69
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -14982,11 +15084,14 @@
       "languageName": "Jamaican Patois & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/jm.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_jm.m4a",
+      "voiceLabel": "Kokoro · Alice (en-JM)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 2.2
+      "speaker": "Kokoro · Alice (en-JM)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.5
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -15526,11 +15631,14 @@
       "languageName": "Kazakh"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kz.m4a",
-      "voiceLabel": "Kazakh · Aru (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_kz.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak kk)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "kk-KZ",
-      "durationSec": 0.88
+      "speaker": "Kokoro · Sara (espeak kk)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.39
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -15888,11 +15996,14 @@
       "languageName": "Gilbertese (Taetae ni Kiribati) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ki.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ki.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 0.57
+      "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.03
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -16425,11 +16536,14 @@
       "languageName": "Kyrgyz"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/kg.m4a",
-      "voiceLabel": "Kazakh-Kyrgyz Phonetic · Aru (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_kg.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak ky)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "ky-KG",
-      "durationSec": 0.96
+      "speaker": "Kokoro · Sara (espeak ky)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.34
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -16781,11 +16895,14 @@
       "languageName": "Latvian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/lv.m4a",
-      "voiceLabel": "Baltic Phonetic · Ona (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_lv.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak lv)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "lv-LV",
-      "durationSec": 2.55
+      "speaker": "Kokoro · Sara (espeak lv)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.26
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -17141,11 +17258,14 @@
       "languageName": "Sesotho & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ls.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ls.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Sesotho & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-LS",
-      "durationSec": 2.84
+      "speaker": "Kokoro · Sara (Phonetic Sesotho & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.92
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -17320,11 +17440,14 @@
       "languageName": "Kpelle, Liberian Kreyol & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/lr.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_lr.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-LR",
-      "durationSec": 1.78
+      "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.45
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -17857,11 +17980,14 @@
       "languageName": "Lithuanian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/lt.m4a",
-      "voiceLabel": "Lithuanian · Ona (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_lt.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak lt)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "lt-LT",
-      "durationSec": 3.1
+      "speaker": "Kokoro · Sara (espeak lt)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.47
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -18409,11 +18535,14 @@
       "languageName": "Chichewa, Chitumbuka & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mw.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mw.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-MW",
-      "durationSec": 1.76
+      "speaker": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.71
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -18767,11 +18896,14 @@
       "languageName": "Dhivehi"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mv.m4a",
-      "voiceLabel": "Italian Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mv.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Dhivehi)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "dv-MV",
-      "durationSec": 1.39
+      "speaker": "Kokoro · Sara (Phonetic Dhivehi)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.05
     },
     "musicRegion": "south_asian_raga",
     "musicRegionLabel": "South Asian Raga",
@@ -18942,11 +19074,14 @@
       "languageName": "Bambara (Bamanankan) & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ml.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ml.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-ML",
-      "durationSec": 1.64
+      "speaker": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.33
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -19118,11 +19253,14 @@
       "languageName": "Maltese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mt.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mt.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak mt)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "mt-MT",
-      "durationSec": 1.99
+      "speaker": "Kokoro · Sara (espeak mt)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.83
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -19294,11 +19432,14 @@
       "languageName": "Marshallese (Kajin M̧ajeļ) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mh.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mh.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 0.94
+      "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.43
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -19644,11 +19785,14 @@
       "languageName": "Morisien (Mauritian Creole), Bhojpuri & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mu.m4a",
-      "voiceLabel": "Creole Phonetic · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mu.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-MU",
-      "durationSec": 1.71
+      "speaker": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.54
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -20010,11 +20154,14 @@
       "languageName": "Pohnpeian & Micronesian English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/fm.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_fm.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 0.88
+      "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.33
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -20531,11 +20678,14 @@
       "languageName": "Mongolian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mn.m4a",
-      "voiceLabel": "Italian Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mn.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Mongolian)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "mn-MN",
-      "durationSec": 0.92
+      "speaker": "Kokoro · Sara (Phonetic Mongolian)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.26
     },
     "musicRegion": "east_asian_pentatonic",
     "musicRegionLabel": "East Asian Pentatonic",
@@ -21088,11 +21238,14 @@
       "languageName": "Emakhuwa, Xichangana & Portuguese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mz.m4a",
-      "voiceLabel": "Portuguese · Joana (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mz.m4a",
+      "voiceLabel": "Kokoro · Dora (pt-MZ)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "pt-MZ",
-      "durationSec": 2.64
+      "speaker": "Kokoro · Dora (pt-MZ)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.75
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -21460,11 +21613,14 @@
       "languageName": "Oshiwambo, Khoekhoegowab, Otjiherero & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/na.m4a",
-      "voiceLabel": "English (South Africa) · Tessa (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_na.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-NA",
-      "durationSec": 3.8
+      "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.6
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -21645,11 +21801,14 @@
       "languageName": "Nauruan (Dorerin Naoero) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/nr.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_nr.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 1.25
+      "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.71
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -22725,11 +22884,14 @@
       "languageName": "Yoruba, Hausa, Igbo & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ng.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ng.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-NG",
-      "durationSec": 2.24
+      "speaker": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.9
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -23097,11 +23259,14 @@
       "languageName": "Macedonian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/mk.m4a",
-      "voiceLabel": "South Slavic Phonetic · Daria (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_mk.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak mk)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "mk-MK",
-      "durationSec": 1.86
+      "speaker": "Kokoro · Sara (espeak mk)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.79
     },
     "musicRegion": "slavic_balkan",
     "musicRegionLabel": "Slavic & Balkan Aksak",
@@ -23278,11 +23443,14 @@
       "languageName": "Norwegian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/no.m4a",
-      "voiceLabel": "Norwegian · Nora (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_no.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak nb)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "nb-NO",
-      "durationSec": 2.02
+      "speaker": "Kokoro · Sara (espeak nb)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.9
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -23820,11 +23988,14 @@
       "languageName": "Palauan (Tekoi er a Belau) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/pw.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_pw.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 0.52
+      "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.07
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -24353,11 +24524,14 @@
       "languageName": "Tok Pisin & Papua New Guinean English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/pg.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_pg.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 2.52
+      "speaker": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.35
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -24533,11 +24707,14 @@
       "languageName": "Guaraní & Paraguayan Spanish"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/py.m4a",
-      "voiceLabel": "Spanish (Americas) · Paulina (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_py.m4a",
+      "voiceLabel": "Kokoro · Dora (es-PY)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "es-419",
-      "durationSec": 2.71
+      "speaker": "Kokoro · Dora (es-PY)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.24
     },
     "musicRegion": "andean_south_america",
     "musicRegionLabel": "Andean & South American Folk",
@@ -25645,11 +25822,14 @@
       "languageName": "Kituba, Lingala & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/cg.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_cg.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-CG",
-      "durationSec": 1.62
+      "speaker": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.62
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -26569,11 +26749,14 @@
       "languageName": "Saint Lucian English & Kwéyòl"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/lc.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_lc.m4a",
+      "voiceLabel": "Kokoro · Alice (en-LC)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "en-US",
-      "durationSec": 2.28
+      "speaker": "Kokoro · Alice (en-LC)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.47
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -26905,11 +27088,14 @@
       "languageName": "Samoan (Gagana Sāmoa) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ws.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ws.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-NZ",
-      "durationSec": 1.1
+      "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.2
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -27242,11 +27428,14 @@
       "languageName": "Forro (Sãotomense), Angolar & Portuguese"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/st.m4a",
-      "voiceLabel": "Portuguese · Joana (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_st.m4a",
+      "voiceLabel": "Kokoro · Dora (pt-ST)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "pt-ST",
-      "durationSec": 1.97
+      "speaker": "Kokoro · Dora (pt-ST)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.64
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -27600,11 +27789,14 @@
       "languageName": "Wolof & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sn.m4a",
-      "voiceLabel": "Pure-Vowel Phonetic · Alice (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sn.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Wolof & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-SN",
-      "durationSec": 1.73
+      "speaker": "Kokoro · Sara (Phonetic Wolof & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.56
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -27964,11 +28156,14 @@
       "languageName": "Seselwa (Seychellois Creole), English & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sc.m4a",
-      "voiceLabel": "Creole Phonetic · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sc.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-SC",
-      "durationSec": 1.72
+      "speaker": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.45
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -28142,11 +28337,14 @@
       "languageName": "Krio, Mende, Temne & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sl.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sl.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-SL",
-      "durationSec": 1.84
+      "speaker": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.01
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -28687,11 +28885,14 @@
       "languageName": "Slovenian"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/si.m4a",
-      "voiceLabel": "Slovenian · Tina (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_si.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak sl)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "sl-SI",
-      "durationSec": 3.2
+      "speaker": "Kokoro · Sara (espeak sl)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.71
     },
     "musicRegion": "nordic_alpine",
     "musicRegionLabel": "Nordic & Alpine Folk",
@@ -28862,11 +29063,14 @@
       "languageName": "Solomon Islands Pijin & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sb.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sb.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 2.5
+      "speaker": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.26
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -29228,11 +29432,14 @@
       "languageName": "isiZulu, isiXhosa & South African English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/za.m4a",
-      "voiceLabel": "English (South Africa) · Tessa (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_za.m4a",
+      "voiceLabel": "Kokoro · Alice (Zulu/SA)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-ZA",
-      "durationSec": 1.86
+      "speaker": "Kokoro · Alice (Zulu/SA)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.83
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -29599,11 +29806,14 @@
       "languageName": "Dinka, Nuer, Bari, Juba Arabic & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ss.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ss.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-SS",
-      "durationSec": 1.32
+      "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 3.07
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -30337,11 +30547,14 @@
       "languageName": "Sranan Tongo & Surinamese Dutch"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/sr.m4a",
-      "voiceLabel": "Dutch · Xander (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_sr.m4a",
+      "voiceLabel": "Kokoro · Sara (nl/Sranan)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "nl-NL",
-      "durationSec": 1.82
+      "speaker": "Kokoro · Sara (nl/Sranan)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.86
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
@@ -31239,11 +31452,14 @@
       "languageName": "Tajik"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/tj.m4a",
-      "voiceLabel": "Spanish Phonetic · Mónica (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_tj.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Tajik)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "tg-TJ",
-      "durationSec": 1.43
+      "speaker": "Kokoro · Sara (Phonetic Tajik)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 4.29
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -31616,11 +31832,14 @@
       "languageName": "Thai"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/th.m4a",
-      "voiceLabel": "Thai · Kanya (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_th.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak th)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "th-TH",
-      "durationSec": 1.79
+      "speaker": "Kokoro · Sara (espeak th)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.18
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -31794,11 +32013,14 @@
       "languageName": "Tetum"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/tl.m4a",
-      "voiceLabel": "Spanish 5-Vowel Phonetic · Mónica (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_tl.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Tetum)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "tet-TL",
-      "durationSec": 1.6
+      "speaker": "Kokoro · Sara (Phonetic Tetum)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 4.39
     },
     "musicRegion": "southeast_asian_gamelan",
     "musicRegionLabel": "Southeast Asian Gamelan & Gong-Chime",
@@ -31973,11 +32195,14 @@
       "languageName": "Ewe, Kabiyè & French"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/tg.m4a",
-      "voiceLabel": "French · Thomas (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_tg.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "fr-TG",
-      "durationSec": 1.28
+      "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.99
     },
     "musicRegion": "west_african_polyrhythm",
     "musicRegionLabel": "West African Polyrhythm & Griot",
@@ -32149,11 +32374,14 @@
       "languageName": "Tongan (Lea Faka-Tonga) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/to.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_to.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-NZ",
-      "durationSec": 1.22
+      "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.24
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -32867,11 +33095,14 @@
       "languageName": "Turkmen"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/tm.m4a",
-      "voiceLabel": "Turkic Phonetic · Yelda (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_tm.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak tk)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "tk-TM",
-      "durationSec": 2.07
+      "speaker": "Kokoro · Sara (espeak tk)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.64
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -33043,11 +33274,14 @@
       "languageName": "Tuvaluan (Te Ggana Tuvalu) & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/tv.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_tv.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-NZ",
-      "durationSec": 0.84
+      "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.01
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -33216,11 +33450,14 @@
       "languageName": "Luganda, Kiswahili & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/ug.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_ug.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-UG",
-      "durationSec": 2.24
+      "speaker": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.33
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -34334,11 +34571,14 @@
       "languageName": "Uzbek"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/uz.m4a",
-      "voiceLabel": "Turkic Phonetic · Yelda (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_uz.m4a",
+      "voiceLabel": "Kokoro · Sara (espeak uz)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "uz-UZ",
-      "durationSec": 1.62
+      "speaker": "Kokoro · Sara (espeak uz)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.45
     },
     "musicRegion": "middle_east_maqam",
     "musicRegionLabel": "Middle Eastern & Maghreb Maqam",
@@ -34511,11 +34751,14 @@
       "languageName": "Bislama & Vanuatuan English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/vu.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_vu.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-AU",
-      "durationSec": 2.31
+      "speaker": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 1.98
     },
     "musicRegion": "oceanic_polynesian",
     "musicRegionLabel": "Oceanic & Polynesian Tradition",
@@ -34680,11 +34923,14 @@
       "languageName": "Italian & Latin"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/va.m4a",
-      "voiceLabel": "Italian · Alice (Apple TTS)",
-      "voiceSource": "Synthesized Voice (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_va.m4a",
+      "voiceLabel": "Kokoro · Sara (it)",
+      "voiceSource": "Neural Voice (Kokoro-82M)",
       "langTag": "it-IT",
-      "durationSec": 2.7
+      "speaker": "Kokoro · Sara (it)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.65
     },
     "musicRegion": "mediterranean_iberian",
     "musicRegionLabel": "Mediterranean & Iberian Modal",
@@ -35400,11 +35646,14 @@
       "languageName": "Bemba, Nyanja & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/zm.m4a",
-      "voiceLabel": "English · Samantha (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_zm.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-ZM",
-      "durationSec": 1
+      "speaker": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.24
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
@@ -35594,11 +35843,14 @@
       "languageName": "Shona, Northern Ndebele & English"
     },
     "greetingAudio": {
-      "file": "assets/audio/greetings/zw.m4a",
-      "voiceLabel": "English (South Africa) · Tessa (Apple TTS)",
-      "voiceSource": "Phonetic Guide (Apple TTS)",
+      "file": "assets/audio/greetings/kokoro_zw.m4a",
+      "voiceLabel": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
+      "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
       "langTag": "en-ZW",
-      "durationSec": 1.99
+      "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
+      "sourceFile": null,
+      "license": "Apache 2.0 (Kokoro-82M)",
+      "durationSec": 2.56
     },
     "musicRegion": "east_south_african",
     "musicRegionLabel": "East & Southern African Harmony",
