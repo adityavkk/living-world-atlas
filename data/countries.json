@@ -450,7 +450,7 @@
       "native": "مرحباً! Azul!",
       "phraseNative": "مرحباً بكم في الجزائر! Azul fell-awen deg Dzayer!",
       "romanized": "Marḥaban bikum fī al-Jazā’ir! Azul fell-awen deg Dzayer!",
-      "english": "Hello and peace! Welcome to Algeria in Arabic and Tamazight!",
+      "english": "Welcome to Algeria! Greetings to you in Algeria (Arabic & Tamazight)!",
       "langTag": "ar-DZ",
       "languageName": "Algerian Arabic & Tamazight"
     },
@@ -1032,8 +1032,8 @@
     "greeting": {
       "native": "Wha'ppen! Welcome to Antigua and Barbuda!",
       "phraseNative": "Wha'ppen! Come discover the 365 beaches and steelpan rhythms of Antigua and Barbuda!",
-      "romanized": "Wha'ppen! Welcome to Antigua and Barbuda!",
-      "english": "What's happening! Welcome to Antigua and Barbuda!",
+      "romanized": "Wha'ppen! Come discover the 365 beaches and steelpan rhythms of Antigua and Barbuda!",
+      "english": "What's happening! Come discover the 365 beaches and steelpan rhythms of Antigua and Barbuda!",
       "langTag": "en-US",
       "languageName": "Antiguan & Barbudan English / Creole"
     },
@@ -1147,23 +1147,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across 365 limestone coral coves, frigatebird lagoons & naval harbours, Antigua and Barbuda showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across 365 limestone coral coves, frigatebird lagoons & naval harbours, Antigua and Barbuda showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -1225,8 +1225,8 @@
     "greeting": {
       "native": "¡Hola! ¡Bienvenidos a la Argentina!",
       "phraseNative": "¡Hola! ¡Che, qué alegría! Escuchemos el bandoneón, el bombo legüero y el tango argentino.",
-      "romanized": "¡Hola! ¡Bienvenidos a la Argentina!",
-      "english": "Hello! Welcome to Argentina! Let’s listen to the bandoneón, bombo legüero, and Argentine tango.",
+      "romanized": "¡Hola! ¡Che, qué alegría! Escuchemos el bandoneón, el bombo legüero y el tango argentino.",
+      "english": "Hello! What a joy! Let’s listen to the bandoneón, bombo legüero, and Argentine tango.",
       "langTag": "es-419",
       "languageName": "Rioplatense Spanish"
     },
@@ -1257,7 +1257,7 @@
       "originCountries": [
         "AR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -1627,8 +1627,8 @@
     "greeting": {
       "native": "G'day! Welcome to Australia!",
       "phraseNative": "G'day! Welcome to Australia — let's explore ancient Aboriginal Country, coral reefs, and the Outback!",
-      "romanized": "G'day! Welcome to Australia!",
-      "english": "Good day! Welcome to Australia!",
+      "romanized": "G'day! Welcome to Australia — let's explore ancient Aboriginal Country, coral reefs, and the Outback!",
+      "english": "G'day! Welcome to Australia — let's explore ancient Aboriginal Country, coral reefs, and the Outback!",
       "langTag": "en-AU",
       "languageName": "Australian English (with Aboriginal & Torres Strait Islander Heritage)"
     },
@@ -2235,8 +2235,8 @@
     "greeting": {
       "native": "Welcome to The Bahamas!",
       "phraseNative": "Good day! Come hear the Goombay drums and explore the turquoise cays of The Bahamas!",
-      "romanized": "Welcome to The Bahamas!",
-      "english": "Welcome to The Bahamas!",
+      "romanized": "Good day! Come hear the Goombay drums and explore the turquoise cays of The Bahamas!",
+      "english": "Good day! Come hear the Goombay drums and explore the turquoise cays of The Bahamas!",
       "langTag": "en-US",
       "languageName": "Bahamian English & Creole"
     },
@@ -2359,23 +2359,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across turquoise limestone sandbanks, deep blue holes & 700 coral cays, Bahamas showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across turquoise limestone sandbanks, deep blue holes & 700 coral cays, Bahamas showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -2752,23 +2752,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across mighty river delta & sundarbans mangroves, Bangladesh showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across mighty river delta & sundarbans mangroves, Bangladesh showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -2823,8 +2823,8 @@
     "greeting": {
       "native": "Wha' gwaan! Welcome to Barbados!",
       "phraseNative": "Wha' gwaan! Come feel the Tuk Band rhythms and coral breezes of Barbados!",
-      "romanized": "Wha' gwaan! Welcome to Barbados!",
-      "english": "How are you doing! Welcome to Barbados!",
+      "romanized": "Wha' gwaan! Come feel the Tuk Band rhythms and coral breezes of Barbados!",
+      "english": "How are you doing! Come feel the Tuk Band rhythms and coral breezes of Barbados!",
       "langTag": "en-US",
       "languageName": "Barbadian English & Bajan Creole"
     },
@@ -2938,23 +2938,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across coral limestone terraces, atlantic surf cliffs & tropical gullies, Barbados showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across coral limestone terraces, atlantic surf cliffs & tropical gullies, Barbados showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -3418,8 +3418,8 @@
     "greeting": {
       "native": "Weh di go aan! Welcome to Belize!",
       "phraseNative": "Weh di go aan! Come explore the Maya temples, Garifuna drums, and coral reefs of Belize!",
-      "romanized": "Weh di go aan! Welcome to Belize!",
-      "english": "How are things going! Welcome to Belize!",
+      "romanized": "Weh di go aan! Come explore the Maya temples, Garifuna drums, and coral reefs of Belize!",
+      "english": "How are things going! Come explore the Maya temples, Garifuna drums, and coral reefs of Belize!",
       "langTag": "en-US",
       "languageName": "Belizean Kriol & English"
     },
@@ -3533,23 +3533,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across barrier reef atolls, maya jungle temples & jaguar pine ridges, Belize showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across barrier reef atolls, maya jungle temples & jaguar pine ridges, Belize showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -3609,8 +3609,8 @@
     "greeting": {
       "native": "Kwabɔ! Kú àbọ̀!",
       "phraseNative": "Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin, tò Vodun kpo tan xóxó kpo tɔn mɛ.",
-      "romanized": "Kwabɔ! Mǐ do kwabɔ nú mi ɖò Bénin!",
-      "english": "Welcome! We warmly welcome you to Benin, land of ancient kingdoms and living heritage.",
+      "romanized": "Kwabo! Mi do kwabo nu mi do Benin, to Vodun kpo tan xoxo kpo ton me.",
+      "english": "Welcome! We warmly welcome you to Benin, land of Vodun and ancient history.",
       "langTag": "fr-BJ",
       "languageName": "Fon, Yoruba & French"
     },
@@ -4411,8 +4411,8 @@
     "greeting": {
       "native": "Dumela! Pula!",
       "phraseNative": "Dumela! O amogelesegile mo Botswana, lefatshe la pula le kagiso!",
-      "romanized": "Dumela! Pula! O amogelesegile mo Botswana!",
-      "english": "Hello and blessings of rain! Welcome to Botswana!",
+      "romanized": "Dumela! O amogelesegile mo Botswana, lefatshe la pula le kagiso!",
+      "english": "Hello! Welcome to Botswana, land of rain and peace!",
       "langTag": "en-BW",
       "languageName": "Setswana & English"
     },
@@ -4616,8 +4616,8 @@
     "greeting": {
       "native": "Olá! Bem-vindos ao Brasil!",
       "phraseNative": "Olá! Tudo bem? Vamos sentir o samba, o berimbau e as belezas naturais do Brasil!",
-      "romanized": "Olá! Bem-vindos ao Brasil!",
-      "english": "Hello! Welcome to Brazil! Let’s feel the samba, berimbau, and natural wonders of Brazil!",
+      "romanized": "Olá! Tudo bem? Vamos sentir o samba, o berimbau e as belezas naturais do Brasil!",
+      "english": "Hello! How are you? Let’s feel the samba, berimbau, and natural wonders of Brazil!",
       "langTag": "pt-BR",
       "languageName": "Brazilian Portuguese"
     },
@@ -4635,7 +4635,7 @@
     },
     "musicRegion": "latin_caribbean",
     "musicRegionLabel": "Latin & Caribbean Rhythm",
-    "scaleId": "caribbean_major",
+    "scaleId": "brazilian_samba_choro",
     "musicTrackId": "samba_brazil",
     "musicTrack": {
       "id": "samba_brazil",
@@ -4648,7 +4648,7 @@
       "originCountries": [
         "BR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -4758,10 +4758,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Christ_the_Redeemer_-_Cristo_Redentor.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -4938,23 +4938,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across tropical rainforest & river basins, Brunei showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across tropical rainforest & river basins, Brunei showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -5217,8 +5217,8 @@
     "greeting": {
       "native": "Ne y yibeogo! I ni sɔgɔma!",
       "phraseNative": "Ne y yibeogo! Yaa wa Burkina Faso, nin-tɩrsd-rãmb tẽnga!",
-      "romanized": "Ne y yibeogo! Yaa wa Burkina Faso!",
-      "english": "Good day and welcome to Burkina Faso, Land of Upright People!",
+      "romanized": "Ne y yibeogo! Yaa wa Burkina Faso, nin-tirsd-ramb tenga!",
+      "english": "Good morning! Welcome to Burkina Faso, Land of Upright People!",
       "langTag": "fr-BF",
       "languageName": "Mooré, Dioula & French"
     },
@@ -5749,10 +5749,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Angkor_Wat.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -5944,23 +5944,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across volcanic mount cameroon, rainforests & sahel, Cameroon showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across volcanic mount cameroon, rainforests & sahel, Cameroon showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -6018,8 +6018,8 @@
     "greeting": {
       "native": "Hello & Bonjour! Welcome to Canada!",
       "phraseNative": "Hello & Bonjour! Welcome to Canada — from Pacific rainforests and Inuit Arctic skies to Maritime fiddle shores!",
-      "romanized": "Hello & Bonjour! Welcome to Canada!",
-      "english": "Hello and good day! Welcome to Canada!",
+      "romanized": "Hello & Bonjour! Welcome to Canada — from Pacific rainforests and Inuit Arctic skies to Maritime fiddle shores!",
+      "english": "Hello & Bonjour! Welcome to Canada — from Pacific rainforests and Inuit Arctic skies to Maritime fiddle shores!",
       "langTag": "en-US",
       "languageName": "Canadian English & Canadian French"
     },
@@ -6344,23 +6344,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic atlantic calderas & trade-wind ridges, Cape Verde showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic atlantic calderas & trade-wind ridges, Cape Verde showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -6548,23 +6548,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across dzanga-sangha rainforest clearings & savanna rivers, Central African Republic showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across dzanga-sangha rainforest clearings & savanna rivers, Central African Republic showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -7397,10 +7397,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Museo_Naval_del_Caribe.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -7574,23 +7574,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic karthala crater & ylang-ylang coral reefs, Comoros showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic karthala crater & ylang-ylang coral reefs, Comoros showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -7781,10 +7781,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Arenal_volcano_(70785p)_(cropped).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -8177,10 +8177,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:El_Capitolio_Havana_Cuba.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -9031,8 +9031,8 @@
     "greeting": {
       "native": "Bonjou! Welcome to Waitukubuli — Dominica!",
       "phraseNative": "Bonjou! Sa ka fèt? Come explore the rainforests, waterfalls, and Jing Ping music of Dominica!",
-      "romanized": "Bonjou! Welcome to Waitukubuli — Dominica!",
-      "english": "Good day! Welcome to Waitukubuli (Tall Is Her Body) — Dominica!",
+      "romanized": "Bonjou! Sa ka fèt? Come explore the rainforests, waterfalls, and Jing Ping music of Dominica!",
+      "english": "Good day! How are you? Come explore the rainforests, waterfalls, and Jing Ping music of Dominica!",
       "langTag": "en-US",
       "languageName": "Dominican English & Kwéyòl"
     },
@@ -9146,23 +9146,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic cloud peaks, boiling crater lakes & 365 emerald rivers, Dominica showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic cloud peaks, boiling crater lakes & 365 emerald rivers, Dominica showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -9343,23 +9343,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across 3,000-meter caribbean peaks, amber coasts & humpback whale bays, Dominican Republic showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across 3,000-meter caribbean peaks, amber coasts & humpback whale bays, Dominican Republic showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -9426,10 +9426,10 @@
       "Swahili"
     ],
     "greeting": {
-      "native": "Mbote! Jambo! Moyo!",
+      "native": "Mbote mingi! Boyei malamu na Congo!",
       "phraseNative": "Mbote mingi! Boyei malamu na Congo, mboka ya Rumba na zamba monene!",
-      "romanized": "Mbote mingi! Boyei malamu na Congo!",
-      "english": "Warmest greetings in Lingala, Swahili, and Tshiluba! Welcome to DR Congo, home of Rumba!",
+      "romanized": "Mbote mingi! Boyei malamu na Congo, mboka ya Rumba na zamba monene!",
+      "english": "Warmest greetings! Welcome to DR Congo, home of Rumba and the great rainforest!",
       "langTag": "fr-CD",
       "languageName": "Lingala, Kiswahili, Tshiluba, Kikongo & French"
     },
@@ -9562,23 +9562,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across congo rainforest basin, virunga volcanoes & great lakes, DR Congo showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across congo rainforest basin, virunga volcanoes & great lakes, DR Congo showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -9769,10 +9769,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Lobo_marino_(Zalophus_californianus_wollebaeki),_Punta_Pitt,_isla_de_San_Crist%C3%B3bal,_islas_Gal%C3%A1pagos,_Ecuador,_2015-07-24,_DD_11.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -10156,23 +10156,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across 20+ pacific volcanoes, turquoise caldera lakes & black-sand surf coasts, El Salvador showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across 20+ pacific volcanoes, turquoise caldera lakes & black-sand surf coasts, El Salvador showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -10230,10 +10230,10 @@
       "Spanish"
     ],
     "greeting": {
-      "native": "Mbolo! ¡Hola! Bote!",
+      "native": "Mbolo! ¡Bienvenidos a Guinea Ecuatorial!",
       "phraseNative": "Mbolo! ¡Bienvenidos a Guinea Ecuatorial, entre Bioko y Río Muni!",
-      "romanized": "Mbolo! ¡Bienvenidos a Guinea Ecuatorial!",
-      "english": "Warm greetings in Fang, Bubi, and Spanish! Welcome to Equatorial Guinea!",
+      "romanized": "Mbolo! ¡Bienvenidos a Guinea Ecuatorial, entre Bioko y Río Muni!",
+      "english": "Hello (Fang)! Welcome to Equatorial Guinea, between Bioko and Río Muni!",
       "langTag": "es-GQ",
       "languageName": "Fang, Bubi & Spanish"
     },
@@ -10357,23 +10357,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across volcanic bioko cloud forests & rio muni jungle, Equatorial Guinea showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across volcanic bioko cloud forests & rio muni jungle, Equatorial Guinea showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -10433,8 +10433,8 @@
     ],
     "greeting": {
       "native": "ሰላም! ከመይ ኣለኹም!",
-      "phraseNative": "ሰላም! ናብ ኤርትራ እንቋዕ ብደሓን መጻእኩም!",
-      "romanized": "Selam! Kemey alekhum! Enkwa bidehan metsakum!",
+      "phraseNative": "ሰላም! ከመይ ኣለኹም! ናብ ኤርትራ እንቋዕ ብደሓን መጻእኩም!",
+      "romanized": "Selam! Kemey alekhum! Nab Ertra enkwa bidehan metsakum!",
       "english": "Peace! How are you? Warm welcome to Eritrea!",
       "langTag": "ti-ER",
       "languageName": "Tigrinya, Tigre & Arabic"
@@ -10829,10 +10829,10 @@
       "Swazi"
     ],
     "greeting": {
-      "native": "Sawubona! Unjani!",
+      "native": "Sawubona! Wemukelekile eSwatini!",
       "phraseNative": "Sawubona! Wemukelekile eSwatini, live lemandla nemasiko!",
-      "romanized": "Sawubona! Unjani! Wemukelekile eSwatini!",
-      "english": "I see you! How are you? Warm welcome to Eswatini, land of heritage and mountains!",
+      "romanized": "Sawubona! Wemukelekile eSwatini, live lemandla nemasiko!",
+      "english": "I see you! Welcome to Eswatini, land of strength and heritage!",
       "langTag": "en-SZ",
       "languageName": "siSwati & English"
     },
@@ -11239,8 +11239,8 @@
     "greeting": {
       "native": "Bula vinaka! Mai sarava na vanua ko Viti!",
       "phraseNative": "Bula vinaka! Mai sarava na vanua ko Viti — welcome to the lali drums and coral islands of Fiji!",
-      "romanized": "Bula vinaka! Mai sarava na vanua ko Viti!",
-      "english": "Warmest health and life! Come behold the land of Fiji!",
+      "romanized": "Bula vinaka! Mai sarava na vanua ko Viti — welcome to the lali drums and coral islands of Fiji!",
+      "english": "Warmest health and life! Come behold the land of Fiji — welcome to the lali drums and coral islands of Fiji!",
       "langTag": "en-AU",
       "languageName": "Fijian (Vosa Vakaviti) & Fijian English"
     },
@@ -11372,10 +11372,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Blue_Linckia_Starfish.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -11675,7 +11675,7 @@
       "originCountries": [
         "FR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -11976,23 +11976,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across equatorial rainforest coast & ivindo waterfalls, Gabon showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across equatorial rainforest coast & ivindo waterfalls, Gabon showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -12047,10 +12047,10 @@
       "English"
     ],
     "greeting": {
-      "native": "I be ɲaa dii! Nanga def!",
+      "native": "I be ɲaa dii! I bisimila!",
       "phraseNative": "I be ɲaa dii! I bisimila Gambia, kora ani jali bankoo to!",
-      "romanized": "Ee beh nyah dee! Ee bee-see-mee-lah Gambia!",
-      "english": "How are you! Welcome to The Gambia, river homeland of the kora and jali storytellers!",
+      "romanized": "I be nyaa dii! I bisimila Gambia, kora ani jali bankoo to!",
+      "english": "How are you! Welcome to The Gambia, land of the kora and jali storytellers!",
       "langTag": "en-GM",
       "languageName": "Mandinka, Wolof & English"
     },
@@ -12482,7 +12482,7 @@
       "originCountries": [
         "DE"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -12657,9 +12657,9 @@
     ],
     "greeting": {
       "native": "Akwaaba! Woezɔ!",
-      "phraseNative": "Akwaaba! Yɛma mo akwaaba ba Ghana amammerɛ ne nnwom mu.",
-      "romanized": "Akwaaba! Woezɔ! Yɛma mo akwaaba!",
-      "english": "Warmest welcome in Akan (Twi) and Ewe! Step into Ghana’s heritage and music.",
+      "phraseNative": "Akwaaba! Woezɔ! Yɛma mo akwaaba ba Ghana amammerɛ ne nnwom mu.",
+      "romanized": "Akwaaba! Woezo! Yema mo akwaaba ba Ghana amammere ne nnwom mu.",
+      "english": "Welcome (Akan)! Welcome (Ewe)! We welcome you into Ghana’s heritage and music.",
       "langTag": "en-GH",
       "languageName": "Akan (Twi), Ewe & English"
     },
@@ -12890,7 +12890,7 @@
       "originCountries": [
         "GR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -13062,8 +13062,8 @@
     "greeting": {
       "native": "Welcome to Grenada, the Spice Isle!",
       "phraseNative": "Good day! Come smell the nutmeg groves and hear the steelpans and Big Drum of Grenada!",
-      "romanized": "Welcome to Grenada, the Spice Isle!",
-      "english": "Welcome to Grenada, the Spice Isle!",
+      "romanized": "Good day! Come smell the nutmeg groves and hear the steelpans and Big Drum of Grenada!",
+      "english": "Good day! Come smell the nutmeg groves and hear the steelpans and Big Drum of Grenada!",
       "langTag": "en-US",
       "languageName": "Grenadian English & Creole"
     },
@@ -13177,23 +13177,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic crater lakes, fragrant nutmeg hills & underwater reef galleries, Grenada showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic crater lakes, fragrant nutmeg hills & underwater reef galleries, Grenada showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -13253,8 +13253,8 @@
     "greeting": {
       "native": "¡Hola! Saqarik — ¡Bienvenidos a Guatemala!",
       "phraseNative": "¡Hola! Saqarik! Descubramos los volcanes, textiles mayas y la marimba de Guatemala.",
-      "romanized": "¡Hola! Saqarik — ¡Bienvenidos a Guatemala!",
-      "english": "Hello! Good morning (K’iche’ Maya) — welcome to Guatemala!",
+      "romanized": "¡Hola! Saqarik! Descubramos los volcanes, textiles mayas y la marimba de Guatemala.",
+      "english": "Hello! Good morning (K’iche’ Maya)! Let’s discover the volcanoes, Maya textiles, and marimba of Guatemala.",
       "langTag": "es-MX",
       "languageName": "Guatemalan Spanish & K’iche’ Maya"
     },
@@ -13386,10 +13386,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Tikal_3.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -13579,23 +13579,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across fouta djallon sandstone highlands & nimba peaks, Guinea showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across fouta djallon sandstone highlands & nimba peaks, Guinea showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -13776,23 +13776,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across bijagós tidal archipelago & cashew river estuaries, Guinea-Bissau showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across bijagós tidal archipelago & cashew river estuaries, Guinea-Bissau showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -13851,8 +13851,8 @@
     "greeting": {
       "native": "Good day! Welcome to Guyana!",
       "phraseNative": "Good day! Come hear the Steelpan and Tassa drums and marvel at Kaieteur Falls in Guyana!",
-      "romanized": "Good day! Welcome to Guyana!",
-      "english": "Good day! Welcome to Guyana — ‘Land of Many Waters’!",
+      "romanized": "Good day! Come hear the Steelpan and Tassa drums and marvel at Kaieteur Falls in Guyana!",
+      "english": "Good day! Come hear the Steelpan and Tassa drums and marvel at Kaieteur Falls in Guyana!",
       "langTag": "en-US",
       "languageName": "Guyanese English & Creolese"
     },
@@ -13966,23 +13966,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across guiana shield tabletop falls, pristine amazon canopy & rupununi savannas, Guyana showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across guiana shield tabletop falls, pristine amazon canopy & rupununi savannas, Guyana showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -14040,8 +14040,8 @@
     "greeting": {
       "native": "Bonjou! Byenvini ann Ayiti!",
       "phraseNative": "Bonjou! Sak pase? Byenvini nan atizay, istwa ak mizik Ayiti!",
-      "romanized": "Bonjou! Byenvini ann Ayiti!",
-      "english": "Good day! Welcome to the art, history, and music of Haiti!",
+      "romanized": "Bonjou! Sak pase? Byenvini nan atizay, istwa ak mizik Ayiti!",
+      "english": "Good day! What’s happening? Welcome to the art, history, and music of Haiti!",
       "langTag": "fr-FR",
       "languageName": "Haitian Creole & French"
     },
@@ -14155,23 +14155,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across cloud-wrapped citadel ridges, karst waterfalls & turquoise coves, Haiti showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across cloud-wrapped citadel ridges, karst waterfalls & turquoise coves, Haiti showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -14345,23 +14345,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across cloud-forest cordilleras, copán maya valleys & bay islands coral reef, Honduras showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across cloud-forest cordilleras, copán maya valleys & bay islands coral reef, Honduras showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -14964,10 +14964,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -15172,10 +15172,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Pradaksina.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -16076,7 +16076,7 @@
       "originCountries": [
         "IT"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -16253,9 +16253,9 @@
     ],
     "greeting": {
       "native": "Akwaba! I ni ce!",
-      "phraseNative": "Akwaba! Mo ba Côte d’Ivoire, klɔ m’ɔ ti kpa!",
-      "romanized": "Akwaba! I ni ce! Mo ba Côte d’Ivoire!",
-      "english": "Warm welcome in Baoulé and Dioula! Discover the living rhythms of Côte d’Ivoire!",
+      "phraseNative": "Akwaba! I ni ce! Mo ba Côte d’Ivoire, klɔ m’ɔ ti kpa!",
+      "romanized": "Akwaba! I ni che! Mo ba Côte d’Ivoire, klo m’o ti kpa!",
+      "english": "Welcome (Baoulé)! Greetings (Dioula)! Welcome to Côte d’Ivoire, a wonderful land!",
       "langTag": "fr-CI",
       "languageName": "Baoulé, Dioula & French"
     },
@@ -16378,23 +16378,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across upper guinean rainforests, lagoons & cacao groves, Ivory Coast showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across upper guinean rainforests, lagoons & cacao groves, Ivory Coast showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -16450,8 +16450,8 @@
     "greeting": {
       "native": "Wah gwaan! Welcome to Jamaica!",
       "phraseNative": "Wah gwaan! One Love — come feel the Nyabinghi pulse and reggae spirit of Jamaica!",
-      "romanized": "Wah gwaan! Welcome to Jamaica!",
-      "english": "How is it going! Welcome to Jamaica!",
+      "romanized": "Wah gwaan! One Love — come feel the Nyabinghi pulse and reggae spirit of Jamaica!",
+      "english": "How is it going! One Love — come feel the Nyabinghi pulse and reggae spirit of Jamaica!",
       "langTag": "en-US",
       "languageName": "Jamaican Patois & English"
     },
@@ -16583,10 +16583,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:JM_Blue_Mountain_Peak_1010_(78)_(17049629637).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -17240,8 +17240,8 @@
     "greeting": {
       "native": "Jambo! Habari! Karibu Kenya!",
       "phraseNative": "Habari yako! Karibu Kenya, nchi ya utamaduni na wanyamapori!",
-      "romanized": "Jambo! Habari! Karibu Kenya!",
-      "english": "Hello! How are you? Warm welcome to Kenya, land of living culture and wildlife!",
+      "romanized": "Habari yako! Karibu Kenya, nchi ya utamaduni na wanyamapori!",
+      "english": "How are you! Welcome to Kenya, land of culture and wildlife!",
       "langTag": "sw-KE",
       "languageName": "Kiswahili & English"
     },
@@ -17445,8 +17445,8 @@
     "greeting": {
       "native": "Mauri! Kam na mauri!",
       "phraseNative": "Mauri! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
-      "romanized": "Mauri! Kam na mauri!",
-      "english": "Blessings and health to you all! Welcome to Kiribati!",
+      "romanized": "Mauri! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
+      "english": "Blessings and health! Welcome to the coral atolls, maneaba dances, and four-hemisphere seas of Kiribati!",
       "langTag": "en-AU",
       "languageName": "Gilbertese (Taetae ni Kiribati) & English"
     },
@@ -17560,23 +17560,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across 33 low-lying equatorial coral atolls & vast phoenix marine reserve, Kiribati showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across 33 low-lying equatorial coral atolls & vast phoenix marine reserve, Kiribati showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -18351,23 +18351,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across tropical rainforest & river basins, Laos showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across tropical rainforest & river basins, Laos showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -18824,8 +18824,8 @@
     "greeting": {
       "native": "Lumela! Khotso, Pula, Nala!",
       "phraseNative": "Lumela! Rea u amohela Lesotho, ’Muso o Holimo!",
-      "romanized": "Lumela! Khotso, Pula, Nala!",
-      "english": "Hello! Peace, Rain, and Prosperity! Welcome to Lesotho, Kingdom in the Sky!",
+      "romanized": "Lumela! Rea u amohela Lesotho, ’Muso o Holimo!",
+      "english": "Hello! Welcome to Lesotho, Kingdom in the Sky!",
       "langTag": "en-LS",
       "languageName": "Sesotho & English"
     },
@@ -19023,8 +19023,8 @@
     "greeting": {
       "native": "I ya! How de body?",
       "phraseNative": "I ya! Welcome to Liberia—we glad to see you in our rainforest homeland!",
-      "romanized": "I ya! How de body?",
-      "english": "Warm greetings in Kpelle and Liberian English! Welcome to our rainforest homeland!",
+      "romanized": "I ya! Welcome to Liberia—we glad to see you in our rainforest homeland!",
+      "english": "Warm greetings (Kpelle)! Welcome to Liberia—we are glad to see you in our rainforest homeland!",
       "langTag": "en-LR",
       "languageName": "Kpelle, Liberian Kreyol & English"
     },
@@ -19147,23 +19147,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across upper guinean rainforests & atlantic surf headlands, Liberia showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across upper guinean rainforests & atlantic surf headlands, Liberia showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -20153,10 +20153,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Adansonia_grandidieri_Pat_Hooper.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20218,10 +20218,10 @@
       "Chewa"
     ],
     "greeting": {
-      "native": "Moni! Muli bwanji!",
+      "native": "Moni! Takulandirani ku Malaŵi!",
       "phraseNative": "Moni! Takulandirani ku Malaŵi, mtima wofunda wa Afirika!",
-      "romanized": "Moni! Muli bwanji! Takulandirani ku Malaŵi!",
-      "english": "Hello! How are you? Warm welcome to Malawi, the Warm Heart of Africa!",
+      "romanized": "Moni! Takulandirani ku Malaŵi, mtima wofunda wa Afirika!",
+      "english": "Hello! Welcome to Malawi, the Warm Heart of Africa!",
       "langTag": "en-MW",
       "languageName": "Chichewa, Chitumbuka & English"
     },
@@ -20553,10 +20553,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Batu_Caves_stairs_2022-05.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20740,10 +20740,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Mal%C3%A9.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -20808,10 +20808,10 @@
       "French"
     ],
     "greeting": {
-      "native": "I ni ce! Aw ni tile!",
+      "native": "I ni ce! Aw bisimila!",
       "phraseNative": "I ni ce! Aw bisimila Mali la, kora ani fɔli jamana!",
-      "romanized": "Ee nee cheh! Ahw bee-see-mee-lah Mali la!",
-      "english": "Warm greetings! Welcome to Mali, homeland of the kora and living song!",
+      "romanized": "I ni che! Aw bisimila Mali la, kora ani foli jamana!",
+      "english": "Warm greetings! Welcome to Mali, homeland of the kora and music!",
       "langTag": "fr-ML",
       "languageName": "Bambara (Bamanankan) & French"
     },
@@ -21200,8 +21200,8 @@
     "greeting": {
       "native": "Yokwe! Yokwe kom!",
       "phraseNative": "Yokwe! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
-      "romanized": "Yokwe! Yokwe kom!",
-      "english": "Love and greetings to you! Welcome to the Marshall Islands!",
+      "romanized": "Yokwe! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
+      "english": "Love and greetings! Welcome to the 29 coral atolls and master stick-chart navigators of the Marshall Islands!",
       "langTag": "en-US",
       "languageName": "Marshallese (Kajin M̧ajeļ) & English"
     },
@@ -21315,23 +21315,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across 29 coral ring atolls, wave-charted lagoons & coconut palm islets, Marshall Islands showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across 29 coral ring atolls, wave-charted lagoons & coconut palm islets, Marshall Islands showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -21390,8 +21390,8 @@
     "greeting": {
       "native": "السلام عليكم! مرحباً بكم في موريتانيا!",
       "phraseNative": "السلام عليكم! يا مرحباً بكم في موريتانيا، أرض المحاظر والصحراء.",
-      "romanized": "As-salāmu ‘alaykum! Yā marḥaban bikum fī Mūrītānyā!",
-      "english": "Peace be upon you! Warm welcome to Mauritania, land of desert libraries and dunes!",
+      "romanized": "As-salāmu ‘alaykum! Yā marḥaban bikum fī Mūrītānyā, arḍ al-maḥāẓir wa-ṣ-ṣaḥrā’.",
+      "english": "Peace be upon you! A warm welcome to Mauritania, land of desert scholarly camps and the Sahara.",
       "langTag": "ar-MR",
       "languageName": "Hassaniya Arabic & Pulaar"
     },
@@ -21585,8 +21585,8 @@
     "greeting": {
       "native": "Bonzour! Ki manier!",
       "phraseNative": "Bonzour! Byenvini dan Moris, lil Sega ek larmoni!",
-      "romanized": "Bonzour! Ki manier! Byenvini dan Moris!",
-      "english": "Good day! How are you? Welcome to Mauritius, island of Sega and harmony!",
+      "romanized": "Bonzour! Byenvini dan Moris, lil Sega ek larmoni!",
+      "english": "Good day! Welcome to Mauritius, island of Sega and harmony!",
       "langTag": "fr-MU",
       "languageName": "Morisien (Mauritian Creole), Bhojpuri & English"
     },
@@ -21709,23 +21709,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic lagoons, seven-colored earths & coral reefs, Mauritius showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic lagoons, seven-colored earths & coral reefs, Mauritius showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -21988,8 +21988,8 @@
     "greeting": {
       "native": "Kaselehlie! Kaselehlie maing!",
       "phraseNative": "Kaselehlie! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
-      "romanized": "Kaselehlie! Kaselehlie maing!",
-      "english": "Warm greetings (Pohnpeian)! Welcome to the Federated States of Micronesia!",
+      "romanized": "Kaselehlie! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
+      "english": "Warm greetings (Pohnpeian)! Welcome to the stone lagoons of Nan Madol and four island states of Micronesia!",
       "langTag": "en-US",
       "languageName": "Pohnpeian & Micronesian English"
     },
@@ -22103,23 +22103,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across basalt lagoon cities, cloud-wrapped high islands & 600 coral atolls, Micronesia showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across basalt lagoon cities, cloud-wrapped high islands & 600 coral atolls, Micronesia showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -22959,10 +22959,10 @@
       "Berber"
     ],
     "greeting": {
-      "native": "السلام عليكم! Azul!",
+      "native": "مرحباً بكم! Azul!",
       "phraseNative": "مرحباً بكم في المغرب! Azul fllawen gh Lmeghrib!",
-      "romanized": "As-salāmu ‘alaykum! Azul fllawen gh Lmeghrib!",
-      "english": "Peace be upon you! Welcome to Morocco in Arabic and Amazigh!",
+      "romanized": "Marḥaban bikum fī al-Maghrib! Azul fllawen gh Lmeghrib!",
+      "english": "Welcome to Morocco! Greetings to you in Morocco (Arabic & Amazigh)!",
       "langTag": "ar-MA",
       "languageName": "Moroccan Arabic (Darija) & Amazigh"
     },
@@ -23168,10 +23168,10 @@
       "Portuguese"
     ],
     "greeting": {
-      "native": "Xeweni! Olá! Kanimambo!",
+      "native": "Xeweni! Bem-vindos a Moçambique!",
       "phraseNative": "Xeweni! Bem-vindos a Moçambique, terra da Marrabenta e da Timbila!",
-      "romanized": "Xeweni! Olá! Bem-vindos a Moçambique!",
-      "english": "Hello and thank you in Xichangana and Portuguese! Welcome to Mozambique!",
+      "romanized": "Xeweni! Bem-vindos a Moçambique, terra da Marrabenta e da Timbila!",
+      "english": "Hello (Xichangana)! Welcome to Mozambique, land of Marrabenta and Timbila!",
       "langTag": "pt-MZ",
       "languageName": "Emakhuwa, Xichangana & Portuguese"
     },
@@ -23504,10 +23504,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bagan,_Burma.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -23579,8 +23579,8 @@
     "greeting": {
       "native": "Wa uhala po! !Gâi tsēs!",
       "phraseNative": "Wa uhala po! Welcome to Namibia, Land of the Brave and Endless Horizons!",
-      "romanized": "Wa uhala po! !Gâi tsēs!",
-      "english": "Good day in Oshiwambo and Khoekhoegowab! Welcome to Namibia!",
+      "romanized": "Wa uhala po! Welcome to Namibia, Land of the Brave and Endless Horizons!",
+      "english": "Good day (Oshiwambo)! Welcome to Namibia, Land of the Brave and Endless Horizons!",
       "langTag": "en-NA",
       "languageName": "Oshiwambo, Khoekhoegowab, Otjiherero & English"
     },
@@ -23784,8 +23784,8 @@
     "greeting": {
       "native": "Ekamowir omo!",
       "phraseNative": "Ekamowir omo! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Naoero!",
-      "romanized": "Ekamowir omo!",
-      "english": "Warmest welcome and blessings! Welcome to Nauru!",
+      "romanized": "Ekamowir omo! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Naoero!",
+      "english": "Warmest welcome and blessings! Welcome to the coral pinnacles, Buada Lagoon, and island traditions of Nauru!",
       "langTag": "en-AU",
       "languageName": "Nauruan (Dorerin Naoero) & English"
     },
@@ -23899,23 +23899,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across raised coral-limestone pinnacles, inland buada lagoon & equatorial reef, Nauru showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across raised coral-limestone pinnacles, inland buada lagoon & equatorial reef, Nauru showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -24368,8 +24368,8 @@
     "greeting": {
       "native": "Kia ora! Nau mai ki Aotearoa!",
       "phraseNative": "Kia ora! Nau mai, haere mai ki Aotearoa — explore the taonga pūoro flutes and dramatic peaks of New Zealand!",
-      "romanized": "Kia ora! Nau mai ki Aotearoa!",
-      "english": "Be well! Welcome to Aotearoa (‘Land of the Long White Cloud’)!",
+      "romanized": "Kia ora! Nau mai, haere mai ki Aotearoa — explore the taonga pūoro flutes and dramatic peaks of New Zealand!",
+      "english": "Be well! Welcome to Aotearoa — explore the traditional Māori flutes and dramatic peaks of New Zealand!",
       "langTag": "en-NZ",
       "languageName": "Te Reo Māori & New Zealand English"
     },
@@ -24690,23 +24690,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across twin-volcano great lake, active lava craters & caribbean reefs, Nicaragua showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across twin-volcano great lake, active lava craters & caribbean reefs, Nicaragua showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -24967,8 +24967,8 @@
     "greeting": {
       "native": "Ẹ kú àbọ̀! Sannu! Ndewo!",
       "phraseNative": "Ẹ kú àbọ̀! Sannu da zuwa! Ndewo! Welcome to vibrant Nigeria!",
-      "romanized": "Ẹ kú àbọ̀! Sannu! Ndewo!",
-      "english": "Warm welcome in Yoruba, Hausa, and Igbo! Discover Nigeria’s rhythms and stories.",
+      "romanized": "E ku abo! Sannu da zuwa! Ndewo! Welcome to vibrant Nigeria!",
+      "english": "Warm welcome (Yoruba, Hausa & Igbo)! Welcome to vibrant Nigeria!",
       "langTag": "en-NG",
       "languageName": "Yoruba, Hausa, Igbo & English"
     },
@@ -26169,8 +26169,8 @@
     "greeting": {
       "native": "Alii! Ungil el sils!",
       "phraseNative": "Alii! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Belau — Palau!",
-      "romanized": "Alii! Ungil el sils!",
-      "english": "Hello! Good day! Welcome to Palau!",
+      "romanized": "Alii! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Belau — Palau!",
+      "english": "Hello! Welcome to the Rock Islands, Jellyfish Lake, and ocean sanctuaries of Palau!",
       "langTag": "en-US",
       "languageName": "Palauan (Tekoi er a Belau) & English"
     },
@@ -26284,23 +26284,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across 445 mushroom-shaped rock islands, 52 marine lakes & ancient basalt monoliths, Palau showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across 445 mushroom-shaped rock islands, 52 marine lakes & ancient basalt monoliths, Palau showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -26679,23 +26679,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across interoceanic canal rainforests, cloud-forest volcanoes & guna yala coral cays, Panama showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across interoceanic canal rainforests, cloud-forest volcanoes & guna yala coral cays, Panama showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -26754,8 +26754,8 @@
     "greeting": {
       "native": "Gude! Welkam long Papua Niugini!",
       "phraseNative": "Gude! Welkam long Papua Niugini — hear the kundu and garamut drums of Earth’s most linguistically diverse nation!",
-      "romanized": "Gude! Welkam long Papua Niugini!",
-      "english": "Good day! Welcome to Papua New Guinea!",
+      "romanized": "Gude! Welkam long Papua Niugini — hear the kundu and garamut drums of Earth’s most linguistically diverse nation!",
+      "english": "Good day! Welcome to Papua New Guinea — hear the kundu and garamut drums of Earth’s most linguistically diverse nation!",
       "langTag": "en-AU",
       "languageName": "Tok Pisin & Papua New Guinean English"
     },
@@ -26887,10 +26887,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Raggiana_Bird-of-Paradise_wild_5.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -26986,7 +26986,7 @@
       "originCountries": [
         "PY"
       ],
-      "authenticity": "studio_demo",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -27148,8 +27148,8 @@
     "greeting": {
       "native": "¡Hola! Allillanchu — ¡Bienvenidos al Perú!",
       "phraseNative": "¡Hola! Allillanchu! Descubramos Machu Picchu, la zampoña, el charango y la herencia viva del Perú.",
-      "romanized": "¡Hola! Allillanchu — ¡Bienvenidos al Perú!",
-      "english": "Hello! How are you (Quechua) — welcome to discover Machu Picchu, zampoña, and Peru!",
+      "romanized": "¡Hola! Allillanchu! Descubramos Machu Picchu, la zampoña, el charango y la herencia viva del Perú.",
+      "english": "Hello! How are you (Quechua)! Let’s discover Machu Picchu, zampoña, charango, and the living heritage of Peru.",
       "langTag": "es-419",
       "languageName": "Peruvian Spanish & Quechua"
     },
@@ -27486,10 +27486,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Banaue-terrace.JPG",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -28169,10 +28169,10 @@
       "Lingala"
     ],
     "greeting": {
-      "native": "Mbote! Kiambote!",
+      "native": "Mbote! Boyei malamu na Congo-Brazzaville!",
       "phraseNative": "Mbote! Boyei malamu na Congo-Brazzaville, mboka ya Sape na Rumba!",
-      "romanized": "Mbote! Boyei malamu na Congo-Brazzaville!",
-      "english": "Warm greetings in Lingala and Kituba! Welcome to Republic of the Congo!",
+      "romanized": "Mbote! Boyei malamu na Congo-Brazzaville, mboka ya Sape na Rumba!",
+      "english": "Hello! Welcome to Republic of the Congo, home of La Sape and Rumba!",
       "langTag": "fr-CG",
       "languageName": "Kituba, Lingala & French"
     },
@@ -28296,23 +28296,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across odzala equatorial rainforest & congo river rapids, Republic of the Congo showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across odzala equatorial rainforest & congo river rapids, Republic of the Congo showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -28624,7 +28624,7 @@
       "originCountries": [
         "RU"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -28927,23 +28927,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across volcanic virunga cloud forests & land of a thousand hills, Rwanda showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across volcanic virunga cloud forests & land of a thousand hills, Rwanda showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -28998,8 +28998,8 @@
     "greeting": {
       "native": "Welcome to Saint Kitts and Nevis!",
       "phraseNative": "Good day! Come hear the Sugar Mas steelpans and explore twin volcanic islands of Saint Kitts and Nevis!",
-      "romanized": "Welcome to Saint Kitts and Nevis!",
-      "english": "Welcome to Saint Kitts and Nevis!",
+      "romanized": "Good day! Come hear the Sugar Mas steelpans and explore twin volcanic islands of Saint Kitts and Nevis!",
+      "english": "Good day! Come hear the Sugar Mas steelpans and explore twin volcanic islands of Saint Kitts and Nevis!",
       "langTag": "en-US",
       "languageName": "Kittitian & Nevisian English / Creole"
     },
@@ -29113,23 +29113,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across cloud-crowned volcanic cones, brimstone fortresses & atlantic sugar cliffs, Saint Kitts and Nevis showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across cloud-crowned volcanic cones, brimstone fortresses & atlantic sugar cliffs, Saint Kitts and Nevis showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -29184,8 +29184,8 @@
     "greeting": {
       "native": "Bonjou! Welcome to Saint Lucia!",
       "phraseNative": "Bonjou! Sa ka fèt? Welcome beneath the twin Pitons and living Kwéyòl music of Saint Lucia!",
-      "romanized": "Bonjou! Welcome to Saint Lucia!",
-      "english": "Good day! Welcome to Saint Lucia!",
+      "romanized": "Bonjou! Sa ka fèt? Welcome beneath the twin Pitons and living Kwéyòl music of Saint Lucia!",
+      "english": "Good day! How are you? Welcome beneath the twin Pitons and living Kwéyòl music of Saint Lucia!",
       "langTag": "en-US",
       "languageName": "Saint Lucian English & Kwéyòl"
     },
@@ -29299,23 +29299,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across twin coastal volcanic pitons, geothermal springs & emerald rainforest, Saint Lucia showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across twin coastal volcanic pitons, geothermal springs & emerald rainforest, Saint Lucia showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -29370,8 +29370,8 @@
     "greeting": {
       "native": "Welcome to Saint Vincent and the Grenadines!",
       "phraseNative": "Good day! Come explore the 32 islands, Tobago Cays turtles, and steelpan melodies of Hairouna!",
-      "romanized": "Welcome to Saint Vincent and the Grenadines!",
-      "english": "Welcome to Saint Vincent and the Grenadines!",
+      "romanized": "Good day! Come explore the 32 islands, Tobago Cays turtles, and steelpan melodies of Hairouna!",
+      "english": "Good day! Come explore the 32 islands, Tobago Cays turtles, and steelpan melodies of Hairouna!",
       "langTag": "en-US",
       "languageName": "Vincentian English & Creole"
     },
@@ -29485,23 +29485,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across la soufrière volcanic ridges, botanical valleys & 32 coral grenadine cays, Saint Vincent and the Grenadines showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across la soufrière volcanic ridges, botanical valleys & 32 coral grenadine cays, Saint Vincent and the Grenadines showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -29557,8 +29557,8 @@
     "greeting": {
       "native": "Talofa lava! Afio mai i Sāmoa!",
       "phraseNative": "Talofa lava! Welcome to Sāmoa — the heart of Polynesia, Fa’a Sāmoa hospitality, and pate slit drums!",
-      "romanized": "Talofa lava! Afio mai i Sāmoa!",
-      "english": "Warmest love and greetings! Welcome to Samoa!",
+      "romanized": "Talofa lava! Welcome to Sāmoa — the heart of Polynesia, Fa’a Sāmoa hospitality, and pate slit drums!",
+      "english": "Warmest love and greetings! Welcome to Samoa — the heart of Polynesia, Samoan hospitality, and pate slit drums!",
       "langTag": "en-NZ",
       "languageName": "Samoan (Gagana Sāmoa) & English"
     },
@@ -29672,23 +29672,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across emerald lava-tube ocean trenches, volcanic crater lakes & coral lagoons, Samoa showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across emerald lava-tube ocean trenches, volcanic crater lakes & coral lagoons, Samoa showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -30046,23 +30046,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across volcanic needle spires, cloud jungles & cacao groves, São Tomé and Príncipe showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across volcanic needle spires, cloud jungles & cacao groves, São Tomé and Príncipe showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -30558,7 +30558,7 @@
       "originCountries": [
         "RS"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -30723,8 +30723,8 @@
     "greeting": {
       "native": "Bonzour! Ki mannyer!",
       "phraseNative": "Bonzour! Byenveni Sesel, nou zoli pei kreol!",
-      "romanized": "Bonzour! Ki mannyer! Byenveni Sesel!",
-      "english": "Good day! How are you? Welcome to Seychelles, our beautiful Creole homeland!",
+      "romanized": "Bonzour! Byenveni Sesel, nou zoli pei kreol!",
+      "english": "Good day! Welcome to Seychelles, our beautiful Creole homeland!",
       "langTag": "fr-SC",
       "languageName": "Seselwa (Seychellois Creole), English & French"
     },
@@ -30847,23 +30847,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across sculpted pink-granite boulders & coco-de-mer forests, Seychelles showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across sculpted pink-granite boulders & coco-de-mer forests, Seychelles showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -30919,10 +30919,10 @@
       "English"
     ],
     "greeting": {
-      "native": "Kushe! Bua! Seke!",
+      "native": "Kushe-o! Welkɔm to Salone!",
       "phraseNative": "Kushe-o! Welkɔm to Salone, lan fɔ smayl ɛn bɛst bich dɛm!",
-      "romanized": "Kushe-o! Welkɔm to Salone!",
-      "english": "Warm greetings in Krio, Mende, and Temne! Welcome to Sierra Leone!",
+      "romanized": "Kushe-o! Welkom to Salone, lan fo smayl en best bich dem!",
+      "english": "Warm greetings! Welcome to Sierra Leone, land of smiles and the finest beaches!",
       "langTag": "en-SL",
       "languageName": "Krio, Mende, Temne & English"
     },
@@ -31045,23 +31045,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across emerald peninsula mountains & gola rainforest, Sierra Leone showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across emerald peninsula mountains & gola rainforest, Sierra Leone showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -31252,10 +31252,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore_-_20120712-02.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -31713,8 +31713,8 @@
     "greeting": {
       "native": "Halo! Welkam long Solomon Aelan!",
       "phraseNative": "Halo! Welkam long Solomon Aelan — listen to the ’Au Ni Mako bamboo panpipes and coral lagoons of the Solomons!",
-      "romanized": "Halo! Welkam long Solomon Aelan!",
-      "english": "Hello! Welcome to the Solomon Islands!",
+      "romanized": "Halo! Welkam long Solomon Aelan — listen to the ’Au Ni Mako bamboo panpipes and coral lagoons of the Solomons!",
+      "english": "Hello! Welcome to the Solomon Islands — listen to the ’Au Ni Mako bamboo panpipes and coral lagoons of the Solomons!",
       "langTag": "en-AU",
       "languageName": "Solomon Islands Pijin & English"
     },
@@ -31828,23 +31828,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across nearly 1,000 rainforest volcanic islands, marovo lagoon & raised coral atolls, Solomon Islands showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across nearly 1,000 rainforest volcanic islands, marovo lagoon & raised coral atolls, Solomon Islands showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -31902,10 +31902,10 @@
       "Somali"
     ],
     "greeting": {
-      "native": "Salaam! Iska warran!",
+      "native": "As-salaamu calaykum!",
       "phraseNative": "As-salaamu calaykum! Kusoo dhowow Soomaaliya, dalka gabayga!",
-      "romanized": "Salaam! Iska warran! Kusoo dhowow Soomaaliya!",
-      "english": "Peace and what’s the good news? Welcome to Somalia, Nation of Poets!",
+      "romanized": "As-salaamu calaykum! Kusoo dhowow Soomaaliya, dalka gabayga!",
+      "english": "Peace be upon you! Welcome to Somalia, land of poetry!",
       "langTag": "so-SO",
       "languageName": "Somali & Arabic"
     },
@@ -32116,8 +32116,8 @@
     "greeting": {
       "native": "Sawubona! Hello!",
       "phraseNative": "Sawubona! Molo! Welcome to South Africa (Mzansi), Rainbow Nation of 12 languages!",
-      "romanized": "Sawubona! Molo! Welcome to South Africa (Mzansi)!",
-      "english": "I see you! Hello! Welcome to South Africa (Mzansi)!",
+      "romanized": "Sawubona! Molo! Welcome to South Africa (Mzansi), Rainbow Nation of 12 languages!",
+      "english": "I see you (Zulu)! Hello (Xhosa)! Welcome to South Africa (Mzansi), Rainbow Nation of 12 languages!",
       "langTag": "en-ZA",
       "languageName": "isiZulu, isiXhosa & South African English"
     },
@@ -32522,8 +32522,8 @@
     "greeting": {
       "native": "Salam aleikum! Yin bɛn! Do puro!",
       "phraseNative": "Salam aleikum! Yin bɛn! Do puro! Yin a bɔ̈ South Sudan, piny de Kïïr ku Sudd!",
-      "romanized": "Salam aleikum! Yin bɛn! Do puro!",
-      "english": "Peace and warm greetings in Juba Arabic, Dinka, and Bari! Welcome to South Sudan!",
+      "romanized": "Salam aleikum! Yin ben! Do puro! Yin a bo South Sudan, piny de Kiir ku Sudd!",
+      "english": "Peace and warm greetings in Juba Arabic, Dinka, and Bari! Welcome to South Sudan, land of the Nile and the Sudd!",
       "langTag": "en-SS",
       "languageName": "Dinka, Nuer, Bari, Juba Arabic & English"
     },
@@ -33064,10 +33064,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -33135,8 +33135,8 @@
     "greeting": {
       "native": "سلام! حبابكم في السودان!",
       "phraseNative": "سلام! حبابكم ألف في السودان، ملتقى النيلين وحضارة كوش.",
-      "romanized": "Salām! Ḥabābkum alf fī as-Sūdān, multaqā an-Nīlayn!",
-      "english": "Peace! A thousand welcomes to Sudan, meeting place of the two Niles!",
+      "romanized": "Salām! Ḥabābkum alf fī as-Sūdān, multaqā an-Nīlayn wa-ḥaḍārat Kūsh.",
+      "english": "Peace! A thousand welcomes to Sudan, meeting place of the two Niles and the civilization of Kush.",
       "langTag": "ar-SD",
       "languageName": "Sudanese Arabic & Nubian"
     },
@@ -33331,8 +33331,8 @@
     "greeting": {
       "native": "Odi! Welkom in Suriname!",
       "phraseNative": "Odi! Fa waka? Welkom in Suriname — ontdek onze Kawina-drums, Kaseko en het regenwoud!",
-      "romanized": "Odi! Welkom in Suriname!",
-      "english": "Greetings (Sranan Tongo)! Welcome to Suriname!",
+      "romanized": "Odi! Fa waka? Welkom in Suriname — ontdek onze Kawina-drums, Kaseko en het regenwoud!",
+      "english": "Greetings! How are you? Welcome to Suriname — discover our Kawina drums, Kaseko, and the rainforest!",
       "langTag": "nl-NL",
       "languageName": "Sranan Tongo & Surinamese Dutch"
     },
@@ -33446,23 +33446,23 @@
     "media": {
       "photoFile": "assets/photos/biome_tropical.jpg",
       "photoTitle": "Tropical Rainforest & River Basins",
-      "photoCaption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin",
-      "photoCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "photoArtist": "CIAT",
-      "photoLicense": "CC BY-SA 2.0",
+      "photoCaption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "photoCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "photoArtist": "Gido from The Netherlands",
+      "photoLicense": "CC BY 2.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Amazon17_(5641020319).jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Primary_Rainforest_(10623380025).jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Verdant canopy of a tropical rainforest river basin. Stretching across 93% pristine amazon rainforest, timber paramaribo & turtle beaches, Suriname showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Lush emerald primary tropical rainforest canopy and sunlit jungle ridges. Stretching across 93% pristine amazon rainforest, timber paramaribo & turtle beaches, Suriname showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -34242,23 +34242,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across emerald cloud mountains & pacific coastal cliffs, Taiwan showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across emerald cloud mountains & pacific coastal cliffs, Taiwan showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -34866,10 +34866,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:%E0%B9%80%E0%B8%88%E0%B8%94%E0%B8%B5%E0%B8%A2%E0%B9%8C%E0%B8%9B%E0%B8%A3%E0%B8%B0%E0%B8%98%E0%B8%B2%E0%B8%99%E0%B8%97%E0%B8%A3%E0%B8%87%E0%B8%9B%E0%B8%A3%E0%B8%B2%E0%B8%87%E0%B8%84%E0%B9%8C%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%AD%E0%B8%A3%E0%B8%B8%E0%B8%932.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -35055,23 +35055,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across coral atolls & volcanic islands, Timor-Leste showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across coral atolls & volcanic islands, Timor-Leste showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -35128,10 +35128,10 @@
       "French"
     ],
     "greeting": {
-      "native": "Woezɔ ɖe Togo! N'yàlɛ!",
+      "native": "Woezɔ ɖe Togo!",
       "phraseNative": "Woezɔ ɖe Togo! Miawoe zɔ nyuie va míaƒe dukɔ me!",
-      "romanized": "Woezɔ ɖe Togo! N'yàlɛ!",
-      "english": "Welcome to Togo! We greet you with joy in our homeland!",
+      "romanized": "Woezo de Togo! Miawoe zo nyuie va miafe duko me!",
+      "english": "Welcome to Togo! Welcome warmly into our homeland!",
       "langTag": "fr-TG",
       "languageName": "Ewe, Kabiyè & French"
     },
@@ -35326,8 +35326,8 @@
     "greeting": {
       "native": "Mālō e lelei! Talitali fiefia ki Tonga!",
       "phraseNative": "Mālō e lelei! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
-      "romanized": "Mālō e lelei! Talitali fiefia ki Tonga!",
-      "english": "Thank you for being well! Warm welcome to the Kingdom of Tonga!",
+      "romanized": "Mālō e lelei! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
+      "english": "Hello and thank you for being well! Welcome to the Friendly Islands, Lakalaka songs, and whale lagoons of the Kingdom of Tonga!",
       "langTag": "en-NZ",
       "languageName": "Tongan (Lea Faka-Tonga) & English"
     },
@@ -35441,23 +35441,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across coral stone trilithons, humpback whale lagoons & 171 polynesian islands, Tonga showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across coral stone trilithons, humpback whale lagoons & 171 polynesian islands, Tonga showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -35512,8 +35512,8 @@
     "greeting": {
       "native": "Welcome to Trinidad and Tobago!",
       "phraseNative": "Good day! Come hear the birth of the Steelpan, Calypso, and Soca in Trinidad and Tobago!",
-      "romanized": "Welcome to Trinidad and Tobago!",
-      "english": "Welcome to Trinidad and Tobago!",
+      "romanized": "Good day! Come hear the birth of the Steelpan, Calypso, and Soca in Trinidad and Tobago!",
+      "english": "Good day! Come hear the birth of the Steelpan, Calypso, and Soca in Trinidad and Tobago!",
       "langTag": "en-US",
       "languageName": "Trinbagonian English & Creole"
     },
@@ -35544,7 +35544,7 @@
       "originCountries": [
         "TT"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -35636,23 +35636,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across scarlet-ibis mangrove swamps, natural asphalt lake & coral ridges, Trinidad and Tobago showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across scarlet-ibis mangrove swamps, natural asphalt lake & coral ridges, Trinidad and Tobago showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -35944,7 +35944,7 @@
       "originCountries": [
         "TR"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -36309,8 +36309,8 @@
     "greeting": {
       "native": "Talofa! Fakatalofa atu!",
       "phraseNative": "Talofa! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
-      "romanized": "Talofa! Fakatalofa atu!",
-      "english": "Warm love and greetings to you! Welcome to Tuvalu!",
+      "romanized": "Talofa! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
+      "english": "Warm love and greetings! Welcome to the nine coral islands, fatele circle dances, and azure lagoon of Tuvalu!",
       "langTag": "en-NZ",
       "languageName": "Tuvaluan (Te Ggana Tuvalu) & English"
     },
@@ -36424,23 +36424,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across nine low-lying coral atolls, funafuti marine lagoon & equatorial skies, Tuvalu showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across nine low-lying coral atolls, funafuti marine lagoon & equatorial skies, Tuvalu showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -37314,8 +37314,8 @@
     "greeting": {
       "native": "Hello! Welcome to the United States!",
       "phraseNative": "Hello! Welcome to the United States — from red-rock canyons and Powwow drums to jazz horns and Appalachian banjos!",
-      "romanized": "Hello! Welcome to the United States!",
-      "english": "Hello! Welcome to the United States!",
+      "romanized": "Hello! Welcome to the United States — from red-rock canyons and Powwow drums to jazz horns and Appalachian banjos!",
+      "english": "Hello! Welcome to the United States — from red-rock canyons and Powwow drums to jazz horns and Appalachian banjos!",
       "langTag": "en-US",
       "languageName": "American English"
     },
@@ -37346,7 +37346,7 @@
       "originCountries": [
         "US"
       ],
-      "authenticity": "field_recording",
+      "authenticity": "archival_disc",
       "durationSec": 20
     },
     "instruments": [
@@ -37920,8 +37920,8 @@
     "greeting": {
       "native": "Halo! Welkam long Vanuatu!",
       "phraseNative": "Halo! Welkam long Vanuatu — hear the tam-tam slit gongs, Vanuatu water drumming, and living kastom!",
-      "romanized": "Halo! Welkam long Vanuatu!",
-      "english": "Hello! Welcome to Vanuatu!",
+      "romanized": "Halo! Welkam long Vanuatu — hear the tam-tam slit gongs, Vanuatu water drumming, and living kastom!",
+      "english": "Hello! Welcome to Vanuatu — hear the tam-tam slit gongs, Vanuatu water drumming, and living custom!",
       "langTag": "en-AU",
       "languageName": "Bislama & Vanuatuan English"
     },
@@ -38035,23 +38035,23 @@
     "media": {
       "photoFile": "assets/photos/biome_island.jpg",
       "photoTitle": "Coral Atolls & Oceanic Islands",
-      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef",
-      "photoCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "photoArtist": "NASA Johnson Space Center",
-      "photoLicense": "Public domain",
+      "photoCaption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "photoCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "photoArtist": "Gzzz",
+      "photoLicense": "CC BY-SA 4.0",
       "photoSourceHost": "Wikimedia Commons",
       "isRepresentativeLandscape": true,
-      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bora_Bora_ISS006.jpg",
+      "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Bathala_(Maldives)_6.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_island.jpg",
       "biomeTitle": "Coral Atolls & Oceanic Islands",
-      "biomeCaption": "Crystal-clear turquoise lagoon and coral reef",
-      "biomeCredit": "NASA Johnson Space Center · Public domain · Wikimedia Commons",
-      "biomeArtist": "NASA Johnson Space Center",
-      "biomeLicense": "Public domain",
+      "biomeCaption": "Crystal-clear turquoise lagoon, white coral sands, and palm shoreline",
+      "biomeCredit": "Gzzz · CC BY-SA 4.0 · Wikimedia Commons",
+      "biomeArtist": "Gzzz",
+      "biomeLicense": "CC BY-SA 4.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
-          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon and coral reef. Stretching across glowing active volcanoes, emerald blue holes & 83 melanesian islands, Vanuatu showcases unforgettable natural geography.",
+          "caption": "Representative regional landscape — Crystal-clear turquoise lagoon, white coral sands, and palm shoreline. Stretching across glowing active volcanoes, emerald blue holes & 83 melanesian islands, Vanuatu showcases unforgettable natural geography.",
           "focus": "photo"
         },
         {
@@ -38432,10 +38432,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:SaltoAngel1.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",
@@ -38631,10 +38631,10 @@
       "photoCommonsUrl": "https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_in_2019.jpg",
       "secondaryBiomePhoto": "assets/photos/biome_tropical.jpg",
       "biomeTitle": "Tropical Rainforest & River Basins",
-      "biomeCaption": "Verdant canopy of a tropical rainforest river basin",
-      "biomeCredit": "CIAT · CC BY-SA 2.0 · Wikimedia Commons",
-      "biomeArtist": "CIAT",
-      "biomeLicense": "CC BY-SA 2.0",
+      "biomeCaption": "Lush emerald primary tropical rainforest canopy and sunlit jungle ridges",
+      "biomeCredit": "Gido from The Netherlands · CC BY 2.0 · Wikimedia Commons",
+      "biomeArtist": "Gido from The Netherlands",
+      "biomeLicense": "CC BY 2.0",
       "filmstripChapters": [
         {
           "title": "Land & Horizon",

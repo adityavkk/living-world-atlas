@@ -1,6 +1,6 @@
 // Living World Atlas — Build-Hashed Offline-Ready Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-af656f3a';
+const CACHE_NAME = 'lwa-cache-a8ad8d0d';
 
 const PRECACHE_URLS = [
   './',
