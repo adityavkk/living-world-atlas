@@ -540,6 +540,7 @@ export class LabelEngine {
    * @param {{ left?: number, top?: number, right?: number, bottom?: number }|null} rect
    */
   setSafeRect(rect) {
+    this._lastRenderSig = '';
     if (!rect || typeof rect !== 'object') {
       this._explicitSafeRect = null;
       return;
@@ -620,6 +621,7 @@ export class LabelEngine {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     if (w !== this._width || h !== this._height || dpr !== this._dpr) {
+      this._lastRenderSig = '';
       this._width = w;
       this._height = h;
       this._dpr = dpr;
@@ -812,26 +814,12 @@ export class LabelEngine {
     if (this._disposed || !this.ctx || !this.globe) return;
 
     // Auto-sync canvas size if layout changed (e.g., viewport resize or orientation switch)
-    const host = this.canvas.parentElement || this.canvas;
-    const rect = host.getBoundingClientRect();
-    if (
-      Math.abs(rect.width - this._width) > 1 ||
-      Math.abs(rect.height - this._height) > 1
-    ) {
+    if (this._width <= 0 || this._height <= 0) {
       this.resize();
     }
 
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, this._width, this._height);
-    this._drawnLandmarkBoxes = [];
-    this._enclavePearlBoxes = [];
-    if (!this._visible) return;
-
     // Auto-sync Admin-1 / Landmarks if updated directly on GlobeEngine
     this._syncDetailFromGlobeIfNeeded();
-
-    // Compute per-frame safe rect once (honors explicit setSafeRect or open Dossier drawer/sheet)
-    this._frameSafeRect = this._computeFrameSafeRect();
 
     const camState = this.globe.getCameraState();
     const dist = camState.distance || 24;
@@ -847,6 +835,56 @@ export class LabelEngine {
       this._explicitHoveredIso2 !== undefined
         ? this._explicitHoveredIso2
         : this.globe.hoveredIso2;
+
+    // Fast dirty-state check: skip full 2880×1800 2D canvas clear & 150+ text redraws
+    // when camera pose, viewport offset, selection, lens, and safe rect are unchanged!
+    const safeRect = this._computeFrameSafeRect();
+    if (this._visible && camera) {
+      const cp = camera.position;
+      const cq = camera.quaternion;
+      const vo = camera.view;
+      const renderSig = [
+        this._width,
+        this._height,
+        this._dpr,
+        Math.round(cp.x * 2000),
+        Math.round(cp.y * 2000),
+        Math.round(cp.z * 2000),
+        Math.round(cq.x * 5000),
+        Math.round(cq.y * 5000),
+        Math.round(cq.z * 5000),
+        Math.round(cq.w * 5000),
+        vo?.enabled ? `${Math.round(vo.offsetX)}:${Math.round(vo.offsetY)}` : '0',
+        selectedIso || '',
+        hoveredIso || '',
+        this.globe.lens || '',
+        fogActive ? 1 : 0,
+        visitedSet ? visitedSet.size : 0,
+        this._detailIso2 || '',
+        this._detailAdmin1 ? this._detailAdmin1.length : 0,
+        this._detailLandmarks ? this._detailLandmarks.length : 0,
+        this._selectedLandmark?.name || '',
+        this.globe._comparisonBridge ? `${this.globe._comparisonBridge.isoA}-${this.globe._comparisonBridge.isoB}` : '',
+        Math.round(safeRect.left),
+        Math.round(safeRect.top),
+        Math.round(safeRect.right),
+        Math.round(safeRect.bottom)
+      ].join('|');
+      if (renderSig === this._lastRenderSig) {
+        return;
+      }
+      this._lastRenderSig = renderSig;
+    } else {
+      this._lastRenderSig = '';
+    }
+
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this._width, this._height);
+    this._drawnLandmarkBoxes = [];
+    this._enclavePearlBoxes = [];
+    if (!this._visible) return;
+
+    this._frameSafeRect = safeRect;
 
     const placedBoxes = [];
 

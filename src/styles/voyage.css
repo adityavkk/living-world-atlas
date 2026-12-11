@@ -28,12 +28,15 @@ body.voyage-mode button,
 body.voyage-mode a,
 .v-pill-btn,
 .v-icon-btn,
+.v-orbital-btn,
 .v-craft-btn,
 .v-alt-btn,
 .v-arrival-cta,
+.v-port-descend-btn,
 .v-port-resume-btn,
 .v-tracker-steer,
 .v-tracker-clear,
+.v-welcome-craft-chip,
 .v-btn-brass,
 .v-btn-ghost,
 .v-drawer-close,
@@ -42,7 +45,8 @@ body.voyage-mode a,
 .v-stop-chip,
 .v-stop-chip-btn,
 .v-region-chip,
-.v-craft-tag {
+.v-craft-tag,
+.v-challenge-btn {
   touch-action: manipulation;
 }
 
@@ -202,6 +206,10 @@ body.voyage-mode {
 .v-icon-btn.is-muted {
   color: var(--ivory-dim);
   border-color: rgba(240, 109, 91, 0.34);
+}
+
+body.is-satellite-mode [data-action="toggle-rudder"] {
+  display: none !important;
 }
 
 .v-btn-icon {
@@ -372,6 +380,16 @@ body.voyage-mode {
   white-space: nowrap;
 }
 
+.v-wind-chip.is-orbital {
+  background: rgba(125, 179, 255, 0.14);
+  border-color: rgba(125, 179, 255, 0.36);
+  color: #a9d1ff;
+}
+
+.v-wind-chip.is-orbital .v-wind-arrow {
+  display: none;
+}
+
 .v-wind-arrow {
   display: inline-flex;
   align-items: center;
@@ -397,6 +415,252 @@ body.voyage-mode {
   text-overflow: ellipsis;
   letter-spacing: 0.015em;
   padding: 0 4px;
+}
+
+/* ==========================================================================
+   2b. Calm Orbital Sensor Strip & Thematic Lens Legend (Satellite Mode Only)
+   ========================================================================== */
+
+.v-orbital-strip {
+  position: fixed;
+  top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)));
+  left: 50%;
+  transform: translate3d(-50%, -8px, 0);
+  z-index: 29;
+  max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - max(14px, env(safe-area-inset-right)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--v-glass);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 220ms ease;
+}
+
+body.is-satellite-mode .v-orbital-strip {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+}
+
+body.quest-active .v-orbital-strip,
+body.compare-open .v-orbital-strip,
+body.dossier-open .v-orbital-strip,
+body.voyage-dossier-open .v-orbital-strip,
+body.voyage-welcome-open .v-orbital-strip,
+body.voyage-drawer-open .v-orbital-strip,
+body.expedition-active .v-orbital-strip,
+body.tour-active .v-orbital-strip {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translate3d(-50%, -8px, 0) !important;
+}
+
+.v-orbital-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.v-orbital-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--v-border);
+  margin: 0 4px;
+  flex: 0 0 1px;
+}
+
+.v-orbital-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(244, 239, 230, 0.88);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 130ms ease,
+    box-shadow 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-orbital-btn:hover {
+    color: var(--ivory);
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(229, 184, 105, 0.24);
+  }
+}
+
+.v-orbital-btn:active {
+  transform: scale(0.96);
+  background: rgba(229, 184, 105, 0.18);
+  color: var(--gold-bright);
+}
+
+.v-orbital-btn.is-active {
+  background: linear-gradient(180deg, rgba(229, 184, 105, 0.24), rgba(229, 184, 105, 0.11));
+  border-color: rgba(229, 184, 105, 0.5);
+  color: var(--gold-bright);
+  box-shadow: 0 2px 12px rgba(229, 184, 105, 0.16);
+}
+
+.v-orbital-btn[data-action="toggle-radio"].is-active {
+  background: linear-gradient(180deg, rgba(56, 217, 192, 0.24), rgba(56, 217, 192, 0.1));
+  border-color: rgba(56, 217, 192, 0.52);
+  color: var(--teal);
+  box-shadow: 0 0 14px rgba(56, 217, 192, 0.22);
+}
+
+.v-orbital-icon {
+  font-size: 0.92rem;
+  line-height: 1;
+}
+
+.v-orbital-label {
+  line-height: 1;
+}
+
+/* Thematic Lens Legend Card (Bottom-Left, Satellite Mode + Non-Earth Lens Only) */
+.v-lens-legend {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 74px);
+  z-index: 27;
+  width: min(264px, calc(100vw - max(14px, env(safe-area-inset-left)) - max(14px, env(safe-area-inset-right))));
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--v-glass-mid);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+  border: 1px solid var(--v-border);
+  box-shadow: var(--v-shadow);
+  color: var(--ivory);
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(229, 184, 105, 0.36) rgba(8, 14, 28, 0.45);
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms ease;
+}
+
+.v-lens-legend[hidden],
+body:not(.is-satellite-mode) .v-lens-legend,
+body.voyage-welcome-open .v-lens-legend,
+body.voyage-drawer-open .v-lens-legend,
+body.expedition-active .v-lens-legend,
+body.tour-active .v-lens-legend,
+html.keyboard-open .v-lens-legend {
+  display: none !important;
+}
+
+.v-lens-legend.is-multi-col {
+  width: min(368px, calc(100vw - max(14px, env(safe-area-inset-left)) - max(14px, env(safe-area-inset-right))));
+  max-height: none;
+  overflow-y: visible;
+}
+
+.v-legend-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.v-legend-icon {
+  font-size: 0.98rem;
+  line-height: 1.2;
+  flex: 0 0 auto;
+}
+
+.v-legend-copy {
+  min-width: 0;
+}
+
+.v-legend-title {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.2;
+}
+
+.v-legend-desc {
+  margin-top: 2px;
+  font-size: 0.69rem;
+  color: var(--ivory-muted);
+  line-height: 1.32;
+}
+
+.v-legend-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.v-legend-swatches.is-multi-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+}
+
+.v-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.71rem;
+  color: var(--ivory);
+  line-height: 1.24;
+}
+
+.v-legend-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(244, 239, 230, 0.25);
+}
+
+.v-legend-dot.is-disputed {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(218, 224, 236, 0.92) 0px,
+    rgba(218, 224, 236, 0.92) 2.5px,
+    rgba(116, 128, 148, 0.92) 2.5px,
+    rgba(116, 128, 148, 0.92) 5px
+  );
+}
+
+.v-legend-swatch-label {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 /* ==========================================================================
@@ -499,8 +763,18 @@ body.voyage-mode {
   transform: translate3d(0, 0, 0);
 }
 
+body.is-satellite-mode .v-sighting-toast {
+  top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)) + 62px);
+}
+
+body.is-satellite-mode .v-voyage-tracker {
+  top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)) + 62px);
+}
+
 body.dossier-open .v-voyage-tracker,
-body.voyage-dossier-open .v-voyage-tracker {
+body.voyage-dossier-open .v-voyage-tracker,
+body.compare-open .v-voyage-tracker,
+body.quest-active .v-voyage-tracker {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -595,12 +869,12 @@ body.voyage-dossier-open .v-voyage-tracker {
   top: calc(max(12px, env(safe-area-inset-top)) + 58px);
   left: calc((100vw - var(--drawer-w, 410px) - max(14px, env(safe-area-inset-right)) - 10px + env(safe-area-inset-left)) / 2);
   transform: translate3d(-50%, -8px, 0);
-  max-width: min(460px, calc(100vw - var(--drawer-w, 410px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right))));
+  max-width: min(560px, calc(100vw - var(--drawer-w, 410px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right))));
   z-index: 32;
   pointer-events: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 4px 5px 4px 14px;
   border-radius: var(--radius-pill);
   background: var(--v-glass-mid);
@@ -623,7 +897,15 @@ body.voyage-dossier-open .v-voyage-tracker {
   transform: translate3d(-50%, 0, 0);
 }
 
+body.compare-open .v-port-banner {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .v-port-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--ivory);
@@ -635,6 +917,51 @@ body.voyage-dossier-open .v-voyage-tracker {
 .v-port-banner-text strong {
   color: var(--gold-bright);
   font-weight: 700;
+}
+
+.v-port-banner-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.v-port-descend-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(247, 220, 161, 0.72);
+  background: linear-gradient(180deg, #e7bc6c 0%, #c18d3b 100%);
+  color: #0b1322;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-shadow: 0 4px 16px rgba(229, 184, 105, 0.28);
+  transition: filter 160ms ease, transform 140ms ease;
+}
+
+.v-port-descend-btn[hidden] {
+  display: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-port-descend-btn:hover {
+    filter: brightness(1.08);
+  }
+}
+
+.v-port-descend-btn:active {
+  transform: scale(0.96);
+  filter: brightness(1.06);
+  box-shadow: 0 2px 18px rgba(229, 184, 105, 0.44);
 }
 
 .v-port-resume-btn {
@@ -683,12 +1010,24 @@ body.voyage-dossier-open .v-voyage-tracker {
   transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
-/* On Desktop / Landscape, shift bottom dock into the open left pane when Dossier opens */
+/* On Desktop / Landscape, shift bottom dock into the open left pane when Dossier or Compare opens */
 @media (min-width: 861px) {
   body.dossier-open .v-bottom-dock,
-  body.voyage-dossier-open .v-bottom-dock {
+  body.voyage-dossier-open .v-bottom-dock,
+  body.is-satellite-mode.dossier-open .v-bottom-dock,
+  body.is-satellite-mode.voyage-dossier-open .v-bottom-dock {
     left: calc((100vw - var(--drawer-w, 410px) - max(14px, env(safe-area-inset-right)) - 10px + env(safe-area-inset-left)) / 2);
+    right: auto;
+    transform: translateX(-50%);
     max-width: calc(100vw - var(--drawer-w, 410px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)));
+  }
+
+  body.compare-open .v-bottom-dock,
+  body.is-satellite-mode.compare-open .v-bottom-dock {
+    left: calc((100vw - var(--compare-w, 448px) - max(14px, env(safe-area-inset-right)) - 10px + env(safe-area-inset-left)) / 2);
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100vw - var(--compare-w, 448px) - max(18px, env(safe-area-inset-left)) - max(18px, env(safe-area-inset-right)));
   }
 }
 
@@ -722,9 +1061,12 @@ body.voyage-dossier-open .v-voyage-tracker {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Never overlap Port Journal Dossier or Welcome Card */
+/* Never overlap Port Journal Dossier, Compare Panel, Quest Banner, Drawer, or Welcome Card */
 body.dossier-open .v-arrival-pill,
 body.voyage-dossier-open .v-arrival-pill,
+body.compare-open .v-arrival-pill,
+body.quest-active .v-arrival-pill,
+body.voyage-drawer-open .v-arrival-pill,
 body.voyage-welcome-open .v-arrival-pill {
   opacity: 0 !important;
   visibility: hidden !important;
@@ -853,15 +1195,15 @@ body.voyage-welcome-open .v-arrival-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 13px;
+  padding: 0 11px;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--ivory-muted);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 600;
   white-space: nowrap;
   transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease;
@@ -905,12 +1247,12 @@ body.voyage-welcome-open .v-arrival-pill {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 10px 0 4px;
-  width: 162px;
-  min-width: 162px;
-  max-width: 162px;
+  padding: 0 8px 0 4px;
+  width: 148px;
+  min-width: 148px;
+  max-width: 148px;
   overflow: hidden;
-  flex: 0 0 162px;
+  flex: 0 0 148px;
 }
 
 .v-telem-primary {
@@ -1032,10 +1374,16 @@ body.voyage-welcome-open .v-arrival-pill {
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44), 0 0 22px rgba(229, 184, 105, 0.24), 0 0 0 4px rgba(8, 15, 29, 0.28);
 }
 
+body.is-satellite-mode .v-rudder-wrap,
 body.dossier-open .v-rudder-wrap,
-body.voyage-dossier-open .v-rudder-wrap {
+body.voyage-dossier-open .v-rudder-wrap,
+body.compare-open .v-rudder-wrap {
   opacity: 0 !important;
   pointer-events: none !important;
+}
+
+body.is-satellite-mode .v-rudder-wrap {
+  display: none !important;
 }
 
 .v-rudder-ring-svg {
@@ -1141,30 +1489,56 @@ body.voyage-dossier-open .v-rudder-wrap {
 
 .v-welcome-crafts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
 
 .v-welcome-craft-chip {
-  padding: 7px 8px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.045);
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.048);
   border: 1px solid var(--v-border-subtle);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
+  cursor: pointer;
+  color: inherit;
+  font-family: var(--font-sans);
+  transition: background 160ms ease, border-color 160ms ease, transform 130ms ease, box-shadow 160ms ease;
+}
+
+.v-welcome-craft-chip.is-orbital {
+  border-color: rgba(125, 179, 255, 0.3);
+  background: rgba(108, 162, 255, 0.07);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-welcome-craft-chip:hover {
+    background: rgba(229, 184, 105, 0.14);
+    border-color: var(--v-border-strong);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.v-welcome-craft-chip:active {
+  transform: scale(0.97);
+  background: rgba(229, 184, 105, 0.2);
+  border-color: var(--v-border-strong);
 }
 
 .v-welcome-craft-chip strong {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   color: var(--ivory);
   font-weight: 600;
 }
 
 .v-welcome-craft-chip span {
-  font-size: 0.67rem;
+  font-size: 0.69rem;
   color: var(--ivory-dim);
 }
 
@@ -1458,7 +1832,7 @@ body.voyage-dossier-open .v-rudder-wrap {
 /* Logbook Stats & Mileage */
 .v-stat-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1467,6 +1841,15 @@ body.voyage-dossier-open .v-rudder-wrap {
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--v-border-subtle);
+}
+
+.v-stat-card.is-orbital-stat {
+  background: rgba(108, 162, 255, 0.06);
+  border-color: rgba(125, 179, 255, 0.28);
+}
+
+.v-stat-card.is-orbital-stat .v-stat-val {
+  color: #a9d1ff;
 }
 
 .v-stat-label {
@@ -1562,6 +1945,10 @@ body.voyage-dossier-open .v-rudder-wrap {
 
 .v-mileage-fill.is-plane {
   background: linear-gradient(90deg, #c99742, #f5d896);
+}
+
+.v-mileage-fill.is-satellite {
+  background: linear-gradient(90deg, #5d8ef0, #9cd0ff);
 }
 
 /* Regional Progress Chips */
@@ -1690,6 +2077,12 @@ body.voyage-dossier-open .v-rudder-wrap {
   color: var(--gold-bright);
 }
 
+.v-mini-btn.is-orbital {
+  background: rgba(108, 162, 255, 0.16);
+  border-color: rgba(125, 179, 255, 0.44);
+  color: #b7d9ff;
+}
+
 /* Empty State & Journal Timeline */
 .v-empty-vellum {
   padding: 18px 16px;
@@ -1814,6 +2207,28 @@ body.voyage-dossier-open .v-rudder-wrap {
 .v-gaz-row.is-visited {
   border-color: rgba(229, 184, 105, 0.34);
   background: rgba(229, 184, 105, 0.06);
+}
+
+.v-gaz-row.is-scanned {
+  border-color: rgba(125, 179, 255, 0.34);
+  background: rgba(108, 162, 255, 0.06);
+}
+
+.v-gaz-row.is-region {
+  border-style: dashed;
+  border-color: rgba(56, 217, 192, 0.28);
+  background: rgba(56, 217, 192, 0.04);
+}
+
+.v-gaz-divider {
+  margin-top: 8px;
+  padding: 4px 2px 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  border-top: 1px solid var(--v-border-subtle);
 }
 
 .v-gaz-info {
@@ -1990,20 +2405,88 @@ body.voyage-dossier-open .v-rudder-wrap {
   flex-wrap: wrap;
 }
 
+/* Unified Challenges & Expeditions Launch Cards */
+.v-challenge-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.v-challenge-card {
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .v-challenge-card:hover {
+    border-color: rgba(229, 184, 105, 0.42);
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.v-challenge-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.v-challenge-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(229, 184, 105, 0.14);
+  border: 1px solid rgba(229, 184, 105, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
+.v-challenge-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.v-challenge-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.v-challenge-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.82rem;
+}
+
 /* ==========================================================================
    9. Responsive Precision — All 9 iPadOS Form Factors & Desktop
    ========================================================================== */
 
-/* Keep Port Arrival Journal focused & honest in Voyage Mode (hide unwired Atlas-only Compare button & overlap toasts) */
-body.voyage-mode #dossier-root .dossier-compare-btn,
-body.voyage-mode #dossier-root [data-action="compare-country"] {
-  display: none !important;
-}
-
-body.voyage-dossier-open .v-sighting-toast {
+/* Keep overlapping toasts suppressed while reading Dossier, Compare, Quests, or Welcome */
+body.dossier-open .v-sighting-toast,
+body.voyage-dossier-open .v-sighting-toast,
+body.compare-open .v-sighting-toast,
+body.quest-active .v-sighting-toast,
+body.voyage-welcome-open .v-sighting-toast {
   opacity: 0 !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+
+/* Keep Expedition / Tour narrative cards cleanly above the 4-vantage bottom switcher */
+body.voyage-mode .expedition-card,
+body.voyage-mode .tour-card {
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px);
 }
 
 /* iPad Landscape (1024×768, 1133×744, 1180×820, 1194×834): >= 20px topbar cluster breathing room */
@@ -2018,7 +2501,7 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 
   .v-compass-bar {
-    width: clamp(244px, 27vw, 310px);
+    width: clamp(244px, 28vw, 320px);
     padding: 4px 10px 5px;
   }
 
@@ -2028,24 +2511,41 @@ body.voyage-dossier-open .v-sighting-toast {
     gap: 5px;
   }
 
-  .v-topbar .v-top-right [data-action="toggle-camera"] .v-btn-label {
-    display: none;
+  .v-orbital-btn {
+    padding: 0 8px;
+    font-size: 0.72rem;
+    gap: 4px;
   }
 
-  .v-topbar .v-top-right [data-action="toggle-camera"] {
-    width: 44px;
-    padding: 0;
-  }
-
-  body.has-active-voyage .v-sighting-toast {
+  body.has-active-voyage:not(.is-satellite-mode) .v-sighting-toast {
     top: calc(max(12px, env(safe-area-inset-top)) + 114px);
   }
 }
 
-/* On 1024px–1150px Landscape with right-hand Port Dossier open, float Balloon alt pill above craft bar so it never touches the drawer */
-@media (min-width: 861px) and (max-width: 1150px) {
+/* On 861px–1180px Landscape with right-hand Port Dossier or Compare open, compact 4-vantage bar
+   and float Balloon alt pill above craft bar so nothing ever collides with the side drawer */
+@media (min-width: 861px) and (max-width: 1180px) {
+  body.dossier-open .v-craft-btn,
+  body.voyage-dossier-open .v-craft-btn,
+  body.compare-open .v-craft-btn {
+    padding: 0 8px;
+    font-size: 0.73rem;
+    gap: 4px;
+  }
+
+  body.dossier-open .v-telemetry-readout,
+  body.voyage-dossier-open .v-telemetry-readout,
+  body.compare-open .v-telemetry-readout {
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+    flex: 0 0 112px;
+    padding: 0 5px 0 3px;
+  }
+
   body.dossier-open .v-balloon-alt,
-  body.voyage-dossier-open .v-balloon-alt {
+  body.voyage-dossier-open .v-balloon-alt,
+  body.compare-open .v-balloon-alt {
     left: 50%;
     top: auto;
     bottom: calc(100% + 8px);
@@ -2053,19 +2553,22 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 }
 
-/* Shift bottom dock gracefully right of the 112px virtual rudder on Portrait / narrow tablets
-   while reserving 40px on the right so the floating Balloon ▲/▼ companion pill never clips at 744px */
+/* Keep bottom dock rock-steady centered across ALL 4 crafts on Portrait tablets (744px–900px)
+   so switching Caravel <-> Balloon <-> Seaplane <-> Satellite shifts buttons by 0.0px!
+   (Dock left edge >= 165px clears the 112px rudder at right=126px by >= 39px, and right edge clears Balloon ▲/▼!) */
 @media (max-width: 900px) {
   .v-rudder-wrap {
     left: max(14px, env(safe-area-inset-left));
     bottom: max(14px, env(safe-area-inset-bottom));
   }
 
-  body.voyage-rudder-visible .v-bottom-dock {
-    left: calc(max(14px, env(safe-area-inset-left)) + 122px);
-    right: calc(max(10px, env(safe-area-inset-right)) + 40px);
-    transform: none;
-    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 122px - max(10px, env(safe-area-inset-right)) - 40px);
+  .v-bottom-dock,
+  body.voyage-rudder-visible .v-bottom-dock,
+  body.is-satellite-mode .v-bottom-dock {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
   }
 }
 
@@ -2093,7 +2596,6 @@ body.voyage-dossier-open .v-sighting-toast {
     min-width: 44px;
   }
 
-  .v-topbar .v-atlas-link,
   .v-topbar .v-top-right [data-action="open-voyages"] {
     padding: 0;
     width: 44px;
@@ -2105,22 +2607,60 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 
   .v-compass-bar {
-    width: clamp(192px, 31vw, 250px);
+    width: clamp(192px, 30vw, 250px);
     padding: 4px 8px 5px;
   }
 
   .v-compass-top {
-    gap: 6px;
+    gap: 5px;
   }
 
   .v-heading-readout {
-    min-width: 46px;
-    font-size: 0.67rem;
+    min-width: 45px;
+    font-size: 0.66rem;
   }
 
   .v-wind-chip {
     padding: 2px 5px;
-    font-size: 0.62rem;
+    font-size: 0.61rem;
+  }
+
+  /* Compact 2-Row Centered Orbital Sensor Strip (Row 1: 5 Lenses; Row 2: 4 Instruments — 0 horizontal clip!) */
+  .v-orbital-strip {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    width: max-content;
+    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
+  }
+
+  .v-orbital-group {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .v-orbital-sep {
+    width: calc(100% - 14px);
+    height: 1px;
+    margin: 0;
+    flex: 0 0 1px;
+  }
+
+  .v-orbital-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 9px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  /* Hide bottom-left Lens Legend when Portrait Dossier or Compare sheet opens */
+  body.dossier-open .v-lens-legend,
+  body.voyage-dossier-open .v-lens-legend,
+  body.compare-open .v-lens-legend {
+    display: none !important;
   }
 
   .v-voyage-tracker {
@@ -2129,29 +2669,56 @@ body.voyage-dossier-open .v-sighting-toast {
     max-width: min(260px, calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))));
   }
 
-  body.has-active-voyage .v-sighting-toast {
+  body.is-satellite-mode .v-sighting-toast,
+  body.is-satellite-mode .v-voyage-tracker {
+    top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)) + 122px);
+  }
+
+  body.has-active-voyage:not(.is-satellite-mode) .v-sighting-toast {
     top: calc(max(10px, env(safe-area-inset-top)) + 114px);
   }
 
-  /* Port Arrival Ribbon centers cleanly above the Portrait globe */
+  /* Port / Orbital Journal Ribbon centers cleanly above the Portrait globe with zero clipping */
   .v-port-banner {
     top: calc(max(10px, env(safe-area-inset-top)) + 58px);
     left: 50%;
     max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
+    padding: 4px 4px 4px 12px;
+    gap: 6px;
   }
 
-  /* On Portrait, Dossier opens as a bottom sheet — hide bottom dock & rudder cleanly */
+  .v-port-banner .v-banner-extra,
+  .v-port-banner .v-resume-extra {
+    display: none;
+  }
+
+  .v-port-descend-btn,
+  .v-port-resume-btn {
+    padding: 0 11px;
+    font-size: 0.74rem;
+  }
+
+  /* On Portrait, Dossier & Compare open as bottom sheets — hide bottom dock & rudder cleanly */
   body.dossier-open .v-bottom-dock,
-  body.voyage-dossier-open .v-bottom-dock {
+  body.voyage-dossier-open .v-bottom-dock,
+  body.compare-open .v-bottom-dock {
     opacity: 0 !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
 
+  .v-craft-segment {
+    gap: 2px;
+  }
+
   .v-craft-btn {
-    padding: 0 8px;
+    padding: 0 7px;
     gap: 4px;
-    font-size: 0.74rem;
+    font-size: 0.70rem;
+  }
+
+  .v-craft-emoji {
+    font-size: 0.92rem;
   }
 
   .v-craft-sep {
@@ -2159,17 +2726,21 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 
   .v-telemetry-readout {
-    width: 118px;
-    min-width: 118px;
-    max-width: 118px;
-    flex: 0 0 118px;
+    width: 106px;
+    min-width: 106px;
+    max-width: 106px;
+    flex: 0 0 106px;
     padding: 0 5px 0 3px;
     overflow: hidden;
   }
 
   .v-telem-primary {
-    font-size: 0.65rem;
+    font-size: 0.64rem;
     letter-spacing: -0.02em;
+  }
+
+  .v-telem-sub {
+    font-size: 0.62rem;
   }
 
   .v-balloon-alt {
@@ -2213,6 +2784,23 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 }
 
+/* iPad Mini & Air 9th-Gen Portrait (744×1133, 768×1024): extra breathing room for 4 full labels + telemetry + Balloon ▲/▼ */
+@media (max-width: 768px) {
+  .v-craft-btn {
+    padding: 0 6.5px;
+    gap: 3.5px;
+    font-size: 0.69rem;
+  }
+
+  .v-telemetry-readout {
+    width: 98px;
+    min-width: 98px;
+    max-width: 98px;
+    flex: 0 0 98px;
+    padding: 0 4px 0 2px;
+  }
+}
+
 /* Very Compact Screens (< 640px) */
 @media (max-width: 640px) {
   .v-topbar {
@@ -2228,9 +2816,9 @@ body.voyage-dossier-open .v-sighting-toast {
     display: none;
   }
 
-  body.voyage-rudder-visible .v-bottom-dock {
+  body.voyage-rudder-visible:not(.is-satellite-mode) .v-bottom-dock {
     right: max(10px, env(safe-area-inset-right));
-    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 122px - max(10px, env(safe-area-inset-right)));
+    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 124px - max(10px, env(safe-area-inset-right)));
   }
 
   .v-balloon-alt {
@@ -2246,7 +2834,7 @@ body.voyage-dossier-open .v-sighting-toast {
   }
 
   .v-welcome-crafts {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2269,18 +2857,22 @@ body.voyage-dossier-open .v-sighting-toast {
   #voyage-drawer-root button,
   .v-pill-btn,
   .v-icon-btn,
+  .v-orbital-btn,
   .v-craft-btn,
   .v-alt-btn,
   .v-arrival-cta,
+  .v-port-descend-btn,
   .v-port-resume-btn,
   .v-tracker-steer,
   .v-tracker-clear,
+  .v-welcome-craft-chip,
   .v-btn-brass,
   .v-btn-ghost,
   .v-drawer-close,
   .v-drawer-tab,
   .v-mini-btn,
   .v-stop-chip-btn,
+  .v-challenge-btn,
   button.v-stop-chip {
     min-width: 44px;
     min-height: 44px;
@@ -2290,11 +2882,16 @@ body.voyage-dossier-open .v-sighting-toast {
 @media (prefers-reduced-motion: reduce) {
   .v-pill-btn,
   .v-icon-btn,
+  .v-orbital-strip,
+  .v-orbital-btn,
+  .v-lens-legend,
   .v-sighting-toast,
   .v-voyage-tracker,
   .v-port-banner,
+  .v-port-descend-btn,
   .v-arrival-pill,
   .v-welcome-overlay,
+  .v-welcome-craft-chip,
   .v-drawer-backdrop,
   .v-drawer,
   .v-bottom-dock,

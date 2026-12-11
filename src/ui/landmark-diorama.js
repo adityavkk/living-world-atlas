@@ -197,14 +197,14 @@ let _sharedDioramaInstance = null;
 
 export class LandmarkDioramaViewer {
   constructor(opts = {}) {
-    this._dprMax = clamp(Number(opts.dprMax) || 2, 1, 2);
+    this._dprMax = clamp(Number(opts.dprMax) || 1.5, 1, 2);
     this._autoRotateSpeed = Number.isFinite(opts.autoRotateSpeed) ? opts.autoRotateSpeed : 0.28;
     this._autoRotateResumeDelayMs = Number.isFinite(opts.autoRotateResumeDelayMs)
       ? Math.max(0, opts.autoRotateResumeDelayMs)
       : 2500;
     this._idleFrameIntervalMs = Number.isFinite(opts.idleFps) && opts.idleFps > 0
       ? Math.max(16, Math.round(1000 / opts.idleFps))
-      : IDLE_FRAME_INTERVAL_MS;
+      : 42;
 
     // Lifecycle & rendering state
     this._disposed = false;
