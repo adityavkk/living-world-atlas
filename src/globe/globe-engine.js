@@ -15,14 +15,15 @@ const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 const EARTH_MEAN_RADIUS_KM = 6371;
 
-const MIN_CAM_DIST = 11.8;
+const MIN_CAM_DIST = 12.6;
 const MAX_CAM_DIST = 42.0;
 const DEFAULT_CAM_LAT = 20;
 const DEFAULT_CAM_LON = 18;
 const DEFAULT_CAM_DIST = 24.2;
 
-const MAX_FLING_VEL_DEG_PER_SEC = 115;
-const DRAG_VELOCITY_WINDOW_MS = 75;
+const MAX_FLING_VEL_DEG_PER_SEC = 95;
+const DRAG_VELOCITY_WINDOW_MS = 90;
+const DRAG_STALE_RELEASE_MS = 85;
 const MICROSTATE_HIT_PX_DESKTOP = 16;
 const MICROSTATE_HIT_PX_TOUCH = 20;
 const LANDMARK_HIT_PX_DESKTOP = 22;
@@ -58,27 +59,18 @@ const LANDMARK_KIND_COLORS = {
   wildlife: 0xfb923c  // Amber
 };
 
+const TIMEZONE_PRIME_COLOR = '#e5b869'; // Warm Brass Gold — reserved EXCLUSIVELY for UTC 0 (Prime Meridian)
+
 const TIMEZONE_CYCLE_PALETTE = [
-  '#5c8fb8', // Cerulean
-  '#5ba89e', // Aegean Teal
-  '#7ba87a', // Sage Meadow
-  '#c9a75c', // Warm Ochre
-  '#d4885c', // Terracotta Amber
-  '#c47888', // Dusty Rose
-  '#947eb8', // Soft Amethyst
-  '#6b9fd4'  // Sky Cobalt
+  '#4f86b5', // Cerulean Blue
+  '#52a38a', // Seafoam Emerald
+  '#7c6fb0', // Slate Amethyst
+  '#c97b63', // Terracotta Coral
+  '#4998a8', // Deep Aegean Teal
+  '#8aa364'  // Sage Olive
 ];
 
-const TIMEZONE_HALF_HOUR_PALETTE = [
-  '#72a5cf',
-  '#70bdb3',
-  '#90bd8f',
-  '#ddbc71',
-  '#e49d72',
-  '#d78e9e',
-  '#ac95cf',
-  '#82b4e5'
-];
+const TIMEZONE_HALF_HOUR_COLOR = '#b86b99'; // Distinct Warm Plum-Rose for half/quarter-hour offsets (e.g. UTC+5:30)
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
 
@@ -304,10 +296,10 @@ export const LENS_CONFIGS = {
     icon: '🕒',
     description: 'Real political country UTC offsets shaded across 15° ocean meridian bands.',
     legend: [
-      { id: 'utc-zero', label: 'Prime Meridian (UTC 0)', name: 'Prime Meridian (UTC 0)', color: '#dfb357' },
-      { id: 'utc-odd', label: 'Political UTC Bands (Cyclic)', name: 'Political UTC Bands (Cyclic)', color: '#5ba89e' },
-      { id: 'utc-alt', label: 'Adjacent UTC Zones', name: 'Adjacent UTC Zones', color: '#947eb8' },
-      { id: 'idl', label: 'International Date Line (±180°)', name: 'International Date Line (±180°)', color: '#d47c6a' }
+      { id: 'utc-zero', label: 'Prime Meridian (UTC 0)', name: 'Prime Meridian (UTC 0)', color: TIMEZONE_PRIME_COLOR },
+      { id: 'utc-half', label: 'Half-Hour Offsets (e.g. UTC+5:30)', name: 'Half-Hour Offsets (e.g. UTC+5:30)', color: TIMEZONE_HALF_HOUR_COLOR },
+      { id: 'utc-east', label: 'Eastern Time Zones (UTC+1 to +14)', name: 'Eastern Time Zones (UTC+1 to +14)', color: '#52a38a' },
+      { id: 'utc-west', label: 'Western Time Zones (UTC−1 to −12)', name: 'Western Time Zones (UTC−1 to −12)', color: '#4f86b5' }
     ]
   }
 };
@@ -420,6 +412,21 @@ export function resolveLanguageColor(rawFamily) {
     return LANGUAGE_PALETTE[12].color;
   }
   return LANGUAGE_PALETTE[14].color;
+}
+
+export function resolveTimezoneColor(utcOffset) {
+  const utc = Number.isFinite(Number(utcOffset)) ? Number(utcOffset) : 0;
+  const roundedUtc = Math.round(utc);
+  const isHalfHour = Math.abs(utc - roundedUtc) > 0.12;
+  if (isHalfHour) {
+    return TIMEZONE_HALF_HOUR_COLOR;
+  }
+  if (roundedUtc === 0) {
+    return TIMEZONE_PRIME_COLOR;
+  }
+  const cycleLen = TIMEZONE_CYCLE_PALETTE.length;
+  const idx = ((roundedUtc % cycleLen) + cycleLen) % cycleLen;
+  return TIMEZONE_CYCLE_PALETTE[idx];
 }
 
 function resolveBiomeColor(rawBiome) {
@@ -911,8 +918,11 @@ export class GlobeEngine {
     this._dragSamples = [];
     this._activePointerIds = new Set();
     this._didDragInGesture = false;
+    this._usedArcballInGesture = false;
+    this._flingCommitted = false;
     this._wasMultiTouch = false;
     this._lastDragMs = 0;
+    this._lastSampleMs = 0;
     this._lastPointerType = 'mouse';
     this._arcballActive = false;
     this._grabLatLon = null;
@@ -976,6 +986,7 @@ export class GlobeEngine {
 
     // Travel & quest arc animation state
     this._travelArcState = null;
+    this._travelArcMeta = null;
 
     // Texture fade-in & progressive 8K upgrade state
     this._texturesLoadedCount = 0;
@@ -1274,8 +1285,11 @@ export class GlobeEngine {
       // Catching the spinning globe stops inertial coast immediately
       this.velLat = 0;
       this.velLon = 0;
+      this._flingCommitted = false;
       this._dragSamples.length = 0;
       this._didDragInGesture = false;
+      this._usedArcballInGesture = false;
+      this._lastSampleMs = performance.now();
     };
     this._onCanvasPointerMove = (e) => {
       if (this._disposed) return;
@@ -1289,22 +1303,52 @@ export class GlobeEngine {
       if (!this._activePointerIds.delete(e.pointerId)) return;
       if (this._activePointerIds.size > 0) return;
 
-      const shouldFling = !isCancel && this._didDragInGesture && !this._wasMultiTouch;
-      this._didDragInGesture = false;
+      const usedArcball = this._usedArcballInGesture;
+      const wasMulti = this._wasMultiTouch;
+      const hadLegacyDrag = this._didDragInGesture;
+      this._usedArcballInGesture = false;
       this._wasMultiTouch = false;
       this._passiveGrabLatLon = null;
       this._livePointerX = null;
       this._livePointerY = null;
 
-      if (!this._arcballActive) {
-        if (shouldFling) {
-          this._commitReleaseFlingVelocity(performance.now());
-        } else {
+      if (this._arcballActive) {
+        // Pointer ended outside canvas without TouchController invoking onDragEnd
+        if (isCancel) {
+          this._arcballActive = false;
+          this._grabLatLon = null;
+          this._lastDragClientX = null;
+          this._lastDragClientY = null;
+          this._didDragInGesture = false;
           this.velLon = 0;
           this.velLat = 0;
+          this._flingCommitted = false;
+          this._dragSamples.length = 0;
+        } else {
+          this.endDrag();
         }
-        this._dragSamples.length = 0;
+        return;
       }
+
+      if (usedArcball) {
+        // TouchController already called endDrag() on canvas pointerup — preserve its fling velocity!
+        if (isCancel) {
+          this.velLon = 0;
+          this.velLat = 0;
+          this._flingCommitted = false;
+        }
+        return;
+      }
+
+      this._didDragInGesture = false;
+      if (!isCancel && hadLegacyDrag && !wasMulti) {
+        this._commitReleaseFlingVelocity(performance.now());
+      } else {
+        this.velLon = 0;
+        this.velLat = 0;
+        this._flingCommitted = false;
+      }
+      this._dragSamples.length = 0;
     };
     this._onWindowPointerUp = (e) => finishPointerGesture(e, false);
     this._onWindowPointerCancel = (e) => finishPointerGesture(e, true);
@@ -1976,6 +2020,7 @@ export class GlobeEngine {
   _spawnTravelArc(fromIso2, toIso2) {
     this._clearGroup(this._travelArcGroup);
     this._travelArcState = null;
+    this._travelArcMeta = null;
     if (!fromIso2 || !toIso2 || fromIso2 === toIso2) return;
 
     const c1 = this.countryByIso.get(fromIso2);
@@ -1999,7 +2044,7 @@ export class GlobeEngine {
     const mat = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.62,
       depthWrite: false
     });
     const line = new THREE.Line(geo, mat);
@@ -2016,7 +2061,34 @@ export class GlobeEngine {
     comet.position.set(positions[0], positions[1], positions[2]);
     this._travelArcGroup.add(comet);
 
+    // Extract exact geodesic arc midpoint & route metadata for LabelEngine's travel pill
+    const midIdx = Math.floor((count - 1) * 0.5) * 3;
+    const midVec = new THREE.Vector3(
+      positions[midIdx],
+      positions[midIdx + 1],
+      positions[midIdx + 2]
+    );
+    const midLL = vec3ToLatLon(midVec);
+    const pickPlaceName = (c) => {
+      const cap = Array.isArray(c.capital) ? c.capital[0] : c.capital;
+      const capClean = cap ? String(cap).trim() : '';
+      return capClean || c.name || c.iso2;
+    };
+    this._travelArcMeta = {
+      fromIso2: c1.iso2,
+      toIso2: c2.iso2,
+      fromName: pickPlaceName(c1),
+      toName: pickPlaceName(c2),
+      fromCountryName: c1.name || c1.iso2,
+      toCountryName: c2.name || c2.iso2,
+      distanceKm: Math.round(haversineKm(c1.lat, c1.lon, c2.lat, c2.lon)),
+      midLat: midLL.lat,
+      midLon: midLL.lon,
+      midRadius: midVec.length()
+    };
+
     this._travelArcState = {
+      line,
       geo,
       mat,
       positions,
@@ -2026,6 +2098,10 @@ export class GlobeEngine {
       startMs: performance.now(),
       durationMs: 950
     };
+  }
+
+  getTravelArcMeta() {
+    return this._travelArcMeta ? { ...this._travelArcMeta } : null;
   }
 
   // ---------------------------------------------------------------------------
@@ -2814,6 +2890,10 @@ export class GlobeEngine {
 
     if (previous && previous !== code) {
       this._spawnTravelArc(previous, code);
+    } else if (!previous) {
+      this._clearGroup(this._travelArcGroup);
+      this._travelArcState = null;
+      this._travelArcMeta = null;
     }
 
     if (fly) {
@@ -2829,6 +2909,7 @@ export class GlobeEngine {
     this.clearCountryDetail();
     this._clearGroup(this._travelArcGroup);
     this._travelArcState = null;
+    this._travelArcMeta = null;
   }
 
   _computeSmartFramingDist(iso2, country) {
@@ -2963,12 +3044,12 @@ export class GlobeEngine {
   }
 
   /**
-   * Project geographic (lat, lon) on the Earth surface to container-relative CSS pixel coords.
+   * Project geographic (lat, lon) on the Earth surface (or elevated radius) to container-relative CSS pixel coords.
    * Respects active camera.setViewOffset automatically via camera.projectionMatrix.
    */
-  projectLatLon(lat, lon) {
+  projectLatLon(lat, lon, radius = GLOBE_RADIUS) {
     if (!this.camera) return { x: 0, y: 0, visible: false };
-    const worldPt = latLonToVec3(lat, lon, GLOBE_RADIUS);
+    const worldPt = latLonToVec3(lat, lon, radius);
     const normal = this._tempVec.copy(worldPt).normalize();
     const toCam = this._tempCamDir.copy(this.camera.position).sub(worldPt).normalize();
     const visible = normal.dot(toCam) > 0.05;
@@ -3010,6 +3091,22 @@ export class GlobeEngine {
   }
 
   _commitReleaseFlingVelocity(nowMs) {
+    if (this._dragSamples.length === 0) {
+      this.velLon = 0;
+      this.velLat = 0;
+      this._flingCommitted = false;
+      return;
+    }
+
+    const lastSample = this._dragSamples[this._dragSamples.length - 1];
+    const tailMs = Math.max(0, nowMs - lastSample.t);
+    if (tailMs > DRAG_STALE_RELEASE_MS) {
+      this.velLon = 0;
+      this.velLat = 0;
+      this._flingCommitted = false;
+      return;
+    }
+
     const cutoff = nowMs - DRAG_VELOCITY_WINDOW_MS;
     const recent = [];
     for (let i = 0; i < this._dragSamples.length; i++) {
@@ -3021,27 +3118,40 @@ export class GlobeEngine {
     if (recent.length === 0) {
       this.velLon = 0;
       this.velLat = 0;
+      this._flingCommitted = false;
       return;
     }
 
-    let vLon = 0;
-    let vLat = 0;
+    let totalDLon = 0;
+    let totalDLat = 0;
+    for (let i = 0; i < recent.length; i++) {
+      totalDLon += recent[i].dLon;
+      totalDLat += recent[i].dLat;
+    }
+
+    let dtSec = 0;
     if (recent.length >= 2) {
-      let totalDLon = 0;
-      let totalDLat = 0;
-      for (const s of recent) {
-        totalDLon += s.dLon;
-        totalDLat += s.dLat;
-      }
       const spanMs = recent[recent.length - 1].t - recent[0].t;
       const avgStepMs = spanMs / (recent.length - 1);
-      const windowSec = Math.max(0.032, (spanMs + Math.min(20, avgStepMs)) / 1000);
-      vLon = totalDLon / windowSec;
-      vLat = totalDLat / windowSec;
-    } else if (nowMs - recent[0].t <= 42) {
-      vLon = recent[0].dLon / 0.035;
-      vLat = recent[0].dLat / 0.035;
+      const prevDelta =
+        recent[0].prevT != null ? Math.max(0, recent[0].t - recent[0].prevT) : avgStepMs;
+      const firstStepMs = clamp(prevDelta, 0, Math.max(avgStepMs, 18));
+      dtSec = (spanMs + firstStepMs + tailMs) / 1000;
+    } else {
+      const firstStepMs =
+        recent[0].prevT != null ? clamp(recent[0].t - recent[0].prevT, 0, 40) : 16;
+      dtSec = (firstStepMs + tailMs) / 1000;
     }
+
+    if (dtSec < 0.008) {
+      this.velLon = 0;
+      this.velLat = 0;
+      this._flingCommitted = false;
+      return;
+    }
+
+    let vLon = totalDLon / dtSec;
+    let vLat = totalDLat / dtSec;
 
     const speed = Math.hypot(vLon, vLat);
     if (speed > MAX_FLING_VEL_DEG_PER_SEC) {
@@ -3051,6 +3161,42 @@ export class GlobeEngine {
     }
     this.velLon = vLon;
     this.velLat = vLat;
+    this._flingCommitted = Math.abs(vLon) > 0.02 || Math.abs(vLat) > 0.02;
+  }
+
+  /**
+   * Advance framerate-independent inertial glide after drag release with silky exponential decay.
+   * @param {number} dt Delta time in seconds
+   * @returns {boolean} true if the camera moved
+   */
+  _stepInertia(dt) {
+    if (
+      !Number.isFinite(dt) ||
+      dt <= 0 ||
+      this._activePointerIds.size > 0 ||
+      this._arcballActive ||
+      this._flyAnim
+    ) {
+      return false;
+    }
+    if (Math.abs(this.velLon) <= 0.02 && Math.abs(this.velLat) <= 0.02) {
+      this.velLon = 0;
+      this.velLat = 0;
+      this._flingCommitted = false;
+      return false;
+    }
+
+    this.camLon = wrapLon(this.camLon + this.velLon * dt);
+    this.camLat = clamp(this.camLat + this.velLat * dt, -82, 82);
+    const decay = Math.pow(0.018, dt);
+    this.velLon *= decay;
+    this.velLat *= decay;
+    if (Math.abs(this.velLon) < 0.02) this.velLon = 0;
+    if (Math.abs(this.velLat) < 0.02) this.velLat = 0;
+    if (this.velLon === 0 && this.velLat === 0) {
+      this._flingCommitted = false;
+    }
+    return true;
   }
 
   /**
@@ -3114,14 +3260,16 @@ export class GlobeEngine {
   }
 
   _recordDragVelocitySample(dLon, dLat, now) {
+    const prevT = this._lastSampleMs > 0 ? this._lastSampleMs : now;
     this._lastDragMs = now;
+    this._lastSampleMs = now;
     if (
       this._dragSamples.length > 0 &&
-      now - this._dragSamples[this._dragSamples.length - 1].t > 120
+      now - this._dragSamples[this._dragSamples.length - 1].t > DRAG_VELOCITY_WINDOW_MS
     ) {
       this._dragSamples.length = 0;
     }
-    this._dragSamples.push({ t: now, dLon, dLat });
+    this._dragSamples.push({ t: now, prevT, dLon, dLat });
 
     const cutoff = now - DRAG_VELOCITY_WINDOW_MS;
     while (this._dragSamples.length > 1 && this._dragSamples[0].t < cutoff) {
@@ -3138,9 +3286,12 @@ export class GlobeEngine {
     this.clearHover();
     this.velLat = 0;
     this.velLon = 0;
+    this._flingCommitted = false;
     this._dragSamples.length = 0;
     this._didDragInGesture = false;
     this._arcballActive = true;
+    this._usedArcballInGesture = true;
+    this._lastSampleMs = performance.now();
     this._lastDragClientX = clientX;
     this._lastDragClientY = clientY;
     this._grabLatLon = this._raycastSphereLatLon(clientX, clientY, 0.14);
@@ -3201,6 +3352,7 @@ export class GlobeEngine {
     const now = performance.now();
     this._recordDragVelocitySample(dLon, dLat, now);
     this._didDragInGesture = true;
+    this._usedArcballInGesture = true;
     this.velLon = 0;
     this.velLat = 0;
   }
@@ -3221,6 +3373,7 @@ export class GlobeEngine {
     } else {
       this.velLon = 0;
       this.velLat = 0;
+      this._flingCommitted = false;
     }
     this._dragSamples.length = 0;
   }
@@ -3320,11 +3473,12 @@ export class GlobeEngine {
     this._grabLatLon = null;
     this._passiveGrabLatLon = null;
     this.clearHover();
-    // Calibrated logarithmic altitude pinch sensitivity (exponent 0.58 on surface altitude):
-    // 2x spread (0.5): 24.2 -> ~19.5; 4x spread (0.25): 24.2 -> ~16.35 (never slams into 11.8!)
+    // Responsive 1:1 finger-spread logarithmic altitude pinch zoom (exponent 0.88 on surface altitude):
+    // 2x spread (0.5): 24.2 -> ~17.72; 4x spread (0.25): 24.2 -> ~14.19 (stays cleanly above MIN_CAM_DIST 12.6!)
     const alt = Math.max(0.25, this.camDist - GLOBE_RADIUS);
-    const nextAlt = alt * Math.pow(ratio, 0.58);
+    const nextAlt = alt * Math.pow(ratio, 0.88);
     this.camDist = clamp(GLOBE_RADIUS + nextAlt, MIN_CAM_DIST, MAX_CAM_DIST);
+    this._applyCameraTransform();
   }
 
   applyWheelDelta(dy) {
@@ -3441,7 +3595,7 @@ export class GlobeEngine {
 
       let fill;
       if (offset === 0) {
-        fill = 'rgba(223, 179, 87, 0.24)'; // Prime Meridian subtle gold band
+        fill = 'rgba(229, 184, 105, 0.24)'; // Prime Meridian subtle gold band
       } else if (offset === -12 || offset === 12) {
         fill = 'rgba(212, 124, 106, 0.24)'; // International Date Line coral tint
       } else {
@@ -3478,26 +3632,19 @@ export class GlobeEngine {
     ctx.stroke();
     ctx.restore();
 
-    // 2. Fill every country polygon with a harmonious cyclic color indexed by its
-    // ACTUAL political Math.round(country.utcOffset) (Spain = UTC+1, China = UTC+8, India = UTC+5.5)
-    const cycleLen = TIMEZONE_CYCLE_PALETTE.length;
+    // 2. Fill every country polygon with a unique Prime Meridian gold (UTC 0 ONLY),
+    // distinct plum-rose for half-hour offsets (e.g. India UTC+5:30), and a 6-color non-gold
+    // cartographic cycle across all non-zero integer UTC offsets (±1..±14).
     for (const geoRec of this.geoList) {
       const country = this.countryByIso.get(geoRec.iso2);
       const rawUtc = Number(country?.utcOffset);
       const utc = Number.isFinite(rawUtc) ? rawUtc : Math.round((country?.lon || 0) / 15);
       const roundedUtc = Math.round(utc);
       const isHalfHour = Math.abs(utc - roundedUtc) > 0.12;
-      const idx = ((roundedUtc % cycleLen) + cycleLen) % cycleLen;
+      const fill = resolveTimezoneColor(utc);
 
-      let fill;
-      if (roundedUtc === 0 && !isHalfHour) {
-        fill = '#dfb357'; // Warm gold for Prime Meridian nations (UK, Portugal, Ghana, Iceland)
-      } else {
-        fill = isHalfHour ? TIMEZONE_HALF_HOUR_PALETTE[idx] : TIMEZONE_CYCLE_PALETTE[idx];
-      }
-
-      const stroke = isHalfHour ? 'rgba(254, 243, 199, 0.52)' : 'rgba(10, 18, 34, 0.30)';
-      const lineW = isHalfHour ? 1.1 : 0.75;
+      const stroke = isHalfHour ? 'rgba(254, 243, 199, 0.56)' : 'rgba(10, 18, 34, 0.30)';
+      const lineW = isHalfHour ? 1.15 : 0.75;
 
       for (const poly of geoRec.polygons) {
         drawPolygonOnEquirectCanvas(ctx, poly, W, H, fill, stroke, lineW);
@@ -3872,18 +4019,11 @@ export class GlobeEngine {
     } else if (
       this._activePointerIds.size === 0 &&
       !this._arcballActive &&
-      nowMs - this._lastDragMs >= 20 &&
+      (this._flingCommitted || nowMs - this._lastDragMs >= 20) &&
       (Math.abs(this.velLon) > 0.02 || Math.abs(this.velLat) > 0.02)
     ) {
       // 2. Smooth framerate-independent inertial glide after drag release
-      this.camLon = wrapLon(this.camLon + this.velLon * dt);
-      this.camLat = clamp(this.camLat + this.velLat * dt, -82, 82);
-      const decay = Math.pow(0.015, dt);
-      this.velLon *= decay;
-      this.velLat *= decay;
-      if (Math.abs(this.velLon) < 0.02) this.velLon = 0;
-      if (Math.abs(this.velLat) < 0.02) this.velLat = 0;
-      cameraMoved = true;
+      cameraMoved = this._stepInertia(dt) || cameraMoved;
     }
 
     // 3. Smooth drawer/bottom-sheet viewport offset transition
@@ -4025,7 +4165,7 @@ export class GlobeEngine {
       }
     }
 
-    // 6. Animate Growing Great-Circle Travel Arc & Comet Head
+    // 6. Animate Growing Great-Circle Travel Arc & Comet Head (fades cleanly out at close zoom!)
     if (this._travelArcState) {
       const st = this._travelArcState;
       const t = clamp((nowMs - st.startMs) / st.durationMs, 0, 1);
@@ -4038,9 +4178,29 @@ export class GlobeEngine {
         st.positions[headIdx + 1],
         st.positions[headIdx + 2]
       );
-      // Softly fade comet head once arrival completes while keeping the luminous arc visible
-      st.cometMat.opacity = t < 0.85 ? 0.95 : (1 - (t - 0.85) / 0.15) * 0.95;
-      st.comet.visible = t < 1;
+
+      // Smoothly fade travel arc down to 0.12 below camDist 16.0 and clear completely at <= 14.5
+      // so it never cuts across close-zoom states as a stray unlabeled line
+      let arcZoomOpacity;
+      if (this.camDist <= 14.5) {
+        arcZoomOpacity = 0;
+      } else if (this.camDist < 16.0) {
+        const zt = clamp((this.camDist - 14.5) / (16.0 - 14.5), 0, 1);
+        arcZoomOpacity = 0.12 * zt * zt * (3 - 2 * zt);
+      } else if (this.camDist < 16.5) {
+        const zt = clamp((this.camDist - 16.0) / (16.5 - 16.0), 0, 1);
+        arcZoomOpacity = 0.12 + 0.50 * zt * zt * (3 - 2 * zt);
+      } else {
+        arcZoomOpacity = 0.62;
+      }
+
+      st.mat.opacity = arcZoomOpacity;
+      if (st.line) st.line.visible = arcZoomOpacity > 0.005;
+
+      // Softly fade comet head once arrival completes or when zoomed in very close
+      const cometBase = t < 0.85 ? 0.95 : (1 - (t - 0.85) / 0.15) * 0.95;
+      st.cometMat.opacity = cometBase * clamp(arcZoomOpacity / 0.12, 0, 1);
+      st.comet.visible = t < 1 && arcZoomOpacity > 0.01;
     }
 
     // 7. Radio Spin Center Reticle Sampling

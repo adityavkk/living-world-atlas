@@ -425,6 +425,22 @@ async function main() {
     shots.push(await cdp.screenshot('06b-desktop-lens-languages'));
 
     await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('timezones');
+      window.__ATLAS__.focusLatLonImmediate(20, 15, 25);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06c-desktop-lens-timezones'));
+
+    await cdp.eval(`(() => {
+      window.__ATLAS__.setLens('satellite');
+      window.__ATLAS__.selectCountry('FJ');
+      window.__ATLAS__.focusLatLonImmediate(-18.2, 178.4, 12.6);
+    })()`);
+    await sleep(700);
+    shots.push(await cdp.screenshot('06d-desktop-fiji-close'));
+    await cdp.eval(`window.__ATLAS__.closeDossier()`);
+
+    await cdp.eval(`(() => {
       window.__ATLAS__.setLens('music');
       window.__ATLAS__.focusLatLonImmediate(25, 78, 25);
     })()`);

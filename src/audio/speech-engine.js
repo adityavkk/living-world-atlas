@@ -1,7 +1,7 @@
-// Recorded Human Native-Speaker & Honest TTS Speech Engine for Living World Atlas
+// Recorded Human Native-Speaker & Neural (Kokoro-82M) Speech Engine for Living World Atlas
 //
 // Tier 1 (Primary): Real pre-fetched human native-speaker recordings (Lingua Libre /
-//         Wikimedia Commons) and honestly labeled Apple TTS clips (.m4a), decoded via
+//         Wikimedia Commons) and warm neural Kokoro-82M speech clips (.m4a), decoded via
 //         Web Audio AudioBufferSourceNode (playbackRate = slow ? 0.78 : 1.0) routed
 //         cleanly through ethnoAudio's master chain & AnalyserNode, with exact
 //         buffer-duration word karaoke synchronization.
@@ -205,21 +205,24 @@ export class LanguageSpeechEngine {
     const embeddedClip = info.greetingAudio && typeof info.greetingAudio === 'object'
       ? info.greetingAudio
       : null;
-    // Prefer live manifest clip when loaded so updated Lingua Libre / honest TTS provenance takes effect immediately
-    const clip = manifestClip || embeddedClip || null;
-    const voiceSource = sanitizeVoiceSource(clip?.voiceSource || embeddedClip?.voiceSource);
-    const isHuman = Boolean(voiceSource && /human|lingua\s*libre/i.test(voiceSource));
+    // Prefer live manifest clip exclusively when loaded so stale embedded metadata
+    // (such as old sourceFile/speaker on a replaced greeting) never leaks through!
+    const clip = (manifestClip && manifestClip.file) ? manifestClip : (embeddedClip || manifestClip || null);
+    const voiceSource = sanitizeVoiceSource(clip?.voiceSource);
+    const isHuman = Boolean(voiceSource && /human|lingua\s*libre|wikimedia\s*commons/i.test(voiceSource));
+    const isNeural = Boolean(!isHuman && voiceSource && /kokoro|neural/i.test(voiceSource));
     return {
       ...info,
-      file: clip?.file || embeddedClip?.file || null,
-      voiceLabel: clip?.voiceLabel || embeddedClip?.voiceLabel || null,
+      file: clip?.file || null,
+      voiceLabel: clip?.voiceLabel || null,
       voiceSource,
-      speaker: clip?.speaker || embeddedClip?.speaker || null,
-      sourceFile: clip?.sourceFile || embeddedClip?.sourceFile || null,
-      license: clip?.license || embeddedClip?.license || null,
+      speaker: clip?.speaker || null,
+      sourceFile: clip?.sourceFile || null,
+      license: clip?.license || null,
       isHuman,
-      durationSec: clip?.durationSec || embeddedClip?.durationSec || null,
-      spokenText: clip?.spokenText || embeddedClip?.spokenText || info.nativeText
+      isNeural,
+      durationSec: clip?.durationSec || null,
+      spokenText: clip?.spokenText || info.nativeText
     };
   }
 
@@ -339,9 +342,9 @@ export class LanguageSpeechEngine {
 
     if (immediateClip?.file) {
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = immediateClip.voiceLabel || 'Apple TTS';
+      this._lastVoiceLabel = immediateClip.voiceLabel || 'Kokoro-82M Neural Voice';
       this._lastVoiceSource =
-        sanitizeVoiceSource(immediateClip.voiceSource) || 'Synthesized Voice (Apple TTS)';
+        sanitizeVoiceSource(immediateClip.voiceSource) || 'Neural Voice (Kokoro-82M)';
       this._lastSpeaker = immediateClip.speaker || null;
       this._lastSourceFile = immediateClip.sourceFile || null;
       this._lastLicense = immediateClip.license || null;
@@ -367,9 +370,9 @@ export class LanguageSpeechEngine {
     if (clip?.file) {
       const url = normalizeAssetUrl(clip.file);
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = clip.voiceLabel || 'Apple TTS';
+      this._lastVoiceLabel = clip.voiceLabel || 'Kokoro-82M Neural Voice';
       this._lastVoiceSource =
-        sanitizeVoiceSource(clip.voiceSource) || 'Synthesized Voice (Apple TTS)';
+        sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
       this._lastSpeaker = clip.speaker || null;
       this._lastSourceFile = clip.sourceFile || null;
       this._lastLicense = clip.license || null;

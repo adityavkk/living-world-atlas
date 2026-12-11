@@ -395,7 +395,7 @@ export const AFRICA_DATA = {
         lat: 34.06,
         lon: -4.97,
         kind: 'heritage',
-        state: 'Fès-Meknès',
+        state: 'Fez-Meknes',
         tagline: 'World’s largest car-free medieval quarter and home to Al-Qarawiyyin (859 CE)',
         detail: 'Over 9,000 narrow alleys wind past hand-glazed zellige courtyards, copper artisans, Chouara dye-pits, and the historic library-university founded by Fatima al-Fihri.'
       },
@@ -404,7 +404,7 @@ export const AFRICA_DATA = {
         lat: 35.17,
         lon: -5.27,
         kind: 'city',
-        state: 'Tanger - Tétouan',
+        state: 'Tangier-Tetouan-Al Hoceima',
         tagline: 'Mountain jewel in the Rif bathed in luminous shades of sky and cobalt blue',
         detail: 'Steep lime-washed stairways, potted geraniums, and woven wool workshops tumble down beneath the twin limestone peaks of Jebel Tissouka.'
       },
@@ -422,7 +422,7 @@ export const AFRICA_DATA = {
         lat: 31.05,
         lon: -7.13,
         kind: 'heritage',
-        state: 'Souss - Massa - Draâ',
+        state: 'Drâa-Tafilalet',
         tagline: 'Fortified earthen-clay caravan village along the ancient trans-Saharan salt route',
         detail: 'Clustered towers of rammed red earth and straw rise dramatically above the Ounila Valley, showcasing classic southern Moroccan Amazigh kasbah engineering.'
       },
@@ -431,7 +431,7 @@ export const AFRICA_DATA = {
         lat: 31.15,
         lon: -4.01,
         kind: 'natural',
-        state: 'Meknès - Tafilalet',
+        state: 'Drâa-Tafilalet',
         tagline: 'Rose-gold Saharan star dunes towering up to 150 meters above desert palm oases',
         detail: 'Sculpted daily by desert winds along Morocco’s eastern edge, Erg Chebbi glows fiery apricot at sunset beneath crystal-clear desert skies.'
       },
@@ -1147,7 +1147,7 @@ export const AFRICA_DATA = {
         lat: 5.83,
         lon: -7.14,
         kind: 'wildlife',
-        state: 'Cavally',
+        state: 'Montagnes',
         tagline: 'Last vast primary lowland rainforest of West Africa and tool-using chimp sanctuary',
         detail: 'Towering buttressed trees shelter rare pygmy hippopotamuses, zebra duikers, and wild chimpanzees renowned for cracking coula nuts with stone hammers.'
       },
@@ -1156,7 +1156,7 @@ export const AFRICA_DATA = {
         lat: 5.20,
         lon: -3.74,
         kind: 'heritage',
-        state: 'Sud-Comoé',
+        state: 'Comoé',
         tagline: 'Oceanfront N’Zima heritage town famed for the annual Abissa drum festival',
         detail: 'Resting on a golden sandspit between the Atlantic Ocean and Ébrié Lagoon, Grand-Bassam hosts the National Costume Museum and historic coastal architecture.'
       },
@@ -1165,7 +1165,7 @@ export const AFRICA_DATA = {
         lat: 6.81,
         lon: -5.30,
         kind: 'heritage',
-        state: 'Lacs',
+        state: 'Yamoussoukro',
         tagline: 'Monumental stained-glass dome soaring 158 meters above savanna gardens',
         detail: 'Crafted with vast French hand-blown stained-glass windows and travertine colonnades, the soaring basilica anchors Côte d’Ivoire’s planned administrative capital.'
       },
@@ -1183,7 +1183,7 @@ export const AFRICA_DATA = {
         lat: 7.45,
         lon: -7.63,
         kind: 'natural',
-        state: 'Dix-Huit Montagnes',
+        state: 'Montagnes',
         tagline: 'Misty granite peaks, bamboo waterfalls, and hand-woven liana vine bridges of the Dan',
         detail: 'Surrounded by eighteen forested summits near the Guinean border, the region of Man preserves traditional woven-vine river bridges and vibrant stilt-mask dances.'
       }
@@ -1386,7 +1386,7 @@ export const AFRICA_DATA = {
         lat: 9.26,
         lon: -1.85,
         kind: 'wildlife',
-        state: 'Northern',
+        state: 'Savannah',
         tagline: 'Savanna elephant waterholes beside Ghana’s oldest 15th-century whitewashed mud mosque',
         detail: 'Guided walking safaris track gentle elephant herds across Guinea woodland just minutes from the striking Sudano-Sahelian earthen towers of Larabanga.'
       },
@@ -2375,7 +2375,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official)',
     indigenousLanguage: 'Umbundu, Kimbundu, Kikongo, Chokwe & Kwanyama',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -2481,7 +2481,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French & English (official)',
     indigenousLanguage: 'Ewondo, Duala, Bamileke (Ghomálá’/Fe’fe’), Fulfulde & Cameroonian Pidgin',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2587,7 +2587,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Sango & French (official)',
     indigenousLanguage: 'Sango, Gbaya, Banda, Ngbaka & Aka',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2799,7 +2799,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Lingala, Kikongo, Kiswahili, Tshiluba & 200+ Bantu languages',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -2853,7 +2853,7 @@ export const AFRICA_DATA = {
         lat: -1.52,
         lon: 29.25,
         kind: 'natural',
-        state: 'Nord-Kivu',
+        state: 'North Kivu',
         tagline: 'Africa’s oldest national park (1925), uniting glowing lava craters and mountain gorillas',
         detail: 'Spanning snow-capped Rwenzori glaciers, lush bamboo volcano slopes, and the dramatic summit crater of Nyiragongo, Virunga safeguards more mammal and bird species than any other African park.'
       },
@@ -2862,7 +2862,7 @@ export const AFRICA_DATA = {
         lat: 1.40,
         lon: 28.58,
         kind: 'wildlife',
-        state: 'Orientale',
+        state: 'Ituri',
         tagline: 'Cathedral-tall equatorial rainforest sheltering the elusive forest giraffe (okapi)',
         detail: 'Covering one-fifth of the dense Ituri Rainforest, this UNESCO sanctuary protects over 5,000 shy okapis alongside traditional Mbuti and Efe forest stewards.'
       },
@@ -2871,7 +2871,7 @@ export const AFRICA_DATA = {
         lat: -2.00,
         lon: 21.00,
         kind: 'wildlife',
-        state: 'Équateur',
+        state: 'Tshuapa',
         tagline: 'Africa’s largest tropical rainforest reserve and undisturbed stronghold of wild bonobos',
         detail: 'Accessible primarily by winding blackwater rivers, Salonga’s 36,000 square kilometers of primeval forest harbor peaceful bonobo communities, Congo peafowl, and forest elephants.'
       },
@@ -2880,7 +2880,7 @@ export const AFRICA_DATA = {
         lat: 0.49,
         lon: 25.21,
         kind: 'culture',
-        state: 'Orientale',
+        state: 'Tshopo',
         tagline: 'Seven thundering Congo River cataracts bridged by ingenious hand-lashed timber fish traps',
         detail: 'For generations, daring Wagenia fishers have rigged towering wooden tripods directly into foaming rapids to haul woven conical basket traps brimming with river fish.'
       },
@@ -2889,7 +2889,7 @@ export const AFRICA_DATA = {
         lat: -4.49,
         lon: 15.27,
         kind: 'wildlife',
-        state: 'Kinshasa City',
+        state: 'Kinshasa',
         tagline: 'World’s only sanctuary dedicated to rescuing and rehabilitating orphaned wild bonobos',
         detail: 'Set amid wooded lakes in the Lukaya Valley just south of bustling Kinshasa, this pioneering refuge educates tens of thousands of Congolese students each year.'
       },
@@ -2898,7 +2898,7 @@ export const AFRICA_DATA = {
         lat: -2.25,
         lon: 28.75,
         kind: 'wildlife',
-        state: 'Sud-Kivu',
+        state: 'South Kivu',
         tagline: 'Twin extinct volcanoes guarding Earth’s last great sanctuary of Grauer’s eastern lowland gorillas',
         detail: 'Misty montane bamboo groves along the western flank of Lake Kivu shelter the largest of all gorilla subspecies beneath towering 3,308-meter Mount Kahuzi.'
       }
@@ -2914,7 +2914,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Kituba (Munukutuba), Lingala, Teke, Mbochi & Mbaka',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -3020,7 +3020,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Spanish, French & Portuguese (official)',
     indigenousLanguage: 'Fang, Bubi, Ndowé (Combe), Bisio & Fa d’Ambô',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -3126,7 +3126,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Fang, Myene, Nzebi, Punu & Teke',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'central_african_folk',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -3330,7 +3330,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kirundi, French & English (official)',
     indigenousLanguage: 'Kirundi & Kiswahili',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -3860,7 +3860,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kiswahili & English (official)',
     indigenousLanguage: 'Kiswahili, Kikuyu, Luhya, Kalenjin (Nilotic), Luo (Nilotic) & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4196,7 +4196,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kinyarwanda, English, French & Kiswahili (official)',
     indigenousLanguage: 'Kinyarwanda',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4408,7 +4408,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Somali & Arabic (official)',
     indigenousLanguage: 'Somali (Maxaa Tiri & Maay)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'krar_ethiopia',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
@@ -4514,7 +4514,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Dinka (Thuɔŋjäŋ), Nuer (Thok Naath), Bari, Zande, Shilluk & Juba Arabic',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4620,7 +4620,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kiswahili & English (official)',
     indigenousLanguage: 'Kiswahili, Sukuma, Chagga, Haya, Nyamwezi & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4735,7 +4735,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English & Kiswahili (official)',
     indigenousLanguage: 'Luganda, Runyankole-Rukiga, Lusoga, Acholi (Nilotic) & Ateso (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'east_african_ngoma',
     scaleId: 'east_african_lyre',
     instruments: [
       {

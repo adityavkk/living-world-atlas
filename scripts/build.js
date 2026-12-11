@@ -113,10 +113,20 @@ async function build() {
     path.join(distDir, 'manifest.json')
   );
 
-  // Copy PNG & SVG icons cleanly into dist/
+  // Copy PNG & SVG icons (including padded safe-zone maskable icons) cleanly into dist/
   let iconsBytes = 0;
   let iconsCount = 0;
-  for (const iconName of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-192.svg', 'icon-512.svg']) {
+  for (const iconName of [
+    'icon-180.png',
+    'icon-192.png',
+    'icon-512.png',
+    'icon-192-maskable.png',
+    'icon-512-maskable.png',
+    'icon-192.svg',
+    'icon-512.svg',
+    'icon-192-maskable.svg',
+    'icon-512-maskable.svg'
+  ]) {
     const src = path.join(rootDir, 'assets', iconName);
     const dest = path.join(distDir, iconName);
     const sz = iconName.endsWith('.svg') ? copyFileSafe(src, dest) : copyFileOptional(src, dest);

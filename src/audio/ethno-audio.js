@@ -2,8 +2,8 @@
 // Features 25 authentic world musical scales (including microtonal Pelog, Slendro,
 // Maqam Hijaz/Bayati, Shona Mbira, Korean Pyeongjo, Steppe Pentatonic, Ethiopian
 // Qenet, Malagasy Valiha, and East African Rift Valley tunings) and 35 physical-
-// modeling instrument voices alongside 47 curated Wikimedia Commons recordings
-// with seamless crossfaded looping.
+// modeling instrument voices alongside 52 curated Wikimedia Commons recordings
+// with strict 3-tier provenance and seamless crossfaded looping.
 
 const TWO_PI = Math.PI * 2;
 
@@ -1150,121 +1150,155 @@ function findCountryPercussionVoice(country, scaleId) {
 }
 
 // ============================================================================
-// Canonical 47 Real World Music Tracks — Resolution & Metadata Defaults
+// Canonical 52 Real World Music Tracks — 3-Tier Provenance & Metadata Defaults
 // ============================================================================
 
 const TRACK_DEFAULTS = {
-  sitar_raga: { title: 'Raga Yaman — Classical Hindustani Sitar', region: 'South Asia', authenticity: 'field_recording' },
-  tabla_rhythm: { title: 'Hindustani Tabla — Classical Percussion Demo', region: 'South Asia', authenticity: 'field_recording' },
-  himalayan_folk: { title: 'Himalayan Gandarbha Sarangi — Mountain Folk Strings', region: 'Himalayas (Bhutan & Nepal)', authenticity: 'regional_standin' },
-  indian_ocean_percussion: { title: 'Swahili Coast Ngoma — Indian Ocean Maritime Drum Tradition', region: 'Indian Ocean Maritime Islands', authenticity: 'regional_standin' },
-  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia', authenticity: 'field_recording' },
-  shakuhachi_japan: { title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute', region: 'East Asia', authenticity: 'field_recording' },
-  guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Guqin Zither', region: 'East Asia', authenticity: 'field_recording' },
-  erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia', authenticity: 'field_recording' },
-  gayageum_korea: { title: 'Traditional Gayageum — Korean 12-String Zither', region: 'East Asia', authenticity: 'field_recording' },
-  morin_khuur_mongolia: { title: 'Tuvan Sygyt Overtone Singing — Inner Asian Steppe Khoomei', region: 'Inner Asia', authenticity: 'regional_standin' },
-  oud_arabic: { title: 'Solo Arabic Oud — Maqam Improvisation', region: 'Middle East & North Africa', authenticity: 'field_recording' },
-  darbuka_middle_east: { title: 'Egyptian Darbuka — Middle Eastern Goblet Drum', region: 'Middle East & North Africa', authenticity: 'field_recording' },
-  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia', authenticity: 'field_recording' },
-  duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Double-Reed Melody', region: 'Caucasus', authenticity: 'field_recording' },
-  saz_turkey: { title: 'Bağlama Saz — Anatolian Long-Necked Lute', region: 'Anatolia', authenticity: 'field_recording' },
-  komuz_central_asia: { title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road', region: 'Central Asia', authenticity: 'field_recording' },
-  gamelan_indonesia: { title: 'Balinese Gamelan Xylophone — Field Recording', region: 'Southeast Asia', authenticity: 'field_recording' },
-  khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Wat Khung Taphao, Thailand', region: 'Southeast Asia', authenticity: 'field_recording' },
-  dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia', authenticity: 'field_recording' },
-  kora_west_africa: { title: 'West African Kora & Calabash — Live Field Recording', region: 'West Africa', authenticity: 'field_recording' },
-  djembe_balafon_africa: { title: 'Sénoufo Balafon & Djembe — West African Polyrhythm', region: 'West & Central Africa', authenticity: 'field_recording' },
-  mbira_southern_africa: { title: 'Shona Kalimba / Mbira (Saungweme Tuning)', region: 'Southern & East Africa', authenticity: 'field_recording' },
-  krar_ethiopia: { title: 'Ethiopian Begena Lyre — Traditional Horn of Africa Strings', region: 'Horn & East Africa', authenticity: 'field_recording' },
-  valiha_madagascar: { title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha', region: 'Madagascar & Indian Ocean', authenticity: 'field_recording' },
-  bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles', authenticity: 'field_recording' },
-  celtic_harp: { title: "Ar C'hraoñv Kelvez — Traditional Celtic Harp", region: 'Ireland & Atlantic Celtic Europe', authenticity: 'field_recording' },
-  flamenco_guitar: { title: 'Tango de Triana — Andalusian Flamenco Guitar', region: 'Spain & Iberia', authenticity: 'field_recording' },
-  italian_folk: { title: 'Celebre Tarantella — Traditional Neapolitan Ensemble', region: 'Italy & Central Mediterranean', authenticity: 'field_recording' },
-  portuguese_fado: { title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble', region: 'Portugal & Lusophone Atlantic', authenticity: 'field_recording' },
-  nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle', region: 'Scandinavia & North Atlantic', authenticity: 'field_recording' },
-  kantele_nordic: { title: 'Traditional 5-String Kantele — Finnish Plucked Zither', region: 'Finland & Baltic Finnic Europe', authenticity: 'field_recording' },
-  alphorn_alpine: { title: 'Swiss Alphorn Ensemble at Walensee — Alpine Horn', region: 'Alpine Europe', authenticity: 'field_recording' },
-  accordion_musette: { title: 'Joinville-Musette (1935) — French Bal-Musette Accordion', region: 'Western Europe', authenticity: 'field_recording' },
-  central_europe_folk: { title: 'Csárdás — Central European & Hungarian Folk Dance', region: 'Central & Baltic Europe', authenticity: 'field_recording' },
-  balalaika_slavic: { title: 'Dudochka — Traditional East Slavic Bandura Dance', region: 'Slavic & Eastern Europe', authenticity: 'field_recording' },
-  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean', authenticity: 'field_recording' },
-  balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'field_recording' },
-  bandoneon_tango: { title: 'Solo Bandoneón — Rioplatense Tango Bellows', region: 'Southern Cone', authenticity: 'field_recording' },
-  paraguayan_harp: { title: 'Alma Llanera — South American Diatonic Folk Harp', region: 'Paraguay & South American Harp', authenticity: 'regional_standin' },
-  zampona_andean: { title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble', region: 'Central Andes', authenticity: 'field_recording' },
-  charango_andean: { title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)', region: 'Andean Highlands', authenticity: 'field_recording' },
-  samba_brazil: { title: 'Choro n°1 — Brazilian Acoustic Choro Strings', region: 'Brazil', authenticity: 'field_recording' },
-  marimba_latin: { title: 'Las Chiapanecas — Chiapas Wooden Marimba', region: 'Mesoamerica & Central America', authenticity: 'field_recording' },
-  steelpan_caribbean: { title: 'Court House Scandal (1957) — Caribbean Calypso', region: 'Caribbean', authenticity: 'field_recording' },
-  banjo_north_america: { title: "Don't Let Your Deal Go Down — Appalachian Banjo", region: 'North America', authenticity: 'field_recording' },
-  didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Australian Circular Drone', region: 'Australia', authenticity: 'field_recording' },
-  polynesian_pacific: { title: 'Resonator Ukulele — Pacific Island Plucked Strings', region: 'Polynesia & Pacific Islands', authenticity: 'field_recording' }
+  sitar_raga: { title: 'Raga Yaman — Classical Hindustani Sitar', region: 'South Asia', authenticity: 'field_recording', originCountries: ['IN'], durationSec: 20 },
+  tabla_rhythm: { title: 'Hindustani Tabla — Classical Percussion Demo', region: 'South Asia', authenticity: 'studio_demo', originCountries: ['IN'], durationSec: 20 },
+  nepali_sarangi: { title: 'Nepali Gandarbha Sarangi — Mountain Folk Strings', region: 'Nepal & Central Himalayas', authenticity: 'field_recording', originCountries: ['NP'], durationSec: 20 },
+  himalayan_folk: { title: 'Gyuto Monastery Chanting — Himalayan Buddhist Tradition', region: 'Eastern Himalayas (Bhutan & Tibet)', authenticity: 'regional_standin', originCountries: [], durationSec: 20 },
+  indian_ocean_percussion: { title: 'Pandi Melam — South Asian Coastal Indian Ocean Percussion', region: 'Indian Ocean & South Asian Coast', authenticity: 'regional_standin', originCountries: ['IN'], durationSec: 20 },
+  koto_japan: { title: 'Koto — Traditional Japanese 13-String Zither', region: 'East Asia', authenticity: 'field_recording', originCountries: ['JP'], durationSec: 20 },
+  shakuhachi_japan: { title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute', region: 'East Asia', authenticity: 'field_recording', originCountries: ['JP'], durationSec: 20 },
+  guzheng_china: { title: 'Yangguan Sandie — Classical Chinese Guqin Zither', region: 'East Asia', authenticity: 'field_recording', originCountries: ['CN'], durationSec: 20 },
+  erhu_china: { title: 'Erquan Yingyue — Expressive Chinese Erhu', region: 'East Asia', authenticity: 'field_recording', originCountries: ['CN'], durationSec: 20 },
+  gayageum_korea: { title: 'Traditional Gayageum — Korean 12-String Zither Demo', region: 'East Asia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  morin_khuur_mongolia: { title: 'Tuvan Sygyt Overtone Singing — Steppe Khoomei Demo', region: 'Inner Asia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  oud_arabic: { title: 'Solo Arabic Oud — Maqam Improvisation', region: 'Middle East & North Africa', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  darbuka_middle_east: { title: 'Egyptian Darbuka — Middle Eastern Goblet Drum Demo', region: 'Middle East & North Africa', authenticity: 'studio_demo', originCountries: ['EG'], durationSec: 16.6 },
+  santoor_persia: { title: 'Concertino for Santur — Persian Hammered Dulcimer', region: 'Persia & Iranian Plateau', authenticity: 'field_recording', originCountries: ['IR'], durationSec: 20 },
+  duduk_armenia: { title: 'Apricot-Wood Duduk — Armenian Double-Reed Demo', region: 'Caucasus', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  saz_turkey: { title: 'Bağlama Saz — Anatolian Long-Necked Lute Demo', region: 'Anatolia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  komuz_central_asia: { title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road', region: 'Central Asia', authenticity: 'field_recording', originCountries: ['UZ'], durationSec: 20 },
+  gamelan_indonesia: { title: 'Balinese Gamelan Xylophone — Field Recording', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['ID'], durationSec: 20 },
+  khaen_southeast_asia: { title: 'Piphat Temple Ensemble — Wat Khung Taphao, Thailand', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['TH'], durationSec: 20 },
+  dan_bau_vietnam: { title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord', region: 'Southeast Asia', authenticity: 'field_recording', originCountries: ['VN'], durationSec: 20 },
+  kora_west_africa: { title: 'West African Kora & Calabash — Live Field Recording', region: 'West Africa', authenticity: 'field_recording', originCountries: ['ML', 'SN', 'GM', 'GN'], durationSec: 20 },
+  djembe_balafon_africa: { title: 'Sénoufo Balafon & Djembe — West African Polyrhythm', region: 'West Africa', authenticity: 'field_recording', originCountries: ['CI', 'BF', 'ML'], durationSec: 20 },
+  east_african_ngoma: { title: 'Swahili Coast Ngoma — Traditional Tanzanian Dance Song', region: 'East Africa & Great Lakes', authenticity: 'field_recording', originCountries: ['TZ'], durationSec: 20 },
+  central_african_folk: { title: 'Toi Carre et la Rumba — Traditional Congolese Lari Ensemble', region: 'Central Africa & Congo Basin', authenticity: 'field_recording', originCountries: ['CG', 'CD'], durationSec: 20 },
+  mbira_southern_africa: { title: 'Shona Kalimba / Mbira (Saungweme Tuning)', region: 'Southern Africa', authenticity: 'field_recording', originCountries: ['ZW'], durationSec: 13.5 },
+  krar_ethiopia: { title: 'Ethiopian Begena Lyre — Traditional Horn of Africa Strings', region: 'Horn of Africa', authenticity: 'field_recording', originCountries: ['ET'], durationSec: 20 },
+  valiha_madagascar: { title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha', region: 'Madagascar & Western Indian Ocean', authenticity: 'field_recording', originCountries: ['MG'], durationSec: 20 },
+  bagpipes_celtic: { title: 'Skye Boat Song — Scottish Highland Bagpipes', region: 'Celtic & British Isles', authenticity: 'field_recording', originCountries: ['GB'], durationSec: 20 },
+  celtic_harp: { title: "Ar C'hraoñv Kelvez — Traditional Breton Celtic Harp", region: 'Atlantic Celtic Europe', authenticity: 'field_recording', originCountries: ['FR'], durationSec: 20 },
+  flamenco_guitar: { title: 'Tango de Triana — Andalusian Flamenco Guitar', region: 'Spain & Iberia', authenticity: 'field_recording', originCountries: ['ES'], durationSec: 20 },
+  italian_folk: { title: 'Celebre Tarantella — Traditional Neapolitan Ensemble', region: 'Italy & Central Mediterranean', authenticity: 'field_recording', originCountries: ['IT'], durationSec: 20 },
+  portuguese_fado: { title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble', region: 'Portugal & Lusophone Atlantic', authenticity: 'field_recording', originCountries: ['PT'], durationSec: 20 },
+  nyckelharpa_nordic: { title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle', region: 'Scandinavia & North Atlantic', authenticity: 'field_recording', originCountries: ['SE'], durationSec: 20 },
+  kantele_nordic: { title: 'Traditional 5-String Kantele — Finnish Plucked Zither', region: 'Finland & Baltic Finnic Europe', authenticity: 'field_recording', originCountries: ['FI'], durationSec: 20 },
+  alphorn_alpine: { title: 'Swiss Alphorn Ensemble at Walensee — Alpine Horn', region: 'Alpine Europe (Switzerland, Austria & Liechtenstein)', authenticity: 'field_recording', originCountries: ['CH'], durationSec: 20 },
+  accordion_musette: { title: 'Joinville-Musette (1935) — French Bal-Musette Accordion', region: 'Western Europe (France & Benelux)', authenticity: 'field_recording', originCountries: ['FR'], durationSec: 20 },
+  central_europe_folk: { title: 'Csárdás (Monti) — Concert Band Arrangement', region: 'Central Europe (Hungary, Czechia & Slovakia)', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  polish_baltic_folk: { title: 'Zakukała Kukoveczka (1946) — Traditional Polish Folk Song', region: 'Poland & Baltic Europe', authenticity: 'field_recording', originCountries: ['PL'], durationSec: 20 },
+  balalaika_slavic: { title: 'Dudochka — Traditional Ukrainian Bandura Dance', region: 'Ukraine', authenticity: 'field_recording', originCountries: ['UA'], durationSec: 20 },
+  russian_balalaika: { title: 'Kalinka — Archival Russian Folk Song', region: 'Russia & East Slavic Tradition', authenticity: 'field_recording', originCountries: ['RU'], durationSec: 20 },
+  bouzouki_greek: { title: 'Tha Se Klepso — Greek Rebetiko Bouzouki', region: 'Greece & Eastern Mediterranean', authenticity: 'field_recording', originCountries: ['GR'], durationSec: 20 },
+  balkan_folk: { title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo', region: 'Balkans & Southeastern Europe', authenticity: 'field_recording', originCountries: ['RS'], durationSec: 20 },
+  bandoneon_tango: { title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet', region: 'Southern Cone (Argentina & Uruguay)', authenticity: 'field_recording', originCountries: ['AR'], durationSec: 20 },
+  paraguayan_harp: { title: 'Alma Llanera — South American Diatonic Folk Harp', region: 'Paraguay & South American Folk Harp', authenticity: 'regional_standin', originCountries: ['VE'], durationSec: 20 },
+  zampona_andean: { title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble', region: 'Central Andes', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
+  charango_andean: { title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)', region: 'Andean Highlands', authenticity: 'field_recording', originCountries: ['PE'], durationSec: 20 },
+  samba_brazil: { title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba', region: 'Brazil', authenticity: 'field_recording', originCountries: ['BR'], durationSec: 20 },
+  marimba_latin: { title: 'Las Chiapanecas — Chiapas Wooden Marimba', region: 'Mesoamerica & Central America', authenticity: 'field_recording', originCountries: ['MX'], durationSec: 20 },
+  steelpan_caribbean: { title: 'Court House Scandal (1957) — Caribbean Calypso', region: 'Caribbean', authenticity: 'field_recording', originCountries: ['TT'], durationSec: 20 },
+  banjo_north_america: { title: "Don't Let Your Deal Go Down — Appalachian Banjo", region: 'North America', authenticity: 'field_recording', originCountries: ['US'], durationSec: 20 },
+  didgeridoo_australia: { title: 'Eucalyptus Didgeridoo — Studio Acoustic Demonstration', region: 'Australia', authenticity: 'studio_demo', originCountries: [], durationSec: 20 },
+  polynesian_pacific: { title: 'Māori Waiata — Waiheke Island Kapa Haka Ensemble', region: 'Polynesia & Pacific Islands', authenticity: 'field_recording', originCountries: ['NZ'], durationSec: 20 }
+};
+
+// Authoritative v4 regional remappings (supersedes any legacy embedded trackId in older country JSON)
+const CORRECTED_ISO2_TRACKS = {
+  NP: 'nepali_sarangi',
+  TZ: 'east_african_ngoma',
+  KE: 'east_african_ngoma',
+  UG: 'east_african_ngoma',
+  RW: 'east_african_ngoma',
+  BI: 'east_african_ngoma',
+  SS: 'east_african_ngoma',
+  CD: 'central_african_folk',
+  CG: 'central_african_folk',
+  AO: 'central_african_folk',
+  CF: 'central_african_folk',
+  GA: 'central_african_folk',
+  GQ: 'central_african_folk',
+  CM: 'central_african_folk',
+  SO: 'krar_ethiopia',
+  RU: 'russian_balalaika',
+  BY: 'russian_balalaika',
+  PL: 'polish_baltic_folk',
+  LT: 'polish_baltic_folk',
+  LV: 'polish_baltic_folk'
 };
 
 const ISO2_TO_TRACK = {
   // South Asia & Himalayas
-  IN: 'sitar_raga', BD: 'sitar_raga', PK: 'sitar_raga', AF: 'sitar_raga', NP: 'sitar_raga',
+  IN: 'sitar_raga', BD: 'sitar_raga',
+  PK: 'tabla_rhythm', LK: 'tabla_rhythm',
+  NP: 'nepali_sarangi',
   BT: 'himalayan_folk',
-  LK: 'tabla_rhythm',
   MV: 'indian_ocean_percussion',
   // East & Inner Asia
-  JP: 'koto_japan', CN: 'guzheng_china', TW: 'guzheng_china', SG: 'guzheng_china',
+  JP: 'koto_japan', CN: 'guzheng_china', SG: 'guzheng_china', TW: 'erhu_china',
   KR: 'gayageum_korea', KP: 'gayageum_korea', MN: 'morin_khuur_mongolia',
   // Middle East, Persia, Caucasus, Central Asia
-  IR: 'santoor_persia', AM: 'duduk_armenia', TR: 'saz_turkey', AZ: 'saz_turkey',
-  KZ: 'komuz_central_asia', KG: 'komuz_central_asia', UZ: 'komuz_central_asia', TJ: 'komuz_central_asia', TM: 'komuz_central_asia',
+  IR: 'santoor_persia', AF: 'santoor_persia', AZ: 'santoor_persia', TJ: 'santoor_persia',
+  AM: 'duduk_armenia', GE: 'duduk_armenia',
+  TR: 'saz_turkey',
+  KZ: 'komuz_central_asia', KG: 'komuz_central_asia', UZ: 'komuz_central_asia', TM: 'komuz_central_asia',
+  BH: 'darbuka_middle_east', LB: 'darbuka_middle_east', LY: 'darbuka_middle_east', QA: 'darbuka_middle_east',
   EG: 'oud_arabic', SA: 'oud_arabic', MA: 'oud_arabic', DZ: 'oud_arabic', TN: 'oud_arabic',
-  LY: 'oud_arabic', JO: 'oud_arabic', LB: 'oud_arabic', SY: 'oud_arabic', IQ: 'oud_arabic',
-  KW: 'oud_arabic', BH: 'oud_arabic', QA: 'oud_arabic', AE: 'oud_arabic', OM: 'oud_arabic',
-  YE: 'oud_arabic', PS: 'oud_arabic', IL: 'oud_arabic', SD: 'oud_arabic', SS: 'oud_arabic',
+  JO: 'oud_arabic', SY: 'oud_arabic', IQ: 'oud_arabic', KW: 'oud_arabic', AE: 'oud_arabic',
+  OM: 'oud_arabic', YE: 'oud_arabic', PS: 'oud_arabic', IL: 'oud_arabic', SD: 'oud_arabic', MR: 'oud_arabic',
   // Southeast Asia
   ID: 'gamelan_indonesia', MY: 'gamelan_indonesia', BN: 'gamelan_indonesia', TL: 'gamelan_indonesia', PH: 'gamelan_indonesia',
   TH: 'khaen_southeast_asia', LA: 'khaen_southeast_asia', KH: 'khaen_southeast_asia', MM: 'khaen_southeast_asia',
   VN: 'dan_bau_vietnam',
-  // Africa
+  // Africa (strictly separated into West, Central/Congo, East/Great Lakes, Horn, Southern, Madagascar)
   ML: 'kora_west_africa', SN: 'kora_west_africa', GM: 'kora_west_africa', GN: 'kora_west_africa',
-  GW: 'kora_west_africa', SL: 'kora_west_africa', LR: 'kora_west_africa', CI: 'kora_west_africa',
-  BF: 'kora_west_africa', BJ: 'kora_west_africa', CV: 'kora_west_africa', MR: 'kora_west_africa', NE: 'kora_west_africa',
-  GH: 'djembe_balafon_africa', NG: 'djembe_balafon_africa', CM: 'djembe_balafon_africa', TG: 'djembe_balafon_africa',
-  GA: 'djembe_balafon_africa', CG: 'djembe_balafon_africa', CD: 'djembe_balafon_africa', CF: 'djembe_balafon_africa',
-  TD: 'djembe_balafon_africa', GQ: 'djembe_balafon_africa', ST: 'djembe_balafon_africa', AO: 'djembe_balafon_africa',
-  ET: 'krar_ethiopia', ER: 'krar_ethiopia', SO: 'krar_ethiopia', DJ: 'krar_ethiopia', KE: 'krar_ethiopia', TZ: 'krar_ethiopia', UG: 'krar_ethiopia',
+  GW: 'kora_west_africa', CV: 'kora_west_africa', NE: 'kora_west_africa',
+  CI: 'djembe_balafon_africa', BF: 'djembe_balafon_africa', GH: 'djembe_balafon_africa', NG: 'djembe_balafon_africa',
+  TG: 'djembe_balafon_africa', BJ: 'djembe_balafon_africa', SL: 'djembe_balafon_africa', LR: 'djembe_balafon_africa',
+  TD: 'djembe_balafon_africa', ST: 'djembe_balafon_africa',
+  TZ: 'east_african_ngoma', KE: 'east_african_ngoma', UG: 'east_african_ngoma',
+  RW: 'east_african_ngoma', BI: 'east_african_ngoma', SS: 'east_african_ngoma',
+  CD: 'central_african_folk', CG: 'central_african_folk', AO: 'central_african_folk',
+  CF: 'central_african_folk', GA: 'central_african_folk', GQ: 'central_african_folk', CM: 'central_african_folk',
+  ET: 'krar_ethiopia', ER: 'krar_ethiopia', DJ: 'krar_ethiopia', SO: 'krar_ethiopia',
   MG: 'valiha_madagascar', KM: 'valiha_madagascar', MU: 'valiha_madagascar', SC: 'valiha_madagascar',
-  ZW: 'mbira_southern_africa', ZA: 'mbira_southern_africa', BW: 'mbira_southern_africa', NA: 'mbira_southern_africa',
-  ZM: 'mbira_southern_africa', MW: 'mbira_southern_africa', MZ: 'mbira_southern_africa', SZ: 'mbira_southern_africa',
-  LS: 'mbira_southern_africa', RW: 'mbira_southern_africa', BI: 'mbira_southern_africa',
+  ZW: 'mbira_southern_africa', ZM: 'mbira_southern_africa', MW: 'mbira_southern_africa', MZ: 'mbira_southern_africa',
+  ZA: 'mbira_southern_africa', BW: 'mbira_southern_africa', NA: 'mbira_southern_africa',
+  LS: 'mbira_southern_africa', SZ: 'mbira_southern_africa',
   // Europe
   GB: 'bagpipes_celtic', IE: 'celtic_harp',
   ES: 'flamenco_guitar',
   PT: 'portuguese_fado',
   IT: 'italian_folk', SM: 'italian_folk', VA: 'italian_folk', MT: 'italian_folk',
-  CY: 'bouzouki_greek',
+  GR: 'bouzouki_greek', CY: 'bouzouki_greek',
   SE: 'nyckelharpa_nordic', NO: 'nyckelharpa_nordic', IS: 'nyckelharpa_nordic', DK: 'nyckelharpa_nordic',
   FI: 'kantele_nordic', EE: 'kantele_nordic',
-  CH: 'alphorn_alpine', AT: 'alphorn_alpine', LI: 'alphorn_alpine',
+  CH: 'alphorn_alpine', AT: 'alphorn_alpine', LI: 'alphorn_alpine', DE: 'alphorn_alpine',
   FR: 'accordion_musette', BE: 'accordion_musette', NL: 'accordion_musette', LU: 'accordion_musette',
-  MC: 'accordion_musette', DE: 'accordion_musette', AD: 'accordion_musette',
-  PL: 'central_europe_folk', CZ: 'central_europe_folk', SK: 'central_europe_folk',
-  HU: 'central_europe_folk', LT: 'central_europe_folk', LV: 'central_europe_folk',
-  RU: 'balalaika_slavic', BY: 'balalaika_slavic', UA: 'balalaika_slavic', MD: 'balalaika_slavic',
-  GR: 'bouzouki_greek',
+  MC: 'accordion_musette', AD: 'accordion_musette',
+  HU: 'central_europe_folk', CZ: 'central_europe_folk', SK: 'central_europe_folk',
+  PL: 'polish_baltic_folk', LT: 'polish_baltic_folk', LV: 'polish_baltic_folk',
+  UA: 'balalaika_slavic',
+  RU: 'russian_balalaika', BY: 'russian_balalaika',
   RS: 'balkan_folk', HR: 'balkan_folk', BA: 'balkan_folk', ME: 'balkan_folk', MK: 'balkan_folk',
-  AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', SI: 'balkan_folk',
-  XK: 'balkan_folk', GE: 'balkan_folk',
+  AL: 'balkan_folk', BG: 'balkan_folk', RO: 'balkan_folk', SI: 'balkan_folk', XK: 'balkan_folk', MD: 'balkan_folk',
   // Americas
   AR: 'bandoneon_tango', UY: 'bandoneon_tango',
   PY: 'paraguayan_harp',
-  PE: 'zampona_andean', EC: 'zampona_andean',
-  BO: 'charango_andean', CL: 'charango_andean', VE: 'charango_andean',
+  PE: 'zampona_andean', EC: 'zampona_andean', CL: 'zampona_andean',
+  BO: 'charango_andean',
   BR: 'samba_brazil',
   MX: 'marimba_latin', GT: 'marimba_latin', BZ: 'marimba_latin', HN: 'marimba_latin',
-  SV: 'marimba_latin', NI: 'marimba_latin', CR: 'marimba_latin', PA: 'marimba_latin', CO: 'marimba_latin',
-  CU: 'steelpan_caribbean', DO: 'steelpan_caribbean', HT: 'steelpan_caribbean', JM: 'steelpan_caribbean',
-  TT: 'steelpan_caribbean', BB: 'steelpan_caribbean', BS: 'steelpan_caribbean', AG: 'steelpan_caribbean',
-  DM: 'steelpan_caribbean', GD: 'steelpan_caribbean', KN: 'steelpan_caribbean', LC: 'steelpan_caribbean',
-  VC: 'steelpan_caribbean', GY: 'steelpan_caribbean', SR: 'steelpan_caribbean',
+  SV: 'marimba_latin', NI: 'marimba_latin', CR: 'marimba_latin', PA: 'marimba_latin',
+  CO: 'marimba_latin', CU: 'marimba_latin', DO: 'marimba_latin', VE: 'marimba_latin',
+  TT: 'steelpan_caribbean', JM: 'steelpan_caribbean', BB: 'steelpan_caribbean', BS: 'steelpan_caribbean',
+  HT: 'steelpan_caribbean', AG: 'steelpan_caribbean', DM: 'steelpan_caribbean', GD: 'steelpan_caribbean',
+  KN: 'steelpan_caribbean', LC: 'steelpan_caribbean', VC: 'steelpan_caribbean', GY: 'steelpan_caribbean', SR: 'steelpan_caribbean',
   US: 'banjo_north_america', CA: 'banjo_north_america',
   // Oceania
   AU: 'didgeridoo_australia',
@@ -1276,6 +1310,7 @@ const ISO2_TO_TRACK = {
 const VOICE_TO_TRACK = {
   sitar: 'sitar_raga',
   tabla: 'tabla_rhythm',
+  sarangi: 'nepali_sarangi',
   dramnyen: 'himalayan_folk',
   boduberu: 'indian_ocean_percussion',
   koto: 'koto_japan',
@@ -1294,6 +1329,11 @@ const VOICE_TO_TRACK = {
   khaen: 'khaen_southeast_asia',
   kora: 'kora_west_africa',
   djembe: 'djembe_balafon_africa',
+  ngoma: 'east_african_ngoma',
+  nyatiti: 'east_african_ngoma',
+  endongo: 'east_african_ngoma',
+  likembe: 'central_african_folk',
+  sanza: 'central_african_folk',
   mbira: 'mbira_southern_africa',
   krar: 'krar_ethiopia',
   begena: 'krar_ethiopia',
@@ -1307,9 +1347,12 @@ const VOICE_TO_TRACK = {
   nyckelharpa: 'nyckelharpa_nordic',
   kantele: 'kantele_nordic',
   cimbalom: 'central_europe_folk',
+  kankles: 'polish_baltic_folk',
   alphorn: 'alphorn_alpine',
   accordion: 'accordion_musette',
-  balalaika: 'balalaika_slavic',
+  bandura: 'balalaika_slavic',
+  balalaika: 'russian_balalaika',
+  domra: 'russian_balalaika',
   bouzouki: 'bouzouki_greek',
   bandoneon: 'bandoneon_tango',
   zampona: 'zampona_andean',
@@ -1333,7 +1376,7 @@ const SCALE_TO_TRACK = {
   mongolian_pentatonic: 'morin_khuur_mongolia',
   ethiopian_qenet: 'krar_ethiopia',
   malagasy_valiha: 'valiha_madagascar',
-  east_african_lyre: 'krar_ethiopia',
+  east_african_lyre: 'east_african_ngoma',
   pelog: 'gamelan_indonesia',
   slendro: 'gamelan_indonesia',
   west_african_penta: 'kora_west_africa',
@@ -1385,10 +1428,12 @@ export function resolveCountryTrackId(country, instrumentSpec = null) {
     }
   }
 
-  const explicitId = country.musicTrackId || country.musicTrack?.trackId || country.music?.trackId;
+  const iso2 = String(country.iso2 || country.cca2 || country.code || '').toUpperCase();
+  if (iso2 && CORRECTED_ISO2_TRACKS[iso2]) return CORRECTED_ISO2_TRACKS[iso2];
+
+  const explicitId = country.musicTrackId || country.musicTrack?.trackId || country.musicTrack?.id || country.music?.trackId;
   if (explicitId && TRACK_DEFAULTS[explicitId]) return explicitId;
 
-  const iso2 = String(country.iso2 || country.cca2 || country.code || '').toUpperCase();
   if (iso2 && ISO2_TO_TRACK[iso2]) return ISO2_TO_TRACK[iso2];
 
   const firstInst = Array.isArray(list) && list[0]
@@ -1524,49 +1569,70 @@ export class EthnoAudioEngine {
   getTrackInfo(country, instrumentSpec = null) {
     this._ensureManifestLazy();
 
-    // Direct embedded musicTrack on country (when default primary instrument selected)
-    if (
-      country &&
-      typeof country === 'object' &&
-      country.musicTrack &&
-      country.musicTrack.file &&
-      (instrumentSpec === null || instrumentSpec === undefined || instrumentSpec === 0)
-    ) {
-      const mt = country.musicTrack;
-      const trackId = mt.trackId || mt.id || country.musicTrackId || resolveCountryTrackId(country);
-      const manifestHit = this._musicManifest[trackId] || {};
-      const defaults = TRACK_DEFAULTS[trackId] || {};
-      const file = manifestHit.file || mt.file;
-      return {
-        trackId,
-        file,
-        url: normalizeAssetUrl(file),
-        title: manifestHit.title || mt.title || defaults.title || 'Traditional World Music',
-        performer: manifestHit.performer || mt.performer || 'Traditional Ensemble',
-        sourceFile: manifestHit.sourceFile || mt.sourceFile || '',
-        license: manifestHit.license || mt.license || 'Open License',
-        authenticity: manifestHit.authenticity || mt.authenticity || defaults.authenticity || 'field_recording',
-        region: manifestHit.region || mt.region || defaults.region || country.musicRegionLabel || '',
-        durationSec: manifestHit.durationSec || mt.durationSec || 20
-      };
+    const iso2 =
+      typeof country === 'string'
+        ? (country.trim().length === 2 ? country.trim().toUpperCase() : '')
+        : String(country?.iso2 || country?.cca2 || country?.code || '').trim().toUpperCase();
+
+    const isDefaultInstrument =
+      instrumentSpec === null || instrumentSpec === undefined || instrumentSpec === 0;
+
+    const mt =
+      country && typeof country === 'object' && country.musicTrack && typeof country.musicTrack === 'object'
+        ? country.musicTrack
+        : null;
+    const mtTrackId = mt ? (mt.trackId || mt.id || country.musicTrackId || '') : '';
+
+    // Always apply v4 corrected regional tracks (superseding legacy embedded trackIds if any)
+    let trackId;
+    if (isDefaultInstrument && iso2 && CORRECTED_ISO2_TRACKS[iso2]) {
+      trackId = CORRECTED_ISO2_TRACKS[iso2];
+    } else if (isDefaultInstrument && mt && mt.file) {
+      trackId = mtTrackId || resolveCountryTrackId(country);
+    } else {
+      trackId = resolveCountryTrackId(country, instrumentSpec);
     }
 
-    const trackId = resolveCountryTrackId(country, instrumentSpec);
     const manifestHit = this._musicManifest[trackId] || {};
     const defaults = TRACK_DEFAULTS[trackId] || {};
-    const file = manifestHit.file || `assets/audio/music/${trackId}.m4a`;
+    // Only merge embedded country.musicTrack metadata when it matches the resolved trackId
+    const matchedMt = isDefaultInstrument && mt && mtTrackId === trackId ? mt : null;
+    const file = manifestHit.file || matchedMt?.file || `assets/audio/music/${trackId}.m4a`;
+
+    const originCountries = Array.isArray(manifestHit.originCountries)
+      ? manifestHit.originCountries
+      : (Array.isArray(matchedMt?.originCountries)
+        ? matchedMt.originCountries
+        : (Array.isArray(defaults.originCountries) ? defaults.originCountries : []));
+
+    // Airtight 3-tier provenance invariant:
+    // A "field_recording" played for ANY country outside its originCountries automatically
+    // downgrades to "regional_standin" so a track from one nation can never claim
+    // "Archive Field Recording" on a neighboring nation!
+    let authenticity =
+      manifestHit.authenticity || matchedMt?.authenticity || defaults.authenticity || 'field_recording';
+    if (
+      authenticity === 'field_recording' &&
+      iso2 &&
+      Array.isArray(originCountries) &&
+      originCountries.length > 0 &&
+      !originCountries.includes(iso2)
+    ) {
+      authenticity = 'regional_standin';
+    }
 
     return {
       trackId,
       file,
       url: normalizeAssetUrl(file),
-      title: manifestHit.title || defaults.title || 'Traditional World Music',
-      performer: manifestHit.performer || 'Wikimedia Commons Recording',
-      sourceFile: manifestHit.sourceFile || '',
-      license: manifestHit.license || 'CC BY-SA / Public Domain',
-      authenticity: manifestHit.authenticity || defaults.authenticity || 'field_recording',
-      region: manifestHit.region || defaults.region || country?.musicRegionLabel || '',
-      durationSec: manifestHit.durationSec || 20
+      title: manifestHit.title || matchedMt?.title || defaults.title || 'Traditional World Music',
+      performer: manifestHit.performer || matchedMt?.performer || 'Wikimedia Commons Recording',
+      sourceFile: manifestHit.sourceFile || matchedMt?.sourceFile || '',
+      license: manifestHit.license || matchedMt?.license || 'CC BY-SA / Public Domain',
+      authenticity,
+      originCountries,
+      region: manifestHit.region || matchedMt?.region || defaults.region || country?.musicRegionLabel || '',
+      durationSec: manifestHit.durationSec || matchedMt?.durationSec || defaults.durationSec || 20
     };
   }
 

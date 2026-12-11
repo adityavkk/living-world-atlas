@@ -322,7 +322,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'balkan_aksak',
-    musicTrackId: 'balalaika_slavic',
+    musicTrackId: 'russian_balalaika',
     instruments: [
       {
         id: 'tsymbaly_by',
@@ -2230,7 +2230,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'central_europe_folk',
+    musicTrackId: 'polish_baltic_folk',
     instruments: [
       {
         id: 'kokles_lv',
@@ -2429,7 +2429,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'nordic_alpine',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'central_europe_folk',
+    musicTrackId: 'polish_baltic_folk',
     instruments: [
       {
         id: 'kankles_lt',
@@ -3356,7 +3356,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'nordic_lydian',
-    musicTrackId: 'central_europe_folk',
+    musicTrackId: 'polish_baltic_folk',
     instruments: [
       {
         id: 'suka_bilgorajska_pl',
@@ -3695,7 +3695,7 @@ export const EUROPE_DATA = {
     },
     musicRegion: 'slavic_balkan',
     scaleId: 'balkan_aksak',
-    musicTrackId: 'balalaika_slavic',
+    musicTrackId: 'russian_balalaika',
     instruments: [
       {
         id: 'balalaika_ru',

@@ -2,13 +2,15 @@
 // Living World Atlas — Real Recorded World Music & Human/Honest-TTS Greeting Pipeline
 //
 // 1. Downloads real, open-licensed traditional world instrument & folk recordings
-//    from Wikimedia Commons for all 47 canonical musical traditions (zero stock
+//    from Wikimedia Commons for all 52 canonical musical traditions (zero stock
 //    Kevin MacLeod / John Bartmann, zero mislabelled tracks), extracts up to a rich
 //    20-second musical excerpt (or full source duration if shorter), loudness-normalizes
 //    (-16 LUFS), applies smooth fade-in and dynamic fade-out (duration - 1.2s), encodes
-//    crisp 56 kbps AAC (.m4a), verifies non-silent amplitude & file integrity, cleans
-//    unused leftover .m4a files, and emits assets/audio/music/manifest.json with
-//    honest titles and `authenticity: "field_recording" | "regional_standin"`.
+//    crisp 56 kbps AAC (.m4a), verifies non-silent amplitude & file integrity, measures
+//    exact rendered .m4a duration (rounded to 1 decimal), cleans unused leftover .m4a
+//    files, and emits assets/audio/music/manifest.json with honest titles, strict 3-tier
+//    `authenticity: "field_recording" | "studio_demo" | "regional_standin"`, and
+//    `originCountries: [...]` provenance arrays.
 //
 // 2. Fetches REAL HUMAN NATIVE-SPEAKER greeting recordings from Lingua Libre &
 //    Wikimedia Commons across 50+ world languages (loudness & duration verified),
@@ -60,25 +62,28 @@ const MUSIC_BITRATE = '56k';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ============================================================================
-// PART 1: 47 Canonical World Music Traditions (Honest Wikimedia Commons Audio)
+// PART 1: 52 Canonical World Music Traditions (Honest 3-Tier Provenance)
 // ============================================================================
 
 const MUSIC_TRACKS = [
-  // --- South Asia ---
+  // --- South Asia & Himalayas ---
   {
     trackId: 'sitar_raga',
     region: 'South Asia',
+    originCountries: ['IN'],
     candidates: [
       {
         file: 'File:Sitar sample yaman.ogg',
         title: 'Raga Yaman — Classical Hindustani Sitar',
         authenticity: 'field_recording',
+        originCountries: ['IN'],
         seekSec: 12
       },
       {
         file: 'File:RanjitMakkuniRagaBagBhim.ogg',
         title: 'Raga Bageshri-Bhimpalasi — Classical Hindustani Sitar',
         authenticity: 'field_recording',
+        originCountries: ['IN'],
         seekSec: 12
       }
     ],
@@ -87,92 +92,110 @@ const MUSIC_TRACKS = [
   {
     trackId: 'tabla_rhythm',
     region: 'South Asia',
+    originCountries: ['IN'],
     candidates: [
       {
         file: 'File:Tabla drums demo.oga',
         title: 'Hindustani Tabla — Classical Percussion Demo',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: ['IN'],
         seekSec: 10
       },
       {
         file: 'File:Sitar and tabla rendition - Freedom Jam, 2015.oga',
         title: 'Sitar & Tabla Live Rendition — Freedom Jam',
         authenticity: 'field_recording',
+        originCountries: ['IN'],
         seekSec: 12
       }
     ],
     searchQueries: ['tabla rhythm', 'tabla solo']
   },
   {
-    trackId: 'himalayan_folk',
-    region: 'Himalayas (Bhutan & Nepal)',
+    // Dedicated authentic Nepali Gandarbha Sarangi recording for Nepal (NP)
+    trackId: 'nepali_sarangi',
+    region: 'Nepal & Central Himalayas',
+    originCountries: ['NP'],
     candidates: [
       {
         file: 'File:Sarangi Music by Balaram Gandarbha.ogg',
-        title: 'Himalayan Gandarbha Sarangi — Mountain Folk Strings',
+        title: 'Nepali Gandarbha Sarangi — Mountain Folk Strings',
         performerOverride: 'Balaram Gandarbha (rec. Krish Dulal)',
-        authenticity: 'regional_standin',
+        authenticity: 'field_recording',
+        originCountries: ['NP'],
         seekSec: 1
-      },
+      }
+    ],
+    searchQueries: ['sarangi nepal']
+  },
+  {
+    // Dedicated Himalayan Buddhist monastic tradition for Bhutan (BT), honestly regional_standin
+    trackId: 'himalayan_folk',
+    region: 'Eastern Himalayas (Bhutan & Tibet)',
+    originCountries: [],
+    candidates: [
       {
         file: 'File:Samuel Corwin - 09 - Tibetan Monks Chanting at Gyuto Branch Monastery House No 422 McLeod Ganj.ogg',
         title: 'Gyuto Monastery Chanting — Himalayan Buddhist Tradition',
         performerOverride: 'Gyuto Branch Monastery (rec. Samuel Corwin)',
         authenticity: 'regional_standin',
+        originCountries: [],
         seekSec: 14
       },
       {
         file: 'File:Small tibetan singing bowl.ogg',
         title: 'Himalayan Singing Bowl — Acoustic Overtones',
-        authenticity: 'regional_standin',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       }
     ],
-    searchQueries: ['sarangi nepal', 'tibetan singing bowl']
+    searchQueries: ['tibetan chanting', 'tibetan singing bowl']
   },
   {
+    // REPLACED Tanzanian Ngoma on Maldives (MV) with South Asian coastal Indian Ocean percussion (Kerala Chenda Melam)
     trackId: 'indian_ocean_percussion',
-    region: 'Indian Ocean Maritime Islands',
+    region: 'Indian Ocean & South Asian Coast',
+    originCountries: ['IN'],
     candidates: [
       {
-        file: 'File:Ngoma Traditional Dance Song- Tanzania.flac',
-        title: 'Swahili Coast Ngoma — Indian Ocean Maritime Drum Tradition',
-        performerOverride: 'Agness Abubakar Saidi',
+        file: 'File:Pandi Melam.ogg',
+        title: 'Pandi Melam — South Asian Coastal Indian Ocean Percussion',
+        performerOverride: 'Kerala Chenda & Ilathalam Ensemble (rec. Manojk)',
         authenticity: 'regional_standin',
-        seekSec: 0
+        originCountries: ['IN'],
+        seekSec: 14
       },
       {
-        file: 'File:Ngoma Ya Kurema, chant de rameurs.ogg',
-        title: 'Ngoma Ya Kurema — Western Indian Ocean Oarsmen Percussion',
-        performerOverride: 'Traditional Mozambique Maritime Ensemble',
+        file: 'File:Chenda melam at temple 02.ogg',
+        title: 'Chenda Melam — Kerala Coastal Temple Percussion',
+        performerOverride: 'Kerala Temple Ensemble (rec. Vis M)',
         authenticity: 'regional_standin',
-        seekSec: 12
-      },
-      {
-        file: 'File:Budi Gadi music 02.ogg',
-        title: 'Tumdak & Tamak — South Asian Traditional Drums',
-        authenticity: 'regional_standin',
-        seekSec: 10
+        originCountries: ['IN'],
+        seekSec: 18
       }
     ],
-    searchQueries: ['swahili drum ngoma', 'african drums traditional']
+    searchQueries: ['chenda melam kerala', 'south asian drums']
   },
 
   // --- East & Inner Asia ---
   {
     trackId: 'koto_japan',
     region: 'East Asia',
+    originCountries: ['JP'],
     candidates: [
       {
         file: 'File:Koto performance.ogg',
         title: 'Koto — Traditional Japanese 13-String Zither',
         authenticity: 'field_recording',
+        originCountries: ['JP'],
         seekSec: 3
       },
       {
         file: 'File:Kojonotsuki.ogg',
         title: 'Kōjō no Tsuki — Traditional Japanese Melody',
         authenticity: 'field_recording',
+        originCountries: ['JP'],
         seekSec: 4
       }
     ],
@@ -181,12 +204,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'shakuhachi_japan',
     region: 'East Asia',
+    originCountries: ['JP'],
     candidates: [
       {
         file: 'File:Shikanotoone new.ogg',
         title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute',
         performerOverride: 'Araki Kodō III (1879–1935)',
         authenticity: 'field_recording',
+        originCountries: ['JP'],
         seekSec: 18
       },
       {
@@ -194,6 +219,7 @@ const MUSIC_TRACKS = [
         title: 'Shika no Tōne — Honkyoku Bamboo Shakuhachi Flute',
         performerOverride: 'Araki Kodō III (1879–1935)',
         authenticity: 'field_recording',
+        originCountries: ['JP'],
         seekSec: 18
       }
     ],
@@ -202,17 +228,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'guzheng_china',
     region: 'East Asia',
+    originCountries: ['CN'],
     candidates: [
       {
         file: 'File:Guqin-Yangguan Sandie.ogg',
         title: 'Yangguan Sandie — Classical Chinese Guqin Zither',
         authenticity: 'field_recording',
+        originCountries: ['CN'],
         seekSec: 16
       },
       {
         file: 'File:Guqin-Zuiyu Changwan.ogg',
         title: 'Zuiyu Changwan — Classical Chinese Guqin Zither',
         authenticity: 'field_recording',
+        originCountries: ['CN'],
         seekSec: 16
       }
     ],
@@ -221,18 +250,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'erhu_china',
     region: 'East Asia',
+    originCountries: ['CN'],
     candidates: [
       {
         file: 'File:二泉映月.ogg',
         title: 'Erquan Yingyue — Expressive Chinese Erhu',
         performerOverride: 'Abing (trad.), recorded by David290',
         authenticity: 'field_recording',
+        originCountries: ['CN'],
         seekSec: 18
       },
       {
         file: 'File:江河水.ogg',
         title: 'Jiang He Shui — Expressive Chinese Erhu',
         authenticity: 'field_recording',
+        originCountries: ['CN'],
         seekSec: 16
       }
     ],
@@ -241,17 +273,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'gayageum_korea',
     region: 'East Asia',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Traditional gayageum play.ogg',
-        title: 'Traditional Gayageum — Korean 12-String Zither',
-        authenticity: 'field_recording',
+        title: 'Traditional Gayageum — Korean 12-String Zither Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       },
       {
         file: 'File:Janggu.ogg',
-        title: 'Janggu — Korean Hourglass Drum',
-        authenticity: 'field_recording',
+        title: 'Janggu — Korean Hourglass Drum Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 2
       }
     ],
@@ -260,17 +295,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'morin_khuur_mongolia',
     region: 'Inner Asia',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Overtone singing - Tuvan Sygyt.ogg',
-        title: 'Tuvan Sygyt Overtone Singing — Inner Asian Steppe Khoomei',
-        authenticity: 'regional_standin',
+        title: 'Tuvan Sygyt Overtone Singing — Steppe Khoomei Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 2
       },
       {
         file: 'File:Throat singing - Tuvan Chylandyk style.ogg',
-        title: 'Tuvan Chylandyk Throat Singing — Inner Asian Steppe',
-        authenticity: 'regional_standin',
+        title: 'Tuvan Chylandyk Throat Singing — Steppe Khoomei Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 2
       }
     ],
@@ -281,17 +319,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'oud_arabic',
     region: 'Middle East & North Africa',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Oud music by Andy R. Jordan 2v2.mp3',
         title: 'Solo Arabic Oud — Maqam Improvisation',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 6
       },
       {
         file: 'File:OUD.ogg',
-        title: 'Classical Arabic Oud — Solo Strings',
-        authenticity: 'field_recording',
+        title: 'Classical Arabic Oud — Solo Strings Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       }
     ],
@@ -300,17 +341,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'darbuka_middle_east',
     region: 'Middle East & North Africa',
+    originCountries: ['EG'],
     candidates: [
       {
         file: 'File:Darbuka.ogg',
-        title: 'Egyptian Darbuka — Middle Eastern Goblet Drum',
-        authenticity: 'field_recording',
+        title: 'Egyptian Darbuka — Middle Eastern Goblet Drum Demo',
+        authenticity: 'studio_demo',
+        originCountries: ['EG'],
         seekSec: 0
       },
       {
         file: 'File:Baladi Ejemplo.ogg',
-        title: 'Baladi Rhythm — Middle Eastern Goblet Drum',
-        authenticity: 'field_recording',
+        title: 'Baladi Rhythm — Middle Eastern Goblet Drum Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 0
       }
     ],
@@ -319,17 +363,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'santoor_persia',
     region: 'Persia & Iranian Plateau',
+    originCountries: ['IR'],
     candidates: [
       {
         file: 'File:Sadeghi-Dehlavi-Concertino for Santur.ogg',
         title: 'Concertino for Santur — Persian Hammered Dulcimer',
         authenticity: 'field_recording',
+        originCountries: ['IR'],
         seekSec: 12
       },
       {
         file: 'File:Payvar-Dehlavi-Concertino for Santur.ogg',
         title: 'Concertino for Santur — Faramarz Payvar & Hossein Dehlavi',
         authenticity: 'field_recording',
+        originCountries: ['IR'],
         seekSec: 12
       }
     ],
@@ -338,18 +385,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'duduk_armenia',
     region: 'Caucasus',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Sound of Armenian Duduk.ogg',
-        title: 'Apricot-Wood Duduk — Armenian Double-Reed Melody',
+        title: 'Apricot-Wood Duduk — Armenian Double-Reed Demo',
         performerOverride: 'I. Mazia',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 10
       },
       {
         file: 'File:SERGO.TEL - April - duduk-improvisation2.ogg',
         title: 'Armenian Duduk Improvisation',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 8
       }
     ],
@@ -358,17 +408,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'saz_turkey',
     region: 'Anatolia',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Saz (sonido del instrumento).ogg',
-        title: 'Bağlama Saz — Anatolian Long-Necked Lute',
-        authenticity: 'field_recording',
+        title: 'Bağlama Saz — Anatolian Long-Necked Lute Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 6
       },
       {
         file: 'File:Husseyni Saz Semayissi .ogg',
         title: 'Hüseyni Saz Semaisi — Anatolian Classical Ensemble',
         authenticity: 'field_recording',
+        originCountries: ['TR'],
         seekSec: 8
       }
     ],
@@ -377,17 +430,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'komuz_central_asia',
     region: 'Central Asia',
+    originCountries: ['UZ'],
     candidates: [
       {
         file: 'File:Uzbek music.ogg',
         title: 'Uzbek Traditional Folk Ensemble — Central Asian Silk Road',
         authenticity: 'field_recording',
+        originCountries: ['UZ'],
         seekSec: 16
       },
       {
         file: 'File:Ustad Gada Mohammad - Rababa.ogg',
         title: 'Central Asian Rubab — Ustad Gada Mohammad',
         authenticity: 'field_recording',
+        originCountries: ['AF'],
         seekSec: 10
       }
     ],
@@ -398,17 +454,20 @@ const MUSIC_TRACKS = [
   {
     trackId: 'gamelan_indonesia',
     region: 'Southeast Asia',
+    originCountries: ['ID'],
     candidates: [
       {
         file: 'File:Bali xylophone.ogg',
         title: 'Balinese Gamelan Xylophone — Field Recording',
         authenticity: 'field_recording',
+        originCountries: ['ID'],
         seekSec: 12
       },
       {
         file: 'File:Gendér Wayang (1928).ogg',
         title: 'Balinese Gendér Wayang (1928) — Bronze Metallophones',
         authenticity: 'field_recording',
+        originCountries: ['ID'],
         seekSec: 10
       }
     ],
@@ -417,12 +476,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'khaen_southeast_asia',
     region: 'Southeast Asia',
+    originCountries: ['TH'],
     candidates: [
       {
         file: 'File:Piphat in Wat Khung Taphao.ogg',
         title: 'Piphat Temple Ensemble — Wat Khung Taphao, Thailand',
         performerOverride: 'Wat Khung Taphao Ensemble (rec. Tevaprapas)',
         authenticity: 'field_recording',
+        originCountries: ['TH'],
         seekSec: 22
       }
     ],
@@ -431,18 +492,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'dan_bau_vietnam',
     region: 'Southeast Asia',
+    originCountries: ['VN'],
     candidates: [
       {
         file: 'File:Len ngan - Thanh Tung.ogg',
         title: 'Lên Ngàn — Vietnamese Đàn Bầu Monochord',
         performerOverride: 'Nguyễn Thanh Tùng',
         authenticity: 'field_recording',
+        originCountries: ['VN'],
         seekSec: 16
       },
       {
         file: 'File:Những Hạt Giống Mới.ogg',
         title: 'Những Hạt Giống Mới — Vietnamese Traditional Ensemble',
         authenticity: 'field_recording',
+        originCountries: ['VN'],
         seekSec: 12
       }
     ],
@@ -453,11 +517,13 @@ const MUSIC_TRACKS = [
   {
     trackId: 'kora_west_africa',
     region: 'West Africa',
+    originCountries: ['ML', 'SN', 'GM', 'GN'],
     candidates: [
       {
         file: 'File:The calabash and the kora.ogv',
         title: 'West African Kora & Calabash — Live Field Recording',
         authenticity: 'field_recording',
+        originCountries: ['ML', 'SN', 'GM', 'GN'],
         allowVideoExtract: true,
         seekSec: 0
       },
@@ -466,12 +532,14 @@ const MUSIC_TRACKS = [
         title: 'Balafon de Néba Solo — West African Sénoufo Tradition',
         performerOverride: 'Néba Solo (rec. KONE IF)',
         authenticity: 'field_recording',
+        originCountries: ['ML', 'CI', 'BF'],
         seekSec: 8
       },
       {
         file: 'File:Le son de balafon sénoufo.ogg',
         title: 'Sénoufo Balafon — West African Mandé Tradition',
         authenticity: 'field_recording',
+        originCountries: ['CI', 'ML', 'BF'],
         seekSec: 6
       }
     ],
@@ -479,91 +547,148 @@ const MUSIC_TRACKS = [
   },
   {
     trackId: 'djembe_balafon_africa',
-    region: 'West & Central Africa',
+    region: 'West Africa',
+    originCountries: ['CI', 'BF', 'ML'],
     candidates: [
       {
         file: 'File:Performance musicale sénoufo, balafon accompagné du djembé.ogg',
         title: 'Sénoufo Balafon & Djembe — West African Polyrhythm',
         authenticity: 'field_recording',
+        originCountries: ['CI', 'BF', 'ML'],
         seekSec: 4
       },
       {
         file: 'File:Djembee2.ogg',
-        title: 'West African Djembe — Solo Goblet Drum',
-        authenticity: 'field_recording',
+        title: 'West African Djembe — Solo Goblet Drum Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       }
     ],
     searchQueries: ['djembe rhythm', 'west african balafon djembe']
   },
   {
+    // NEW dedicated East African Rift & Great Lakes track (TZ = field_recording; KE, UG, RW, BI, SS = regional_standin)
+    trackId: 'east_african_ngoma',
+    region: 'East Africa & Great Lakes',
+    originCountries: ['TZ'],
+    candidates: [
+      {
+        file: 'File:Ngoma Traditional Dance Song- Tanzania.flac',
+        title: 'Swahili Coast Ngoma — Traditional Tanzanian Dance Song',
+        performerOverride: 'Agness Abubakar Saidi',
+        authenticity: 'field_recording',
+        originCountries: ['TZ'],
+        seekSec: 0
+      }
+    ],
+    searchQueries: ['swahili drum ngoma', 'tanzania traditional song']
+  },
+  {
+    // NEW dedicated Central African Congo Basin track (CG, CD = field_recording; AO, CF, GA, GQ, CM = regional_standin)
+    trackId: 'central_african_folk',
+    region: 'Central Africa & Congo Basin',
+    originCountries: ['CG', 'CD'],
+    candidates: [
+      {
+        file: 'File:Yo carre samou na rumba.ogg',
+        title: 'Toi Carre et la Rumba — Traditional Congolese Lari Ensemble',
+        performerOverride: 'Paul Carre (Moyen-Congo Archive, rec. Herbert Pepper)',
+        authenticity: 'field_recording',
+        originCountries: ['CG', 'CD'],
+        seekSec: 12
+      },
+      {
+        file: 'File:Yebela kele.ogg',
+        title: 'Yebela Kele — Traditional Congolese Nsambi Pluriarc Chant',
+        performerOverride: 'Traditional Moyen-Congo Ensemble (rec. Herbert Pepper)',
+        authenticity: 'field_recording',
+        originCountries: ['CG', 'CD'],
+        seekSec: 12
+      },
+      {
+        file: "File:Lem'Boumga B.ogg",
+        title: "Lem'Boumga (1931) — Traditional Congolese Lingala Song",
+        performerOverride: 'Traditional Congolese Singers (1931 Archive)',
+        authenticity: 'field_recording',
+        originCountries: ['CG', 'CD'],
+        seekSec: 10
+      }
+    ],
+    searchQueries: ['congo traditional music', 'lingala traditional song']
+  },
+  {
+    // Strictly Southern Africa (ZW = field_recording; ZM, MW, MZ, ZA, BW, NA, LS, SZ = regional_standin)
     trackId: 'mbira_southern_africa',
-    region: 'Southern & East Africa',
+    region: 'Southern Africa',
+    originCountries: ['ZW'],
     candidates: [
       {
         file: 'File:Kalimba Saungweme.ogg',
         title: 'Shona Kalimba / Mbira (Saungweme Tuning)',
         authenticity: 'field_recording',
+        originCountries: ['ZW'],
         seekSec: 0
       },
       {
         file: 'File:Kalimba Nyamaropa (C Mixolydian mode).ogg',
         title: 'Shona Kalimba / Mbira (Nyamaropa Mode)',
         authenticity: 'field_recording',
+        originCountries: ['ZW'],
         seekSec: 0
       },
       {
         file: 'File:Kalimba Mavembe (C Phrygian Mode).ogg',
         title: 'Shona Kalimba / Mbira (Mavembe Mode)',
         authenticity: 'field_recording',
+        originCountries: ['ZW'],
         seekSec: 0
       }
     ],
     searchQueries: ['mbira shona', 'kalimba nyamaropa']
   },
   {
-    // REPLACED John Bartmann stock with REAL Ethiopian Begena plucked lyre recording!
+    // Strictly Horn of Africa (ET = field_recording; ER, DJ, SO = regional_standin)
     trackId: 'krar_ethiopia',
-    region: 'Horn & East Africa',
+    region: 'Horn of Africa',
+    originCountries: ['ET'],
     candidates: [
       {
         file: 'File:BegenaScalePlucked.ogg',
         title: 'Ethiopian Begena Lyre — Traditional Horn of Africa Strings',
         performerOverride: 'Temesgen Hussein (Temambiru)',
         authenticity: 'field_recording',
+        originCountries: ['ET'],
         seekSec: 1
-      },
-      {
-        file: 'File:Ngoma Traditional Dance Song- Tanzania.flac',
-        title: 'East African Ngoma Dance & Drum — Tanzania Field Recording',
-        performerOverride: 'Agness Abubakar Saidi',
-        authenticity: 'regional_standin',
-        seekSec: 0
       },
       {
         file: 'File:"Oktoobar Waa Tee Waa Tuma-" (What\'s October, what is it-)- Hoboladda Waaberi.oga',
         title: 'Hoboladda Waaberi — Horn of Africa Traditional Ensemble',
         performerOverride: 'Hoboladda Waaberi (Taariikh Archive)',
-        authenticity: 'regional_standin',
+        authenticity: 'field_recording',
+        originCountries: ['SO'],
         seekSec: 18
       }
     ],
-    searchQueries: ['begena ethiopia', 'swahili drum ngoma']
+    searchQueries: ['begena ethiopia']
   },
   {
     trackId: 'valiha_madagascar',
-    region: 'Madagascar & Indian Ocean',
+    region: 'Madagascar & Western Indian Ocean',
+    originCountries: ['MG'],
     candidates: [
       {
         file: 'File:Old Lullaby - Iny Hono Izy Ravorona - Take Him-Her With You O Bird (Bamboo Valiha).ogg',
         title: 'Iny Hono Izy Ravorona — Malagasy Bamboo Valiha',
         authenticity: 'field_recording',
+        originCountries: ['MG'],
         seekSec: 8
       },
       {
         file: 'File:OldMalagasyFolkSongDiavolanaSteelStringValiha.ogg',
         title: 'Diavolana — Malagasy Steel-String Valiha',
         authenticity: 'field_recording',
+        originCountries: ['MG'],
         seekSec: 8
       }
     ],
@@ -574,12 +699,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'bagpipes_celtic',
     region: 'Celtic & British Isles',
+    originCountries: ['GB'],
     candidates: [
       {
         file: 'File:Skye Boat Song.ogg',
         title: 'Skye Boat Song — Scottish Highland Bagpipes',
         performerOverride: 'Clan Stewart Pipe Band',
         authenticity: 'field_recording',
+        originCountries: ['GB'],
         seekSec: 4
       },
       {
@@ -587,34 +714,39 @@ const MUSIC_TRACKS = [
         title: 'Gavotte de Guémené-sur-Scorff (1927) — Breton Biniou',
         performerOverride: 'MM. Le Guennec & Le Bouc (1927)',
         authenticity: 'field_recording',
+        originCountries: ['FR'],
         seekSec: 10
       }
     ],
     searchQueries: ['highland bagpipes', 'celtic bagpipes']
   },
   {
-    // REPLACED Kevin MacLeod stock (`Achaidh Cheide`) with REAL acoustic Celtic harp!
+    // Breton Celtic harp — origin FR, honestly regional_standin when played on Ireland (IE)!
     trackId: 'celtic_harp',
-    region: 'Ireland & Atlantic Celtic Europe',
+    region: 'Atlantic Celtic Europe',
+    originCountries: ['FR'],
     candidates: [
       {
         file: "File:Chant harpe ar c'hraoñv kelvez - plouider.ogg",
-        title: "Ar C'hraoñv Kelvez — Traditional Celtic Harp",
+        title: "Ar C'hraoñv Kelvez — Traditional Breton Celtic Harp",
         performerOverride: "Nolwenn Philippe & Agnès Dauneau (Centre Breton d'Art Populaire)",
         authenticity: 'field_recording',
+        originCountries: ['FR'],
         seekSec: 6
       },
       {
         file: 'File:Baidin Feidhlimidh tinwhistleD.ogg',
         title: 'Báidín Fheilimí — Traditional Irish Tin Whistle Air',
         performerOverride: 'Jules Grandgagnage',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       },
       {
         file: 'File:The Wind that Shakes the Barley.ogg',
         title: 'The Wind That Shakes the Barley — Irish Folk Fiddle',
         authenticity: 'field_recording',
+        originCountries: ['IE'],
         seekSec: 6
       }
     ],
@@ -623,32 +755,36 @@ const MUSIC_TRACKS = [
   {
     trackId: 'flamenco_guitar',
     region: 'Spain & Iberia',
+    originCountries: ['ES'],
     candidates: [
       {
         file: 'File:Tango de triana.ogg',
         title: 'Tango de Triana — Andalusian Flamenco Guitar',
         authenticity: 'field_recording',
+        originCountries: ['ES'],
         seekSec: 4
       },
       {
         file: 'File:JCZA - JCzarnecki-Flamenco.ogg',
         title: 'Andalusian Flamenco Guitar Solo',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 6
       }
     ],
     searchQueries: ['flamenco guitar', 'andalusian flamenco']
   },
   {
-    // NEW dedicated regional track for IT, SM, VA, MT!
     trackId: 'italian_folk',
     region: 'Italy & Central Mediterranean',
+    originCountries: ['IT'],
     candidates: [
       {
         file: 'File:ICBSA Ricci - Celebre tarantella.ogg',
         title: 'Celebre Tarantella — Traditional Neapolitan Ensemble',
         performerOverride: 'Dino Olivieri (La Voce del Padrone / ICBSA, 1956)',
         authenticity: 'field_recording',
+        originCountries: ['IT'],
         seekSec: 12
       },
       {
@@ -656,6 +792,7 @@ const MUSIC_TRACKS = [
         title: 'Bevagna Spring Festival — Umbrian Folk Accordion Band',
         performerOverride: 'Bevagna Folk Band (rec. Zyance, 2007)',
         authenticity: 'field_recording',
+        originCountries: ['IT'],
         seekSec: 16
       },
       {
@@ -663,21 +800,23 @@ const MUSIC_TRACKS = [
         title: 'Concerto for Two Italian Mandolins (RV 532)',
         performerOverride: 'The Modena Chamber Orchestra',
         authenticity: 'field_recording',
+        originCountries: ['IT'],
         seekSec: 10
       }
     ],
     searchQueries: ['tarantella neapolitan', 'italian mandolin']
   },
   {
-    // NEW dedicated regional track for PT!
     trackId: 'portuguese_fado',
     region: 'Portugal & Lusophone Atlantic',
+    originCountries: ['PT'],
     candidates: [
       {
         file: 'File:Tic Tac Fado Instrumental.ogg',
         title: 'Tic Tac Fado — Portuguese Guitarra & Fado Ensemble',
         performerOverride: 'Fado Orchester Celestino Odemira & João Pedro Cunha',
         authenticity: 'field_recording',
+        originCountries: ['PT'],
         seekSec: 14
       },
       {
@@ -685,6 +824,7 @@ const MUSIC_TRACKS = [
         title: 'Tic Tac Fado — Traditional Portuguese Fado',
         performerOverride: 'Fado Orchester Celestino Odemira',
         authenticity: 'field_recording',
+        originCountries: ['PT'],
         seekSec: 14
       }
     ],
@@ -693,12 +833,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'nyckelharpa_nordic',
     region: 'Scandinavia & North Atlantic',
+    originCountries: ['SE'],
     candidates: [
       {
         file: 'File:Sound example Nyckelharpa - SMV - X5361.wav',
         title: 'Swedish Nyckelharpa — Nordic Keyed Fiddle',
         performerOverride: 'Swedish Museum of Performing Arts (SMV)',
         authenticity: 'field_recording',
+        originCountries: ['SE'],
         seekSec: 6
       },
       {
@@ -706,21 +848,23 @@ const MUSIC_TRACKS = [
         title: 'Swedish Nyckelharpa — Archival Keyed Fiddle',
         performerOverride: 'Swedish Museum of Performing Arts (SMV)',
         authenticity: 'field_recording',
+        originCountries: ['SE'],
         seekSec: 6
       }
     ],
     searchQueries: ['nyckelharpa', 'nordic folk fiddle']
   },
   {
-    // NEW dedicated regional track for FI & EE!
     trackId: 'kantele_nordic',
     region: 'Finland & Baltic Finnic Europe',
+    originCountries: ['FI'],
     candidates: [
       {
         file: 'File:DIY kantele sample raw.ogg',
         title: 'Traditional 5-String Kantele — Finnish Plucked Zither',
         performerOverride: 'Olli Niemitalo',
         authenticity: 'field_recording',
+        originCountries: ['FI'],
         seekSec: 4
       },
       {
@@ -728,21 +872,23 @@ const MUSIC_TRACKS = [
         title: 'Bondens Första Vals — Archival Finnish Folk Music (1957)',
         performerOverride: 'Sveriges Radio Finlandsresan 1957 (SMV)',
         authenticity: 'field_recording',
+        originCountries: ['FI'],
         seekSec: 6
       }
     ],
     searchQueries: ['kantele finland']
   },
   {
-    // REPLACED Romanian tulnic (`Anica Drăgoi`) with REAL Swiss Alphorn players!
     trackId: 'alphorn_alpine',
     region: 'Alpine Europe (Switzerland, Austria & Liechtenstein)',
+    originCountries: ['CH'],
     candidates: [
       {
         file: 'File:Alphornbläser. 2012-03-11. Walensee, Switzerland.webm',
         title: 'Swiss Alphorn Ensemble at Walensee — Alpine Horn',
         performerOverride: 'Walensee Alphorn Players (rec. Shesmax)',
         authenticity: 'field_recording',
+        originCountries: ['CH'],
         allowVideoExtract: true,
         seekSec: 6
       },
@@ -751,37 +897,32 @@ const MUSIC_TRACKS = [
         title: 'Euregio Alphorn Quartet — Alpine Mountain Horn',
         performerOverride: 'Euregio-Alphorngruppe (rec. Jan Czeczotka)',
         authenticity: 'field_recording',
+        originCountries: ['DE', 'AT'],
         allowVideoExtract: true,
         seekSec: 6
-      },
-      {
-        file: 'File:Alphorn players on top of Mount Pilatus with paraglider in background.webm',
-        title: 'Swiss Alphorn on Mount Pilatus — Alpine Horn',
-        performerOverride: 'Mount Pilatus Alphorn Players (rec. Mattsjc)',
-        authenticity: 'field_recording',
-        allowVideoExtract: true,
-        seekSec: 0
       },
       {
         file: 'File:Einzug der Greifler in Bulle.ogg',
         title: 'Einzug der Greifler in Bulle — Swiss Schwyzerörgeli Folk',
         performerOverride: 'Mosibuebä (Paul Lüönd)',
         authenticity: 'field_recording',
+        originCountries: ['CH'],
         seekSec: 10
       }
     ],
     searchQueries: ['swiss schwyzerörgeli', 'alpine ländler']
   },
   {
-    // REPLACED Vivaldi Accordion Orchestra & Kevin MacLeod with REAL 1935 French Bal-Musette!
     trackId: 'accordion_musette',
     region: 'Western Europe (France & Benelux)',
+    originCountries: ['FR'],
     candidates: [
       {
         file: 'File:Joinville-musette (1935, Gramophone K 7624).ogg',
         title: 'Joinville-Musette (1935) — French Bal-Musette Accordion',
         performerOverride: 'Marcel Bertal & Louis Maubon (1935)',
         authenticity: 'field_recording',
+        originCountries: ['FR'],
         seekSec: 12
       },
       {
@@ -789,76 +930,129 @@ const MUSIC_TRACKS = [
         title: 'Une Femme, Un Accordéon (1938) — Parisian Chanson & Accordion',
         performerOverride: 'Lys Gauty (1938)',
         authenticity: 'field_recording',
+        originCountries: ['FR'],
         seekSec: 6
       }
     ],
     searchQueries: ['joinville musette', 'accordéon france']
   },
   {
-    // NEW dedicated regional track for PL, CZ, SK, HU, LT, LV!
+    // Honestly marked studio_demo (US Air Force Band concert arrangement of Monti's Csárdás) for HU, CZ, SK
     trackId: 'central_europe_folk',
-    region: 'Central & Baltic Europe',
+    region: 'Central Europe (Hungary, Czechia & Slovakia)',
+    originCountries: [],
     candidates: [
       {
         file: 'File:USAFB Czardas.ogg',
-        title: 'Csárdás — Central European & Hungarian Folk Dance',
-        performerOverride: 'Vittorio Monti (trad. Hungarian Csárdás)',
-        authenticity: 'field_recording',
+        title: 'Csárdás (Monti) — Concert Band Arrangement',
+        performerOverride: 'United States Air Force Band (comp. Vittorio Monti)',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 14
-      },
-      {
-        file: "File:Polish National Dance Charles D'Almaine.ogg",
-        title: 'Polish National Dance (c. 1900) — Central European Folk Violin',
-        performerOverride: "Charles D'Almaine (c. 1900)",
-        authenticity: 'field_recording',
-        seekSec: 10
-      },
+      }
+    ],
+    searchQueries: ['hungarian csardas']
+  },
+  {
+    // NEW dedicated Polish & Baltic archival folk track (PL = field_recording; LT, LV = regional_standin)
+    trackId: 'polish_baltic_folk',
+    region: 'Poland & Baltic Europe',
+    originCountries: ['PL'],
+    candidates: [
       {
         file: 'File:Zakukała kukoveczka przed dvorę.ogg',
         title: 'Zakukała Kukoveczka (1946) — Traditional Polish Folk Song',
-        performerOverride: 'Hildegarda Hintzówna (1946)',
+        performerOverride: 'Hildegarda Hintzówna (ISPAN Sound Archive, 1946)',
         authenticity: 'field_recording',
-        seekSec: 4
+        originCountries: ['PL'],
+        seekSec: 2
+      },
+      {
+        file: "File:Polish National Dance Charles D'Almaine.ogg",
+        title: 'Polish National Dance (c. 1900) — Traditional Polish Folk Violin',
+        performerOverride: "Charles D'Almaine (c. 1900)",
+        authenticity: 'field_recording',
+        originCountries: ['PL'],
+        seekSec: 10
+      },
+      {
+        file: "File:Div' dūjiņas gaisā skrēja.ogg",
+        title: "Div' Dūjiņas Gaisā Skrēja — Traditional Latvian Folk Song",
+        performerOverride: 'Lizete Iesmiņa-Mihelsone',
+        authenticity: 'field_recording',
+        originCountries: ['LV'],
+        seekSec: 10
       }
     ],
-    searchQueries: ['hungarian csardas', 'polish folk song']
+    searchQueries: ['polish folk song', 'latvian folk song']
   },
   {
-    // UPGRADED from synthetic Pracchia-78 Korobeiniki to REAL acoustic East Slavic Bandura!
+    // Strictly Ukraine (UA) — Filaret Kolessa 1908 Ukrainian Bandura field archive!
     trackId: 'balalaika_slavic',
-    region: 'Slavic & Eastern Europe',
+    region: 'Ukraine',
+    originCountries: ['UA'],
     candidates: [
       {
         file: 'File:Hnat Honcharenko - Dudochka b.flac',
-        title: 'Dudochka — Traditional East Slavic Bandura Dance',
-        performerOverride: 'Hnat Honcharenko (Filaret Kolessa Archive)',
+        title: 'Dudochka — Traditional Ukrainian Bandura Dance',
+        performerOverride: 'Hnat Honcharenko (Filaret Kolessa Archive, 1908)',
         authenticity: 'field_recording',
+        originCountries: ['UA'],
         seekSec: 6
-      },
-      {
-        file: 'File:Tumbalalaika.ogg',
-        title: 'Tumbalalaika — Eastern European Folk Ballad',
-        authenticity: 'field_recording',
-        seekSec: 12
       }
     ],
-    searchQueries: ['bandura folk', 'eastern european balalaika']
+    searchQueries: ['bandura ukraine']
+  },
+  {
+    // NEW dedicated archival Russian folk track (RU = field_recording; BY = regional_standin)
+    trackId: 'russian_balalaika',
+    region: 'Russia & East Slavic Tradition',
+    originCountries: ['RU'],
+    candidates: [
+      {
+        file: 'File:Калинка. Альберт Янпольский (IA 78 kalinka albert-janpolski gbia0420126a).flac',
+        title: 'Kalinka — Archival Russian Folk Song',
+        performerOverride: 'Albert Janpolski (Victor Records Archival 78rpm)',
+        authenticity: 'field_recording',
+        originCountries: ['RU'],
+        seekSec: 14
+      },
+      {
+        file: 'File:Nadezhda Plevitskaya Za morem sinichka.ogg',
+        title: 'Za Morem Sinichka — Traditional Russian Folk Dance Song',
+        performerOverride: 'Nadezhda Plevitskaya (Archival Recording)',
+        authenticity: 'field_recording',
+        originCountries: ['RU'],
+        seekSec: 12
+      },
+      {
+        file: 'File:Kak u nashix u vorot.ogg',
+        title: 'Kak u Nashikh u Vorot — Traditional Russian Folk Melody',
+        authenticity: 'field_recording',
+        originCountries: ['RU'],
+        seekSec: 6
+      }
+    ],
+    searchQueries: ['russian folk song', 'kalinka']
   },
   {
     trackId: 'bouzouki_greek',
     region: 'Greece & Eastern Mediterranean',
+    originCountries: ['GR'],
     candidates: [
       {
         file: 'File:Tha Se Klepso, Rebetiko.ogg',
         title: 'Tha Se Klepso — Greek Rebetiko Bouzouki',
-        performerOverride: 'Kostas Roukounas (Rebetiko Archive)',
+        performerOverride: 'Kostas Roukounas (Rebetiko Archive, 1934)',
         authenticity: 'field_recording',
+        originCountries: ['GR'],
         seekSec: 8
       },
       {
         file: 'File:Neo Hasapaki, Rebetiko.ogg',
         title: 'Neo Hasapaki — Greek Rebetiko Bouzouki',
         authenticity: 'field_recording',
+        originCountries: ['GR'],
         seekSec: 8
       }
     ],
@@ -867,12 +1061,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'balkan_folk',
     region: 'Balkans & Southeastern Europe',
+    originCountries: ['RS'],
     candidates: [
       {
         file: 'File:Oj javore i kolo - Cicvarici.ogg',
         title: 'Oj Javore i Kolo (1904) — Traditional Serbian Kolo',
         performerOverride: 'Muzička družina Cicvarić (1904)',
         authenticity: 'field_recording',
+        originCountries: ['RS'],
         seekSec: 14
       }
     ],
@@ -881,37 +1077,41 @@ const MUSIC_TRACKS = [
 
   // --- Americas ---
   {
-    // REPLACED Petrolini Italian «Gastone» with REAL Rioplatense Bandoneón & Buenos Aires Tango!
+    // UPGRADED from solo Bandoneón demo to genuine 1912 Buenos Aires Tango Quartet!
     trackId: 'bandoneon_tango',
     region: 'Southern Cone (Argentina & Uruguay)',
+    originCountries: ['AR'],
     candidates: [
-      {
-        file: 'File:Bandoneón.ogg',
-        title: 'Solo Bandoneón — Rioplatense Tango Bellows',
-        performerOverride: 'Poniol60',
-        authenticity: 'field_recording',
-        seekSec: 0
-      },
       {
         file: 'File:JuanMaglio Pacho-LaGauchaManuela-(1912).ogg',
         title: 'La Gaucha Manuela (1912) — Buenos Aires Bandoneón Tango Quartet',
-        performerOverride: 'Juan Maglio "Pacho" Quartet (1912)',
+        performerOverride: 'Juan Maglio "Pacho" Quartet (Buenos Aires, 1912)',
         authenticity: 'field_recording',
+        originCountries: ['AR'],
         seekSec: 12
+      },
+      {
+        file: 'File:Bandoneón.ogg',
+        title: 'Solo Bandoneón — Studio Acoustic Demonstration',
+        performerOverride: 'Poniol60',
+        authenticity: 'studio_demo',
+        originCountries: [],
+        seekSec: 0
       }
     ],
     searchQueries: ['bandoneon tango', 'argentine tango']
   },
   {
-    // NEW dedicated regional track for PY!
     trackId: 'paraguayan_harp',
-    region: 'Paraguay & Río de la Plata / South American Harp',
+    region: 'Paraguay & South American Folk Harp',
+    originCountries: ['VE'],
     candidates: [
       {
         file: 'File:Alma Llanera - Instrumental al arpa.ogg',
         title: 'Alma Llanera — South American Diatonic Folk Harp',
-        performerOverride: 'Traditional South American Harp Ensemble',
+        performerOverride: 'Traditional Venezuelan Joropo Harp Ensemble (c. 1910)',
         authenticity: 'regional_standin',
+        originCountries: ['VE'],
         seekSec: 10
       },
       {
@@ -919,6 +1119,7 @@ const MUSIC_TRACKS = [
         title: "Ch'ullalla Sarachamanta — South American Folk Harp",
         performerOverride: 'Maestro Alejandro Huaman Quispe',
         authenticity: 'regional_standin',
+        originCountries: ['PE'],
         seekSec: 6
       }
     ],
@@ -927,18 +1128,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'zampona_andean',
     region: 'Central Andes',
+    originCountries: ['PE'],
     candidates: [
       {
         file: 'File:Interpretación del tema "29 de setiembre" ejecutada con sikus Malta - Sonido conjunto de Ira y Arka.wav',
         title: 'Sikus Malta (Ira & Arka) — Andean Zampoña Panpipe Ensemble',
         performerOverride: 'Abel Christian Apaza Amanqui (Sikuri Sumaq Taqi)',
         authenticity: 'field_recording',
+        originCountries: ['PE'],
         seekSec: 10
       },
       {
         file: 'File:Registro sonoro del Bombo que acompaña a los Sikus en el Sikuri.wav',
         title: 'Bombo & Sikus — Andean Sikuri Ensemble',
         authenticity: 'field_recording',
+        originCountries: ['PE'],
         seekSec: 6
       }
     ],
@@ -947,12 +1151,14 @@ const MUSIC_TRACKS = [
   {
     trackId: 'charango_andean',
     region: 'Andean Highlands',
+    originCountries: ['PE'],
     candidates: [
       {
         file: 'File:04 Peras peras.wav',
         title: 'Peras Peras — Cusco Andean Folk Harp (Arpa Cusqueña)',
         performerOverride: 'Maestro Alejandro Huaman Quispe',
         authenticity: 'field_recording',
+        originCountries: ['PE'],
         seekSec: 5
       },
       {
@@ -960,46 +1166,55 @@ const MUSIC_TRACKS = [
         title: 'La Ñusta (1913) — Peruvian Andean Huayno',
         performerOverride: 'Velarde & Medina (Lima, 1913)',
         authenticity: 'field_recording',
+        originCountries: ['PE'],
         seekSec: 10
       }
     ],
     searchQueries: ['andean huayno', 'arpa cusquena']
   },
   {
+    // UPGRADED from non-Brazilian Cinus Laurent Choro to genuine 1932 Rio de Janeiro Pixinguinha Samba!
     trackId: 'samba_brazil',
     region: 'Brazil',
+    originCountries: ['BR'],
     candidates: [
       {
-        file: 'File:03 - Cinus Laurent - Choro n°1.ogg',
-        title: 'Choro n°1 — Brazilian Acoustic Choro Strings',
-        performerOverride: 'Cinus Laurent',
+        file: 'File:Samba de fato 1932.ogg',
+        title: 'Samba de Fato (1932) — Traditional Rio de Janeiro Samba',
+        performerOverride: 'Patrício Teixeira & Trio T.B.T. (comp. Pixinguinha & Cícero de Almeida, 1932)',
         authenticity: 'field_recording',
-        seekSec: 10
+        originCountries: ['BR'],
+        seekSec: 12
       },
       {
-        file: 'File:Samba de fato 1932.ogg',
-        title: 'Samba de Fato (1932) — Traditional Rio Samba',
+        file: 'File:1 x 0 Pixinguinha e Benedito.ogg',
+        title: 'Um a Zero (1 x 0) — Classic Brazilian Choro',
+        performerOverride: 'Pixinguinha & Benedito Lacerda',
         authenticity: 'field_recording',
-        seekSec: 12
+        originCountries: ['BR'],
+        seekSec: 10
       }
     ],
-    searchQueries: ['brazilian choro', 'brazilian samba']
+    searchQueries: ['brazilian samba', 'pixinguinha choro']
   },
   {
     trackId: 'marimba_latin',
     region: 'Mesoamerica & Central America',
+    originCountries: ['MX'],
     candidates: [
       {
         file: 'File:Chiapanecas marimba.ogg',
         title: 'Las Chiapanecas — Chiapas Wooden Marimba',
         performerOverride: 'Alejandro Nuricumbo',
         authenticity: 'field_recording',
+        originCountries: ['MX'],
         seekSec: 10
       },
       {
         file: 'File:Attraction Marimba.ogg',
         title: 'Wooden Marimba — Latin American Ensemble',
         authenticity: 'field_recording',
+        originCountries: ['MX'],
         seekSec: 8
       }
     ],
@@ -1008,18 +1223,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'steelpan_caribbean',
     region: 'Caribbean',
+    originCountries: ['TT'],
     candidates: [
       {
         file: 'File:Court House Scandal, Calypso.ogg',
         title: 'Court House Scandal (1957) — Caribbean Calypso',
         performerOverride: 'Calypso Mama (1957)',
         authenticity: 'field_recording',
+        originCountries: ['TT'],
         seekSec: 6
       },
       {
         file: 'File:Calypso (moon).ogg',
         title: 'Caribbean Island Calypso Rhythm',
-        authenticity: 'field_recording',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 6
       }
     ],
@@ -1028,18 +1246,21 @@ const MUSIC_TRACKS = [
   {
     trackId: 'banjo_north_america',
     region: 'North America',
+    originCountries: ['US'],
     candidates: [
       {
         file: "File:Don'tLetYourDealGoDown2.ogg",
         title: "Don't Let Your Deal Go Down — Appalachian Banjo",
         performerOverride: 'Lester Flatt & Earl Scruggs',
         authenticity: 'field_recording',
+        originCountries: ['US'],
         seekSec: 12
       },
       {
         file: 'File:Banjo.ogg',
-        title: 'Appalachian 5-String Banjo Solo',
-        authenticity: 'field_recording',
+        title: 'Appalachian 5-String Banjo Solo Demo',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 2
       }
     ],
@@ -1048,45 +1269,61 @@ const MUSIC_TRACKS = [
 
   // --- Oceania ---
   {
+    // Honestly marked studio_demo (German acoustic performer Hangklang — NEVER "Archive Field Recording"!)
     trackId: 'didgeridoo_australia',
     region: 'Australia',
+    originCountries: [],
     candidates: [
       {
         file: 'File:Hangklang Didgeridoospiel.ogg',
-        title: 'Eucalyptus Didgeridoo — Australian Circular Drone',
-        performerOverride: 'Hangklang',
-        authenticity: 'field_recording',
+        title: 'Eucalyptus Didgeridoo — Studio Acoustic Demonstration',
+        performerOverride: 'Hangklang (Studio Acoustic Demo)',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       },
       {
         file: 'File:Didgeridoo sound.ogg',
-        title: 'Australian Didgeridoo — Circular Breathing Drone',
-        authenticity: 'field_recording',
+        title: 'Australian Didgeridoo — Studio Acoustic Demonstration',
+        authenticity: 'studio_demo',
+        originCountries: [],
         seekSec: 4
       }
     ],
     searchQueries: ['didgeridoo live', 'australian didgeridoo']
   },
   {
+    // REPLACED French resonator ukulele demo with REAL Māori Waiata live marae recording from Aotearoa New Zealand!
     trackId: 'polynesian_pacific',
     region: 'Polynesia & Pacific Islands',
+    originCountries: ['NZ'],
     candidates: [
       {
-        file: 'File:Ukulele exemple resonateur.ogg',
-        title: 'Resonator Ukulele — Pacific Island Plucked Strings',
-        performerOverride: 'Beltona Resonator Ukulele (Wikimedia Commons)',
+        file: 'File:Māori waiata from Waiheke Island.ogg',
+        title: 'Māori Waiata — Waiheke Island Kapa Haka Ensemble',
+        performerOverride: 'Waiheke Kapa Haka Group (Kia Piritahi Marae, Aotearoa)',
         authenticity: 'field_recording',
-        seekSec: 2
+        originCountries: ['NZ'],
+        seekSec: 22
+      },
+      {
+        file: 'File:Ute (1950).ogg',
+        title: 'Ute (1950) — Traditional Tahitian Vocal Ensemble',
+        performerOverride: 'Tefanake, Reia & Moratai (Tahiti, 1950)',
+        authenticity: 'regional_standin',
+        originCountries: ['PF'],
+        seekSec: 8
       },
       {
         file: 'File:Madam Alapai, Henry N. Clark - Aloha Oe.ogg',
         title: "Aloha 'Oe — Historic Hawaiian Vocal & Strings",
         performerOverride: 'Madam Alapai & Henry N. Clark',
-        authenticity: 'field_recording',
+        authenticity: 'regional_standin',
+        originCountries: ['US'],
         seekSec: 12
       }
     ],
-    searchQueries: ['ukulele playing', 'hawaiian polynesian music']
+    searchQueries: ['maori waiata', 'hawaiian polynesian music']
   }
 ];
 
@@ -1307,7 +1544,7 @@ function encodeMusicSnippet(rawPath, outPath, seekSec = 0) {
   }
   return {
     bytes: stats.size,
-    durationSec: check.durationSec,
+    durationSec: Math.round(check.durationSec * 10) / 10,
     meanVolumeDb: check.meanVolumeDb
   };
 }
@@ -1347,27 +1584,44 @@ async function buildMusicAssets() {
     const outAbs = path.join(rootDir, outFile);
     const primaryCand = track.candidates[0];
 
-    // Reuse cached file only when not forced, sourceFile matches our curated primary, authenticity exists, and clip is up-to-date length
+    // Reuse cached .m4a when sourceFile matches our curated primary, refreshing exact duration & 3-tier provenance metadata!
     const ex = existing[track.trackId];
     const primaryInfo = primaryCand ? infoMap.get(primaryCand.file) : null;
     const expectedMinDur = primaryInfo && primaryInfo.duration >= TARGET_CLIP_SEC + 1 ? 18.5 : 10;
+    const primaryOriginCountries = Array.isArray(primaryCand?.originCountries)
+      ? primaryCand.originCountries
+      : (Array.isArray(track.originCountries) ? track.originCountries : []);
     if (
       !FORCE &&
       ex &&
-      ex.authenticity &&
       primaryCand &&
       ex.sourceFile === (primaryInfo?.title || primaryCand.file) &&
-      ex.title === primaryCand.title &&
       fs.existsSync(outAbs) &&
       fs.statSync(outAbs).size > 25000
     ) {
       const check = analyzeAudioFile(outAbs);
       if (check.ok && check.meanVolumeDb > -35 && check.durationSec >= expectedMinDur) {
-        manifest[track.trackId] = ex;
+        const exactDur = Math.round(check.durationSec * 10) / 10;
+        const performer = primaryCand.performerOverride || primaryInfo?.artist || ex.performer || 'Wikimedia Commons Contributor';
+        const refreshed = {
+          trackId: track.trackId,
+          file: outFile,
+          title: primaryCand.title,
+          region: track.region,
+          performer,
+          sourceFile: primaryInfo?.title || ex.sourceFile,
+          license: primaryInfo?.license || ex.license,
+          authenticity: primaryCand.authenticity || 'field_recording',
+          originCountries: primaryOriginCountries,
+          durationSec: exactDur,
+          bytes: fs.statSync(outAbs).size,
+          meanVolumeDb: check.meanVolumeDb
+        };
+        manifest[track.trackId] = refreshed;
         usedMusicFiles.add(path.basename(outFile));
         reused += 1;
         console.log(
-          `  [cached] ${track.trackId} (${Math.round(fs.statSync(outAbs).size / 1024)} KB, ${check.durationSec}s, ${check.meanVolumeDb} dB, ${ex.authenticity})`
+          `  [cached] ${track.trackId.padEnd(23)} (${Math.round(refreshed.bytes / 1024)} KB, ${exactDur}s, ${check.meanVolumeDb} dB, ${refreshed.authenticity}, origin:[${primaryOriginCountries.join(',')}])`
         );
         continue;
       }
@@ -1417,6 +1671,9 @@ async function buildMusicAssets() {
         }
 
         const performer = spec.performerOverride || info.artist || 'Wikimedia Commons Contributor';
+        const originCountries = Array.isArray(spec.originCountries)
+          ? spec.originCountries
+          : (Array.isArray(track.originCountries) ? track.originCountries : []);
         manifest[track.trackId] = {
           trackId: track.trackId,
           file: outFile,
@@ -1426,6 +1683,7 @@ async function buildMusicAssets() {
           sourceFile: info.title,
           license: info.license,
           authenticity: spec.authenticity || 'field_recording',
+          originCountries,
           durationSec: encoded.durationSec,
           bytes: encoded.bytes,
           meanVolumeDb: encoded.meanVolumeDb
@@ -1434,7 +1692,7 @@ async function buildMusicAssets() {
         fetchedNow += 1;
         succeeded = true;
         console.log(
-          `  [ok]     ${track.trackId.padEnd(23)} <= ${info.title.slice(0, 48)} (${Math.round(encoded.bytes / 1024)} KB, ${encoded.durationSec}s, ${encoded.meanVolumeDb} dB, ${manifest[track.trackId].authenticity})`
+          `  [ok]     ${track.trackId.padEnd(23)} <= ${info.title.slice(0, 48)} (${Math.round(encoded.bytes / 1024)} KB, ${encoded.durationSec}s, ${encoded.meanVolumeDb} dB, ${manifest[track.trackId].authenticity}, origin:[${originCountries.join(',')}])`
         );
         await sleep(180);
         break;
@@ -1462,10 +1720,11 @@ async function buildMusicAssets() {
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   const totalBytes = Object.values(manifest).reduce((sum, m) => sum + (m.bytes || 0), 0);
   const fieldCount = Object.values(manifest).filter((m) => m.authenticity === 'field_recording').length;
+  const studioCount = Object.values(manifest).filter((m) => m.authenticity === 'studio_demo').length;
   const standinCount = Object.values(manifest).filter((m) => m.authenticity === 'regional_standin').length;
   console.log(
     `[music] Done: ${Object.keys(manifest).length}/${MUSIC_TRACKS.length} tracks verified ` +
-      `(${fieldCount} field_recording, ${standinCount} regional_standin; ${fetchedNow} encoded, ${reused} cached, ${failures.length} failed), ` +
+      `(${fieldCount} field_recording, ${studioCount} studio_demo, ${standinCount} regional_standin; ${fetchedNow} encoded, ${reused} cached, ${failures.length} failed), ` +
       `total ${(totalBytes / (1024 * 1024)).toFixed(2)} MB.`
   );
   if (failures.length) {
@@ -1489,7 +1748,7 @@ const HUMAN_GREETING_LIBRARY = {
   },
   hi: {
     file: 'File:LL-Q1568 (hin)-QueerEcofeminist-नमस्ते.wav',
-    langName: 'Hindi / Nepali',
+    langName: 'Hindi',
     spokenText: 'नमस्ते!',
     slug: 'll_hi'
   },
@@ -1644,9 +1903,9 @@ const HUMAN_GREETING_LIBRARY = {
     slug: 'll_sv'
   },
   no: {
-    file: 'File:No-hei.ogg',
+    file: 'File:LL-Q9043 (nor)-Telaneo-velkommen.wav',
     langName: 'Norwegian',
-    spokenText: 'Hei!',
+    spokenText: 'Velkommen!',
     slug: 'll_no'
   },
   da: {
@@ -1734,7 +1993,7 @@ const HUMAN_GREETING_LIBRARY = {
     slug: 'll_en_au'
   },
   en_nz: {
-    file: 'File:LL-Q1860 (eng)-Vealhurl-kia ora.wav',
+    file: 'File:LL-Q1860 (eng)-Pohewatanga-kia ora.wav',
     langName: 'Māori / New Zealand',
     spokenText: 'Kia ora!',
     slug: 'll_en_nz'
@@ -1828,6 +2087,42 @@ const HUMAN_GREETING_LIBRARY = {
     langName: 'Hausa',
     spokenText: 'Sannu!',
     slug: 'll_ha'
+  },
+  lv: {
+    file: 'File:Lv-riga-labrīt.ogg',
+    langName: 'Latvian',
+    spokenText: 'Labrīt!',
+    slug: 'll_lv'
+  },
+  ln: {
+    file: 'File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav',
+    langName: 'Lingala',
+    spokenText: 'Mbote!',
+    slug: 'll_ln'
+  },
+  ig: {
+    file: 'File:LL-Q33578 (ibo)-Nwonwu Uchechukwu P-Ndêwó.wav',
+    langName: 'Igbo',
+    spokenText: 'Ndewo!',
+    slug: 'll_ig'
+  },
+  it_salve: {
+    file: 'File:LL-Q652 (ita)-Happypheasant-salve.wav',
+    langName: 'Italian',
+    spokenText: 'Salve!',
+    slug: 'll_it_salve'
+  },
+  nl_welkom: {
+    file: 'File:LL-Q7411 (nld)-Robin van der Vliet-welkom.wav',
+    langName: 'Dutch',
+    spokenText: 'Welkom!',
+    slug: 'll_nl_welkom'
+  },
+  sw_karibu: {
+    file: 'File:LL-Q7838 (swa)-Rigolearning (WikiLucas00)-karibu.wav',
+    langName: 'Swahili',
+    spokenText: 'Karibu!',
+    slug: 'll_sw_karibu'
   }
 };
 
@@ -1953,10 +2248,10 @@ function pickHumanGreetingKey(country) {
   const baseLang = lowerTag.split('-')[0];
 
   // Exact nation-to-verified-human mapping where the greeting matches authentically
+  // NOTE: Nepal (NP) intentionally omitted from Hindi 'hi' (P2-3) — rendered in native Nepali via Kokoro-82M!
   const ISO_DIRECT = {
     JP: 'ja',
     IN: 'hi',
-    NP: 'hi',
     CN: 'zh',
     TW: 'zh',
     KR: 'ko',
@@ -1972,8 +2267,10 @@ function pickHumanGreetingKey(country) {
     LI: 'de_ch',
     IT: 'it',
     SM: 'it',
+    VA: 'it_salve',
     KE: 'sw_jambo',
     TZ: 'sw_habari',
+    KM: 'sw_karibu',
     TR: 'tr',
     GR: 'el',
     CY: 'el',
@@ -1993,6 +2290,7 @@ function pickHumanGreetingKey(country) {
     FI: 'fi',
     NL: 'nl',
     BE: 'nl',
+    SR: 'nl_welkom',
     CZ: 'cs',
     SK: 'sk',
     HU: 'hu',
@@ -2019,6 +2317,7 @@ function pickHumanGreetingKey(country) {
     BA: 'sr',
     ME: 'sr',
     EE: 'et',
+    LV: 'lv',
     BD: 'bn',
     PK: 'ur',
     AZ: 'az',
@@ -2031,7 +2330,10 @@ function pickHumanGreetingKey(country) {
     DJ: 'so',
     MG: 'mg',
     RW: 'rw',
-    NE: 'ha'
+    NE: 'ha',
+    CD: 'ln',
+    CG: 'ln',
+    NG: 'ig'
   };
   if (ISO_DIRECT[iso2]) return ISO_DIRECT[iso2];
 

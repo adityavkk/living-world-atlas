@@ -283,10 +283,54 @@ function resolveMusicTrack(country, ethnoAudio) {
   const file = track.file || track.url || track.src || '';
   if (!title && !file) return null;
 
-  const authenticity = String(engTrack?.authenticity || baseTrack?.authenticity || 'field_recording').trim().toLowerCase();
+  const rawAuth = String(engTrack?.authenticity || baseTrack?.authenticity || 'field_recording').trim().toLowerCase();
+  const authenticity =
+    rawAuth === 'regional_standin' || rawAuth === 'studio_demo' || rawAuth === 'field_recording'
+      ? rawAuth
+      : 'field_recording';
+  const isFieldRecording = authenticity === 'field_recording';
   const isRegionalStandin = authenticity === 'regional_standin';
+  const isStudioDemo = authenticity === 'studio_demo';
   const sourceFile = String(track.sourceFile || baseTrack?.sourceFile || '').trim();
-  const durationSec = Number(track.durationSec || baseTrack?.durationSec) || 12;
+
+  const engDur = Number(engTrack?.durationSec);
+  const baseDur = Number(baseTrack?.durationSec);
+  const mergedDur = Number(track.durationSec);
+  const durationSec = Number.isFinite(engDur) && engDur > 0
+    ? engDur
+    : (Number.isFinite(baseDur) && baseDur > 0
+      ? baseDur
+      : (Number.isFinite(mergedDur) && mergedDur > 0 ? mergedDur : null));
+
+  const tierMeta = isStudioDemo
+    ? {
+        tierClass: 'is-demo',
+        badgeIcon: '🎼',
+        badgeLabel: 'Instrument Demonstration',
+        eyebrowIdle: 'INSTRUMENT DEMONSTRATION',
+        eyebrowPlaying: 'NOW PLAYING — INSTRUMENT DEMONSTRATION',
+        studioPlayIdle: 'Play Instrument Demo',
+        studioPlayActive: 'Stop Instrument Demo'
+      }
+    : isRegionalStandin
+      ? {
+          tierClass: 'is-regional',
+          badgeIcon: '🎵',
+          badgeLabel: 'Regional Tradition Recording',
+          eyebrowIdle: 'REGIONAL TRADITION RECORDING',
+          eyebrowPlaying: 'NOW PLAYING — REGIONAL TRADITION RECORDING',
+          studioPlayIdle: 'Play Regional Recording',
+          studioPlayActive: 'Stop Regional Recording'
+        }
+      : {
+          tierClass: 'is-archive',
+          badgeIcon: '🎧',
+          badgeLabel: 'Archive Field Recording',
+          eyebrowIdle: 'ARCHIVE FIELD RECORDING',
+          eyebrowPlaying: 'NOW PLAYING — ARCHIVE FIELD RECORDING',
+          studioPlayIdle: 'Play Archive Recording',
+          studioPlayActive: 'Stop Archive Recording'
+        };
 
   return {
     trackId: track.trackId || '',
@@ -296,13 +340,10 @@ function resolveMusicTrack(country, ethnoAudio) {
     sourceFile,
     license: track.license || 'CC BY-SA / Public Domain',
     authenticity,
+    isFieldRecording,
     isRegionalStandin,
-    badgeIcon: isRegionalStandin ? '🎵' : '🎧',
-    badgeLabel: isRegionalStandin ? 'Regional Tradition Recording' : 'Archive Field Recording',
-    eyebrowIdle: isRegionalStandin ? 'REGIONAL TRADITION RECORDING' : 'ARCHIVE FIELD RECORDING',
-    eyebrowPlaying: isRegionalStandin
-      ? 'NOW PLAYING — REGIONAL TRADITION RECORDING'
-      : 'NOW PLAYING — ARCHIVE FIELD RECORDING',
+    isStudioDemo,
+    ...tierMeta,
     durationSec,
     file,
     pageUrl: track.pageUrl || track.wikiUrl || '',
@@ -1590,20 +1631,24 @@ export class DossierUI {
     const activeInst = instruments.find((i) => i.id === this._selectedInstrumentId) || instruments[0];
     const track = musicTrack || resolveMusicTrack(country, this.ethnoAudio);
     const loopEnabled = this._isLoopEnabled();
-    this._currentTrackDurationSec = track?.durationSec || 12;
+    this._currentTrackDurationSec = Number.isFinite(Number(track?.durationSec)) && Number(track?.durationSec) > 0
+      ? Number(track.durationSec)
+      : null;
 
     const studioPlayLabel = track
-      ? (track.isRegionalStandin
-        ? (this._melodyPlaying ? 'Stop Regional Recording' : 'Play Regional Recording')
-        : (this._melodyPlaying ? 'Stop Archive Recording' : 'Play Archive Recording'))
+      ? (this._melodyPlaying ? track.studioPlayActive : track.studioPlayIdle)
       : (this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody');
+
+    const totalDurationLabel = this._currentTrackDurationSec
+      ? formatPlaybackClock(this._currentTrackDurationSec)
+      : '—';
 
     const recordingCardHtml = track
       ? `
-        <article class="dossier-card recording-card ${track.isRegionalStandin ? 'is-regional' : 'is-archive'} ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
+        <article class="dossier-card recording-card ${track.tierClass} ${this._melodyPlaying ? 'is-playing' : ''}" data-role="recording-card">
           <div class="card-header-row">
             <span class="card-eyebrow" data-role="recording-eyebrow">${this._escapeHtml(this._melodyPlaying ? track.eyebrowPlaying : track.eyebrowIdle)}</span>
-            <span class="audio-provenance-pill ${track.isRegionalStandin ? 'is-regional' : 'is-archive'}" data-role="music-provenance-badge">${track.badgeIcon} ${this._escapeHtml(track.badgeLabel)}</span>
+            <span class="audio-provenance-pill ${track.tierClass}" data-role="music-provenance-badge">${track.badgeIcon} ${this._escapeHtml(track.badgeLabel)}</span>
           </div>
           <div class="recording-main">
             <div class="recording-info">
@@ -1639,7 +1684,7 @@ export class DossierUI {
             </div>
             <div class="recording-progress-meta">
               <span class="recording-loop-status" data-role="recording-loop-status">${loopEnabled ? '🔁 Seamless loop' : 'Single play'}</span>
-              <span class="recording-progress-time" data-role="recording-progress-time">${formatPlaybackClock(track.durationSec)}</span>
+              <span class="recording-progress-time" data-role="recording-progress-time">${totalDurationLabel}</span>
             </div>
           </div>
         </article>
@@ -2095,7 +2140,11 @@ export class DossierUI {
     if (!this._melodyPlaying) {
       fillEl.style.width = '0%';
       trackEl?.setAttribute('aria-valuenow', '0');
-      if (timeEl) timeEl.textContent = formatPlaybackClock(this._currentTrackDurationSec);
+      if (timeEl) {
+        timeEl.textContent = this._currentTrackDurationSec
+          ? formatPlaybackClock(this._currentTrackDurationSec)
+          : '—';
+      }
       return;
     }
 
@@ -2112,7 +2161,10 @@ export class DossierUI {
         currentSec = progress * durationSec;
       } else if (raw && typeof raw === 'object') {
         const d = Number(raw.durationSec ?? raw.duration);
-        if (Number.isFinite(d) && d > 0) durationSec = d;
+        if (Number.isFinite(d) && d > 0) {
+          durationSec = d;
+          this._currentTrackDurationSec = d;
+        }
         const c = Number(raw.currentSec ?? raw.elapsedSec ?? raw.currentTime);
         if (Number.isFinite(c) && c >= 0) currentSec = c;
         const p = Number(raw.progress ?? raw.ratio);
@@ -2159,9 +2211,7 @@ export class DossierUI {
     studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
     if (studioLbl) {
       studioLbl.textContent = track
-        ? (track.isRegionalStandin
-          ? (this._melodyPlaying ? 'Stop Regional Recording' : 'Play Regional Recording')
-          : (this._melodyPlaying ? 'Stop Archive Recording' : 'Play Archive Recording'))
+        ? (this._melodyPlaying ? track.studioPlayActive : track.studioPlayIdle)
         : (this._melodyPlaying ? 'Stop Traditional Melody' : 'Play Traditional Melody');
     }
     if (transportIcon) transportIcon.textContent = this._melodyPlaying ? '⏹' : '▶';

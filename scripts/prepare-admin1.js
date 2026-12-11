@@ -1,15 +1,21 @@
 #!/usr/bin/env node
-// Process Natural Earth 10m Admin-1 states/provinces (plus Kenya's modern 47 Counties
-// from .cache/ken_adm1_47.geojson) into compact per-country JSON files under
-// assets/admin1/<ISO2>.json (copied into dist/data/admin1/ at build).
+// Process Natural Earth 10m Admin-1 states/provinces PLUS 8 modern official geoBoundaries
+// Admin-1 datasets (.cache/gb_{cd,np,ma,gh,pk,ci,id}_adm1.geojson & .cache/ken_adm1_47.geojson)
+// into compact per-country JSON files under assets/admin1/<ISO2>.json
+// (copied into dist/data/admin1/ at build).
 //
 // Invariants enforced:
 //   - ZERO truncation: count === states.length for EVERY country (197/197).
+//   - Every file strictly < 48 KB with adaptive Douglas-Peucker simplification.
 //   - Overly granular sub-provincial/borough countries (FR, IT, GB, PH, UG) are grouped
 //     cleanly into their official Regions & Nations with all rings preserved.
-//   - Modern Kenya (KE) emits all 47 Counties (replacing the abolished 2013 8 provinces).
-//   - High-count unitary/federal countries (RU, TR, TH, AZ, LV, MK, SI) retain 100% of
-//     their subdivisions with adaptive Douglas-Peucker simplification (< 45 KB each).
+//   - 8 modern official Admin-1 boundaries replace outdated Natural Earth 10m maps:
+//       CD (26 provinces, 2015), NP (7 provinces, 2015/2023 names), MA (12 regions, 2015),
+//       GH (16 regions, 2019), PK (7 provinces/territories, FATA merged + Gilgit-Baltistan),
+//       CI (14 autonomous districts, 2011), ID (34 provinces incl. North Kalimantan),
+//       KE (47 counties, 2013).
+//   - Ireland (IE) merges duplicate City + County polygons so ZERO duplicate names exist.
+//   - Sri Lanka (LK) normalizes Sinhala-diacritic district names to clean English atlas names.
 //   - Zero Natural Earth spelling bugs (e.g. "Oristrano" -> "Oristano", "Crotene" -> "Crotone",
 //     consistent Italian regional names, fixed NE Wales East/West swap).
 
@@ -20,7 +26,6 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const srcGeo = path.join(rootDir, '.cache', 'ne_10m_admin_1.geojson');
-const kenyaGeoPath = path.join(rootDir, '.cache', 'ken_adm1_47.geojson');
 const outDir = path.join(rootDir, 'assets', 'admin1');
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -265,7 +270,7 @@ const UG_REGION_NAMES = {
   'Northern': 'Northern'
 };
 
-// Clean standard English names for key capital federal subjects / cities
+// Clean standard English names for key capital federal subjects / cities & Sri Lanka districts
 const SUBDIVISION_NAME_OVERRIDES = {
   RU: {
     'Moskva': 'Moscow',
@@ -275,12 +280,144 @@ const SUBDIVISION_NAME_OVERRIDES = {
   },
   AZ: {
     'Bakı': 'Baku'
+  },
+  IE: {
+    'Laoighis': 'Laois'
+  },
+  LK: {
+    'Ampāra': 'Ampara',
+    'Anurādhapura': 'Anuradhapura',
+    'Badulla': 'Badulla',
+    'Gampaha': 'Gampaha',
+    'Gālla': 'Galle',
+    'Hambantŏṭa': 'Hambantota',
+    'Kaḷutara': 'Kalutara',
+    'Kalutara': 'Kalutara',
+    'Kǣgalla': 'Kegalle',
+    'Kægalla': 'Kegalle',
+    'Kilinŏchchi': 'Kilinochchi',
+    'Kuruṇǣgala': 'Kurunegala',
+    'Kuruṇægala': 'Kurunegala',
+    'Kŏḷamba': 'Colombo',
+    'Mahanuvara': 'Kandy',
+    'Mannārama': 'Mannar',
+    'Maḍakalapuva': 'Batticaloa',
+    'Mulativ': 'Mullaitivu',
+    'Mātale': 'Matale',
+    'Mātara': 'Matara',
+    'Mŏṇarāgala': 'Monaragala',
+    'Nuvara Ĕliya': 'Nuwara Eliya',
+    'Puttalama': 'Puttalam',
+    'Pŏḷŏnnaruva': 'Polonnaruwa',
+    'Ratnapura': 'Ratnapura',
+    'Trikuṇāmalaya': 'Trincomalee',
+    'Vavuniyāva': 'Vavuniya',
+    'Yāpanaya': 'Jaffna'
   }
 };
 
-// Clean modern Kenyan 47 County names (geoBoundaries has "Tharaka" for official "Tharaka-Nithi")
-const KE_COUNTY_NAME_FIXES = {
-  'Tharaka': 'Tharaka-Nithi'
+// Modern official geoBoundaries Admin-1 datasets replacing outdated Natural Earth 10m maps
+const MODERN_GEOBOUNDARIES_OVERRIDES = {
+  CD: {
+    file: 'gb_cd_adm1.geojson',
+    expectedCount: 26,
+    defaultType: 'Province',
+    typeFor: (name) => (name === 'Kinshasa' ? 'City-Province' : 'Province'),
+    normalizeName: (raw) => {
+      const fixes = {
+        'Kongo-Central': 'Kongo Central'
+      };
+      return fixes[raw] || raw;
+    }
+  },
+  NP: {
+    file: 'gb_np_adm1.geojson',
+    expectedCount: 7,
+    defaultType: 'Province',
+    normalizeName: (raw) => {
+      const fixes = {
+        'Biratnagar': 'Koshi',
+        'Province 1': 'Koshi',
+        'Province No. 1': 'Koshi',
+        'Janakpur': 'Madhesh',
+        'Province 2': 'Madhesh',
+        'Province No. 2': 'Madhesh',
+        'Bagmati': 'Bagmati',
+        'Gandaki': 'Gandaki',
+        'Lumbini': 'Lumbini',
+        'Karnali': 'Karnali',
+        'Sudurpaschim': 'Sudurpashchim',
+        'Sudurpashchim': 'Sudurpashchim'
+      };
+      return fixes[raw] || raw;
+    }
+  },
+  MA: {
+    file: 'gb_ma_adm1.geojson',
+    expectedCount: 12,
+    defaultType: 'Region',
+    normalizeName: (raw) => raw
+  },
+  GH: {
+    file: 'gb_gh_adm1.geojson',
+    expectedCount: 16,
+    defaultType: 'Region',
+    normalizeName: (raw) => raw.replace(/\s+Region$/i, '').trim()
+  },
+  PK: {
+    file: 'gb_pk_adm1.geojson',
+    expectedCount: 7,
+    defaultType: 'Province',
+    typeFor: (name) => {
+      if (name === 'Islamabad Capital Territory') return 'Capital Territory';
+      if (name === 'Gilgit-Baltistan' || name === 'Azad Kashmir') return 'Autonomous Territory';
+      return 'Province';
+    },
+    normalizeName: (raw) => raw
+  },
+  CI: {
+    file: 'gb_ci_adm1.geojson',
+    expectedCount: 14,
+    defaultType: 'District',
+    typeFor: (name) => (name === 'Abidjan' || name === 'Yamoussoukro' ? 'Autonomous District' : 'District'),
+    normalizeName: (raw) => {
+      const fixes = {
+        "District Autonome D'Abidjan": 'Abidjan',
+        "District Autonome d'Abidjan": 'Abidjan',
+        'District Autonome De Yamoussoukro': 'Yamoussoukro',
+        'District Autonome de Yamoussoukro': 'Yamoussoukro',
+        'Comoe': 'Comoé',
+        'Denguele': 'Denguélé',
+        'Goh-Djiboua': 'Gôh-Djiboua',
+        'Sassandra-Marahoue': 'Sassandra-Marahoué',
+        'Valle Du Bandama': 'Vallée du Bandama'
+      };
+      return fixes[raw] || raw;
+    }
+  },
+  ID: {
+    file: 'gb_id_adm1.geojson',
+    expectedCount: 34,
+    defaultType: 'Province',
+    normalizeName: (raw) => {
+      const fixes = {
+        'Jakarta Special Capital Region': 'Jakarta',
+        'Special Region of Yogyakarta': 'Yogyakarta'
+      };
+      return fixes[raw] || raw;
+    }
+  },
+  KE: {
+    file: 'ken_adm1_47.geojson',
+    expectedCount: 47,
+    defaultType: 'County',
+    normalizeName: (raw) => {
+      const fixes = {
+        'Tharaka': 'Tharaka-Nithi'
+      };
+      return fixes[raw] || raw;
+    }
+  }
 };
 
 // Adaptive Douglas-Peucker tolerances (in degrees) tuned per country size & subdivision count
@@ -298,13 +435,24 @@ const TOLERANCE_OVERRIDES = {
   GB: 0.07,
   PH: 0.08,
   UG: 0.08,
-  KE: 0.05
+  KE: 0.05,
+  CD: 0.08,
+  NP: 0.03,
+  MA: 0.05,
+  GH: 0.035,
+  PK: 0.06,
+  CI: 0.04,
+  ID: 0.08
 };
 
 function sanitizeName(iso2, rawName) {
   let n = String(rawName || '').trim();
   if (NAME_TYPO_FIXES[n]) n = NAME_TYPO_FIXES[n];
   if (SUBDIVISION_NAME_OVERRIDES[iso2]?.[n]) n = SUBDIVISION_NAME_OVERRIDES[iso2][n];
+  if (iso2 === 'LK') {
+    // Strip any leftover Sinhala breve/macron/underdot diacritics cleanly
+    n = n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae');
+  }
   return n;
 }
 
@@ -319,7 +467,7 @@ const ADMIN_NAME_TO_ISO = {
   'Taiwan': 'TW', 'Palestine': 'PS'
 };
 
-// 1. Collect features from Natural Earth 10m (skipping KE, which loads modern 47 Counties below)
+// 1. Collect features from Natural Earth 10m (skipping countries with modern geoBoundaries datasets below)
 const grouped = new Map();
 const regionBuckets = new Map(); // iso2 -> Map(regionName -> { name, type, rings })
 
@@ -330,7 +478,7 @@ for (const f of geo.features) {
     iso2 = ADMIN_NAME_TO_ISO[props.admin] || ISO_FIX[iso2] || null;
   }
   if (!iso2 || !validIso2.has(iso2)) continue;
-  if (iso2 === 'KE') continue; // Loaded from modern 47-county dataset (.cache/ken_adm1_47.geojson)
+  if (MODERN_GEOBOUNDARIES_OVERRIDES[iso2]) continue; // Loaded from modern geoBoundaries dataset below
   if (!f.geometry) continue;
 
   const area = areaByIso2.get(iso2) || 50000;
@@ -420,36 +568,83 @@ for (const [iso2, regMap] of regionBuckets) {
   grouped.set(iso2, states);
 }
 
-// 3. Load modern Kenya 47 Counties (2010 Constitution, effective 2013)
-if (!fs.existsSync(kenyaGeoPath)) {
-  throw new Error(`Missing Kenya 47-county GeoJSON at ${kenyaGeoPath}`);
+// 2b. Merge duplicate City + County polygons in Ireland (IE) so ZERO duplicate names exist
+if (grouped.has('IE')) {
+  const ieMerged = new Map();
+  for (const st of grouped.get('IE')) {
+    if (!ieMerged.has(st.name)) {
+      ieMerged.set(st.name, {
+        name: st.name,
+        type: st.type === 'City' ? 'County' : st.type,
+        rings: [...st.rings]
+      });
+    } else {
+      const existing = ieMerged.get(st.name);
+      existing.rings.push(...st.rings);
+      if (st.type === 'County') existing.type = 'County';
+    }
+  }
+  const ieStates = [];
+  for (const entry of ieMerged.values()) {
+    const [lat, lon] = ringsWeightedCentroid(entry.rings);
+    ieStates.push({
+      name: entry.name,
+      type: entry.type,
+      lat,
+      lon,
+      rings: entry.rings
+    });
+  }
+  ieStates.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  grouped.set('IE', ieStates);
 }
-const keGeo = JSON.parse(fs.readFileSync(kenyaGeoPath, 'utf8'));
-const keTol = TOLERANCE_OVERRIDES.KE;
-const keStates = [];
-for (const f of keGeo.features) {
-  const props = f.properties || {};
-  const rawName = props.shapeName || props.NAME_1 || props.name || '';
-  const name = KE_COUNTY_NAME_FIXES[rawName] || String(rawName).trim();
-  if (!name || !f.geometry) continue;
-  const rings = extractRings(f.geometry, keTol);
-  if (!rings.length) continue;
-  const [lat, lon] = ringsWeightedCentroid(rings);
-  keStates.push({
-    name,
-    type: 'County',
-    lat,
-    lon,
-    rings
-  });
+
+// Sort Sri Lanka (LK) cleanly alphabetically by English name
+if (grouped.has('LK')) {
+  grouped.get('LK').sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
-keStates.sort((a, b) => a.name.localeCompare(b.name, 'en'));
-if (keStates.length !== 47) {
-  throw new Error(`Expected exactly 47 Kenya counties, got ${keStates.length}`);
+
+// 3. Load 8 modern official geoBoundaries Admin-1 datasets (CD, NP, MA, GH, PK, CI, ID, KE)
+const COMPACT_CAPITAL_NAMES = new Set([
+  'Kinshasa', 'Jakarta', 'Yogyakarta', 'Abidjan', 'Yamoussoukro',
+  'Islamabad Capital Territory', 'Greater Accra', 'Nairobi', 'Mombasa'
+]);
+
+for (const [iso2, cfg] of Object.entries(MODERN_GEOBOUNDARIES_OVERRIDES)) {
+  const geoPath = path.join(rootDir, '.cache', cfg.file);
+  if (!fs.existsSync(geoPath)) {
+    throw new Error(`Missing modern Admin-1 GeoJSON for ${iso2} at ${geoPath}`);
+  }
+  const src = JSON.parse(fs.readFileSync(geoPath, 'utf8'));
+  const baseTol = TOLERANCE_OVERRIDES[iso2] ?? 0.05;
+  const states = [];
+  for (const f of src.features) {
+    const props = f.properties || {};
+    const rawName = String(props.shapeName || props.NAME_1 || props.name || '').trim();
+    const name = cfg.normalizeName ? cfg.normalizeName(rawName) : rawName;
+    if (!name || !f.geometry) continue;
+    const tol = COMPACT_CAPITAL_NAMES.has(name) ? Math.min(baseTol, 0.025) : baseTol;
+    const rings = extractRings(f.geometry, tol);
+    if (!rings.length) continue;
+    const [lat, lon] = ringsWeightedCentroid(rings);
+    const type = cfg.typeFor ? cfg.typeFor(name) : cfg.defaultType;
+    states.push({
+      name,
+      type,
+      lat,
+      lon,
+      rings
+    });
+  }
+  states.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  if (cfg.expectedCount && states.length !== cfg.expectedCount) {
+    throw new Error(`Expected exactly ${cfg.expectedCount} Admin-1 subdivisions for ${iso2}, got ${states.length}`);
+  }
+  grouped.set(iso2, states);
 }
-grouped.set('KE', keStates);
 
 // 4. Write all per-country Admin-1 JSON files with ZERO truncation & strict count === states.length invariant
+const MAX_FILE_BYTES = 48 * 1024;
 let totalBytes = 0;
 let files = 0;
 let truncatedCount = 0;
@@ -465,6 +660,9 @@ for (const [iso2, states] of grouped) {
     throw new Error(`Invariant violated on ${iso2}: count=${payloadObj.count} !== states.length=${payloadObj.states.length}`);
   }
   const payload = JSON.stringify(payloadObj);
+  if (payload.length >= MAX_FILE_BYTES) {
+    throw new Error(`Admin-1 file for ${iso2} exceeds 48 KB limit: ${(payload.length / 1024).toFixed(1)} KB`);
+  }
   if (/oristrano/i.test(payload)) {
     throw new Error(`Typo "Oristrano" detected in generated output for ${iso2}`);
   }
@@ -473,8 +671,80 @@ for (const [iso2, states] of grouped) {
   files++;
 }
 
+// 5. Built-in modern Admin-1 integrity assertions
+function assertAdmin1(iso2, fn) {
+  const d = JSON.parse(fs.readFileSync(path.join(outDir, `${iso2}.json`), 'utf8'));
+  fn(d);
+}
+
+assertAdmin1('CD', (d) => {
+  if (d.count !== 26) throw new Error(`CD expected 26 provinces, got ${d.count}`);
+  const names = d.states.map(s => s.name);
+  if (names.some(n => /^katanga$/i.test(n) || /bas-congo|orientale/i.test(n))) {
+    throw new Error(`CD still has outdated pre-2015 province names: ${names.join(', ')}`);
+  }
+});
+assertAdmin1('NP', (d) => {
+  const expected = ['Bagmati', 'Gandaki', 'Karnali', 'Koshi', 'Lumbini', 'Madhesh', 'Sudurpashchim'];
+  const actual = d.states.map(s => s.name);
+  if (d.count !== 7 || JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`NP mismatch: expected ${expected.join(', ')}, got ${actual.join(', ')}`);
+  }
+});
+assertAdmin1('MA', (d) => {
+  if (d.count !== 12) throw new Error(`MA expected 12 regions, got ${d.count}`);
+});
+assertAdmin1('GH', (d) => {
+  if (d.count !== 16) throw new Error(`GH expected 16 regions, got ${d.count}`);
+});
+assertAdmin1('PK', (d) => {
+  const names = d.states.map(s => s.name);
+  if (d.count !== 7) throw new Error(`PK expected 7 provinces/territories, got ${d.count}`);
+  if (names.some(n => /northern areas|f\.?a\.?t\.?a/i.test(n))) {
+    throw new Error(`PK still has outdated Northern Areas / FATA: ${names.join(', ')}`);
+  }
+  if (!names.includes('Gilgit-Baltistan') || !names.includes('Khyber Pakhtunkhwa')) {
+    throw new Error(`PK missing Gilgit-Baltistan or Khyber Pakhtunkhwa: ${names.join(', ')}`);
+  }
+});
+assertAdmin1('CI', (d) => {
+  const names = d.states.map(s => s.name);
+  if (d.count !== 14) throw new Error(`CI expected 14 districts, got ${d.count}`);
+  if (!names.includes('Abidjan') || !names.includes('Yamoussoukro') || names.some(n => /District Autonome/i.test(n))) {
+    throw new Error(`CI district names not cleanly normalized: ${names.join(', ')}`);
+  }
+});
+assertAdmin1('ID', (d) => {
+  const names = d.states.map(s => s.name);
+  if (d.count !== 34 || !names.includes('North Kalimantan')) {
+    throw new Error(`ID expected 34 provinces incl. North Kalimantan, got ${d.count}`);
+  }
+});
+assertAdmin1('KE', (d) => {
+  if (d.count !== 47) throw new Error(`KE expected 47 counties, got ${d.count}`);
+});
+assertAdmin1('IE', (d) => {
+  const names = d.states.map(s => s.name);
+  const uniq = new Set(names);
+  if (uniq.size !== names.length) {
+    throw new Error(`IE still has duplicate subdivision names: ${names.join(', ')}`);
+  }
+  if (names.filter(n => n === 'Cork').length !== 1 || names.filter(n => n === 'Galway').length !== 1) {
+    throw new Error(`IE Cork/Galway check failed`);
+  }
+});
+assertAdmin1('LK', (d) => {
+  const names = d.states.map(s => s.name);
+  for (const req of ['Colombo', 'Kandy', 'Galle', 'Jaffna']) {
+    if (!names.includes(req)) throw new Error(`LK missing English name '${req}': ${names.join(', ')}`);
+  }
+  if (names.some(n => /[^\x00-\x7F]/.test(n))) {
+    throw new Error(`LK still contains non-ASCII Sinhala diacritics: ${names.filter(n => /[^\x00-\x7F]/.test(n)).join(', ')}`);
+  }
+});
+
 console.log(`✅ Generated ${files} Admin-1 country files (${(totalBytes / 1048576).toFixed(2)} MB total, ${truncatedCount} truncated).`);
-const reportKeys = ['KE', 'IT', 'FR', 'GB', 'PH', 'UG', 'RU', 'TR', 'TH', 'AZ', 'LV', 'MK', 'SI', 'US', 'CN', 'IN', 'BR'];
+const reportKeys = ['CD', 'NP', 'MA', 'GH', 'PK', 'CI', 'ID', 'KE', 'IE', 'LK', 'IT', 'FR', 'GB', 'PH', 'UG', 'RU', 'TR', 'TH', 'US', 'CN', 'IN', 'BR'];
 console.log('Key country reports:');
 for (const k of reportKeys) {
   const fp = path.join(outDir, `${k}.json`);

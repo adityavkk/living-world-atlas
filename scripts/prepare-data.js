@@ -832,16 +832,26 @@ function main() {
     const musicTrackEntry = (musicTrackId && musicManifest[musicTrackId])
       ? musicManifest[musicTrackId]
       : Object.values(musicManifest)[0] || null;
+    let resolvedAuthenticity = musicTrackEntry?.authenticity;
+    if (
+      resolvedAuthenticity === 'field_recording' &&
+      Array.isArray(musicTrackEntry?.originCountries) &&
+      !musicTrackEntry.originCountries.includes(iso2)
+    ) {
+      resolvedAuthenticity = 'regional_standin';
+    }
     const musicTrack = musicTrackEntry ? {
       id: musicTrackId || musicTrackEntry.trackId || musicTrackEntry.id,
       file: musicTrackEntry.file,
       title: musicTrackEntry.title,
+      ...(musicTrackEntry.region !== undefined ? { region: musicTrackEntry.region } : {}),
       instrument: musicTrackEntry.instrument,
       performer: musicTrackEntry.performer,
       sourceFile: musicTrackEntry.sourceFile,
       license: musicTrackEntry.license,
-      ...(musicTrackEntry.authenticity !== undefined ? { authenticity: musicTrackEntry.authenticity } : {}),
-      durationSec: musicTrackEntry.durationSec || 12
+      ...(Array.isArray(musicTrackEntry.originCountries) ? { originCountries: [...musicTrackEntry.originCountries] } : {}),
+      ...(resolvedAuthenticity !== undefined ? { authenticity: resolvedAuthenticity } : {}),
+      durationSec: Number.isFinite(Number(musicTrackEntry.durationSec)) ? Number(musicTrackEntry.durationSec) : 12
     } : null;
 
     const greetingAudioEntry = greetingsManifest[iso2] || null;
@@ -1105,11 +1115,50 @@ function main() {
     if (['FI', 'EE'].includes(c.iso2) && c.musicTrackId === 'celtic_harp') {
       errors.push(`Regional music mismatch (P1-2): celtic_harp on Finnic ${c.iso2}`);
     }
+    if (['KE', 'TZ', 'UG', 'RW', 'BI', 'SS', 'CD', 'CG', 'AO', 'CF'].includes(c.iso2) && c.musicTrackId === 'mbira_southern_africa') {
+      errors.push(`Regional music mismatch (v4): mbira_southern_africa on East/Central Africa ${c.iso2}`);
+    }
+    if (['UG', 'SS'].includes(c.iso2) && c.musicTrackId === 'krar_ethiopia') {
+      errors.push(`Regional music mismatch (v4): krar_ethiopia on East Africa ${c.iso2}`);
+    }
+    if (['RU', 'BY'].includes(c.iso2) && c.musicTrackId === 'balalaika_slavic') {
+      errors.push(`Regional music mismatch (v4): Ukrainian balalaika_slavic on ${c.iso2}`);
+    }
+    if (['PL', 'LT', 'LV'].includes(c.iso2) && c.musicTrackId === 'central_europe_folk') {
+      errors.push(`Regional music mismatch (v4): central_europe_folk (Csárdás) on Poland/Baltic ${c.iso2}`);
+    }
+    if (c.iso2 === 'NP' && c.musicTrackId !== 'nepali_sarangi') {
+      errors.push(`Regional music mismatch (v4): NP must use nepali_sarangi, got '${c.musicTrackId}'`);
+    }
+    if (c.iso2 === 'MV') {
+      const mvTrackDesc = `${c.musicTrack?.title || ''} ${c.musicTrack?.sourceFile || ''}`;
+      if (c.musicTrackId === 'east_african_ngoma' || /tanzania|ngoma/i.test(mvTrackDesc)) {
+        errors.push(`Regional music mismatch (v4): MV must NEVER use Tanzanian Ngoma (${c.musicTrackId}: ${mvTrackDesc.trim()})`);
+      }
+    }
     if (c.musicTrackId && Object.keys(musicManifest).length > 0 && !musicManifest[c.musicTrackId]) {
       errors.push(`Missing musicTrackId '${c.musicTrackId}' in assets/audio/music/manifest.json for ${c.iso2}`);
     }
-    if (c.musicTrackId && musicManifest[c.musicTrackId]?.authenticity !== undefined && c.musicTrack?.authenticity !== musicManifest[c.musicTrackId].authenticity) {
-      errors.push(`musicTrack.authenticity not preserved from manifest for ${c.iso2}`);
+    if (c.musicTrackId && musicManifest[c.musicTrackId]) {
+      const mEntry = musicManifest[c.musicTrackId];
+      if (mEntry.authenticity !== undefined) {
+        const expectedAuth = (
+          mEntry.authenticity === 'field_recording' &&
+          Array.isArray(mEntry.originCountries) &&
+          !mEntry.originCountries.includes(c.iso2)
+        ) ? 'regional_standin' : mEntry.authenticity;
+        if (c.musicTrack?.authenticity !== expectedAuth) {
+          errors.push(`musicTrack.authenticity mismatch for ${c.iso2}: expected '${expectedAuth}', got '${c.musicTrack?.authenticity}'`);
+        }
+      }
+      if (Array.isArray(mEntry.originCountries)) {
+        if (!Array.isArray(c.musicTrack?.originCountries) || JSON.stringify(c.musicTrack.originCountries) !== JSON.stringify(mEntry.originCountries)) {
+          errors.push(`musicTrack.originCountries not preserved from manifest for ${c.iso2}`);
+        }
+      }
+      if (Number.isFinite(Number(mEntry.durationSec)) && c.musicTrack?.durationSec !== Number(mEntry.durationSec)) {
+        errors.push(`musicTrack.durationSec not preserved from manifest for ${c.iso2}: expected ${mEntry.durationSec}, got ${c.musicTrack?.durationSec}`);
+      }
     }
     if (greetingsManifest[c.iso2]) {
       const gmEntry = greetingsManifest[c.iso2];
@@ -1125,9 +1174,53 @@ function main() {
     const admin1File = path.join(rootDir, 'assets', 'admin1', `${c.iso2}.json`);
     if (fs.existsSync(admin1File)) {
       try {
+        const a1Bytes = fs.statSync(admin1File).size;
+        if (a1Bytes >= 48 * 1024) {
+          errors.push(`Admin-1 file for ${c.iso2} exceeds 48 KB limit: ${(a1Bytes / 1024).toFixed(1)} KB`);
+        }
         const a1 = JSON.parse(fs.readFileSync(admin1File, 'utf8'));
-        if (a1.count !== (a1.states?.length ?? 0)) {
-          errors.push(`Truncated Admin-1 file for ${c.iso2}: count=${a1.count} !== states.length=${a1.states?.length ?? 0}`);
+        const a1States = Array.isArray(a1.states) ? a1.states : [];
+        const a1Names = a1States.map(s => s.name);
+        if (a1.count !== a1States.length) {
+          errors.push(`Truncated Admin-1 file for ${c.iso2}: count=${a1.count} !== states.length=${a1States.length}`);
+        }
+        const expectedModernCounts = { CD: 26, NP: 7, MA: 12, GH: 16, KE: 47, CI: 14, PK: 7 };
+        if (expectedModernCounts[c.iso2] && a1.count !== expectedModernCounts[c.iso2]) {
+          errors.push(`Modern Admin-1 count mismatch (P1-2) on ${c.iso2}: expected ${expectedModernCounts[c.iso2]}, got ${a1.count}`);
+        }
+        if (c.iso2 === 'CD' && a1Names.some(n => /^katanga$/i.test(n) || /bas-congo|orientale/i.test(n))) {
+          errors.push(`Outdated pre-2015 CD province names detected in assets/admin1/CD.json`);
+        }
+        if (c.iso2 === 'NP') {
+          for (const req of ['Koshi', 'Madhesh', 'Bagmati', 'Gandaki', 'Lumbini', 'Karnali', 'Sudurpashchim']) {
+            if (!a1Names.includes(req)) {
+              errors.push(`Missing modern NP province '${req}' in assets/admin1/NP.json`);
+            }
+          }
+        }
+        if (c.iso2 === 'PK') {
+          if (a1Names.some(n => /northern areas|f\.?a\.?t\.?a/i.test(n))) {
+            errors.push(`Outdated PK Northern Areas / FATA detected in assets/admin1/PK.json`);
+          }
+          if (!a1Names.includes('Gilgit-Baltistan') || !a1Names.includes('Khyber Pakhtunkhwa')) {
+            errors.push(`Missing Gilgit-Baltistan or Khyber Pakhtunkhwa in assets/admin1/PK.json`);
+          }
+        }
+        if (c.iso2 === 'ID' && (a1.count < 34 || !a1Names.includes('North Kalimantan'))) {
+          errors.push(`Outdated ID provinces in assets/admin1/ID.json: count=${a1.count}`);
+        }
+        if (c.iso2 === 'IE' && new Set(a1Names).size !== a1Names.length) {
+          errors.push(`Duplicate subdivision names detected in assets/admin1/IE.json`);
+        }
+        if (c.iso2 === 'LK') {
+          for (const req of ['Colombo', 'Kandy', 'Galle', 'Jaffna']) {
+            if (!a1Names.includes(req)) {
+              errors.push(`Missing clean English LK district '${req}' in assets/admin1/LK.json`);
+            }
+          }
+          if (a1Names.some(n => /[^\x00-\x7F]/.test(n))) {
+            errors.push(`Unstripped Sinhala diacritics detected in assets/admin1/LK.json`);
+          }
         }
       } catch (err) {
         errors.push(`Invalid JSON in assets/admin1/${c.iso2}.json: ${err.message}`);

@@ -1218,7 +1218,7 @@ export const ASIA_DATA = {
         lat: -7.61,
         lon: 110.20,
         kind: "heritage",
-        state: "Jawa Tengah",
+        state: "Central Java",
         tagline: "Ninth-century volcanic-stone mandala with 72 bell-shaped stupas",
         detail: "Crowning a misty plateau beneath Mount Merapi, the world’s largest Buddhist monument unfolds 2,672 carved relief panels spiraling upward toward serene stone Buddhas."
       },
@@ -1227,7 +1227,7 @@ export const ASIA_DATA = {
         lat: -7.94,
         lon: 112.95,
         kind: "natural",
-        state: "Jawa Timur",
+        state: "East Java",
         tagline: "Steaming volcanic cone rising from an ethereal Sea of Sand",
         detail: "At sunrise, golden clouds roll across the vast 10-kilometer Tengger crater as Tenggerese villagers bring flower offerings during the annual Yadnya Kasada ceremony."
       },
@@ -1236,7 +1236,7 @@ export const ASIA_DATA = {
         lat: -8.55,
         lon: 119.49,
         kind: "wildlife",
-        state: "Nusa Tenggara Timur",
+        state: "East Nusa Tenggara",
         tagline: "Savanna-clad volcanic islands ruled by the world’s largest lizard",
         detail: "Rugged hills of Komodo, Rinca, and Padar drop into vivid coral reefs teeming with manta rays while three-meter Komodo dragons patrol sun-baked valleys."
       },
@@ -1254,7 +1254,7 @@ export const ASIA_DATA = {
         lat: -0.52,
         lon: 130.52,
         kind: "natural",
-        state: "Papua Barat",
+        state: "West Papua",
         tagline: "Limestone mushroom islets at the epicenter of global marine biodiversity",
         detail: "Over 75% of all known reef-building coral species and 1,500 reef fish species flourish around these jungle-tufted karst islands in West Papua."
       },
@@ -1263,7 +1263,7 @@ export const ASIA_DATA = {
         lat: -2.97,
         lon: 119.90,
         kind: "heritage",
-        state: "Sulawesi Selatan",
+        state: "South Sulawesi",
         tagline: "Boat-roofed tongkonan bamboo houses and misty coffee ridges",
         detail: "Sulawesi’s cool mountain valleys preserve intricately carved wooden ancestral homes whose soaring curved eaves echo prehistoric Austronesian voyaging ships."
       }
@@ -2718,7 +2718,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_bhairav",
-    musicTrackId: "tabla_rhythm",
+    musicTrackId: "nepali_sarangi",
     instruments: [
       {
         id: "madal",
@@ -2763,7 +2763,7 @@ export const ASIA_DATA = {
         lat: 27.85,
         lon: 86.80,
         kind: "natural",
-        state: "Eastern",
+        state: "Koshi",
         tagline: "8,849-meter Roof of the World and Sherpa alpine amphitheater",
         detail: "Above turquoise glacier valleys and fluttering Tengboche monastery prayer flags, Mount Everest rises beside Lhotse and sculpted Ama Dablam."
       },
@@ -2772,7 +2772,7 @@ export const ASIA_DATA = {
         lat: 27.67,
         lon: 85.43,
         kind: "heritage",
-        state: "Central",
+        state: "Bagmati",
         tagline: "Masterworks of carved Newar peacock windows, terracotta shrines, and Boudhanath Stupa",
         detail: "Five-tiered Nyatapola Temple and intricately gilded palace squares showcase over a thousand years of uninterrupted valley woodcarving and metalwork."
       },
@@ -2781,7 +2781,7 @@ export const ASIA_DATA = {
         lat: 27.47,
         lon: 83.28,
         kind: "heritage",
-        state: "Western",
+        state: "Lumbini",
         tagline: "Tranquil Terai garden marked by Emperor Ashoka’s 249 BCE pillar",
         detail: "Revered globally as the birthplace of Siddhartha Gautama (the Buddha), its peaceful Maya Devi sanctuary and lotus ponds welcome pilgrims from every continent."
       },
@@ -2790,7 +2790,7 @@ export const ASIA_DATA = {
         lat: 28.21,
         lon: 83.99,
         kind: "natural",
-        state: "Western",
+        state: "Gandaki",
         tagline: "Fishtail peak Machhapuchhre mirrored in calm Phewa Lake",
         detail: "Colorful wooden boats drift across Phewa’s surface reflecting one of Earth’s steepest walls of 8,000-meter snow summits just 30 kilometers away."
       },
@@ -2799,7 +2799,7 @@ export const ASIA_DATA = {
         lat: 27.53,
         lon: 84.45,
         kind: "wildlife",
-        state: "Central",
+        state: "Bagmati",
         tagline: "Subtropical Terai grasslands safeguarding greater one-horned rhinos and gharials",
         detail: "Beside Rapti River oxbows, indigenous Tharu communities help protect Bengal tigers, Asian elephants, and endangered fish-eating gharial crocodiles."
       }
@@ -3075,7 +3075,7 @@ export const ASIA_DATA = {
         lat: 36.32,
         lon: 74.65,
         kind: "natural",
-        state: "Northern Areas",
+        state: "Gilgit-Baltistan",
         tagline: "Apricot-blossom stone villages framed by 7,788-meter Rakaposhi and Ultar peaks",
         detail: "Along the historic Karakoram Highway, 700-year-old Baltit Fort watches over terraced glaciers and Burushaski-speaking mountain communities."
       },
@@ -3084,7 +3084,7 @@ export const ASIA_DATA = {
         lat: 27.33,
         lon: 68.14,
         kind: "heritage",
-        state: "Sind",
+        state: "Sindh",
         tagline: "2500 BCE Bronze Age Indus metropolis featuring the brick Great Bath",
         detail: "Built with standardized fired bricks, granaries, and advanced civic drainage four and a half millennia ago, Mohenjo-daro remains one of humanity’s earliest planned cities."
       },
@@ -3102,7 +3102,7 @@ export const ASIA_DATA = {
         lat: 33.75,
         lon: 72.83,
         kind: "heritage",
-        state: "Punjab",
+        state: "Punjab & Khyber Pakhtunkhwa",
         tagline: "Ancient university crossroads where Greek sculpture met Buddhist art",
         detail: "Flourishing between the fifth century BCE and fifth century CE, Taxila’s carved stone stupas and monasteries linked Indian philosophy with Mediterranean aesthetics."
       },
@@ -3111,7 +3111,7 @@ export const ASIA_DATA = {
         lat: 35.02,
         lon: 75.47,
         kind: "wildlife",
-        state: "Northern Areas",
+        state: "Gilgit-Baltistan",
         tagline: "4,114-meter wildflower alpine plateau protecting the rare Himalayan brown bear",
         detail: "One of Earth’s highest flat tablelands, Deosai explodes with purple gentians each summer across glacial streams home to golden marmots and ibex."
       }

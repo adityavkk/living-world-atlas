@@ -3,7 +3,7 @@
 Replace all remaining OS/Apple TTS greeting clips in assets/audio/greetings/
 with warm neural Kokoro-82M v1.0 ONNX speech (using native Kokoro voices +
 espeak-ng multilingual phonemization for non-core languages), while preserving
-all 113 real human native-speaker recordings from Lingua Libre / Wikimedia Commons.
+all real human native-speaker recordings from Lingua Libre / Wikimedia Commons.
 """
 import json, os, re, subprocess, tempfile, time
 from pathlib import Path
@@ -126,6 +126,21 @@ def pick_kokoro_spec(iso2, country):
     # Fallback: open 5-vowel Italian Kokoro neural voice reading clean romanized greeting
     return 'it', 'if_sara', f'Kokoro · Sara (Phonetic {g.get("languageName", iso2)})', False, romanized or native or phrase_native
 
+def probe_m4a_duration(path, fallback_dur):
+    try:
+        res = subprocess.run(
+            [FFMPEG, '-hide_banner', '-i', str(path), '-f', 'null', '-'],
+            capture_output=True, text=True, timeout=15
+        )
+        m = re.search(r'Duration:\s*(\d{2}):(\d{2}):(\d{2}\.\d+)', res.stderr or '')
+        if m:
+            sec = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+            if sec > 0.1:
+                return round(sec, 2)
+    except Exception:
+        pass
+    return round(fallback_dur, 2)
+
 def main():
     t0 = time.time()
     manifest = json.loads(MANIFEST_PATH.read_text('utf8'))
@@ -174,7 +189,7 @@ def main():
                 '-movflags', '+faststart', str(out_path)
             ], check=True)
 
-            dur = round(len(samples) / sr, 2)
+            dur = probe_m4a_duration(out_path, len(samples) / sr)
             manifest[iso2] = {
                 'file': f'assets/audio/greetings/{out_name}',
                 'voiceLabel': label,

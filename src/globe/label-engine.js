@@ -746,7 +746,24 @@ export class LabelEngine {
     }
 
     // -------------------------------------------------------------------------
-    // PRIORITY 2b: Real Natural Earth Admin-1 State / Province / Prefecture Names
+    // PRIORITY 2b: Labeled Great-Circle Travel-Arc Midpoint Pill (camDist >= 15.2)
+    // Clearly identifies the active flight arc at orbital/regional views without overlapping
+    // selected country or landmark pills, and hides cleanly in close-zoom state views.
+    // -------------------------------------------------------------------------
+    const travelArcMeta =
+      typeof this.globe.getTravelArcMeta === 'function'
+        ? this.globe.getTravelArcMeta()
+        : null;
+    if (travelArcMeta && dist >= 15.2) {
+      this._renderTravelArcPill(travelArcMeta, {
+        dist,
+        camera,
+        boxes: placedBoxes
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // PRIORITY 2c: Real Natural Earth Admin-1 State / Province / Prefecture Names
     // (Delicate italic tracked warm ivory #e9dfd0 at 0.78 opacity, zero overlap!)
     // -------------------------------------------------------------------------
     if (detailActive && this._detailStates.length > 0) {
@@ -1240,6 +1257,86 @@ export class LabelEngine {
         y2
       });
     }
+  }
+
+  _renderTravelArcPill(meta, { dist, camera, boxes }) {
+    if (!meta || dist < 15.2) return;
+    if (!Number.isFinite(meta.midLat) || !Number.isFinite(meta.midLon)) return;
+
+    const pt = this.globe.projectLatLon(
+      meta.midLat,
+      meta.midLon,
+      Number.isFinite(meta.midRadius) ? meta.midRadius : GLOBE_RADIUS
+    );
+    if (!pt.visible) return;
+
+    const midUnit = latLonToVec3(meta.midLat, meta.midLon, 1);
+    const hDot = computeHorizonDot(midUnit, camera);
+    const zoomAlpha = smoothstep(15.2, 16.4, dist);
+    const alpha = zoomAlpha * smoothstep(0.05, 0.26, hDot) * 0.94;
+    if (alpha < 0.06) return;
+
+    const kmText = Number.isFinite(Number(meta.distanceKm))
+      ? Math.round(Number(meta.distanceKm)).toLocaleString('en-US')
+      : '0';
+    const fromTxt = truncateText(meta.fromName || meta.fromCountryName || '', 16);
+    const toTxt = truncateText(meta.toName || meta.toCountryName || '', 16);
+    const pillText = fromTxt && toTxt
+      ? `✈ ${kmText} km · ${fromTxt} → ${toTxt}`
+      : `✈ ${kmText} km`;
+
+    const fontSize = 10.2;
+    const font = `600 ${fontSize}px ${FONT_SANS}`;
+    const textW = this._measureTracked(font, pillText, 0);
+    const padX = 9;
+    const pillW = Math.ceil(textW + padX * 2);
+    const pillH = 21;
+
+    const candidates = [
+      { cx: pt.x, cy: pt.y - 16 },
+      { cx: pt.x, cy: pt.y },
+      { cx: pt.x, cy: pt.y + 18 },
+      { cx: pt.x - pillW * 0.5 - 10, cy: pt.y - 6 },
+      { cx: pt.x + pillW * 0.5 + 10, cy: pt.y - 6 }
+    ];
+
+    let placed = null;
+    for (const cand of candidates) {
+      const x1 = cand.cx - pillW * 0.5;
+      const y1 = cand.cy - pillH * 0.5;
+      const x2 = cand.cx + pillW * 0.5;
+      const y2 = cand.cy + pillH * 0.5;
+      if (this._tryReserveBox(boxes, x1, y1, x2, y2, 6, 14)) {
+        placed = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy };
+        break;
+      }
+    }
+    if (!placed) return;
+
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Subtle dark glass travel pill body
+    drawRoundedRectPath(ctx, placed.x1, placed.y1, pillW, pillH, pillH * 0.5);
+    ctx.fillStyle = 'rgba(7, 16, 34, 0.86)';
+    ctx.fill();
+
+    // Cyan-to-gold gradient border echoing the geodesic travel arc
+    const grad = ctx.createLinearGradient(placed.x1, placed.y1, placed.x2, placed.y1);
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.78)');
+    grad.addColorStop(1, 'rgba(253, 224, 71, 0.82)');
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = grad;
+    ctx.stroke();
+
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillText(pillText, placed.cx, placed.cy + 0.5);
+
+    ctx.restore();
   }
 
   _renderAdmin1StateLabels({ dist, camera, boxes }) {

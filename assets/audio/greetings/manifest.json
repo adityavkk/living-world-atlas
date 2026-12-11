@@ -41,7 +41,7 @@
     "speaker": "Kokoro · Alice (en-AG)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.99
+    "durationSec": 2.92
   },
   "AL": {
     "file": "assets/audio/greetings/ll_sq.m4a",
@@ -74,7 +74,7 @@
     "speaker": "Kokoro · Dora (pt-AO)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.43
+    "durationSec": 1.37
   },
   "AR": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -140,7 +140,7 @@
     "speaker": "Kokoro · Alice (en-BB)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.6
+    "durationSec": 2.51
   },
   "BD": {
     "file": "assets/audio/greetings/ll_bn.m4a",
@@ -173,7 +173,7 @@
     "speaker": "Kokoro · Sara (Phonetic Mooré, Dioula & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.67
+    "durationSec": 2.62
   },
   "BG": {
     "file": "assets/audio/greetings/ll_bg.m4a",
@@ -206,7 +206,7 @@
     "speaker": "Kokoro · Sara (Phonetic Kirundi, Kiswahili & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.07
+    "durationSec": 2.05
   },
   "BJ": {
     "file": "assets/audio/greetings/kokoro_bj.m4a",
@@ -217,7 +217,7 @@
     "speaker": "Kokoro · Sara (Phonetic Fon, Yoruba & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.15
+    "durationSec": 2.11
   },
   "BN": {
     "file": "assets/audio/greetings/ll_ms.m4a",
@@ -239,7 +239,7 @@
     "speaker": "Kokoro · Dora (es-BO)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.11
+    "durationSec": 2.07
   },
   "BR": {
     "file": "assets/audio/greetings/ll_pt.m4a",
@@ -272,7 +272,7 @@
     "speaker": "Kokoro · Sara (Phonetic Dzongkha)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.63
+    "durationSec": 3.6
   },
   "BW": {
     "file": "assets/audio/greetings/kokoro_bw.m4a",
@@ -283,7 +283,7 @@
     "speaker": "Kokoro · Sara (Setswana)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.3
+    "durationSec": 1.27
   },
   "BY": {
     "file": "assets/audio/greetings/ll_be.m4a",
@@ -305,7 +305,7 @@
     "speaker": "Kokoro · Heart (en-BZ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.28
+    "durationSec": 2.21
   },
   "CA": {
     "file": "assets/audio/greetings/ll_en_us.m4a",
@@ -319,15 +319,15 @@
     "durationSec": 0.47
   },
   "CD": {
-    "file": "assets/audio/greetings/kokoro_cd.m4a",
-    "voiceLabel": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
-    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_ln.m4a",
+    "voiceLabel": "Lingala · Rigolearning",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Rigolearning",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
     "langTag": "fr-CD",
-    "spokenText": "Mbote mingi! Boyei malamu na Congo!",
-    "speaker": "Kokoro · Sara (Phonetic Lingala, Kiswahili, Tshiluba, Kikongo & French)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 2.43
+    "spokenText": "Mbote!",
+    "durationSec": 0.94
   },
   "CF": {
     "file": "assets/audio/greetings/kokoro_cf.m4a",
@@ -338,18 +338,18 @@
     "speaker": "Kokoro · Sara (Phonetic Sango & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.3
+    "durationSec": 2.27
   },
   "CG": {
-    "file": "assets/audio/greetings/kokoro_cg.m4a",
-    "voiceLabel": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
-    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_ln.m4a",
+    "voiceLabel": "Lingala · Rigolearning",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Rigolearning",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q36217 (lin)-Rigolearning (WikiLucas00)-mbɔ́tɛ.wav",
     "langTag": "fr-CG",
-    "spokenText": "Mbote! Boyei malamu na Congo-Brazzaville!",
-    "speaker": "Kokoro · Sara (Phonetic Kituba, Lingala & French)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 2.62
+    "spokenText": "Mbote!",
+    "durationSec": 0.94
   },
   "CH": {
     "file": "assets/audio/greetings/ll_de_ch.m4a",
@@ -371,7 +371,7 @@
     "speaker": "Kokoro · Sara (Phonetic Baoulé, Dioula & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.69
+    "durationSec": 2.66
   },
   "CL": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -393,7 +393,7 @@
     "speaker": "Kokoro · Siwis (fr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.26
+    "durationSec": 1.22
   },
   "CN": {
     "file": "assets/audio/greetings/ll_zh.m4a",
@@ -426,7 +426,7 @@
     "speaker": "Kokoro · Dora (es-CR)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.39
+    "durationSec": 2.32
   },
   "CU": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -448,7 +448,7 @@
     "speaker": "Kokoro · Dora (pt-CV)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.9
+    "durationSec": 1.86
   },
   "CY": {
     "file": "assets/audio/greetings/ll_el.m4a",
@@ -514,7 +514,7 @@
     "speaker": "Kokoro · Alice (en-DM)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.29
+    "durationSec": 3.2
   },
   "DO": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -580,7 +580,7 @@
     "speaker": "Kokoro · Sara (espeak ti)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.64
+    "durationSec": 1.61
   },
   "ES": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -602,7 +602,7 @@
     "speaker": "Kokoro · Sara (espeak am)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.3
+    "durationSec": 1.27
   },
   "FI": {
     "file": "assets/audio/greetings/ll_fi.m4a",
@@ -624,7 +624,7 @@
     "speaker": "Kokoro · Sara (Phonetic Fijian (Vosa Vakaviti) & Fijian English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.73
+    "durationSec": 2.69
   },
   "FM": {
     "file": "assets/audio/greetings/kokoro_fm.m4a",
@@ -635,7 +635,7 @@
     "speaker": "Kokoro · Sara (Phonetic Pohnpeian & Micronesian English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.33
+    "durationSec": 2.3
   },
   "FR": {
     "file": "assets/audio/greetings/ll_fr.m4a",
@@ -657,7 +657,7 @@
     "speaker": "Kokoro · Siwis (fr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.26
+    "durationSec": 1.22
   },
   "GB": {
     "file": "assets/audio/greetings/ll_en_gb.m4a",
@@ -690,7 +690,7 @@
     "speaker": "Kokoro · Sara (espeak ka)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.22
+    "durationSec": 1.18
   },
   "GH": {
     "file": "assets/audio/greetings/kokoro_gh.m4a",
@@ -701,7 +701,7 @@
     "speaker": "Kokoro · Sara (Phonetic Akan (Twi), Ewe & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.09
+    "durationSec": 3.1
   },
   "GM": {
     "file": "assets/audio/greetings/kokoro_gm.m4a",
@@ -712,7 +712,7 @@
     "speaker": "Kokoro · Sara (Phonetic Mandinka, Wolof & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.52
+    "durationSec": 2.48
   },
   "GN": {
     "file": "assets/audio/greetings/kokoro_gn.m4a",
@@ -723,7 +723,7 @@
     "speaker": "Kokoro · Sara (Phonetic Pular, Maninka, Susu & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.05
+    "durationSec": 2.01
   },
   "GQ": {
     "file": "assets/audio/greetings/kokoro_gq.m4a",
@@ -734,7 +734,7 @@
     "speaker": "Kokoro · Dora (es-GQ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.43
+    "durationSec": 1.39
   },
   "GR": {
     "file": "assets/audio/greetings/ll_el.m4a",
@@ -767,7 +767,7 @@
     "speaker": "Kokoro · Dora (pt-GW)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.56
+    "durationSec": 1.48
   },
   "GY": {
     "file": "assets/audio/greetings/ll_en_us.m4a",
@@ -800,7 +800,7 @@
     "speaker": "Kokoro · Sara (espeak hr)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.47
+    "durationSec": 1.44
   },
   "HT": {
     "file": "assets/audio/greetings/kokoro_ht.m4a",
@@ -811,7 +811,7 @@
     "speaker": "Kokoro · Siwis (fr/Kreyòl)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.83
+    "durationSec": 1.79
   },
   "HU": {
     "file": "assets/audio/greetings/ll_hu.m4a",
@@ -844,7 +844,7 @@
     "speaker": "Kokoro · Emma (Irish ga)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.09
+    "durationSec": 2.06
   },
   "IL": {
     "file": "assets/audio/greetings/ll_he.m4a",
@@ -859,7 +859,7 @@
   },
   "IN": {
     "file": "assets/audio/greetings/ll_hi.m4a",
-    "voiceLabel": "Hindi / Nepali · QueerEcofeminist",
+    "voiceLabel": "Hindi · QueerEcofeminist",
     "voiceSource": "Human Native Speaker (Lingua Libre)",
     "speaker": "QueerEcofeminist",
     "license": "CC BY-SA 4.0",
@@ -899,7 +899,7 @@
     "speaker": "Kokoro · Sara (espeak is)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.77
+    "durationSec": 2.74
   },
   "IT": {
     "file": "assets/audio/greetings/ll_it.m4a",
@@ -921,7 +921,7 @@
     "speaker": "Kokoro · Alice (en-JM)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.5
+    "durationSec": 2.4
   },
   "JO": {
     "file": "assets/audio/greetings/ll_ar_ahlan.m4a",
@@ -965,7 +965,7 @@
     "speaker": "Kokoro · Sara (espeak ky)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.34
+    "durationSec": 1.31
   },
   "KH": {
     "file": "assets/audio/greetings/kokoro_kh.m4a",
@@ -976,7 +976,7 @@
     "speaker": "Kokoro · Sara (Phonetic Khmer)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.41
+    "durationSec": 1.37
   },
   "KI": {
     "file": "assets/audio/greetings/kokoro_ki.m4a",
@@ -987,18 +987,18 @@
     "speaker": "Kokoro · Sara (Phonetic Gilbertese (Taetae ni Kiribati) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.03
+    "durationSec": 1.97
   },
   "KM": {
-    "file": "assets/audio/greetings/kokoro_km.m4a",
-    "voiceLabel": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
-    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_sw_karibu.m4a",
+    "voiceLabel": "Swahili · Rigolearning",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Rigolearning",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q7838 (swa)-Rigolearning (WikiLucas00)-karibu.wav",
     "langTag": "fr-KM",
-    "spokenText": "Bariza ndjema! Karibu Komori!",
-    "speaker": "Kokoro · Sara (Phonetic Shikomori (Comorian), Arabic & French)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 2.26
+    "spokenText": "Karibu!",
+    "durationSec": 1.8
   },
   "KN": {
     "file": "assets/audio/greetings/ll_en_us.m4a",
@@ -1053,7 +1053,7 @@
     "speaker": "Kokoro · Sara (espeak kk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.39
+    "durationSec": 1.35
   },
   "LA": {
     "file": "assets/audio/greetings/ll_lo.m4a",
@@ -1086,7 +1086,7 @@
     "speaker": "Kokoro · Alice (en-LC)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.47
+    "durationSec": 2.39
   },
   "LI": {
     "file": "assets/audio/greetings/ll_de_ch.m4a",
@@ -1119,7 +1119,7 @@
     "speaker": "Kokoro · Sara (Phonetic Kpelle, Liberian Kreyol & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.45
+    "durationSec": 2.41
   },
   "LS": {
     "file": "assets/audio/greetings/kokoro_ls.m4a",
@@ -1130,7 +1130,7 @@
     "speaker": "Kokoro · Sara (Phonetic Sesotho & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.92
+    "durationSec": 1.87
   },
   "LT": {
     "file": "assets/audio/greetings/kokoro_lt.m4a",
@@ -1141,7 +1141,7 @@
     "speaker": "Kokoro · Sara (espeak lt)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.47
+    "durationSec": 2.44
   },
   "LU": {
     "file": "assets/audio/greetings/ll_lb.m4a",
@@ -1155,15 +1155,15 @@
     "durationSec": 0.98
   },
   "LV": {
-    "file": "assets/audio/greetings/kokoro_lv.m4a",
-    "voiceLabel": "Kokoro · Sara (espeak lv)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_lv.m4a",
+    "voiceLabel": "Latvian · Neitrāls vārds",
+    "voiceSource": "Human Native Speaker (Wikimedia Commons)",
+    "speaker": "Neitrāls vārds",
+    "license": "CC BY-SA 3.0",
+    "sourceFile": "File:Lv-riga-labrīt.ogg",
     "langTag": "lv-LV",
-    "spokenText": "Sveiki! Laipni lūdzam Latvijā!",
-    "speaker": "Kokoro · Sara (espeak lv)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 2.26
+    "spokenText": "Labrīt!",
+    "durationSec": 1.59
   },
   "LY": {
     "file": "assets/audio/greetings/ll_ar_marhaba.m4a",
@@ -1240,7 +1240,7 @@
     "speaker": "Kokoro · Sara (Phonetic Marshallese (Kajin M̧ajeļ) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.43
+    "durationSec": 2.39
   },
   "MK": {
     "file": "assets/audio/greetings/kokoro_mk.m4a",
@@ -1251,7 +1251,7 @@
     "speaker": "Kokoro · Sara (espeak mk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.79
+    "durationSec": 1.75
   },
   "ML": {
     "file": "assets/audio/greetings/kokoro_ml.m4a",
@@ -1262,7 +1262,7 @@
     "speaker": "Kokoro · Sara (Phonetic Bambara (Bamanankan) & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.33
+    "durationSec": 2.29
   },
   "MM": {
     "file": "assets/audio/greetings/ll_my.m4a",
@@ -1284,7 +1284,7 @@
     "speaker": "Kokoro · Sara (Phonetic Mongolian)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.26
+    "durationSec": 1.23
   },
   "MR": {
     "file": "assets/audio/greetings/ll_ar_salam.m4a",
@@ -1306,7 +1306,7 @@
     "speaker": "Kokoro · Sara (espeak mt)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.83
+    "durationSec": 1.79
   },
   "MU": {
     "file": "assets/audio/greetings/kokoro_mu.m4a",
@@ -1317,7 +1317,7 @@
     "speaker": "Kokoro · Sara (Phonetic Morisien (Mauritian Creole), Bhojpuri & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.54
+    "durationSec": 2.5
   },
   "MV": {
     "file": "assets/audio/greetings/kokoro_mv.m4a",
@@ -1328,7 +1328,7 @@
     "speaker": "Kokoro · Sara (Phonetic Dhivehi)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.05
+    "durationSec": 1.01
   },
   "MW": {
     "file": "assets/audio/greetings/kokoro_mw.m4a",
@@ -1339,7 +1339,7 @@
     "speaker": "Kokoro · Sara (Phonetic Chichewa, Chitumbuka & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.71
+    "durationSec": 2.66
   },
   "MX": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -1372,7 +1372,7 @@
     "speaker": "Kokoro · Dora (pt-MZ)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.75
+    "durationSec": 1.72
   },
   "NA": {
     "file": "assets/audio/greetings/kokoro_na.m4a",
@@ -1383,7 +1383,7 @@
     "speaker": "Kokoro · Sara (Phonetic Oshiwambo, Khoekhoegowab, Otjiherero & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.6
+    "durationSec": 2.56
   },
   "NE": {
     "file": "assets/audio/greetings/ll_ha.m4a",
@@ -1397,15 +1397,15 @@
     "durationSec": 1.91
   },
   "NG": {
-    "file": "assets/audio/greetings/kokoro_ng.m4a",
-    "voiceLabel": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
-    "voiceSource": "Neural Phonetic Guide (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_ig.m4a",
+    "voiceLabel": "Igbo · Nwonwu Uchechukwu P",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Nwonwu Uchechukwu P",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q33578 (ibo)-Nwonwu Uchechukwu P-Ndêwó.wav",
     "langTag": "en-NG",
-    "spokenText": "Ẹ kú àbọ̀! Sannu! Ndewo!",
-    "speaker": "Kokoro · Sara (Phonetic Yoruba, Hausa, Igbo & English)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 3.9
+    "spokenText": "Ndewo!",
+    "durationSec": 1
   },
   "NI": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -1430,26 +1430,26 @@
     "durationSec": 0.8
   },
   "NO": {
-    "file": "assets/audio/greetings/kokoro_no.m4a",
-    "voiceLabel": "Kokoro · Sara (espeak nb)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_no.m4a",
+    "voiceLabel": "Norwegian · Telaneo",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Telaneo",
+    "license": "CC0",
+    "sourceFile": "File:LL-Q9043 (nor)-Telaneo-velkommen.wav",
     "langTag": "nb-NO",
-    "spokenText": "Hei! Velkommen til Norge!",
-    "speaker": "Kokoro · Sara (espeak nb)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 1.9
+    "spokenText": "Velkommen!",
+    "durationSec": 0.73
   },
   "NP": {
-    "file": "assets/audio/greetings/ll_hi.m4a",
-    "voiceLabel": "Hindi / Nepali · QueerEcofeminist",
-    "voiceSource": "Human Native Speaker (Lingua Libre)",
-    "speaker": "QueerEcofeminist",
-    "license": "CC BY-SA 4.0",
-    "sourceFile": "File:LL-Q1568 (hin)-QueerEcofeminist-नमस्ते.wav",
+    "file": "assets/audio/greetings/kokoro_np.m4a",
+    "voiceLabel": "Kokoro · Alpha (espeak ne)",
+    "voiceSource": "Neural Voice (Kokoro-82M)",
     "langTag": "ne-NP",
     "spokenText": "नमस्ते!",
-    "durationSec": 1.01
+    "speaker": "Kokoro · Alpha (espeak ne)",
+    "license": "Apache 2.0 (Kokoro-82M)",
+    "sourceFile": null,
+    "durationSec": 0.97
   },
   "NR": {
     "file": "assets/audio/greetings/kokoro_nr.m4a",
@@ -1460,18 +1460,18 @@
     "speaker": "Kokoro · Sara (Phonetic Nauruan (Dorerin Naoero) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.71
+    "durationSec": 2.67
   },
   "NZ": {
     "file": "assets/audio/greetings/ll_en_nz.m4a",
-    "voiceLabel": "Māori / New Zealand · Vealhurl",
+    "voiceLabel": "Māori / New Zealand · Pohewatanga",
     "voiceSource": "Human Native Speaker (Lingua Libre)",
-    "speaker": "Vealhurl",
+    "speaker": "Pohewatanga",
     "license": "CC BY-SA 4.0",
-    "sourceFile": "File:LL-Q1860 (eng)-Vealhurl-kia ora.wav",
+    "sourceFile": "File:LL-Q1860 (eng)-Pohewatanga-kia ora.wav",
     "langTag": "en-NZ",
     "spokenText": "Kia ora!",
-    "durationSec": 0.99
+    "durationSec": 0.98
   },
   "OM": {
     "file": "assets/audio/greetings/ll_ar_salam.m4a",
@@ -1515,7 +1515,7 @@
     "speaker": "Kokoro · Sara (Phonetic Tok Pisin & Papua New Guinean English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.35
+    "durationSec": 2.31
   },
   "PH": {
     "file": "assets/audio/greetings/ll_tl.m4a",
@@ -1581,7 +1581,7 @@
     "speaker": "Kokoro · Sara (Phonetic Palauan (Tekoi er a Belau) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.07
+    "durationSec": 2.04
   },
   "PY": {
     "file": "assets/audio/greetings/kokoro_py.m4a",
@@ -1592,7 +1592,7 @@
     "speaker": "Kokoro · Dora (es-PY)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.24
+    "durationSec": 2.2
   },
   "QA": {
     "file": "assets/audio/greetings/ll_ar_marhaba.m4a",
@@ -1669,7 +1669,7 @@
     "speaker": "Kokoro · Sara (Phonetic Solomon Islands Pijin & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.26
+    "durationSec": 2.21
   },
   "SC": {
     "file": "assets/audio/greetings/kokoro_sc.m4a",
@@ -1680,7 +1680,7 @@
     "speaker": "Kokoro · Sara (Phonetic Seselwa (Seychellois Creole), English & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.45
+    "durationSec": 2.42
   },
   "SD": {
     "file": "assets/audio/greetings/ll_ar_marhaba.m4a",
@@ -1724,7 +1724,7 @@
     "speaker": "Kokoro · Sara (espeak sl)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.71
+    "durationSec": 2.67
   },
   "SK": {
     "file": "assets/audio/greetings/ll_sk.m4a",
@@ -1746,7 +1746,7 @@
     "speaker": "Kokoro · Sara (Phonetic Krio, Mende, Temne & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.01
+    "durationSec": 1.97
   },
   "SM": {
     "file": "assets/audio/greetings/ll_it.m4a",
@@ -1768,7 +1768,7 @@
     "speaker": "Kokoro · Sara (Phonetic Wolof & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.56
+    "durationSec": 2.52
   },
   "SO": {
     "file": "assets/audio/greetings/ll_so.m4a",
@@ -1782,15 +1782,15 @@
     "durationSec": 0.69
   },
   "SR": {
-    "file": "assets/audio/greetings/kokoro_sr.m4a",
-    "voiceLabel": "Kokoro · Sara (nl/Sranan)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_nl_welkom.m4a",
+    "voiceLabel": "Dutch · Robin van der Vliet",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Robin van der Vliet",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q7411 (nld)-Robin van der Vliet-welkom.wav",
     "langTag": "nl-NL",
-    "spokenText": "Odi! Welkom in Suriname!",
-    "speaker": "Kokoro · Sara (nl/Sranan)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 1.86
+    "spokenText": "Welkom!",
+    "durationSec": 0.86
   },
   "SS": {
     "file": "assets/audio/greetings/kokoro_ss.m4a",
@@ -1801,7 +1801,7 @@
     "speaker": "Kokoro · Sara (Phonetic Dinka, Nuer, Bari, Juba Arabic & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 3.07
+    "durationSec": 3.1
   },
   "ST": {
     "file": "assets/audio/greetings/kokoro_st.m4a",
@@ -1812,7 +1812,7 @@
     "speaker": "Kokoro · Dora (pt-ST)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.64
+    "durationSec": 1.57
   },
   "SV": {
     "file": "assets/audio/greetings/ll_es.m4a",
@@ -1845,7 +1845,7 @@
     "speaker": "Kokoro · Sara (Phonetic siSwati & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.6
+    "durationSec": 2.56
   },
   "TD": {
     "file": "assets/audio/greetings/ll_ar_salam.m4a",
@@ -1867,7 +1867,7 @@
     "speaker": "Kokoro · Sara (Phonetic Ewe, Kabiyè & French)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.99
+    "durationSec": 2.94
   },
   "TH": {
     "file": "assets/audio/greetings/kokoro_th.m4a",
@@ -1878,7 +1878,7 @@
     "speaker": "Kokoro · Sara (espeak th)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.18
+    "durationSec": 2.13
   },
   "TJ": {
     "file": "assets/audio/greetings/kokoro_tj.m4a",
@@ -1889,7 +1889,7 @@
     "speaker": "Kokoro · Sara (Phonetic Tajik)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 4.29
+    "durationSec": 4.3
   },
   "TL": {
     "file": "assets/audio/greetings/kokoro_tl.m4a",
@@ -1900,7 +1900,7 @@
     "speaker": "Kokoro · Sara (Phonetic Tetum)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 4.39
+    "durationSec": 4.4
   },
   "TM": {
     "file": "assets/audio/greetings/kokoro_tm.m4a",
@@ -1911,7 +1911,7 @@
     "speaker": "Kokoro · Sara (espeak tk)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.64
+    "durationSec": 1.6
   },
   "TN": {
     "file": "assets/audio/greetings/ll_ar_marhaba.m4a",
@@ -1933,7 +1933,7 @@
     "speaker": "Kokoro · Sara (Phonetic Tongan (Lea Faka-Tonga) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.24
+    "durationSec": 2.2
   },
   "TR": {
     "file": "assets/audio/greetings/ll_tr.m4a",
@@ -1966,7 +1966,7 @@
     "speaker": "Kokoro · Sara (Phonetic Tuvaluan (Te Ggana Tuvalu) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.01
+    "durationSec": 1.97
   },
   "TW": {
     "file": "assets/audio/greetings/ll_zh.m4a",
@@ -2010,7 +2010,7 @@
     "speaker": "Kokoro · Sara (Phonetic Luganda, Kiswahili & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.33
+    "durationSec": 2.29
   },
   "US": {
     "file": "assets/audio/greetings/ll_en_us.m4a",
@@ -2043,18 +2043,18 @@
     "speaker": "Kokoro · Sara (espeak uz)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.45
+    "durationSec": 1.41
   },
   "VA": {
-    "file": "assets/audio/greetings/kokoro_va.m4a",
-    "voiceLabel": "Kokoro · Sara (it)",
-    "voiceSource": "Neural Voice (Kokoro-82M)",
+    "file": "assets/audio/greetings/ll_it_salve.m4a",
+    "voiceLabel": "Italian · Happypheasant",
+    "voiceSource": "Human Native Speaker (Lingua Libre)",
+    "speaker": "Happypheasant",
+    "license": "CC BY-SA 4.0",
+    "sourceFile": "File:LL-Q652 (ita)-Happypheasant-salve.wav",
     "langTag": "it-IT",
-    "spokenText": "Salve! Benvenuti in Città del Vaticano!",
-    "speaker": "Kokoro · Sara (it)",
-    "license": "Apache 2.0 (Kokoro-82M)",
-    "sourceFile": null,
-    "durationSec": 2.65
+    "spokenText": "Salve!",
+    "durationSec": 0.89
   },
   "VC": {
     "file": "assets/audio/greetings/ll_en_us.m4a",
@@ -2098,7 +2098,7 @@
     "speaker": "Kokoro · Sara (Phonetic Bislama & Vanuatuan English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.98
+    "durationSec": 1.94
   },
   "WS": {
     "file": "assets/audio/greetings/kokoro_ws.m4a",
@@ -2109,7 +2109,7 @@
     "speaker": "Kokoro · Sara (Phonetic Samoan (Gagana Sāmoa) & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.2
+    "durationSec": 2.15
   },
   "XK": {
     "file": "assets/audio/greetings/ll_sq.m4a",
@@ -2142,7 +2142,7 @@
     "speaker": "Kokoro · Alice (Zulu/SA)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 1.83
+    "durationSec": 1.8
   },
   "ZM": {
     "file": "assets/audio/greetings/kokoro_zm.m4a",
@@ -2153,7 +2153,7 @@
     "speaker": "Kokoro · Sara (Phonetic Bemba, Nyanja & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.24
+    "durationSec": 2.19
   },
   "ZW": {
     "file": "assets/audio/greetings/kokoro_zw.m4a",
@@ -2164,6 +2164,6 @@
     "speaker": "Kokoro · Sara (Phonetic Shona, Northern Ndebele & English)",
     "license": "Apache 2.0 (Kokoro-82M)",
     "sourceFile": null,
-    "durationSec": 2.56
+    "durationSec": 2.51
   }
 }

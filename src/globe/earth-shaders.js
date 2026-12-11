@@ -158,9 +158,33 @@ export const EARTH_FRAG = /* glsl */ `
     float texMix = clamp(uHasTextures, 0.0, 1.0);
     float specMask = mix(procSpec, specTex, texMix);
 
+    // Suppress NASA Blue Marble lavender/periwinkle chroma artifacts on tiny tropical islets & reefs
+    // (e.g. Fiji's Kadavu & Ovalau where 8K day pixels carry elevated R≈G with extreme B on land/coast)
+    float maxRG = max(dayTex.r, dayTex.g);
+    float rgRatio = dayTex.r / max(dayTex.g, 0.005);
+    float blueSpike = max(dayTex.b - maxRG * 1.28, 0.0);
+    float nonPolar = smoothstep(0.84, 0.68, abs(p.y));
+    float landBlueArtifact = smoothstep(0.78, 0.30, specMask) * smoothstep(0.03, 0.14, dayTex.b - maxRG) * nonPolar;
+    float violetChromaArtifact = smoothstep(0.48, 0.72, rgRatio) * smoothstep(0.10, 0.26, blueSpike) * nonPolar;
+    float lavenderMask = clamp(max(landBlueArtifact, violetChromaArtifact), 0.0, 1.0) * texMix;
+
+    vec3 cleanDayTex = dayTex;
+    if (lavenderMask > 0.001) {
+      float isleLandWeight = smoothstep(0.72, 0.32, specMask);
+      float baseTone = clamp(dayTex.g * 0.72 + dayTex.r * 0.28, 0.035, 0.16);
+      vec3 tropicalIsle = vec3(baseTone * 0.62, baseTone * 0.96, baseTone * 0.26);
+      vec3 coastalWater = vec3(min(dayTex.r, dayTex.g * 0.42), dayTex.g * 0.78, min(dayTex.b, 0.20));
+      vec3 naturalClean = mix(coastalWater, tropicalIsle, isleLandWeight);
+      cleanDayTex = mix(dayTex, naturalClean, lavenderMask);
+    }
+
+    // Gate ocean blue boost & specular strictly by BOTH specMask AND blue-dominant water color
+    // so tiny Pacific islands in the 8K day map NEVER receive blue ocean tinting or lavender specular bleed
+    float isWater = specMask * smoothstep(0.02, 0.14, cleanDayTex.b - max(cleanDayTex.r, cleanDayTex.g) * 0.75);
+
     // Refine Blue Marble linear tones: lift deep ocean sapphire slightly and keep landmasses crisp
-    vec3 refinedDay = pow(max(dayTex, vec3(0.0)), vec3(0.93)) * 1.12;
-    refinedDay += vec3(0.011, 0.036, 0.092) * specMask;
+    vec3 refinedDay = pow(max(cleanDayTex, vec3(0.0)), vec3(0.93)) * 1.12;
+    refinedDay += vec3(0.011, 0.036, 0.092) * isWater;
     vec3 dayAlbedo = mix(procDay, refinedDay, texMix);
 
     // Tangent-space normal basis on unit sphere:
@@ -177,8 +201,8 @@ export const EARTH_FRAG = /* glsl */ `
       max(normTex.b * 2.0 - 1.0, 0.12)
     );
     float polarDamp = smoothstep(0.992, 0.92, abs(p.y));
-    float waterSmooth = smoothstep(0.25, 0.75, specMask);
-    float landMask = clamp(1.0 - specMask, 0.0, 1.0);
+    float waterSmooth = smoothstep(0.25, 0.75, isWater);
+    float landMask = clamp(1.0 - isWater, 0.0, 1.0);
 
     // Subtle analytical 3D fBm micro-relief on close-zoom land (seam-free across poles & ±180°)
     float microH = 0.0;
@@ -275,8 +299,8 @@ export const EARTH_FRAG = /* glsl */ `
     float ndvSpec = max(dot(Nspec, V), 0.0);
     float fresnelGlint = 0.70 + 0.30 * pow(1.0 - ndvSpec, 3.0);
     float albedoLuma = dot(dayAlbedo, vec3(0.299, 0.587, 0.114));
-    // Keep polar sea ice softly matte rather than glossy liquid water
-    float liquidMask = specMask * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
+    // Keep polar sea ice & tiny Pacific islets softly matte rather than glossy liquid water
+    float liquidMask = isWater * (1.0 - smoothstep(0.62, 0.85, albedoLuma));
     float specGlint = pow(ndh, 22.0) * 0.34 * fresnelGlint;
     float sunVisForSpec = mix(
       smoothstep(-0.04, 0.28, ndlGeom),
