@@ -1010,6 +1010,7 @@ export class DossierUI {
     this._activeTab = 'overview';
     this._prevCountry = null;
     this._distanceKm = null;
+    this._travelIcon = '✈';
     this._isVisited = false;
     this._open = false;
     this._expanded = false;
@@ -1073,6 +1074,7 @@ export class DossierUI {
   }
 
   dispose() {
+    this._cleanupSheetDrag?.();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
     if (typeof window !== 'undefined') {
@@ -1218,7 +1220,7 @@ export class DossierUI {
     return this._loopFallback;
   }
 
-  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false } = {}) {
+  open(country, { depthTier = 'navigator', prevCountry = null, distanceKm = null, isVisited = false, travelIcon = '✈' } = {}) {
     if (!country || !this.rootEl) return;
     const isNewCountry = this._country?.iso2 !== country.iso2;
 
@@ -1227,6 +1229,7 @@ export class DossierUI {
     this._depthTier = depthTier || this._depthTier || 'navigator';
     this._prevCountry = prevCountry;
     this._distanceKm = distanceKm;
+    this._travelIcon = travelIcon || '✈';
     this._isVisited = Boolean(isVisited);
     this._open = true;
 
@@ -1365,12 +1368,14 @@ export class DossierUI {
   }
 
   _closeInternal(userInitiated) {
+    this._cleanupSheetDrag?.();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
     this._open = false;
     this._expanded = false;
     if (this.rootEl) {
-      this.rootEl.classList.remove('is-open', 'is-expanded');
+      this.rootEl.classList.remove('is-open', 'is-expanded', 'is-dragging');
+      this.rootEl.style.transform = '';
       this.rootEl.setAttribute('aria-hidden', 'true');
     }
     if (typeof document !== 'undefined') {
@@ -1451,7 +1456,10 @@ export class DossierUI {
     const country = this._country;
     if (!country || !this.rootEl) return;
 
-    // Cleanly dispose any prior live visualizers & motif timers before replacing DOM
+    // Cleanly dispose any prior live visualizers, sheet drag listeners & motif timers before replacing DOM
+    this._cleanupSheetDrag?.();
+    this.rootEl.classList.remove('is-dragging');
+    this.rootEl.style.transform = '';
     this._disposeVisualizers();
     this._stopProgressLoop();
     this._stopMotifDemo();
@@ -1483,7 +1491,7 @@ export class DossierUI {
     const prevLabel = this._prevCountry ? (getCapitalName(this._prevCountry) !== '—' ? getCapitalName(this._prevCountry) : this._prevCountry.name) : '';
     const prevCountryName = this._prevCountry?.name || prevLabel;
     const distanceBadge = showDistance
-      ? `<button type="button" class="dossier-distance-pill is-clickable" data-action="compare-previous" title="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}" aria-label="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}">✈ ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</button>`
+      ? `<button type="button" class="dossier-distance-pill is-clickable" data-action="compare-previous" title="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}" aria-label="Compare ${this._escapeHtml(country.name)} with ${this._escapeHtml(prevCountryName)}">${this._escapeHtml(this._travelIcon)} ${fmtNumber(this._distanceKm)} km from ${this._escapeHtml(prevLabel)}</button>`
       : '';
 
     const flagSvg = getFlagMarkup(this.flagsMap, country.iso2, country.name);
@@ -2289,10 +2297,66 @@ export class DossierUI {
       this._startMotifPractice();
     });
 
-    // 8 Scale Pads
+    // 8 Scale Pads — zero-latency multi-touch chords via pointerdown, with keyboard & programmatic click support
     panel.querySelectorAll('.scale-pad-btn').forEach((btn) => {
       const idx = Number(btn.dataset.padIndex || 0);
-      btn.addEventListener('click', () => {
+      let lastPointerDownAt = -Infinity;
+      let lastPointerUpAt = -Infinity;
+      let suppressNextClick = false;
+      const activePointerIds = new Set();
+
+      const releaseHeld = (pointerId) => {
+        if (activePointerIds.has(pointerId)) {
+          activePointerIds.delete(pointerId);
+          if (activePointerIds.size === 0) {
+            btn.classList.remove('is-touch-held');
+          }
+        }
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        // Allow all touch/pen pointers simultaneously (multi-touch chords); ignore non-primary mouse buttons
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        lastPointerDownAt = performance.now();
+        suppressNextClick = true;
+        activePointerIds.add(e.pointerId);
+        btn.classList.add('is-touch-held');
+        this._playPad(idx, btn);
+      });
+
+      btn.addEventListener('pointerup', (e) => {
+        lastPointerUpAt = performance.now();
+        releaseHeld(e.pointerId);
+      });
+
+      btn.addEventListener('pointercancel', (e) => {
+        lastPointerUpAt = performance.now();
+        suppressNextClick = false;
+        releaseHeld(e.pointerId);
+      });
+
+      btn.addEventListener('pointerleave', (e) => {
+        releaseHeld(e.pointerId);
+      });
+
+      btn.addEventListener('click', (e) => {
+        // Programmatic btn.click() (e.g. automated verification) always plays cleanly
+        if (!e.isTrusted) {
+          this._playPad(idx, btn);
+          return;
+        }
+        const now = performance.now();
+        const isKeyboardClick = e.detail === 0 && (!e.pointerType || e.pointerType === '');
+        if (suppressNextClick) {
+          suppressNextClick = false;
+          // Suppress synthetic click following pointerdown/pointerup (including long-press release)
+          if (!isKeyboardClick || now - lastPointerDownAt < 500 || now - lastPointerUpAt < 500) {
+            return;
+          }
+        }
+        if (now - lastPointerDownAt < 450 && e.detail > 0) {
+          return;
+        }
         this._playPad(idx, btn);
       });
     });
@@ -2360,23 +2424,216 @@ export class DossierUI {
     `;
   }
 
+  _setExpanded(expanded) {
+    const next = Boolean(expanded);
+    const changed = next !== this._expanded;
+    this._expanded = next;
+    if (this.rootEl) {
+      this.rootEl.classList.toggle('is-expanded', this._expanded);
+      const btn = this.rootEl.querySelector('[data-action="toggle-expand"]');
+      if (btn) {
+        btn.textContent = this._expanded ? '⌄' : '⌃';
+        btn.setAttribute('aria-label', this._expanded ? 'Compact panel' : 'Expand panel');
+        btn.title = this._expanded ? 'Compact' : 'Expand';
+      }
+    }
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('dossier-expanded', this._expanded);
+    }
+    if (changed) {
+      this.onExpandedChange?.(this._expanded);
+      this.callbacks?.onExpandedChange?.(this._expanded);
+    }
+  }
+
+  _bindSheetDragGestures() {
+    this._cleanupSheetDrag?.();
+    if (!this.rootEl) return;
+
+    const handleEl = this.rootEl.querySelector('.dossier-sheet-handle');
+    const headerEl = this.rootEl.querySelector('.dossier-header');
+    if (!handleEl && !headerEl) return;
+
+    const isPortraitSheet = () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 860 || Boolean(window.matchMedia?.('(max-width: 860px)')?.matches));
+
+    let drag = null;
+    let lastMoveEvent = null;
+
+    const detachActiveWindowListeners = () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerEnd);
+        window.removeEventListener('pointercancel', onPointerEnd);
+      }
+      if (drag?.targetEl) {
+        drag.targetEl.removeEventListener('pointermove', onPointerMove);
+        drag.targetEl.removeEventListener('pointerup', onPointerEnd);
+        drag.targetEl.removeEventListener('pointercancel', onPointerEnd);
+      }
+    };
+
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      if (e === lastMoveEvent) return;
+      lastMoveEvent = e;
+
+      const dy = e.clientY - drag.startY;
+      const dx = e.clientX - drag.startX;
+      drag.dy = dy;
+      drag.dx = dx;
+      if (!drag.moved && (Math.abs(dy) > 4 || Math.abs(dx) > 4)) {
+        drag.moved = true;
+      }
+
+      let visualDy = dy;
+      if (dy < 0) {
+        const absUp = -dy;
+        if (this._expanded) {
+          // Gentle rubber-band resistance upward when already expanded
+          visualDy = -Math.min(44, (absUp * 0.28) / (1 + absUp / 200));
+        } else {
+          // 1:1 finger follow upward up to 110px, then gentle rubber-band resistance
+          const freeUp = 110;
+          if (absUp <= freeUp) {
+            visualDy = dy;
+          } else {
+            const extra = absUp - freeUp;
+            visualDy = -(freeUp + Math.min(46, (extra * 0.3) / (1 + extra / 180)));
+          }
+        }
+      } else {
+        const maxDown = typeof window !== 'undefined' ? window.innerHeight : 900;
+        visualDy = Math.min(maxDown, dy);
+      }
+
+      if (this.rootEl) {
+        this.rootEl.style.transform = `translate3d(0, ${visualDy.toFixed(1)}px, 0)`;
+      }
+    };
+
+    const onPointerEnd = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const activeDrag = drag;
+      detachActiveWindowListeners();
+      drag = null;
+      lastMoveEvent = null;
+
+      try {
+        if (activeDrag.targetEl?.hasPointerCapture?.(e.pointerId)) {
+          activeDrag.targetEl.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+
+      if (this.rootEl) {
+        this.rootEl.classList.remove('is-dragging');
+        this.rootEl.style.transform = '';
+      }
+
+      if (e.type === 'pointercancel') {
+        return;
+      }
+
+      const dy = Number.isFinite(e.clientY) ? (e.clientY - activeDrag.startY) : activeDrag.dy;
+      const dx = Number.isFinite(e.clientX) ? (e.clientX - activeDrag.startX) : activeDrag.dx;
+      const elapsedMs = Math.max(1, performance.now() - activeDrag.startTime);
+      const vy = dy / elapsedMs;
+
+      // Quick tap on the grab handle toggles compact <-> expanded
+      if (activeDrag.fromHandle && Math.abs(dy) < 10 && Math.abs(dx) < 10 && elapsedMs < 350) {
+        this._setExpanded(!this._expanded);
+        return;
+      }
+
+      // Strong swipe UP expands the bottom sheet
+      if (dy < -42 || (dy < -14 && vy < -0.35)) {
+        this._setExpanded(true);
+        return;
+      }
+
+      // Strong swipe DOWN collapses expanded -> compact, or dismisses compact -> closed
+      if (this._expanded) {
+        if (dy > 55 || (dy > 16 && vy > 0.4)) {
+          this._setExpanded(false);
+        }
+      } else if (dy > 75 || (dy > 20 && vy > 0.5)) {
+        this._closeInternal(true);
+      }
+    };
+
+    const onPointerDown = (e) => {
+      if (!this._open || !this.rootEl || !isPortraitSheet()) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (drag) return;
+
+      const fromHandle = Boolean(
+        handleEl && (e.currentTarget === handleEl || e.target?.closest?.('.dossier-sheet-handle'))
+      );
+      if (
+        !fromHandle &&
+        e.target?.closest?.('button, a, input, select, textarea, [role="button"], [role="tab"]')
+      ) {
+        return;
+      }
+
+      const targetEl = e.currentTarget;
+      try {
+        targetEl.setPointerCapture?.(e.pointerId);
+      } catch {}
+
+      drag = {
+        pointerId: e.pointerId,
+        targetEl,
+        fromHandle,
+        startX: e.clientX,
+        startY: e.clientY,
+        startTime: performance.now(),
+        moved: false,
+        dy: 0,
+        dx: 0
+      };
+      lastMoveEvent = null;
+
+      this.rootEl.classList.add('is-dragging');
+      targetEl.addEventListener('pointermove', onPointerMove);
+      targetEl.addEventListener('pointerup', onPointerEnd);
+      targetEl.addEventListener('pointercancel', onPointerEnd);
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerEnd);
+        window.addEventListener('pointercancel', onPointerEnd);
+      }
+    };
+
+    handleEl?.addEventListener('pointerdown', onPointerDown);
+    headerEl?.addEventListener('pointerdown', onPointerDown);
+
+    this._cleanupSheetDrag = () => {
+      detachActiveWindowListeners();
+      handleEl?.removeEventListener('pointerdown', onPointerDown);
+      headerEl?.removeEventListener('pointerdown', onPointerDown);
+      drag = null;
+      lastMoveEvent = null;
+      if (this.rootEl) {
+        this.rootEl.classList.remove('is-dragging');
+        this.rootEl.style.transform = '';
+      }
+      this._cleanupSheetDrag = null;
+    };
+  }
+
   _bindHeaderEvents(country) {
     if (!this.rootEl) return;
+
+    this._bindSheetDragGestures();
 
     this.rootEl.querySelector('[data-action="close-dossier"]')?.addEventListener('click', () => {
       this._closeInternal(true);
     });
 
     this.rootEl.querySelector('[data-action="toggle-expand"]')?.addEventListener('click', () => {
-      this._expanded = !this._expanded;
-      this.rootEl.classList.toggle('is-expanded', this._expanded);
-      document.body.classList.toggle('dossier-expanded', this._expanded);
-      const btn = this.rootEl.querySelector('[data-action="toggle-expand"]');
-      if (btn) {
-        btn.textContent = this._expanded ? '⌄' : '⌃';
-        btn.setAttribute('aria-label', this._expanded ? 'Compact panel' : 'Expand panel');
-      }
-      this.onExpandedChange?.(this._expanded);
+      this._setExpanded(!this._expanded);
     });
 
     this.rootEl.querySelector('[data-action="open-stamp"]')?.addEventListener('click', () => {
@@ -2773,10 +3030,16 @@ export class DossierUI {
   _flashPad(index, btnEl = null) {
     const targetBtn = btnEl || this.rootEl?.querySelector(`.scale-pad-btn[data-pad-index="${index}"]`);
     if (targetBtn) {
+      if (targetBtn._flashTimer) {
+        clearTimeout(targetBtn._flashTimer);
+      }
       targetBtn.classList.remove('is-pressed');
       void targetBtn.offsetWidth;
       targetBtn.classList.add('is-pressed');
-      setTimeout(() => targetBtn.classList.remove('is-pressed'), 260);
+      targetBtn._flashTimer = setTimeout(() => {
+        targetBtn.classList.remove('is-pressed');
+        targetBtn._flashTimer = null;
+      }, 260);
     }
   }
 

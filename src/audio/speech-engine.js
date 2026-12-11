@@ -7,12 +7,8 @@
 //         buffer-duration word karaoke synchronization.
 // Tier 2: HTML5 <audio> element fallback (with pitch-preserving slow speed) if
 //         decodeAudioData is unavailable or rejects.
-// Tier 3: Browser window.speechSynthesis fallback if an offline clip is unavailable.
-//         (Zero robotic Web Audio formant babble, and 100% honest provenance labels!)
-
-function clamp(v, min, max) {
-  return v < min ? min : v > max ? max : v;
-}
+// Offline / Unavailable: Honest offline-unavailable status + clean onEnd callback.
+//         (ZERO robotic OS browser window.speechSynthesis fallback — 100% honest provenance!)
 
 function normalizeLangTag(tag) {
   if (!tag || typeof tag !== 'string') return 'en-US';
@@ -147,14 +143,6 @@ function inferClipScope(spokenText, isHuman = false) {
   return 'greeting';
 }
 
-function mapCharIndexToWord(text, charIndex, wordCount) {
-  if (wordCount <= 1 || !text || charIndex <= 0) return 0;
-  const prefix = text.slice(0, Math.min(charIndex, text.length)).trim();
-  if (!prefix) return 0;
-  const idx = prefix.split(/\s+/).length - (/\s$/.test(text.slice(0, charIndex)) ? 0 : 1);
-  return clamp(idx, 0, wordCount - 1);
-}
-
 // ============================================================================
 // LanguageSpeechEngine
 // ============================================================================
@@ -182,7 +170,6 @@ export class LanguageSpeechEngine {
     this._lastSpokenText = null;
     this._lastClipScope = null;
     this._isSpeaking = false;
-    this._voices = [];
 
     this._sessionId = 0;
     this._timers = [];
@@ -190,9 +177,41 @@ export class LanguageSpeechEngine {
     this._activeSource = null;
     this._activeGain = null;
     this._activeHtmlAudio = null;
-    this._activeUtterance = null;
 
-    this._initVoices();
+    // iPadOS / iOS Safari AudioContext 'interrupted' & 'suspended' fallback recovery hooks
+    this._fallbackUnlocked = false;
+    this._fallbackNeedsPulse = false;
+    this._fallbackHooksAttached = false;
+    this._fallbackStateListenerCtx = null;
+    this._lastFallbackResumeAt = -Infinity;
+
+    this._onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        this._attemptFallbackResume(false);
+      }
+    };
+    this._onPageShow = () => {
+      this._attemptFallbackResume(false);
+    };
+    this._onTouchEndRecovery = () => {
+      const ctx = this._fallbackCtx;
+      if (!ctx || ctx.state === 'closed') return;
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted' || this._fallbackNeedsPulse) {
+        this._attemptFallbackResume(true);
+      }
+    };
+    this._onFallbackStateChange = () => {
+      const ctx = this._fallbackCtx;
+      if (!ctx || ctx.state === 'closed') return;
+      if (ctx.state === 'interrupted' || ctx.state === 'suspended') {
+        this._fallbackNeedsPulse = true;
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          this._attemptFallbackResume(false);
+        }
+      } else if (ctx.state === 'running') {
+        this._fallbackNeedsPulse = false;
+      }
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -262,74 +281,6 @@ export class LanguageSpeechEngine {
       ...(clip?.spokenLanguage ? { spokenLanguage: clip.spokenLanguage } : {}),
       ...(clip?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: clip.secondaryOfficialLanguage } : {})
     };
-  }
-
-  _initVoices() {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-    try {
-      const load = () => {
-        try {
-          const list = window.speechSynthesis.getVoices();
-          if (Array.isArray(list)) this._voices = list;
-        } catch {}
-      };
-      load();
-      if (typeof window.speechSynthesis.addEventListener === 'function') {
-        window.speechSynthesis.addEventListener('voiceschanged', load);
-      } else {
-        window.speechSynthesis.onvoiceschanged = load;
-      }
-    } catch {}
-  }
-
-  _getVoices() {
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      try {
-        const live = window.speechSynthesis.getVoices();
-        if (Array.isArray(live) && live.length > 0) {
-          this._voices = live;
-        }
-      } catch {}
-    }
-    return this._voices;
-  }
-
-  _selectOsVoice(langTag) {
-    const rawVoices = this._getVoices();
-    if (!rawVoices || rawVoices.length === 0) return { voice: null, matchType: 'none' };
-
-    // When hard-offline, remote cloud voices cannot speak; require localService voices only
-    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const voices = isOffline ? rawVoices.filter((v) => v.localService) : rawVoices;
-    if (!voices || voices.length === 0) return { voice: null, matchType: 'none' };
-
-    const target = normalizeLangTag(langTag).toLowerCase();
-    const base = target.split('-')[0];
-
-    const exactMatches = voices.filter((v) => normalizeLangTag(v.lang).toLowerCase() === target);
-    if (exactMatches.length > 0) {
-      const preferred = exactMatches.find((v) => v.localService) || exactMatches[0];
-      return { voice: preferred, matchType: 'exact' };
-    }
-
-    const prefixMatches = voices.filter(
-      (v) => normalizeLangTag(v.lang).toLowerCase().split('-')[0] === base
-    );
-    if (prefixMatches.length > 0) {
-      const preferred = prefixMatches.find((v) => v.localService) || prefixMatches[0];
-      return { voice: preferred, matchType: 'prefix' };
-    }
-
-    const enMatches = voices.filter((v) => normalizeLangTag(v.lang).toLowerCase().startsWith('en'));
-    if (enMatches.length > 0) {
-      const preferred =
-        enMatches.find((v) => normalizeLangTag(v.lang).toLowerCase() === 'en-us' && v.localService) ||
-        enMatches.find((v) => v.localService) ||
-        enMatches[0];
-      return { voice: preferred, matchType: 'romanized-english' };
-    }
-
-    return { voice: null, matchType: 'none' };
   }
 
   // Convenience alias matching generic callers
@@ -417,8 +368,9 @@ export class LanguageSpeechEngine {
       clip = manifest?.[info.iso2] || null;
     }
 
+    const hasManifestClip = Boolean(clip?.file);
     let clipFailed = false;
-    if (clip?.file) {
+    if (hasManifestClip) {
       const url = normalizeAssetUrl(clip.file);
       const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
       const resolvedHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(resolvedSource);
@@ -448,8 +400,31 @@ export class LanguageSpeechEngine {
 
     if (session !== this._sessionId) return;
 
-    // Tier 3: Native OS speechSynthesis fallback (never robotic Web Audio formant babble!)
-    this._playViaOsSpeechSynthesis(session, info, { slow, onWord, clipFailed });
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+    // Never fall back to robotic OS/browser TTS (window.speechSynthesis):
+    // if a manifest recording failed to load or the user is offline, emit an honest
+    // offline-unavailable status and invoke onEnd cleanly with ZERO OS TTS playback.
+    if (hasManifestClip || clipFailed || isOffline) {
+      const status = this._notifyOfflineUnavailable(info);
+      this._finishSession(session, status);
+      return;
+    }
+
+    const status = {
+      mode: 'unavailable',
+      voiceSource: null,
+      isOffline: false
+    };
+    this._lastMode = status.mode;
+    this._lastVoiceLabel = null;
+    this._lastVoiceSource = null;
+    this._lastSpeaker = null;
+    this._lastSourceFile = null;
+    this._lastLicense = null;
+    this._lastSpokenText = null;
+    this._lastClipScope = null;
+    this._finishSession(session, status);
   }
 
   _scheduleWordHighlights(session, wordCount, totalDurationSec, onWord) {
@@ -526,7 +501,7 @@ export class LanguageSpeechEngine {
       if (session !== this._sessionId) return true;
       if (!buffer) return false;
 
-      if (ctx.state === 'suspended') {
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
         try { await ctx.resume(); } catch {}
       }
       if (session !== this._sessionId) return true;
@@ -647,9 +622,14 @@ export class LanguageSpeechEngine {
   }
 
   _notifyOfflineUnavailable(info) {
-    this._lastMode = 'offline-unavailable';
+    const status = {
+      mode: 'offline-unavailable',
+      voiceSource: 'Offline — Native Recording Not Yet Cached',
+      isOffline: true
+    };
+    this._lastMode = status.mode;
     this._lastVoiceLabel = null;
-    this._lastVoiceSource = null;
+    this._lastVoiceSource = status.voiceSource;
     this._lastSpeaker = null;
     this._lastSourceFile = null;
     this._lastLicense = null;
@@ -658,220 +638,123 @@ export class LanguageSpeechEngine {
     if (typeof window !== 'undefined') {
       try {
         window.dispatchEvent(new CustomEvent('atlas:audio-offline', {
-          detail: { kind: 'voice', iso2: info?.iso2 || '', languageName: info?.languageName || '' }
+          detail: {
+            kind: 'voice',
+            iso2: info?.iso2 || '',
+            languageName: info?.languageName || '',
+            mode: status.mode,
+            voiceSource: status.voiceSource,
+            isOffline: true
+          }
         }));
       } catch {}
     }
-  }
-
-  _playViaOsSpeechSynthesis(session, info, { slow, onWord, clipFailed = false }) {
-    if (session !== this._sessionId) return;
-
-    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const hasSpeechApi =
-      typeof window !== 'undefined' &&
-      typeof window.speechSynthesis !== 'undefined' &&
-      typeof SpeechSynthesisUtterance !== 'undefined';
-
-    const { voice, matchType } = hasSpeechApi
-      ? this._selectOsVoice(info.langTag)
-      : { voice: null, matchType: 'none' };
-
-    if (!hasSpeechApi || !voice || matchType === 'none') {
-      // Recorded clip unreachable & no OS speech synthesis voices available
-      if (clipFailed || isOffline) {
-        this._notifyOfflineUnavailable(info);
-        this._finishSession(session);
-        return;
-      }
-      this._lastMode = 'unavailable';
-      this._lastVoiceLabel = null;
-      this._lastVoiceSource = null;
-      this._lastSpeaker = null;
-      this._lastSourceFile = null;
-      this._lastLicense = null;
-      this._lastSpokenText = null;
-      this._lastClipScope = null;
-      this._scheduleWordHighlights(session, info.displayWordCount, slow ? 1.6 : 1.1, onWord);
-      const t = setTimeout(() => this._finishSession(session), slow ? 1700 : 1200);
-      this._timers.push(t);
-      return;
-    }
-
-    const useRomanized = matchType === 'romanized-english';
-    const speakText = useRomanized ? info.romanizedText : info.nativeText;
-    this._lastMode = useRomanized ? 'speech-synthesis-romanized' : 'speech-synthesis';
-    this._lastVoiceLabel = voice.name || info.langTag;
-    this._lastVoiceSource = useRomanized
-      ? 'Phonetic Guide (Browser TTS)'
-      : 'Synthesized Voice (Browser TTS)';
-    this._lastSpeaker = null;
-    this._lastSourceFile = null;
-    this._lastLicense = null;
-    this._lastSpokenText = speakText;
-    this._lastClipScope = inferClipScope(speakText, false);
-
-    let started = false;
-    let offlineDispatched = false;
-    let fallbackDispatched = false;
-
-    const emitVoiceFallback = () => {
-      if (fallbackDispatched || !(clipFailed || isOffline)) return;
-      fallbackDispatched = true;
-      if (typeof window !== 'undefined') {
-        try {
-          window.dispatchEvent(new CustomEvent('atlas:voice-fallback', {
-            detail: {
-              iso2: info.iso2 || '',
-              mode: 'browser-tts',
-              voiceSource: this._lastVoiceSource,
-              voiceLabel: this._lastVoiceLabel || '',
-              spokenText: speakText,
-              languageName: info.languageName || '',
-              isOffline: Boolean(isOffline),
-              clipFailed: Boolean(clipFailed),
-              useRomanized: Boolean(useRomanized)
-            }
-          }));
-        } catch {}
-      }
-    };
-
-    const handleUnstartedFailure = () => {
-      if (session !== this._sessionId) return;
-      if (!started && (clipFailed || isOffline) && !offlineDispatched) {
-        offlineDispatched = true;
-        try { window.speechSynthesis?.cancel?.(); } catch {}
-        this._notifyOfflineUnavailable(info);
-      }
-      this._finishSession(session);
-    };
-
-    try {
-      const utter = new SpeechSynthesisUtterance(speakText);
-      utter.voice = voice;
-      utter.lang = voice.lang || info.langTag;
-      utter.rate = slow ? 0.72 : 0.96;
-      utter.pitch = 1.0;
-      utter.volume = 1.0;
-      this._activeUtterance = utter;
-
-      let boundaryDriven = false;
-      let lastWordEmitted = -1;
-      const estimatedWordTimers = [];
-
-      const emitWord = (idx) => {
-        if (session !== this._sessionId) return;
-        const clamped = clamp(idx, 0, info.words.length - 1);
-        if (clamped === lastWordEmitted) return;
-        lastWordEmitted = clamped;
-        if (typeof onWord === 'function') {
-          try { onWord(clamped); } catch {}
-        }
-      };
-
-      const clearWordTimers = () => {
-        for (const t of estimatedWordTimers) clearTimeout(t);
-        estimatedWordTimers.length = 0;
-      };
-
-      const startGuard = setTimeout(() => {
-        if (!started && session === this._sessionId) {
-          clearWordTimers();
-          handleUnstartedFailure();
-        }
-      }, 900);
-      this._timers.push(startGuard);
-
-      const maxWaitMs = Math.max(4200, info.words.length * (slow ? 1200 : 800) + 1800);
-      const finishSafety = setTimeout(() => {
-        if (session === this._sessionId) {
-          clearTimeout(startGuard);
-          clearWordTimers();
-          handleUnstartedFailure();
-        }
-      }, maxWaitMs);
-      this._timers.push(finishSafety);
-
-      utter.onstart = () => {
-        if (session !== this._sessionId) return;
-        started = true;
-        clearTimeout(startGuard);
-        emitVoiceFallback();
-        emitWord(0);
-        const wordStepMs = slow ? 520 : 340;
-        const estDurMs = Math.max(650, info.words.length * wordStepMs + 250);
-        if (this.ethnoAudio && typeof this.ethnoAudio.setSpeechActive === 'function') {
-          this.ethnoAudio.setSpeechActive(true, 'browser-tts', estDurMs);
-        }
-        if (this.ethnoAudio && typeof this.ethnoAudio.notifyExternalAudioActivity === 'function') {
-          this.ethnoAudio.notifyExternalAudioActivity(estDurMs, 250, 'browser-tts');
-        }
-        info.words.forEach((_, idx) => {
-          if (idx === 0) return;
-          const wt = setTimeout(() => {
-            if (session !== this._sessionId || boundaryDriven) return;
-            emitWord(idx);
-          }, idx * wordStepMs);
-          estimatedWordTimers.push(wt);
-          this._timers.push(wt);
-        });
-      };
-
-      utter.onboundary = (ev) => {
-        if (session !== this._sessionId) return;
-        if (!started) {
-          started = true;
-          clearTimeout(startGuard);
-          emitVoiceFallback();
-        }
-        if (ev && (ev.name === 'word' || typeof ev.charIndex === 'number')) {
-          boundaryDriven = true;
-          clearWordTimers();
-          emitWord(mapCharIndexToWord(speakText, ev.charIndex || 0, info.words.length));
-        }
-      };
-
-      utter.onerror = () => {
-        clearTimeout(startGuard);
-        clearTimeout(finishSafety);
-        clearWordTimers();
-        handleUnstartedFailure();
-      };
-
-      utter.onend = () => {
-        clearTimeout(startGuard);
-        clearTimeout(finishSafety);
-        clearWordTimers();
-        this._finishSession(session);
-      };
-
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utter);
-    } catch {
-      handleUnstartedFailure();
-    }
+    return status;
   }
 
   // --------------------------------------------------------------------------
   // Audio Context & Output Bus Wiring
   // --------------------------------------------------------------------------
 
+  _attachFallbackRecoveryHooks() {
+    if (this._fallbackHooksAttached || typeof window === 'undefined') return;
+    this._fallbackHooksAttached = true;
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    window.addEventListener('pageshow', this._onPageShow);
+    window.addEventListener('touchend', this._onTouchEndRecovery, { passive: true, capture: true });
+  }
+
+  _detachFallbackRecoveryHooks() {
+    if (!this._fallbackHooksAttached || typeof window === 'undefined') return;
+    this._fallbackHooksAttached = false;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    window.removeEventListener('pageshow', this._onPageShow);
+    window.removeEventListener('touchend', this._onTouchEndRecovery, { capture: true });
+  }
+
+  _attachFallbackStateListener(ctx) {
+    if (!ctx || typeof ctx.addEventListener !== 'function') return;
+    if (this._fallbackStateListenerCtx === ctx) return;
+    this._detachFallbackStateListener();
+    try {
+      ctx.addEventListener('statechange', this._onFallbackStateChange);
+      this._fallbackStateListenerCtx = ctx;
+    } catch {}
+  }
+
+  _detachFallbackStateListener() {
+    const prev = this._fallbackStateListenerCtx;
+    this._fallbackStateListenerCtx = null;
+    if (prev && typeof prev.removeEventListener === 'function') {
+      try {
+        prev.removeEventListener('statechange', this._onFallbackStateChange);
+      } catch {}
+    }
+  }
+
+  _fireFallbackSilentPulse(ctx) {
+    if (!ctx || ctx.state === 'closed') return;
+    try {
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {}
+  }
+
+  _attemptFallbackResume(fromGesture = false) {
+    const ctx = this._fallbackCtx;
+    if (!ctx || ctx.state === 'closed') return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!fromGesture && now - this._lastFallbackResumeAt < 250) return;
+    this._lastFallbackResumeAt = now;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      try {
+        const res = ctx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch {}
+    }
+    if (fromGesture && this._fallbackNeedsPulse) {
+      this._fireFallbackSilentPulse(ctx);
+      this._fallbackNeedsPulse = false;
+    }
+  }
+
   _ensureAudioReady() {
     if (this.ethnoAudio && typeof this.ethnoAudio.getContext === 'function') {
       const ctx = this.ethnoAudio.getContext();
-      if (ctx) return ctx;
+      if (ctx) {
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          try {
+            const res = ctx.resume();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          } catch {}
+        }
+        return ctx;
+      }
     }
     if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     try {
-      if (!this._fallbackCtx) {
+      if (!this._fallbackCtx || this._fallbackCtx.state === 'closed') {
         this._fallbackCtx = new AudioCtx();
       }
-      if (this._fallbackCtx.state === 'suspended') {
+      this._attachFallbackRecoveryHooks();
+      this._attachFallbackStateListener(this._fallbackCtx);
+      if (this._fallbackCtx.state === 'suspended' || this._fallbackCtx.state === 'interrupted') {
         const res = this._fallbackCtx.resume();
         if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+      if ((!this._fallbackUnlocked || this._fallbackNeedsPulse) && this._fallbackCtx) {
+        this._fireFallbackSilentPulse(this._fallbackCtx);
+        this._fallbackUnlocked = true;
+        this._fallbackNeedsPulse = false;
       }
       return this._fallbackCtx;
     } catch {
@@ -899,14 +782,13 @@ export class LanguageSpeechEngine {
     return this.ethnoAudio?.analyser || null;
   }
 
-  _finishSession(session) {
+  _finishSession(session, status = null) {
     if (session !== this._sessionId) return;
     for (const t of this._timers) clearTimeout(t);
     this._timers = [];
     this._activeSource = null;
     this._activeGain = null;
     this._activeHtmlAudio = null;
-    this._activeUtterance = null;
     this._isSpeaking = false;
     if (this.ethnoAudio && typeof this.ethnoAudio.setSpeechActive === 'function') {
       this.ethnoAudio.setSpeechActive(false);
@@ -914,7 +796,10 @@ export class LanguageSpeechEngine {
     const cb = this._activeOnEnd;
     this._activeOnEnd = null;
     if (typeof cb === 'function') {
-      try { cb(); } catch {}
+      try {
+        if (status) cb(status);
+        else cb();
+      } catch {}
     }
   }
 
@@ -926,7 +811,6 @@ export class LanguageSpeechEngine {
     this._sessionId += 1;
     for (const t of this._timers) clearTimeout(t);
     this._timers = [];
-    this._activeUtterance = null;
 
     if (this._activeSource) {
       const src = this._activeSource;
@@ -959,10 +843,6 @@ export class LanguageSpeechEngine {
       } catch {}
     }
 
-    if (typeof window !== 'undefined' && window.speechSynthesis) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
-
     const wasSpeaking = this._isSpeaking;
     this._isSpeaking = false;
     if (wasSpeaking && this.ethnoAudio && typeof this.ethnoAudio.setSpeechActive === 'function') {
@@ -986,23 +866,43 @@ export class LanguageSpeechEngine {
   }
 
   getStatus() {
-    const voices = this._getVoices();
+    const isOfflineUnavailable = this._lastMode === 'offline-unavailable';
     return {
       speechCalls: this._speechCalls,
       lastLang: this._lastLang,
       lastMode: this._lastMode,
+      mode: this._lastMode,
       lastVoiceLabel: this._lastVoiceLabel,
       lastVoiceSource: this._lastVoiceSource,
       voiceSource: this._lastVoiceSource,
+      isOffline: isOfflineUnavailable,
       speaker: this._lastSpeaker,
       sourceFile: this._lastSourceFile,
       license: this._lastLicense,
       spokenText: this._lastSpokenText,
       clipScope: this._lastClipScope,
       isSpeaking: this._isSpeaking,
-      availableVoices: Array.isArray(voices) ? voices.length : 0,
+      availableVoices: 0,
       manifestCount: Object.keys(this._manifest).length
     };
+  }
+
+  dispose() {
+    this.stop();
+    this._detachFallbackRecoveryHooks();
+    this._detachFallbackStateListener();
+    this._fallbackUnlocked = false;
+    this._fallbackNeedsPulse = false;
+    if (this._fallbackCtx) {
+      const ctx = this._fallbackCtx;
+      this._fallbackCtx = null;
+      if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
+        try {
+          const res = ctx.close();
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch {}
+      }
+    }
   }
 }
 

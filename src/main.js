@@ -561,10 +561,33 @@ async function bootAtlas() {
     if (admin1Cache.has(code)) {
       return admin1Cache.get(code);
     }
-    const promise = fetchJsonOptional(`./data/admin1/${code}.json`).then((data) => {
-      admin1Cache.set(code, data || null);
-      return data || null;
-    });
+    const relUrl = `./data/admin1/${code}.json`;
+    const promise = fetchJsonOptional(relUrl)
+      .then(async (data) => {
+        if (data) return data;
+        if (typeof caches !== 'undefined' && typeof caches.match === 'function') {
+          try {
+            const absUrl = new URL(relUrl, window.location.href).href;
+            const cachedResp = (await caches.match(absUrl)) || (await caches.match(relUrl));
+            if (cachedResp && cachedResp.ok) {
+              return await cachedResp.json();
+            }
+          } catch {}
+        }
+        return null;
+      })
+      .then((data) => {
+        if (data) {
+          admin1Cache.set(code, data);
+          return data;
+        }
+        if (admin1Cache.get(code) === promise) admin1Cache.delete(code);
+        return null;
+      })
+      .catch(() => {
+        if (admin1Cache.get(code) === promise) admin1Cache.delete(code);
+        return null;
+      });
     admin1Cache.set(code, promise);
     return promise;
   }

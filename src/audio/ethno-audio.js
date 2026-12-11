@@ -1638,6 +1638,45 @@ export class EthnoAudioEngine {
     this._analyserBuf = new Uint8Array(64);
     this._padAnalysisBuf = new Uint8Array(64);
     this._timeDomainBuf = new Uint8Array(256);
+
+    // iPadOS / iOS Safari AudioContext 'interrupted' & 'suspended' auto-recovery hooks
+    this._recoveryHooksAttached = false;
+    this._ctxStateChangeAttached = null;
+    this._needsRecoveryPulse = false;
+    this._lastAutoResumeAt = -Infinity;
+
+    this._onVisibilityChange = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        this._attemptAutoResume(false);
+      }
+    };
+    this._onPageShow = () => {
+      this._attemptAutoResume(false);
+    };
+    this._onTouchEndRecovery = () => {
+      if (!this.ctx || this.ctx.state === 'closed') return;
+      if (
+        this.ctx.state === 'suspended' ||
+        this.ctx.state === 'interrupted' ||
+        this._needsRecoveryPulse
+      ) {
+        this._attemptAutoResume(true);
+      }
+    };
+    this._onCtxStateChange = () => {
+      const ctx = this.ctx;
+      if (!ctx || ctx.state === 'closed') return;
+      if (ctx.state === 'interrupted' || ctx.state === 'suspended') {
+        this._needsRecoveryPulse = true;
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          this._attemptAutoResume(false);
+        }
+      } else if (ctx.state === 'running') {
+        this._needsRecoveryPulse = false;
+      }
+    };
+
+    this._attachRecoveryHooks();
   }
 
   // --------------------------------------------------------------------------
@@ -1901,28 +1940,97 @@ export class EthnoAudioEngine {
   // Context Lifecycle & Master Studio Output Chain
   // --------------------------------------------------------------------------
 
+  _attachRecoveryHooks() {
+    if (this._recoveryHooksAttached || typeof window === 'undefined') return;
+    this._recoveryHooksAttached = true;
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    window.addEventListener('pageshow', this._onPageShow);
+    window.addEventListener('touchend', this._onTouchEndRecovery, { passive: true, capture: true });
+  }
+
+  _detachRecoveryHooks() {
+    if (!this._recoveryHooksAttached || typeof window === 'undefined') return;
+    this._recoveryHooksAttached = false;
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    }
+    window.removeEventListener('pageshow', this._onPageShow);
+    window.removeEventListener('touchend', this._onTouchEndRecovery, { capture: true });
+  }
+
+  _attachCtxStateListener(ctx) {
+    if (!ctx || typeof ctx.addEventListener !== 'function') return;
+    if (this._ctxStateChangeAttached === ctx) return;
+    this._detachCtxStateListener();
+    try {
+      ctx.addEventListener('statechange', this._onCtxStateChange);
+      this._ctxStateChangeAttached = ctx;
+    } catch {}
+  }
+
+  _detachCtxStateListener() {
+    const prev = this._ctxStateChangeAttached;
+    this._ctxStateChangeAttached = null;
+    if (prev && typeof prev.removeEventListener === 'function') {
+      try {
+        prev.removeEventListener('statechange', this._onCtxStateChange);
+      } catch {}
+    }
+  }
+
+  _fireSilentPulse(ctx) {
+    if (!ctx || ctx.state === 'closed') return;
+    try {
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {}
+  }
+
+  _attemptAutoResume(fromGesture = false) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === 'closed') return;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (!fromGesture && now - this._lastAutoResumeAt < 250) return;
+    this._lastAutoResumeAt = now;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+      try {
+        const res = ctx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch {}
+    }
+    if (fromGesture && this._needsRecoveryPulse) {
+      this._fireSilentPulse(ctx);
+      this._needsRecoveryPulse = false;
+    }
+  }
+
   unlock() {
     if (typeof window === 'undefined') return false;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return false;
 
+    this._attachRecoveryHooks();
+
     try {
-      if (!this.ctx) {
+      if (!this.ctx || this.ctx.state === 'closed') {
         this.ctx = new AudioCtx();
         this._buildMasterChain();
       }
-      if (this.ctx.state === 'suspended') {
+      this._attachCtxStateListener(this.ctx);
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
         const res = this.ctx.resume();
         if (res && typeof res.catch === 'function') res.catch(() => {});
       }
       // 1-sample silent impulse reliably unlatches iPad / iOS Safari WebKit audio
-      if (!this._unlocked && this.ctx) {
-        const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
-        const src = this.ctx.createBufferSource();
-        src.buffer = silent;
-        src.connect(this.ctx.destination);
-        src.start(0);
+      if ((!this._unlocked || this._needsRecoveryPulse) && this.ctx) {
+        this._fireSilentPulse(this.ctx);
         this._unlocked = true;
+        this._needsRecoveryPulse = false;
       }
       return true;
     } catch {
@@ -3826,7 +3934,7 @@ export class EthnoAudioEngine {
         if (token !== this._melodyToken) return;
         if (buffer) {
           const ctx = this.ctx;
-          if (ctx.state === 'suspended') {
+          if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
             try { await ctx.resume(); } catch {}
           }
           if (token !== this._melodyToken) return;
@@ -4453,7 +4561,7 @@ export class EthnoAudioEngine {
         if (token !== this._radioToken || this._muted || !buffer || !this.ctx) return true;
 
         const ctx = this.ctx;
-        if (ctx.state === 'suspended') {
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
           try { await ctx.resume(); } catch {}
         }
         if (token !== this._radioToken || this._muted) return true;
@@ -4700,6 +4808,32 @@ export class EthnoAudioEngine {
       trackCount: Object.keys(this._musicManifest).length,
       scaleCount: Object.keys(SCALES).length
     };
+  }
+
+  dispose() {
+    this.stop();
+    this._detachRecoveryHooks();
+    this._detachCtxStateListener();
+    this._activityListeners.clear();
+    this._needsRecoveryPulse = false;
+    this._unlocked = false;
+    if (this.ctx) {
+      const ctx = this.ctx;
+      this.ctx = null;
+      this.melodicBus = null;
+      this.directBus = null;
+      this.percBus = null;
+      this.reverbNode = null;
+      this.compressor = null;
+      this.analyser = null;
+      this.masterGain = null;
+      if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
+        try {
+          const res = ctx.close();
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch {}
+      }
+    }
   }
 }
 
