@@ -85,7 +85,7 @@ export class VoyageControls {
   /**
    * @param {HTMLElement | null} canvasEl
    * @param {{
-   *   onSelectCraft?: (craftId: 'ship' | 'balloon' | 'plane') => void,
+   *   onSelectCraft?: (craftId: 'ship' | 'balloon' | 'plane' | 'satellite') => void,
    *   onDockOrExplore?: () => void,
    *   onToggleCameraMode?: () => void,
    *   onToggleFog?: () => void,
@@ -94,11 +94,14 @@ export class VoyageControls {
    *   onToggleLogbook?: () => void,
    *   onToggleVoyages?: () => void,
    *   onToggleMute?: () => void,
+   *   onOpenSearch?: () => void,
    *   onEscape?: () => void,
    *   onGlobeTap?: (clientX: number, clientY: number, meta?: { isTouch: boolean }) => void,
+   *   onSatelliteTapGlobe?: (clientX: number, clientY: number, isTouch: boolean) => void,
    *   onOrbitDrag?: (dx: number, dy: number) => void,
    *   onOrbitDragStart?: (clientX: number, clientY: number) => void,
    *   onOrbitDragEnd?: () => void,
+   *   onOrbitDragStateChange?: (isDragging: boolean) => void,
    *   onZoom?: (ratio: number, clientX?: number, clientY?: number) => void,
    *   onFirstInteraction?: (meta?: { type: string }) => void,
    *   onRudderVisibilityChange?: (visible: boolean) => void
@@ -140,6 +143,8 @@ export class VoyageControls {
     this._touchDetected = detectCoarsePointer();
     this._rudderExplicitVisibility = null; // null = auto, boolean = explicit override
     this._rudderVisible = this._touchDetected;
+    this._lowAltRudderPref = this._rudderVisible;
+    this._satelliteMode = false;
     this._coarseMediaQuery =
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(pointer: coarse)')
@@ -232,8 +237,11 @@ export class VoyageControls {
     if (this._disposed) return;
     if (e && e.pointerType === 'touch') {
       this._touchDetected = true;
-      if (this._rudderExplicitVisibility === null && !this._rudderVisible) {
-        this._applyRudderVisibility(true);
+      if (this._rudderExplicitVisibility === null) {
+        this._lowAltRudderPref = true;
+        if (!this._satelliteMode && !this._rudderVisible) {
+          this._applyRudderVisibility(true);
+        }
       }
     }
   }
@@ -242,9 +250,66 @@ export class VoyageControls {
     if (this._disposed) return;
     const isCoarseNow = Boolean(e?.matches ?? this._coarseMediaQuery?.matches) || detectCoarsePointer();
     this._touchDetected = isCoarseNow;
-    if (this._rudderExplicitVisibility === null && this._rudderVisible !== isCoarseNow) {
-      this._applyRudderVisibility(isCoarseNow);
+    if (this._rudderExplicitVisibility === null) {
+      this._lowAltRudderPref = isCoarseNow;
+      if (!this._satelliteMode && this._rudderVisible !== isCoarseNow) {
+        this._applyRudderVisibility(isCoarseNow);
+      }
     }
+  }
+
+  _beginOrbitDrag(startX, startY) {
+    if (this._dragActive) return;
+    this._dragActive = true;
+    try {
+      this.callbacks.onOrbitDragStart?.(startX, startY);
+    } catch {}
+    try {
+      this.callbacks.onOrbitDragStateChange?.(true);
+    } catch {}
+  }
+
+  _endOrbitDrag() {
+    if (!this._dragActive) return;
+    this._dragActive = false;
+    try {
+      this.callbacks.onOrbitDragEnd?.();
+    } catch {}
+    try {
+      this.callbacks.onOrbitDragStateChange?.(false);
+    } catch {}
+  }
+
+  /**
+   * Switch controller between Satellite orbital uber-view (`true`) and low-altitude piloting (`false`).
+   * In Satellite mode, the virtual rudder is hidden (remembering `_lowAltRudderPref`) so 1-finger
+   * touch drags freely spin Earth, and single taps invoke `onSatelliteTapGlobe`.
+   * @param {boolean} isSat
+   */
+  setSatelliteMode(isSat) {
+    const next = Boolean(isSat);
+    if (this._satelliteMode === next) return this._satelliteMode;
+    this._satelliteMode = next;
+
+    if (next) {
+      this._lowAltRudderPref =
+        this._rudderExplicitVisibility !== null
+          ? this._rudderExplicitVisibility
+          : this._rudderVisible;
+      this._applyRudderVisibility(false);
+    } else {
+      const restore =
+        this._rudderExplicitVisibility !== null
+          ? this._rudderExplicitVisibility
+          : this._lowAltRudderPref;
+      this._applyRudderVisibility(restore);
+    }
+    return this._satelliteMode;
+  }
+
+  /** @returns {boolean} */
+  isSatelliteMode() {
+    return this._satelliteMode;
   }
 
   /** @returns {boolean} */
@@ -281,12 +346,7 @@ export class VoyageControls {
     if (next) {
       this._keys.clear();
       this._resetRudder();
-      if (this._dragActive) {
-        this._dragActive = false;
-        try {
-          this.callbacks.onOrbitDragEnd?.();
-        } catch {}
-      }
+      this._endOrbitDrag();
       this._pointers.clear();
       this._tapCandidate = null;
       this._wasPinching = false;
@@ -298,12 +358,7 @@ export class VoyageControls {
   _handleWindowBlur() {
     this._keys.clear();
     this._resetRudder();
-    if (this._dragActive) {
-      this._dragActive = false;
-      try {
-        this.callbacks.onOrbitDragEnd?.();
-      } catch {}
-    }
+    this._endOrbitDrag();
     this._pointers.clear();
     this._tapCandidate = null;
     this._wasPinching = false;
@@ -363,6 +418,16 @@ export class VoyageControls {
       case 'Digit3':
         this.callbacks.onSelectCraft?.('plane');
         break;
+      case 'Digit4':
+        this.callbacks.onSelectCraft?.('satellite');
+        break;
+      case 'Slash':
+        if (!e.shiftKey) {
+          this.callbacks.onOpenSearch?.();
+        } else {
+          handled = false;
+        }
+        break;
       case 'Enter':
         this.callbacks.onDockOrExplore?.();
         break;
@@ -392,13 +457,17 @@ export class VoyageControls {
         this.callbacks.onToggleMute?.();
         break;
       default:
-        handled = false;
+        if (e.key === '/') {
+          this.callbacks.onOpenSearch?.();
+        } else {
+          handled = false;
+        }
         break;
     }
 
     if (handled) {
       this._notifyFirstInteraction('keydown');
-      if (code === 'Enter' && e.cancelable) {
+      if ((code === 'Enter' || code === 'Slash' || e.key === '/') && e.cancelable) {
         e.preventDefault();
       }
     }
@@ -434,8 +503,11 @@ export class VoyageControls {
 
     if (e.pointerType === 'touch') {
       this._touchDetected = true;
-      if (this._rudderExplicitVisibility === null && !this._rudderVisible) {
-        this._applyRudderVisibility(true);
+      if (this._rudderExplicitVisibility === null) {
+        this._lowAltRudderPref = true;
+        if (!this._satelliteMode && !this._rudderVisible) {
+          this._applyRudderVisibility(true);
+        }
       }
     }
 
@@ -462,10 +534,7 @@ export class VoyageControls {
 
     // 2+ pointers -> cleanly enter logarithmic pinch zoom and cancel any drag/tap
     if (this._pointers.size >= 2) {
-      if (this._dragActive) {
-        this._dragActive = false;
-        this.callbacks.onOrbitDragEnd?.();
-      }
+      this._endOrbitDrag();
       this._wasPinching = true;
       this._tapCandidate = null;
       this._smoothPinchLog = 0;
@@ -552,9 +621,8 @@ export class VoyageControls {
     if (!ptr.dragStarted) {
       if (ptr.totalTravel >= DRAG_ACTIVATION_PX) {
         ptr.dragStarted = true;
-        this._dragActive = true;
         this._notifyFirstInteraction('drag');
-        this.callbacks.onOrbitDragStart?.(ptr.startX, ptr.startY);
+        this._beginOrbitDrag(ptr.startX, ptr.startY);
         this.callbacks.onOrbitDrag?.(dx, dy);
       }
     } else if (dx !== 0 || dy !== 0) {
@@ -584,10 +652,7 @@ export class VoyageControls {
 
     // Lifting from a 2-finger pinch -> arm 180ms lift guard & re-anchor remaining finger
     if (prevCount >= 2 || this._wasPinching) {
-      if (this._dragActive) {
-        this._dragActive = false;
-        this.callbacks.onOrbitDragEnd?.();
-      }
+      this._endOrbitDrag();
       this._pinchGuardUntil = now + PINCH_RELEASE_GUARD_MS;
       this._prevPinchDist = 0;
       this._smoothPinchLog = 0;
@@ -606,10 +671,7 @@ export class VoyageControls {
       return;
     }
 
-    if (this._dragActive) {
-      this._dragActive = false;
-      this.callbacks.onOrbitDragEnd?.();
-    }
+    this._endOrbitDrag();
 
     // Clean single tap/click discrimination (travel < 10px, duration < 320ms)
     const candidate = this._tapCandidate;
@@ -634,7 +696,11 @@ export class VoyageControls {
         const isTouchLike =
           pointerType === 'touch' || (pointerType === '' && this._touchDetected);
         this._notifyFirstInteraction('tap');
-        this.callbacks.onGlobeTap?.(e.clientX, e.clientY, { isTouch: isTouchLike });
+        if (this._satelliteMode) {
+          this.callbacks.onSatelliteTapGlobe?.(e.clientX, e.clientY, isTouchLike);
+        } else {
+          this.callbacks.onGlobeTap?.(e.clientX, e.clientY, { isTouch: isTouchLike });
+        }
       }
     }
   }
@@ -708,7 +774,8 @@ export class VoyageControls {
       this._rudderExplicitVisibility !== null
         ? this._rudderExplicitVisibility
         : this._touchDetected || detectCoarsePointer();
-    this._applyRudderVisibility(initialVisible);
+    this._lowAltRudderPref = Boolean(initialVisible);
+    this._applyRudderVisibility(this._satelliteMode ? false : this._lowAltRudderPref);
     this._resetRudder(false);
   }
 
@@ -754,8 +821,10 @@ export class VoyageControls {
    * @param {boolean} visible
    */
   setRudderVisible(visible) {
-    this._rudderExplicitVisibility = Boolean(visible);
-    this._applyRudderVisibility(this._rudderExplicitVisibility);
+    const next = Boolean(visible);
+    this._rudderExplicitVisibility = next;
+    this._lowAltRudderPref = next;
+    this._applyRudderVisibility(this._satelliteMode ? false : next);
   }
 
   /** @returns {boolean} */
@@ -830,7 +899,7 @@ export class VoyageControls {
   }
 
   _handleRudderPointerDown(e) {
-    if (this._disposed || this._paused || !this._rudderEl) return;
+    if (this._disposed || this._paused || this._satelliteMode || !this._rudderEl) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (this._rudderPointerId !== null) return;
 
@@ -998,7 +1067,7 @@ export class VoyageControls {
     this._keys.clear();
     this._pointers.clear();
     this._tapCandidate = null;
-    this._dragActive = false;
+    this._endOrbitDrag();
     this._wasPinching = false;
 
     this._unbindRudderEvents();

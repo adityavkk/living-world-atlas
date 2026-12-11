@@ -252,7 +252,7 @@ export const LENS_CONFIGS = {
     label: 'Political',
     shortLabel: 'Political',
     icon: '🗺',
-    description: 'Sovereign nations shaded in harmonious National Geographic cartographic tones.',
+    description: 'Sovereign nations shaded in harmonious cartographic tones.',
     legend: [
       { id: 'sovereign', label: 'Sovereign Nations', name: 'Sovereign Nations', color: '#d7b278' },
       { id: 'neighbors', label: 'Adjacent Territories', name: 'Adjacent Territories', color: '#7ea88f' },
@@ -1784,7 +1784,7 @@ export class GlobeEngine {
     this._lensTexture.wrapT = THREE.ClampToEdgeWrapping;
     this._lensTexture.minFilter = THREE.LinearMipmapLinearFilter;
     this._lensTexture.magFilter = THREE.LinearFilter;
-    this._lensTexture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    this._lensTexture.anisotropy = Math.min(2, this.renderer.capabilities.getMaxAnisotropy());
 
     this._fogCanvas = document.createElement('canvas');
     this._fogCanvas.width = 1024;

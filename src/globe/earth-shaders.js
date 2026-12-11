@@ -242,7 +242,7 @@ export const EARTH_FRAG = /* glsl */ `
     float microH = 0.0;
     vec3 microSlope = vec3(0.0);
     float closeMix = 0.0;
-    if (!skipFogClose && !deepNightPixel) {
+    if (!skipFogClose && !deepNightPixel && uLensOpacity < 0.72) {
       float nightCloseFade = mix(smoothstep(0.05, 0.20, dayTerm), 1.0, smoothstep(0.45, 0.62, dayBoostClamped));
       float fogCloseFade = 1.0 - smoothstep(0.55, 0.85, uFogStrength);
       closeMix = clamp(uCloseDetail, 0.0, 1.0) * landMask * texMix * nightCloseFade * fogCloseFade;
@@ -514,8 +514,8 @@ export const EARTH_FRAG = /* glsl */ `
         float specGlint = (specBroad + specCrisp) * fresnelGlint;
 
         // Ultra-subtle animated micro-shimmer strictly inside the close-zoom sunlit glint cone
-        // (skipped on dark night hemisphere and under Fog-of-War parchment for locked 60 FPS)
-        if (sunVisForSpec >= 0.05 && !skipFogClose) {
+        // (skipped on dark night hemisphere and under Fog-of-War parchment / full data lenses for locked 60 FPS)
+        if (sunVisForSpec >= 0.05 && !skipFogClose && uLensOpacity < 0.72) {
           float closeWaterCone = clamp(uCloseDetail, 0.0, 1.0) * liquidMask * smoothstep(0.08, 0.46, pow(ndh, 12.0));
           if (closeWaterCone > 0.005) {
             float waveA = noise3(p * 310.0 + vec3(uTime * 0.16, 0.0, -uTime * 0.13));

@@ -233,7 +233,7 @@ export class LandmarkDioramaViewer {
       : 2500;
     this._idleFrameIntervalMs = Number.isFinite(opts.idleFps) && opts.idleFps > 0
       ? Math.max(16, Math.round(1000 / opts.idleFps))
-      : IDLE_FRAME_INTERVAL_MS;
+      : 42;
 
     // Lifecycle & rendering state
     this._disposed = false;

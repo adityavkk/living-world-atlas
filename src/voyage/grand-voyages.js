@@ -10,6 +10,7 @@ const RAD2DEG = 180 / Math.PI;
 const NM_PER_KM = 1 / 1.852;
 
 const STORAGE_KEY_DEFAULT = 'world-voyage-odyssey-v1';
+const STORAGE_KEY_LEGACY_ATLAS = 'living-world-atlas-save-v1';
 const MAX_JOURNAL_ENTRIES = 120;
 const MAX_ROUTE_SAMPLES = 1200;
 const ROUTE_SAMPLE_MIN_DEG = 1.1;
@@ -29,9 +30,10 @@ const MAX_ARC_VERTS = MAX_ARC_SEGS * 2;
 const MAX_STOP_MARKERS = 10;
 
 const CRAFT_COLORS = Object.freeze({
-  ship: new THREE.Color('#38d9c0'),    // Luminous ocean-teal
-  balloon: new THREE.Color('#f4976c'), // Warm coral-amber
-  plane: new THREE.Color('#f7dca1')    // Sunlit ivory-gold
+  ship: new THREE.Color('#38d9c0'),      // Luminous ocean-teal
+  balloon: new THREE.Color('#f4976c'),   // Warm coral-amber
+  plane: new THREE.Color('#f7dca1'),     // Sunlit ivory-gold
+  satellite: new THREE.Color('#5ce1e6')  // Luminous orbital cyan
 });
 
 const ARC_COLOR_DONE = new THREE.Color('#9a8450');
@@ -49,6 +51,7 @@ export const EXPLORER_RANKS = Object.freeze([
 
 function normalizeCraft(craft) {
   const c = String(craft || 'ship').toLowerCase();
+  if (c === 'satellite' || c === 'orbit' || c === 'orbital') return 'satellite';
   if (c === 'balloon' || c === 'airship' || c === 'montgolfier') return 'balloon';
   if (c === 'plane' || c === 'seaplane' || c === 'aircraft') return 'plane';
   return 'ship';
@@ -597,6 +600,8 @@ export function getGrandVoyageById(voyageId) {
 
 function craftArrivalVerb(craft) {
   switch (normalizeCraft(craft)) {
+    case 'satellite':
+      return 'Scanned from orbit over';
     case 'balloon':
       return 'Drifted gently down into';
     case 'plane':
@@ -616,8 +621,10 @@ export class VoyageLogbookStore {
   }
 
   _initEmptyState() {
-    this.distances = { shipKm: 0, balloonKm: 0, planeKm: 0 };
+    this.distances = { shipKm: 0, balloonKm: 0, planeKm: 0, satelliteKm: 0 };
+    this.distanceByCraft = { ship: 0, balloon: 0, plane: 0, satellite: 0 };
     this.visitedIso2 = new Set();
+    this.orbitalScans = new Set();
     this.sightedLandmarks = [];
     this._sightedSet = new Set();
     this.crossedFeatures = [];
@@ -629,6 +636,49 @@ export class VoyageLogbookStore {
     this.completedVoyages = [];
     this._completedSet = new Set();
     this.lastPosition = null;
+    this.legacyAtlasMigrated = false;
+  }
+
+  _syncDistanceByCraft() {
+    this.distanceByCraft = {
+      ship: this.distances.shipKm,
+      balloon: this.distances.balloonKm,
+      plane: this.distances.planeKm,
+      satellite: this.distances.satelliteKm
+    };
+  }
+
+  _migrateLegacyAtlasScans() {
+    let rawAtlas = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        rawAtlas = localStorage.getItem(STORAGE_KEY_LEGACY_ATLAS);
+      }
+    } catch {
+      return;
+    }
+    if (!rawAtlas) return;
+
+    try {
+      const parsed = JSON.parse(rawAtlas);
+      if (!parsed || typeof parsed !== 'object') return;
+      const visited = parsed.visited;
+      if (Array.isArray(visited)) {
+        for (const item of visited) {
+          const clean = String(typeof item === 'string' ? item : item?.iso2 || item?.code || '')
+            .trim()
+            .toUpperCase();
+          if (clean.length === 2) this.orbitalScans.add(clean);
+        }
+      } else if (visited && typeof visited === 'object') {
+        for (const key of Object.keys(visited)) {
+          const clean = String(key || '').trim().toUpperCase();
+          if (clean.length === 2) this.orbitalScans.add(clean);
+        }
+      }
+    } catch {
+      // Ignore corrupt legacy Living World Atlas save gracefully
+    }
   }
 
   _load() {
@@ -638,104 +688,138 @@ export class VoyageLogbookStore {
         raw = localStorage.getItem(this.storageKey);
       }
     } catch {
-      return;
+      raw = null;
     }
-    if (!raw) return;
 
-    try {
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.distances && typeof parsed.distances === 'object') {
+            this.distances.shipKm = Math.max(0, Number(parsed.distances.shipKm) || 0);
+            this.distances.balloonKm = Math.max(0, Number(parsed.distances.balloonKm) || 0);
+            this.distances.planeKm = Math.max(0, Number(parsed.distances.planeKm) || 0);
+            this.distances.satelliteKm = Math.max(0, Number(parsed.distances.satelliteKm) || 0);
+          } else if (parsed.distanceByCraft && typeof parsed.distanceByCraft === 'object') {
+            this.distances.shipKm = Math.max(0, Number(parsed.distanceByCraft.ship) || 0);
+            this.distances.balloonKm = Math.max(0, Number(parsed.distanceByCraft.balloon) || 0);
+            this.distances.planeKm = Math.max(0, Number(parsed.distanceByCraft.plane) || 0);
+            this.distances.satelliteKm = Math.max(0, Number(parsed.distanceByCraft.satellite) || 0);
+          }
 
-      if (parsed.distances && typeof parsed.distances === 'object') {
-        this.distances.shipKm = Math.max(0, Number(parsed.distances.shipKm) || 0);
-        this.distances.balloonKm = Math.max(0, Number(parsed.distances.balloonKm) || 0);
-        this.distances.planeKm = Math.max(0, Number(parsed.distances.planeKm) || 0);
-      }
+          if (Array.isArray(parsed.visitedIso2)) {
+            for (const iso of parsed.visitedIso2) {
+              const clean = String(iso || '').trim().toUpperCase();
+              if (clean.length === 2) this.visitedIso2.add(clean);
+            }
+          }
 
-      if (Array.isArray(parsed.visitedIso2)) {
-        for (const iso of parsed.visitedIso2) {
-          const clean = String(iso || '').trim().toUpperCase();
-          if (clean.length === 2) this.visitedIso2.add(clean);
-        }
-      }
+          if (Array.isArray(parsed.orbitalScans)) {
+            for (const iso of parsed.orbitalScans) {
+              const clean = String(iso || '').trim().toUpperCase();
+              if (clean.length === 2) this.orbitalScans.add(clean);
+            }
+          }
 
-      if (Array.isArray(parsed.sightedLandmarks)) {
-        for (const key of parsed.sightedLandmarks) {
-          const k = String(key || '').trim();
-          if (k && !this._sightedSet.has(k)) {
-            this._sightedSet.add(k);
-            this.sightedLandmarks.push(k);
+          if (Array.isArray(parsed.sightedLandmarks)) {
+            for (const key of parsed.sightedLandmarks) {
+              const k = String(key || '').trim();
+              if (k && !this._sightedSet.has(k)) {
+                this._sightedSet.add(k);
+                this.sightedLandmarks.push(k);
+              }
+            }
+          }
+
+          if (Array.isArray(parsed.crossedFeatures)) {
+            for (const key of parsed.crossedFeatures) {
+              const k = String(key || '').trim();
+              if (k && !this._crossedSet.has(k)) {
+                this._crossedSet.add(k);
+                this.crossedFeatures.push(k);
+              }
+            }
+          }
+
+          if (Array.isArray(parsed.journalEntries)) {
+            this.journalEntries = parsed.journalEntries
+              .filter((e) => e && typeof e === 'object')
+              .slice(0, MAX_JOURNAL_ENTRIES);
+          }
+
+          if (Array.isArray(parsed.routeSamples)) {
+            const cleanSamples = [];
+            for (const pt of parsed.routeSamples) {
+              const lat = Number(pt?.lat);
+              const lon = Number(pt?.lon);
+              if (Number.isFinite(lat) && Number.isFinite(lon)) {
+                cleanSamples.push({ lat, lon, craft: normalizeCraft(pt.craft) });
+              }
+            }
+            this.routeSamples = cleanSamples.slice(-MAX_ROUTE_SAMPLES);
+          }
+
+          if (typeof parsed.activeVoyageId === 'string' && VOYAGE_BY_ID.has(parsed.activeVoyageId)) {
+            const v = VOYAGE_BY_ID.get(parsed.activeVoyageId);
+            this.activeVoyageId = parsed.activeVoyageId;
+            this.activeStopIndex = clamp(
+              Math.floor(Number(parsed.activeStopIndex) || 0),
+              0,
+              Math.max(0, v.stops.length - 1)
+            );
+          }
+
+          if (Array.isArray(parsed.completedVoyages)) {
+            for (const vid of parsed.completedVoyages) {
+              if (VOYAGE_BY_ID.has(vid) && !this._completedSet.has(vid)) {
+                this._completedSet.add(vid);
+                this.completedVoyages.push(vid);
+              }
+            }
+          }
+
+          if (parsed.lastPosition && typeof parsed.lastPosition === 'object') {
+            const lat = Number(parsed.lastPosition.lat);
+            const lon = Number(parsed.lastPosition.lon);
+            const headingDeg = Number(parsed.lastPosition.headingDeg) || 0;
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              this.lastPosition = {
+                lat,
+                lon,
+                headingDeg,
+                craft: normalizeCraft(parsed.lastPosition.craft)
+              };
+            }
+          }
+          if (parsed.legacyAtlasMigrated === true) {
+            this.legacyAtlasMigrated = true;
           }
         }
+      } catch {
+        // Ignore corrupt storage payload gracefully
       }
-
-      if (Array.isArray(parsed.crossedFeatures)) {
-        for (const key of parsed.crossedFeatures) {
-          const k = String(key || '').trim();
-          if (k && !this._crossedSet.has(k)) {
-            this._crossedSet.add(k);
-            this.crossedFeatures.push(k);
-          }
-        }
-      }
-
-      if (Array.isArray(parsed.journalEntries)) {
-        this.journalEntries = parsed.journalEntries
-          .filter((e) => e && typeof e === 'object')
-          .slice(0, MAX_JOURNAL_ENTRIES);
-      }
-
-      if (Array.isArray(parsed.routeSamples)) {
-        const cleanSamples = [];
-        for (const pt of parsed.routeSamples) {
-          const lat = Number(pt?.lat);
-          const lon = Number(pt?.lon);
-          if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            cleanSamples.push({ lat, lon, craft: normalizeCraft(pt.craft) });
-          }
-        }
-        this.routeSamples = cleanSamples.slice(-MAX_ROUTE_SAMPLES);
-      }
-
-      if (typeof parsed.activeVoyageId === 'string' && VOYAGE_BY_ID.has(parsed.activeVoyageId)) {
-        const v = VOYAGE_BY_ID.get(parsed.activeVoyageId);
-        this.activeVoyageId = parsed.activeVoyageId;
-        this.activeStopIndex = clamp(
-          Math.floor(Number(parsed.activeStopIndex) || 0),
-          0,
-          Math.max(0, v.stops.length - 1)
-        );
-      }
-
-      if (Array.isArray(parsed.completedVoyages)) {
-        for (const vid of parsed.completedVoyages) {
-          if (VOYAGE_BY_ID.has(vid) && !this._completedSet.has(vid)) {
-            this._completedSet.add(vid);
-            this.completedVoyages.push(vid);
-          }
-        }
-      }
-
-      if (parsed.lastPosition && typeof parsed.lastPosition === 'object') {
-        const lat = Number(parsed.lastPosition.lat);
-        const lon = Number(parsed.lastPosition.lon);
-        const headingDeg = Number(parsed.lastPosition.headingDeg) || 0;
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
-          this.lastPosition = {
-            lat,
-            lon,
-            headingDeg,
-            craft: normalizeCraft(parsed.lastPosition.craft)
-          };
-        }
-      }
-    } catch {
-      // Ignore corrupt storage payload gracefully
     }
+
+    // Migrate pre-existing Living World Atlas discoveries AT MOST ONCE on first-ever Odyssey boot
+    // (never on subsequent loads or after Reset, so Quest hops in living-world-atlas-save-v1 never leak!)
+    if (!raw) {
+      this._migrateLegacyAtlasScans();
+      this.legacyAtlasMigrated = true;
+      this.save();
+    } else if (!this.legacyAtlasMigrated) {
+      this.legacyAtlasMigrated = true;
+      this.save();
+    }
+    this._syncDistanceByCraft();
   }
 
   get totalKm() {
-    return this.distances.shipKm + this.distances.balloonKm + this.distances.planeKm;
+    return (
+      this.distances.shipKm +
+      this.distances.balloonKm +
+      this.distances.planeKm +
+      this.distances.satelliteKm
+    );
   }
 
   get totalNm() {
@@ -748,7 +832,9 @@ export class VoyageLogbookStore {
     const mode = normalizeCraft(craft);
     if (mode === 'balloon') this.distances.balloonKm += delta;
     else if (mode === 'plane') this.distances.planeKm += delta;
+    else if (mode === 'satellite') this.distances.satelliteKm += delta;
     else this.distances.shipKm += delta;
+    this._syncDistanceByCraft();
 
     this._dirty = true;
     const now = Date.now();
@@ -855,6 +941,54 @@ export class VoyageLogbookStore {
       stampNumber,
       visitedCount: this.visitedIso2.size
     };
+  }
+
+  /**
+   * Records a Satellite Orbital Scan without falsely granting a physical Field Stamp.
+   * Physical Field Stamps (`visitedIso2`) stay 100% honest for Caravel, Balloon & Seaplane visits!
+   */
+  recordOrbitalScan(country) {
+    if (!country) {
+      return {
+        isNewScan: false,
+        iso2: '',
+        orbitalScanCount: this.orbitalScans.size,
+        isFieldStamped: false
+      };
+    }
+    const code = String(
+      typeof country === 'string' ? country : country.iso2 || country.code || ''
+    )
+      .trim()
+      .toUpperCase();
+    if (code.length !== 2) {
+      return {
+        isNewScan: false,
+        iso2: '',
+        orbitalScanCount: this.orbitalScans.size,
+        isFieldStamped: false
+      };
+    }
+
+    const isNewScan = !this.orbitalScans.has(code);
+    this.orbitalScans.add(code);
+    if (isNewScan) {
+      this.save();
+    }
+    return {
+      isNewScan,
+      iso2: code,
+      orbitalScanCount: this.orbitalScans.size,
+      isFieldStamped: this.visitedIso2.has(code)
+    };
+  }
+
+  getAllExploredSet() {
+    const union = new Set(this.visitedIso2);
+    for (const iso of this.orbitalScans) {
+      union.add(iso);
+    }
+    return union;
   }
 
   recordSighting(sighting) {
@@ -1047,19 +1181,32 @@ export class VoyageLogbookStore {
   getSummary() {
     const totalKm = this.totalKm;
     const rankInfo = resolveExplorerRank(this.visitedIso2.size, totalKm);
+    const allExplored = this.getAllExploredSet();
     return {
       distances: {
         shipKm: this.distances.shipKm,
         balloonKm: this.distances.balloonKm,
-        planeKm: this.distances.planeKm
+        planeKm: this.distances.planeKm,
+        satelliteKm: this.distances.satelliteKm
+      },
+      distanceByCraft: {
+        ship: this.distances.shipKm,
+        balloon: this.distances.balloonKm,
+        plane: this.distances.planeKm,
+        satellite: this.distances.satelliteKm
       },
       shipKm: Math.round(this.distances.shipKm),
       balloonKm: Math.round(this.distances.balloonKm),
       planeKm: Math.round(this.distances.planeKm),
+      satelliteKm: Math.round(this.distances.satelliteKm),
       totalKm: Math.round(totalKm),
       totalNm: Math.round(totalKm * NM_PER_KM),
       visitedIso2: [...this.visitedIso2],
       visitedCount: this.visitedIso2.size,
+      orbitalScans: Array.from(this.orbitalScans),
+      orbitalScanCount: this.orbitalScans.size,
+      allExploredIso2: Array.from(allExplored),
+      allExploredCount: allExplored.size,
       sightedLandmarks: [...this.sightedLandmarks],
       sightedLandmarksCount: this.sightedLandmarks.length,
       crossedFeatures: [...this.crossedFeatures],
@@ -1084,13 +1231,21 @@ export class VoyageLogbookStore {
     try {
       if (typeof localStorage === 'undefined') return;
       const payload = {
-        version: 1,
+        version: 2,
         distances: {
           shipKm: round3(this.distances.shipKm),
           balloonKm: round3(this.distances.balloonKm),
-          planeKm: round3(this.distances.planeKm)
+          planeKm: round3(this.distances.planeKm),
+          satelliteKm: round3(this.distances.satelliteKm)
+        },
+        distanceByCraft: {
+          ship: round3(this.distances.shipKm),
+          balloon: round3(this.distances.balloonKm),
+          plane: round3(this.distances.planeKm),
+          satellite: round3(this.distances.satelliteKm)
         },
         visitedIso2: [...this.visitedIso2],
+        orbitalScans: Array.from(this.orbitalScans),
         sightedLandmarks: this.sightedLandmarks,
         crossedFeatures: this.crossedFeatures,
         journalEntries: this.journalEntries.slice(0, MAX_JOURNAL_ENTRIES),
@@ -1098,7 +1253,8 @@ export class VoyageLogbookStore {
         activeVoyageId: this.activeVoyageId,
         activeStopIndex: this.activeStopIndex,
         completedVoyages: this.completedVoyages,
-        lastPosition: this.lastPosition
+        lastPosition: this.lastPosition,
+        legacyAtlasMigrated: true
       };
       localStorage.setItem(this.storageKey, JSON.stringify(payload));
     } catch {
@@ -1108,15 +1264,10 @@ export class VoyageLogbookStore {
 
   reset() {
     this._initEmptyState();
+    this.legacyAtlasMigrated = true;
     this._dirty = false;
     this._lastSaveMs = Date.now();
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(this.storageKey);
-      }
-    } catch {
-      // Safe no-op
-    }
+    this.save();
   }
 }
 

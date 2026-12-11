@@ -6,11 +6,13 @@ const TWO_PI = Math.PI * 2;
 
 const MAX_WAKE_SAMPLES = 72;
 const MAX_CONTRAIL_SAMPLES = 80;
+const MAX_ORBIT_TRAIL_SAMPLES = 110;
 const WIND_RIBBON_COUNT = 10;
 const WIND_RIBBON_SEGS = 14;
 
 const WAKE_SURFACE_RADIUS = GLOBE_RADIUS + 0.018;
 const WAYPOINT_SURFACE_RADIUS = GLOBE_RADIUS + 0.025;
+const SAT_SCAN_SURFACE_RADIUS = GLOBE_RADIUS + 0.025;
 const TRANSITION_DURATION_SEC = 0.28;
 
 // Default craft base scale tuned so craft length is ~0.19-0.21 world units at follow zoom 1.0
@@ -63,6 +65,7 @@ function latLonToVec3Into(lat, lon, radius, out) {
 function normalizeCraftId(raw) {
   if (raw === 'balloon' || raw === 'montgolfier') return 'balloon';
   if (raw === 'plane' || raw === 'seaplane' || raw === 'aircraft') return 'plane';
+  if (raw === 'satellite' || raw === 'probe' || raw === 'orbital' || raw === 'orbit') return 'satellite';
   return 'ship';
 }
 
@@ -181,6 +184,116 @@ function createPropDiskTexture() {
     }
   }
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Create a crisp sapphire photovoltaic solar-cell array texture with thin golden-silver busbars
+ * and chamfered silicon wafer cells (with safe DataTexture fallback outside DOM).
+ */
+function createSolarPanelTexture() {
+  const width = 256;
+  const height = 128;
+  if (typeof document !== 'undefined' && document.createElement) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      // Deep space-grade carbon-sapphire backing substrate
+      ctx.fillStyle = '#09182e';
+      ctx.fillRect(0, 0, width, height);
+
+      const cols = 4;
+      const rows = 8;
+      const pad = 4;
+      const cellW = (width - pad * 2) / cols;
+      const cellH = (height - pad * 2) / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = pad + c * cellW + 1.5;
+          const y = pad + r * cellH + 1.2;
+          const w = cellW - 3.0;
+          const h = cellH - 2.4;
+
+          // Subtle multi-junction sapphire silicon sheen variation across cells
+          const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+          const shade = ((r * 3 + c * 5) % 4) * 0.04;
+          grad.addColorStop(0.0, shade > 0.06 ? '#1c488a' : '#163b72');
+          grad.addColorStop(0.55, '#133568');
+          grad.addColorStop(1.0, '#1e4e94');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y, w, h);
+
+          // Fine vertical silver-blue collector micro-fingers
+          ctx.fillStyle = 'rgba(204, 224, 248, 0.22)';
+          const fingerStep = w / 6;
+          for (let f = 1; f < 6; f++) {
+            ctx.fillRect(x + f * fingerStep, y + 0.5, 0.7, h - 1.0);
+          }
+
+          // Crisp thin golden-silver horizontal busbar across each wafer
+          ctx.fillStyle = 'rgba(222, 206, 152, 0.78)';
+          ctx.fillRect(x, y + h * 0.5 - 0.55, w, 1.1);
+
+          // Tiny warm golden interconnect solder tabs on cell edges
+          ctx.fillStyle = '#e5c171';
+          ctx.fillRect(x - 0.8, y + h * 0.5 - 1.2, 2.2, 2.4);
+          ctx.fillRect(x + w - 1.4, y + h * 0.5 - 1.2, 2.2, 2.4);
+        }
+      }
+
+      // Crisp golden-silver structural collector busbars between cell columns
+      ctx.fillStyle = 'rgba(210, 218, 228, 0.55)';
+      for (let c = 1; c < cols; c++) {
+        const bx = pad + c * cellW;
+        ctx.fillRect(bx - 0.75, pad, 1.5, height - pad * 2);
+      }
+
+      // Outer brushed border accent
+      ctx.strokeStyle = 'rgba(216, 184, 108, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(2, 2, width - 4, height - 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+  }
+
+  const data = new Uint8Array(width * height * 4);
+  const cols = 4;
+  const rows = 8;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      const cellX = (x * cols) % width;
+      const cellY = (y * rows) % height;
+      const isColSeam = cellX < 4 || cellX > width - 4;
+      const isRowSeam = cellY < 4 || cellY > height - 4;
+      const isBusbar = Math.abs(cellY - height * 0.5) < 5;
+      if (isColSeam || isRowSeam) {
+        data[idx] = 14;
+        data[idx + 1] = 28;
+        data[idx + 2] = 52;
+      } else if (isBusbar) {
+        data[idx] = 216;
+        data[idx + 1] = 198;
+        data[idx + 2] = 142;
+      } else {
+        data[idx] = 22;
+        data[idx + 1] = 59;
+        data[idx + 2] = 114;
+      }
+      data[idx + 3] = 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -556,6 +669,7 @@ export class VoyageCraftFleet {
     // Shared procedural textures
     this._glowTex = createGlowSpriteTexture();
     this._propTex = createPropDiskTexture();
+    this._solarPanelTex = createSolarPanelTexture();
 
     // Root fleet container added to scene
     this._fleetRoot = new THREE.Group();
@@ -580,6 +694,8 @@ export class VoyageCraftFleet {
     this._balloonSwayPitch = 0;
     this._planeBankSmoothed = 0;
     this._planePitchSmoothed = 0;
+    this._satSolarPitch = 0;
+    this._satRollSmoothed = 0;
     this._prevHeadingDeg = 0;
     this._hasPrevHeading = false;
 
@@ -587,6 +703,8 @@ export class VoyageCraftFleet {
     this._wakeFade = 1.0;
     this._windFade = 0.0;
     this._contrailFade = 0.0;
+    this._orbitFade = 0.0;
+    this._satScanFade = 0.0;
 
     // Pre-allocated scratch math objects (ZERO allocations inside update!)
     this._vUp = new THREE.Vector3(0, 1, 0);
@@ -605,6 +723,8 @@ export class VoyageCraftFleet {
     this._vSternWorld = new THREE.Vector3();
     this._vLeftTipWorld = new THREE.Vector3();
     this._vRightTipWorld = new THREE.Vector3();
+    this._vSatTailWorld = new THREE.Vector3();
+    this._vSatScanPos = new THREE.Vector3();
     this._vWaypointPos = new THREE.Vector3();
     this._vWaypointUp = new THREE.Vector3();
     this._vWaypointEast = new THREE.Vector3();
@@ -634,24 +754,29 @@ export class VoyageCraftFleet {
     this._cGndNight = new THREE.Color(0x18253d);
     this._cScratch = new THREE.Color();
 
-    // Build dedicated lighting rig, 3 exploration crafts, GPU trails, and waypoint beacon
+    // Build dedicated lighting rig, 4 exploration crafts, GPU trails, surface scan ring & waypoint beacon
     this._buildLightingRig();
     this._buildShipCraft();
     this._buildBalloonCraft();
     this._buildPlaneCraft();
+    this._buildSatelliteCraft();
     this._buildWakeTrail();
     this._buildWindRibbons();
     this._buildContrailTrails();
+    this._buildOrbitTrail();
+    this._buildSatScanSurface();
     this._buildWaypointBeacon();
 
     this._craftGroups = {
       ship: this._shipGroup,
       balloon: this._balloonGroup,
-      plane: this._planeGroup
+      plane: this._planeGroup,
+      satellite: this._satGroup
     };
     this._shipGroup.visible = true;
     this._balloonGroup.visible = false;
     this._planeGroup.visible = false;
+    this._satGroup.visible = false;
 
     this._craftRoot.position.copy(this._vCraftPos);
 
@@ -1675,6 +1800,505 @@ export class VoyageCraftFleet {
   }
 
   // ===========================================================================
+  // Craft 4: Orbital Research Satellite / Probe (Gold Kapton MLI + Sapphire Arrays)
+  // Built facing -Z (orbital forward -Z, aft +Z, starboard wing +X, zenith +Y, nadir -Y)
+  // ===========================================================================
+
+  _buildSatelliteCraft() {
+    this._satGroup = new THREE.Group();
+    this._satGroup.name = 'Craft_Satellite';
+
+    // Inner attitude node for subtle reaction-wheel stabilization & micro-drift
+    this._satAttitude = new THREE.Group();
+    this._satGroup.add(this._satAttitude);
+
+    // Museum-grade aerospace materials (calibrated to stay jewel-bright on both day & night hemispheres)
+    this._satGoldFoilMat = new THREE.MeshStandardMaterial({
+      color: 0xd8ab4c,
+      emissive: 0x996d1e,
+      emissiveIntensity: 0.16,
+      roughness: 0.34,
+      metalness: 0.72
+    });
+    const matObsidian = new THREE.MeshStandardMaterial({
+      color: 0x161d28,
+      emissive: 0x0a1322,
+      emissiveIntensity: 0.12,
+      roughness: 0.38,
+      metalness: 0.56
+    });
+    const matObsidianDouble = new THREE.MeshStandardMaterial({
+      color: 0x161d28,
+      emissive: 0x0a1322,
+      emissiveIntensity: 0.12,
+      roughness: 0.38,
+      metalness: 0.56,
+      side: THREE.DoubleSide
+    });
+    const matTitanium = new THREE.MeshStandardMaterial({
+      color: 0xa6b2c2,
+      emissive: 0x1f2a38,
+      emissiveIntensity: 0.10,
+      roughness: 0.28,
+      metalness: 0.80
+    });
+    this._satBrassDishMat = new THREE.MeshStandardMaterial({
+      color: 0xe5b869,
+      emissive: 0x8a6420,
+      emissiveIntensity: 0.10,
+      roughness: 0.24,
+      metalness: 0.82,
+      side: THREE.DoubleSide
+    });
+    const matBrassSolid = new THREE.MeshStandardMaterial({
+      color: 0xe5b869,
+      emissive: 0x7a5718,
+      emissiveIntensity: 0.10,
+      roughness: 0.26,
+      metalness: 0.82
+    });
+    const matCeramic = new THREE.MeshStandardMaterial({
+      color: 0xf1ece1,
+      emissive: 0x453f34,
+      emissiveIntensity: 0.10,
+      roughness: 0.42,
+      metalness: 0.12
+    });
+    this._satSolarMat = new THREE.MeshStandardMaterial({
+      map: this._solarPanelTex,
+      color: 0xffffff,
+      emissive: 0x163b72,
+      emissiveIntensity: 0.16,
+      roughness: 0.24,
+      metalness: 0.36
+    });
+    this._satNadirLensMat = new THREE.MeshStandardMaterial({
+      color: 0x38e8ff,
+      emissive: 0x38e8ff,
+      emissiveIntensity: 1.15,
+      roughness: 0.12,
+      metalness: 0.25,
+      side: THREE.DoubleSide
+    });
+
+    const addSatStrut = (parent, p0, p1, radius, mat) => {
+      const a = new THREE.Vector3(...p0);
+      const b = new THREE.Vector3(...p1);
+      const len = a.distanceTo(b);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 6), mat);
+      mesh.position.addVectors(a, b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      parent.add(mesh);
+      return mesh;
+    };
+
+    // --- 1. Octagonal Gold Kapton MLI Central Bus + Obsidian Radiators + Chamfered Collars ---
+    const octBusGeo = new THREE.CylinderGeometry(0.0305, 0.0305, 0.044, 8);
+    octBusGeo.rotateY(Math.PI / 8);
+    const octBusMesh = new THREE.Mesh(octBusGeo, this._satGoldFoilMat);
+    octBusMesh.position.y = 0.004;
+    this._satAttitude.add(octBusMesh);
+
+    // Upper & lower chamfered gold MLI foil shoulder frustums
+    const upperShoulderGeo = new THREE.CylinderGeometry(0.0232, 0.0305, 0.0086, 8);
+    upperShoulderGeo.rotateY(Math.PI / 8);
+    const upperShoulder = new THREE.Mesh(upperShoulderGeo, this._satGoldFoilMat);
+    upperShoulder.position.y = 0.0303;
+    this._satAttitude.add(upperShoulder);
+
+    const lowerShoulderGeo = new THREE.CylinderGeometry(0.0305, 0.0225, 0.0086, 8);
+    lowerShoulderGeo.rotateY(Math.PI / 8);
+    const lowerShoulder = new THREE.Mesh(lowerShoulderGeo, this._satGoldFoilMat);
+    lowerShoulder.position.y = -0.0223;
+    this._satAttitude.add(lowerShoulder);
+
+    // Chamfered octagonal titanium-bronze collar rings (top, bottom & Kapton waist seam belt)
+    const collarGeo = new THREE.TorusGeometry(0.0305, 0.0021, 6, 8);
+    collarGeo.rotateX(Math.PI * 0.5);
+    collarGeo.rotateY(Math.PI / 8);
+
+    const upperCollar = new THREE.Mesh(collarGeo, matTitanium);
+    upperCollar.position.y = 0.0262;
+    this._satAttitude.add(upperCollar);
+
+    const lowerCollar = new THREE.Mesh(collarGeo, matTitanium);
+    lowerCollar.position.y = -0.0182;
+    this._satAttitude.add(lowerCollar);
+
+    const waistBeltGeo = new THREE.TorusGeometry(0.0310, 0.0013, 6, 8);
+    waistBeltGeo.rotateX(Math.PI * 0.5);
+    waistBeltGeo.rotateY(Math.PI / 8);
+    const waistBelt = new THREE.Mesh(waistBeltGeo, matBrassSolid);
+    waistBelt.position.y = 0.004;
+    this._satAttitude.add(waistBelt);
+
+    // Top dorsal instrumentation deck plate + brass trim collar
+    const topDeckGeo = new THREE.CylinderGeometry(0.0218, 0.0230, 0.0032, 8);
+    topDeckGeo.rotateY(Math.PI / 8);
+    const topDeck = new THREE.Mesh(topDeckGeo, matObsidian);
+    topDeck.position.y = 0.0354;
+    this._satAttitude.add(topDeck);
+
+    const topTrimGeo = new THREE.TorusGeometry(0.0222, 0.0012, 6, 8);
+    topTrimGeo.rotateX(Math.PI * 0.5);
+    topTrimGeo.rotateY(Math.PI / 8);
+    const topTrim = new THREE.Mesh(topTrimGeo, matBrassSolid);
+    topTrim.position.y = 0.0365;
+    this._satAttitude.add(topTrim);
+
+    // Dark obsidian carbon thermal radiator panels + brushed titanium louvers on fore/aft & diagonal faces
+    const radPanelGeo = new THREE.BoxGeometry(0.0176, 0.030, 0.0024);
+    const louverGeo = new THREE.BoxGeometry(0.0154, 0.0016, 0.0014);
+    const busFlatDist = 0.0305 * Math.cos(Math.PI / 8); // ~0.02818
+    const radAngles = [0, Math.PI, Math.PI * 0.25, -Math.PI * 0.25, Math.PI * 0.75, -Math.PI * 0.75];
+    for (let i = 0; i < radAngles.length; i++) {
+      const ang = radAngles[i];
+      const radHolder = new THREE.Group();
+      radHolder.rotation.y = ang;
+      radHolder.position.y = 0.004;
+
+      const isCardinal = i < 2;
+      const plate = new THREE.Mesh(radPanelGeo, matObsidian);
+      plate.scale.set(isCardinal ? 1.0 : 0.84, isCardinal ? 1.0 : 0.86, 1.0);
+      plate.position.z = -(busFlatDist + 0.0008);
+      radHolder.add(plate);
+
+      // 3 crisp silver-titanium thermal radiator louver slats on fore & aft faces
+      if (isCardinal) {
+        for (let lv = -1; lv <= 1; lv++) {
+          const slat = new THREE.Mesh(louverGeo, matTitanium);
+          slat.position.set(0, lv * 0.0085, -(busFlatDist + 0.0021));
+          radHolder.add(slat);
+        }
+      } else {
+        // Miniature brass RCS thruster pod on diagonal chamfer corners
+        const rcsPod = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0028, 0.0046, 6), matBrassSolid);
+        rcsPod.rotation.x = Math.PI * 0.5;
+        rcsPod.position.set(0, 0.0175, -(busFlatDist + 0.0024));
+        radHolder.add(rcsPod);
+      }
+
+      this._satAttitude.add(radHolder);
+    }
+
+    // Forward-dorsal optical star-tracker baffle hood
+    const starTracker = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0036, 0.011, 8), matObsidian);
+    starTracker.position.set(-0.0105, 0.0405, -0.0115);
+    starTracker.rotation.x = -0.45;
+    starTracker.rotation.z = 0.28;
+    this._satAttitude.add(starTracker);
+
+    const starTrackerRim = new THREE.Mesh(new THREE.TorusGeometry(0.0047, 0.0008, 6, 12), matBrassSolid);
+    starTrackerRim.position.set(-0.0118, 0.0445, -0.0138);
+    starTrackerRim.rotation.x = Math.PI * 0.5 - 0.45;
+    starTrackerRim.rotation.y = 0.28;
+    this._satAttitude.add(starTrackerRim);
+
+    // Dorsal telemetry spire + pulsing warm amber-gold (#ffd269) beacon
+    const telemMast = new THREE.Mesh(new THREE.CylinderGeometry(0.0010, 0.0018, 0.032, 6), matTitanium);
+    telemMast.position.set(0.009, 0.052, -0.009);
+    this._satAttitude.add(telemMast);
+
+    const telemCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.0030, 0.0034, 0.004, 8), matBrassSolid);
+    telemCollar.position.set(0.009, 0.039, -0.009);
+    this._satAttitude.add(telemCollar);
+
+    this._satAmberBulbMat = new THREE.MeshBasicMaterial({ color: 0xffd269 });
+    const amberBulb = new THREE.Mesh(new THREE.SphereGeometry(0.0029, 8, 6), this._satAmberBulbMat);
+    amberBulb.position.set(0.009, 0.0685, -0.009);
+    this._satAttitude.add(amberBulb);
+
+    this._satAmberSpriteMat = new THREE.SpriteMaterial({
+      map: this._glowTex,
+      color: 0xffd269,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this._satAmberSprite = new THREE.Sprite(this._satAmberSpriteMat);
+    this._satAmberSprite.position.set(0.009, 0.0685, -0.009);
+    this._satAmberSprite.scale.set(0.038, 0.038, 1);
+    this._satAmberSprite.renderOrder = 6.55;
+    this._satAttitude.add(this._satAmberSprite);
+
+    // --- 2. Twin Articulated Solar Wing Arrays (Port -X & Starboard +X, tracks sunDir!) ---
+    this._satSolarPivot = new THREE.Group();
+    this._satSolarPivot.position.set(0, 0.004, 0);
+    this._satAttitude.add(this._satSolarPivot);
+
+    const segW = 0.0365;
+    const segGap = 0.0035;
+    const segChord = 0.049;
+    const segCentersX = [0.0745, 0.0745 + segW + segGap, 0.0745 + (segW + segGap) * 2]; // -> outer tip ~0.1727
+
+    // Shared geometries across all 6 solar panel segments (disposed cleanly once via Set in dispose())
+    const panelBackGeo = new THREE.BoxGeometry(segW, 0.0022, segChord);
+    const panelRailGeo = new THREE.BoxGeometry(segW + 0.0012, 0.0030, 0.0022);
+    const panelEndRailGeo = new THREE.BoxGeometry(0.0020, 0.0030, segChord + 0.002);
+    const panelTopPvGeo = new THREE.PlaneGeometry(segW - 0.0022, segChord - 0.0032);
+    panelTopPvGeo.rotateX(-Math.PI * 0.5);
+    const panelBotPvGeo = new THREE.PlaneGeometry(segW - 0.0022, segChord - 0.0032);
+    panelBotPvGeo.rotateX(Math.PI * 0.5);
+    const hingeGeo = new THREE.CylinderGeometry(0.0015, 0.0015, 0.0042, 6);
+    hingeGeo.rotateZ(Math.PI * 0.5);
+
+    this._satCyanBulbMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+    this._satPortBeaconMat = new THREE.SpriteMaterial({
+      map: this._glowTex,
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.74,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this._satStbdBeaconMat = new THREE.SpriteMaterial({
+      map: this._glowTex,
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.74,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    for (const side of [-1, 1]) {
+      // Solar Array Drive Assembly (SADA) rotary housing emerging from +/-X flat bus facet
+      const sadaDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.0064, 0.0074, 0.011, 10), matTitanium);
+      sadaDrum.rotation.z = Math.PI * 0.5;
+      sadaDrum.position.set(side * 0.032, 0, 0);
+      this._satSolarPivot.add(sadaDrum);
+
+      const sadaRing = new THREE.Mesh(new THREE.TorusGeometry(0.0068, 0.0013, 6, 12), matBrassSolid);
+      sadaRing.rotation.y = Math.PI * 0.5;
+      sadaRing.position.set(side * 0.037, 0, 0);
+      this._satSolarPivot.add(sadaRing);
+
+      // Articulated titanium V-yoke deployment boom + central stiffening spar
+      addSatStrut(this._satSolarPivot, [side * 0.036, 0, 0], [side * 0.0565, 0, 0.0155], 0.0013, matTitanium);
+      addSatStrut(this._satSolarPivot, [side * 0.036, 0, 0], [side * 0.0565, 0, -0.0155], 0.0013, matTitanium);
+      addSatStrut(this._satSolarPivot, [side * 0.036, 0, 0], [side * 0.0565, 0, 0], 0.0014, matBrassSolid);
+
+      // 3 articulated sapphire photovoltaic wing segments per side
+      for (let s = 0; s < segCentersX.length; s++) {
+        const cx = side * segCentersX[s];
+
+        const backing = new THREE.Mesh(panelBackGeo, matObsidian);
+        backing.position.set(cx, 0, 0);
+        this._satSolarPivot.add(backing);
+
+        // Leading & trailing brushed titanium structural rails
+        const leadRail = new THREE.Mesh(panelRailGeo, matTitanium);
+        leadRail.position.set(cx, 0, -segChord * 0.5);
+        this._satSolarPivot.add(leadRail);
+
+        const trailRail = new THREE.Mesh(panelRailGeo, matTitanium);
+        trailRail.position.set(cx, 0, segChord * 0.5);
+        this._satSolarPivot.add(trailRail);
+
+        // Outer golden-brass tip bezel bar on the outermost panel segment
+        if (s === segCentersX.length - 1) {
+          const tipBar = new THREE.Mesh(panelEndRailGeo, matBrassSolid);
+          tipBar.position.set(cx + side * (segW * 0.5 + 0.0006), 0, 0);
+          this._satSolarPivot.add(tipBar);
+        }
+
+        // Upper (+Y) and lower (-Y) sapphire photovoltaic cell wafers
+        const topPv = new THREE.Mesh(panelTopPvGeo, this._satSolarMat);
+        topPv.position.set(cx, 0.00125, 0);
+        this._satSolarPivot.add(topPv);
+
+        const botPv = new THREE.Mesh(panelBotPvGeo, this._satSolarMat);
+        botPv.position.set(cx, -0.00125, 0);
+        this._satSolarPivot.add(botPv);
+
+        // Twin brass articulation hinge knuckles between segments
+        if (s < segCentersX.length - 1) {
+          const hx = side * (segCentersX[s] + segW * 0.5 + segGap * 0.5);
+          const hingeFore = new THREE.Mesh(hingeGeo, matBrassSolid);
+          hingeFore.position.set(hx, 0, -0.0155);
+          this._satSolarPivot.add(hingeFore);
+
+          const hingeAft = new THREE.Mesh(hingeGeo, matBrassSolid);
+          hingeAft.position.set(hx, 0, 0.0155);
+          this._satSolarPivot.add(hingeAft);
+        }
+      }
+
+      // Wingtip glowing cyan (#38e8ff) telemetry beacon cap + bulb + radial glow sprite
+      const tipX = side * (segCentersX[2] + segW * 0.5 + 0.0038);
+      const tipMount = new THREE.Mesh(new THREE.CylinderGeometry(0.0020, 0.0026, 0.004, 6), matBrassSolid);
+      tipMount.rotation.z = Math.PI * 0.5;
+      tipMount.position.set(tipX - side * 0.0012, 0, 0);
+      this._satSolarPivot.add(tipMount);
+
+      const tipBulb = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 8, 6), this._satCyanBulbMat);
+      tipBulb.position.set(tipX + side * 0.0014, 0, 0);
+      this._satSolarPivot.add(tipBulb);
+
+      const spriteMat = side < 0 ? this._satPortBeaconMat : this._satStbdBeaconMat;
+      const tipSprite = new THREE.Sprite(spriteMat);
+      tipSprite.position.set(tipX + side * 0.0018, 0, 0);
+      tipSprite.scale.set(0.038, 0.038, 1);
+      tipSprite.renderOrder = 6.55;
+      this._satSolarPivot.add(tipSprite);
+      if (side < 0) this._satPortBeaconSprite = tipSprite;
+      else this._satStbdBeaconSprite = tipSprite;
+    }
+
+    // --- 3. Aft/Dorsal Brass High-Gain Parabolic Dish Assembly ---
+    // Articulated aft-dorsal pedestal arm
+    addSatStrut(this._satAttitude, [0, 0.032, 0.014], [0, 0.041, 0.031], 0.0020, matTitanium);
+    const dishBaseJoint = new THREE.Mesh(new THREE.SphereGeometry(0.0034, 8, 6), matBrassSolid);
+    dishBaseJoint.position.set(0, 0.041, 0.031);
+    this._satAttitude.add(dishBaseJoint);
+
+    this._satDishGimbal = new THREE.Group();
+    this._satDishGimbal.position.set(0, 0.041, 0.031);
+    this._satDishGimbal.rotation.x = 0.46; // concave golden dish opens gracefully upward & aft
+    this._satAttitude.add(this._satDishGimbal);
+
+    // True parabolic reflector sculpted with LatheGeometry
+    const dishRadius = 0.0285;
+    const dishDepth = 0.0098;
+    const dishPts = [];
+    const dishSamples = 10;
+    for (let i = 0; i <= dishSamples; i++) {
+      const f = i / dishSamples;
+      const r = 0.001 + f * (dishRadius - 0.001);
+      const y = f * f * dishDepth;
+      dishPts.push(new THREE.Vector2(r, y));
+    }
+    const dishMesh = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 24), this._satBrassDishMat);
+    this._satDishGimbal.add(dishMesh);
+
+    // Rolled outer brass rim & rear structural gimbal hub
+    const dishRim = new THREE.Mesh(new THREE.TorusGeometry(dishRadius, 0.0013, 6, 24), matBrassSolid);
+    dishRim.rotation.x = Math.PI * 0.5;
+    dishRim.position.y = dishDepth;
+    this._satDishGimbal.add(dishRim);
+
+    const dishBackHub = new THREE.Mesh(new THREE.CylinderGeometry(0.0086, 0.0056, 0.0052, 10), matObsidian);
+    dishBackHub.position.y = -0.0022;
+    this._satDishGimbal.add(dishBackHub);
+
+    // 3 slender brass tripod feed struts converging to the focal receiver horn
+    const feedY = 0.0205;
+    for (let k = 0; k < 3; k++) {
+      const ang = (k / 3) * TWO_PI + Math.PI / 6;
+      const rm = dishRadius * 0.74;
+      const ym = 0.74 * 0.74 * dishDepth;
+      addSatStrut(
+        this._satDishGimbal,
+        [Math.cos(ang) * rm, ym, Math.sin(ang) * rm],
+        [0, feedY, 0],
+        0.00075,
+        matBrassSolid
+      );
+    }
+
+    const feedHorn = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0038, 0.0055, 8), matCeramic);
+    feedHorn.position.y = feedY;
+    this._satDishGimbal.add(feedHorn);
+
+    const feedCap = new THREE.Mesh(new THREE.SphereGeometry(0.0024, 8, 6), matBrassSolid);
+    feedCap.position.y = feedY + 0.0030;
+    this._satDishGimbal.add(feedCap);
+
+    // --- 4. Ventral Nadir Optical / Radar Sensor Pod (Pointing Straight Down -Y Toward Earth) ---
+    const nadirFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.0175, 0.0155, 0.0046, 12), matTitanium);
+    nadirFlange.position.y = -0.0278;
+    this._satAttitude.add(nadirFlange);
+
+    const nadirBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0138, 0.0124, 0.0168, 12), matObsidian);
+    nadirBarrel.position.y = -0.0365;
+    this._satAttitude.add(nadirBarrel);
+
+    const nadirRingUpper = new THREE.Mesh(new THREE.TorusGeometry(0.0136, 0.0014, 6, 16), matBrassSolid);
+    nadirRingUpper.rotation.x = Math.PI * 0.5;
+    nadirRingUpper.position.y = -0.0322;
+    this._satAttitude.add(nadirRingUpper);
+
+    const nadirRingLower = new THREE.Mesh(new THREE.TorusGeometry(0.0128, 0.0014, 6, 16), matBrassSolid);
+    nadirRingLower.rotation.x = Math.PI * 0.5;
+    nadirRingLower.position.y = -0.0435;
+    this._satAttitude.add(nadirRingLower);
+
+    // Open baffled sunshade cowl flaring gently toward nadir (-Y)
+    const nadirBaffle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.0124, 0.0148, 0.0056, 12, 1, true),
+      matObsidianDouble
+    );
+    nadirBaffle.position.y = -0.0468;
+    this._satAttitude.add(nadirBaffle);
+
+    // Glowing cyan precision nadir optical/radar aperture facing straight down (-Y)
+    const nadirLensGeo = new THREE.CircleGeometry(0.0112, 16);
+    nadirLensGeo.rotateX(Math.PI * 0.5); // normal points straight along -Y
+    const nadirLens = new THREE.Mesh(nadirLensGeo, this._satNadirLensMat);
+    nadirLens.position.y = -0.0452;
+    this._satAttitude.add(nadirLens);
+
+    // Compact flanking ventral synthetic-aperture radar (SAR) blade panel
+    const sarBlade = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.0024, 0.014), matObsidian);
+    sarBlade.position.set(0, -0.0325, -0.0195);
+    sarBlade.rotation.x = 0.42;
+    this._satAttitude.add(sarBlade);
+
+    const sarTrim = new THREE.Mesh(new THREE.BoxGeometry(0.027, 0.0014, 0.0022), matBrassSolid);
+    sarTrim.position.set(0, -0.0352, -0.0258);
+    this._satAttitude.add(sarTrim);
+
+    // Subtle pulsing cyan nadir telemetry sprite right at optical aperture
+    this._satNadirBeaconMat = new THREE.SpriteMaterial({
+      map: this._glowTex,
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this._satNadirBeaconSprite = new THREE.Sprite(this._satNadirBeaconMat);
+    this._satNadirBeaconSprite.position.set(0, -0.0485, 0);
+    this._satNadirBeaconSprite.scale.set(0.042, 0.042, 1);
+    this._satNadirBeaconSprite.renderOrder = 6.52;
+    this._satAttitude.add(this._satNadirBeaconSprite);
+
+    // --- 5. Whisper-Subtle Translucent Cyan-Gold Nadir Scanning Cone ---
+    // Child of _satGroup (strictly aligned along radial -Y toward Earth, zero attitude wobble!)
+    const scanConeGeo = new THREE.ConeGeometry(1.0, 1.0, 32, 6, true);
+    scanConeGeo.translate(0, -0.5, 0); // apex cleanly at y = 0, open skirt flares down to y = -1
+    const scPos = scanConeGeo.attributes.position;
+    const scCols = new Float32Array(scPos.count * 4);
+    for (let i = 0; i < scPos.count; i++) {
+      const y = scPos.getY(i);
+      const frac = clamp(-y, 0, 1); // 0 = nadir lens apex, 1 = bottom rim toward Earth
+      const topSoft = 0.42 + 0.58 * smoothstep(0.0, 0.14, frac);
+      const botFade = Math.pow(1 - frac, 1.35);
+      // Smooth cyan (#38e8ff) near nadir lens blending gently toward warm cyan-gold (#ffd269) below
+      const goldMix = smoothstep(0.28, 1.0, frac) * 0.62;
+      scCols[i * 4] = lerp(0.22, 1.00, goldMix);
+      scCols[i * 4 + 1] = lerp(0.91, 0.82, goldMix);
+      scCols[i * 4 + 2] = lerp(1.00, 0.41, goldMix);
+      scCols[i * 4 + 3] = topSoft * botFade;
+    }
+    scanConeGeo.setAttribute('color', new THREE.BufferAttribute(scCols, 4));
+    this._satScanConeMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.11,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this._satScanCone = new THREE.Mesh(scanConeGeo, this._satScanConeMat);
+    this._satScanCone.position.set(0, -0.0455, 0);
+    this._satScanCone.renderOrder = 6.28;
+    this._satGroup.add(this._satScanCone);
+
+    this._craftRoot.add(this._satGroup);
+  }
+
+  // ===========================================================================
   // Pre-Allocated GPU V-Wake Foam Ribbon (Ship — MAX_WAKE_SAMPLES = 72)
   // 3 unified strips in 1 draw call: Port V-arm, Starboard V-arm, Center Stern Wash
   // ===========================================================================
@@ -1886,6 +2510,192 @@ export class VoyageCraftFleet {
   }
 
   // ===========================================================================
+  // Pre-Allocated Luminous Cyan-Gold Orbital Ground-Track Ribbon (Satellite)
+  // Soft 3-vertex-wide anti-aliased ribbon (leftEdge, centerSpine, rightEdge)
+  // ===========================================================================
+
+  _buildOrbitTrail() {
+    this._orbCount = 0;
+    this._orbTimer = 0;
+
+    this._orbPos = new Float32Array(MAX_ORBIT_TRAIL_SAMPLES * 3);
+    this._orbSide = new Float32Array(MAX_ORBIT_TRAIL_SAMPLES * 3);
+    this._orbAge = new Float32Array(MAX_ORBIT_TRAIL_SAMPLES);
+    this._orbScale = new Float32Array(MAX_ORBIT_TRAIL_SAMPLES);
+
+    const vertsPerSample = 3; // 0 = left outer (alpha 0), 1 = luminous spine, 2 = right outer (alpha 0)
+    const totalVerts = MAX_ORBIT_TRAIL_SAMPLES * vertsPerSample;
+    const totalIndices = (MAX_ORBIT_TRAIL_SAMPLES - 1) * 12;
+
+    this._orbVerts = new Float32Array(totalVerts * 3);
+    this._orbColors = new Float32Array(totalVerts * 4);
+    const indices = new Uint16Array(totalIndices);
+
+    let ptr = 0;
+    for (let i = 0; i < MAX_ORBIT_TRAIL_SAMPLES - 1; i++) {
+      const a = i * 3;
+      const b = a + 1;
+      const c = a + 2;
+      const d = (i + 1) * 3;
+      const e = d + 1;
+      const f = d + 2;
+      // Left feather strip (a-b-d-e)
+      indices[ptr++] = a;
+      indices[ptr++] = b;
+      indices[ptr++] = d;
+      indices[ptr++] = b;
+      indices[ptr++] = e;
+      indices[ptr++] = d;
+      // Right feather strip (b-c-e-f)
+      indices[ptr++] = b;
+      indices[ptr++] = c;
+      indices[ptr++] = e;
+      indices[ptr++] = c;
+      indices[ptr++] = f;
+      indices[ptr++] = e;
+    }
+
+    this._orbGeo = new THREE.BufferGeometry();
+    this._orbPosAttr = new THREE.BufferAttribute(this._orbVerts, 3);
+    this._orbPosAttr.setUsage(THREE.DynamicDrawUsage);
+    this._orbColAttr = new THREE.BufferAttribute(this._orbColors, 4);
+    this._orbColAttr.setUsage(THREE.DynamicDrawUsage);
+    this._orbGeo.setAttribute('position', this._orbPosAttr);
+    this._orbGeo.setAttribute('color', this._orbColAttr);
+    this._orbGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+    this._orbGeo.setDrawRange(0, 0);
+
+    this._orbMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 1.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.DoubleSide
+    });
+    this._orbMesh = new THREE.Mesh(this._orbGeo, this._orbMat);
+    this._orbMesh.frustumCulled = false;
+    this._orbMesh.visible = false;
+    this._orbMesh.renderOrder = 6.26;
+    this._fleetRoot.add(this._orbMesh);
+  }
+
+  // ===========================================================================
+  // Pre-Allocated Orbital Surface Scan Ring (Anchored at GLOBE_RADIUS + 0.025)
+  // ===========================================================================
+
+  _buildSatScanSurface() {
+    this._satScanSurfaceGroup = new THREE.Group();
+    this._satScanSurfaceGroup.name = 'SatelliteSurfaceScanRing';
+    this._satScanSurfaceGroup.visible = false;
+
+    // Primary crisp cyan orbital scan perimeter ring lying flat on local XZ tangent plane (+Y = upVec3)
+    const primaryGeo = new THREE.RingGeometry(0.056, 0.066, 48);
+    primaryGeo.rotateX(-Math.PI * 0.5);
+    this._satScanPrimaryMat = new THREE.MeshBasicMaterial({
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this._satScanPrimaryRing = new THREE.Mesh(primaryGeo, this._satScanPrimaryMat);
+    this._satScanPrimaryRing.renderOrder = 6.32;
+    this._satScanSurfaceGroup.add(this._satScanPrimaryRing);
+
+    // Subtle inner golden-amber calibration ring
+    const innerGeo = new THREE.RingGeometry(0.022, 0.027, 36);
+    innerGeo.rotateX(-Math.PI * 0.5);
+    this._satScanInnerMat = new THREE.MeshBasicMaterial({
+      color: 0xffd269,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this._satScanInnerRing = new THREE.Mesh(innerGeo, this._satScanInnerMat);
+    this._satScanInnerRing.renderOrder = 6.33;
+    this._satScanSurfaceGroup.add(this._satScanInnerRing);
+
+    // Gently expanding concentric telemetry pulse ring
+    const waveGeo = new THREE.RingGeometry(0.060, 0.069, 48);
+    waveGeo.rotateX(-Math.PI * 0.5);
+    this._satScanWaveMat = new THREE.MeshBasicMaterial({
+      color: 0x5ce1e6,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this._satScanWaveRing = new THREE.Mesh(waveGeo, this._satScanWaveMat);
+    this._satScanWaveRing.renderOrder = 6.31;
+    this._satScanSurfaceGroup.add(this._satScanWaveRing);
+
+    // 4 crisp golden orbital reticle ticks aligned to heading (-Z/+Z) and cross-track (-X/+X)
+    this._satScanTickMat = new THREE.MeshBasicMaterial({
+      color: 0xffd269,
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const tickGeo = new THREE.PlaneGeometry(0.0055, 0.020);
+    tickGeo.rotateX(-Math.PI * 0.5);
+    const tickDist = 0.079;
+    const tickConfigs = [
+      [0, -tickDist, 0],
+      [0, tickDist, 0],
+      [tickDist, 0, Math.PI * 0.5],
+      [-tickDist, 0, Math.PI * 0.5]
+    ];
+    for (let i = 0; i < tickConfigs.length; i++) {
+      const [tx, tz, rotY] = tickConfigs[i];
+      const tick = new THREE.Mesh(tickGeo, this._satScanTickMat);
+      tick.position.set(tx, 0.0005, tz);
+      tick.rotation.y = rotY;
+      tick.renderOrder = 6.33;
+      this._satScanSurfaceGroup.add(tick);
+    }
+
+    // Pinpoint nadir lock center dot + soft radial telemetry glow
+    const centerDotGeo = new THREE.CircleGeometry(0.0075, 16);
+    centerDotGeo.rotateX(-Math.PI * 0.5);
+    this._satScanDotMat = new THREE.MeshBasicMaterial({
+      color: 0x7ef3ff,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this._satScanDot = new THREE.Mesh(centerDotGeo, this._satScanDotMat);
+    this._satScanDot.position.y = 0.001;
+    this._satScanDot.renderOrder = 6.34;
+    this._satScanSurfaceGroup.add(this._satScanDot);
+
+    this._satScanFlareMat = new THREE.SpriteMaterial({
+      map: this._glowTex,
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    this._satScanFlare = new THREE.Sprite(this._satScanFlareMat);
+    this._satScanFlare.position.y = 0.005;
+    this._satScanFlare.scale.set(0.078, 0.078, 1);
+    this._satScanFlare.renderOrder = 6.35;
+    this._satScanSurfaceGroup.add(this._satScanFlare);
+
+    this._fleetRoot.add(this._satScanSurfaceGroup);
+  }
+
+  // ===========================================================================
   // Pre-Allocated Click-to-Steer Golden Waypoint Beacon
   // ===========================================================================
 
@@ -2010,19 +2820,20 @@ export class VoyageCraftFleet {
     } else if (Number.isFinite(state?.altRadius) && state.altRadius >= GLOBE_RADIUS * 0.9) {
       r = state.altRadius;
     } else if (Number.isFinite(state?.altitude)) {
-      if (state.altitude >= GLOBE_RADIUS * 0.9 && state.altitude <= GLOBE_RADIUS + 2.5) {
+      if (state.altitude >= GLOBE_RADIUS * 0.9 && state.altitude <= GLOBE_RADIUS + 6.0) {
         r = state.altitude;
-      } else if (state.altitude >= 0 && state.altitude <= 1.6) {
+      } else if (state.altitude >= 0 && state.altitude <= 6.0) {
         r = GLOBE_RADIUS + state.altitude;
       }
     }
     if (!Number.isFinite(r)) {
       if (craftId === 'ship') r = GLOBE_RADIUS + 0.025;
       else if (craftId === 'balloon') r = GLOBE_RADIUS + 0.22;
+      else if (craftId === 'satellite') r = GLOBE_RADIUS + 1.25;
       else r = GLOBE_RADIUS + 0.30;
     }
-    // Scale-safe floor clearance so no hull, gondola, or pontoon ever clips Earth (R = 10.0)
-    // even at Orbital Chart zoom (3.2x), while preserving buttery-smooth surface lift-off & water landing!
+    // Scale-safe floor clearance so no hull, gondola, pontoon, or nadir sensor pod ever clips Earth (R = 10.0)
+    // even at Orbital Chart zoom, while preserving buttery-smooth surface lift-off & water landing!
     if (craftId === 'ship') {
       const minShipR = GLOBE_RADIUS + 0.022 + Math.max(0, craftScale - 1.0) * 0.008;
       return Math.max(r, minShipR);
@@ -2030,6 +2841,10 @@ export class VoyageCraftFleet {
     if (craftId === 'balloon') {
       const minBalloonR = GLOBE_RADIUS + 0.006 + craftScale * 0.020;
       return Math.max(r, minBalloonR);
+    }
+    if (craftId === 'satellite') {
+      const minSatR = GLOBE_RADIUS + 0.045 + craftScale * 0.056;
+      return Math.max(r, minSatR);
     }
     const minPlaneR = GLOBE_RADIUS + 0.006 + craftScale * 0.021;
     return Math.max(r, minPlaneR);
@@ -2065,6 +2880,7 @@ export class VoyageCraftFleet {
       // Clear newly activated craft's trail buffer immediately so there is never a stale line
       if (desiredCraft === 'ship') this._resetWakeBuffer();
       else if (desiredCraft === 'plane') this._resetContrailBuffer();
+      else if (desiredCraft === 'satellite') this._resetOrbitTrailBuffer();
     }
 
     if (this._transitionT < 1) {
@@ -2075,18 +2891,24 @@ export class VoyageCraftFleet {
       }
     }
 
+    // 2. Compute graceful camera-distance scale (with dedicated orbital visibility curve for satellite)
+    const distScale = clamp(0.85 + (dist - 11.1) * 0.22, 0.85, 3.2);
+    const satDistScale = clamp(0.92 + (dist - 11.1) * 0.205, 0.92, 4.95);
+    const satOrbitalBoost = satDistScale / distScale;
+    const craftScale = BASE_CRAFT_SCALE * distScale;
+    const satEffectiveScale = BASE_CRAFT_SCALE * satDistScale;
+    const scanRingScale = clamp(0.95 + (dist - 11.1) * 0.16, 0.95, 3.6);
+    this._currentCraftScale = desiredCraft === 'satellite' ? satEffectiveScale : craftScale;
+
     // Smoothly blend craft visibility & scale-in / scale-out curves
     const shipScaleMul = this._computeCraftTransitionScale('ship');
     const balloonScaleMul = this._computeCraftTransitionScale('balloon');
     const planeScaleMul = this._computeCraftTransitionScale('plane');
+    const satScaleMul = this._computeCraftTransitionScale('satellite');
     this._applyCraftGroupTransition(this._shipGroup, shipScaleMul);
     this._applyCraftGroupTransition(this._balloonGroup, balloonScaleMul);
     this._applyCraftGroupTransition(this._planeGroup, planeScaleMul);
-
-    // 2. Compute graceful camera-distance scale
-    const distScale = clamp(0.85 + (dist - 11.1) * 0.22, 0.85, 3.2);
-    const craftScale = BASE_CRAFT_SCALE * distScale;
-    this._currentCraftScale = craftScale;
+    this._applyCraftGroupTransition(this._satGroup, satScaleMul * satOrbitalBoost);
 
     // 3. Exact spherical position & right-handed orthonormal craft basis (-Z forward, +X right, +Y up)
     const lat = Number.isFinite(state.lat) ? clamp(state.lat, -89.5, 89.5) : 36.0;
@@ -2097,9 +2919,28 @@ export class VoyageCraftFleet {
         ? state.heading
         : 0;
 
-    const craftRadius = this._resolveCraftRadius(state, desiredCraft, craftScale);
+    const craftRadius = this._resolveCraftRadius(
+      state,
+      desiredCraft,
+      desiredCraft === 'satellite' ? satEffectiveScale : craftScale
+    );
 
-    latLonToVec3Into(lat, lon, 1, this._vUp).normalize();
+    if (
+      desiredCraft === 'satellite' &&
+      state.upVec3 &&
+      Number.isFinite(state.upVec3.x) &&
+      Number.isFinite(state.upVec3.y) &&
+      Number.isFinite(state.upVec3.z)
+    ) {
+      this._vUp.set(state.upVec3.x, state.upVec3.y, state.upVec3.z);
+      if (this._vUp.lengthSq() > 1e-6) {
+        this._vUp.normalize();
+      } else {
+        latLonToVec3Into(lat, lon, 1, this._vUp).normalize();
+      }
+    } else {
+      latLonToVec3Into(lat, lon, 1, this._vUp).normalize();
+    }
     this._vEast.set(this._vUp.z, 0, -this._vUp.x);
     if (this._vEast.lengthSq() < 1e-8) {
       this._vEast.set(0, 0, -1);
@@ -2108,14 +2949,31 @@ export class VoyageCraftFleet {
     }
     this._vNorth.crossVectors(this._vUp, this._vEast).normalize();
 
-    const headRad = headingDeg * DEG2RAD;
-    const cosH = Math.cos(headRad);
-    const sinH = Math.sin(headRad);
-    this._vFwd
-      .copy(this._vNorth)
-      .multiplyScalar(cosH)
-      .addScaledVector(this._vEast, sinH)
-      .normalize();
+    let usedForwardVec = false;
+    if (
+      desiredCraft === 'satellite' &&
+      state.forwardVec3 &&
+      Number.isFinite(state.forwardVec3.x) &&
+      Number.isFinite(state.forwardVec3.y) &&
+      Number.isFinite(state.forwardVec3.z)
+    ) {
+      this._vFwd.set(state.forwardVec3.x, state.forwardVec3.y, state.forwardVec3.z);
+      this._vFwd.addScaledVector(this._vUp, -this._vFwd.dot(this._vUp));
+      if (this._vFwd.lengthSq() > 1e-8) {
+        this._vFwd.normalize();
+        usedForwardVec = true;
+      }
+    }
+    if (!usedForwardVec) {
+      const headRad = headingDeg * DEG2RAD;
+      const cosH = Math.cos(headRad);
+      const sinH = Math.sin(headRad);
+      this._vFwd
+        .copy(this._vNorth)
+        .multiplyScalar(cosH)
+        .addScaledVector(this._vEast, sinH)
+        .normalize();
+    }
     this._vRight.crossVectors(this._vFwd, this._vUp).normalize();
     this._vNegFwd.copy(this._vFwd).negate();
 
@@ -2128,9 +2986,13 @@ export class VoyageCraftFleet {
 
     // Guard against sudden teleports (e.g. jumping to a new Grand Voyage) so trails never stretch across Earth
     if (this._hasInitializedPose) {
-      if (this._vCraftPos.distanceToSquared(this._vPrevCraftPos) > 0.42) {
+      const jumpDistSq = this._vCraftPos.distanceToSquared(this._vPrevCraftPos);
+      if (jumpDistSq > 0.42) {
         this._resetWakeBuffer();
         this._resetContrailBuffer();
+      }
+      if (jumpDistSq > 2.25) {
+        this._resetOrbitTrailBuffer();
       }
     } else {
       this._vPrevCraftPos.copy(this._vCraftPos);
@@ -2202,19 +3064,38 @@ export class VoyageCraftFleet {
     if (this._planeGroup.visible) {
       this._updatePlaneAnimation(state, safeDt, t, speedNorm, turnRateRad, nightGlow, twilightGlow);
     }
+    if (this._satGroup.visible) {
+      this._updateSatelliteAnimation(
+        state,
+        safeDt,
+        t,
+        turnRateRad,
+        craftRadius,
+        satEffectiveScale,
+        satScaleMul,
+        scanRingScale,
+        sunLit,
+        nightGlow,
+        twilightGlow
+      );
+    }
 
     // Refresh craft world matrices once right now so stern & wingtip world positions are exact (zero 1-frame lag!)
     this._craftRoot.updateMatrixWorld(true);
 
-    // 6. Smoothly fade trail cross-weights & update GPU ribbons
+    // 6. Smoothly fade trail cross-weights & update GPU ribbons + orbital surface scan ring
     const fadeRate = safeDt * 3.0;
     this._wakeFade = clamp(this._wakeFade + (desiredCraft === 'ship' ? fadeRate : -fadeRate), 0, 1);
     this._windFade = clamp(this._windFade + (desiredCraft === 'balloon' ? fadeRate : -fadeRate), 0, 1);
     this._contrailFade = clamp(this._contrailFade + (desiredCraft === 'plane' ? fadeRate : -fadeRate), 0, 1);
+    this._orbitFade = clamp(this._orbitFade + (desiredCraft === 'satellite' ? fadeRate : -fadeRate), 0, 1);
+    this._satScanFade = clamp(this._satScanFade + (desiredCraft === 'satellite' ? fadeRate : -fadeRate), 0, 1);
 
     this._updateWakeTrail(safeDt, desiredCraft === 'ship', speedNorm, craftScale, nightGlow, twilightGlow);
     this._updateWindRibbons(safeDt, t, windDirDeg, windSpeedNorm, craftRadius, craftScale, nightGlow, twilightGlow);
     this._updateContrailTrails(safeDt, desiredCraft === 'plane', speedNorm, craftScale, nightGlow, twilightGlow);
+    this._updateOrbitTrail(safeDt, desiredCraft === 'satellite', speedNorm, satEffectiveScale, nightGlow, twilightGlow);
+    this._updateSatScanSurface(t, scanRingScale, nightGlow);
 
     // 7. Update Click-to-Steer Golden Waypoint Beacon
     this._updateWaypointBeacon(state.autopilot, t, distScale);
@@ -2481,6 +3362,95 @@ export class VoyageCraftFleet {
     this._planeNoseHaloMat.opacity = 0.14 + beamVis * 0.68;
     const noseSz = 0.022 + beamVis * 0.030;
     this._planeNoseHalo.scale.set(noseSz, noseSz, 1);
+  }
+
+  // ===========================================================================
+  // Craft 4 Animation: Solar Sun-Tracking, Micro-Attitude, Dish Gimbal & Scan Cone
+  // ===========================================================================
+
+  _updateSatelliteAnimation(
+    state,
+    dt,
+    t,
+    turnRateRad,
+    craftRadius,
+    satEffectiveScale,
+    satScaleMul,
+    scanRingScale,
+    sunLit,
+    nightGlow,
+    twilightGlow
+  ) {
+    // 1. Reaction-wheel stabilization + calm weightless micro-attitude drift
+    const targetRoll = clamp(turnRateRad * 0.14, -0.22, 0.22);
+    const attDamp = 1 - Math.exp(-dt * 4.2);
+    this._satRollSmoothed = lerp(this._satRollSmoothed, targetRoll, attDamp);
+
+    const microPitch = Math.sin(t * 0.68) * 0.022 + Math.cos(t * 1.15) * 0.008;
+    const microRoll = Math.cos(t * 0.54) * 0.020 + Math.sin(t * 0.92 + 0.7) * 0.007;
+    const microYaw = Math.sin(t * 0.42 + 0.4) * 0.018;
+
+    const pitchInput = Number.isFinite(state.pitchAngleRad) ? clamp(state.pitchAngleRad * 0.35, -0.18, 0.18) : 0;
+    this._satAttitude.rotation.x = microPitch + pitchInput;
+    this._satAttitude.rotation.y = microYaw;
+    this._satAttitude.rotation.z = -(this._satRollSmoothed + microRoll);
+    this._satAttitude.position.y = Math.sin(t * 0.95) * 0.003;
+
+    // 2. Twin articulated solar wing arrays gently tilt/pitch toward sunDir
+    const sunUp = this._vSun.dot(this._vUp);
+    const sunAft = this._vSun.dot(this._vNegFwd);
+    const sunTrackAngle = Math.atan2(sunAft, Math.max(0.32, Math.abs(sunUp)));
+    const cruiseCant = Math.sin(t * 0.35) * 0.12;
+    const targetSolarPitch = clamp(lerp(cruiseCant, sunTrackAngle, 0.35 + 0.65 * sunLit), -0.58, 0.58);
+    this._satSolarPitch = lerp(this._satSolarPitch, targetSolarPitch, 1 - Math.exp(-dt * 2.4));
+    this._satSolarPivot.rotation.x = this._satSolarPitch;
+
+    // 3. Subtle aft/dorsal brass high-gain parabolic dish tracking sweep
+    this._satDishGimbal.rotation.y = Math.sin(t * 0.38) * 0.16;
+    this._satDishGimbal.rotation.x = 0.46 + Math.cos(t * 0.29) * 0.07;
+
+    // 4. Jewel-bright gold Kapton MLI bus, sapphire arrays & brass dish across Day / Twilight / Night
+    this._satGoldFoilMat.emissiveIntensity = 0.15 + twilightGlow * 0.16 + nightGlow * 0.34;
+    this._satSolarMat.emissiveIntensity = 0.12 + twilightGlow * 0.10 + nightGlow * 0.28;
+    this._satBrassDishMat.emissiveIntensity = 0.09 + twilightGlow * 0.14 + nightGlow * 0.26;
+
+    // 5. Glowing wingtip cyan (#38e8ff), dorsal amber-gold (#ffd269) & nadir telemetry beacons (always visible!)
+    const portPulse = 0.78 + 0.22 * Math.sin(t * 3.2);
+    const stbdPulse = 0.78 + 0.22 * Math.sin(t * 3.2 + 0.9);
+    const beaconNightBoost = 0.70 + twilightGlow * 0.14 + nightGlow * 0.24;
+
+    this._satPortBeaconMat.opacity = clamp(beaconNightBoost * portPulse, 0.54, 0.98);
+    const portSz = (0.036 + nightGlow * 0.014) * (0.90 + 0.14 * portPulse);
+    this._satPortBeaconSprite.scale.set(portSz, portSz, 1);
+
+    this._satStbdBeaconMat.opacity = clamp(beaconNightBoost * stbdPulse, 0.54, 0.98);
+    const stbdSz = (0.036 + nightGlow * 0.014) * (0.90 + 0.14 * stbdPulse);
+    this._satStbdBeaconSprite.scale.set(stbdSz, stbdSz, 1);
+
+    const amberWave = 0.5 + 0.5 * Math.sin(t * 2.4);
+    const amberPulse = 0.72 + 0.28 * amberWave * amberWave;
+    this._satAmberSpriteMat.opacity = clamp((0.74 + twilightGlow * 0.12 + nightGlow * 0.22) * amberPulse, 0.58, 1.0);
+    const amberSz = (0.038 + nightGlow * 0.014) * (0.88 + 0.18 * amberPulse);
+    this._satAmberSprite.scale.set(amberSz, amberSz, 1);
+
+    const nadirPulse = 0.80 + 0.20 * Math.sin(t * 4.1);
+    this._satNadirLensMat.emissiveIntensity = (1.10 + nightGlow * 0.85 + twilightGlow * 0.35) * nadirPulse;
+    this._satNadirBeaconMat.opacity = clamp((0.64 + nightGlow * 0.26 + twilightGlow * 0.10) * nadirPulse, 0.50, 0.96);
+    const nadirSz = (0.040 + nightGlow * 0.014) * (0.92 + 0.12 * nadirPulse);
+    this._satNadirBeaconSprite.scale.set(nadirSz, nadirSz, 1);
+
+    // 6. Subtle translucent cyan-gold Nadir Scanning Cone extending radially toward Earth's surface
+    const safeSteadyScale = Math.max(0.05, satEffectiveScale);
+    const overshootGuard = Math.max(1.0, satScaleMul);
+    const lensRadius = craftRadius - 0.0455 * safeSteadyScale;
+    const altGap = Math.max(0.04, lensRadius - SAT_SCAN_SURFACE_RADIUS);
+    const coneWorldH = altGap * 0.90;
+    const coneWorldR = 0.064 * scanRingScale;
+    const invConeScale = 1 / (safeSteadyScale * overshootGuard);
+
+    this._satScanCone.scale.set(coneWorldR * invConeScale, coneWorldH * invConeScale, coneWorldR * invConeScale);
+    this._satScanCone.rotation.y = t * 0.32;
+    this._satScanConeMat.opacity = (0.102 + 0.014 * Math.sin(t * 2.6) + nightGlow * 0.018) * clamp(satScaleMul, 0, 1);
   }
 
   // ===========================================================================
@@ -3022,6 +3992,210 @@ export class VoyageCraftFleet {
   }
 
   // ===========================================================================
+  // Pre-Allocated Luminous Cyan-Gold Orbital Ground-Track Trace (Zero GC!)
+  // ===========================================================================
+
+  _resetOrbitTrailBuffer() {
+    this._orbCount = 0;
+    this._orbTimer = 0;
+    this._orbGeo.setDrawRange(0, 0);
+  }
+
+  _updateOrbitTrail(dt, isSatActive, speedNorm, satEffectiveScale, nightGlow, twilightGlow) {
+    if (this._orbitFade <= 0.005) {
+      this._orbMesh.visible = false;
+      if (this._orbCount > 0) this._resetOrbitTrailBuffer();
+      return;
+    }
+
+    const maxAge = 5.6;
+    for (let i = 0; i < this._orbCount; i++) {
+      this._orbAge[i] += dt;
+    }
+    while (this._orbCount > 1 && this._orbAge[this._orbCount - 1] > maxAge) {
+      this._orbCount--;
+    }
+
+    if (isSatActive) {
+      // Anchor smoothly right behind the satellite bus at orbital altitude (free of attitude wobble)
+      this._vSatTailWorld
+        .copy(this._vCraftPos)
+        .addScaledVector(this._vNegFwd, 0.032 * satEffectiveScale);
+      this._orbTimer += dt;
+
+      if (this._orbCount === 0) {
+        if (speedNorm > 0.01) {
+          this._writeOrbitTrailSample(0, this._vSatTailWorld, this._vRight, 0, satEffectiveScale);
+          this._orbCount = 1;
+          this._orbTimer = 0;
+        }
+      } else {
+        const refIdx = this._orbCount > 1 ? 1 : 0;
+        this._vTmp1.set(
+          this._orbPos[refIdx * 3],
+          this._orbPos[refIdx * 3 + 1],
+          this._orbPos[refIdx * 3 + 2]
+        );
+        const distMoved = this._vSatTailWorld.distanceTo(this._vTmp1);
+        const minStep = 0.042 * satEffectiveScale;
+
+        if (distMoved >= minStep || (distMoved >= 0.004 && this._orbTimer >= 0.055)) {
+          const nextCount = Math.min(this._orbCount + 1, MAX_ORBIT_TRAIL_SAMPLES);
+          for (let i = nextCount - 1; i >= 1; i--) {
+            const pDst = i * 3;
+            const pSrc = (i - 1) * 3;
+            this._orbPos[pDst] = this._orbPos[pSrc];
+            this._orbPos[pDst + 1] = this._orbPos[pSrc + 1];
+            this._orbPos[pDst + 2] = this._orbPos[pSrc + 2];
+            this._orbSide[pDst] = this._orbSide[pSrc];
+            this._orbSide[pDst + 1] = this._orbSide[pSrc + 1];
+            this._orbSide[pDst + 2] = this._orbSide[pSrc + 2];
+            this._orbAge[i] = this._orbAge[i - 1];
+            this._orbScale[i] = this._orbScale[i - 1];
+          }
+          this._orbCount = nextCount;
+          this._orbTimer = 0;
+        }
+
+        // Always pin sample 0 live behind the satellite so the orbital arc stays seamlessly connected
+        this._writeOrbitTrailSample(0, this._vSatTailWorld, this._vRight, 0, satEffectiveScale);
+      }
+    }
+
+    if (this._orbCount < 2) {
+      this._orbMesh.visible = false;
+      this._orbGeo.setDrawRange(0, 0);
+      return;
+    }
+
+    this._orbMesh.visible = true;
+    const count = this._orbCount;
+    const verts = this._orbVerts;
+    const cols = this._orbColors;
+    const invCount = 1 / Math.max(1, count - 1);
+
+    // Base luminous orbital cyan (#5ce1e6) with delicate warm gold (#ffd269) shimmer near spacecraft
+    const cyanR = 0.361;
+    const cyanG = 0.882;
+    const cyanB = 0.902;
+    const goldR = 1.000;
+    const goldG = 0.824;
+    const goldB = 0.412;
+    const nightAlphaBoost = lerp(0.36, 0.48, nightGlow);
+
+    for (let i = 0; i < count; i++) {
+      const u = i * invCount;
+      const ageFade = clamp(1 - this._orbAge[i] / maxAge, 0, 1);
+      const headRamp = smoothstep(0.0, 0.04, u);
+      const tailFade = Math.pow(1 - u, 1.45) * ageFade;
+      const halfW = 0.016 * (0.18 + 0.82 * Math.pow(1 - u, 0.85)) * this._orbScale[i];
+
+      const goldMix = Math.pow(1 - u, 4.5) * 0.42 + twilightGlow * 0.14;
+      const cr = lerp(cyanR, goldR, goldMix);
+      const cg = lerp(cyanG, goldG, goldMix);
+      const cb = lerp(cyanB, goldB, goldMix);
+      const spineAlpha = tailFade * (0.28 + 0.72 * headRamp) * nightAlphaBoost * this._orbitFade;
+
+      const p = i * 3;
+      const px = this._orbPos[p];
+      const py = this._orbPos[p + 1];
+      const pz = this._orbPos[p + 2];
+      const sx = this._orbSide[p] * halfW;
+      const sy = this._orbSide[p + 1] * halfW;
+      const sz = this._orbSide[p + 2] * halfW;
+
+      const vBase = i * 3;
+      const pIdx = vBase * 3;
+      // Left feather edge
+      verts[pIdx] = px - sx;
+      verts[pIdx + 1] = py - sy;
+      verts[pIdx + 2] = pz - sz;
+      // Center luminous orbital spine
+      verts[pIdx + 3] = px;
+      verts[pIdx + 4] = py;
+      verts[pIdx + 5] = pz;
+      // Right feather edge
+      verts[pIdx + 6] = px + sx;
+      verts[pIdx + 7] = py + sy;
+      verts[pIdx + 8] = pz + sz;
+
+      const cIdx = vBase * 4;
+      cols[cIdx] = cyanR;
+      cols[cIdx + 1] = cyanG;
+      cols[cIdx + 2] = cyanB;
+      cols[cIdx + 3] = 0.0;
+      cols[cIdx + 4] = cr;
+      cols[cIdx + 5] = cg;
+      cols[cIdx + 6] = cb;
+      cols[cIdx + 7] = spineAlpha;
+      cols[cIdx + 8] = cyanR;
+      cols[cIdx + 9] = cyanG;
+      cols[cIdx + 10] = cyanB;
+      cols[cIdx + 11] = 0.0;
+    }
+
+    this._orbPosAttr.needsUpdate = true;
+    this._orbColAttr.needsUpdate = true;
+    this._orbGeo.setDrawRange(0, (count - 1) * 12);
+  }
+
+  _writeOrbitTrailSample(idx, posVec, sideVec, age, scale) {
+    const p = idx * 3;
+    this._orbPos[p] = posVec.x;
+    this._orbPos[p + 1] = posVec.y;
+    this._orbPos[p + 2] = posVec.z;
+    this._orbSide[p] = sideVec.x;
+    this._orbSide[p + 1] = sideVec.y;
+    this._orbSide[p + 2] = sideVec.z;
+    this._orbAge[idx] = age;
+    this._orbScale[idx] = scale;
+  }
+
+  // ===========================================================================
+  // Orbital Surface Scan Ring Update (Anchored at GLOBE_RADIUS + 0.025)
+  // ===========================================================================
+
+  _updateSatScanSurface(t, scanRingScale, nightGlow) {
+    if (this._satScanFade <= 0.005) {
+      this._satScanSurfaceGroup.visible = false;
+      return;
+    }
+
+    this._satScanSurfaceGroup.visible = true;
+
+    // Place strictly on Earth's surface directly beneath satellite, oriented radially along upVec3
+    this._vSatScanPos.copy(this._vUp).multiplyScalar(SAT_SCAN_SURFACE_RADIUS);
+    this._satScanSurfaceGroup.position.copy(this._vSatScanPos);
+    this._satScanSurfaceGroup.quaternion.copy(this._qBasis);
+    this._satScanSurfaceGroup.scale.setScalar(scanRingScale);
+
+    const fade = this._satScanFade;
+    const nightVis = lerp(0.86, 1.0, nightGlow);
+
+    // Primary crisp cyan perimeter ring gently pulsing radius & opacity
+    const pulse = Math.sin(t * 2.5);
+    this._satScanPrimaryRing.scale.setScalar(0.95 + 0.075 * pulse);
+    this._satScanPrimaryMat.opacity = (0.56 + 0.18 * pulse) * nightVis * fade;
+
+    // Inner warm gold calibration ring softly counter-breathing
+    const innerPulse = Math.cos(t * 2.5);
+    this._satScanInnerRing.scale.setScalar(0.94 + 0.08 * innerPulse);
+    this._satScanInnerMat.opacity = (0.44 + 0.14 * innerPulse) * nightVis * fade;
+
+    // Expanding concentric telemetry scan wave
+    const waveFrac = (t * 0.44) % 1.0;
+    this._satScanWaveRing.scale.setScalar(0.94 + waveFrac * 0.88);
+    this._satScanWaveMat.opacity = (1 - waveFrac) * (1 - waveFrac) * 0.42 * nightVis * fade;
+
+    // Cardinal reticle ticks, pinpoint nadir dot & soft flare
+    this._satScanTickMat.opacity = (0.56 + 0.14 * pulse) * nightVis * fade;
+    this._satScanDotMat.opacity = (0.76 + 0.18 * Math.sin(t * 4.1)) * fade;
+    this._satScanFlareMat.opacity = (0.34 + 0.12 * pulse) * nightVis * fade;
+    const flareSz = 0.072 + 0.014 * pulse;
+    this._satScanFlare.scale.set(flareSz, flareSz, 1);
+  }
+
+  // ===========================================================================
   // Click-to-Steer Golden Waypoint Beacon Update
   // ===========================================================================
 
@@ -3092,11 +4266,12 @@ export class VoyageCraftFleet {
   }
 
   /**
-   * Immediately clear all GPU trail buffers (wake & contrails) without reallocating.
+   * Immediately clear all GPU trail buffers (wake, contrails & orbital trace) without reallocating.
    */
   resetTrails() {
     this._resetWakeBuffer();
     this._resetContrailBuffer();
+    this._resetOrbitTrailBuffer();
   }
 
   /**
@@ -3138,6 +4313,10 @@ export class VoyageCraftFleet {
     if (this._propTex) {
       this._propTex.dispose();
       this._propTex = null;
+    }
+    if (this._solarPanelTex) {
+      this._solarPanelTex.dispose();
+      this._solarPanelTex = null;
     }
   }
 }

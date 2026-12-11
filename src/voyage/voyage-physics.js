@@ -88,8 +88,31 @@ export const CRAFT_PROFILES = Object.freeze({
     climbRate: 0.16,
     maxBankRad: 0.56,
     ktPerDegPerSec: 16.5
+  }),
+  satellite: Object.freeze({
+    id: 'satellite',
+    name: 'Orbital Satellite',
+    defaultAltitude: 1.15,
+    minAltitude: 0.90,
+    maxAltitude: 1.45,
+    cruiseSpeedDeg: 11.5,
+    cruiseDegPerSec: 11.5,
+    boostSpeedDeg: 18.0,
+    boostDegPerSec: 18.0,
+    reverseSpeedDeg: -6.0,
+    turnRateDeg: 95,
+    climbRate: 0.30,
+    orbitDriftDeg: 0.65,
+    ktPerDegPerSec: 1200
   })
 });
+
+export function normalizeCraft(craftId, fallback = DEFAULT_SPAWN.craft) {
+  const id = typeof craftId === 'string' ? craftId.trim().toLowerCase() : '';
+  if (id && CRAFT_PROFILES[id]) return id;
+  const fb = typeof fallback === 'string' ? fallback.trim().toLowerCase() : '';
+  return fb && CRAFT_PROFILES[fb] ? fb : DEFAULT_SPAWN.craft;
+}
 
 function buildPolylineChannel(spec) {
   const pts = spec.points.map((pt) => Object.freeze([pt[0], pt[1]]));
@@ -762,6 +785,7 @@ export class VoyagePhysics {
     // Internal kinematics state
     this._targetAltitude = CRAFT_PROFILES.ship.defaultAltitude;
     this._planeIdleTargetSpeed = CRAFT_PROFILES.plane.minGlideSpeedDeg;
+    this._orbitalPaused = false;
     this._autopilotStuckSec = 0;
     this._autopilotPrevDistDeg = Infinity;
     this._smoothedActualSpeedDeg = 0;
@@ -783,8 +807,7 @@ export class VoyagePhysics {
     };
 
     const rawCraft = safeOpts.craft ?? safeOpts.initialCraft;
-    const initCraft =
-      rawCraft && CRAFT_PROFILES[rawCraft] ? rawCraft : DEFAULT_SPAWN.craft;
+    const initCraft = normalizeCraft(rawCraft, DEFAULT_SPAWN.craft);
     const rawLat = safeOpts.lat ?? safeOpts.initialLat;
     const initLat = Number.isFinite(rawLat)
       ? clamp(rawLat, -MAX_LAT_DEG, MAX_LAT_DEG)
@@ -996,32 +1019,103 @@ export class VoyagePhysics {
   }
 
   /**
-   * Seamlessly switch between 'ship', 'balloon', and 'plane'.
+   * Pause or resume idle orbital drift while in Satellite vantage
+   * (e.g. while dragging Earth so idle drift never fights the user's hand).
+   */
+  setOrbitalDriftPaused(paused) {
+    this._orbitalPaused = Boolean(paused);
+  }
+
+  /**
+   * True when Satellite idle orbital drift is paused.
+   */
+  isOrbitalDriftPaused() {
+    return this._orbitalPaused;
+  }
+
+  /**
+   * Seamlessly switch between 'ship', 'balloon', 'plane', and 'satellite'.
    * Switching to 'ship' inland smoothly glides to the nearest coastal harbor water.
+   * Optional `opts = { lat, lon, headingDeg, immediate, onCoastGlide }` allows descending
+   * from Orbital Satellite straight onto the Earth spot currently centered in view.
    */
   setCraft(craftId, opts = {}) {
-    if (!craftId || !CRAFT_PROFILES[craftId]) return this._state;
+    const normalizedId = typeof craftId === 'string' ? craftId.trim().toLowerCase() : '';
+    if (!normalizedId || !CRAFT_PROFILES[normalizedId]) return this._state;
+    const safeOpts = opts && typeof opts === 'object' ? opts : {};
     const prevCraft = this._state.craft;
-    const profile = CRAFT_PROFILES[craftId];
-    this._state.craft = craftId;
+    const profile = CRAFT_PROFILES[normalizedId];
+    const hasTargetCoords = Number.isFinite(safeOpts.lat) && Number.isFinite(safeOpts.lon);
+
+    this._state.craft = normalizedId;
     this._state.isCoastalGlide = false;
     this._playerHeadingAnchor = null;
 
-    if (craftId === 'balloon' || craftId === 'plane') {
+    if (normalizedId === 'satellite') {
+      // Ascend cleanly to Orbital Satellite from current (lat, lon, headingDeg) with zero jump
+      this._coastGlide.active = false;
+      this._state.transitioningCoast = false;
+      this.clearAutopilot();
+      this._targetAltitude = profile.defaultAltitude;
+      this._state.burnerIntensity = 0;
+      this._state.sailFill = 0;
+      this._state.bankAngleRad = 0;
+      this._state.pitchAngleRad = 0;
+      if (prevCraft !== 'satellite') {
+        this._orbitalPaused = false;
+        this._state.speedDegPerSec = 0;
+        this._smoothedActualSpeedDeg = 0;
+      }
+      if (safeOpts.immediate) {
+        this._state.altitude = this._targetAltitude;
+      }
+      if (prevCraft !== normalizedId) {
+        this._onCraftChange?.(normalizedId, this._state);
+      }
+      this._syncDerivedState(this._elapsedSec);
+      return this._state;
+    }
+
+    // Optional Earth coordinate handoff (e.g. descending from Orbital Satellite to centered spot)
+    if (hasTargetCoords) {
+      this._state.lat = clamp(safeOpts.lat, -MAX_LAT_DEG, MAX_LAT_DEG);
+      this._state.lon = wrapLon(safeOpts.lon);
+      this.clearAutopilot();
+    }
+    if (Number.isFinite(safeOpts.headingDeg)) {
+      this._state.headingDeg = wrapDeg(safeOpts.headingDeg);
+    }
+
+    // When descending from Orbital Satellite, clear orbital speed/attitude so low-alt craft feels calm
+    if (prevCraft === 'satellite') {
+      this._orbitalPaused = false;
+      this._state.speedDegPerSec = 0;
+      this._smoothedActualSpeedDeg = 0;
+      this._state.turnRateDegPerSec = 0;
+      this._state.bankAngleRad = 0;
+      this._state.pitchAngleRad = 0;
+      this._state.throttle = 0;
+      this._state.boost = false;
+    }
+
+    if (normalizedId === 'balloon' || normalizedId === 'plane') {
       this._coastGlide.active = false;
       this._state.transitioningCoast = false;
       this._targetAltitude =
-        this._state.anchored && craftId === 'plane'
+        this._state.anchored && normalizedId === 'plane'
           ? profile.anchoredAltitude
           : profile.defaultAltitude;
-      if (craftId === 'plane') {
+      if (normalizedId === 'plane') {
         this._planeIdleTargetSpeed = this._state.anchored ? 0 : profile.minGlideSpeedDeg;
+        if (prevCraft === 'satellite' && !this._state.anchored) {
+          this._state.speedDegPerSec = profile.minGlideSpeedDeg;
+        }
       }
-      if (opts && opts.immediate) {
+      if (safeOpts.immediate) {
         this._state.altitude = this._targetAltitude;
       }
-      if (prevCraft !== craftId) {
-        this._onCraftChange?.(craftId, this._state);
+      if (prevCraft !== normalizedId) {
+        this._onCraftChange?.(normalizedId, this._state);
       }
       this._syncDerivedState(this._elapsedSec);
       return this._state;
@@ -1035,7 +1129,7 @@ export class VoyagePhysics {
     if (currentlyWater) {
       this._coastGlide.active = false;
       this._state.transitioningCoast = false;
-      if (opts && opts.immediate) {
+      if (safeOpts.immediate) {
         this._state.altitude = profile.defaultAltitude;
       }
     } else {
@@ -1044,7 +1138,7 @@ export class VoyagePhysics {
       if (found.found) {
         const destLat = found.lat;
         const destLon = found.lon;
-        if (opts && opts.immediate) {
+        if (safeOpts.immediate) {
           this._state.lat = destLat;
           this._state.lon = destLon;
           this._state.altitude = profile.defaultAltitude;
@@ -1054,8 +1148,8 @@ export class VoyagePhysics {
           this._startCoastGlide(destLat, destLon);
         }
         const cbPayload = { lat: destLat, lon: destLon };
-        if (opts && typeof opts.onCoastGlide === 'function') {
-          opts.onCoastGlide(cbPayload);
+        if (typeof safeOpts.onCoastGlide === 'function') {
+          safeOpts.onCoastGlide(cbPayload);
         }
         this._onCoastGlide?.(cbPayload);
       } else {
@@ -1064,8 +1158,8 @@ export class VoyagePhysics {
       }
     }
 
-    if (prevCraft !== craftId) {
-      this._onCraftChange?.(craftId, this._state);
+    if (prevCraft !== normalizedId) {
+      this._onCraftChange?.(normalizedId, this._state);
     }
     this._syncDerivedState(this._elapsedSec);
     return this._state;
@@ -1078,7 +1172,7 @@ export class VoyagePhysics {
     const safeLat = clamp(Number(lat) || 0, -MAX_LAT_DEG, MAX_LAT_DEG);
     const safeLon = wrapLon(Number(lon) || 0);
     const targetCraft =
-      opts && opts.craft && CRAFT_PROFILES[opts.craft] ? opts.craft : this._state.craft;
+      opts && opts.craft != null ? normalizeCraft(opts.craft, this._state.craft) : this._state.craft;
     const ensureWater = Boolean(opts && opts.ensureWater);
 
     this.clearAutopilot();
@@ -1295,6 +1389,8 @@ export class VoyagePhysics {
       this._stepShip(safeDt, effThrottle, effSteer, effBoost, timeSec, isManualSteerInput);
     } else if (state.craft === 'balloon') {
       this._stepBalloon(safeDt, effThrottle, effSteer, rawClimb, effBoost, timeSec);
+    } else if (state.craft === 'satellite') {
+      this._stepSatellite(safeDt, effThrottle, effSteer, rawClimb, effBoost, timeSec);
     } else {
       this._stepPlane(safeDt, effThrottle, effSteer, rawClimb, effBoost, timeSec);
     }
@@ -1920,6 +2016,111 @@ export class VoyagePhysics {
     }
   }
 
+  _stepSatellite(dt, throttle, steer, climb, boost, elapsedSec) {
+    const state = this._state;
+    const p = CRAFT_PROFILES.satellite;
+
+    // Smooth LEO altitude band [0.90, 1.45] (~360..520 km)
+    if (!state.anchored && Math.abs(climb) > 0.05) {
+      this._targetAltitude = clamp(
+        this._targetAltitude + climb * p.climbRate * dt,
+        p.minAltitude,
+        p.maxAltitude
+      );
+    } else {
+      this._targetAltitude = clamp(this._targetAltitude, p.minAltitude, p.maxAltitude);
+    }
+    state.altitude += (this._targetAltitude - state.altitude) * (1 - Math.exp(-5.0 * dt));
+
+    state.burnerIntensity *= Math.exp(-8 * dt);
+    state.sailFill = 0;
+    state.isCoastalGlide = false;
+    state.windAlign = Math.cos((state.headingDeg - state.wind.dirDeg) * DEG2RAD);
+
+    const isIdleDrift =
+      !state.anchored &&
+      !this._orbitalPaused &&
+      Math.abs(throttle) <= 0.05 &&
+      !state.autopilot.active;
+
+    // Responsive orbital attitude turning + graceful inclined-LEO polar apex turn during idle drift
+    let targetTurnRate = steer * p.turnRateDeg;
+    if (isIdleDrift && Math.abs(steer) <= 0.05) {
+      const absLat = Math.abs(state.lat);
+      if (absLat > 66) {
+        const hdgRad = state.headingDeg * DEG2RAD;
+        const headingPoleward = state.lat > 0 ? Math.cos(hdgRad) > -0.2 : Math.cos(hdgRad) < 0.2;
+        if (headingPoleward) {
+          const eastBound = Math.sin(hdgRad) >= 0;
+          const exitHdg = state.lat > 0 ? (eastBound ? 125 : 235) : (eastBound ? 55 : 305);
+          const diff = shortestAngleDeg(state.headingDeg, exitHdg);
+          const bandT = clamp((absLat - 66) / 10, 0, 1);
+          const maxApexTurn = 8 + 22 * bandT;
+          targetTurnRate = clamp(diff * (0.45 + 1.35 * bandT), -maxApexTurn, maxApexTurn);
+        }
+      }
+    }
+    state.turnRateDegPerSec += (targetTurnRate - state.turnRateDegPerSec) * (1 - Math.exp(-8.0 * dt));
+    state.headingDeg = wrapDeg(state.headingDeg + state.turnRateDegPerSec * dt);
+
+    // Serene orbital attitude
+    const targetBank = clamp((state.turnRateDegPerSec / p.turnRateDeg) * 0.16, -0.18, 0.18);
+    const targetPitch = clamp(Math.sin(elapsedSec * 0.6) * 0.015, -0.04, 0.04);
+    state.bankAngleRad += (targetBank - state.bankAngleRad) * (1 - Math.exp(-4.5 * dt));
+    state.pitchAngleRad += (targetPitch - state.pitchAngleRad) * (1 - Math.exp(-4.5 * dt));
+
+    // Free orbital flight speed: cruise/boost under manual or autopilot, gentle ISS drift when idle
+    if (state.anchored) {
+      state.speedDegPerSec *= Math.exp(-5.0 * dt);
+      if (Math.abs(state.speedDegPerSec) < 0.015) state.speedDegPerSec = 0;
+    } else if (throttle > 0.05) {
+      const targetSpeed = (boost ? p.boostSpeedDeg : p.cruiseSpeedDeg) * throttle;
+      const accelRate = boost ? 3.8 : 3.0;
+      state.speedDegPerSec += (targetSpeed - state.speedDegPerSec) * (1 - Math.exp(-accelRate * dt));
+    } else if (throttle < -0.05) {
+      if (state.speedDegPerSec > 0.5) {
+        state.speedDegPerSec *= Math.exp(-4.5 * dt);
+      } else {
+        const targetRev = p.reverseSpeedDeg * Math.abs(throttle);
+        state.speedDegPerSec += (targetRev - state.speedDegPerSec) * (1 - Math.exp(-3.2 * dt));
+      }
+    } else if (this._orbitalPaused) {
+      // User is dragging Earth in Satellite view -> hold cleanly without fighting their hand
+      state.speedDegPerSec *= Math.exp(-8.0 * dt);
+      if (Math.abs(state.speedDegPerSec) < 0.015) state.speedDegPerSec = 0;
+    } else {
+      // Gentle serene ISS-like orbital sweep forward along headingDeg
+      state.speedDegPerSec += (p.orbitDriftDeg - state.speedDegPerSec) * (1 - Math.exp(-2.4 * dt));
+    }
+
+    // Free great-circle travel over ALL oceans & continents (never blocked by land)
+    const stepDeg = state.speedDegPerSec * dt;
+    if (Math.abs(stepDeg) > 1e-6) {
+      const travelHeading = stepDeg >= 0 ? state.headingDeg : wrapDeg(state.headingDeg + 180);
+      this._advanceGreatCircle(
+        state.lat,
+        state.lon,
+        travelHeading,
+        Math.abs(stepDeg),
+        this._scratchCand
+      );
+      let nextLat = this._scratchCand.lat;
+      if (isIdleDrift) {
+        const maxIncl = 76;
+        if (nextLat > maxIncl) {
+          nextLat = state.lat > maxIncl ? Math.min(nextLat, state.lat) : maxIncl;
+        } else if (nextLat < -maxIncl) {
+          nextLat = state.lat < -maxIncl ? Math.max(nextLat, state.lat) : -maxIncl;
+        }
+      }
+      state.lat = nextLat;
+      state.lon = this._scratchCand.lon;
+      if (stepDeg >= 0) {
+        state.headingDeg = this._scratchCand.headingDeg;
+      }
+    }
+  }
+
   /**
    * Exact spherical great-circle step with parallel-transported heading and smooth ±83° polar clamping.
    */
@@ -2133,7 +2334,10 @@ export class VoyagePhysics {
     if (craft === 'ship') return 0;
     if (craft === 'balloon') {
       const t = clamp((altitude - 0.14) / (0.34 - 0.14), 0, 1);
-      return 0.6 + t * 3.6;
+      return 1.2 + t * 3.4;
+    }
+    if (craft === 'satellite') {
+      return Math.round(358 + clamp((altitude - 0.90) / 0.55, 0, 1) * 110);
     }
     const t = clamp((altitude - 0.045) / (0.38 - 0.045), 0, 1);
     return t * 7.5;

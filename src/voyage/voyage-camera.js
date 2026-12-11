@@ -24,6 +24,7 @@ const ORBIT_DIST_DEFAULT = 20.0;
 const ORBIT_PITCH_MIN = -0.32;
 const ORBIT_PITCH_MAX = 0.62;
 const ORBIT_RELAX_IDLE_SEC = 2.2;
+const ZOOM_OUT_ASCENT_COOLDOWN_MS = 1200;
 
 const CRAFT_CAMERA_PROFILES = Object.freeze({
   ship: Object.freeze({
@@ -43,6 +44,12 @@ const CRAFT_CAMERA_PROFILES = Object.freeze({
     radialLift: 1.04,
     lookAhead: 2.05,
     lookMix: 0.34
+  }),
+  satellite: Object.freeze({
+    backDist: 2.2,
+    radialLift: 1.6,
+    lookAhead: 2.4,
+    lookMix: 0.25
   })
 });
 
@@ -61,10 +68,23 @@ function wrapLon(lon) {
   return l;
 }
 
+function wrapDeltaLon(lonA, lonB) {
+  let d = lonA - lonB;
+  if (d > 180) d -= 360;
+  else if (d < -180) d += 360;
+  return d;
+}
+
 function wrapRad(rad) {
   let r = (rad + Math.PI) % (Math.PI * 2);
   if (r < 0) r += Math.PI * 2;
   return r - Math.PI;
+}
+
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
 }
 
 /**
@@ -137,6 +157,14 @@ export class VoyageCamera {
     // Orbit-mode free chart pan offset relative to craft (lat, lon)
     this._orbitLatOffset = 0;
     this._orbitLonOffset = 0;
+    this._orbitFlyTarget = null;
+    this._lastCraftLat = 0;
+    this._lastCraftLon = 0;
+
+    // Seamless zoom-out ascent callback (Follow max zoom -> Orbital Satellite vantage)
+    this._onZoomOutToSatellite =
+      typeof opts.onZoomOutToSatellite === 'function' ? opts.onZoomOutToSatellite : null;
+    this._lastZoomOutAscentMs = -Infinity;
 
     // Smoothly blended craft framing profile so switching Ship <-> Balloon <-> Plane glides seamlessly
     this._curBackDist = CRAFT_CAMERA_PROFILES.ship.backDist;
@@ -196,11 +224,19 @@ export class VoyageCamera {
       }
     } else {
       // Returning to curved-horizon follow behind craft
+      this._orbitFlyTarget = null;
       this._orbitYawRad = 0;
       this._orbitPitchRad = 0;
       this._dragIdleSec = ORBIT_RELAX_IDLE_SEC;
     }
     return this._mode;
+  }
+
+  /**
+   * Register or update the seamless zoom-out ascent callback (Follow max zoom -> Satellite).
+   */
+  setOnZoomOutToSatellite(fn) {
+    this._onZoomOutToSatellite = typeof fn === 'function' ? fn : null;
   }
 
   /**
@@ -219,12 +255,15 @@ export class VoyageCamera {
 
   /**
    * Apply pointer drag delta (CSS pixels) to orbit around the craft (follow mode)
-   * or freely pan around the globe (orbit mode).
+   * or freely pan around the globe (orbit / Satellite mode).
+   * Immediately cancels any active orbital fly-to animation so user dragging always wins.
    */
   applyOrbitDrag(dxPx, dyPx) {
     const dx = Number.isFinite(dxPx) ? dxPx : 0;
     const dy = Number.isFinite(dyPx) ? dyPx : 0;
     if (dx === 0 && dy === 0) return;
+
+    this._orbitFlyTarget = null;
 
     if (this._mode === 'follow') {
       this._orbitYawRad = wrapRad(this._orbitYawRad - dx * 0.0055);
@@ -238,7 +277,9 @@ export class VoyageCamera {
       const altFactor = clamp((this._orbitDist - GLOBE_RADIUS) / 14, 0.25, 2.0);
       const degPerPx = 0.22 * altFactor;
       this._orbitLonOffset = wrapLon(this._orbitLonOffset - dx * degPerPx);
-      this._orbitLatOffset = clamp(this._orbitLatOffset + dy * degPerPx, -65, 65);
+      const curViewLat = clamp(this._lastCraftLat + this._orbitLatOffset, -82, 82);
+      const nextViewLat = clamp(curViewLat + dy * degPerPx, -82, 82);
+      this._orbitLatOffset = nextViewLat - this._lastCraftLat;
     }
   }
 
@@ -246,6 +287,7 @@ export class VoyageCamera {
    * Reset user orbit/pan offset immediately.
    */
   resetOrbitOffset() {
+    this._orbitFlyTarget = null;
     this._orbitYawRad = 0;
     this._orbitPitchRad = 0;
     this._orbitLatOffset = 0;
@@ -254,14 +296,101 @@ export class VoyageCamera {
   }
 
   /**
+   * Smoothly animate orbital camera view center (and optional distance) toward (lat, lon)
+   * in Satellite / orbit mode (used for clicked nations, Search, Surprise, or Compare bridge).
+   */
+  flyToLatLon(lat, lon, targetDist = null) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    this._orbitFlyTarget = {
+      lat: clamp(lat, -82, 82),
+      lon: wrapLon(lon),
+      dist:
+        targetDist !== null && Number.isFinite(targetDist)
+          ? clamp(targetDist, ORBIT_DIST_MIN, ORBIT_DIST_MAX)
+          : null
+    };
+  }
+
+  /**
+   * Cancel any active orbital fly-to animation.
+   */
+  cancelFly() {
+    this._orbitFlyTarget = null;
+  }
+
+  /**
+   * True when an animated orbital fly-to transition is currently in progress.
+   */
+  isFlying() {
+    return this._orbitFlyTarget !== null;
+  }
+
+  /**
+   * Return the geographic Earth point currently centered in view.
+   * In 'orbit' / Satellite mode this is the orbital camera's centered lat/lon;
+   * in 'follow' mode this is the craft's lat/lon.
+   */
+  getViewCenterLatLon(craftState = null) {
+    const baseLat =
+      craftState && Number.isFinite(craftState.lat) ? craftState.lat : this._lastCraftLat;
+    const baseLon =
+      craftState && Number.isFinite(craftState.lon) ? craftState.lon : this._lastCraftLon;
+    if (this._mode === 'orbit') {
+      return {
+        lat: clamp(baseLat + this._orbitLatOffset, -82, 82),
+        lon: wrapLon(baseLon + this._orbitLonOffset)
+      };
+    }
+    return {
+      lat: baseLat,
+      lon: wrapLon(baseLon)
+    };
+  }
+
+  /**
+   * Smoothly reset yaw/pitch orientation toward North-aligned framing.
+   */
+  resetNorth() {
+    this._orbitYawRad = 0;
+    this._orbitPitchRad = 0;
+    this._dragIdleSec = ORBIT_RELAX_IDLE_SEC;
+  }
+
+  /**
+   * Multiplicative zoom helper (factor < 1 zooms closer, factor > 1 zooms further out).
+   */
+  zoomBy(factor) {
+    this.applyZoomFactor(factor);
+  }
+
+  /**
    * Multiplicative zoom adjustment (ratio < 1 zooms closer, ratio > 1 zooms further out,
    * matching TouchController's Apple Maps logarithmic pinch convention).
+   * In Follow mode, zooming past FOLLOW_ZOOM_MAX seamlessly ascends into Orbital Satellite.
    */
   applyZoomFactor(ratio) {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
     if (this._mode === 'follow') {
+      const wasAtMax = this._zoomLevel >= FOLLOW_ZOOM_MAX - 0.05;
       this._zoomLevel = clamp(this._zoomLevel * ratio, FOLLOW_ZOOM_MIN, FOLLOW_ZOOM_MAX);
+      if (ratio > 1.01 && wasAtMax && !this._dossierOpen && this._onZoomOutToSatellite) {
+        const now = nowMs();
+        if (now - this._lastZoomOutAscentMs >= ZOOM_OUT_ASCENT_COOLDOWN_MS) {
+          this._lastZoomOutAscentMs = now;
+          try {
+            this._onZoomOutToSatellite();
+          } catch {
+            // Never allow callback errors to break zoom handling
+          }
+          if (this._mode === 'orbit') {
+            this._zoomLevel = FOLLOW_ZOOM_DEFAULT;
+          }
+        }
+      }
     } else {
+      if (this._orbitFlyTarget) {
+        this._orbitFlyTarget.dist = null;
+      }
       this._orbitDist = clamp(this._orbitDist * ratio, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
     }
   }
@@ -358,6 +487,51 @@ export class VoyageCamera {
     const headingDeg = Number.isFinite(craftState.headingDeg) ? craftState.headingDeg : 0;
     const altitude = Number.isFinite(craftState.altitude) ? craftState.altitude : 0.025;
     const craftRadius = GLOBE_RADIUS + altitude;
+
+    this._lastCraftLat = lat;
+    this._lastCraftLon = lon;
+
+    // Satellite vantage IS the Orbital Uber-View: keep camera natively synced to 'orbit'
+    if (craftState.craft === 'satellite' && this._mode !== 'orbit') {
+      this.setMode('orbit');
+    }
+
+    // Smooth animated orbital flight toward clicked country / Search / Surprise / Compare target
+    if (this._mode === 'orbit' && this._orbitFlyTarget) {
+      const flyTarget = this._orbitFlyTarget;
+      const curViewLat = clamp(lat + this._orbitLatOffset, -82, 82);
+      const curViewLon = wrapLon(lon + this._orbitLonOffset);
+      const dLat = flyTarget.lat - curViewLat;
+      const dLon = wrapDeltaLon(flyTarget.lon, curViewLon);
+      const flyAlpha = immediate ? 1 : 1 - Math.exp(-5.2 * safeDt);
+
+      const nextViewLat = clamp(curViewLat + dLat * flyAlpha, -82, 82);
+      const nextViewLon = wrapLon(curViewLon + dLon * flyAlpha);
+      this._orbitLatOffset = nextViewLat - lat;
+      this._orbitLonOffset = wrapLon(nextViewLon - lon);
+
+      if (flyTarget.dist !== null) {
+        this._orbitDist = clamp(
+          this._orbitDist + (flyTarget.dist - this._orbitDist) * flyAlpha,
+          ORBIT_DIST_MIN,
+          ORBIT_DIST_MAX
+        );
+      }
+
+      const remLat = flyTarget.lat - nextViewLat;
+      const remLon = wrapDeltaLon(flyTarget.lon, nextViewLon);
+      const remDeg = Math.hypot(remLat, remLon);
+      const distDone =
+        flyTarget.dist === null || Math.abs(flyTarget.dist - this._orbitDist) <= 0.08;
+      if (immediate || (remDeg <= 0.15 && distDone)) {
+        this._orbitLatOffset = flyTarget.lat - lat;
+        this._orbitLonOffset = wrapLon(flyTarget.lon - lon);
+        if (flyTarget.dist !== null) {
+          this._orbitDist = flyTarget.dist;
+        }
+        this._orbitFlyTarget = null;
+      }
+    }
 
     // Smooth zoom & craft framing parameters
     const zoomLerp = immediate ? 1 : 1 - Math.exp(-9.0 * safeDt);
