@@ -156,6 +156,7 @@ export class LabelEngine {
     this._explicitSelectedLandmark = undefined;
     this._syncedGlobeDetailVersion = -1;
     this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
     this._enclavePearlBoxes = [];
 
     // Safe viewport rectangle (CSS px) keeping all labels & landmark pills strictly clear
@@ -335,6 +336,7 @@ export class LabelEngine {
   setSelected(iso2) {
     const code = iso2 ? String(iso2).toUpperCase() : null;
     this._explicitSelectedIso2 = code;
+    this._lastRenderSignature = '';
     if (!code || (this._detailIso2 && this._detailIso2 !== code)) {
       this._detailIso2 = null;
       this._detailStates = [];
@@ -346,6 +348,7 @@ export class LabelEngine {
 
   setHovered(iso2) {
     this._explicitHoveredIso2 = iso2 ? String(iso2).toUpperCase() : null;
+    this._lastRenderSignature = '';
   }
 
   /**
@@ -354,6 +357,7 @@ export class LabelEngine {
    * @param {{ admin1?: object|null, landmarks?: Array<object>, selectedLandmark?: object|null }} [detail]
    */
   setCountryDetail(iso2, detail = {}) {
+    this._lastRenderSignature = '';
     const code = iso2 ? String(iso2).toUpperCase() : null;
     if (!code || !detail) {
       this._detailIso2 = null;
@@ -523,6 +527,7 @@ export class LabelEngine {
 
   setVisible(visible) {
     this._visible = Boolean(visible);
+    this._lastRenderSignature = '';
     if (!this._visible && this.ctx) {
       this.ctx.clearRect(0, 0, this._width, this._height);
     }
@@ -530,6 +535,7 @@ export class LabelEngine {
 
   setPhysicalVisible(visible) {
     this._physicalVisible = Boolean(visible);
+    this._lastRenderSignature = '';
   }
 
   /**
@@ -540,6 +546,7 @@ export class LabelEngine {
    * @param {{ left?: number, top?: number, right?: number, bottom?: number }|null} rect
    */
   setSafeRect(rect) {
+    this._lastRenderSignature = '';
     if (!rect || typeof rect !== 'object') {
       this._explicitSafeRect = null;
       return;
@@ -623,6 +630,7 @@ export class LabelEngine {
       this._width = w;
       this._height = h;
       this._dpr = dpr;
+      this._lastRenderSignature = '';
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
       this.canvas.style.width = `${w}px`;
@@ -811,21 +819,30 @@ export class LabelEngine {
   render() {
     if (this._disposed || !this.ctx || !this.globe) return;
 
-    // Auto-sync canvas size if layout changed (e.g., viewport resize or orientation switch)
-    const host = this.canvas.parentElement || this.canvas;
-    const rect = host.getBoundingClientRect();
-    if (
-      Math.abs(rect.width - this._width) > 1 ||
-      Math.abs(rect.height - this._height) > 1
-    ) {
-      this.resize();
+    // Periodic defensive size check (ResizeObserver + window.resize handle immediate resizes
+    // without forcing a synchronous DOM layout flush on every 60Hz frame).
+    this._sizeCheckTick = ((this._sizeCheckTick || 0) + 1) % 24;
+    if (this._sizeCheckTick === 1 || this._width <= 0 || this._height <= 0) {
+      const host = this.canvas.parentElement || this.canvas;
+      const rect = host.getBoundingClientRect();
+      if (
+        Math.abs(rect.width - this._width) > 1 ||
+        Math.abs(rect.height - this._height) > 1
+      ) {
+        this.resize();
+      }
     }
 
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, this._width, this._height);
-    this._drawnLandmarkBoxes = [];
-    this._enclavePearlBoxes = [];
-    if (!this._visible) return;
+    if (!this._visible) {
+      if (this._lastRenderSignature !== 'hidden') {
+        this.ctx.clearRect(0, 0, this._width, this._height);
+        this._drawnLandmarkBoxes = [];
+        this._landmarkModelBoxes = [];
+        this._enclavePearlBoxes = [];
+        this._lastRenderSignature = 'hidden';
+      }
+      return;
+    }
 
     // Auto-sync Admin-1 / Landmarks if updated directly on GlobeEngine
     this._syncDetailFromGlobeIfNeeded();
@@ -848,6 +865,38 @@ export class LabelEngine {
         ? this._explicitHoveredIso2
         : this.globe.hoveredIso2;
 
+    // Fast dirty-frame check: avoid clearing & GPU-uploading a 2880x1800 2D canvas 60x/sec
+    // whenever camera pose, selection, safe-rect, and landmark state are unchanged.
+    const cp = camera?.position;
+    const cq = camera?.quaternion;
+    const sr = this._frameSafeRect;
+    const activeLmKey =
+      (this._explicitSelectedLandmark?.id || this._explicitSelectedLandmark?.name || '') +
+      '|' +
+      (this._explicitHoveredLandmark?.id || this._explicitHoveredLandmark?.name || '') +
+      '|' +
+      (this.globe._selectedLandmarkKey || '') +
+      '|' +
+      (this.globe._hoveredLandmarkKey || '');
+    const sig =
+      `${this._width}x${this._height}@${this._dpr}|${this._physicalVisible ? 1 : 0}|` +
+      `${cp ? Math.round(cp.x * 2000) : 0},${cp ? Math.round(cp.y * 2000) : 0},${cp ? Math.round(cp.z * 2000) : 0}|` +
+      `${cq ? Math.round(cq.x * 2000) : 0},${cq ? Math.round(cq.y * 2000) : 0},${cq ? Math.round(cq.z * 2000) : 0},${cq ? Math.round(cq.w * 2000) : 0}|` +
+      `${Math.round(dist * 500)}|${selectedIso || ''}|${hoveredIso || ''}|${this._detailIso2 || ''}:${this._detailStates.length}:${this._detailLandmarks.length}|` +
+      `${activeLmKey}|${fogActive ? 1 : 0}:${visitedSet ? visitedSet.size : 0}|${camState.lens || ''}|${camState.sunMode || ''}|` +
+      `${Math.round(sr.left)},${Math.round(sr.top)},${Math.round(sr.right)},${Math.round(sr.bottom)}|` +
+      `${this.globe._landmarkPinItems ? this.globe._landmarkPinItems.length : 0}:${this.globe._ambientLandmarksGroup?.visible ? 1 : 0}`;
+    if (sig === this._lastRenderSignature) {
+      return;
+    }
+    this._lastRenderSignature = sig;
+
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this._width, this._height);
+    this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
+    this._enclavePearlBoxes = [];
+
     const placedBoxes = [];
 
     // -------------------------------------------------------------------------
@@ -861,6 +910,24 @@ export class LabelEngine {
       hoveredIso,
       fogActive,
       visitedSet
+    });
+
+    // -------------------------------------------------------------------------
+    // LAYER 0b: 3D Monument Silhouette Avoidance Obstacles
+    // Register screen-space bounding boxes for all visible 3D landmarks (active country
+    // monuments + ambient world wonders) BEFORE placing capitals, country titles, or pills,
+    // so labels step cleanly to the side/above and NEVER cover sculpted 3D architecture!
+    // -------------------------------------------------------------------------
+    const detailActive =
+      Boolean(this._detailIso2) &&
+      selectedIso === this._detailIso2 &&
+      dist < 20.5;
+
+    this._collectLandmarkModelObstacles({
+      dist,
+      camera,
+      detailActive,
+      boxes: placedBoxes
     });
 
     // -------------------------------------------------------------------------
@@ -884,11 +951,6 @@ export class LabelEngine {
     // PRIORITY 1b: Clickable Landmark Pill Badges for Active Zoomed-In Country
     // (Highest priority right after the Selected Country title!)
     // -------------------------------------------------------------------------
-    const detailActive =
-      Boolean(this._detailIso2) &&
-      selectedIso === this._detailIso2 &&
-      dist < 20.5;
-
     if (detailActive && this._detailLandmarks.length > 0) {
       this._renderLandmarkBadges({
         dist,
@@ -1294,6 +1356,110 @@ export class LabelEngine {
     }
   }
 
+  _collectLandmarkModelObstacles({ dist, camera, detailActive, boxes }) {
+    if (dist >= 21.5 && !detailActive) return;
+
+    const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+    const seenKeys = new Set();
+
+    const addSilhouette = (s) => {
+      if (!s || !Number.isFinite(s.x1) || !Number.isFinite(s.y1)) return;
+      if (
+        s.x2 < sr.left - 44 ||
+        s.x1 > sr.right + 44 ||
+        s.y2 < sr.top - 44 ||
+        s.y1 > sr.bottom + 44
+      ) {
+        return;
+      }
+      const key = s.id ? `id:${s.id}` : `nm:${s.name}:${Math.round(s.baseX / 12)}:${Math.round(s.baseY / 12)}`;
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+
+      this._landmarkModelBoxes.push(s);
+      boxes.push({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 });
+    };
+
+    if (typeof this.globe?.getLandmarkScreenSilhouettes === 'function') {
+      const sils = this.globe.getLandmarkScreenSilhouettes();
+      if (Array.isArray(sils)) {
+        for (let i = 0; i < sils.length; i++) {
+          addSilhouette(sils[i]);
+        }
+      }
+    }
+
+    // Guarantee avoidance boxes exist for every visible detail landmark even before 3D meshes finish mounting
+    if (detailActive && this._detailLandmarks.length > 0) {
+      for (let i = 0; i < this._detailLandmarks.length; i++) {
+        const lm = this._detailLandmarks[i];
+        if (lm.id && seenKeys.has(`id:${lm.id}`)) continue;
+        const pt = this.globe.projectLatLon(lm.lat, lm.lon);
+        if (!pt.visible) continue;
+        if (computeHorizonDot(lm.unit, camera) <= 0.06) continue;
+        const alreadyNear = this._landmarkModelBoxes.some(
+          (b) =>
+            !b.isAmbient &&
+            ((lm.id && b.id === lm.id) ||
+              (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 36))
+        );
+        if (alreadyNear) continue;
+
+        addSilhouette({
+          id: lm.id || null,
+          name: lm.name || '',
+          iso2: this._detailIso2 || '',
+          isAmbient: false,
+          baseX: pt.x,
+          baseY: pt.y,
+          topX: pt.x,
+          topY: pt.y - 42,
+          x1: pt.x - 22,
+          y1: pt.y - 42,
+          x2: pt.x + 22,
+          y2: pt.y + 8
+        });
+      }
+    }
+  }
+
+  _findBlockingLandmarkBox(x1, y1, x2, y2) {
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  _getLandmarkSilhouette(lm, pt) {
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (b.isAmbient) continue;
+      if (
+        (lm.id && b.id === lm.id) ||
+        (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 42)
+      ) {
+        return b;
+      }
+    }
+    return {
+      id: lm.id || null,
+      name: lm.name || '',
+      iso2: this._detailIso2 || '',
+      isAmbient: false,
+      baseX: pt.x,
+      baseY: pt.y,
+      topX: pt.x,
+      topY: pt.y - 42,
+      x1: pt.x - 22,
+      y1: pt.y - 42,
+      x2: pt.x + 22,
+      y2: pt.y + 8
+    };
+  }
+
   _renderLandmarkBadges({ dist, camera, boxes }) {
     const zoomAlpha = smoothstep(20.5, 18.0, dist);
     if (zoomAlpha < 0.05) return;
@@ -1406,37 +1572,56 @@ export class LabelEngine {
       const pillW = Math.ceil(textW + padX * 2);
       const pillH = isSel ? 23 : 21;
 
+      const sil = this._getLandmarkSilhouette(lm, pt);
       const spread = declutterCompact ? 5 : 0;
-      const cLeftAbove = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y - (18 + spread) };
-      const cLeft = { cx: pt.x - pillW * 0.5 - (13 + spread), cy: pt.y + 4 };
-      const cLeftBelow = { cx: pt.x - pillW * 0.5 - (11 + spread), cy: pt.y + (22 + spread) };
-      const cAbove = { cx: pt.x, cy: pt.y - (26 + spread) };
-      const cBelow = { cx: pt.x, cy: pt.y + (23 + spread) };
-      const cRightAbove = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y - (18 + spread) };
-      const cRight = { cx: pt.x + pillW * 0.5 + (13 + spread), cy: pt.y + 4 };
-      const cRightBelow = { cx: pt.x + pillW * 0.5 + (11 + spread), cy: pt.y + (22 + spread) };
+      const gapX = pillPad + 5 + spread;
+      const gapY = pillPad + 4 + spread;
+      const silMidY = (sil.y1 + sil.y2) * 0.5;
 
-      // Prioritize Left / Above / Below candidates whenever the pin sits near safeRect right/bottom edge
-      // so East-coast landmarks ("Statue of Liberty", "Historic Pelourinho") swing cleanly clear of the drawer!
-      const nearRightEdge = pt.x + pillW + 18 > safeMaxX;
-      const nearBottomEdge = pt.y + pillH + 18 > safeMaxY;
+      // Anchor landmark pills strictly clear of the 3D monument silhouette:
+      // above the spire tip or cleanly offset laterally to left/right/below!
+      const cAbove = { cx: sil.topX, cy: sil.y1 - pillH * 0.5 - gapY };
+      const cRightAbove = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y1 + pillH * 0.5 - 2 };
+      const cLeftAbove = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y1 + pillH * 0.5 - 2 };
+      const cRight = { cx: sil.x2 + pillW * 0.5 + gapX, cy: silMidY };
+      const cLeft = { cx: sil.x1 - pillW * 0.5 - gapX, cy: silMidY };
+      const cRightBelow = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y2 + pillH * 0.5 + 2 };
+      const cLeftBelow = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y2 + pillH * 0.5 + 2 };
+      const cBelow = { cx: sil.baseX, cy: sil.y2 + pillH * 0.5 + gapY };
+      const cAboveHigh = { cx: sil.topX, cy: sil.y1 - pillH * 1.5 - gapY - 4 };
+
+      // Prioritize Left / Above / Below candidates whenever the monument sits near safeRect edges
+      // so East-coast & top/bottom landmarks swing cleanly clear of the Dossier drawer & 3D spire!
+      const nearRightEdge = sil.x2 + pillW + gapX + 6 > safeMaxX;
+      const nearBottomEdge = sil.y2 + pillH + gapY + 6 > safeMaxY;
+      const nearTopEdge = sil.y1 - pillH - gapY - 6 < safeMinY;
       let candidates;
       if (nearRightEdge && nearBottomEdge) {
-        candidates = [cLeftAbove, cAbove, cLeft, cRightAbove, cLeftBelow, cBelow];
+        candidates = [cAbove, cLeftAbove, cLeft, cAboveHigh, cLeftBelow, cRightAbove];
       } else if (nearRightEdge) {
-        candidates = [cLeftAbove, cLeft, cLeftBelow, cAbove, cBelow, cRightAbove, cRight];
+        candidates = [cAbove, cLeftAbove, cLeft, cLeftBelow, cBelow, cAboveHigh, cRightAbove];
+      } else if (nearTopEdge) {
+        candidates = [cRightAbove, cLeftAbove, cRight, cLeft, cBelow, cRightBelow, cLeftBelow];
       } else if (nearBottomEdge) {
-        candidates = [cAbove, cLeftAbove, cRightAbove, cLeft, cRight, cBelow];
+        candidates = [cAbove, cRightAbove, cLeftAbove, cLeft, cRight, cAboveHigh];
       } else {
-        candidates = [cRightAbove, cAbove, cLeftAbove, cRight, cLeft, cBelow, cLeftBelow, cRightBelow];
+        candidates = [cAbove, cRightAbove, cLeftAbove, cRight, cLeft, cRightBelow, cLeftBelow, cBelow, cAboveHigh];
       }
 
-      // Add cleanly safe-rect-clamped fallback candidates (short tether to pin) before ever dropping a pill
+      // Add cleanly safe-rect-clamped fallback candidates strictly outside silhouette before dropping a pill
       if (safeMaxX - safeMinX >= pillW + 4 && safeMaxY - safeMinY >= pillH + 4) {
-        const clampedCx = clamp(pt.x, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
-        const clampedCyUp = clamp(pt.y - 24, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
-        const clampedCyDn = clamp(pt.y + 22, safeMinY + pillH * 0.5 + 2, safeMaxY - pillH * 0.5 - 2);
-        if (Math.abs(clampedCx - pt.x) <= pillW * 0.72 + 28) {
+        const clampedCx = clamp(sil.topX, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
+        const clampedCyUp = clamp(
+          sil.y1 - pillH * 0.5 - gapY,
+          safeMinY + pillH * 0.5 + 2,
+          safeMaxY - pillH * 0.5 - 2
+        );
+        const clampedCyDn = clamp(
+          sil.y2 + pillH * 0.5 + gapY,
+          safeMinY + pillH * 0.5 + 2,
+          safeMaxY - pillH * 0.5 - 2
+        );
+        if (Math.abs(clampedCx - sil.topX) <= pillW * 0.78 + 32) {
           candidates.push({ cx: clampedCx, cy: clampedCyUp }, { cx: clampedCx, cy: clampedCyDn });
         }
       }
@@ -1464,13 +1649,28 @@ export class LabelEngine {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // Delicate glowing hairline tether from pin base to nearest pill edge
-      const tetherX = clamp(pt.x, x1 + 6, x2 - 6);
-      const tetherY = clamp(pt.y, y1 + 4, y2 - 4);
+      // Delicate glowing hairline tether anchored to monument tip/flank/base (never slashing across 3D model)
+      let originX = sil.baseX;
+      let originY = sil.baseY;
+      if (y2 <= sil.y1) {
+        originX = sil.topX;
+        originY = sil.y1 + 3;
+      } else if (x1 >= sil.x2) {
+        originX = sil.x2 - 4;
+        originY = clamp(cy, sil.y1 + 6, sil.baseY);
+      } else if (x2 <= sil.x1) {
+        originX = sil.x1 + 4;
+        originY = clamp(cy, sil.y1 + 6, sil.baseY);
+      } else if (y1 >= sil.y2) {
+        originX = sil.baseX;
+        originY = sil.baseY + 2;
+      }
+      const tetherX = clamp(originX, x1 + 6, x2 - 6);
+      const tetherY = clamp(originY, y1 + 4, y2 - 4);
       ctx.strokeStyle = isSel ? 'rgba(253, 224, 71, 0.85)' : `rgba(${style.rgb}, 0.65)`;
       ctx.lineWidth = isSel ? 1.5 : 1.1;
       ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
+      ctx.moveTo(originX, originY);
       ctx.lineTo(tetherX, tetherY);
       ctx.stroke();
 
@@ -2123,6 +2323,49 @@ export class LabelEngine {
             }
           }
           if (!found) return false;
+        } else if (priority === 'selected' || priority === 'hovered') {
+          // If a 3D monument sits right on the country centroid, step the active title cleanly clear
+          const blockingModel = this._findBlockingLandmarkBox(
+            pt.x - textW * 0.5 - pad,
+            pt.y - textH * 0.5 - pad,
+            pt.x + textW * 0.5 + pad,
+            pt.y + textH * 0.5 + pad
+          );
+          const stepOffsets = blockingModel
+            ? [
+                { cx: pt.x, cy: blockingModel.y2 + textH * 0.5 + pad + 4 },
+                { cx: pt.x, cy: blockingModel.y1 - textH * 0.5 - pad - 4 },
+                { cx: blockingModel.x1 - textW * 0.5 - pad - 4, cy: pt.y },
+                { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: pt.y },
+                { cx: pt.x, cy: pt.y + 34 },
+                { cx: pt.x, cy: pt.y - 44 }
+              ]
+            : [
+                { cx: pt.x, cy: pt.y + 24 },
+                { cx: pt.x, cy: pt.y - 24 },
+                { cx: pt.x - textW * 0.5 - 16, cy: pt.y },
+                { cx: pt.x + textW * 0.5 + 16, cy: pt.y }
+              ];
+          let foundStep = false;
+          for (const off of stepOffsets) {
+            if (
+              this._tryReserveBox(
+                boxes,
+                off.cx - textW * 0.5,
+                off.cy - textH * 0.5,
+                off.cx + textW * 0.5,
+                off.cy + textH * 0.5,
+                pad,
+                10
+              )
+            ) {
+              drawX = off.cx;
+              drawY = off.cy;
+              foundStep = true;
+              break;
+            }
+          }
+          if (!foundStep) return false;
         } else {
           return false;
         }
@@ -2205,78 +2448,169 @@ export class LabelEngine {
         ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
         : `rgba(253, 224, 71, ${(alpha * 0.88).toFixed(3)})`;
     const strokeStyle = `rgba(5, 11, 24, ${(alpha * 0.96).toFixed(3)})`;
+    const halfH = capFontSize * 0.55;
+    const totalW = diamondSize * 2 + 5 + capW;
 
-    if (closeToCentroid) {
-      const totalW = diamondSize * 2 + 5 + capW;
-      const cy = countryBottomY + (priority === 'selected' ? 10.5 : 8.5);
-      const startX = countryScreenPt.x - totalW * 0.5;
-      const bx1 = startX;
-      const by1 = cy - capFontSize * 0.55;
-      const bx2 = startX + totalW;
-      const by2 = cy + capFontSize * 0.55;
+    // Check if the geographic capital point sits inside/against a sculpted 3D monument silhouette
+    // (e.g., Paris right on Eiffel Tower, Cairo on Pyramids, Rome on Colosseum)
+    const blockingModel = this._findBlockingLandmarkBox(
+      capPt.x - diamondSize - 6,
+      capPt.y - halfH - 4,
+      capPt.x + diamondSize + 6,
+      capPt.y + halfH + 4
+    );
 
-      if (!this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) return;
-
-      this._drawCapitalDiamond(startX + diamondSize, cy, diamondSize, diamondFill, strokeStyle);
-      this._drawTrackedText(
-        capText,
-        startX + diamondSize * 2 + 5 + capW * 0.5,
-        cy,
-        capFont,
-        0,
-        fillStyle,
-        strokeStyle,
-        3.0
-      );
-    } else {
-      // Multi-anchor placement around true geographic capital diamond (Right -> Left -> Above -> Below)
-      const halfH = capFontSize * 0.55;
-      const anchors = [
-        // Right of diamond
+    const trySteppedAroundModel = (obs) => {
+      const gap = 6;
+      const baseCy = clamp(capPt.y, obs.y1 + halfH, obs.y2);
+      // Prefer Below / Right / Left of the monument base so the upper spire zone stays clear for the landmark pill!
+      const stepped = [
+        // Below monument base
         {
-          labelX: capPt.x + diamondSize + 5 + capW * 0.5,
-          labelY: capPt.y,
-          bx1: capPt.x - diamondSize - 1,
-          by1: capPt.y - halfH,
-          bx2: capPt.x + diamondSize + 5 + capW,
-          by2: capPt.y + halfH
+          startX: capPt.x - totalW * 0.5,
+          cy: obs.y2 + halfH + gap
         },
-        // Left of diamond
+        // Right of monument base
         {
-          labelX: capPt.x - diamondSize - 5 - capW * 0.5,
-          labelY: capPt.y,
-          bx1: capPt.x - diamondSize - 5 - capW,
-          by1: capPt.y - halfH,
-          bx2: capPt.x + diamondSize + 1,
-          by2: capPt.y + halfH
+          startX: obs.x2 + gap,
+          cy: baseCy
         },
-        // Below diamond
+        // Left of monument base
         {
-          labelX: capPt.x,
-          labelY: capPt.y + diamondSize + halfH + 3,
-          bx1: capPt.x - capW * 0.5,
-          by1: capPt.y - diamondSize,
-          bx2: capPt.x + capW * 0.5,
-          by2: capPt.y + diamondSize + capFontSize + 4
+          startX: obs.x1 - gap - totalW,
+          cy: baseCy
         },
-        // Above diamond
+        // Right-below monument
         {
-          labelX: capPt.x,
-          labelY: capPt.y - diamondSize - halfH - 3,
-          bx1: capPt.x - capW * 0.5,
-          by1: capPt.y - diamondSize - capFontSize - 4,
-          bx2: capPt.x + capW * 0.5,
-          by2: capPt.y + diamondSize
+          startX: obs.x2 + gap,
+          cy: obs.y2 + halfH + 4
+        },
+        // Left-below monument
+        {
+          startX: obs.x1 - gap - totalW,
+          cy: obs.y2 + halfH + 4
+        },
+        // Above monument tip (last resort)
+        {
+          startX: capPt.x - totalW * 0.5,
+          cy: obs.y1 - halfH - gap
         }
       ];
 
-      for (const a of anchors) {
-        if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 3, 10)) {
-          this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
-          this._drawTrackedText(capText, a.labelX, a.labelY, capFont, 0, fillStyle, strokeStyle, 3.0);
-          return;
+      for (const s of stepped) {
+        const bx1 = s.startX;
+        const by1 = s.cy - halfH;
+        const bx2 = s.startX + totalW;
+        const by2 = s.cy + halfH;
+        if (this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) {
+          this._drawCapitalDiamond(s.startX + diamondSize, s.cy, diamondSize, diamondFill, strokeStyle);
+          this._drawTrackedText(
+            capText,
+            s.startX + diamondSize * 2 + 5 + capW * 0.5,
+            s.cy,
+            capFont,
+            0,
+            fillStyle,
+            strokeStyle,
+            3.0
+          );
+          return true;
         }
       }
+      return false;
+    };
+
+    if (closeToCentroid && !blockingModel) {
+      const cy = countryBottomY + (priority === 'selected' ? 10.5 : 8.5);
+      const startX = countryScreenPt.x - totalW * 0.5;
+      const bx1 = startX;
+      const by1 = cy - halfH;
+      const bx2 = startX + totalW;
+      const by2 = cy + halfH;
+
+      if (this._tryReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) {
+        this._drawCapitalDiamond(startX + diamondSize, cy, diamondSize, diamondFill, strokeStyle);
+        this._drawTrackedText(
+          capText,
+          startX + diamondSize * 2 + 5 + capW * 0.5,
+          cy,
+          capFont,
+          0,
+          fillStyle,
+          strokeStyle,
+          3.0
+        );
+        return;
+      }
+
+      // If tucked-below collided with a 3D monument silhouette, step cleanly clear of that monument
+      const nearObs = this._findBlockingLandmarkBox(bx1 - 3, by1 - 3, bx2 + 3, by2 + 3);
+      if (nearObs && trySteppedAroundModel(nearObs)) return;
+      return;
+    }
+
+    if (blockingModel) {
+      trySteppedAroundModel(blockingModel);
+      return;
+    }
+
+    // Multi-anchor placement around true geographic capital diamond (Right -> Left -> Below -> Above)
+    const anchors = [
+      // Right of diamond
+      {
+        labelX: capPt.x + diamondSize + 5 + capW * 0.5,
+        labelY: capPt.y,
+        bx1: capPt.x - diamondSize - 1,
+        by1: capPt.y - halfH,
+        bx2: capPt.x + diamondSize + 5 + capW,
+        by2: capPt.y + halfH
+      },
+      // Left of diamond
+      {
+        labelX: capPt.x - diamondSize - 5 - capW * 0.5,
+        labelY: capPt.y,
+        bx1: capPt.x - diamondSize - 5 - capW,
+        by1: capPt.y - halfH,
+        bx2: capPt.x + diamondSize + 1,
+        by2: capPt.y + halfH
+      },
+      // Below diamond
+      {
+        labelX: capPt.x,
+        labelY: capPt.y + diamondSize + halfH + 3,
+        bx1: capPt.x - capW * 0.5,
+        by1: capPt.y - diamondSize,
+        bx2: capPt.x + capW * 0.5,
+        by2: capPt.y + diamondSize + capFontSize + 4
+      },
+      // Above diamond
+      {
+        labelX: capPt.x,
+        labelY: capPt.y - diamondSize - halfH - 3,
+        bx1: capPt.x - capW * 0.5,
+        by1: capPt.y - diamondSize - capFontSize - 4,
+        bx2: capPt.x + capW * 0.5,
+        by2: capPt.y + diamondSize
+      }
+    ];
+
+    for (const a of anchors) {
+      if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 3, 10)) {
+        this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
+        this._drawTrackedText(capText, a.labelX, a.labelY, capFont, 0, fillStyle, strokeStyle, 3.0);
+        return;
+      }
+    }
+
+    // If all tight anchors clipped a nearby 3D monument (e.g., Tokyo beside ambient Mt. Fuji), step clear
+    const nearbyObs = this._findBlockingLandmarkBox(
+      capPt.x - totalW,
+      capPt.y - 24,
+      capPt.x + totalW,
+      capPt.y + 24
+    );
+    if (nearbyObs) {
+      trySteppedAroundModel(nearbyObs);
     }
   }
 
@@ -2299,6 +2633,7 @@ export class LabelEngine {
     this._measureCache.clear();
     this._charWidthCache.clear();
     this._drawnLandmarkBoxes = [];
+    this._landmarkModelBoxes = [];
     this._enclavePearlBoxes = [];
     this._explicitSafeRect = null;
     this._frameSafeRect = null;

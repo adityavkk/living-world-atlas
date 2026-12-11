@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Living World Atlas — Wikimedia Commons / Wikipedia Open-Licensed Photo Fetcher (V14)
+// Living World Atlas — Wikimedia Commons / Wikipedia Open-Licensed Photo Fetcher (V15)
 // - Preserves ALL existing verified country & biome photos in assets/photos/manifest.json
-// - Expands country coverage to 197/197 dedicated authentic country photographs
-// - Fetches 60 iconic Wildlife + 60 iconic Cuisine photographs into assets/photos/wonders/
+// - Guarantees 197/197 dedicated authentic country photographs with 0 portrait crops (width > height)
+// - Expands Wonders coverage to 260+ real Wildlife & Cuisine photographs across ~167/197 countries
+// - Supports --upgrade-heroes to upgrade sub-800px landscape heroes to crisp 960px (same sourceFile)
 // - Uses official Wikimedia $wgThumbnailSteps widths (960, fallback 500), polite UA & batching
 // - Rejects flags, coats of arms, maps, SVG/GIF diagrams, logos, tiny images, and placeholder credits
-// - Compresses newly downloaded JPEGs cleanly via ffmpeg-static for instantaneous iPad loading
+// - Compresses newly downloaded JPEGs cleanly via ffmpeg-static (960px -q:v 5 hero / 640px -q:v 6 wonder)
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -24,12 +25,12 @@ const wondersManifestPath = path.join(photosDir, 'wonders-manifest.json');
 fs.mkdirSync(photosDir, { recursive: true });
 fs.mkdirSync(wondersDir, { recursive: true });
 
-const USER_AGENT = 'LivingWorldAtlas/1.4 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
+const USER_AGENT = 'LivingWorldAtlas/1.5 (https://github.com/adityavkk/living-world-atlas; educational 3D atlas)';
 const THUMB_PRIMARY = 960;
 const THUMB_FALLBACK = 500;
 const BATCH_SIZE = 25;
 const API_DELAY_MS = 650;
-const IMG_DELAY_MS = 280;
+const IMG_DELAY_MS = 380;
 
 const FORBIDDEN_ARTIST_RE = /^(?:wikimedia\s+commons\s+contributor|unknown(?:\s+(?:author|photographer|creator))?.*|anonymous|contributor|n\/a|none|various)$/i;
 const VALID_FREE_LICENSE_RE = /^(?:CC\s*(?:BY(?:-SA)?|0)|Public\s*domain|GFDL|FAL|KOGL|Attribution|Free\s*Art|PD-)/i;
@@ -1254,6 +1255,176 @@ const CUISINE_TARGETS = [
 ];
 
 // =============================================================================
+// V15 Expanded Wildlife (+83) & Cuisine (+69) Targets — Prioritizing Zero-Wonder Nations!
+// Every candidate carries an exact 1:1 `label` matching the actual photographed animal or dish.
+// =============================================================================
+const WILDLIFE_TARGETS_V15 = [
+  // Europe (29)
+  { iso2: 'AL', cands: [{ file: 'File:016 Wild Golden Eagle in flight at Pfyn-Finges (Switzerland) Photo by Giles Laurent.jpg', label: 'Golden Eagle' }] },
+  { iso2: 'AD', cands: [{ page: 'Pyrenean chamois', label: 'Pyrenean Chamois (Isard)' }, { page: 'Bearded vulture', label: 'Bearded Vulture' }], search: 'Rupicapra pyrenaica chamois' },
+  { iso2: 'AT', cands: [{ page: 'Alpine marmot', label: 'Alpine Marmot' }], search: 'Marmota marmota Alpine marmot' },
+  { iso2: 'BY', cands: [{ page: 'White stork', label: 'White Stork' }], search: 'Ciconia ciconia white stork' },
+  { iso2: 'BE', cands: [{ page: 'Red squirrel', label: 'European Red Squirrel' }], search: 'Sciurus vulgaris red squirrel' },
+  { iso2: 'BA', cands: [{ page: 'Eurasian brown bear', label: 'Eurasian Brown Bear' }], search: 'Ursus arctos brown bear Europe' },
+  { iso2: 'BG', cands: [{ page: 'Eastern imperial eagle', label: 'Eastern Imperial Eagle' }, { page: 'Chamois', label: 'Balkan Chamois' }], search: 'Aquila heliaca imperial eagle' },
+  { iso2: 'HR', cands: [{ file: 'File:Dog-Dalmatian-Five-Months.jpg', label: 'Dalmatian Dog' }] },
+  { iso2: 'CY', cands: [{ page: 'Cyprus mouflon', label: 'Cyprus Mouflon (Agrino)' }], search: 'Ovis gmelini ophion Cyprus mouflon' },
+  { iso2: 'CZ', cands: [{ page: 'Bohemian waxwing', label: 'Bohemian Waxwing' }], search: 'Bombycilla garrulus waxwing' },
+  { iso2: 'DK', cands: [{ page: 'Mute swan', label: 'Mute Swan' }], search: 'Cygnus olor mute swan' },
+  { iso2: 'EE', cands: [{ page: 'Barn swallow', label: 'Barn Swallow' }], search: 'Hirundo rustica barn swallow' },
+  { iso2: 'FI', cands: [{ page: 'Whooper swan', label: 'Whooper Swan' }], search: 'Cygnus cygnus whooper swan' },
+  { iso2: 'HU', cands: [{ page: 'Great bustard', label: 'Great Bustard' }], search: 'Otis tarda great bustard' },
+  { iso2: 'LV', cands: [{ page: 'White wagtail', label: 'White Wagtail' }], search: 'Motacilla alba white wagtail' },
+  { iso2: 'LT', cands: [{ page: 'Eurasian beaver', label: 'Eurasian Beaver' }], search: 'Castor fiber Eurasian beaver' },
+  { iso2: 'LU', cands: [{ page: 'Goldcrest', label: 'Goldcrest' }], search: 'Regulus regulus goldcrest' },
+  { iso2: 'MT', cands: [{ page: 'Blue rock thrush', label: 'Blue Rock Thrush (Il-Merill)' }], search: 'Monticola solitarius blue rock thrush' },
+  { iso2: 'MD', cands: [{ page: 'European ground squirrel', label: 'European Souslik' }], search: 'Spermophilus citellus ground squirrel' },
+  { iso2: 'MC', cands: [{ page: 'Common bottlenose dolphin', label: 'Mediterranean Bottlenose Dolphin' }], search: 'Tursiops truncatus dolphin' },
+  { iso2: 'ME', cands: [{ file: 'File:Dalmatian pelican (Pelecanus crispus) in flight Danube delta.jpg', label: 'Dalmatian Pelican' }] },
+  { iso2: 'NL', cands: [{ page: 'Black-tailed godwit', label: 'Black-Tailed Godwit (Grutto)' }], search: 'Limosa limosa black-tailed godwit' },
+  { iso2: 'MK', cands: [{ page: 'Šarplaninac', label: 'Šarplaninac Shepherd Dog' }], search: 'Sarplaninac dog' },
+  { iso2: 'RO', cands: [{ page: 'Eurasian lynx', label: 'Eurasian Lynx' }], search: 'Lynx lynx Eurasian lynx' },
+  { iso2: 'SM', cands: [{ file: 'File:The Peregrine Falcon a Living Missile Bird.jpg', label: 'Peregrine Falcon' }] },
+  { iso2: 'RS', cands: [{ page: 'Eurasian otter', label: 'Eurasian Otter' }], search: 'Lutra lutra Eurasian otter' },
+  { iso2: 'SK', cands: [{ page: 'Tatra chamois', label: 'Tatra Chamois' }], search: 'Rupicapra rupicapra tatrica Tatra chamois' },
+  { iso2: 'SI', cands: [{ file: 'File:Lipizzaner 2013.jpg', label: 'Lipizzaner White Horse' }] },
+  { iso2: 'SE', cands: [{ file: 'File:Älg (Alces alces) på Ornö.jpg', label: 'Eurasian Elk (Moose)' }] },
+  // Asia & Middle East (14)
+  { iso2: 'AM', cands: [{ page: 'Wild goat', label: 'Bezoar Ibex' }], search: 'Capra aegagrus wild goat' },
+  { iso2: 'AZ', cands: [{ page: 'Goitered gazelle', label: 'Goitered Gazelle' }], search: 'Gazella subgutturosa goitered gazelle' },
+  { iso2: 'BN', cands: [{ page: 'Proboscis monkey', label: 'Proboscis Monkey' }], search: 'Nasalis larvatus proboscis monkey' },
+  { iso2: 'IL', cands: [{ page: 'Eurasian hoopoe', label: 'Eurasian Hoopoe' }], search: 'Upupa epops hoopoe' },
+  { iso2: 'KZ', cands: [{ page: 'Saiga antelope', label: 'Saiga Antelope' }], search: 'Saiga tatarica antelope' },
+  { iso2: 'KG', cands: [{ page: 'Marco Polo sheep', label: 'Marco Polo Sheep' }], search: 'Ovis ammon polii Marco Polo sheep' },
+  { iso2: 'LB', cands: [{ page: 'Rock hyrax', label: 'Levantine Rock Hyrax' }], search: 'Procavia capensis rock hyrax' },
+  { iso2: 'MV', cands: [{ page: 'Reef manta ray', label: 'Reef Manta Ray' }], search: 'Mobula alfredi reef manta ray' },
+  { iso2: 'OM', cands: [{ page: 'Green sea turtle', label: 'Green Sea Turtle' }], search: 'Chelonia mydas green sea turtle' },
+  { iso2: 'PS', cands: [{ page: 'Palestine sunbird', label: 'Palestine Sunbird' }], search: 'Cinnyris osea Palestine sunbird' },
+  { iso2: 'SY', cands: [{ page: 'Northern bald ibis', label: 'Northern Bald Ibis' }], search: 'Geronticus eremita northern bald ibis' },
+  { iso2: 'TM', cands: [{ page: 'Akhal-Teke', label: 'Akhal-Teke Golden Horse' }], search: 'Akhal-Teke horse' },
+  { iso2: 'AE', cands: [{ page: 'Hawksbill sea turtle', label: 'Hawksbill Sea Turtle' }], search: 'Eretmochelys imbricata hawksbill turtle' },
+  { iso2: 'YE', cands: [{ page: 'Socotra cormorant', label: 'Socotra Cormorant' }], search: 'Phalacrocorax nigrogularis Socotra cormorant' },
+  // Africa (22)
+  { iso2: 'AO', cands: [{ page: 'Sable antelope', label: 'Sable Antelope' }], search: 'Hippotragus niger sable antelope' },
+  { iso2: 'CM', cands: [{ file: 'File:Gorilla Male Global.jpg', label: 'Western Lowland Gorilla' }] },
+  { iso2: 'TD', cands: [{ file: 'File:Oryx dammah -08-2025.jpg', label: 'Scimitar-Horned Oryx' }] },
+  { iso2: 'CD', cands: [{ page: 'Okapi', label: 'Okapi (Forest Giraffe)' }], search: 'Okapia johnstoni okapi' },
+  { iso2: 'DJ', cands: [{ page: 'Whale shark', label: 'Whale Shark' }], search: 'Rhincodon typus whale shark' },
+  { iso2: 'SZ', cands: [{ file: 'File:Purple-crested Turaco (Gallirex porphyreolophus) eating fig.jpg', label: 'Purple-Crested Turaco' }] },
+  { iso2: 'GA', cands: [{ page: 'Hippopotamus', label: 'Hippopotamus' }], search: 'Hippopotamus amphibius' },
+  { iso2: 'GM', cands: [{ page: 'Pied kingfisher', label: 'Pied Kingfisher' }], search: 'Ceryle rudis pied kingfisher' },
+  { iso2: 'CI', cands: [{ page: 'Pygmy hippopotamus', label: 'Pygmy Hippopotamus' }], search: 'Choeropsis liberiensis pygmy hippopotamus' },
+  { iso2: 'LS', cands: [{ file: 'File:024 Wild Bearded Vulture Swiss Alps Pfyn-Finges Photo by Giles Laurent.jpg', label: 'Bearded Vulture (Lammergeier)' }] },
+  { iso2: 'LY', cands: [{ page: 'Barbary sheep', label: 'Barbary Sheep (Aoudad)' }], search: 'Ammotragus lervia Barbary sheep' },
+  { iso2: 'MW', cands: [{ file: 'File:Pigargo vocinglero (Haliaeetus vocifer), parque nacional de Amboseli, Kenia, 2024-05-22, DD 65.jpg', label: 'African Fish Eagle' }] },
+  { iso2: 'MR', cands: [{ page: 'Greater flamingo', label: 'Greater Flamingo' }], search: 'Phoenicopterus roseus greater flamingo' },
+  { iso2: 'MU', cands: [{ page: 'Pink pigeon', label: 'Mauritius Pink Pigeon' }], search: 'Nesoenas mayeri pink pigeon' },
+  { iso2: 'MZ', cands: [{ page: 'Dugong', label: 'Indian Ocean Dugong' }], search: 'Dugong dugon sea cow' },
+  { iso2: 'NE', cands: [{ page: 'Addax', label: 'Addax Antelope' }], search: 'Addax nasomaculatus antelope' },
+  { iso2: 'SC', cands: [{ page: 'Aldabra giant tortoise', label: 'Aldabra Giant Tortoise' }], search: 'Aldabrachelys gigantea tortoise' },
+  { iso2: 'SO', cands: [{ page: 'Somali wild ass', label: 'Somali Wild Ass' }], search: 'Equus africanus somaliensis' },
+  { iso2: 'SS', cands: [{ file: 'File:Balaeniceps rex -East Africa-8.jpg', label: 'Shoebill Stork' }] },
+  { iso2: 'SD', cands: [{ page: 'Secretarybird', label: 'Secretary Bird' }], search: 'Sagittarius serpentarius secretarybird' },
+  { iso2: 'ZM', cands: [{ page: 'African leopard', label: 'African Leopard' }], search: 'Panthera pardus pardus African leopard' },
+  { iso2: 'ZW', cands: [{ page: 'African wild dog', label: 'African Painted Dog' }], search: 'Lycaon pictus African wild dog' },
+  // Americas & Oceania (18)
+  { iso2: 'AG', cands: [{ page: 'Magnificent frigatebird', label: 'Magnificent Frigatebird' }], search: 'Fregata magnificens frigatebird' },
+  { iso2: 'BS', cands: [{ page: 'American flamingo', label: 'West Indian Flamingo' }], search: 'Phoenicopterus ruber flamingo' },
+  { iso2: 'BZ', cands: [{ page: "Baird's tapir", label: "Baird's Tapir" }], search: 'Tapirus bairdii tapir' },
+  { iso2: 'BO', cands: [{ page: 'Andean flamingo', label: 'Andean Flamingo' }], search: 'Phoenicoparrus andinus Andean flamingo' },
+  { iso2: 'CU', cands: [{ page: 'Cuban trogon', label: 'Cuban Trogon (Tocororo)' }], search: 'Priotelus temnurus Cuban trogon' },
+  { iso2: 'DM', cands: [{ page: 'Sperm whale', label: 'Sperm Whale' }], search: 'Physeter macrocephalus sperm whale' },
+  { iso2: 'SV', cands: [{ file: 'File:Turquoise-browed motmot in Costa Rica 02.jpg', label: 'Turquoise-Browed Motmot (Torogoz)' }] },
+  { iso2: 'GY', cands: [{ page: 'Giant otter', label: 'Giant River Otter' }], search: 'Pteronura brasiliensis giant otter' },
+  { iso2: 'HN', cands: [{ page: 'Scarlet macaw', label: 'Scarlet Macaw (Guara Roja)' }], search: 'Ara macao scarlet macaw' },
+  { iso2: 'PA', cands: [{ file: 'File:Brown-throated sloth (Bradypus variegatus) female.jpg', label: 'Three-Toed Sloth' }] },
+  { iso2: 'PY', cands: [{ page: 'Maned wolf', label: 'Maned Wolf' }], search: 'Chrysocyon brachyurus maned wolf' },
+  { iso2: 'TT', cands: [{ file: 'File:Scarlet ibis (Eudocimus ruber) roosting.jpg', label: 'Scarlet Ibis' }] },
+  { iso2: 'UY', cands: [{ page: 'Rufous hornero', label: 'Rufous Hornero' }], search: 'Furnarius rufus rufous hornero' },
+  { iso2: 'VE', cands: [{ page: 'Capybara', label: 'Capybara' }], search: 'Hydrochoerus hydrochaeris capybara' },
+  { iso2: 'FJ', cands: [{ file: 'File:Fiji crested iguana, Melbourne Zoo.jpg', label: 'Fijian Crested Iguana' }] },
+  { iso2: 'PW', cands: [{ page: 'Golden jellyfish', label: 'Golden Stingless Jellyfish' }], search: 'Mastigias papua Palau jellyfish' },
+  { iso2: 'TO', cands: [{ page: 'Humpback whale', label: 'South Pacific Humpback Whale' }], search: 'Megaptera novaeangliae humpback whale' },
+  { iso2: 'VU', cands: [{ page: 'Coconut crab', label: 'Coconut Crab' }], search: 'Birgus latro coconut crab' }
+];
+
+const CUISINE_TARGETS_V15 = [
+  // Asia & Middle East (17)
+  { iso2: 'AF', cands: [{ page: 'Kabuli palaw', label: 'Kabuli Pulao' }], search: 'Kabuli pulao Afghan rice' },
+  { iso2: 'AM', cands: [{ page: 'Lavash', label: 'Armenian Lavash Flatbread' }], search: 'Armenian lavash flatbread' },
+  { iso2: 'AZ', cands: [{ file: 'File:Azerbaijani national dish Qutab.jpg', label: 'Azerbaijani Qutab Flatbread' }] },
+  { iso2: 'BD', cands: [{ file: 'File:Homemade Sorshe Ilish from Bangladesh.jpg', label: 'Shorshe Ilish (Mustard Hilsa)' }] },
+  { iso2: 'BN', cands: [{ page: 'Ambuyat', label: 'Bruneian Ambuyat' }], search: 'Ambuyat Brunei food' },
+  { iso2: 'IQ', cands: [{ page: 'Masgouf', label: 'Iraqi Masgouf Grilled Carp' }], search: 'Masgouf Iraqi grilled fish' },
+  { iso2: 'KZ', cands: [{ page: 'Beshbarmak', label: 'Kazakh Beshbarmak' }], search: 'Beshbarmak Kazakh dish' },
+  { iso2: 'KG', cands: [{ page: 'Laghman (food)', label: 'Hand-Pulled Lagman Noodles' }], search: 'Lagman noodles Central Asia' },
+  { iso2: 'LA', cands: [{ page: 'Larb', label: 'Lao Larb Herb Salad' }], search: 'Larb Lao salad' },
+  { iso2: 'LB', cands: [{ page: 'Tabbouleh', label: 'Lebanese Tabbouleh' }], search: 'Tabbouleh Lebanese salad' },
+  { iso2: 'MV', cands: [{ page: 'Mas huni', label: 'Maldivian Mas Huni' }], search: 'Mas huni Maldives' },
+  { iso2: 'MM', cands: [{ page: 'Mohinga', label: 'Burmese Mohinga Noodle Soup' }], search: 'Mohinga Myanmar noodle soup' },
+  { iso2: 'KP', cands: [{ page: 'Naengmyeon', label: 'Pyongyang Naengmyeon' }], search: 'Pyongyang naengmyeon cold noodles' },
+  { iso2: 'PS', cands: [{ page: 'Musakhan', label: 'Palestinian Musakhan' }], search: 'Musakhan Palestinian chicken' },
+  { iso2: 'SY', cands: [{ page: 'Muhammara', label: 'Aleppo Muhammara Dip' }], search: 'Muhammara pepper walnut dip' },
+  { iso2: 'TJ', cands: [{ page: 'Qurutob', label: 'Tajik Qurutob' }], search: 'Qurutob Tajikistan dish' },
+  { iso2: 'YE', cands: [{ file: 'File:Chicken Mandi Rice مندي دجاج.JPG', label: 'Yemeni Spiced Mandi' }] },
+  // Europe (27)
+  { iso2: 'AL', cands: [{ file: 'File:Elbasan tavë me mish qengji.jpg', label: 'Albanian Tavë Kosi' }] },
+  { iso2: 'BY', cands: [{ file: 'File:Potato pancakes with meat filling-1.jpg', label: 'Crispy Draniki Potato Pancakes' }] },
+  { iso2: 'BE', cands: [{ page: 'Belgian waffle', label: 'Belgian Waffles' }], search: 'Belgian waffle' },
+  { iso2: 'BA', cands: [{ file: 'File:Bosnian Ćevapi (Sarajevo).JPG', label: 'Bosnian Ćevapi (Sarajevo)' }] },
+  { iso2: 'BG', cands: [{ page: 'Banitsa', label: 'Bulgarian Cheese Banitsa' }], search: 'Banitsa Bulgarian pastry' },
+  { iso2: 'HR', cands: [{ page: 'Zagorski štrukli', label: 'Baked Štrukli Pastry' }], search: 'Zagorski strukli Croatia' },
+  { iso2: 'CY', cands: [{ file: 'File:Halloumi grilované - Česká republika 07.jpg', label: 'Grilled Cypriot Halloumi' }] },
+  { iso2: 'CZ', cands: [{ page: 'Svíčková', label: 'Czech Svíčková' }], search: 'Svickova Czech dumplings' },
+  { iso2: 'DK', cands: [{ page: 'Smørrebrød', label: 'Danish Smørrebrød' }], search: 'Smorrebrod Danish open sandwich' },
+  { iso2: 'FI', cands: [{ page: 'Karelian pasty', label: 'Karjalanpiirakka Rye Pastries' }], search: 'Karjalanpiirakka Karelian pasty' },
+  { iso2: 'IS', cands: [{ page: 'Skyr', label: 'Icelandic Skyr' }], search: 'Skyr Iceland' },
+  { iso2: 'IE', cands: [{ page: 'Soda bread', label: 'Irish Soda Bread' }], search: 'Irish soda bread' },
+  { iso2: 'XK', cands: [{ page: 'Flia', label: 'Hearth-Baked Flija Pastry' }], search: 'Flija Kosovo Albanian food' },
+  { iso2: 'LI', cands: [{ page: 'Käsespätzle', label: 'Alpine Käsknöpfle' }], search: 'Kasespatzle Kasknopfle' },
+  { iso2: 'LT', cands: [{ page: 'Šaltibarščiai', label: 'Lithuanian Šaltibarščiai Beet Soup' }], search: 'Saltibarsciai Lithuanian cold beet soup' },
+  { iso2: 'LU', cands: [{ file: 'File:Judd mat Gaardebounen.jpg', label: 'Judd mat Gaardebounen' }] },
+  { iso2: 'MT', cands: [{ file: 'File:Traditional Maltese pastry - pastizzi.jpg', label: 'Maltese Pastizzi Pastries' }] },
+  { iso2: 'MD', cands: [{ page: 'Plăcintă', label: 'Moldovan Plăcinte Pastries' }], search: 'Placinta Moldova pastry' },
+  { iso2: 'MC', cands: [{ page: 'Barbajuan', label: 'Monégasque Barbajuan Fritters' }], search: 'Barbajuan Monaco' },
+  { iso2: 'MK', cands: [{ page: 'Tavče gravče', label: 'Tavče Gravče Baked Beans' }], search: 'Tavce gravce Macedonia' },
+  { iso2: 'NO', cands: [{ page: 'Brunost', label: 'Norwegian Brunost Brown Cheese' }], search: 'Brunost Norwegian brown cheese' },
+  { iso2: 'RO', cands: [{ file: 'File:Romanian sarmale with polenta.jpg', label: 'Romanian Sarmale & Mămăligă' }] },
+  { iso2: 'RU', cands: [{ page: 'Pelmeni', label: 'Hand-Pinched Pelmeni Dumplings' }], search: 'Pelmeni Russian dumplings' },
+  { iso2: 'RS', cands: [{ page: 'Ajvar', label: 'Roasted-Pepper Ajvar' }], search: 'Ajvar roasted pepper' },
+  { iso2: 'SK', cands: [{ page: 'Bryndzové halušky', label: 'Slovak Bryndzové Halušky' }], search: 'Bryndzove halusky Slovakia' },
+  { iso2: 'SI', cands: [{ page: 'Kremna rezina', label: 'Bled Cream Cake (Kremšnita)' }], search: 'Bled cream cake kremsnita' },
+  { iso2: 'VA', cands: [{ page: 'Cacio e pepe', label: 'Roman Cacio e Pepe' }], search: 'Cacio e pepe pasta Rome' },
+  // Africa (10)
+  { iso2: 'DZ', cands: [{ page: 'Makroudh', label: 'Almond Makroud Pastries' }], search: 'Makroud pastry' },
+  { iso2: 'AO', cands: [{ file: 'File:Muamba.jpg', label: 'Muamba de Galinha' }] },
+  { iso2: 'CM', cands: [{ page: 'Ndolé', label: 'Cameroonian Ndolé Stew' }], search: 'Ndole Cameroon dish' },
+  { iso2: 'CV', cands: [{ page: 'Cachupa', label: 'Cape Verdean Cachupa Stew' }], search: 'Cachupa Cape Verde' },
+  { iso2: 'CI', cands: [{ page: 'Attiéké', label: 'Ivorian Attiéké' }], search: 'Attieke Ivory Coast' },
+  { iso2: 'LY', cands: [{ page: 'Bazeen', label: 'Libyan Bazeen Stew' }], search: 'Bazeen Libyan dish' },
+  { iso2: 'ML', cands: [{ file: 'File:Mafe.malien.jpg', label: 'Malian Maafe Peanut Stew' }] },
+  { iso2: 'MU', cands: [{ file: 'File:Dholl puri.jpg', label: 'Mauritian Dholl Puri' }] },
+  { iso2: 'SD', cands: [{ file: 'File:Ful Mudammas.jpg', label: 'Ful Medames' }] },
+  { iso2: 'UG', cands: [{ page: 'Rolex (food)', label: 'Ugandan Rolex Wrap' }], search: 'Ugandan rolex chapati' },
+  // Americas & Oceania (15)
+  { iso2: 'BB', cands: [{ page: 'Cou-cou', label: 'Bajan Cou-Cou & Flying Fish' }], search: 'Cou-cou Barbados flying fish' },
+  { iso2: 'BO', cands: [{ page: 'Salteña', label: 'Bolivian Salteñas' }], search: 'Saltena Bolivian empanada' },
+  { iso2: 'CL', cands: [{ page: 'Pastel de choclo', label: 'Chilean Pastel de Choclo' }], search: 'Pastel de choclo Chile' },
+  { iso2: 'DO', cands: [{ page: 'Sancocho', label: 'Dominican Sancocho' }], search: 'Sancocho Dominican stew' },
+  { iso2: 'EC', cands: [{ file: 'File:Locro de papa.jpg', label: 'Ecuadorian Locro de Papa' }] },
+  { iso2: 'SV', cands: [{ page: 'Pupusa', label: 'Salvadoran Pupusas' }], search: 'Pupusa El Salvador' },
+  { iso2: 'GD', cands: [{ page: 'Oil down', label: 'Grenadian Oil Down' }], search: 'Oil down Grenada dish' },
+  { iso2: 'HT', cands: [{ page: 'Soup joumou', label: 'Haitian Soup Joumou' }], search: 'Soup joumou Haiti' },
+  { iso2: 'HN', cands: [{ page: 'Baleada', label: 'Honduran Baleadas' }], search: 'Baleada Honduras' },
+  { iso2: 'NI', cands: [{ page: 'Nacatamal', label: 'Nicaraguan Nacatamales' }], search: 'Nacatamal Nicaragua' },
+  { iso2: 'PY', cands: [{ page: 'Sopa paraguaya', label: 'Sopa Paraguaya' }], search: 'Sopa paraguaya cornbread' },
+  { iso2: 'SR', cands: [{ page: 'Pom (dish)', label: 'Surinamese Baked Pom' }], search: 'Pom Surinamese dish' },
+  { iso2: 'TT', cands: [{ page: 'Doubles (food)', label: 'Trinidadian Doubles' }], search: 'Doubles Trinidad food' },
+  { iso2: 'VE', cands: [{ page: 'Arepa', label: 'Venezuelan Stuffed Arepas' }], search: 'Arepa Venezolana' },
+  { iso2: 'FJ', cands: [{ file: 'File:Kokodafood.jpg', label: 'Fijian Kokoda' }] }
+];
+
+// =============================================================================
 // Shared Metadata Cleaning & Validation Utilities
 // =============================================================================
 function sleep(ms) {
@@ -1651,27 +1822,16 @@ async function downloadAndOptimize(meta, destPath, mode = 'hero') {
   const tmpFile = path.join(os.tmpdir(), `lwa-img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}${tmpExt}`);
   fs.writeFileSync(tmpFile, rawBuf);
   try {
-    const vf = mode === 'wonder' ? "scale='min(560,iw)':-2" : "scale='min(840,iw)':-2";
-    const qv = mode === 'wonder' ? '6' : '5';
-    execFileSync(
-      ffmpegPath,
-      ['-y', '-loglevel', 'error', '-i', tmpFile, '-vf', vf, '-q:v', qv, '-pix_fmt', 'yuvj420p', destPath],
-      { stdio: 'pipe' }
-    );
-    // Keep hero JPEGs crisp & compact (~35–68 KB) for instantaneous iPad loading
-    if (mode === 'hero' && fs.existsSync(destPath) && fs.statSync(destPath).size > 72000) {
+    const vf = mode === 'wonder' ? "scale='min(640,iw)':-2" : "scale='min(960,iw)':-2";
+    const qSteps = mode === 'wonder' ? ['6', '7', '8', '10'] : ['5', '7', '9', '11'];
+    const maxBytes = mode === 'wonder' ? 48000 : 94000;
+    for (const qv of qSteps) {
       execFileSync(
         ffmpegPath,
-        ['-y', '-loglevel', 'error', '-i', tmpFile, '-vf', vf, '-q:v', '7', '-pix_fmt', 'yuvj420p', destPath],
+        ['-y', '-loglevel', 'error', '-i', tmpFile, '-vf', vf, '-q:v', qv, '-pix_fmt', 'yuvj420p', destPath],
         { stdio: 'pipe' }
       );
-    }
-    if (mode === 'wonder' && fs.existsSync(destPath) && fs.statSync(destPath).size > 46000) {
-      execFileSync(
-        ffmpegPath,
-        ['-y', '-loglevel', 'error', '-i', tmpFile, '-vf', vf, '-q:v', '8', '-pix_fmt', 'yuvj420p', destPath],
-        { stdio: 'pipe' }
-      );
+      if (fs.existsSync(destPath) && fs.statSync(destPath).size <= maxBytes) break;
     }
   } finally {
     try { fs.unlinkSync(tmpFile); } catch {}
@@ -1683,8 +1843,8 @@ async function downloadAndOptimize(meta, destPath, mode = 'hero') {
     throw new Error(`Optimized JPEG invalid or too small (${finalBuf.length} B) for ${meta.sourceFile}`);
   }
   const dims = readJpegDimensions(finalBuf) || {
-    width: mode === 'wonder' ? Math.min(560, meta.width) : Math.min(840, meta.width),
-    height: Math.round((mode === 'wonder' ? Math.min(560, meta.width) : Math.min(840, meta.width)) / Math.max(0.5, meta.aspect))
+    width: mode === 'wonder' ? Math.min(640, meta.width) : Math.min(960, meta.width),
+    height: Math.round((mode === 'wonder' ? Math.min(640, meta.width) : Math.min(960, meta.width)) / Math.max(0.5, meta.aspect))
   };
   return { bytes: finalBuf.length, width: dims.width, height: dims.height };
 }
@@ -1825,9 +1985,16 @@ async function fetchMissingCountries() {
 }
 
 // =============================================================================
-// Phase 2: Fetch & Optimize Wildlife & Cuisine Wonder Photos
+// Phase 2: Fetch & Optimize Wildlife & Cuisine Wonder Photos (V14 + V15)
 // =============================================================================
-async function fetchWonderCategory(kind, targets, wondersManifest) {
+function normalizeWonderCandidates(target) {
+  if (Array.isArray(target.cands) && target.cands.length > 0) {
+    return target.cands;
+  }
+  return (target.titles || []).map((page) => ({ page, label: target.label }));
+}
+
+async function fetchWonderCategory(kind, targets, wondersManifest, usedSourceFiles) {
   const missing = targets.filter((t) => {
     const existing = wondersManifest[t.iso2]?.[kind];
     if (!existing) return true;
@@ -1838,58 +2005,76 @@ async function fetchWonderCategory(kind, targets, wondersManifest) {
   console.log(`\n=== Phase 2 (${kind}): ${targets.length - missing.length} existing, ${missing.length} to fetch ===`);
   if (missing.length === 0) return { fetched: 0, failed: [] };
 
-  const allTitles = [];
+  const allPages = [];
+  const pinnedFiles = [];
   for (const t of missing) {
-    for (const title of t.titles) allTitles.push(title);
+    for (const cand of normalizeWonderCandidates(t)) {
+      if (cand.file) pinnedFiles.push(cand.file);
+      if (cand.page) allPages.push(cand.page);
+    }
   }
-  const pageImgMap = await batchWikiPageImages(allTitles);
-  const discoveredFiles = [];
+  const pageImgMap = allPages.length ? await batchWikiPageImages(allPages) : new Map();
+  const discoveredFiles = [...pinnedFiles];
   for (const info of pageImgMap.values()) {
     if (info?.pageImage && !isBadFilename(info.pageImage)) {
       discoveredFiles.push(info.pageImage);
     }
   }
-  const commonsInfoMap = await batchCommonsImageInfo(discoveredFiles, THUMB_PRIMARY);
+  const commonsInfoMap = discoveredFiles.length
+    ? await batchCommonsImageInfo(discoveredFiles, THUMB_PRIMARY)
+    : new Map();
 
   let fetched = 0;
   const failed = [];
 
   for (const t of missing) {
+    const cands = normalizeWonderCandidates(t);
     let chosen = null;
+    let chosenLabel = cands[0]?.label || t.label;
     let bestScore = -1;
 
-    for (let idx = 0; idx < t.titles.length; idx++) {
-      const pi = pageImgMap.get(t.titles[idx]);
-      if (!pi || isBadFilename(pi.pageImage)) continue;
-      const meta = extractImageMeta(commonsInfoMap.get(pi.pageImage));
+    for (let idx = 0; idx < cands.length; idx++) {
+      const cand = cands[idx];
+      let fileTitle = cand.file || null;
+      if (!fileTitle && cand.page) {
+        const pi = pageImgMap.get(cand.page);
+        if (pi && !isBadFilename(pi.pageImage)) fileTitle = pi.pageImage;
+      }
+      if (!fileTitle) continue;
+      const meta = extractImageMeta(commonsInfoMap.get(fileTitle));
       if (!meta) continue;
-      const sc = scoreCandidate(meta) + (t.titles.length - idx) * 6;
+      if (meta.aspect < 0.88) continue;
+      if (usedSourceFiles.has(meta.sourceFile)) continue;
+      const sc = scoreCandidate(meta) + (cands.length - idx) * 6;
       if (sc > bestScore) {
         bestScore = sc;
         chosen = meta;
+        chosenLabel = cand.label || t.label;
       }
-      if (idx === 0 && meta.aspect >= 1.1 && meta.aspect <= 2.4) break;
+      if (idx === 0 && meta.aspect >= 1.0 && meta.aspect <= 2.4) break;
     }
 
-    if (!chosen || chosen.aspect < 0.95) {
+    if ((!chosen || chosen.aspect < 0.95) && cands[0]?.page) {
       await sleep(200);
-      const mlMeta = await findViaMediaList(t.titles[0]);
-      if (mlMeta && (!chosen || scoreCandidate(mlMeta) > scoreCandidate(chosen))) {
+      const mlMeta = await findViaMediaList(cands[0].page);
+      if (mlMeta && mlMeta.aspect >= 0.95 && !usedSourceFiles.has(mlMeta.sourceFile) && (!chosen || scoreCandidate(mlMeta) > scoreCandidate(chosen))) {
         chosen = mlMeta;
+        chosenLabel = cands[0].label || t.label;
       }
     }
 
-    if (!chosen || chosen.aspect < 0.9) {
+    if ((!chosen || chosen.aspect < 0.9) && t.search) {
       await sleep(250);
       const csMeta = await findViaCommonsSearch(t.search);
-      if (csMeta && (!chosen || scoreCandidate(csMeta) > scoreCandidate(chosen))) {
+      if (csMeta && csMeta.aspect >= 0.95 && !usedSourceFiles.has(csMeta.sourceFile) && (!chosen || scoreCandidate(csMeta) > scoreCandidate(chosen))) {
         chosen = csMeta;
+        chosenLabel = cands[0]?.label || t.label;
       }
     }
 
     if (!chosen) {
       failed.push(t.iso2);
-      console.log(`  ✗ ${kind}_${t.iso2.toLowerCase()} (${t.label}): No qualifying photo found`);
+      console.log(`  ✗ ${kind}_${t.iso2.toLowerCase()} (${chosenLabel}): No qualifying photo found`);
       continue;
     }
 
@@ -1900,7 +2085,7 @@ async function fetchWonderCategory(kind, targets, wondersManifest) {
       if (!wondersManifest[t.iso2]) wondersManifest[t.iso2] = {};
       wondersManifest[t.iso2][kind] = {
         file: fileRel,
-        title: t.label,
+        title: chosenLabel,
         sourceFile: chosen.sourceFile,
         artist: chosen.artist,
         license: chosen.license,
@@ -1910,8 +2095,9 @@ async function fetchWonderCategory(kind, targets, wondersManifest) {
         width,
         height
       };
+      usedSourceFiles.add(chosen.sourceFile);
       fetched++;
-      console.log(`  ✓ ${kind}_${t.iso2.toLowerCase()} (${t.label}) — ${(bytes / 1024).toFixed(1)} KB (${width}x${height}) | ${chosen.artist} · ${chosen.license}`);
+      console.log(`  ✓ ${kind}_${t.iso2.toLowerCase()} (${chosenLabel}) — ${(bytes / 1024).toFixed(1)} KB (${width}x${height}) | ${chosen.artist} · ${chosen.license}`);
       if (fetched % 10 === 0) {
         fs.writeFileSync(wondersManifestPath, JSON.stringify(wondersManifest, null, 2) + '\n', 'utf8');
       }
@@ -1931,27 +2117,120 @@ async function fetchAllWonders() {
     ? JSON.parse(fs.readFileSync(wondersManifestPath, 'utf8'))
     : {};
 
-  const wRes = await fetchWonderCategory('wildlife', WILDLIFE_TARGETS, wondersManifest);
-  const cRes = await fetchWonderCategory('cuisine', CUISINE_TARGETS, wondersManifest);
+  const usedSourceFiles = new Set();
+  for (const pair of Object.values(wondersManifest)) {
+    if (pair?.wildlife?.sourceFile) usedSourceFiles.add(pair.wildlife.sourceFile);
+    if (pair?.cuisine?.sourceFile) usedSourceFiles.add(pair.cuisine.sourceFile);
+  }
+
+  const allWildlife = [...WILDLIFE_TARGETS, ...WILDLIFE_TARGETS_V15];
+  const allCuisine = [...CUISINE_TARGETS, ...CUISINE_TARGETS_V15];
+
+  const wRes = await fetchWonderCategory('wildlife', allWildlife, wondersManifest, usedSourceFiles);
+  const cRes = await fetchWonderCategory('cuisine', allCuisine, wondersManifest, usedSourceFiles);
 
   let wCount = 0;
   let cCount = 0;
+  let countryCount = 0;
   let totalBytes = 0;
   for (const entry of Object.values(wondersManifest)) {
+    if (entry.wildlife || entry.cuisine) countryCount++;
     if (entry.wildlife) { wCount++; totalBytes += entry.wildlife.bytes || 0; }
     if (entry.cuisine) { cCount++; totalBytes += entry.cuisine.bytes || 0; }
   }
-  console.log(`\nPhase 2 complete: ${wCount} wildlife + ${cCount} cuisine = ${wCount + cCount} wonder photos (${(totalBytes / 1048576).toFixed(2)} MB).`);
+  console.log(`\nPhase 2 complete: ${wCount} wildlife + ${cCount} cuisine = ${wCount + cCount} wonder photos across ${countryCount}/197 countries (${(totalBytes / 1048576).toFixed(2)} MB).`);
   if (wRes.failed.length) console.log('  Wildlife failed:', wRes.failed.join(', '));
   if (cRes.failed.length) console.log('  Cuisine failed:', cRes.failed.join(', '));
   return wondersManifest;
+}
+
+// =============================================================================
+// Phase 3 (V15): Upgrade Sub-800px Landscape Hero Photos to Crisp 960px HD
+// Re-fetches the EXACT SAME sourceFile at official 960px thumbnail step so all
+// landmarks, artists, licenses, and preservation rules (PE/OM/TW/UY) stay 100% intact.
+// =============================================================================
+async function upgradeLandscapeHeroes() {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const toUpgrade = [];
+  for (const [id, entry] of Object.entries(manifest)) {
+    const fp = path.join(rootDir, entry.file);
+    if (!fs.existsSync(fp)) continue;
+    const dims = readJpegDimensions(fs.readFileSync(fp));
+    if (!dims) continue;
+    // Upgrade sub-800px wide landscape photos (or bloated >120KB old 720px photos)
+    if (dims.width < 800 && dims.width >= dims.height && entry.sourceFile) {
+      toUpgrade.push({ id, entry, curW: dims.width, curH: dims.height });
+    }
+  }
+  console.log(`\n=== Phase 3: Upgrading ${toUpgrade.length} sub-800px landscape hero/biome photos to crisp 960px HD ===`);
+  if (toUpgrade.length === 0) return manifest;
+
+  const infoMap = await batchCommonsImageInfo(toUpgrade.map((x) => x.entry.sourceFile), THUMB_PRIMARY);
+  let upgraded = 0;
+  let skipped = 0;
+
+  for (const item of toUpgrade) {
+    const page = infoMap.get(item.entry.sourceFile);
+    const ii = page?.imageinfo?.[0];
+    if (!ii || (ii.width || 0) <= item.curW) {
+      skipped++;
+      continue;
+    }
+    const thumbUrl = ii.thumburl || ii.url;
+    const mime = String(ii.mime || 'image/jpeg');
+    const meta = {
+      sourceFile: item.entry.sourceFile,
+      thumbUrl,
+      origUrl: ii.url,
+      width: Number(ii.width || 960),
+      height: Number(ii.height || 640),
+      aspect: Number(ii.width || 960) / Math.max(1, Number(ii.height || 640)),
+      mime
+    };
+    if (meta.aspect < 1.0) {
+      skipped++;
+      continue;
+    }
+    try {
+      const destPath = path.join(rootDir, item.entry.file);
+      const tmpDest = destPath + '.v15tmp.jpg';
+      const { bytes, width, height } = await downloadAndOptimize(meta, tmpDest, 'hero');
+      if (width > item.curW && width >= height) {
+        fs.renameSync(tmpDest, destPath);
+        item.entry.bytes = bytes;
+        item.entry.width = width;
+        item.entry.height = height;
+        upgraded++;
+        console.log(`  ↑ ${item.id}: ${item.curW}x${item.curH} → ${width}x${height} (${(bytes / 1024).toFixed(1)} KB)`);
+        if (upgraded % 15 === 0) {
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+        }
+      } else {
+        try { fs.unlinkSync(tmpDest); } catch {}
+        skipped++;
+      }
+    } catch (err) {
+      console.log(`  - ${item.id}: kept existing ${item.curW}x${item.curH} (${err.message})`);
+      skipped++;
+    }
+    await sleep(IMG_DELAY_MS);
+  }
+
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  console.log(`\nPhase 3 complete: upgraded ${upgraded}/${toUpgrade.length} landscape heroes to 960px HD (${skipped} kept as-is).`);
+  return manifest;
 }
 
 async function main() {
   const args = new Set(process.argv.slice(2));
   const countriesOnly = args.has('--countries-only');
   const wondersOnly = args.has('--wonders-only');
+  const upgradeHeroes = args.has('--upgrade-heroes');
 
+  if (upgradeHeroes) {
+    await upgradeLandscapeHeroes();
+    return;
+  }
   if (!wondersOnly) {
     await fetchMissingCountries();
   }

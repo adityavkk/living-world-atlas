@@ -616,6 +616,25 @@ function buildWonder(c, override, gem, subProfile, neighborNames, biomeLabel, in
   };
 }
 
+function readJpegDimensions(buf) {
+  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 8 < buf.length) {
+    if (buf[offset] !== 0xff) { offset++; continue; }
+    let marker = buf[offset + 1];
+    while (marker === 0xff && offset + 2 < buf.length) { offset++; marker = buf[offset + 1]; }
+    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { offset += 2; continue; }
+    const len = buf.readUInt16BE(offset + 2);
+    if (len < 2) break;
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { width: buf.readUInt16BE(offset + 7), height: buf.readUInt16BE(offset + 5) };
+    }
+    offset += 2 + len;
+  }
+  return null;
+}
+
 const FORBIDDEN_PHOTO_ARTIST_RE = /Wikimedia Commons Contributor|^Unknown$|^Unknown author$|^Unknown photographer|^Anonymous$/i;
 const FORBIDDEN_PHOTO_LICENSE_RE = /CC BY-SA\s*\/\s*Public Domain/i;
 
@@ -1420,9 +1439,16 @@ function main() {
     if (!c.media?.photoFile || !fs.existsSync(path.join(rootDir, c.media.photoFile))) {
       errors.push(`Missing photoFile on disk for ${c.iso2}: ${c.media?.photoFile}`);
     } else {
-      const pfSize = fs.statSync(path.join(rootDir, c.media.photoFile)).size;
-      if (pfSize <= 5120) {
-        errors.push(`Hero photoFile too small (${pfSize} B) on ${c.iso2}: ${c.media.photoFile}`);
+      const pfBuf = fs.readFileSync(path.join(rootDir, c.media.photoFile));
+      const pfSize = pfBuf.length;
+      if (pfSize <= 8192) {
+        errors.push(`V15 FAIL: Hero photoFile too small (${pfSize} B) on ${c.iso2}: ${c.media.photoFile}`);
+      }
+      const pfDims = readJpegDimensions(pfBuf);
+      if (!pfDims) {
+        errors.push(`V15 FAIL: Invalid JPEG magic bytes/SOF on ${c.iso2}: ${c.media.photoFile}`);
+      } else if (pfDims.height > pfDims.width) {
+        errors.push(`V15 FAIL: Portrait hero photo (${pfDims.width}x${pfDims.height}) on ${c.iso2}: ${c.media.photoFile}`);
       }
     }
     for (const wKind of ['wildlife', 'cuisine']) {
@@ -1432,9 +1458,13 @@ function main() {
         if (!wp.file || !fs.existsSync(wpPath)) {
           errors.push(`Missing wonderPhotos.${wKind}.file on disk for ${c.iso2}: ${wp.file}`);
         } else {
-          const wpSize = fs.statSync(wpPath).size;
-          if (wpSize <= 5120) {
-            errors.push(`Wonder photo too small (${wpSize} B) on ${c.iso2}.${wKind}: ${wp.file}`);
+          const wpBuf = fs.readFileSync(wpPath);
+          const wpSize = wpBuf.length;
+          if (wpSize <= 8192) {
+            errors.push(`V15 FAIL: Wonder photo too small (${wpSize} B) on ${c.iso2}.${wKind}: ${wp.file}`);
+          }
+          if (!readJpegDimensions(wpBuf)) {
+            errors.push(`V15 FAIL: Invalid JPEG magic bytes/SOF on ${c.iso2}.${wKind}: ${wp.file}`);
           }
         }
         if (!wp.artist || FORBIDDEN_PHOTO_ARTIST_RE.test(wp.artist)) {
@@ -1945,12 +1975,14 @@ function main() {
   let dedicatedPhotoCount = 0;
   let wonderWildlifeCount = 0;
   let wonderCuisineCount = 0;
+  let wonderCountryCount = 0;
   for (const c of countries) {
     continentCounts[c.continent] = (continentCounts[c.continent] || 0) + 1;
     colorCounts[c.colorIndex]++;
     if (!c.media.photoFile.includes('biome_')) dedicatedPhotoCount++;
     if (c.media.wonderPhotos?.wildlife) wonderWildlifeCount++;
     if (c.media.wonderPhotos?.cuisine) wonderCuisineCount++;
+    if (c.media.wonderPhotos?.wildlife || c.media.wonderPhotos?.cuisine) wonderCountryCount++;
   }
 
   const sampleCheck = ['JP', 'FR', 'US', 'RU', 'NO', 'AU', 'BR', 'EG', 'IN', 'SG', 'IS', 'PE', 'XK', 'VA', 'TV']
@@ -1964,8 +1996,8 @@ function main() {
   console.log(`   Crimea UN GA Res 68/262 Check: Simferopol & Sevastopol strictly inside UA & outside RU | Kyiv in UA | Moscow & Krasnodar in RU (PASS)`);
   console.log(`   Western Sahara 27.6667°N Split Check: Laayoune, Smara, Boujdour, Dakhla, Aousserd, Bir Lehlou, Eastern Strip inside EH & outside MA/MR | Rabat, Marrakech, Agadir, Tan-Tan inside MA | Nouakchott, Nouadhibou inside MR (PASS)`);
   console.log(`   Continents: ${Object.entries(continentCounts).map(([k, v]) => `${k}: ${v}`).join(', ')}`);
-  console.log(`   Photos: ${dedicatedPhotoCount}/${countries.length} dedicated landmark photos + ${countries.length - dedicatedPhotoCount} biome fallbacks (${manifestEntries.length} verified Wikimedia credits, 0 placeholders)`);
-  console.log(`   Wonder Photos: ${wonderWildlifeCount} wildlife + ${wonderCuisineCount} cuisine = ${wonderWildlifeCount + wonderCuisineCount} verified real photos (0 placeholders)`);
+  console.log(`   Photos: ${dedicatedPhotoCount}/${countries.length} dedicated landscape hero photos (0 portrait crops) + ${countries.length - dedicatedPhotoCount} biome fallbacks (${manifestEntries.length} verified Wikimedia credits, 0 placeholders)`);
+  console.log(`   Wonder Photos: ${wonderWildlifeCount} wildlife + ${wonderCuisineCount} cuisine = ${wonderWildlifeCount + wonderCuisineCount} verified real photos across ${wonderCountryCount}/${countries.length} countries (0 placeholders)`);
   console.log(`   Admin-1 Search Index: ${admin1Index.length} subdivisions across ${admin1FilesRead} countries`);
   console.log(`   Flags: ${Object.keys(flagsMap).length} inline 3:2 SVGs (0 missing)`);
   console.log(`   Graph Coloring: 0 border collisions; palette distribution = [${colorCounts.join(', ')}]`);

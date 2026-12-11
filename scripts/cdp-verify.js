@@ -18,6 +18,32 @@ import {
   extractDailyMusicClue,
   extractMusicClue
 } from '../src/game/passport-quests.js';
+import { getLandmarkModelInfo } from '../src/globe/landmark-models.js';
+
+function readJpegDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 8 < buf.length) {
+    if (buf[offset] !== 0xff) { offset++; continue; }
+    while (offset < buf.length && buf[offset] === 0xff) offset++;
+    if (offset >= buf.length) break;
+    const marker = buf[offset++];
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > buf.length) break;
+    const len = buf.readUInt16BE(offset);
+    if (len < 2 || offset + len > buf.length) break;
+    if (
+      marker === 0xc0 || marker === 0xc1 || marker === 0xc2 || marker === 0xc3 ||
+      marker === 0xc5 || marker === 0xc6 || marker === 0xc7 || marker === 0xc9 ||
+      marker === 0xca || marker === 0xcb || marker === 0xcd || marker === 0xce || marker === 0xcf
+    ) {
+      return { height: buf.readUInt16BE(offset + 3), width: buf.readUInt16BE(offset + 5) };
+    }
+    offset += len;
+  }
+  return null;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -1062,6 +1088,211 @@ async function main() {
     })();
     report.checks.v14Visual3D = v14Visual3D;
 
+    // 06l (V15 Masterpiece 3D Sculptures, Oblique Globe, Zero-Overlap Chrome, 988-Landmark Audit & HD Photos):
+    const v15VisualAudit = await (async () => {
+      const countriesData = JSON.parse(fs.readFileSync(path.join(rootDir, 'dist', 'data', 'countries.json'), 'utf8'));
+      const arr = Array.isArray(countriesData) ? countriesData : countriesData.countries;
+
+      // 1) 988-landmark archetype & zero-contradiction audit
+      const subSaharanRegions = new Set([
+        'Eastern Africa', 'Middle Africa', 'Southern Africa', 'Western Africa'
+      ]);
+      const baobabViolations = [];
+      const coralViolations = [];
+      const volcanoMisses = [];
+      const spotlightCheck = {};
+      let totalLandmarks = 0;
+
+      for (const c of arr) {
+        const sub = c.subregion || '';
+        const isSubSaharan = subSaharanRegions.has(sub) || c.iso2 === 'MG';
+        for (const lm of (c.landmarks || [])) {
+          totalLandmarks++;
+          const info = getLandmarkModelInfo(lm, c);
+          const nm = lm.name || '';
+          const lat = typeof lm.lat === 'number' ? lm.lat : (c.lat || 0);
+          if (info.archetype === 'baobab_savanna' && !isSubSaharan) {
+            baobabViolations.push({ iso2: c.iso2, name: nm, subregion: sub });
+          }
+          if (
+            info.archetype === 'coral_atoll' &&
+            (Math.abs(lat) > 36 || /glacier|volcan|jeddah|al-balad|historic/i.test(nm))
+          ) {
+            coralViolations.push({ iso2: c.iso2, name: nm, lat });
+          }
+          if (/\bvolcano\b/i.test(nm) && !info.isBespoke && info.archetype !== 'volcano_peak') {
+            volcanoMisses.push({ iso2: c.iso2, name: nm, archetype: info.archetype });
+          }
+          if (/vatnaj|kirkjufell|soufri[eè]re|historic jeddah|salar de uyuni|guilin|gunung mulu|[šs]kocjan|pont du gard|chambord/i.test(nm)) {
+            spotlightCheck[`${c.iso2}:${nm}`] = { modelId: info.modelId, archetype: info.archetype, isBespoke: info.isBespoke };
+          }
+        }
+      }
+
+      // 2) Hero photo orientation & resolution + wonder photo coverage audit
+      const portraitHeroes = [];
+      let heroesGe800 = 0;
+      let frHeroDims = null;
+      let wonderPhotoCount = 0;
+      let countriesWithWonder = 0;
+      for (const c of arr) {
+        const heroFile = c.media?.heroFile || c.media?.heroPhoto || `assets/photos/${c.iso2.toLowerCase()}.jpg`;
+        const fullPath = path.join(distDir, heroFile.replace(/^\.?\//, ''));
+        if (fs.existsSync(fullPath)) {
+          const dims = readJpegDimensions(fullPath);
+          if (dims) {
+            if (dims.height > dims.width) portraitHeroes.push({ iso2: c.iso2, ...dims });
+            if (dims.width >= 800) heroesGe800++;
+            if (c.iso2 === 'FR') frHeroDims = dims;
+          }
+        }
+        const wp = c.media?.wonderPhotos || {};
+        const hasW = Boolean(wp.wildlife?.file);
+        const hasC = Boolean(wp.cuisine?.file);
+        if (hasW) wonderPhotoCount++;
+        if (hasC) wonderPhotoCount++;
+        if (hasW || hasC) countriesWithWonder++;
+      }
+
+      // 3) Visual close-up captures & live checks across key countries (IT, AU, EG, FR, PE, JP)
+      const inspectDioramaChrome = () => cdp.eval(`(() => {
+        const rectOverlap = (a, b) => {
+          if (!a || !b) return 0;
+          const ox = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+          const oy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+          return Math.round(ox * oy);
+        };
+        const stage = document.querySelector('.diorama-stage-frame')?.getBoundingClientRect();
+        const pill = document.querySelector('.diorama-model-pill')?.getBoundingClientRect();
+        const fly = document.querySelector('.diorama-fly-btn')?.getBoundingClientRect();
+        const pillText = document.querySelector('.diorama-model-pill')?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+        const cam = window.__ATLAS__.getState()?.camera || null;
+        const stats = window.__ATLAS__.getDioramaStats?.() || null;
+        return {
+          pillStageOverlap: rectOverlap(pill, stage),
+          flyStageOverlap: rectOverlap(fly, stage),
+          stageH: stage ? Math.round(stage.height) : 0,
+          pillText,
+          tiltDeg: cam?.tiltDeg ?? null,
+          camDist: cam?.distance ?? null,
+          modelId: stats?.modelId ?? null,
+          isBespoke: Boolean(stats?.isBespoke)
+        };
+      })()`);
+
+      const showcaseSamples = {};
+      for (const sample of [
+        { iso2: 'IT', shot: 'v15-desktop-colosseum', lmIdx: 0 },
+        { iso2: 'AU', shot: 'v15-desktop-sydney-opera', lmIdx: 0 },
+        { iso2: 'EG', shot: 'v15-desktop-giza-pyramids', lmIdx: 0 },
+        { iso2: 'PE', shot: 'v15-desktop-machu-picchu', lmIdx: 0 },
+        { iso2: 'FR', shot: 'v15-desktop-france-eiffel-oblique', lmIdx: 0 }
+      ]) {
+        await cdp.eval(`(() => {
+          window.__ATLAS__.selectCountry(${JSON.stringify(sample.iso2)});
+          document.querySelector('[data-dossier-tab="overview"]')?.click();
+        })()`);
+        await sleep(850);
+        await cdp.eval(`document.querySelector('.diorama-showcase-card')?.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+        await sleep(300);
+        showcaseSamples[sample.iso2] = await inspectDioramaChrome();
+        shots.push(await cdp.screenshot(sample.shot));
+      }
+
+      // Check France Hero Banner at top of dossier + Map mode (zero overlap & clean Silhouette Map badge!)
+      await cdp.eval(`(() => {
+        const body = document.querySelector('.dossier-body');
+        if (body) body.scrollTop = 0;
+      })()`);
+      await sleep(250);
+      shots.push(await cdp.screenshot('v15-desktop-france-hero-top'));
+
+      await cdp.eval(`(() => {
+        document.querySelector('[data-diorama-mode="map"]')?.click();
+        document.querySelector('.diorama-showcase-card')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+      })()`);
+      await sleep(350);
+      const frMapMode = await inspectDioramaChrome();
+      shots.push(await cdp.screenshot('v15-desktop-france-map-clean'));
+      await cdp.eval(`document.querySelector('[data-diorama-mode="3d"]')?.click()`);
+      await sleep(250);
+
+      // Select Japan and zoom closer to verify Mount Fuji oblique 3/4 view + label clearance
+      await cdp.eval(`(() => {
+        window.__ATLAS__.selectCountry('JP');
+        document.querySelector('[data-dossier-tab="overview"]')?.click();
+      })()`);
+      await sleep(800);
+      await cdp.eval(`window.__ATLAS__.selectLandmark(0)`);
+      await sleep(950);
+      showcaseSamples.JP_landmark = await inspectDioramaChrome();
+      shots.push(await cdp.screenshot('v15-desktop-japan-fuji-oblique'));
+      await cdp.eval(`window.__ATLAS__.closeLandmarkSpotlight?.()`);
+      await sleep(200);
+
+      // Check 0 bare :hover rules in loaded stylesheets
+      const bareHoverCount = await cdp.eval(`(() => {
+        let count = 0;
+        const walk = (rules, inHoverMedia) => {
+          for (const r of rules) {
+            if (r.type === 1) {
+              if (!inHoverMedia && r.selectorText && /:hover\\b/.test(r.selectorText)) count++;
+            } else if (r.cssRules) {
+              const cond = (r.conditionText || r.media?.mediaText || '');
+              walk(r.cssRules, inHoverMedia || /hover:\\s*hover/.test(cond));
+            }
+          }
+        };
+        for (const sheet of document.styleSheets) {
+          try { walk(sheet.cssRules, false); } catch {}
+        }
+        return count;
+      })()`);
+
+      const chromeZeroOverlap =
+        Object.values(showcaseSamples).every(s => s.pillStageOverlap === 0 && s.flyStageOverlap === 0) &&
+        frMapMode.pillStageOverlap === 0 &&
+        frMapMode.flyStageOverlap === 0;
+      const mapBadgeClean = /Silhouette Map/i.test(frMapMode.pillText) && !/3D Model/i.test(frMapMode.pillText);
+      const obliqueTiltActive = (showcaseSamples.FR?.tiltDeg ?? 0) > 6 && (showcaseSamples.JP_landmark?.tiltDeg ?? 0) > 12;
+
+      const ok =
+        totalLandmarks >= 980 &&
+        baobabViolations.length === 0 &&
+        coralViolations.length === 0 &&
+        volcanoMisses.length === 0 &&
+        portraitHeroes.length === 0 &&
+        heroesGe800 >= 190 &&
+        Boolean(frHeroDims && frHeroDims.width >= 900 && frHeroDims.width > frHeroDims.height) &&
+        wonderPhotoCount >= 220 &&
+        countriesWithWonder >= 150 &&
+        chromeZeroOverlap &&
+        mapBadgeClean &&
+        obliqueTiltActive &&
+        bareHoverCount === 0;
+
+      return {
+        ok,
+        totalLandmarks,
+        baobabViolations,
+        coralViolations,
+        volcanoMisses,
+        spotlightCheck,
+        portraitHeroes,
+        heroesGe800,
+        frHeroDims,
+        wonderPhotoCount,
+        countriesWithWonder,
+        chromeZeroOverlap,
+        mapBadgeClean,
+        frMapPillText: frMapMode.pillText,
+        obliqueTiltActive,
+        bareHoverCount,
+        showcaseSamples
+      };
+    })();
+    report.checks.v15VisualAudit = v15VisualAudit;
+
     await cdp.eval(`window.__ATLAS__.closeDossier()`);
 
     await cdp.eval(`(() => {
@@ -1879,10 +2110,114 @@ async function main() {
       return { ok, before, afterLeft, afterRight };
     })();
 
+    // Gesture 4 (V15 P1-1 Gate): iPad Portrait native pan-y vertical scroll starting DIRECTLY
+    // over the 3D diorama <canvas>, PLUS horizontal finger drag spinning the 3D turntable!
+    const dioramaPanYAndSpin = await (async () => {
+      await cdp.eval(`(() => {
+        window.__ATLAS__.selectCountry('FR');
+        document.querySelector('[data-dossier-tab="overview"]')?.click();
+      })()`);
+      await sleep(750);
+
+      const setup = await cdp.eval(`(() => {
+        const drawer = document.querySelector('.dossier-drawer');
+        if (drawer && !drawer.classList.contains('is-expanded')) {
+          document.querySelector('.dossier-expand-btn')?.click();
+        }
+        const body = document.querySelector('.dossier-scroll-body, .dossier-body');
+        if (body) body.scrollTop = 0;
+        const host = document.querySelector('.diorama-canvas-host');
+        const canvas = host?.querySelector('canvas');
+        const cr = canvas?.getBoundingClientRect();
+        return {
+          hostTouchAction: host ? getComputedStyle(host).touchAction : null,
+          canvasTouchAction: canvas ? getComputedStyle(canvas).touchAction : null,
+          scrollTopBefore: body ? Math.round(body.scrollTop) : -1,
+          maxScroll: body ? Math.round(body.scrollHeight - body.clientHeight) : 0,
+          cx: cr ? Math.round(cr.left + cr.width / 2) : 0,
+          cy: cr ? Math.round(cr.top + cr.height / 2) : 0,
+          w: cr ? Math.round(cr.width) : 0,
+          h: cr ? Math.round(cr.height) : 0
+        };
+      })()`);
+      await sleep(420);
+
+      // Re-measure canvas center after sheet expansion transition finishes
+      const coords = await cdp.eval(`(() => {
+        const body = document.querySelector('.dossier-scroll-body, .dossier-body');
+        if (body) body.scrollTop = 0;
+        const host = document.querySelector('.diorama-canvas-host');
+        const canvas = host?.querySelector('canvas');
+        const cr = canvas?.getBoundingClientRect();
+        return {
+          hostTouchAction: host ? getComputedStyle(host).touchAction : null,
+          canvasTouchAction: canvas ? getComputedStyle(canvas).touchAction : null,
+          scrollTopBefore: body ? Math.round(body.scrollTop) : -1,
+          cx: cr ? Math.round(cr.left + cr.width / 2) : 0,
+          cy: cr ? Math.round(cr.top + cr.height / 2) : 0,
+          w: cr ? Math.round(cr.width) : 0,
+          h: cr ? Math.round(cr.height) : 0
+        };
+      })()`);
+
+      if (!coords.w || !coords.h) {
+        return { ok: false, reason: 'diorama canvas not visible', setup, coords };
+      }
+
+      // 1) Real Chromium compositor touch scroll gesture starting DIRECTLY on the 3D diorama canvas!
+      await cdp.send('Input.synthesizeScrollGesture', {
+        x: coords.cx,
+        y: coords.cy,
+        yDistance: -220,
+        xDistance: 0,
+        gestureSourceType: 'touch',
+        speed: 800
+      });
+      await sleep(350);
+
+      const scrollTopAfter = await cdp.eval(`Math.round(document.querySelector('.dossier-scroll-body, .dossier-body')?.scrollTop ?? -1)`);
+      const scrollDelta = scrollTopAfter - coords.scrollTopBefore;
+
+      // 2) Reset scroll to top and perform a real horizontal finger drag across the diorama to spin it!
+      await cdp.eval(`(() => { const b = document.querySelector('.dossier-scroll-body, .dossier-body'); if (b) b.scrollTop = 0; })()`);
+      await sleep(220);
+      const yawBefore = await cdp.eval(`window.__ATLAS__.getDioramaStats?.()?.yaw ?? null`);
+      await cdp.touchDrag(coords.cx - 80, coords.cy, coords.cx + 80, coords.cy, 12, 16);
+      await sleep(180);
+      const yawAfter = await cdp.eval(`window.__ATLAS__.getDioramaStats?.()?.yaw ?? null`);
+      const yawDelta = (yawBefore !== null && yawAfter !== null) ? Math.abs(yawAfter - yawBefore) : 0;
+
+      // Restore compact sheet
+      await cdp.eval(`(() => {
+        const drawer = document.querySelector('.dossier-drawer');
+        if (drawer?.classList.contains('is-expanded')) document.querySelector('.dossier-expand-btn')?.click();
+      })()`);
+      await sleep(250);
+
+      const ok =
+        coords.hostTouchAction === 'pan-y' &&
+        coords.canvasTouchAction === 'pan-y' &&
+        scrollDelta > 60 &&
+        yawDelta > 0.3;
+
+      return {
+        ok,
+        hostTouchAction: coords.hostTouchAction,
+        canvasTouchAction: coords.canvasTouchAction,
+        scrollTopBefore: coords.scrollTopBefore,
+        scrollTopAfter,
+        scrollDelta,
+        yawBefore,
+        yawAfter,
+        yawDelta: Math.round(yawDelta * 1000) / 1000
+      };
+    })();
+
     report.checks.tabletGestures = {
       bottomSheetDrag,
       scalePadZeroLatency,
-      gallerySwipe
+      gallerySwipe,
+      dioramaPanYAndSpin
     };
 
     // 9c. Remaining 3 canonical tablet form factors + fresh screenshots
@@ -2293,10 +2628,14 @@ async function main() {
     report.checks.v14AssertionsOk =
       report.checks.v12AssertionsOk &&
       Boolean(report.checks.v14Visual3D?.ok);
+    report.checks.v15AssertionsOk =
+      report.checks.v14AssertionsOk &&
+      Boolean(report.checks.v15VisualAudit?.ok) &&
+      Boolean(report.checks.tabletGestures?.dioramaPanYAndSpin?.ok);
 
     cdp.close();
     console.log(JSON.stringify({ ...report, shots }, null, 2));
-    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v14AssertionsOk) {
+    if (consoleErrors.length || pageErrors.length || failedRequests.length || !report.checks.v15AssertionsOk) {
       process.exitCode = 1;
     }
   } finally {
