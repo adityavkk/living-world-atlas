@@ -292,6 +292,10 @@ function kpatawee(ctx) {
     }
   }
   surface.finish();
-  addSurf(ctx, -0.05, 0.058, 0.039, 0.5, 2.2);
-  addSurf(ctx, 0.05, 0.047, 0.037, 0.4, 2.3);
+  // Streaks of broken foam drift out of the two plunge pools.
+  for (const side of [-1,1]) for (let i = 0; i < (ctx.hi ? 14 : 6); i++) {
+    const x = side * (0.043 + 0.019*Math.sin(2.4*i));
+    const z = 0.054 + 0.0031*i - side*0.005;
+    addPoly(ctx, 'icosa', 0.0022, i%3 ? 'iceBlue' : 'waterFoam', x, 0.0141, z, 0.87, 0.32, 1.4 + Math.sin(i), i*0.21);
+  }
 }

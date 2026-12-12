@@ -1,7 +1,7 @@
 // An illustrated setting for the sculptures. Heights are in the same local
 // units as the builders, not surveyed elevations or real building footprints.
 import { addWildlife } from './landmark-wildlife.js';
-import { fallsMist, fallsRelief, zambezi, zambeziScale, harborFront } from './landmark-waterways.js';
+import { deltaRelief, fallsMist, fallsRelief, zambezi, zambeziScale, harborFront } from './landmark-waterways.js';
 import { underwaterSetting } from './landmark-underwater.js';
 import { siteProportions } from './models/site-forms.js';
 import { addFjordCliffs, laoValley, alongMekong, norwegianCoast } from './landmark-valleys.js';
@@ -76,6 +76,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
           ['turquoise', 'oceanDeep', 'saltMirror'].includes(layer.material.name)) caps.push(layer);
     }
   }
+  // In the full scene, earthworks extend past the turntable's perimeter.
+  const mound = sculpture.children.find(m => m.userData.earthwork);
+  if (mound) caps.push(mound);
+  const crest = mound ? mound.geometry.boundingBox.max.y * mound.matrix.elements[5] + mound.matrix.elements[13] : 0;
   const biome = resolveLandmarkPlinthBiome(landmark, country);
   let seed = Math.round((landmark.lat + 90) * 10000 + (landmark.lon + 180) * 100);
   if (!model.isBespoke) {
@@ -186,6 +190,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
         smoothstep(delta, 0.018, 0.036 + 0.042 * foothills));
     } else if (norwegian) {
       y = norwegianCoast(x, z, waves, y, modelId === 'geiranger');
+    } else if (model.variant === 'delta') {
+      y = deltaRelief(x,z,waves,y,model.form);
     } else if (modelId === 'bubiyan') {
       // Intertidal channels through the low Gulf shore.
       const bank = abs(x + 0.11 * sin(z * 6)) - 0.145 + 0.06*waves;
@@ -248,13 +254,18 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       const bank = smoothstep(r + 0.016*waves, 0.112, 0.190);
       const slope = level + bank * (0.042 + 0.017*waves + 0.071*smoothstep(-z,0,0.14));
       y = lerp(slope, y, smoothstep(r,0.192,0.41));
+    } else if (mound) {
+      const rim = Math.hypot(x, z*0.87) + 0.014*waves;
+      const apron = smoothstep(rim, 0.136, 0.294);
+      y = lerp(crest + 0.0001, y, apron);
     } else if (disc && !waterBase && !canyon) {
       y = lerp(soil ? level + 0.00016 : min(0.008, level * 0.72), y, smoothstep(r, 0.16, 0.238));
     }
     return y;
   }
 
-  const base = new THREE.Color(highveld ? 0x808e49 : sary ? 0x788d41 : polar ? 0xb2d7ea : mountain ? 0x658373 : dry ? 0xd6a56c :
+  const wetland = model.variant === 'delta';
+  const base = new THREE.Color(wetland ? 0x779746 : highveld ? 0x808e49 : sary ? 0x788d41 : polar ? 0xb2d7ea : mountain ? 0x658373 : dry ? 0xd6a56c :
     savanna ? 0xbaa353 : biome === 'tropical' ? 0x397556 : 0x719651);
   if (!model.isBespoke && !highveld) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
   const high = new THREE.Color(highveld ? 0x76914c : mountain ? 0x677586 : dry ? 0xb36646 : savanna ? 0x907549 : 0x395e54);
@@ -276,7 +287,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       tint.lerp(rainforest, 1 - smoothstep(r, 0.21, 0.57));
     }
     if (mountain && !highveld) tint.lerp(snow, smoothstep(y + 0.028 * sin(28 * x + 13 * z), polar ? 0.02 : 0.23, polar ? 0.15 : 0.34));
-    if (sea && !norwegian) {
+    if (sea && !norwegian && !wetland) {
       const shore = seaLevel + (paris || agra ? 0.004 : 0.01);
       const fade = 1 - smoothstep(y, seaLevel - 0.009, shore + 0.006);
       tint.lerp(sand, (mekong ? 0.38 : 0.84) * fade);
@@ -435,7 +446,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (victoria && abs(x / zambeziScale.x + 0.038 * sin(z * 12)) < 0.15 && z < 0.145) continue;
     if (r < 0.35 && (abs(x) < 0.077 || abs(z) < 0.063 || r < 0.207)) continue;
     const size = (forest ? 1.78 : 1) * (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
-    if ((dry && !urbanMosque) || polar || y > 0.215 || (mountain && random() < 0.21)) {
+    if ((dry && !urbanMosque && !wetland) || polar || y > 0.215 || (mountain && random() < 0.21)) {
       put('rock', dry ? pick([0xae6d46, 0xc27b4a, 0xe9bf83]) : y > 0.31 || polar ? 0xe9f6ff : 0x78808a,
         x, y, z, size * 1.52, size * (0.56 + random()), size, a);
     } else if ((!dry || r < 0.28) && !(town && r > 0.32 && style !== 'blue') && (!savanna || random() < 0.27)) {

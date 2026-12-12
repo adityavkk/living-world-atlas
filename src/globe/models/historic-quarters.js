@@ -100,24 +100,28 @@ export function excavation(ctx, cliffs) {
   addCyl(ctx, 0.14, 0.147, 0.012, 24, 'sandLight');
   if (!cliffs && ctx.form === 2) {
     // Merv's corrugated earthen walls, broken at the entry.
-    addCyl(ctx, 0.1, 0.133, 0.032, 20, 'sandstone', 0, 0.012, 0);
+    addCyl(ctx, 0.1, 0.133, 0.032, 20, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
     for (const side of [-1, 1]) {
       for (let i = -4; i <= 4; i++) {
         if (side > 0 && !i) continue;
         const h = 0.092 + 0.011 * Math.sin(i * 3.7 + side) - (side > 0 && i > 1 ? 0.04 : 0);
+        addBox(ctx, 0.0195, h - 0.006, 0.013, 'sandstone', i * 0.019, 0.04, side * 0.046);
         addCyl(ctx, 0.009, 0.014, h, 9, 'adobe', i * 0.019, 0.035, side * 0.052);
+        if (i%2 && h > 0.065) addBox(ctx, 0.0035, 0.012, 0.005, 'archShadow', i*0.019, h+0.007, side*0.061);
+
       }
       for (let i = -2; i <= 2; i++) {
         addCyl(ctx, 0.01, 0.014, 0.079 - 0.012 * i, 9, 'adobe', side * 0.076, 0.036, i * 0.018);
       }
       addBox(ctx, 0.009, 0.026, 0.094, 'sandstone', side * 0.025, 0.044, 0);
     }
+    addArchedWall(ctx, 0.028, 0.047, 0.018, 0.012, 0.03, 'sandstone', 0, 0.044, 0.052);
     for (let i = 0; i < 5; i++) addBox(ctx, 0.034, 0.0064 * (i + 1), 0.012, 'sandstone', 0, 0.012, 0.115 - i * 0.011);
     return;
   }
   if (!cliffs && ctx.form === 3) {
     // Nisa's raised enclosure and roofless halls.
-    addCyl(ctx, 0.111, 0.141, 0.047, 17, 'sandstone', 0, 0.012, 0);
+    addCyl(ctx, 0.111, 0.141, 0.047, 17, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
     for (let i = 0; i < 12; i++) {
       const a = Math.PI * i / 6;
       const h = 0.033 - 0.017 * Math.cos(a);

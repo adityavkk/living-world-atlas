@@ -150,3 +150,15 @@ export function harborFront(put, random, seaLevel) {
     put('sail', 0xffeed2, x, y + 0.027, z, 0.015, 0.05, 0.0031, yaw);
   }
 }
+
+// Braid broad spillways into the low floodplain around the wetland models.
+export function deltaRelief(x, z, waves, ground, form) {
+  const r = Math.hypot(x,z);
+  const bend = x + 0.11*sin(6*z + form) + 0.042*waves;
+  const split = 0.19 + 0.084*sin(z*7 + form*1.4);
+  const distance = Math.min(abs(bend)-0.065, abs(bend-split)-0.033,
+    abs(bend+split*1.48)-0.027, abs(z + 0.09*sin(x*14 + form))-0.029);
+  const bank = smoothstep(distance,-0.02,0.047)*smoothstep(r,0.146,0.237);
+  const level = lerp(-0.016,0.029+0.007*waves,bank);
+  return lerp(level,ground+0.016,smoothstep(r,0.65,1.56));
+}

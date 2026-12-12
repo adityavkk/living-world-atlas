@@ -125,6 +125,10 @@ function checkLandscape(landmark, country, model, label) {
     assert(landscape.heightAt(0.145, 0) > 0.19, label + ' detached gorge wall');
     assert(landscape.heightAt(0, 0) < 0.02, label + ' filled plunge pool');
   }
+  if (/ancient merv|fortresses of nisa/i.test(label)) {
+    assert(landscape.caps.some(mesh => mesh.userData.earthwork), label + ' turntable mound is exposed');
+    assert(landscape.heightAt(0.08,0) > 0.035, label + ' unsupported wall');
+  }
   if (/victoria falls/i.test(label)) {
     assert(landscape.heightAt(0, -0.14) > 0.09, label + ' missing upper plateau');
     assert(landscape.heightAt(0, 0.14) < 0.023, label + ' blocked river outlet');
