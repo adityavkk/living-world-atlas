@@ -209,9 +209,9 @@ async function checkPhoneGestures(cdp, stats) {
   await sleep(300);
   const expanded = await sheet();
   if (!expanded.open) throw new Error('Swipe up did not open the place sheet');
-  const contextVisible = await cdp.eval(`['.lx-kicker', '.lx-line'].every(selector => {
+  const contextVisible = await cdp.eval(`['.lx-kicker', '.lx-line', '.lx-pager span'].every(selector => {
     const el = document.querySelector(selector);
-    return el.textContent.trim() && el.getBoundingClientRect().height > 0;
+    return el.textContent.trim() && el.getBoundingClientRect().height > 0 && el.scrollHeight <= el.clientHeight + 1;
   })`);
   if (!contextVisible) throw new Error('Expanded landscape sheet lost its location or description');
   await cdp.screenshot('explorer-sheet-expanded');
@@ -304,6 +304,41 @@ async function checkLandmarkExplorer(cdp, touch) {
     console.log('[Earth cluster]', { count: badge.n, offered });
     await cdp.screenshot('explorer-cluster');
     await cdp.keyTap('Escape', 'Escape');
+    // During a zoom, compare the physical ends of the callouts against
+    // the catalogue coordinates projected independently from the Paris view.
+    const tracking = await cdp.eval(`(async () => {
+      const data = await (await fetch('./data/countries.json')).json();
+      const sites = data.flatMap(c => c.landmarks);
+      const centre = sites.find(s => /Eiffel Tower/.test(s.name));
+      const rad = Math.PI / 180, lat = centre.lat * rad;
+      const scale = innerHeight / (2 * Math.tan(23 * rad));
+      const change = id => document.querySelector('[data-lx="' + id + '"]').click();
+      for (let j=0;j<5;j++) change('in');
+      let maxError = 0, anchors = 0, frames = 0;
+      for (let i=0;i<26;i++) {
+        await new Promise(requestAnimationFrame);
+        const distance = window.__voyageApp.getLandmarkExplorerStats().distance;
+        const labels = document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])');
+        if (labels.length) frames++;
+        for (const tag of labels) {
+          const site = sites[Number(tag.dataset.region)];
+          const b = site.lat*rad, lon = (site.lon-centre.lon)*rad;
+          const m = Math.cos(b)*Math.cos(lon);
+          const depth = 10 + distance - 10*(Math.sin(b)*Math.sin(lat) + m*Math.cos(lat));
+          const x = innerWidth/2 + scale*10*Math.cos(b)*Math.sin(lon)/depth;
+          const y = innerHeight/2 - scale*10*(Math.sin(b)*Math.cos(lat) - m*Math.sin(lat))/depth;
+          const r = tag.getBoundingClientRect();
+          const line = parseFloat(getComputedStyle(tag,'::after').height);
+          maxError = Math.max(maxError, Math.hypot(x-(r.left+r.width/2), y-(r.bottom+line+1)));
+          anchors++;
+        }
+      }
+      for (let j=0;j<5;j++) change('out');
+      return { anchors, frames, maxError };
+    })()`);
+    console.log('[Regional label tracking in CSS pixels]', tracking);
+    if (!(tracking.frames >= 5 && tracking.maxError < 2)) throw new Error('Map labels lost their landmarks');
+    await sleep(950);
     // The selected site's dot should be at the center of the globe.
     for (const type of ['mousePressed', 'mouseReleased']) {
       await cdp.send('Input.dispatchMouseEvent', { type, x: 720, y: 450, button: 'left', clickCount: 1 });

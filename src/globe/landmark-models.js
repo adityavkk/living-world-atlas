@@ -193,7 +193,11 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     : String(country?.biome || landmark?.biome || 'temperate').toLowerCase();
   const variant = info.variant || '';
   const form = siteForm(info, landmark, country);
-  const metricKey = `${detail}_${info.isBespoke ? info.modelId : `${info.archetype}_${biome}_${form}${variant ? `_${variant}` : ''}`}`;
+  // These civic families include site-specific facades even within one form.
+  const civic = ['modern_skyline', 'historic_hall', 'colonial_plaza'].includes(info.archetype);
+  const identity = civic ? [country?.iso2, landmark?.name] : [];
+  const metricKey = JSON.stringify(info.isBespoke ? [detail, info.modelId] :
+    [detail, info.archetype, biome, form, variant, ...identity]);
 
   let outGroup;
   let outNightMaterials;

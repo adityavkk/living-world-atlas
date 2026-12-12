@@ -1,6 +1,9 @@
-// Local roof, street, and facade profiles. Sparse residential districts leave
-// the foreground open, even for settlements on steep coasts and riverbanks.
+// Group houses into short street frontages. Separate foundations let the
+// lots step along a riverbank or hillside without tilting the architecture.
 const profiles = {
+  tuff: { walls: [0xc58778, 0xdca993, 0xc4958b, 0xf1c7ab], rise: 0.042, gap: 0.14, flat: true },
+  danube: { walls: [0xf4d7a2, 0xf9edcf, 0xcba493, 0xd2d7bc], roofs: [0x93412e, 0xa25138, 0xb36342, 0x71584c], rise: 0.023, gap: 0.12 },
+  baixa: { walls: [0xf3ce92, 0xeac5aa, 0x89b5a8, 0xf7e6cc], roofs: [0x9a513b, 0xb4734a, 0x687976], rise: 0.026, gap: 0.14 },
   punjab: { walls: [0xbe7253, 0xb58065, 0xffe4b5, 0xe6b781], rise: 0.024, gap: 0.31, flat: true },
   persia: { walls: [0xd8b07c, 0xe5c69d, 0xe2c59e, 0xcea777] },
   medina: { walls: [0xc89164, 0xf2d1a0, 0xd7a274, 0xe1bda2], rise: 0.031, gap: 0.36, flat: true },
@@ -18,8 +21,12 @@ const profiles = {
 };
 
 export function districtStyle(country, landmark, id, biome) {
-  if (/Yerevan Cascade/i.test(landmark.name)) return 'stone';
-  if (/Bratislava Castle/i.test(landmark.name)) return 'tile';
+  if (id === 'modern_skyline') {
+    return { IL: 'stone', EG: 'stone', QA: 'medina', LI: 'alpine', XK: 'tile', ER: 'medina' }[country.iso2] || 'skyline';
+  }
+  if (/Yerevan Cascade/i.test(landmark.name)) return 'tuff';
+  if (/Bratislava Castle/i.test(landmark.name)) return 'danube';
+  if (/Maputo Central Railway/i.test(landmark.name)) return 'baixa';
   if (id === 'mosque_minaret' && country.iso2 === 'IR') return 'persia';
   if (id === 'mosque_minaret' && country.iso2 === 'PK') return 'punjab';
   if (id === 'mosque_minaret' && /^(KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';
@@ -40,65 +47,184 @@ export function districtStyle(country, landmark, id, biome) {
 }
 
 export function addDistrict(style, options) {
-  const { put, pick, random, phase, height, sea, seaLevel, id, density } = options;
+  const { put, phase, height, sea, seaLevel, id, density } = options;
   if (id === 'eiffel_tower') return parisBlocks(options);
   if (style === 'havana') return havanaBlocks(options);
   if (style === 'persia') return isfahanBlocks(options);
   const { walls, roofs, gap, rise, flat } = profiles[style];
   const spires = style === 'yemeni', modern = style === 'skyline';
-  const pitch = spires ? 0.046 : 0.061;
-  const curve = flat ? 0.064 : modern ? 0.004 : 0.023;
-  for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
-    if (i % 5 === 0 || j % 4 === 0) continue;
-    const x = i * pitch + curve * Math.sin(j * 0.38 + phase);
-    const z = j * pitch + 0.67 * curve * Math.cos(i * 0.49 - phase);
-    const r = Math.hypot(x, z);
-    if (r < 0.35 || random() > density * (1 - gap)) continue;
+  const danube = style === 'danube', tuff = style === 'tuff', baixa = style === 'baixa';
+  if (baixa) stationSquare(options);
+  if (tuff) manuscriptLibrary(options);
+  if (danube) oldTown(options);
+  const extent = density < 0.7 ? 0.65 : density < 1 ? 0.8 : 0.94;
+  const spacing = spires ? 0.104 : modern ? 0.164 : 0.141;
+  const curve = modern || tuff || baixa ? 0 : flat ? 0.039 : 0.022;
+  const n = Math.ceil(extent / spacing);
+  const inner = tuff || baixa || danube ? 0.228 : 0.315;
+  for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+    const lot = plotNoise(i+phase,j);
+    if (lot < gap*0.6) continue;
+    const x = i*spacing + curve*Math.sin(j*0.89+phase);
+    const z = j*spacing + curve*Math.cos(i*0.72-phase);
+    const r = Math.hypot(x,z);
+    if (r < inner || r > extent) continue;
     if (id === 'golden_gate' && x < 0) continue;
     if (id === 'sydney_opera' && (r < 0.6 || (z < -0.26 && x < 0.05))) continue;
     if (id === 'colosseum' && z < -0.24 && z > -0.49 && Math.abs(x) < 0.44) continue;
-    const y = height(x, z);
-    if (sea && (y < seaLevel + 0.009 || height(x - 0.025, z) < seaLevel ||
-        height(x + 0.025, z) < seaLevel || height(x, z - 0.025) < seaLevel || height(x, z + 0.025) < seaLevel)) continue;
-    const w = (spires ? 0.023 : 0.027) + 0.021 * random();
-    const h = ((spires ? 0.045 : 0.021) + random() * rise) * Math.min(1, r * 1.7);
-    const yaw = curve * 4 * Math.cos(j * 0.38 + phase);
-    // Sample the complete footprint. Embed the foundation below its
-    // lowest corner, even where a house straddles the edge of a ravine.
-    const a = (Math.cos(yaw) + Math.sin(yaw)) * w / 2;
-    const b = (Math.cos(yaw) - Math.sin(yaw)) * w / 2;
-    const corners = [height(x + a, z + b), height(x - a, z - b),
-      height(x + b, z - a), height(x - b, z + a)];
-    const lowest = Math.min(y, ...corners);
-    const highest = Math.max(y, ...corners);
-    if ((sea && lowest < seaLevel) || highest - lowest > 0.036) continue;
-    const bottom = lowest - 0.012;
-    const top = highest + h;
-    const wall = pick(walls);
-    put(flat ? 'house' : 'block', wall, x, (bottom + top) / 2, z, w, top - bottom, w, yaw);
-    if (flat) {
-      const rim = spires || style === 'blue' ? 0xffefdb : 0xeacfaa;
-      put('terrace', rim, x, top, z, w + 0.002, spires ? 0.009 : 0.004, w + 0.002, yaw);
-      put('terrace', wall, x, top + (spires ? 0.005 : 0.002), z, w * 0.79, 0.002, w * 0.79, yaw);
-      if (!spires && random() < 0.55) {
-        put('terrace', pick(walls), x - w * 0.18, top + 0.009, z, w * 0.49, 0.015, w * 0.72, yaw);
+    if (tuff && Math.abs(x)<0.19 && z<0.4 && z>-0.49) continue;
+    if (baixa && Math.abs(x)<0.14 && z<0.33 && z>-0.54) continue;
+    if (danube && ((x< -0.19 && x> -0.37 && z< -0.25 && z> -0.67) ||
+        (x > 0.16 && x < 0.37 && z < 0.02 && z > -0.19))) continue;
+    // Alternate the direction of the long facade, keeping a clear avenue
+    // between separate blocks. Plot choices persist across quality tiers.
+    const turn = lot < 0.46;
+    const count = modern ? 2 : lot < 0.71 ? 3 : 4;
+    const width = (spacing - (spires ? 0.014 : 0.023))/count;
+    const facing = turn ? Math.PI/2 : 0;
+    const offset = lot > 0.64 ? 0.026 : -0.022;
+    for (let k=0; k<count; k++) {
+      const seed = plotNoise(i*7+k, j+phase);
+      const u = (k-(count-1)*0.5)*width;
+      const v = offset + (seed-0.5)*0.005;
+      const a = x + (turn ? v : u), b = z + (turn ? -u : v);
+      const d = spacing*(0.26 + seed*0.115);
+      const w = width*(modern ? 0.85 : 0.985);
+      const [bottom, grade] = foundation(height,a,b,turn ? d+0.014 : width,turn ? width : d+0.014);
+      if (grade-bottom > 0.03 || (sea && bottom < seaLevel)) continue;
+      const detailed = density > 0.7 && r < 0.69;
+      const wall = walls[Math.floor(seed*walls.length)];
+      const floors = Math.floor((0.4*lot + 0.6*seed)*rise/0.011);
+      const h = (spires ? 0.042 : modern ? 0.049 : 0.022) + floors*0.011;
+      const top = grade + h * Math.min(1, r*2.2) + 0.002;
+      // One shared stone sidewalk edge per building with a solid retaining
+      // wall beneath. On a slope the uphill face disappears into the grade.
+      const base = bottom - 0.006;
+      put('terrace', tuff ? 0x977465 : flat ? 0xb99872 : 0x998d76,
+        a,(base+grade)/2,b,width,grade-base+0.003,d+0.014,facing);
+      put(flat && !tuff ? 'house' : 'block',wall,a,(bottom+top)/2,b,w,top-bottom,d,facing);
+      if (flat) {
+        const rim = spires || style === 'blue' ? 0xffefdb : tuff ? 0xe9b49d : 0xeacfaa;
+        put('terrace',rim,a,top,b,w+0.001,spires ? 0.007 : 0.003,d+0.002,facing);
+        put('terrace',tuff ? 0x84645e : wall,a,top+(spires ? 0.004 : 0.002),b,w*0.83,0.002,d*0.83,facing);
+        if (detailed && !spires && seed > 0.58) {
+          put('terrace',wall,a,top+0.008,b,w*0.55,0.013,d*0.43,facing);
+        }
+        if (style === 'stone' && seed < 0.28) put('crown',0xf4e7cd,a,top,b,w*0.46,0.014,d*0.46,facing);
+        if (detailed && (style === 'blue' || style === 'coral')) {
+          put('door',style === 'blue' ? 0x205595 : 0x673e27,a+(turn ? d/2 : 0),grade+0.008,b+(turn ? 0 : d/2),0.009,0.015,0.003,facing);
+        }
+      } else if (modern) {
+        put('terrace',0x546b7b,a,top,b,w+0.001,0.002,d+0.001,facing);
+        if (seed > 0.29) {
+          const step = 0.012 + lot*0.02;
+          put('block',0x92aebc,a,top+step/2,b,w*0.69,step,d*0.8,facing);
+          if (seed>0.82) put('terrace',0xdadfdf,a,top+step+0.013,b,0.002,0.029,0.002);
+        }
+      } else {
+        const mansard = style === 'mansard', east = style === 'courtyard';
+        const eave = east || style === 'veranda' ? 0.86 : 0.738;
+        const roof = roofs[Math.floor(plotNoise(j+k,i+phase)*roofs.length)];
+        const rise = style === 'alpine' || danube ? 0.019 : 0.012;
+        if (detailed || mansard || baixa) put('terrace',0xf5e4cb,a,top,b,w+0.001,0.003,d+0.003,facing);
+        // A square pyramid over a rectangular footprint leaves the eaves
+        // askew. Two pitches instead meet at a ridge parallel to the street.
+        if (danube || baixa || (detailed && !mansard && !east && seed > 0.39)) {
+          const run = d/2+0.003;
+          for (const side of [-1,1]) {
+            const dz = side*run/2;
+            put('terrace',roof,a+(turn ? dz : 0),top+rise/2,b+(turn ? 0 : dz),
+              Math.hypot(run,rise),0.003,w+0.001,facing+Math.PI/2,side*Math.atan2(rise,run));
+          }
+          put('terrace',roof,a,top+rise*0.36,b,w*0.97,rise*0.72,d*0.37,facing);
+        } else {
+          const edge = Math.max(w,d)*eave;
+          put(mansard ? 'mansard' : 'roof',roof,a,top+rise*0.45,b,edge,rise,edge,facing+Math.PI/4);
+        }
+        if (detailed && east) put('terrace',0x353e49,a,top+rise,b,w*0.8,0.004,0.006,facing);
+        else if (detailed && !baixa && style !== 'veranda' && seed>0.53) {
+          put('terrace',0x947066,a+(turn ? 0 : w*0.28),top+rise,b-(turn ? w*0.28 : 0),0.005,0.018,0.005);
+        }
       }
-      if (style === 'coral' || style === 'blue') {
-        put('door', style === 'blue' ? 0x205595 : 0x673e27, x + Math.sin(yaw) * w / 2, y + 0.008,
-          z + Math.cos(yaw) * w / 2, 0.009, 0.017, 0.003, yaw);
-      }
-      if (style === 'stone' && random() < 0.26) put('crown', 0xece2cc, x, top, z, w * 0.45, 0.012, w * 0.45);
-    } else if (modern) {
-      put('block', 0x8298a3, x, top + 0.005, z, w * 0.84, 0.01, w * 0.84);
-    } else {
-      const paris = style === 'mansard', east = style === 'courtyard', alpine = style === 'alpine';
-      const eave = east || alpine || style === 'veranda' ? 0.92 : 0.78;
-      if (paris) put('terrace', 0xf6edd6, x, top, z, w + 0.004, 0.003, w + 0.004, yaw);
-      put(paris ? 'mansard' : 'roof', pick(roofs), x, top + 0.007, z, w * eave, alpine ? 0.024 : 0.016, w * eave, yaw + Math.PI / 4);
-      if (east) put('terrace', 0x353e49, x, top + 0.016, z, w * 0.8, 0.004, 0.006, yaw);
-      else if (style !== 'veranda' && random() < 0.52) put('chimney', 0x947066, x + 0.011, top + 0.014, z, 0.005, 0.018, 0.005);
+    }
+    // Use the other half of the plot as a shaded courtyard or small grove.
+    const tx = x - (turn ? offset*1.7 : 0), tz = z - (turn ? 0 : offset*1.7);
+    const ground = height(tx,tz);
+    if (ground > (sea ? seaLevel+0.006 : -0.001) && !spires && lot>0.34) {
+      streetTree(put,tx,ground,tz,lot,baixa);
     }
   }
+}
+
+function streetTree(put,x,y,z,seed,baixa) {
+  const h = 0.019 + seed*0.014;
+  put('trunk',0x5e4631,x,y+h*0.35,z,0.003,h,0.003);
+  put('crown',baixa && seed>0.59 ? 0x9076b2 : seed>0.43 ? 0x537741 : 0x31644c,
+    x,y+h,z,h*0.61,h*0.48,h*0.57);
+}
+
+// The station backs onto a covered platform and paired tracks. Short
+// sections of ballast follow the local grade under the rails.
+function stationSquare({ put, height, density }) {
+  for (const s of [-1,1]) {
+    for (let j=0; j<6; j++) {
+      const z = 0.111 - j*0.046, x = s*0.157;
+      streetTree(put,x,height(x,z),z,plotNoise(j,s),true);
+    }
+    for (let j=0; j<12; j++) {
+      const x = s*0.041, z = -0.081-j*0.034;
+      const [bottom,grade] = foundation(height,x,z,0.033,0.034);
+      put('terrace',0x736862,x,(bottom+grade)/2,z,0.033,grade-bottom+0.001,0.034);
+      for (const side of [-1,1]) {
+        put('terrace',0x3b3936,x+side*0.007,grade+0.001,z,0.002,0.002,0.034);
+      }
+      if (density > 0.7) {
+        for (const dz of [-0.012,0,0.012]) put('terrace',0x514238,x,grade+0.0006,z+dz,0.022,0.001,0.003);
+      }
+    }
+    for (let j=0; j<5; j++) {
+      const x = s*0.018, z = -0.078-j*0.036;
+      const ground = height(x,z)-0.003;
+      put('trunk',0x336659,x,(ground+0.061)/2,z,0.003,0.061-ground,0.003);
+    }
+    put('terrace',0x597c73,s*0.015,0.063,-0.149,0.031,0.005,0.18);
+    // Jacarandas shade the paved entry and a pair of lawn beds.
+    const y = height(s*0.081,0.105);
+    put('terrace',0xabb47b,s*0.085,y,0.1,0.092,0.004,0.036);
+    for (let k=0; k<3; k++) {
+      const x = s*(0.054+0.033*k);
+      streetTree(put,x,height(x,0.099),0.099,k%2 ? 0.22 : 0.85,true);
+    }
+  }
+  put('terrace',0xc2b7a2,0,height(0,0.068),0.066,0.104,0.003,0.081);
+}
+
+function manuscriptLibrary({ put, height }) {
+  // The archive overlooks the city from a high terrace east of the axis.
+  const x=0.085, z=-0.221;
+  const [base,grade] = foundation(height,x,z,0.095,0.053);
+  put('terrace',0xb69c85,x,(base+grade)/2,z,0.095,grade-base+0.004,0.053);
+  put('house',0xb8a38d,x,(grade+base+0.032)/2,z,0.084,grade-base+0.032,0.039);
+  put('terrace',0xe5d6bf,x,grade+0.032,z,0.088,0.004,0.043);
+  put('terrace',0xa78c76,x,grade+0.021,z+0.022,0.029,0.042,0.008);
+  put('terrace',0x4d4140,x,grade+0.017,z+0.027,0.013,0.031,0.003);
+  for (const side of [-1,1]) for (let i=0;i<3;i++) {
+    put('terrace',0xe0cbb0,x+side*(0.019+i*0.009),grade+0.015,z+0.021,0.003,0.03,0.004);
+  }
+}
+
+function oldTown({ put, height }) {
+  const x=0.265, z=-0.091;
+  const [base,grade] = foundation(height,x,z,0.078,0.109);
+  put('terrace',0xb6a48e,x,(base+grade)/2,z,0.078,grade-base+0.004,0.109);
+  put('house',0xe2cbab,x,(grade+base+0.042)/2,z,0.043,grade-base+0.042,0.09);
+  for (const s of [-1,1]) {
+    put('terrace',0x586563,x+s*0.012,grade+0.055,z,0.038,0.004,0.094,0,-s*0.83);
+  }
+  put('house',0xf5ddba,x,(grade+base+0.076)/2,z+0.04,0.027,grade-base+0.076,0.026);
+  put('terrace',0xe6c792,x,grade+0.076,z+0.04,0.031,0.004,0.03);
+  put('pine',0x3c776c,x,grade+0.104,z+0.04,0.017,0.056,0.017);
+  put('crown',0xdfb85e,x,grade+0.132,z+0.04,0.003,0.004,0.003);
 }
 
 // Two blocks between Seine crossings. Use the same coordinates in the

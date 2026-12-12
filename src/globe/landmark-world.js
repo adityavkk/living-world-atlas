@@ -145,7 +145,7 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
   planet.renderOrder = 10;
   const geometry = new THREE.BufferGeometry();
   const positions = new Float32Array(sites.length * 3);
-  sites.forEach(({ landmark }, i) => latLonToVec3(landmark.lat, landmark.lon, RADIUS + 0.016).toArray(positions, i * 3));
+  sites.forEach(({ landmark }, i) => latLonToVec3(landmark.lat, landmark.lon, RADIUS).toArray(positions, i * 3));
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('occluded', new THREE.BufferAttribute(new Uint8Array(sites.length), 1));
   const dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
@@ -619,7 +619,9 @@ export class LandmarkWorld {
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
-    u.space.value = this.free ? 1 : smoothstep(d, 1.1, 2.35);
+    // Leave the sky at the fog colour until cloud cover conceals the
+    // horizon. The lower hemisphere meets the distant terrain at this colour.
+    u.space.value = this.free ? 1 : smoothstep(d, 1.69, 2.35);
     u.altitude.value = d;
     u.cloudSteps.value = 4 + this.quality.level * 3;
     u.coverage.value = this.free ? 1 : smoothstep(d, 2.04, 2.35);

@@ -1,7 +1,8 @@
-// Sample only while the regional camera moves. Reserve room for controls
+// Reproject on every camera change, including the fast zoom to ground.
+// Reserve room for controls
 // and show one clickable label per area, with a count for overlapping sites.
 export function regionLabels(host, world, sites) {
-  let last = 0;
+  let lastWidth, lastHeight;
   const camera = world.camera;
   const inverse = camera.matrixWorldInverse.clone();
   const projection = camera.projectionMatrix.clone();
@@ -18,11 +19,12 @@ export function regionLabels(host, world, sites) {
       }
       return;
     }
-    const now = performance.now();
-    if (!host.hidden && (now - last < 75 || (inverse.equals(camera.matrixWorldInverse) &&
-        projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)))) return active;
+    if (!host.hidden && world.width === lastWidth && world.height === lastHeight &&
+        inverse.equals(camera.matrixWorldInverse) &&
+        projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)) return active;
     host.hidden = false;
-    last = now;
+    lastWidth = world.width;
+    lastHeight = world.height;
     inverse.copy(camera.matrixWorldInverse);
     projection.copy(camera.projectionMatrix);
     rotation.copy(world.earth.quaternion);
@@ -55,7 +57,8 @@ export function regionLabels(host, world, sites) {
       const words = name.split(' ');
       while (words.length > 1 && words.join(' ').length > limit) words.pop();
       if (words.length > 1 && /^(of|the|and|at|de|del|in)$/i.test(words.at(-1))) words.pop();
-      button.textContent = words.join(' ') + count;
+      const caption = words.join(' ') + count;
+      if (button.textContent !== caption) button.textContent = caption;
       button.title = site.landmark.name + ', ' + site.country.name;
       button.setAttribute('aria-label', site.landmark.name + ', ' + site.country.name + count);
       button.dataset.region = c.i;
@@ -73,7 +76,7 @@ export function regionLabels(host, world, sites) {
     mask.array.fill(0);
     for (const c of candidates) {
       if (accepted.includes(c)) continue;
-      const hidden = accepted.some(o => Math.abs(o.x - c.x) < w / 2 && c.y < o.y - 5 && c.y > o.y - 60) ||
+      const hidden = accepted.some(o => Math.abs(o.x - c.x) < w / 2 && c.y < o.y - 5 && c.y > o.y - 68) ||
         displayed.some(o => (o.x - c.x) ** 2 + (o.y - c.y) ** 2 < spacing ** 2);
       if (hidden) mask.array[c.i] = 1;
       else displayed.push(c);

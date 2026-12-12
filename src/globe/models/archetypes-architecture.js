@@ -3,6 +3,7 @@ import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addO
 import { sides, taper, stairs, portal } from './architecture-details.js';
 import { sanctuary } from './historic-stonework.js';
 import { merchantQuarter } from './merchant-quarter.js';
+import { modernCities, civicSites, townSquares } from './city-skylines.js';
 import { fortresses } from './fortresses.js';
 import { ancientSites } from './ancient-sites.js';
 import { temples } from './temples.js';
@@ -290,11 +291,13 @@ export const builders = {
   },
 
   // 6. Historic Colonial Plaza & Bell Tower (Colonia del Sacramento, Havana, Cartagena, Quito, Pelourinho)
-  colonial_plaza(ctx, { biome, variant } = {}) {
+  colonial_plaza(ctx, { biome, variant, country } = {}) {
     if (variant === 'quayside' || variant === 'shophouses') return merchantQuarter(ctx, variant);
     const hi = ctx.hi;
     // Sun-warmed cobbled limestone town plaza
     addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 12, 'travertineLt', 0, 0, 0);
+    const square = townSquares[country?.iso2];
+    if (variant === 'old_town' && square) return square(ctx);
     if (variant !== 'old_town' && ctx.form === 3) return marketSquare(ctx);
     // Central circular turquoise plaza fountain!
     addCyl(ctx, 0.026, 0.028, 0.012, 10, 'marbleWarm', 0.004, 0.014, 0.056);
@@ -375,8 +378,10 @@ export const builders = {
     }
   },
 
-  modern_skyline(ctx) {
+  modern_skyline(ctx, { country } = {}) {
     addCyl(ctx, 0.138, 0.146, 0.014, 16, 'graniteLt', 0, 0, 0);
+    const city = modernCities[country?.iso2];
+    if (city) return city(ctx);
     addBox(ctx, 0.192, 0.017, 0.138, 'slateRoof', 0, 0.014, -0.004);
     for (const [x, z, w, y, h, mat] of [
       [-0.015, -0.028, 0.068, 0.031, 0.158, 'glassSky'],
@@ -502,12 +507,14 @@ export const builders = {
   },
 
   // 26. Classical Cultural Hall, Opera, Library & Museum (Trinity College, Odesa Opera, Monaco Museum, Teatro Colón!)
-  historic_hall(ctx, { form = 0 } = {}) {
+  historic_hall(ctx, { form = 0, country } = {}) {
     const hi = ctx.hi;
     const segs = hi ? 22 : 12;
 
     // 1. Warm sunlit limestone civic plaza & elevated classical stone podium
     addCyl(ctx, 0.144, 0.150, 0.014, segs, 'travertineLt', 0, 0, 0);
+    const site = civicSites[country?.iso2];
+    if (site && (country.iso2 !== 'MC' || form === 5)) return site(ctx);
     if (form === 3 || form >= 6) return civicLandmark(ctx, form);
     addBox(ctx, 0.204, 0.022, 0.136, 'travertine', 0, 0.014, -0.006);
 

@@ -155,6 +155,18 @@ function checkLandscape(landmark, country, model, label) {
       assert(arcade.filter(m => sign*(m.position.z-pool) > 0.116).length >= 10, label + ' missing end arcades');
     }
   }
+  if (/shaki khans/i.test(label)) {
+    assert.equal(landscape.biome,'park',label);
+    assert.equal(parts('shebeke').length, 6, label + ' missing lattice screens');
+    assert.equal(parts('shakiPool').length, 1, label + ' missing fountain');
+  }
+  if (/pristina national library/i.test(label)) {
+    assert.equal(model.group.children.filter(m => m.material.name === 'operaSail').length, 99, label + ' missing domes');
+  }
+  if (/bibliotheca alexandrina|katara cultural village|white city of tel aviv/i.test(label)) {
+    assert(landscape.seafront && landscape.heightAt(0,-0.45) < 0.002, label + ' missing waterfront');
+  }
+  if (/soroca medieval/i.test(label)) assert(landscape.heightAt(0,-0.365) < 0.002, label + ' missing Dniester');
   if (/fortresses of nisa/i.test(label)) {
     assert.equal(landscape.district, 'kopet_dag', label);
     assert(landscape.heightAt(0,-0.92) > 0.15, label + ' missing mountain range');
@@ -200,6 +212,14 @@ function checkLandscape(landmark, country, model, label) {
   }
   landscape.group.traverse(mesh => {
     if (!mesh.isMesh) return;
+    if (['baixa','danube','tuff'].includes(landscape.district) && mesh.name === 'block') {
+      for (let j = 0; j < mesh.count; j++) {
+        const e = mesh.instanceMatrix.array, k = 16*j;
+        const bottom = e[k+13] - e[k+5]/2;
+        const grade = landscape.heightAt(e[k+12],e[k+14]);
+        assert(bottom < grade + 0.0005, label + ' detached street facade');
+      }
+    }
     const attributes = [...Object.values(mesh.geometry.attributes), mesh.instanceMatrix, mesh.instanceColor];
     for (const attr of attributes) {
       if (!attr) continue;

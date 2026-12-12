@@ -118,31 +118,80 @@ export function historicQuarter(ctx, variant) {
   }
 }
 
-function nisaColumns(ctx) {
-  const n = ctx.hi ? 40 : 24;
-  const stone = terrainStrips(ctx, `nisa_${n}`);
-  for (const side of [-1, 1]) for (const end of [-1, 1]) {
-    const x = -0.017 + side * 0.019, z = end * 0.017;
-    const intact = end < 0;
-    const top = intact ? 0.141 : 0.108 + 0.015 * side;
-    addBox(ctx, 0.021, 0.006, 0.021, 'limestone', x, 0.059, z);
-    addCyl(ctx, 0.008, 0.011, 0.007, 12, 'travertineLt', x, 0.065, z);
-    let previous;
-    for (let i = 0; i <= n; i++) {
-      const a = 2 * Math.PI * i / n;
-      const r = [0.0074, 0.00645, 0.0062, 0.00645][i % 4];
-      const point = (y, scale) => [x + scale * r * Math.sin(a), y, z + scale * r * Math.cos(a)];
-      const chip = intact ? 0 : 0.004 * Math.sin(a) + 0.001 * Math.cos(4 * a);
-      const row = [point(0.072, 1), point(top + chip, 0.83), point(top, 0)];
-      stone.join(previous, row, ['limestone', 'travertineLt'], true);
-      previous = row;
+// The excavations at Old Nisa lie on a raised tell. Sweep a section of
+// weathered mud brick along its pentagonal rim. The broken entrance opens
+// toward the low end of the terrace, between the two southern spurs.
+function oldNisa(ctx) {
+  const floor = 0.049;
+  addCyl(ctx, 0.132, 0.146, floor-0.012, 27, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
+  const ridge = terrainStrips(ctx, 'nisaRim_' + ctx.detail);
+  const path = [[-12,106],[-96,62],[-102,-64],[72,-91],[111,34],[13,105]];
+  const count = ctx.hi ? 40 : 18;
+  let last;
+  for (let side=0;side<path.length-1;side++) {
+    const [a,b]=path[side], [c,d]=path[side+1];
+    for (let i=side ? 1 : 0;i<=count;i++) {
+      const t=i/count;
+      const x=(a+(c-a)*t)/1000, z=(b+(d-b)*t)/1000;
+      const u=side+t;
+      const rise=Math.min(1,u*6,(5-u)*6);
+      const buttress=Math.cos(2*Math.PI*6*u)**4;
+      const ripple=Math.sin(31*u)+0.43*Math.sin(73*u);
+      const width = 0.013 + 0.003*buttress + 0.0015*ripple;
+      const h=0.002+rise*(0.026-0.138*z+0.005*ripple+0.004*buttress);
+      const point=(s,y)=>[x+s*width*x/0.1, floor+y, z+s*width*z/0.1];
+      const row=[point(1.29,-0.004),point(0.7,h*0.47),point(0.46,h*0.89),
+        point(0.22,h),point(-0.34,h*0.96),point(-0.55,h*0.78),point(-1,-0.003)];
+      ridge.join(last,row,['sandstone','adobe','adobe','sandstone','sandstone','adobe']);
+      last=row;
     }
-    if (intact) {
-      addCyl(ctx, 0.011, 0.006, 0.007, 12, 'travertineLt', x, top, z);
-      addBox(ctx, 0.022, 0.005, 0.022, 'limestone', x, top + 0.007, z);
-    } else addPoly(ctx, 'dodeca', 0.009, 'limestone', x + 0.061, 0.064, z, 0.9, 0.76, 1.75, 1);
   }
-  stone.finish();
+  ridge.finish();
+
+  // Three nested courts with door gaps and low room divisions. Stumps
+  // mark the four original supports of the Square Hall.
+  const wall=(x,z,w,d,h)=>addBox(ctx,w,h+0.001,d,'adobe',x,floor-0.001,z);
+  const court=(x,z,size,h)=>{
+    const half=size/2;
+    addBox(ctx,size,0.001,size,'sandLight',x,floor,z);
+    wall(x,z-half,size,0.006,h);
+    for (const s of [-1,1]) {
+      wall(x+s*half,z,0.006,size+0.005,h*(0.78+s*0.13));
+      wall(x+s*(size+0.012)/4,z+half,half-0.006,0.006,h*0.48);
+    }
+  };
+  court(0.043,0.011,0.056,0.024);
+  for (const s of [-1,1]) for (const t of [-1,1]) {
+    const x=0.043+s*0.012,z=0.011+t*0.012;
+    addBox(ctx,0.011,0.003,0.011,'limestone',x,floor+0.001,z);
+    addCyl(ctx,0.0036,0.0047,0.004+(1-t)*0.004,9,'travertineLt',x,floor+0.004,z);
+  }
+  // The Round Hall's circular chamber was enclosed in a square structure.
+  court(-0.045,0.01,0.056,0.019);
+  const n=ctx.hi ? 28 : 15;
+  for (let i=1;i<n;i++) {
+    const a=2*Math.PI*i/n;
+    wall(-0.045+0.021*Math.sin(a),0.01+0.021*Math.cos(a),
+      0.046*Math.tan(Math.PI/n),0.005,0.012-0.005*Math.cos(a)).rotation.y=a;
+  }
+  // Northern treasury, with rows of narrow store chambers.
+  court(-0.013,-0.042,0.037,0.016);
+  for (const s of [-1,1]) {
+    wall(-0.013+s*0.039,-0.042,0.006,0.037,0.025);
+    for (let i=-1;i<=1;i++) wall(-0.013+s*0.029,-0.042+i*0.016,0.018,0.004,0.014+0.004*i);
+  }
+  wall(0.044,-0.048,0.022,0.028,0.027);
+  wall(0.044,-0.052,0.017,0.018,0.037);
+  for (let i=0;i<5;i++) {
+    const x=-0.065+i*0.024;
+    wall(x,0.053,0.005,0.018,0.01+0.004*Math.sin(i*2.1));
+    if (i!==4) wall(x+0.012,0.06,0.024,0.005,0.006+i*0.001);
+  }
+  if (ctx.hi) for (let i=0;i<35;i++) {
+    const x=0.084*Math.sin(i*5.2),z=0.073*Math.cos(i*2.3);
+    if (Math.hypot(x,z)<0.078 || Math.abs(x)<0.012) continue;
+    addPoly(ctx,'dodeca',0.003,'sandstone',x,floor+0.001,z,1.35,0.82,1,i);
+  }
 }
 
 export function excavation(ctx, cliffs) {
@@ -182,26 +231,7 @@ export function excavation(ctx, cliffs) {
     for (let i = 0; i < 5; i++) addBox(ctx, 0.034, 0.0064 * (i + 1), 0.012, 'sandstone', 0, 0.012, 0.115 - i * 0.011);
     return;
   }
-  if (!cliffs && ctx.form === 3) {
-    // Nisa's raised enclosure and roofless halls.
-    addCyl(ctx, 0.111, 0.141, 0.047, 17, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
-    for (let i = 0; i < 12; i++) {
-      const a = Math.PI * i / 6;
-      const h = 0.033 - 0.017 * Math.cos(a);
-      if (i) {
-        addBox(ctx, 0.055, h, 0.013, 'adobe', 0.098 * Math.sin(a), 0.059, 0.098 * Math.cos(a), 0, a);
-        addBox(ctx, 0.054, 0.0025, 0.014, 'sandstone', 0.098 * Math.sin(a), 0.059 + h, 0.098 * Math.cos(a), 0, a);
-      } else addArchedWall(ctx, 0.055, 0.028, 0.013, 0.023, 0.02, 'adobe', 0, 0.059, 0.098);
-      addBox(ctx, 0.015, h + 0.012, 0.019, 'adobe', 0.1 * Math.sin(a + Math.PI / 12), 0.059, 0.1 * Math.cos(a + Math.PI / 12), 0, a);
-    }
-    nisaColumns(ctx);
-    for (const side of [-1, 1]) {
-      addBox(ctx, 0.012, 0.016, 0.086, 'sandstone', -0.017 + side * 0.039, 0.059, 0);
-      addBox(ctx, 0.026, 0.011, 0.011, 'sandstone', -0.017 + side * 0.026, 0.059, 0.038);
-    }
-    addBox(ctx, 0.071, 0.025, 0.012, 'sandstone', -0.017, 0.059, -0.038);
-    return;
-  }
+  if (!cliffs && ctx.form === 3) return oldNisa(ctx);
   if (cliffs) {
     for (let i = -7; i <= 7; i++) {
       const x = i * 0.016, h = 0.138 + 0.027 * Math.cos(i * 1.42);

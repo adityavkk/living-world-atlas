@@ -8951,7 +8951,7 @@ html.keyboard-open .atlas-lens-legend {
 }
 @media (max-height: 560px) {
   .landmark-explorer { --lx-edge: 10px; }
-  .lx-credit, .lx-hint, .lx-line, .lx-pager span { display: none; }
+  .lx-credit, .lx-hint, .lx-line { display: none; }
   .lx-foot { flex-direction: row; align-items: end; }
   .lx-nav { margin: 0 0 0 auto; }
   .lx-place { width: 52%; }
@@ -9040,15 +9040,15 @@ html.keyboard-open .atlas-lens-legend {
   .lx-group button { padding-inline: 7px; }
 }
 @media (max-height: 560px) {
-  .lx-place { width: clamp(185px, 27%, 250px); padding: 22px 11px 7px; }
+  .lx-place { width: min(310px, 100% - 205px); padding: 22px 11px 7px; }
   .lx-right { flex-direction: row-reverse; }
   .lx-right .lx-group { flex-direction: row; }
   .lx-place h2 { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .landmark-explorer:not(.lx-folded, .lx-orbital) .lx-line {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    max-height: 4lh;
+    overflow: auto;
+    touch-action: pan-y;
     font-size: 12px;
     line-height: 1.3;
   }
@@ -9062,7 +9062,7 @@ html.keyboard-open .atlas-lens-legend {
   }
   .lx-folded .lx-handle { width: calc(100% - 142px); right: auto; }
   .lx-folded .lx-place .lx-pager { display: flex; margin: 0; }
-  .lx-folded .lx-pager span { display: block; min-width: 41px; text-align: center; }
+  .lx-place .lx-pager span { display: block; min-width: 41px; text-align: center; }
   .lx-folded .lx-pager [data-lx="info"] { display: none; }
   .lx-folded .lx-place h2 { display: block; }
 }
@@ -9111,7 +9111,7 @@ html.keyboard-open .atlas-lens-legend {
 .lx-capital::before { content: '✦ '; color: #ffe8a4; }
 .lx-regions button {
   position: absolute;
-  transform: translate(-50%, -120%);
+  transform: translate(-50%, calc(-100% - 17px));
   min-height: 44px;
   padding: 0 12px;
   max-width: 176px;
@@ -9124,7 +9124,21 @@ html.keyboard-open .atlas-lens-legend {
   background: #071b2cdb;
 }
 .lx-regions button[hidden] { display: none; }
-.lx-regions button:active { transform: translate(-50%, -120%) scale(.96); }
+.lx-regions button::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 16px;
+  background: linear-gradient(#d4ffff, #7ef4e6);
+  box-shadow: 0 0 2px #081f30;
+  pointer-events: none;
+}
+.lx-regions button:active { transform: translate(-50%, calc(-100% - 17px)); }
+@media (min-width: 980px) {
+  .lx-orbital .lx-search { width: clamp(250px, 20vw, 340px); }
+}
 @media (max-width: 700px) {
   .lx-regions button { max-width: 128px; }
 }

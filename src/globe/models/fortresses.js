@@ -1,7 +1,7 @@
 import { historicQuarter, excavation } from './historic-quarters.js';
-import { addTree, addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
+import { addPoly, addStrut, addTree, addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
-import { addRelief } from './nature-relief.js';
+import { addRelief, terrainStrips } from './nature-relief.js';
 import { courtyardCastle } from './historic-stonework.js';
 
 // The ridge follows the descending rock shelf in courtyardCastle. These
@@ -100,6 +100,94 @@ function stoneFort(ctx, city, form) {
     addCyl(ctx, 0.002, 0.003, 0.153, 6, 'woodDark', -0.017, 0.032, 0.012);
     addBox(ctx, 0.052, 0.027, 0.004, 'crimson', 0.009, 0.155, 0.012);
     addSphere(ctx, 0.004, 6, 4, 'gold', -0.017, 0.185, 0.012);
+  }
+}
+
+// Shaki's shebeke windows are timber screens with coloured inserts. Join
+// the repeated inset panes by pigment so the fretwork costs a few meshes.
+function shakiPalace(ctx) {
+  const glass = terrainStrips(ctx, 'shaki_glass_' + ctx.detail);
+  const panes = ['crimson', 'faience', 'windowAmber', 'cobalt'];
+  addCyl(ctx, 0.143, 0.149, 0.014, 32, 'olive');
+  addBox(ctx, 0.226, 0.005, 0.076, 'limestone', 0, 0.014, -0.026);
+  addBox(ctx, 0.218, 0.077, 0.058, 'travertineLt', 0, 0.019, -0.026);
+  for (const y of [0.02, 0.056, 0.091]) {
+    addBox(ctx, 0.22, 0.004, 0.06, 'brick', 0, y, -0.026);
+    addBox(ctx, 0.221, 0.001, 0.061, 'marbleWarm', 0, y+0.0015, -0.026);
+  }
+  for (const floor of [0,1]) {
+    const y = 0.025+floor*0.036;
+    for (const bay of [-1,0,1]) {
+      const x = bay*0.082;
+      const half = bay ? 1 : 3;
+      const width = (half*2+1)*0.012;
+      addBox(ctx, width+0.003, 0.029, 0.0035, 'woodDark', x, y, 0.004).userData.feature = 'shebeke';
+      addBox(ctx, width, 0.022, 0.002, 'operaGlass', x, y+0.002, -0.055);
+      for (let j=-half; j<=half; j++) {
+        const u=x+j*0.012;
+        addBox(ctx, 0.0104, 0.026, 0.001, 'archShadow', u, y+0.0015, 0.0055);
+        const cols=ctx.hi ? 3 : 1, rows=ctx.hi ? 7 : 3;
+        for (let k=0; k<rows; k++) for (let col=0; col<cols; col++) {
+          const a=u+0.01*((col+0.5)/cols-0.5), b=y+0.002+0.025*(k+0.5)/rows;
+          const dx=0.0049/cols, dy=0.012/rows;
+          // Diagonal rails are the dark gaps between adjoining panes.
+          glass.join([[a,b-dy,0.0062],[a+dx,b,0.0062]], [[a-dx,b,0.0062],[a,b+dy,0.0062]],
+            [panes[(j+col+k+floor+4)%4]]);
+        }
+        if (ctx.hi) addBox(ctx, 0.011, 0.001, 0.001, 'woodWarm', u, y+0.015, 0.0066);
+      }
+      addBox(ctx, width+0.005, 0.002, 0.005, 'brick', x, y+0.029, 0.005);
+    }
+    for (const side of sides) {
+      const x = side*0.054;
+      addBox(ctx, 0.015, 0.029, 0.003, 'operaGlass', x, y-0.001, 0.004);
+      addArchedWall(ctx, 0.02, 0.031, 0.005, 0.013, 0.026, 'brick',
+        x, y-0.001, 0.007, 0, 1, 1, 1, { pointed:true });
+      if (floor) {
+        addBox(ctx, 0.022, 0.002, 0.011, 'woodDark', x, y-0.002, 0.01);
+        addBox(ctx, 0.021, 0.0016, 0.002, 'woodWarm', x, y+0.006, 0.014);
+        for (let i=-2;i<=2;i++) addBox(ctx, 0.0012, 0.007, 0.0012, 'woodDark', x+i*0.0045, y, 0.014);
+      } else {
+        for (let i=0;i<3;i++) addBox(ctx, 0.023, 0.002*(3-i), 0.005, 'limestone', x, 0.014, 0.014+i*0.005);
+      }
+      // Painted medallions on the narrow piers and end walls.
+      for (let i=0;i<4;i++) {
+        const h=y+0.0035+i*0.007;
+        addCyl(ctx, 0.0029, 0.0029, 0.001, 4, i%2 ? 'faience':'crimson', side*0.104, h, 0.003, Math.PI/2);
+        if (ctx.hi) for (let j=-2;j<=2;j++) {
+          addCyl(ctx, 0.003, 0.003, 0.001, 4, (i+j)%2 ? 'brick':'faience',
+            side*0.109, h, -0.026+0.01*j, 0, 0, -side*Math.PI/2);
+        }
+      }
+    }
+  }
+  glass.finish();
+
+  // Low four-sided tile roof with a deep shadow under the eaves.
+  addBox(ctx, 0.243, 0.005, 0.084, 'woodDark', 0, 0.095, -0.026);
+  const roof=terrainStrips(ctx, 'shaki_hip');
+  let last;
+  for (const [x,z] of [[-1,1],[1,1],[1,-1],[-1,-1],[-1,1]]) {
+    const row=[[x*0.122,0.1,z*0.043-0.026],[x*0.083,0.123,z*0.003-0.026]];
+    roof.join(last,row,['terracottaDk'],true);
+    addStrut(ctx,row[0],row[1],0.0025,0.0025,'brick');
+    last=row;
+  }
+  roof.finish();
+  addBox(ctx,0.168,0.003,0.007,'brick',0,0.122,-0.026);
+  addBox(ctx,0.092,0.006,0.048,'limestone',0,0.014,0.064);
+  addBox(ctx,0.084,0.001,0.04,'turquoise',0,0.02,0.064).userData.feature='shakiPool';
+  addCyl(ctx,0.002,0.004,0.009,8,'limestone',0,0.021,0.064);
+  addDome(ctx,0.009,0.4,12,4,'turquoise',0,0.029,0.064);
+  for (const side of sides) {
+    const x=side*0.105, z=side>0 ? 0.043 : 0.046;
+    addCyl(ctx,0.005,0.009,0.067,8,'woodWarm',x,0.014,z);
+    for (let i=0;i<5;i++) {
+      const a=i*Math.PI*0.4+side;
+      const crown=[x+0.018*Math.sin(a),0.089+0.013*Math.sin(3*a),z+0.017*Math.cos(a)];
+      addStrut(ctx,[x,0.05,z],crown,0.004,0.004,'woodWarm');
+      addPoly(ctx,'icosa',0.018,i%2?'emeraldLt':'olive',...crown,1,1.16,1,a);
+    }
   }
 }
 
@@ -204,6 +292,7 @@ function regionalFort(ctx, form) {
 
 export const fortresses = {
   fortress_castle(ctx, { variant, form = 0 } = {}) {
+    if (form === 12 && variant === 'citadel') return shakiPalace(ctx);
     if (form >= 6) return regionalFort(ctx, form);
     if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return fortifiedCourt(ctx, variant, form);
     if (variant === 'bastion' || variant === 'citadel') return stoneFort(ctx, variant === 'citadel', form);
