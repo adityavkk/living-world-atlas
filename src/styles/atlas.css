@@ -8973,6 +8973,13 @@ html.keyboard-open .atlas-lens-legend {
 }
 
 .lx-list-title { color: #ffe0a3; margin: 4px 8px 12px; line-height: 1.35; font-weight: 600; }
+.lx-place .lx-kicker {
+  display: inline-block;
+  background: #071b2c;
+  border-radius: 5px;
+  padding: 4px 7px;
+  text-shadow: none;
+}
 .lx-place { text-shadow: 0 1px 4px #021120, 0 0 15px #021120; }
 .landmark-explorer .lx-handle, .landmark-explorer [data-lx="tools"] { display: none; }
 .lx-limit {
@@ -9001,7 +9008,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-place {
     position: relative;
     border-radius: 20px;
-    background: #061829d9;
+    background: #071b2c;
     padding: 26px 14px 10px;
     width: min(100%, 440px);
     pointer-events: auto;
@@ -9029,7 +9036,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-place h2 { font-size: clamp(17px, 4.8vw, 21px); }
   .lx-details { bottom: 66px; }
   .lx-foot { gap: 8px; }
-  .lx-kicker { font-size: 10px; }
+  .lx-place .lx-kicker { font-size: 11px; padding: 0; }
 }
 @media (max-width: 760px) and (min-height: 561px) {
   .lx-place { margin-inline: auto; }

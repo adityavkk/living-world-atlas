@@ -1,6 +1,7 @@
 // Group houses into short street frontages. Separate foundations let the
 // lots step along a riverbank or hillside without tilting the architecture.
 const profiles = {
+  pristina: { walls: [0xad9584, 0xc5beae, 0xe4d7c4, 0xb27850], rise: 0.082, gap: 0.36, flat: true },
   tuff: { walls: [0xc58778, 0xdca993, 0xc4958b, 0xf1c7ab], rise: 0.042, gap: 0.14, flat: true },
   danube: { walls: [0xf4d7a2, 0xf9edcf, 0xcba493, 0xd2d7bc], roofs: [0x93412e, 0xa25138, 0xb36342, 0x71584c], rise: 0.023, gap: 0.12 },
   baixa: { walls: [0xf3ce92, 0xeac5aa, 0x89b5a8, 0xf7e6cc], roofs: [0x9a513b, 0xb4734a, 0x687976], rise: 0.026, gap: 0.14 },
@@ -22,7 +23,7 @@ const profiles = {
 
 export function districtStyle(country, landmark, id, biome) {
   if (id === 'modern_skyline') {
-    return { IL: 'stone', EG: 'stone', QA: 'medina', LI: 'alpine', XK: 'tile', ER: 'medina' }[country.iso2] || 'skyline';
+    return { IL: 'stone', EG: 'stone', QA: 'medina', LI: 'alpine', XK: 'pristina', ER: 'medina' }[country.iso2] || 'skyline';
   }
   if (/Yerevan Cascade/i.test(landmark.name)) return 'tuff';
   if (/Bratislava Castle/i.test(landmark.name)) return 'danube';
@@ -107,7 +108,11 @@ export function addDistrict(style, options) {
         const rim = spires || style === 'blue' ? 0xffefdb : tuff ? 0xe9b49d : 0xeacfaa;
         put('terrace',rim,a,top,b,w+0.001,spires ? 0.007 : 0.003,d+0.002,facing);
         put('terrace',tuff ? 0x84645e : wall,a,top+(spires ? 0.004 : 0.002),b,w*0.83,0.002,d*0.83,facing);
-        if (detailed && !spires && seed > 0.58) {
+        if (style === 'pristina') {
+          for (let y=grade+0.013;y<top-0.004;y+=0.012) {
+            put('terrace',0xeee9df,a,y,b,w+0.002,0.0025,d+0.006,facing);
+          }
+        } else if (detailed && !spires && seed > 0.58) {
           put('terrace',wall,a,top+0.008,b,w*0.55,0.013,d*0.43,facing);
         }
         if (style === 'stone' && seed < 0.28) put('crown',0xf4e7cd,a,top,b,w*0.46,0.014,d*0.46,facing);
@@ -129,12 +134,15 @@ export function addDistrict(style, options) {
         if (detailed || mansard || baixa) put('terrace',0xf5e4cb,a,top,b,w+0.001,0.003,d+0.003,facing);
         // A square pyramid over a rectangular footprint leaves the eaves
         // askew. Two pitches instead meet at a ridge parallel to the street.
-        if (danube || baixa || (detailed && !mansard && !east && seed > 0.39)) {
-          const run = d/2+0.003;
+        if (style === 'alpine') {
+          put('terrace',0x593323,a,top-0.009,b,w+0.002,0.005,d+0.009,facing);
+        }
+        if (danube || baixa || style === 'alpine' || (detailed && !mansard && !east && seed > 0.39)) {
+          const run = d/2+(style === 'alpine' ? 0.008 : 0.003);
           for (const side of [-1,1]) {
             const dz = side*run/2;
             put('terrace',roof,a+(turn ? dz : 0),top+rise/2,b+(turn ? 0 : dz),
-              Math.hypot(run,rise),0.003,w+0.001,facing+Math.PI/2,side*Math.atan2(rise,run));
+              Math.hypot(run,rise),0.003,w+(style === 'alpine' ? 0.009 : 0.001),facing+Math.PI/2,side*Math.atan2(rise,run));
           }
           put('terrace',roof,a,top+rise*0.36,b,w*0.97,rise*0.72,d*0.37,facing);
         } else {
@@ -159,7 +167,14 @@ export function addDistrict(style, options) {
 function streetTree(put,x,y,z,seed,baixa) {
   const h = 0.019 + seed*0.014;
   put('trunk',0x5e4631,x,y+h*0.35,z,0.003,h,0.003);
-  put('crown',baixa && seed>0.59 ? 0x9076b2 : seed>0.43 ? 0x537741 : 0x31644c,
+  if (baixa && seed>0.59) {
+    for (const i of [-1,0,1]) {
+      put('trunk',0x654532,x+i*h*0.13,y+h*0.68,z,0.0028,h*0.55,0.0028,0,-0.53*i);
+      put('crown',i===0 ? 0x9f86bb : 0x8661a4,x+i*h*0.29,y+h*(i ? 0.88 : 1.09),z+i*h*0.12,h*0.44,h*0.32,h*0.43);
+    }
+    return;
+  }
+  put('crown',seed>0.43 ? 0x537741 : 0x31644c,
     x,y+h,z,h*0.61,h*0.48,h*0.57);
 }
 

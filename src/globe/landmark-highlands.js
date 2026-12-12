@@ -38,7 +38,11 @@ function saryRidges(x, z, waves, level) {
   const divide = smoothstep(head + 0.022*fold, 0.16, 0.34)
     * (0.176 + 0.032*sin(30*x) + 0.024*cos(53*x+16*z) + 0.034*waves);
   const outlet = smoothstep(z,0.118,0.18) * (0.018+0.008*fold);
-  return level + max(bank*ridge, moraine, divide, outlet);
+  // The sculpted valley already carries the entire near mountainside.
+  // Start the distant watershed beyond its crests, overlapping only the
+  // low backs of the spurs so the upper rock bands remain continuous.
+  const join = smoothstep(hypot(x,z),0.105,0.159);
+  return level + max(bank*ridge, moraine, divide, outlet)*join;
 }
 
 export function highlandTerrain(simien, x, z, waves, y, level) {

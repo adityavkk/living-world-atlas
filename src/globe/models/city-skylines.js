@@ -63,26 +63,45 @@ function pristina(ctx) {
 }
 
 function doha(ctx) {
-  // Sand-coloured lens pairs overlap at varying angles around a courtyard.
-  for (let i=0; i<11; i++) {
-    const a=i*2*Math.PI/11;
-    const x=0.078*Math.sin(a), z=0.065*Math.cos(a);
-    const h=0.057+0.014*(1-Math.cos(a))+0.006*Math.sin(5*a);
-    addCyl(ctx,0.026,0.031,h,9,'travertine',x,0.014,z);
-    addCyl(ctx,0.031,0.031,0.014,9,'operaGlass',x,0.016,z);
-    addSphere(ctx,0.043,ctx.hi?20:12,8,'sandLight',x,0.037,z,1,0.125,1).rotation.set(0.28,a,-0.32);
-    for(const side of sides) {
-      const rx=side*(0.58+0.26*Math.sin(4*a));
-      const rz=0.48*Math.cos(3*a);
-      const y=h+0.006+side*0.01;
-      const r=0.048+0.009*Math.cos(3*a);
-      const top=addSphere(ctx,r,ctx.hi?24:12,8,side>0?'travertineLt':'sandLight',x,y,z,1,0.124,1);
-      top.rotation.set(rx,a,rz);
-      const rim=addTorus(ctx,r,0.0015,4,ctx.hi?24:12,'limestone',x,y,z);
-      rim.rotation.copy(top.rotation);
-      rim.rotateX(HALF_PI);
+  // The desert rose is a low chain of interlocked galleries enclosing
+  // a court. Sloping discs shade recessed glazing along the outer street.
+  const n=ctx.hi?36:18;
+  const lens=(x,y,z,r,tilt,heading,finish)=>{
+    const panel=addSphere(ctx,r,n,8,finish,x,y,z,1,0.076,1);
+    panel.rotation.set(tilt,heading,0,'YXZ');
+    if (ctx.hi) {
+      const ring=addTorus(ctx,r*0.993,0.00065,4,n,'limestone',x,y,z);
+      ring.rotation.copy(panel.rotation);
+      ring.rotateX(HALF_PI);
+    }
+  };
+  // Gallery centres, heights, roof pitches and radius in thousandths.
+  const chain=[
+    [-42,50,25,0.19,31],[-85,32,39,-0.39,40],[-91,-17,43,0.38,43],
+    [-61,-59,35,-0.22,39],[-12,-68,49,0.31,42],[44,-62,38,-0.37,43],
+    [87,-25,31,0.18,40],[79,25,42,-0.27,45],[40,55,32,0.25,36]
+  ];
+  for (const [i,[u,v,rise,tilt,size]] of chain.entries()) {
+    const x=u/1000, z=v/1000, h=rise/1000, r=size/1000;
+    const a=Math.atan2(x,z);
+    addCyl(ctx,r*0.66,r*0.58,h*0.74,14,'glassSky',x,0.014,z);
+    addCyl(ctx,r*0.65,r*0.64,h*0.34,14,'sandLight',x,0.014+h*0.69,z);
+    lens(x,0.014+h,z,r,tilt,a,'marbleWarm');
+    // Lean one disc into the street side of selected galleries. The
+    // lower edge meets the pavement and the upper edge cuts the roofline.
+    if(i%2 || i===4) {
+      const radius=r*0.75, slope=1.13;
+      lens(x+0.49*r*Math.sin(a),0.014+radius*Math.sin(slope),z+0.49*r*Math.cos(a),
+        radius,slope,a+0.26,'sandLight');
     }
   }
+  // Restored old palace with its arched courtyard visible in the centre.
+  addBox(ctx,0.065,0.025,0.027,'limestone',0,0.014,-0.018);
+  addBox(ctx,0.067,0.002,0.03,'marbleWarm',0,0.039,-0.018);
+  for(let i=-2;i<=2;i++) portal(ctx,i*0.012,0.014,-0.004,0.012,0.021,'marbleWarm');
+  addBox(ctx,0.079,0.002,0.071,'marbleWarm',0,0.014,0.032);
+  addBox(ctx,0.028,0.001,0.058,'turquoise',0,0.016,0.035);
+  for (const s of sides) addTree(ctx,'palm',s*0.056,0.014,0.095,0.62);
 }
 
 function asmara(ctx) {

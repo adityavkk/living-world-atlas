@@ -1,3 +1,4 @@
+import { coastalForts } from './coastal-forts.js';
 import { historicQuarter, excavation } from './historic-quarters.js';
 import { addPoly, addStrut, addTree, addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
@@ -295,6 +296,7 @@ export const fortresses = {
     if (form === 12 && variant === 'citadel') return shakiPalace(ctx);
     if (form >= 6) return regionalFort(ctx, form);
     if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return fortifiedCourt(ctx, variant, form);
+    if (variant === 'bastion' && coastalForts[ctx.country?.iso2]) return coastalForts[ctx.country.iso2](ctx);
     if (variant === 'bastion' || variant === 'citadel') return stoneFort(ctx, variant === 'citadel', form);
     const n = ctx.hi ? 12 : 8;
     addCyl(ctx, 0.134, 0.148, 0.024, 14, 'emerald', 0, 0, 0);

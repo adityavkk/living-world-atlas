@@ -1,21 +1,33 @@
+import { billabong, profiles, riverDetails, valleyLandmark } from './river-profiles.js';
 import { addCyl, addPoly, addTree } from './primitives.js';
 import { addBluff, addRelief, addSurf, terrainStrips } from './nature-relief.js';
 
 // Survey each rim along the river. Each row runs from the thalweg over the
 // cliff to the outer slope, so even a meandering channel has continuous banks.
-function gorge(ctx, form, dry, warm, cap, rock, seam) {
+function gorge(ctx, form, dry, warm, cap, rock, seam, iso) {
+  // Broader inhabited river valleys, narrow slots, and eroded plateaux
+  // have distinct cross sections even where they share their geology.
+  const [width0, relief0, phase = form] = {
+    AT: [0.031, 0.071, 1.2], DE: [0.028, 0.106, 2.5], RS: form === 2 ? [] : [0.032, 0.155, 3],
+    TW: [0.009, 0.192, 4], MR: [0.009, 0.16, 0.5], LB: [0.014, 0.17, 2],
+    UY: [0.015, 0.092, 1.7], ZA: [0.023, 0.13, 2.6], CG: [0.011, 0.136, 1.8],
+    NA: [0.021, 0.133, 3], TM: [0.01, 0.121, 3.7], TZ: [0.014, 0.08, 1.6],
+    MX: [0.01, 0.19, 4.1], ME: [0.017, 0.196, 2.8], AO: [0.008, 0.21, 3.8]
+  }[iso] || [];
+  if (iso === 'TW') { rock = 'graniteLt'; seam = 'marble'; }
+  if (iso === 'TM' || iso === 'CG') { rock = 'roseStone'; seam = iso === 'CG' ? 'terracotta' : 'limestone'; }
   const n = ctx.hi ? 48 : 22;
-  const surface = terrainStrips(ctx, `gorge_${form}_${n}_${cap}_${rock}`);
+  const surface = terrainStrips(ctx, `gorge_${iso}_${form}_${n}_${cap}_${rock}`);
   const amplitude = [0.024, 0.019, 0.061, 0.008, 0.025, 0.034][form];
-  const relief = [0.146, 0.119, 0.083, 0.099, 0.227, 0.164][form];
+  const relief = relief0 || [0.146, 0.119, 0.083, 0.099, 0.227, 0.164][form];
   for (const side of [-1, 1]) {
     let previous;
     for (let i = 0; i <= n; i++) {
       const t = i * 2 / n - 1, z = 0.139 * t;
       const taper = Math.sqrt(1 - t * t);
       const limit = Math.sqrt(0.145 ** 2 - z * z);
-      const center = amplitude * taper * Math.sin((form === 2 ? 8 : 4.8) * t + form);
-      const width = (form === 3 ? 0.007 : 0.016) + 0.013 * t * t;
+      const center = amplitude * taper * Math.sin((form === 2 ? 8 : 4.8) * t + phase);
+      const width = Math.min(limit - Math.abs(center) - 0.002, (width0 || (form === 3 ? 0.007 : 0.016)) + 0.013 * t * t);
       const rib = Math.cos(t * 14 + side * 1.1 + form) + 0.53 * Math.sin(31 * t + side);
       const h = relief * taper * (0.78 + 0.22 * Math.sin(5 * t + side * 2) + 0.1 * rib);
       const bank = center + side * width;
@@ -32,14 +44,20 @@ function gorge(ctx, form, dry, warm, cap, rock, seam) {
       surface.join(previous, row, ['oceanDeep', 'turquoise', dry ? 'sandLight' : 'graniteLt',
         rock, seam, rock, seam, rock, cap, cap, rock], side > 0);
       previous = row;
-      if (i % 4 === 1 && Math.abs(t) < 0.77 && !dry && cap !== 'basalt') {
+      if ((iso === 'AT' || iso === 'DE') && side === -1 && Math.abs(t) < 0.29) {
+        if (i === n / 2) valleyLandmark(ctx, iso, row[9]);
+      } else if (iso === 'MR' && i % 5 === 2 && Math.abs(t) < 0.63) {
+        addTree(ctx, 'palm', ...row[3], 0.68);
+      } else if (i % 4 === 1 && Math.abs(t) < 0.77 && !dry && cap !== 'basalt') {
         addTree(ctx, warm ? 'tropical' : 'pine', ...row[9], 0.38 + 0.08 * rib);
       }
       if (ctx.hi && i % 3 === 0) addPoly(ctx, 'icosa', 0.006, rock, ...row[2], 1.3, 0.75, 1);
     }
   }
   surface.finish();
-  if (form === 5) {
+  if (iso === 'ZA') {
+    for (let j = -1; j <= 1; j++) addBluff(ctx, -0.073, j * 0.048, 0.035, 0.169 + j * 0.015, j, 'roseStone', 'sandstone', 'olive');
+  } else if (form === 5 && !['TM', 'TZ', 'MX', 'AO'].includes(iso)) {
     // Isolated volcanic plugs rise above one rim.
     addRelief(ctx, 'arid', -0.082, -0.018, 0.043, 0.22, 0.3, rock, seam);
     addRelief(ctx, 'arid', -0.092, 0.024, 0.034, 0.149, 0.16, rock, seam);
@@ -90,26 +108,32 @@ function blowholes(ctx) {
   }
 }
 
-export function waterfallCanyon(ctx, { variant, biome, form = 0 } = {}) {
+export function waterfallCanyon(ctx, { landmark, country, variant, biome, form = 0 } = {}) {
   const dry = biome === 'desert';
   const warm = ['island', 'tropical', 'savanna'].includes(biome);
   const bare = dry || biome === 'arctic' || biome === 'polar';
   const cap = dry ? 'sandLight' : warm ? 'emerald' : bare ? 'basalt' : 'olive';
   const canyon = variant === 'gorge';
-  const lime = form === 3 || form === 7 || form === 10;
-  const rock = dry || (warm && canyon && form === 5) ? 'roseStone' : lime ? 'travertine' : 'basalt';
+  const name = landmark?.name || '';
+  const lime = /Kravica|Bassin Bleu|Semuc|Dunn|Plitvice/.test(name) ||
+    (!/Karfiguéla|Bouma|Karera|Dark View|Mount Agou/.test(name) && [3, 7, 10].includes(form));
+  const rock = /Karfiguéla|Kaieteur/.test(name) ? 'sandstone'
+    : dry || (warm && canyon && form === 5) ? 'roseStone' : lime ? 'travertine' : 'basalt';
   const seam = rock === 'roseStone' ? 'sandstone' : lime ? 'limestone' : 'granite';
   addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 28 : 16, 'turquoise');
-  if (canyon) return gorge(ctx, form, dry, warm, cap, rock, seam);
+  if (canyon) return gorge(ctx, form, dry, warm, cap, rock, seam, country?.iso2);
   if (form === 6) return kpatawee(ctx);
   if (form === 8) return maletsunyane(ctx);
   if (form === 12) return blowholes(ctx);
 
-  const course = courses[form], n = ctx.hi ? 54 : 28;
-  const surface = terrainStrips(ctx, `falls_${form}_${n}_${cap}_${rock}`);
+  if (name.includes('Kakadu')) return billabong(ctx);
+  const id = Object.keys(profiles).find(key => name.includes(key));
+  const course = profiles[id] || courses[form], n = ctx.hi ? 54 : 28;
+  const surface = terrainStrips(ctx, `falls_${id || form}_${n}_${cap}_${rock}`);
   const plunge = form === 4 || form === 11 || form === 1;
   const twin = form === 1;
-  const forest = !bare;
+  const forest = !bare && !['Gullfoss', 'Malolotja', 'Mutarazi'].includes(id);
+  const treeStyle = id === 'Kravica' ? 'broadleaf' : warm ? 'tropical' : 'pine';
   let previous;
   for (let i = 0; i <= n; i++) {
     const t = 2 * i / n - 1, x = t * 123;
@@ -168,7 +192,7 @@ export function waterfallCanyon(ctx, { variant, biome, form = 0 } = {}) {
       addPoly(ctx, 'dodeca', 0.012, i % 3 ? rock : seam, x / 1000, y / 1000,
         brink / 1000, r * 96, r * 63, r * 87, rib);
       if (forest && (k < 2 || Math.abs(x) > 60)) {
-        addTree(ctx, warm ? 'tropical' : 'pine', x / 1000, y / 1000 + r * 0.39,
+        addTree(ctx, treeStyle, x / 1000, y / 1000 + r * 0.39,
           brink / 1000, 0.69 + 0.15 * rib);
       }
     }
@@ -177,15 +201,17 @@ export function waterfallCanyon(ctx, { variant, biome, form = 0 } = {}) {
   }
   surface.finish();
 
-  if (form !== 2) {
+  const skirt = !['Kalandula', 'Kravica', 'Boyoma', 'Gullfoss', 'Kongou', 'Semuc', 'Dunn',
+    'Boali', 'Chamarel', 'Plitvice', 'Blue Nile'].includes(id);
+  if (form !== 2 && skirt) {
     for (const side of [-1, 1]) {
       const x = side * 0.091, z = 0.047 + side * 0.011;
       const h = (plunge ? 0.103 : lime ? 0.064 : 0.051) + side * 0.017;
       addRelief(ctx, warm ? 'tropical' : 'rolling', x, z, 0.042, h, side, rock, cap);
-      if (forest) addTree(ctx, warm ? 'tropical' : 'pine', x, h, z, 0.87);
+      if (forest) addTree(ctx, treeStyle, x, h, z, 0.87);
     }
   }
-  if (form === 2) {
+  if (form === 2 && !id) {
     for (const [x, z, r] of [[-0.079, 0.041, 0.029], [-0.026, 0.078, 0.019],
       [0.015, 0.031, 0.027], [0.073, 0.07, 0.022], [0.102, 0.004, 0.014]]) {
       addPoly(ctx, 'dodeca', r, rock, x, 0.013, z, 1, 0.58, 1.54);
@@ -194,6 +220,7 @@ export function waterfallCanyon(ctx, { variant, biome, form = 0 } = {}) {
       addSurf(ctx, x, z + r * 0.52, r, 0.39, 1.82);
     }
   } else {
+    riverDetails(ctx, id);
     const [z, , run, streams] = course.at(-1);
     for (const [a, b] of streams) {
       addSurf(ctx, (a + b) / 2000, (z + run) / 1000, (b - a + 33) / 2000, 0.55, 2.08);

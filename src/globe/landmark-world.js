@@ -5,6 +5,7 @@ import { batchTurntable } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
+import { coastMask } from './landmark-coast-mask.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -100,10 +101,10 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader: `
-      uniform sampler2D uDayMap, uNightMap, uNormalMap, uSpecMap;
+      uniform sampler2D uDayMap, uNightMap, uNormalMap, uSpecMap, landMask;
       uniform highp sampler3D grain;
       uniform float altitude;
-      uniform float night, planetOpacity;
+      uniform float night, planetOpacity, hasMask;
       varying vec2 vUv; varying vec3 vNormal, eye;
       void main(){
         vec3 n=normalize(vNormal);
@@ -131,7 +132,21 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
           // would sample the same level as the day map and give zero contrast.
           vec3 low=textureLod(uDayMap,vUv,1.7).rgb;
           terrain=max(vec3(.0),terrain+.46*(day-low));
-          terrain=mix(terrain,vec3(.81,.92,1.),guide*.09);
+          // Blend the photographic globe into a shaded relief map. Use
+          // the vector coastline at regional scale, retaining polar ice.
+          float land=texture2D(landMask,vUv).r;
+          float coast=smoothstep(.34,.66,land);
+          float value=dot(day,vec3(.2126,.7152,.0722));
+          float desert=smoothstep(.018,.19,day.r-day.b)*smoothstep(-.015,.08,day.r-day.g);
+          vec3 ground=mix(vec3(.135,.253,.115),vec3(.56,.363,.175),desert);
+          ground=mix(ground,day,.37)*(.81+value*.57);
+          ground*=clamp(1.+dot(relief.xy,vec2(-1.2,.98))+.16*a+.24*b+.13*c,.49,1.54);
+          ground=mix(ground,vec3(.82,.88,.87),smoothstep(.52,.84,value));
+          vec3 sea=mix(vec3(.012,.068,.165),vec3(.039,.263,.343),clamp(.25+land+.23*a+.14*b,0.,1.));
+          vec3 atlas=mix(sea,ground,coast);
+          float cartography=hasMask*(1.-smoothstep(1.05,3.24,altitude))*smoothstep(.018,.088,vUv.y);
+          terrain=mix(terrain,atlas,cartography);
+          terrain=mix(terrain,vec3(.81,.92,1.),guide*.054);
           day=mix(day,terrain,detail);
         }
         // Preserve the colour and fissures of sea ice in bright polar imagery.
@@ -188,7 +203,7 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
       vertexShader: `
         varying float facing;
         void main(){
-          vec4 p=modelViewMatrix*vec4(position,1.);
+          vec4 p=modelViewMatrix*vec4(normalize(position)*10.,1.);
           facing=dot(normalize(normalMatrix*position),normalize(-p.xyz));
           gl_Position=projectionMatrix*p;
         }`,
@@ -220,7 +235,10 @@ export class LandmarkWorld {
       approach: { value: 0 }, altitude: { value: 0 },
       coverage: { value: 0 }, planetOpacity: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
     };
-    const { earthMesh, countryBoundaries } = globe.getWorldRefs();
+    const { earthMesh, countryBoundaries, geoByIso } = globe.getWorldRefs();
+    this.quality = new LandscapeQuality(navigator, matchMedia('(pointer: coarse)').matches, devicePixelRatio);
+    this.uniforms.landMask = { value: coastMask(geoByIso, this.quality.level === 0 ? 2048 : 4096) };
+    this.uniforms.hasMask = { value: this.uniforms.landMask.value ? 1 : 0 };
     this.approach = approachLayer(this.uniforms);
     this.scene.add(this.approach);
     this.cache = new Map();
@@ -238,7 +256,6 @@ export class LandmarkWorld {
     this.sun.position.set(-0.62, 1, 0.52);
     this.sun.castShadow = true;
     const shadow = this.sun.shadow;
-    this.quality = new LandscapeQuality(navigator, matchMedia('(pointer: coarse)').matches, devicePixelRatio);
     const size = this.quality.shadowSize || 512;
     shadow.mapSize.set(size, size);
     Object.assign(shadow.camera, { left: -0.45, right: 0.45, bottom: -0.45, top: 0.58, near: 0.16, far: 2.8 });
@@ -308,6 +325,18 @@ export class LandmarkWorld {
     if (this.model.modelId === 'waterfall_canyon' && this.model.form === 8) {
       this.home = Math.max(this.home, 0.59);
       this.focusHeight = 0.126;
+    }
+    if (this.land.channel && this.land.wildlife) {
+      this.focusZ = 0.067;
+      this.focusHeight = 0.019;
+    }
+    if (this.land.district === 'tuff') {
+      this.focusZ = 0.06;
+      this.home = Math.max(this.home,0.62);
+    }
+    if (this.model.modelId === 'modern_skyline' && this.land.seafront) {
+      this.home = Math.max(this.home,0.46);
+      this.focusZ = -0.027;
     }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
@@ -640,7 +669,8 @@ export class LandmarkWorld {
     this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night);
     this.scene.fog.near = Math.max(0.04, d - 0.055);
-    this.scene.fog.far = Math.min(2.28, d + (this.land.underwater ? 0.45 : 1.68));
+    const visibility = this.land.underwater ? 0.45 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
+    this.scene.fog.far = Math.min(2.28, d + visibility);
     renderer.render(this.scene, camera);
   }
 
@@ -667,6 +697,7 @@ export class LandmarkWorld {
     for (const entry of this.cache.values()) release(entry.root);
     this.cache.clear();
     this.uniforms.grain.value.dispose();
+    this.uniforms.landMask.value?.dispose();
     release(this.scene);
   }
 }

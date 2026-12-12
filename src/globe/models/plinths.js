@@ -46,6 +46,7 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
   if (landmark) {
     const info = getLandmarkModelInfo(landmark, country);
     const cleanName = stripDiacritics(landmark?.name || '').toLowerCase();
+    if (/skellig michael/.test(cleanName)) return 'island';
     if (/shaki khans|bratislava castle|yerevan cascade|maputo central/.test(cleanName)) return 'park';
     if (info.archetype === 'coastal_dunes') return 'dunes';
     if (/isfahan|masada|mogao caves|itchan kala|lake turkana/.test(cleanName)) return 'desert';

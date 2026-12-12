@@ -124,29 +124,41 @@ export function historicQuarter(ctx, variant) {
 function oldNisa(ctx) {
   const floor = 0.049;
   addCyl(ctx, 0.132, 0.146, floor-0.012, 27, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
-  const ridge = terrainStrips(ctx, 'nisaRim_' + ctx.detail);
-  const path = [[-12,106],[-96,62],[-102,-64],[72,-91],[111,34],[13,105]];
-  const count = ctx.hi ? 40 : 18;
+  const rampart = terrainStrips(ctx, 'nisaCurtain_' + ctx.detail);
+  const path = [[-14,106],[-96,62],[-102,-64],[72,-91],[111,34],[14,105]];
   let last;
+  // Long level stretches alternate with rectangular, battered towers.
+  // The broken southern side is lower and opens onto the entrance ramp.
   for (let side=0;side<path.length-1;side++) {
     const [a,b]=path[side], [c,d]=path[side+1];
-    for (let i=side ? 1 : 0;i<=count;i++) {
+    const length=Math.hypot(c-a,d-b);
+    const angle=Math.atan2(b-d,c-a);
+    const bays=Math.round(length/38);
+    const count=bays*(ctx.hi ? 5 : 2);
+    for(let i=side?1:0;i<=count;i++) {
       const t=i/count;
       const x=(a+(c-a)*t)/1000, z=(b+(d-b)*t)/1000;
-      const u=side+t;
-      const rise=Math.min(1,u*6,(5-u)*6);
-      const buttress=Math.cos(2*Math.PI*6*u)**4;
-      const ripple=Math.sin(31*u)+0.43*Math.sin(73*u);
-      const width = 0.013 + 0.003*buttress + 0.0015*ripple;
-      const h=0.002+rise*(0.026-0.138*z+0.005*ripple+0.004*buttress);
-      const point=(s,y)=>[x+s*width*x/0.1, floor+y, z+s*width*z/0.1];
-      const row=[point(1.29,-0.004),point(0.7,h*0.47),point(0.46,h*0.89),
-        point(0.22,h),point(-0.34,h*0.96),point(-0.55,h*0.78),point(-1,-0.003)];
-      ridge.join(last,row,['sandstone','adobe','adobe','sandstone','sandstone','adobe']);
+      const h=0.029-0.125*z+0.0012*Math.sin(i+side);
+      const point=(s,y)=>[x*(1+s),floor+y,z*(1+s)];
+      const row=[point(0.099,-0.003),point(0.073,h*0.43),point(0.061,h-0.0015),
+        point(0.048,h),point(-0.039,h),point(-0.052,h-0.001),point(-0.072,-0.002)];
+      rampart.join(last,row,['adobe','sandstone','adobe','sandLight','adobe','sandstone']);
       last=row;
     }
+    for(let i=0;i<bays+(side===4?1:0);i++) {
+      const x=(a+(c-a)*i/bays)/1000, z=(b+(d-b)*i/bays)/1000;
+      const h=0.036-0.12*z+0.003*Math.sin(7*side+i);
+      const corner=!i || i===bays;
+      const width=corner ? 0.021 : 0.016;
+      const u=x*1.043, v=z*1.043;
+      addBox(ctx,width+0.003,h*0.42,0.024,'adobe',u,floor-0.002,v,0,angle);
+      addBox(ctx,width,h*0.63,0.020,'adobe',u,floor+h*0.38,v,0,angle);
+      addBox(ctx,width-0.001,0.0015,0.019,'sandstone',u,floor+h*1.01,v,0,angle);
+      if(ctx.hi) addBox(ctx,0.0019,0.005,0.001,'woodDark',
+        u+Math.sin(angle)*0.01,floor+h-0.009,v+Math.cos(angle)*0.01,0,angle);
+    }
   }
-  ridge.finish();
+  rampart.finish();
 
   // Three nested courts with door gaps and low room divisions. Stumps
   // mark the four original supports of the Square Hall.

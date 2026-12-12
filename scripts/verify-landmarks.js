@@ -1,5 +1,6 @@
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
+import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
@@ -15,6 +16,22 @@ import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { semonkongWidth } from '../src/globe/landmark-waterways.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
+
+// One pixel per degree makes sphere orientation and date-line wrap explicit.
+{
+  const box = (x,y,d) => ({ unwrapped: [[x,y],[x+d,y],[x+d,y+d],[x,y+d],[x,y]] });
+  const polygons = [{ rings:[box(-20,30,20),box(-15,35,5)] }, { rings:[box(175,-20,10)] }];
+  const mask = coastMask(new Map([['test',{ polygons }]]),360);
+  const sample = (x,y) => mask.image.data[(y+90)*360+x+180];
+  assert.equal(sample(-16,35),255);
+  assert.equal(sample(-13,37),0,'Lake lost inside land polygon');
+  assert.equal(sample(-13,-37),0,'Upside-down coastline');
+  assert.equal(sample(178,-17),255);
+  assert.equal(sample(-179,-17),255);
+  assert.equal(sample(0,-17),0,'Antimeridian island stretched around the globe');
+  mask.dispose();
+  assert.equal(coastMask(null,360),null);
+}
 
 // Use the catalogue's independent subject labels to catch a match on an
 // incidental word in a tagline. Mixed sites have both human and natural
@@ -166,6 +183,21 @@ function checkLandscape(landmark, country, model, label) {
   if (/bibliotheca alexandrina|katara cultural village|white city of tel aviv/i.test(label)) {
     assert(landscape.seafront && landscape.heightAt(0,-0.45) < 0.002, label + ' missing waterfront');
   }
+  if (/galle dutch fort/i.test(label)) {
+    assert(landscape.heightAt(-0.058,0.083) <= landscape.groundLevel+0.0002, label + ' fishermen need water');
+  }
+  if (/chobe riverfront/i.test(label)) {
+    assert(landscape.channel && landscape.caps.length > 1, label + ' missing channel');
+    for (const x of [-0.22,0.22]) {
+      const transect = Array.from({length:41},(_,i) => landscape.heightAt(x,(i-20)/100));
+      assert(Math.min(...transect)<landscape.groundLevel, label + ' river ends at perimeter');
+    }
+  }
+  if (/bibliotheca alexandrina/i.test(label)) assert.equal(instances('qaitbay'),1);
+  if (/white city of tel aviv/i.test(label)) assert.equal(instances('jaffa'),1);
+  if (/old québec/i.test(label)) assert.equal(parts('frontenac').length,1,label);
+  if (/mutsamudu citadel/i.test(label)) assert.equal(parts('citadel').length,1,label);
+  if (/san pedro de la roca/i.test(label)) assert.equal(parts('battery').length,4,label);
   if (/soroca medieval/i.test(label)) assert(landscape.heightAt(0,-0.365) < 0.002, label + ' missing Dniester');
   if (/fortresses of nisa/i.test(label)) {
     assert.equal(landscape.district, 'kopet_dag', label);

@@ -1,3 +1,4 @@
+import { savannaSite } from './savanna-sites.js';
 import { forestScene } from './forest-scenes.js';
 import { TWO_PI, addBox, addCyl, addCone, addDome, addSphere, addPoly, addStrut, addTree } from './primitives.js';
 
@@ -36,12 +37,13 @@ export function addBaobab(ctx, x, z, height, width) {
   }
 }
 
-export function baobabSavanna(ctx, { variant, form = 0 } = {}) {
+export function baobabSavanna(ctx, { landmark, variant, form = 0 } = {}) {
   const dry = variant === 'dry_scrub';
   const plains = dry || variant === 'grassland';
   const trees = stands[form];
   const side = trees[0][0] < 0 ? 1 : -1;
   addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 24 : 14, dry ? 'sandLight' : 'savannaGrass');
+  if (savannaSite(ctx, landmark?.name, addBaobab)) return;
   if (!dry) {
     const px = side * 0.039, pz = 0.078, yaw = 0.32 * side;
     const width = form % 2 ? 0.041 : 0.058;

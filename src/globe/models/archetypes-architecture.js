@@ -1,6 +1,7 @@
 import { Shape, ExtrudeGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addSphere, addTorus, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
+import { cathedralSites } from './cathedral-sites.js';
 import { sanctuary } from './historic-stonework.js';
 import { merchantQuarter } from './merchant-quarter.js';
 import { modernCities, civicSites, townSquares } from './city-skylines.js';
@@ -42,7 +43,61 @@ function palaceBays(ctx, x, z, count, spacing, top, angle) {
   }
 }
 
+// The station has a long, symmetrical arcaded frontage. The ribbed
+// copper cupola sits on a short glazed drum behind the entrance clock.
+function maputoStation(ctx) {
+  const n = ctx.hi ? 24 : 12;
+  const mint = 'faience';
+  addBox(ctx,0.266,0.005,0.102,'limestone',0,0.014,-0.009);
+  addBox(ctx,0.246,0.049,0.066,mint,0,0.019,-0.021);
+  addGableRoof(ctx,0.249,0.071,0.016,'slateRoof',0,0.068,-0.021);
+  for (const side of sides) {
+    const x=side*0.109;
+    addBox(ctx,0.038,0.064,0.073,mint,x,0.019,-0.003);
+    for (const y of [0.019,0.05,0.081]) addBox(ctx,0.041,0.003,0.075,'whitewash',x,y,-0.003);
+    for (const dz of sides) addBox(ctx,0.003,0.064,0.004,'marbleWarm',x+dz*0.017,0.019,0.034);
+    for (const y of [0.023,0.054]) for (const dx of sides) {
+      addBox(ctx,0.009,0.019,0.003,'operaGlass',x+dx*0.007, y,0.034);
+      addBox(ctx,0.012,0.002,0.004,'marbleWarm',x+dx*0.007, y+0.019,0.035);
+    }
+    addGableRoof(ctx,0.075,0.041,0.014,'slateRoof',x,0.084,-0.003,HALF_PI);
+    for (let i=0;i<4;i++) {
+      const u=side*(0.042+i*0.0135);
+      portal(ctx,u,0.019,0.013,0.0135,0.026,'whitewash',false,i%2?'windowAmber':'operaGlass');
+      addBox(ctx,0.008,0.014,0.003,'operaGlass',u,0.05,0.012);
+      addBox(ctx,0.002,0.02,0.013,'marbleWarm',u+side*0.006,0.047,0.018);
+      if (ctx.hi) for (const dx of [-0.004,0,0.004]) addCyl(ctx,0.0007,0.0008,0.007,5,'whitewash',u+dx,0.047,0.023);
+    }
+    for (const y of [0.045,0.053,0.067]) addBox(ctx,0.055,0.002,0.015,'marbleWarm',side*0.063,y,0.018);
+  }
+  addBox(ctx,0.071,0.066,0.074,mint,0,0.018,-0.003);
+  for(let i=-1;i<=1;i++) portal(ctx,i*0.021,0.018,0.035,0.021,0.035,'whitewash');
+  for (let i=-2;i<=2;i++) {
+    addBox(ctx,0.008,0.015,0.003,'windowAmber',i*0.012,0.056,0.035);
+    addBox(ctx,0.002,0.023,0.006,'marbleWarm',i*0.014,0.054,0.038);
+  }
+  for (const y of [0.052,0.076,0.082]) addBox(ctx,0.076,0.003,0.084,'marbleWarm',0,y,0);
+  addCyl(ctx,0.03,0.03,0.013,n,'slateRoof',0,0.085,-0.003);
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    addCyl(ctx,0.0017,0.0017,0.014,6,'whitewash',0.03*Math.cos(a),0.085,0.03*Math.sin(a)-0.003);
+    if (!ctx.hi) continue;
+    const point=t=>[0.0314*Math.cos(t)*Math.cos(a),0.101+0.028*Math.sin(t),0.0314*Math.cos(t)*Math.sin(a)-0.003];
+    for(let j=0;j<6;j++) addStrut(ctx,point(j*Math.PI/12),point((j+1)*Math.PI/12),0.00085,0.0008,'steel');
+  }
+  addCyl(ctx,0.033,0.033,0.004,n,'marbleWarm',0,0.097,-0.003);
+  addDome(ctx,0.031,0.90,n,10,mint,0,0.101,-0.003);
+  addCyl(ctx,0.005,0.006,0.008,8,'ironDark',0,0.128,-0.003);
+  addDome(ctx,0.006,1,10,5,mint,0,0.136,-0.003);
+  addCone(ctx,0.0016,0.011,6,'gold',0,0.142,-0.003);
+  addCyl(ctx,0.0115,0.0115,0.006,20,'marbleWarm',0,0.082,0.037,HALF_PI);
+  addTorus(ctx,0.010,0.001,5,18,'ironBronze',0,0.082,0.043);
+  addBox(ctx,0.001,0.007,0.001,'ironDark',0,0.082,0.044);
+  addBox(ctx,0.005,0.001,0.001,'ironDark',-0.002,0.082,0.044);
+}
+
 function civicLandmark(ctx, form) {
+  if (form === 10) return maputoStation(ctx);
   if (form === 6) {
     // Yerevan Cascade. Stairs on both sides connect the fountain terraces.
     for (let i = 0; i < 5; i++) {
@@ -104,8 +159,8 @@ function civicLandmark(ctx, form) {
     portal(ctx, 0, 0.014, 0.097, 0.03, 0.042, 'limestone');
     return;
   }
-  const tower = form === 3, station = form === 10, royal = form === 7;
-  const wall = tower ? 'limestone' : station ? 'verdigris' : royal ? 'marble' : 'ochrePlaza';
+  const tower = form === 3, royal = form === 7;
+  const wall = tower ? 'limestone' : royal ? 'marble' : 'ochrePlaza';
   const top = tower ? 0.122 : 0.1;
   addBox(ctx, 0.218, top - 0.014, 0.086, wall, 0, 0.014, -0.02);
   palaceBays(ctx, 0, 0.023, 11, 0.0195, top, 0);
@@ -121,13 +176,13 @@ function civicLandmark(ctx, form) {
   } else {
     for (const s of sides) {
       addBox(ctx, 0.046, 0.103, 0.061, wall, s * 0.084, 0.014, 0.042);
-      addPyramid(ctx, 0.034, 0.044, royal ? 'gold' : station ? 'verdigris' : 'terracottaDk', s * 0.084, 0.117, 0.042);
+      addPyramid(ctx, 0.034, 0.044, royal ? 'gold' : 'terracottaDk', s * 0.084, 0.117, 0.042);
       palaceBays(ctx, s * 0.084, 0.073, 2, 0.021, 0.117, 0);
     }
-    if (station || royal) {
+    if (royal) {
       addCyl(ctx, 0.048, 0.051, 0.052, 16, wall, 0, 0.097, -0.006);
-      addDome(ctx, 0.051, royal ? 1.32 : 0.85, 16, 8, royal ? 'gold' : 'verdigris', 0, 0.149, -0.006);
-      addCyl(ctx, 0.001, 0.003, 0.027, 6, 'gold', 0, royal ? 0.215 : 0.192, -0.006);
+      addDome(ctx, 0.051, 1.32, 16, 8, 'gold', 0, 0.149, -0.006);
+      addCyl(ctx, 0.001, 0.003, 0.027, 6, 'gold', 0, 0.215, -0.006);
     }
   }
   for (let i = -1; i <= 1; i++) portal(ctx, i * 0.024, 0.014, 0.024, 0.024, 0.046, 'travertine');
@@ -341,11 +396,17 @@ export const builders = {
     addSphere(ctx, 0.0065, 6, 4, 'lanternWarm', -0.018, 0.042, 0.010);
   },
 
-  cathedral_spire(ctx, { variant } = {}) {
+  cathedral_spire(ctx, { variant, country } = {}) {
     if (variant) return sanctuary(ctx, variant);
+    const site = cathedralSites[country?.iso2];
+    if (site) return site(ctx);
+    const antwerp = country?.iso2 === 'BE';
+    const malabo = country?.iso2 === 'GQ';
+    const stone = malabo ? 'whitewash' : 'limestone';
+    const roof = malabo ? 'slateBlue' : 'slateRoof';
     addBox(ctx, 0.178, 0.014, 0.214, 'limestone', 0, 0, 0);
     addBox(ctx, 0.070, 0.124, 0.158, 'travertine', 0, 0.014, -0.010);
-    addGableRoof(ctx, 0.166, 0.082, 0.054, 'slateRoof', 0, 0.138, -0.010, HALF_PI);
+    addGableRoof(ctx, 0.166, 0.082, 0.054, roof, 0, 0.138, -0.010, HALF_PI);
     addBox(ctx, 0.156, 0.100, 0.046, 'limestone', 0, 0.014, -0.026);
     addGableRoof(ctx, 0.162, 0.054, 0.050, 'slateBlue', 0, 0.114, -0.026);
     addCyl(ctx, 0.028, 0.029, 0.100, 10, 'limestone', 0, 0.014, -0.084);
@@ -361,14 +422,34 @@ export const builders = {
     }
     for (const s of sides) {
       const x = s * 0.048;
-      addBox(ctx, 0.042, 0.142, 0.048, 'limestone', x, 0.014, 0.060);
+      addBox(ctx, 0.042, 0.142, 0.048, stone, x, 0.014, 0.060);
       portal(ctx, x, 0.032, 0.085, 0.026, 0.074, 'travertine', true, 'windowAmber');
-      addArchedWall(ctx, 0.042, 0.050, 0.044, 0.020, 0.044, 'marbleWarm', x, 0.156, 0.060, 0, 1, 1, 1, { pointed: true });
-      for (const y of [0.128, 0.151, 0.206]) addBox(ctx, 0.048, 0.006, 0.052, 'travertine', x, y, 0.060);
-      addCone(ctx, 0.028, 0.110, 8, 'slateRoof', x, 0.212, 0.060);
-      if (ctx.hi) for (const dx of sides) for (const dz of sides) {
-        addPyramid(ctx, 0.006, 0.036, 'limestone', x + dx * 0.019, 0.212, 0.060 + dz * 0.020);
+      if (antwerp && s === 1) {
+        // Only the north tower reached its openwork crown.
+        addBox(ctx, 0.048, 0.006, 0.052, stone, x, 0.156, 0.060);
+        addPyramid(ctx, 0.022, 0.014, roof, x, 0.162, 0.060);
+      } else {
+        addArchedWall(ctx, 0.042, 0.050, 0.044, 0.020, 0.044, 'marbleWarm', x, 0.156, 0.060, 0, 1, 1, 1, { pointed: true });
+        for (const y of [0.128, 0.151, 0.206]) addBox(ctx, 0.048, 0.006, 0.052, stone, x, y, 0.060);
+        if (antwerp) {
+          for (let j = 0; j < 3; j++) {
+            const y = 0.212 + j * 0.028, r = 0.021 - j * 0.004;
+            addCyl(ctx, r + 0.001, r + 0.002, 0.003, 8, stone, x, y + 0.025, 0.060);
+            for (let k = 0; k < 8; k++) {
+              const a = k * Math.PI / 4;
+              addCyl(ctx, 0.0018, 0.0026, 0.025, 5, 'travertineLt', x + r*Math.sin(a), y, 0.060 + r*Math.cos(a));
+            }
+          }
+          addCone(ctx, 0.014, 0.048, 8, stone, x, 0.296, 0.060);
+          addSphere(ctx, 0.0035, 8, 5, 'gold', x, 0.344, 0.060);
+        } else {
+          addCone(ctx, 0.028, 0.110, 8, roof, x, 0.212, 0.060);
+        }
+        if (ctx.hi) for (const dx of sides) for (const dz of sides) {
+          addPyramid(ctx, 0.006, 0.036, stone, x + dx * 0.019, 0.212, 0.060 + dz * 0.020);
+        }
       }
+      if (malabo) addTree(ctx, 'palm', s * 0.09, 0.014, 0.045, 0.84);
       for (const z of [-0.076, 0.014, 0.039]) {
         addBox(ctx, 0.013, 0.071, 0.014, 'travertine', s * 0.070, 0.014, z);
         addPyramid(ctx, 0.009, 0.028, 'slateBlue', s * 0.070, 0.085, z);

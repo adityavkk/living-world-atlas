@@ -1,4 +1,6 @@
-import { addBox, addCyl, addGableRoof, addSphere, addTree, addPoly, addStrut, addArchedWall, addDome } from './primitives.js';
+import { harbourSite } from './harbour-sites.js';
+import { waterside } from './waterside-parts.js';
+import { addPyramid, addBox, addCyl, addGableRoof, addSphere, addTree, addPoly, addStrut, addArchedWall, addDome } from './primitives.js';
 
 // The waterfront can be a fortified quay, a continuous balcony street, a
 // promenade market, a cupola square, timber stores or a river landing.
@@ -55,9 +57,79 @@ function landing(ctx, form, plan) {
   if (form >= 4) for (const x of [-0.046, 0.048]) addTree(ctx, 'broadleaf', x, 0.026, 0.008, 0.85);
 }
 
+function sacredHouses(ctx) {
+  const {slab,round,truss,tree} = waterside(ctx);
+  for (const [x,z,r,y] of [[-44,-29,41,50],[52,-34,30,38]]) {
+    for (const sign of [-1,1]) for (const end of [-1,1]) {
+      round(x+sign*r*0.58,z+end*r*0.55,12,3,y-12,'woodDark',4);
+    }
+    slab(x,z,y,2*r,r*1.6,6,'woodWarm');
+    slab(x,z,y+6,r*1.45,r*1.45,22,'woodDark');
+    slab(x,z+r*0.74,y+9,13,2,19,'archShadow');
+    addPyramid(ctx,r/1000,r*0.0023,'woodWarm',x/1000,(y+28)/1000,z/1000);
+    const apex=y+28+r*2.3;
+    for (const sign of [-1,1]) {
+      truss([x,z,apex-4],[x+sign*13,z,apex+7],3,4,'woodDark');
+      truss([x+r*0.25*sign,z+r*0.8,y],[x+r*0.25*sign,z+r*1.48,12],2,3,'woodWarm');
+    }
+    for (let i=1;i<=5;i++) slab(x,z+r*(0.8+0.11*i),y-(y-12)*i/6,r*0.5,3,2,'woodWarm');
+  }
+  for (let i=0;i<3;i++) {
+    slab(-4,76-i*14,12,118-i*12,20,5+i*4,'limestone');
+    slab(-4,76-i*14,17+i*4,112-i*12,12,1.5,'turquoise');
+  }
+  tree(-91,19,12,'tropical',0.92);
+  tree(92,6,12,'palm',1.02);
+}
+
+function vigan(ctx) {
+  const {slab,roof} = waterside(ctx);
+  for (const s of [-1,1]) for (let i=-1;i<=1;i++) {
+    const x=s*67,z=i*60,h=i?35:42;
+    slab(x,z,12,48,59,h,'limestone');
+    slab(x-s*24,z,13,3,18,h-6,'woodDark');
+    slab(x,z,12+h,57,60,31,'woodWarm');
+    roof(x,z,43+h,60,63,19,'terracotta',Math.PI/2);
+    for(let j=-2;j<=2;j++) {
+      slab(x-s*29,z+j*11,18+h,2,9,17,'windowAmber');
+      if(ctx.hi) slab(x-s*30,z+j*11,18+h,1,1,17,'woodDark');
+    }
+    if(i===1) for(const dx of [-17,0,17]) slab(x+dx,z+31,18+h,13,2,17,'windowAmber');
+  }
+  for (const x of [-32,32]) {
+    slab(x,0,12,5,215,3,'travertineLt');
+    for (const z of [-64,42]) {
+      slab(x,z,15,2,2,36,'ironDark');
+      slab(x,z,51,7,7,9,'lanternWarm');
+      roof(x,z,60,10,10,6,'slateRoof');
+    }
+  }
+}
+
+function coveredBridge(ctx) {
+  const {slab,roof,round} = waterside(ctx);
+  slab(0,60,12,174,54,1.6,'turquoise');
+  for (const x of [-94,94]) slab(x,60,12,28,60,12,'limestone');
+  for(let i=-2;i<=2;i++) {
+    const x=i*33, y=34-4*Math.abs(i);
+    slab(x,60,y,34,38,6,'woodWarm');
+    for (const z of [45,75]) {
+      round(x,z,13,3,y-13,'granite');
+      slab(x,z,y+6,3,3,24,'terracottaDk');
+      slab(x,z,y+12,33,2,2,'terracottaDk');
+    }
+    roof(x,60,y+30,36,46,12,'slateRoof');
+  }
+}
+
 export function merchantQuarter(ctx, variant) {
   const port = variant === 'quayside';
   addCyl(ctx, 0.145, 0.15, 0.012, 28, port ? 'oceanDeep' : 'travertine');
+  if (port && harbourSite(ctx)) return;
+  const id = ctx.country?.iso2;
+  if (!port && id === 'TL') return sacredHouses(ctx);
+  if (!port && id === 'PH') return vigan(ctx);
+  const hoiAn = !port && id === 'VN' && !/hanoi/i.test(ctx.landmark?.name);
   const form = ctx.form ?? 0;
   const plan = port ? waterfronts[form] : { lots: waterfronts[1].lots, height: 0.065 };
   if (port) landing(ctx, form, plan);
@@ -75,7 +147,8 @@ export function merchantQuarter(ctx, variant) {
       addBox(ctx, 0.04, 0.003, 0.063, 'woodDark', x, base + h + 0.035, -0.044);
       for (const sign of [-1, 1]) addBox(ctx, 0.011, 0.017, 0.003, 'woodWarm', x + 0.009 * sign, base + h + 0.014, -0.016);
     }
-    const material = ['pastelBlue', 'whitewash', 'ochrePlaza', 'pastelCoral', 'travertineLt'][index];
+    const material = hoiAn && i%2 === 0 ? 'ochrePlaza' :
+      ['pastelBlue', 'whitewash', 'ochrePlaza', 'pastelCoral', 'travertineLt'][index];
     addBox(ctx, w, h, 0.067, material, x, base, z);
     if (civic || (port && form === 1)) {
       addBox(ctx, w + 0.002, 0.006, 0.071, 'marbleWarm', x, base + h, z);
@@ -105,13 +178,14 @@ export function merchantQuarter(ctx, variant) {
     }
   }
   if (port) return;
+  if (hoiAn) coveredBridge(ctx);
   for (const x of [-0.083, 0.083]) {
-    addTree(ctx, 'tropical', x, base, 0.07, 1.02);
-    addCyl(ctx, 0.0015, 0.0023, 0.075, 6, 'woodDark', x, base, 0.039);
+    if (!hoiAn) addTree(ctx, 'tropical', x, base, 0.07, 1.02);
+    addCyl(ctx, 0.0015, 0.0023, hoiAn ? 0.09 : 0.075, 6, 'woodDark', x, base, 0.039);
   }
   for (let i = -6; i <= 6; i++) {
-    const x = i * 0.012, y = 0.072 + x * x * 2;
+    const x = i * 0.012, y = (hoiAn ? 0.086 : 0.072) + x * x * 2;
     addSphere(ctx, 0.005, 8, 5, i % 2 ? 'lanternWarm' : 'crimson', x, y - 0.006, 0.039, 1, 1.3, 1);
-    if (i < 6) addStrut(ctx, [x, y, 0.039], [x + 0.012, 0.072 + (x + 0.012) ** 2 * 2, 0.039], 0.001, 0.001, 'woodDark');
+    if (i < 6) addStrut(ctx, [x, y, 0.039], [x + 0.012, (hoiAn ? 0.086 : 0.072) + (x + 0.012) ** 2 * 2, 0.039], 0.001, 0.001, 'woodDark');
   }
 }

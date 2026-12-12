@@ -193,9 +193,10 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     : String(country?.biome || landmark?.biome || 'temperate').toLowerCase();
   const variant = info.variant || '';
   const form = siteForm(info, landmark, country);
-  // These civic families include site-specific facades even within one form.
-  const civic = ['modern_skyline', 'historic_hall', 'colonial_plaza'].includes(info.archetype);
-  const identity = civic ? [country?.iso2, landmark?.name] : [];
+  // Country and name select local architecture or terrain within these forms.
+  const siteSpecific = ['modern_skyline', 'historic_hall', 'colonial_plaza', 'cathedral_spire',
+    'lake_wetland', 'baobab_savanna', 'waterfall_canyon', 'fortress_castle'].includes(info.archetype);
+  const identity = siteSpecific ? [country?.iso2, landmark?.name] : [];
   const metricKey = JSON.stringify(info.isBespoke ? [detail, info.modelId] :
     [detail, info.archetype, biome, form, variant, ...identity]);
 
@@ -211,6 +212,8 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     const ctx = makeCtx(poolName, detail);
     const builder = BESPOKE_BUILDERS[info.modelId] || ARCHETYPE_BUILDERS[info.archetype] || ARCHETYPE_BUILDERS.ancient_ruins;
     ctx.form = form;
+    ctx.country = country;
+    ctx.landmark = landmark;
     if (!info.isBespoke) ctx.palette = sitePalette(info.modelId, form);
     builder(ctx, { landmark, country, biome, detail, variant, form });
     if (!info.isBespoke) {

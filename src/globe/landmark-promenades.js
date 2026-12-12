@@ -37,17 +37,57 @@ export function promenade(iso, put, height, random) {
       }
     }
   }
-  if (iso==='IL' || iso==='EG') {
-    // Limestone breakwater and lateen sails offshore.
-    for (let i=0;i<19;i++) {
-      const t=i/18, x=0.36-0.24*t*t, z=-0.14-0.31*t;
-      put('rock',0xaa967d,x,0.004,z,0.028,0.016,0.022,t);
+  if (iso==='EG') easternHarbour(put);
+  if (iso==='IL') jaffa(put);
+}
+
+// Fort Qaitbay closes the western arm of Alexandria's Eastern Harbour.
+function easternHarbour(put) {
+  for (let i=0;i<24;i++) {
+    const t=i/23, x=0.32-0.24*t*t, z=-0.164-0.32*t;
+    put('rock',i%2 ? 0xb2a08e : 0xc4ae91,x,0,z,0.035,0.013,0.025,t);
+    put('terrace',0xe1c396,x,0.01,z,0.036,0.009,0.034,0.94*t);
+  }
+  put('terrace',0xb79468,0.08,0.008,-0.484,0.143,0.026,0.099);
+  put('qaitbay',0xe4c28d,0.08,0.046,-0.484,0.079,0.056,0.063);
+  for (const i of [-1,1]) {
+    for (const j of [-1,1]) {
+      const x=0.08+i*0.037,z=-0.484+j*0.031;
+      put('turret',0xeccf9d,x,0.05,z,0.011,0.062,0.011);
+      put('turret',0xffe1a7,x,0.079,z,0.013,0.007,0.013);
     }
-    for(let i=0;i<4;i++) {
-      const x=-0.38+i*0.214,z=-0.59-0.05*Math.sin(i*3.4);
-      put('hull',0x7b4228,x,0.002,z,0.033,0.008,0.011);
-      put('trunk',0x5a4338,x,0.028,z,0.002,0.051,0.002);
-      put('sail',0xfff1d0,x+0.008,0.032,z,0.017,0.041,0.002,0,0.44);
+    for(let k=-2;k<=2;k++) {
+      put('terrace',0xe6c183,0.08+0.012*k,0.076,-0.484+i*0.029,0.007,0.008,0.005);
+      put('door',0x79513c,0.08+0.012*k,0.058,-0.484+i*0.0315,0.003,0.011,0.002);
     }
+  }
+  for (const [x,z] of [[-0.246,-0.37],[-0.07,-0.61]]) {
+    put('hull',0x7b4228,x,0.002,z,0.033,0.008,0.011);
+    put('trunk',0x5a4338,x,0.028,z,0.002,0.051,0.002);
+    put('sail',0xfff1d0,x+0.008,0.032,z,0.017,0.041,0.002,0,0.44);
+  }
+}
+
+// Rising limestone town, the campanile of St Peter's and the old fishing quay.
+function jaffa(put) {
+  for (let row=0;row<4;row++) {
+    const z=-0.399+row*0.047;
+    for (let i=-2;i<=2;i++) {
+      const x=-0.266+i*0.047+0.009*(row%2);
+      const h=0.035+row*0.011+0.021*Math.cos(i*1.24+row*0.6);
+      put('house', [0xe6b080,0xf1cd9a,0xd59865][(row+i+3)%3],x,h/2,z,0.046,h,0.052);
+      put('terrace',0xf7e3bb,x,h,z,0.048,0.004,0.054);
+    }
+  }
+  put('jaffa',0xf4c488,-0.277,0.065,-0.314,0.028,0.13,0.03);
+  put('terrace',0xffe4bf,-0.277,0.109,-0.314,0.032,0.004,0.034);
+  put('door',0x593c2a,-0.277,0.119,-0.314,0.01,0.014,0.031);
+  put('roof',0xa45839,-0.277,0.141,-0.314,0.023,0.026,0.023,Math.PI/4);
+  put('quay',0xb89a7c,-0.238,0.004,-0.43,0.316,0.018,0.017);
+  put('quay',0x917663,-0.085,0.004,-0.372,0.015,0.018,0.126);
+  for(let i=0;i<6;i++) {
+    const x=-0.315+0.031*i;
+    put('hull',i%2 ? 0x518997 : 0xe5d7bd,x,0.003,-0.468,0.026,0.008,0.011,1.32);
+    put('terrace',0xf6e8cc,x,0.012,-0.469,0.011,0.009,0.014);
   }
 }

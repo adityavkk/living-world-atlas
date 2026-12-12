@@ -214,6 +214,7 @@ async function checkPhoneGestures(cdp, stats) {
     return el.textContent.trim() && el.getBoundingClientRect().height > 0 && el.scrollHeight <= el.clientHeight + 1;
   })`);
   if (!contextVisible) throw new Error('Expanded landscape sheet lost its location or description');
+  await checkLocationContrast(cdp);
   await cdp.screenshot('explorer-sheet-expanded');
   await swipe(expanded.x, expanded.y, 0, 66);
   await sleep(280);
@@ -234,6 +235,26 @@ async function checkPhoneGestures(cdp, stats) {
   if (moved < 0.2 || glide < 0.004 || residual > 0.006) throw new Error('Touch orbit did not move, glide and settle');
 }
 
+// Measure rendered sRGB styles against an opaque backing. A translucent
+// panel could otherwise pass while the same text disappears over snow.
+async function checkLocationContrast(cdp) {
+  const result = await cdp.eval(`(() => {
+    const text = document.querySelector('.lx-place .lx-kicker');
+    function luminance(rgb) {
+      const [r,g,b,alpha=1] = rgb.match(/[0-9.]+/g).map(Number);
+      if (alpha !== 1) throw new Error('Translucent location label');
+      const linear = x => x <= 10.31475 ? x/3294.6 : ((x/255+0.055)/1.055)**2.4;
+      return 0.2126*linear(r) + 0.7152*linear(g) + 0.0722*linear(b);
+    }
+    const style = getComputedStyle(text);
+    const a = luminance(style.color), b = luminance(style.backgroundColor);
+    const ratio = (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+    return { width: innerWidth, visible: !!text.offsetWidth, ratio: Number(ratio.toFixed(2)) };
+  })()`);
+  console.log('[Explorer location contrast]',result);
+  if (!result.visible || !(result.ratio >= 4.5)) throw new Error('Location label contrast failed');
+}
+
 // Exercise real mouse/touch input on the full-window canvas. Inspect the
 // camera as well as the buttons so a broken input binding fails verification.
 async function checkLandmarkExplorer(cdp, touch) {
@@ -243,6 +264,7 @@ async function checkLandmarkExplorer(cdp, touch) {
   await sleep(1500);
   const start = await stats();
   if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
+  await checkLocationContrast(cdp);
   await click('play');
   const { fps, p95 } = await cdp.eval(`new Promise(resolve => {
     const frames = [];
