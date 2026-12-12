@@ -1,4 +1,4 @@
-// The collapsed phone journal pairs the same previous/next actions as a visit
+// Both phone sheet sizes pair the same previous/next actions as a visit
 // with a native chooser that can show every landmark's full name.
 export function phoneLandmarks(landmarks, escapeHtml) {
   if (landmarks.length < 2) return '';
@@ -11,7 +11,6 @@ export function phoneLandmarks(landmarks, escapeHtml) {
     ${step(-1, 'Previous landmark', 'm13 4-6 6 6 6')}
     <label>All ${landmarks.length} landmarks
       <select aria-label="Choose a landmark">
-        <option disabled selected value="">Choose a landmark</option>
         ${landmarks.map((lm,i) => `<option value="${i}">${escapeHtml(lm.name)}</option>`).join('')}
       </select>
     </label>
@@ -21,11 +20,9 @@ export function phoneLandmarks(landmarks, escapeHtml) {
 
 export function bindJournalPlaces(panel, count, current, select) {
   const picker = panel.querySelector('.journal-places select');
+  if (picker) picker.value = String(current());
   picker?.addEventListener('change', () => {
-    if (!picker.value) return;
-    const index = Number(picker.value);
-    picker.value = '';
-    select(index);
+    if (picker.value !== '') select(Number(picker.value));
   });
   panel.querySelectorAll('[data-place-step]').forEach(button => {
     button.addEventListener('click', () => select((current() + Number(button.dataset.placeStep) + count) % count));

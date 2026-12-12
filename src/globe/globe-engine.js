@@ -1,3 +1,4 @@
+import { RegionalImagery } from './regional-imagery.js';
 import { spaceLandmarkPins } from './landmark-spacing.js';
 import * as THREE from 'three';
 import {
@@ -1964,9 +1965,10 @@ export class GlobeEngine {
     const phCloud = makeSolidTexture(0, 0, 0, 255);
     this._placeholderTextures.push(phDay, phNight, phSpec, phNorm, phCloud);
 
-    // Earth Sphere (128x64)
-    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 128, 64);
+    this.regionalImagery = new RegionalImagery(phDay);
+    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 256, 128);
     this._earthUniforms = {
+      ...this.regionalImagery.uniforms,
       uDayMap: { value: phDay },
       uNightMap: { value: phNight },
       uSpecMap: { value: phSpec },
@@ -5167,6 +5169,7 @@ export class GlobeEngine {
       camera: this.camera,
       renderer: this.renderer,
       earthMesh: this._earthMesh,
+      regionalImagery: this.regionalImagery,
       mapSymbols: [this._ambientLandmarksGroup, this._countryDetailGroup].filter(Boolean),
       countryBoundaries: this._bordersMesh?.geometry,
       countryByIso: this.countryByIso,
@@ -7031,6 +7034,10 @@ export class GlobeEngine {
   _renderFrame(nowMs) {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this._lastFrameMs) / 1000));
     this._lastFrameMs = nowMs;
+    if (!this._landmarkPresentation && this.camDist < 16 && this.lens === 'satellite') {
+      this.regionalImagery?.focus(this.camLat, this.camLon);
+    }
+    this.regionalImagery?.update(dt);
     if (this._landmarkPresentation) {
       // Lighting is shared with the district even while navigation is paused.
       this._updateSunUniforms(1 - Math.exp(-5 * dt));
@@ -7705,6 +7712,7 @@ export class GlobeEngine {
 
     // Dispose textures
     for (const tex of this._placeholderTextures) tex.dispose();
+    this.regionalImagery?.dispose();
     for (const tex of this._loadedTextures) tex.dispose();
     this._placeholderTextures = [];
     this._loadedTextures = [];

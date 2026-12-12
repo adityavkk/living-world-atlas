@@ -1653,6 +1653,8 @@ export class DossierUI {
     const title = this.rootEl?.querySelector('[data-role="diorama-model-name"]');
     const count = this.rootEl?.querySelector('[data-role="place-count"]');
     const visit = this.rootEl?.querySelector('[data-action="explore-landmark"]');
+    const picker = this.rootEl?.querySelector('.journal-places select');
+    if (picker) picker.value = String(index);
     if (title) title.textContent = landmark.name;
     if (count) count.textContent = index < 0 ? 'Landmark' : `Landmark ${index + 1} of ${this._country.landmarks.length}`;
     if (visit) visit.setAttribute('aria-label', `Visit ${landmark.name}`);

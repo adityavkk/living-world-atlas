@@ -2,6 +2,7 @@
 
 ## Earth Surface Textures (`assets/textures/`)
 - `earth_day.jpg`, `earth_day_8k.jpg` — NASA Blue Marble Next Generation (Public Domain, Credit: NASA Earth Observatory / Visible Earth)
+- `relief/august-*.webp` uses the [NASA Earth Observatory Blue Marble August composite with topography and bathymetry](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), tiled at the original 21,600 × 10,800 resolution.
 - `earth_night.jpg` — NASA Black Marble Earth at Night (Public Domain, Credit: NASA Earth Observatory / Suomi NPP VIIRS)
 - `earth_normal.jpg`, `earth_specular.jpg`, `earth_clouds.jpg` — NASA / Three.js Open Planet Textures (MIT / Public Domain)
 

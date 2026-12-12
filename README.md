@@ -25,6 +25,8 @@ During a visit, **Search** shows the 12 closest landmarks across borders. Type t
 
 **Layers** holds the satellite map options. During a visit, use the sliders button for the compass and zoom controls. Press and hold an icon to see its name. Drag or tap the information panel's handle to fold it away.
 
-The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. Close-up views use illustrated terrain, buildings and vegetation. Some city scenes use mapped streets and simplify distances to show related sites together. Open the information panel for details and credits.
+The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. As you zoom in, four nearby tiles from [NASA’s August Blue Marble composite](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) add terrain detail. All 128 tiles are available offline after the initial download.
+
+Close-up views use illustrated terrain, buildings and vegetation. Some city scenes use mapped streets and simplify distances to show related sites together. Open the information panel for details and credits.
 
 Created in [T3 Code](https://t3.codes).

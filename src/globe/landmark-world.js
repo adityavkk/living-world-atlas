@@ -378,6 +378,7 @@ export class LandmarkWorld {
     }
     this.index = index;
     this.needsNeighbors = true;
+    this.route.imagery?.focus(landmark.lat, landmark.lon, true);
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
     this.fit();
     this.viewpoint = scenicView(landmark.name) ?? alternateView(this.model, this.land, this.focusHeight, this.focusZ);

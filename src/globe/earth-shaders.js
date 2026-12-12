@@ -77,6 +77,8 @@ export const EARTH_VERT = /* glsl */ `
 
 export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uDayMap;
+  uniform sampler2D uRegional[4];
+  uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
   uniform sampler2D uNormalMap;
@@ -138,6 +140,21 @@ export const EARTH_FRAG = /* glsl */ `
     return exp(-d * d);
   }
 
+  // Transfer actual relief and terrain detail from the NASA mosaic while
+  // retaining the global image's colour balance and ocean treatment.
+  vec3 regionalDetail(sampler2D tile, vec3 cell, vec2 pos, float lod, vec3 base) {
+    vec2 q = pos - cell.xy;
+    vec2 edge = min(q, 1. - q);
+    float inside = min(edge.x, edge.y);
+    if (cell.z <= 0. || inside <= 0.) return base;
+    vec3 sampleRGB = textureLod(tile, q, lod).rgb;
+    vec3 mean = textureLod(tile, q, max(lod + 1., 2.1)).rgb;
+    float ratio = (dot(sampleRGB, vec3(.25,.6,.15)) + .022) /
+                  (dot(mean, vec3(.25,.6,.15)) + .022);
+    float fade = smoothstep(.0, .035, inside) * cell.z;
+    return base * mix(1., clamp(ratio, .47, 1.78), fade);
+  }
+
   void main() {
     vec3 p = normalize(vObj);
 
@@ -156,6 +173,16 @@ export const EARTH_FRAG = /* glsl */ `
       vec3 localMean = textureLod(uDayMap, uv, 1.8).rgb;
       vec3 contrast = clamp(dayTex - localMean, -0.09, 0.09);
       dayTex = clamp(dayTex + 0.62 * closeView * contrast, 0.0, 1.0);
+    }
+    float detail = 1. - smoothstep(.38, .92, max(footprint.x, footprint.y));
+    if (detail > .01 && uLensOpacity < .15 && uHasTextures > .99) {
+      vec2 pos = uv * vec2(16.,8.);
+      float lod = max(0., log2(max(.001,max(footprint.x,footprint.y))*2.6367));
+      vec3 region = regionalDetail(uRegional[0], uTile[0], pos, lod, dayTex);
+      region = regionalDetail(uRegional[1], uTile[1], pos, lod, region);
+      region = regionalDetail(uRegional[2], uTile[2], pos, lod, region);
+      region = regionalDetail(uRegional[3], uTile[3], pos, lod, region);
+      dayTex = mix(dayTex, region, detail);
     }
     float specTex = texture2D(uSpecMap, uv).r;
     vec3 normTex = texture2D(uNormalMap, uv).rgb;

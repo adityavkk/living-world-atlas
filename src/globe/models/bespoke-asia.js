@@ -76,6 +76,33 @@ function crag(ctx, x, z, radius, height, seed, terrain, foliage) {
   }
 }
 
+// Share normals around the limestone flutes, including the closing seam. Wet
+// rock fades into pale calcite above the notch cut by the tide.
+function halongCliff(rings, seed) {
+  const count = rings[0].length;
+  const xyz = [], tint = [], triangles = [];
+  const wet = new THREE.Color(0x607681), dry = new THREE.Color(0xc9c8bf);
+  const stone = new THREE.Color();
+  rings.forEach((ring, row) => ring.forEach(([x, y, z], i) => {
+    const a = TWO_PI * i / count;
+    const streak = Math.sin(11 * a + seed + y) + 0.6 * Math.sin(6 * a - seed + 2 * y);
+    const seam = Math.sin(37 * y + 2 * x - z + seed);
+    stone.copy(wet).lerp(dry, THREE.MathUtils.smoothstep(y, 0.025, 0.24))
+      .multiplyScalar(0.93 + 0.12 * streak + 0.07 * seam);
+    xyz.push(x, y, z);
+    tint.push(stone.r, stone.g, stone.b);
+    if (row === 0) return;
+    const u = row * count + i, v = row * count + (i + 1) % count;
+    triangles.push(u - count, v - count, u, u, v - count, v);
+  }));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  geo.setIndex(triangles);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export const builders = {
   komodo(ctx) {
     // Padar's narrow saddle separates three bays with contrasting beaches.
@@ -1393,37 +1420,42 @@ export const builders = {
     addCyl(ctx, 0.148, 0.152, 0.012, hi ? 64 : 32, 'turquoise');
     // Sea caves at the waterline undercut the foot of the fluted limestone.
     // Adjacent bands share every vertex, including the irregular forest edge.
-    const islands = [[-0.082, -0.028, 0.047, 0.148], [-0.035, -0.077, 0.045, 0.211],
-      [0.022, -0.087, 0.034, 0.092], [0.083, -0.017, 0.046, 0.172],
-      [-0.104, 0.047, 0.024, 0.072], [0.051, -0.019, 0.024, 0.085],
-      [0.093, 0.040, 0.021, 0.054]];
-    islands.forEach(([x, z, r, h], index) => {
+    // Each stack has a distinct summit offset and shoulder width.
+    const islands = [[-0.082, -0.028, 0.047, 0.140, -0.32, 1.17], [-0.035, -0.077, 0.045, 0.211, 0.20, 0.77],
+      [0.022, -0.087, 0.034, 0.113, 0.21, 0.92], [0.083, -0.017, 0.046, 0.172, 0.36, 1.08],
+      [-0.104, 0.047, 0.024, 0.068, -0.23, 0.91], [0.051, -0.019, 0.024, 0.085, -0.33, 0.81],
+      [0.093, 0.040, 0.021, 0.054, 0.17, 1.22]];
+    islands.forEach(([x, z, r, h, offset, shoulder], index) => {
       const seed = index * 2.6 + 1;
-      const count = hi ? 44 : 22;
-      const profile = [[0, 0.85], [0.045, 0.74], [0.095, 1], [0.20, 0.96],
-        [0.39, 0.93], [0.56, 0.86], [0.69, 0.80], [0.77, 0.75],
-        [0.85, 0.65], [0.91, 0.54], [0.97, 0.35], [1, 0.14]];
-      const rings = profile.map(([t, width], k) => Array.from({ length: count }, (_, i) => {
+      const count = hi ? 56 : 24;
+      const wall = [[0, 0.81], [0.038, 0.78], [0.092, 1], [0.15, 0.95],
+        [0.23, 0.98], [0.31, 0.92], [0.34, 0.96], [0.44, 0.93], [0.52, 0.86],
+        [0.56, 0.91], [0.64, 0.83], [0.70, 0.81], [0.77, 0.75]];
+      const crown = wall.length - 1;
+      const profile = wall.concat([[0.85, 0.65], [0.91, 0.54], [0.97, 0.35], [1, 0.14]]);
+      const rings = profile.map(([t, width]) => Array.from({ length: count }, (_, i) => {
         const a = TWO_PI * i / count;
-        const ridge = Math.sin(3 * a + seed) * 0.15 + Math.cos(5 * a - seed) * 0.085
-          + 0.07 * Math.sin(9 * a + 3 * t) + 0.033 * Math.sin(14 * a + seed);
-        const radius = width * (1 + ridge + 0.05 * Math.sin(4 * a + k + seed));
-        const lean = t * (0.28 * Math.cos(seed) + 0.12 * Math.sin(t * 5 + seed));
-        const treeLine = Math.min(t, 1.04 - t) * (0.24 * Math.sin(3 * a + seed + t)
-          + 0.11 * Math.sin(7 * a + seed) + 0.09 * Math.cos(2 * a - seed));
+        const ridge = Math.sin(3 * a + seed) * 0.15 + Math.cos(5 * a - seed + t) * 0.085
+          + 0.068 * Math.sin(9 * a + 3 * t) + 0.036 * Math.sin(16 * a + seed + 6 * t);
+        const taper = 1 + (shoulder - 1) * THREE.MathUtils.smoothstep(t, 0.24, 0.88);
+        const radius = width * taper * (1 + ridge + 0.056 * Math.sin(4 * a + 17 * t + seed));
+        const lean = t * (offset + 0.10 * Math.sin(t * 5 + seed));
+        const treeLine = Math.min(0.55 * t, 1.04 - t) * (0.21 * Math.sin(3 * a + seed + t)
+          + 0.075 * Math.sin(7 * a + seed) + 0.18 * Math.cos(a - seed));
         return [radius * Math.sin(a) + lean, t + treeLine,
           radius * Math.cos(a) * 0.84 + t * 0.17 * Math.sin(seed)];
       }));
-      for (const [start, end, mat] of [[0, 2, 'basalt'], [2, 3, 'granite'], [3, 7, 'graniteLt'],
-        [7, 9, 'forestDark'], [9, 11, 'emerald']]) {
+      attachMesh(ctx, 'halong_cliff_' + index + '_' + count,
+        () => halongCliff(rings.slice(0, crown + 1), seed), 'bedrock', x, 0.012, z, 0, 0, 0, r, h, r);
+      for (const [start, end, mat] of [[crown, crown + 2, 'forestDark'], [crown + 2, crown + 4, 'emerald']]) {
         attachMesh(ctx, 'halong_' + index + '_' + start + '_' + count,
-          () => loft(rings.slice(start, end + 1), end === 11), mat, x, 0.012, z, 0, 0, 0, r, h, r);
+          () => loft(rings.slice(start, end + 1), end === profile.length - 1), mat, x, 0.012, z, 0, 0, 0, r, h, r);
       }
       // Drapes of vegetation follow the rock contours down from the canopy.
       for (let j = 0; j < (hi ? 5 : 3); j++) {
         const k = (Math.floor((index * 0.38 + j * 0.39) * count)) % count;
-        const foot = 5 + (j + index) % 2;
-        const strip = rings.slice(foot, 9).map((ring, level) => {
+        const foot = crown - 2 - (j + index) % 3;
+        const strip = rings.slice(foot, crown + 2).map((ring, level) => {
           const [dx, dy, dz] = ring[(k + level % 2) % count];
           const width = Math.min(0.18, 0.074 + level * 0.048);
           if (level < 2) addPoly(ctx, 'icosa', r * width * 1.3, level ? 'emerald' : 'forestDark',
@@ -1435,16 +1467,18 @@ export const builders = {
           () => loft(strip, true, true), j % 2 ? 'emerald' : 'forestDark', x, 0.012, z, 0, 0, 0, r, h, r);
       }
       for (let i = 0; i < (hi ? 42 : 14); i++) {
-        const row = 7 + i % 5;
+        const row = crown + i % 5;
         const [dx, dy, dz] = rings[row][(i * 13 + index) % count];
-        const size = r * (0.14 + 0.045 * Math.sin(i * 2.11 + seed));
-        addPoly(ctx, hi ? 'dodeca' : 'icosa', size, ['forestDark', 'emerald', 'olive', 'emerald'][i % 4],
-          x + dx * r, 0.012 + dy * h, z + dz * r, 1.2, row < 8 ? 1.65 : 0.9, 1, i);
+        const size = r * (0.125 + 0.045 * Math.sin(i * 2.11 + seed));
+        const leaf = row > crown + 2 && i % 3 === 0 ? 'emeraldLt' : ['forestDark', 'emerald', 'olive', 'emerald'][i % 4];
+        addPoly(ctx, hi ? 'dodeca' : 'icosa', size, leaf,
+          x + dx * r, 0.012 + dy * h, z + dz * r, 1.2, row === crown ? 1.65 : 0.9, 1, i);
       }
       addCyl(ctx, r, r, 0.001, count, 'oceanDeep', x, 0.0112 + index * 0.00007, z).scale.z = 0.85;
     });
 
     // A shallow junk hull with upswept ends, a raised stern and a covered cabin.
+    const firstPart = ctx.group.children.length;
     const center = 0.072;
     const contour = (width, depth, y, lift) => Array.from({ length: 24 }, (_, i) => {
       const a = TWO_PI * i / 24, u = Math.sin(a);
@@ -1488,7 +1522,7 @@ export const builders = {
       const rows = 7, cols = hi ? 10 : 5;
       const mast = 0.047 + scale * 0.090;
       addCyl(ctx, 0.001, 0.0017, mast - 0.028, 6, 'woodDark', x, 0.028, center);
-      addSphere(ctx, 0.002, 6, 4, 'lanternWarm', x, mast, center);
+      addSphere(ctx, 0.0026, 6, 4, 'lanternWarm', x, mast, center);
       const sail = (u, t) => [
         x + scale * (0.010 - 0.004 * t - u * (0.052 - 0.024 * t ** 3 + 0.005 * Math.sin(t * Math.PI))),
         0.047 + scale * (0.083 * t + u * (0.001 + 0.014 * t)),
@@ -1520,6 +1554,13 @@ export const builders = {
         addStrut(ctx, tie, sail(u, 1), 0.0007, 0.0007, 'woodDark');
         addStrut(ctx, tie, [u ? -0.059 : 0.059, 0.035, center - 0.005], 0.0006, 0.0006, 'woodDark');
       }
+    }
+    // Scale rigging, hull and wake about the waterline, keeping the lamps
+    // and both sails in the open channel between the foreground stacks.
+    const pivot = new THREE.Vector3(0, 0.012, center);
+    for (const part of ctx.group.children.slice(firstPart)) {
+      part.position.sub(pivot).multiplyScalar(0.7).add(pivot);
+      part.scale.multiplyScalar(0.7);
     }
   },
 

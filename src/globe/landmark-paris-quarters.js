@@ -5,7 +5,7 @@ export const avenue = .213, crossStreet = .168;
 // are shared by the paving shader and building plots, so traffic on the
 // original cross streets still runs clear of the new pointed corner lots.
 export const cuts = [
-  [-1, 0, -3, 2], [1, 2, 3, 0]
+  [-1, 0, -2, 1], [1, 2, 3, 0]
 ];
 
 export function parisBoulevards(pitchX, pitchZ) {
@@ -66,11 +66,7 @@ export function parisParcel({ put, height, density, frontage, avenue, crossStree
     if (j===1) exhibition(put,height,x);
     return true;
   }
-  if (i===-4 && j===1) {
-    circus(put,height,x,z);
-    return true;
-  }
-  if ((j===0 && (i===-3 || i===-4)) || (i===2 && (j===2 || j===3)) || (i===4 && j<3)) {
+  if (i===4 && j<3) {
     lanes(put,height,x,z,plan);
     return true;
   }
@@ -254,22 +250,6 @@ function exhibition(put,height,x) {
     for(let i=-2;i<=2;i++)
       put('terrace',i%2?0xb88b52:0x467362,x+i*.018,y+.006,v+side*.018,.016,.008,.009);
   }
-}
-
-function circus(put,height,x,z) {
-  const y=height(x,z);
-  for (let j=0;j<14;j++) {
-    if(j===3 || j===10)continue;
-    const a=j*Math.PI/7, u=x+.066*Math.sin(a),v=z+.054*Math.cos(a);
-    const b=height(u,v);
-    put('block',0xf3d6a4,u,b+.014,v,.027,.04,.019,a);
-    put('terrace',j%2?0x627787:0x495c72,u,b+.038,v,.028,.01,.021,a);
-    put('terrace',0xf5e8ce,u,b+.025,v,.028,.002,.024,a);
-  }
-  put('turret',0xe3cfba,x,y-.002,z,.036,.009,.036);
-  put('turret',0x699c9e,x,y+.003,z,.029,.003,.029);
-  put('turret',0xece0c8,x,y+.016,z,.005,.027,.005);
-  put('turret',0x528381,x,y+.029,z,.009,.008,.009);
 }
 
 function lanes(put,height,x,z,plan) {

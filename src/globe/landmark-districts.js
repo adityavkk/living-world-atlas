@@ -1,3 +1,4 @@
+import { avenuePaving, buildAvenues, inParisQuarter } from './landmark-paris-avenues.js';
 import { parisBoulevards, parisParcel, parisGrounds, etoileCenter, avenue, crossStreet } from './landmark-paris-quarters.js';
 import { operaDistrict } from './landmark-harbour-boulevard.js';
 import { pedestrian } from './landmark-pedestrians.js';
@@ -319,6 +320,7 @@ export const parisStreets = `
   ${parisBoulevards(avenue, crossStreet)}
   float radial = abs(abs(p.x) + .96*(p.y+.45));
   if(p.y < -.44) road = min(road,radial-.015);
+  ${avenuePaving}
   float edgeAA = max(.0005,fwidth(road));
   float city = smoothstep(.192,.222,r)*smoothstep(.087,.103,bank)
              * (1.-smoothstep(.90,1.06,max(abs(p.x),abs(p.y))));
@@ -438,12 +440,14 @@ function parisBlocks({ put, height, density }) {
     }
   }
   const quarter = { put, height, density, frontage, avenue, crossStreet };
+  buildAvenues(quarter);
   for (let i = -extent; i < extent; i++) {
     const x = (i + 0.5) * avenue;
     const w = avenue - (Math.abs(x) < 0.5 ? 0.056 : 0.035);
     const river = seine(x);
     for (let j = -6; j < 6; j++) {
       if (Math.abs(x) < avenue && j >= -2 && j < 4) continue;
+      if (inParisQuarter(x,(j+.5)*crossStreet)) continue;
       let near = j*crossStreet + 0.018, far = (j+1)*crossStreet - 0.018;
       if (j === -2 || (Math.abs(x)<.269 && j<=-3 && j>=-5)) continue;
       if (j === -3) far = Math.min(far,river - 0.137);
@@ -508,7 +512,7 @@ function parisBlocks({ put, height, density }) {
   for (let i = -2; i <= 2; i++) for (let j = -5; j < 5; j++) {
     for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
       const x = i*avenue + side*0.020, z = (j+(k+0.5)/4)*crossStreet;
-      if (Math.hypot(x,z) < 0.204 || Math.abs(z-seine(x)) < 0.115) continue;
+      if (Math.hypot(x,z) < 0.204 || Math.abs(z-seine(x)) < 0.115 || inParisQuarter(x,z)) continue;
       if (i === 0 && z < 0.655 && z > -0.25) continue;
       const y = height(x,z), h = 0.019 + 0.005*plotNoise(i+k,j);
       put('trunk', 0x644531, x, y+h*0.4, z, 0.0028, h, 0.0028);

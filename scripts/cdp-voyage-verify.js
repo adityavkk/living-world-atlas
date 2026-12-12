@@ -1410,10 +1410,12 @@ async function main() {
         hasJpPhoto: cachedUrls.some(u => u.endsWith('/assets/photos/jp.jpg')),
         hasJpAdmin1: cachedUrls.some(u => u.endsWith('/data/admin1/JP.json')),
         hasJpVoice: cachedUrls.some(u => u.endsWith('/assets/audio/greetings/greet_jp.m4a')),
+        reliefTiles: cachedUrls.filter(u => u.includes('/assets/textures/relief/')).length,
         totalCached: cachedUrls.length
       };
     })()`);
     console.log('[PWA Offline Check]', JSON.stringify(swCheck));
+    if (swCheck.reliefTiles !== 128) throw new Error('Incomplete offline Earth imagery');
 
     // P1-5 & P2-6: Save position at (4.4, -32.0), go OFFLINE, reload voyage.html, verify saved position restored AND open unvisited Brazil/Peru offline with 0 503s!
     await cdp.eval(`window.__voyageApp.teleportTo(4.4, -32.0, { headingDeg: 145, craft: 'ship' })`);

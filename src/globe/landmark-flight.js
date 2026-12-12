@@ -29,7 +29,8 @@ export function departureDistance(start, elapsed) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [] }) {
+  constructor({ scene, camera, mapSymbols = [], regionalImagery }) {
+    this.imagery = regionalImagery;
     this.scene = scene;
     this.mapSymbols = mapSymbols;
     this.origin = camera;
@@ -42,9 +43,10 @@ export class LandmarkFlight {
   pose(local, frame, back) {
     const { camera, origin } = this;
     const basis = frame.clone().invert();
-    // Keep a wider regional context until the clouds part. Moving along
-    // the same sightline keeps the destination centred on the live map.
-    camera.position.copy(local.position).multiplyScalar(1.16);
+    // Dive along the destination normal into the detailed regional map.
+    // Both directions pass through the same geographic footprint.
+    const descent = 1 - smoothstep(local.position.length(), 1.94, 2.65);
+    camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * descent));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);

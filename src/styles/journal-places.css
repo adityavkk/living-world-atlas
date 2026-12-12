@@ -5,8 +5,8 @@
   .dossier-region-eyebrow span { display: none; }
   .dossier-drawer:not(.is-expanded) .dossier-hero-meta { display: none; }
   .dossier-drawer:not(.is-expanded) .dossier-hero-banner { min-height: 0; }
-  .dossier-drawer:not(.is-expanded) .landmarks-chip-strip { display: none; }
-  .dossier-drawer:not(.is-expanded) .journal-places {
+  .dossier-drawer .landmarks-chip-strip.is-horizontal-strip { display: none; }
+  .dossier-drawer .journal-places {
     display: grid;
     grid-template-columns: 44px minmax(0,1fr) 44px;
     margin-top: 9px;
@@ -42,7 +42,10 @@
     opacity: 0;
     cursor: pointer;
   }
-  .journal-places label:focus-within { outline: 2px solid #a9fcf0; }
+  .journal-places label:has(select:focus-visible) {
+    outline: 2px solid #a9fcf0;
+    outline-offset: -2px;
+  }
 
   /* Satellite scan leaves the upper two thirds of the phone for the globe.
      The header doubles as the drag surface. Expanding restores the journal. */

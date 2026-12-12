@@ -3,12 +3,50 @@ import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
 import { arrivalDistance, departureDistance } from '../src/globe/landmark-flight.js';
+import { RegionalImagery, regionalTiles } from '../src/globe/regional-imagery.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
 import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
 
 assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');
 assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathedral');
+
+// Cross the date line in both directions, then simulate an old download
+// arriving after the user has already moved to another continent.
+{
+  assert.deepEqual(regionalTiles(0, -180), regionalTiles(0, 180));
+  assert.deepEqual(regionalTiles(90, 0), [7, 8, 23, 24]);
+  assert.deepEqual(regionalTiles(-90, 0), [103, 104, 119, 120]);
+  const pending = [], base = {}, imagery = new RegionalImagery(base);
+  imagery.loader.load = (url, ready) => pending.push(ready);
+  let live = 0;
+  const finish = () => {
+    for (const ready of pending.splice(0).reverse()) {
+      live++;
+      ready({ dispose() { live--; } });
+    }
+  };
+  imagery.focus(51, 0, true);
+  for (const country of countries) {
+    for (const { lat, lon } of country.landmarks) {
+      imagery.focus(lat, lon, true);
+      finish();
+      assert.equal(live, 4);
+      const ids = new Set(imagery.slots.map(slot => slot.id));
+      const x = Math.floor((lon + 180) / 22.5) % 16;
+      const y = Math.min(7, Math.floor((90 - lat) / 22.5));
+      assert(ids.has(y * 16 + x));
+      for (let frame = 0; frame < 4; frame++) imagery.update(1/60);
+      assert(imagery.uniforms.uRegional.value.every(tex => tex !== base));
+    }
+  }
+  imagery.focus(90, -180, true);
+  imagery.dispose();
+  finish();
+  assert.equal(live, 0);
+  console.log('Regional imagery coverage, four-tile limit and late disposal passed');
+}
+
 for (const fps of [30, 60, 120]) {
   // Even a fast hop needs a frame with only clouds between the two scales.
   const inCloud = d => d >= 1.84 && d <= 1.94;
