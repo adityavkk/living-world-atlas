@@ -739,7 +739,9 @@ export class LandmarkWorld {
     const plain = u.floodplain.value && !this.night ? smoothstep(d,1.70,2.10) : 0;
     u.valleyScale.value = plain ? valleyScale(d) : 1;
     u.cloudSteps.value = 4 + this.quality.level * 3;
-    u.coverage.value = smoothstep(d, 2.04, this.night ? 2.68 : 2.35);
+    // The port pass samples the live chart even at night. Above its
+    // first offscreen draw the buffer still holds the idle preview.
+    u.coverage.value = smoothstep(d, 2.04, this.night && !this.port ? 2.68 : 2.35);
     u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     // Upload the district while holding the first globe frame. The first
