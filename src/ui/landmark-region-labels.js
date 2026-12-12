@@ -7,6 +7,7 @@ export function regionLabels(host, world, sites) {
   const projection = camera.projectionMatrix.clone();
   const rotation = world.earth.quaternion.clone();
   const pool = [];
+  let active;
   const mask = world.dots.geometry.getAttribute('occluded');
   return (visible) => {
     if (!visible) {
@@ -19,7 +20,7 @@ export function regionLabels(host, world, sites) {
     }
     const now = performance.now();
     if (!host.hidden && (now - last < 75 || (inverse.equals(camera.matrixWorldInverse) &&
-        projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)))) return;
+        projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)))) return active;
     host.hidden = false;
     last = now;
     inverse.copy(camera.matrixWorldInverse);
@@ -78,5 +79,7 @@ export function regionLabels(host, world, sites) {
       else displayed.push(c);
     }
     mask.needsUpdate = true;
+    active = accepted;
+    return active;
   };
 }

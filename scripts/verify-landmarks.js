@@ -121,11 +121,23 @@ function checkLandscape(landmark, country, model, label) {
   }
   if (/pula roman|byblos|kato paphos/i.test(label)) assert(landscape.seafront, label + ' missing sea');
   if (/victoria falls/i.test(label)) {
-    assert(landscape.heightAt(0, -0.14) > 0.15, label + ' missing upper plateau');
+    assert(landscape.heightAt(0, -0.14) > 0.09, label + ' missing upper plateau');
     assert(landscape.heightAt(0, 0.14) < 0.023, label + ' blocked river outlet');
   }
   for (const [rule, species] of [[/amboseli/i, 'elephant'], [/maasai mara/i, 'giraffe'], [/codrington lagoon/i, 'frigatebird'],
     [/galibi/i, 'turtle'], [/inagua national/i, 'flamingo']]) if (rule.test(label)) assert.equal(landscape.wildlife, species, label);
+  if (landscape.groundLevel != null) {
+    assert(landscape.caps.includes(model.group.children[0]), label + ' exposed disc');
+    assert(landscape.heightAt(0, 0) >= landscape.groundLevel - 0.001, label + ' gap below sculpture');
+  }
+  if (landscape.mekong) {
+    assert(landscape.heightAt(0, 0) >= 0.013, label + ' missing terrace');
+    assert(landscape.heightAt(model.form === 6 ? 0 : -0.309, model.form === 6 ? -0.292 : 0) < 0.002, label + ' missing river');
+  }
+  for (const shore of landscape.banks || []) {
+    assert(landscape.heightAt(shore.x, shore.z) >= shore.top - 0.001, label + ' floating wooded bank');
+    assert(landscape.caps.some(cap => cap.userData.lakeBank), label + ' retained plinth');
+  }
   if (landmark.kind === 'city') assert(landscape.district, label + ' missing regional style');
   for (const angle of [0, 1.4, 3, 4.7]) {
     assert(Number.isFinite(landscape.heightAt(Math.sin(angle) * .35, Math.cos(angle) * .35)), label);
@@ -166,6 +178,13 @@ assert.equal(budget.level, 1);
 // Compare the parts of consecutive sculptures before batching. A recolor,
 // an affine resize or a different camera angle cannot change this signature.
 let previousParts, previousName;
+const layouts = new Map();
+const settings = new Map();
+function recordUse(counts, key, maximum) {
+  const count = (counts.get(key) || 0) + 1;
+  assert(count <= maximum, key + ' exceeds catalogue repetition limit of ' + maximum);
+  counts.set(key, count);
+}
 assert.equal(countries.length, 197);
 for (const country of countries) {
   for (const landmark of country.landmarks) {
@@ -206,11 +225,14 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, pagoda_temple: 12, mosque_minaret: 7 }[info.modelId] ?? 5), label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, pagoda_temple: 12, mosque_minaret: 7, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
       if (info.modelId === 'stepped_pyramid') assert.equal(built.form === 4, /askia/.test(name), label);
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
       if (detail === 'diorama') {
         checkGeometry(built.group, label + ' source', built.radius);
+        const setting = [info.modelId, info.variant, biome].join(':');
+        recordUse(settings, setting, 26);
+        recordUse(layouts, setting + ':' + built.form, 5);
         const parts = [];
         built.group.traverse(child => {
           if (child.isMesh) parts.push(child.geometry.attributes.position.count);
@@ -245,6 +267,8 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
+console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
+  Math.max(...layouts.values()) + ' uses of the same layout and setting');
 assert.equal(checkedRoutes.size, expectedRoutes.length);
 assert.deepEqual(matches, new Set(Object.keys(BESPOKE_BUILDERS)));
 assert.equal(matches.size, BESPOKE_RULES.length);

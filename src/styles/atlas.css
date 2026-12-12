@@ -9055,6 +9055,28 @@ html.keyboard-open .atlas-lens-legend {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.lx-map-type {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lx-map-type span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #fffbeb;
+  font: italic 600 13px var(--font-serif);
+  letter-spacing: .045em;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #122331, 0 0 4px #071b2c, 0 0 9px #071b2c;
+}
+.lx-map-type .lx-capital {
+  color: #fff;
+  font: 700 13px var(--font-sans);
+  letter-spacing: .035em;
+}
+.lx-capital::before { content: '✦ '; color: #ffe8a4; }
 .lx-regions button {
   position: absolute;
   transform: translate(-50%, -120%);

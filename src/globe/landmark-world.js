@@ -4,6 +4,7 @@ import { createLandmarkModel } from './landmark-models.js';
 import { batchTurntable } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
+import { zambeziScale } from './landmark-waterways.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -118,6 +119,14 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
           float c=texture(grain,p*113.).r-.5;
           float shade=clamp(1.+dot(relief.xy,vec2(-.95,.71))+.34*a+.38*b+.31*c,.58,1.48);
           vec3 terrain=mix(day*shade,day*vec3(.68,1.18,1.24)+vec3(.008,.018,.026),water);
+          // A fine graticule and local contrast keep coastlines readable
+          // alongside the capital and regional names at cartographic zoom.
+          vec2 grid=vUv*vec2(180.,90.);
+          vec2 lines=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec2(.00001));
+          float guide=1.-smoothstep(.15,.93,min(lines.x,lines.y));
+          vec3 low=texture2D(uDayMap,vUv,2.2).rgb;
+          terrain=max(vec3(.0),terrain+.46*(day-low));
+          terrain=mix(terrain,vec3(.81,.92,1.),guide*.09);
           day=mix(day,terrain,detail);
         }
         float light=.47+.92*max(0.,dot(n,normalize(vec3(-.5,.65,.8))));
@@ -270,6 +279,11 @@ export class LandmarkWorld {
     // Low relief subjects use a nominal picking height. Centre the camera
     // on their actual silhouette to keep the foreground clear of the dock.
     this.focusHeight = this.model.modelId === 'giza_pyramids' ? 0.021 : topY * 0.44;
+    if (this.model.modelId === 'victoria_iguazu_falls') {
+      this.home = Math.min(1.52, Math.max(0.59, 0.84 / this.camera.aspect));
+      this.focusHeight = 0.062;
+    }
+    if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
 
@@ -279,7 +293,9 @@ export class LandmarkWorld {
     const land = makeLandscape(landmark, country, model, this.quality.level);
     for (const cap of land.caps) model.group.remove(cap);
     land.caps.length = 0;
-    return { model, land, root: new THREE.Group().add(land.group, batchTurntable(model.group)) };
+    const monument = batchTurntable(model.group);
+    if (model.modelId === 'victoria_iguazu_falls') monument.scale.copy(zambeziScale);
+    return { model, land, root: new THREE.Group().add(land.group, monument) };
   }
 
   // Keep at most the active sculpture and its two pager neighbors in memory.

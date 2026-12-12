@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mapType } from './landmark-map-type.js';
 import { regionLabels } from './landmark-region-labels.js';
 import { LandmarkWorld } from '../globe/landmark-world.js';
 
@@ -32,6 +33,7 @@ function button(id, label, text = '') {
 function markup() {
   return `
     <div class="lx-stage" tabindex="0" role="application" aria-label="3D landmark. Drag to orbit, Shift drag to pan. Use plus and minus to zoom, arrows to rotate, Home to reset."></div>
+    <div class="lx-map-type" hidden aria-hidden="true"></div>
     <div class="lx-regions" hidden></div>
     <span class="lx-marker" hidden></span>
     <div class="lx-limit" role="status" hidden>Choose a dot to explore its landscape</div>
@@ -102,6 +104,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   dialog.innerHTML = markup();
   const find = selector => dialog.querySelector(selector);
   const control = id => find(`[data-lx="${id}"]`);
+  const labelMap = mapType(find('.lx-map-type'), world, countries);
   const labelRegions = regionLabels(find('.lx-regions'), world, sites);
   const marker = find('.lx-marker'), limit = find('.lx-limit');
   control('tools').setAttribute('aria-expanded', 'false');
@@ -313,7 +316,8 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     limit.hidden = !world.zoomNotice;
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital && !world.flight;
-    labelRegions(orbital && world.distance < 8 && panel.hidden);
+    const occupied = labelRegions(orbital && world.distance < 8 && panel.hidden);
+    labelMap(panel.hidden, occupied);
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
     const closeUp = !orbital && world.distance < world.home * 0.79;
