@@ -843,6 +843,12 @@ for (const country of countries) {
         previousParts = signature;
         previousName = label;
         land=checkLandscape(landmark, country, built, label);
+        if (/Sacred City of Kandy|Jesuit Missions of La Santísima Trinidad|Mount Damavand|Durmitor National Park|Bollenstreek Tulip|Alto Douro/.test(landmark.name)) {
+          assert(built.group.userData.localRelief && land.setting, label+' missing landscape or sculpture');
+          for (const [x,z] of [[0,0],[-.14,.13],[.22,-.25]]) {
+            assert(Number.isFinite(land.heightAt(x,z)),label+' invalid terrain height');
+          }
+        }
         if (['quiet', 'caldera'].includes(info.variant)) {
           assert(!built.nightMaterials.some(mat => mat.name === 'lavaEmber'), label);
         }
@@ -907,7 +913,7 @@ for(const species of ['orangutan','chimp','gorilla','indri','panda','gibbon','ca
     'elephant','hippo','bison','ibex','jaguar','okapi']) mammal(anatomy,species,0,0,0);
 for(const species of ['monarch','bat','hornbill','blackParrot','parrot']) flock(anatomy,species,0,0,0,4);
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,95);
+assert.equal(viewpoints.length,101);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);
@@ -934,7 +940,7 @@ assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift
 assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
 assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
 assert.deepEqual(reliefs.globe,reliefs.diorama);
-assert.equal(reliefs.globe.size,45,'Missing location-specific terrain');
+assert.equal(reliefs.globe.size,51,'Missing location-specific terrain');
 assert.equal(reliefGeometry.size,reliefs.globe.size,'Different sites share the same cached relief');
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +

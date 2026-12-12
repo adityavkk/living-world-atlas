@@ -14,10 +14,10 @@ function primate(parts, species, x, z, y, scale) {
   function arc(path,r,coat) {
     for(let i=1;i<path.length;i++) limb(path[i-1],path[i],r,coat);
   }
-  const sloth=species==='sloth', monkey=species==='capuchin', orang=species==='orangutan';
+  const sloth=species==='sloth', golden=species==='goldenMonkey', monkey=golden||species==='capuchin', orang=species==='orangutan';
   const gorilla=species==='gorilla', panda=species==='panda', indri=species==='indri';
   const light=panda || monkey || indri, branch=orang || monkey || sloth;
-  const coat=orang?'furRusset':sloth?'furTawny':panda?pale:gorilla?'furSlate':indri?'furPearl':dark;
+  const coat=golden?'furTawny':orang?'furRusset':sloth?'furTawny':panda?pale:gorilla?'furSlate':indri?'furPearl':dark;
   if(sloth) {
     oval(0,0,6,17,9,9,coat);
     for(const side of [-1,1]) {
@@ -26,8 +26,8 @@ function primate(parts, species, x, z, y, scale) {
       for(let j=-1;j<=1;j++)limb([k+side*3+j,1,26],[k+side*3+j,-3,25],.87,pale);
     }
   } else if(monkey) {
-    limb([-9,0,9],[7,0,13],7,dark);
-    oval(7,0,14,7,7,8,pale);
+    limb([-9,0,9],[7,0,13],7,coat);
+    oval(7,0,14,7,7,8,golden?'furRusset':pale);
     for(const side of [-1,1]) {
       arc([[-7,side*4,9],[-1,side*5,6],[-9+side*2,side*4,0]],2.6,dark);
       arc([[7,side*4,13],[6+side*3,side*6,6],[9+side*3,side*4,0]],2.2,dark);
@@ -47,19 +47,22 @@ function primate(parts, species, x, z, y, scale) {
     const torso=gorilla?14:11;
     limb([-11,0,16],[5,0,29],torso,coat);
     oval(5,0,27,12,torso+1,12,coat);
-    if(gorilla)oval(-8,0,24,12,12,9,'furAsh');
+    if(gorilla) {
+      oval(-8,0,24,12,12,9,'furAsh');
+      oval(4,0,33,10,13,9,'furSlate');
+    }
     for(const side of [-1,1]) {
       const step=side*4;
       arc([[-10,side*6,16],[-5+step,side*8,10],[-12+step,side*8,2]],5.3,dark);
       oval(-10+step,side*8,2,6,4,2,dark);
-      const hand=[9+step,side*12,3];
-      arc([[4,side*8,30],[side*3,side*14,17],hand],gorilla?6.4:4.8,dark);
+      const hand=[(gorilla?15:9)+step,side*12,3];
+      arc([[4,side*8,30],[(gorilla?5:0)+side*3,side*14,17],hand],gorilla?6.4:4.8,dark);
       oval(...hand,4.5,4.4,3,species==='gibbon'?pale:dark);
     }
   }
   const [u,v,h,r]=sloth?[14,3,10,7]:orang?[4,2,40,10]:monkey?[10,2,20,6.8]:[11,2,35,panda?12:10];
   oval(u,v,h,r,r*.86,r,coat);
-  const mask=sloth||monkey||panda?pale:skin;
+  const mask=golden?dark:sloth||monkey||panda?pale:skin;
   oval(u+1,v+r*.62,h-r*.07,r*.81,r*.36,r*.73,mask);
   for(const side of [-1,1]) {
     const eye=u+1+side*r*.35;
@@ -83,7 +86,7 @@ export function mammal(parts, species, x, z, y, scale=1) {
   };
   const elephant=species==='elephant', hippo=species==='hippo', cat=species==='jaguar';
   const black='furSable', white='furCream';
-  if (['panda','gorilla','gibbon','chimp','indri','orangutan','sloth','capuchin'].includes(species)) {
+  if (['panda','gorilla','gibbon','chimp','indri','orangutan','sloth','capuchin','goldenMonkey'].includes(species)) {
     return primate(parts,species,x,z,y,scale);
   }
   const okapi=species==='okapi', goat=species==='ibex', bison=species==='bison';

@@ -436,6 +436,13 @@ export class LandmarkWorld {
       this.focusHeight = .102;
     }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
+    const setting = this.land.setting;
+    if (setting) {
+      this.home = Math.max(this.home, setting.home ?? 0);
+      this.focusX = setting.focusX ?? this.focusX;
+      this.focusHeight = setting.focusY ?? this.focusHeight;
+      this.focusZ = setting.focusZ ?? this.focusZ;
+    }
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
 

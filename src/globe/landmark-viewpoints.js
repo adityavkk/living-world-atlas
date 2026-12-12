@@ -2,12 +2,18 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Sacred City of Kandy',.298,.129,.28,.012,.064,.024],
+ ['Jesuit Missions of La Santísima Trinidad',.231,.14,-.24,0,.039,-.025],
+ ['Mount Damavand',.39,.07,-.67,.008,.103,.012],
+ ['Durmitor National Park',.167,.093,.095,-.016,.068,.025],
+ ['Bollenstreek Tulip',.298,.218,.35,0,.054,.016],
+ ['Alto Douro',.337,.296,-.72,0,.055,.032],
  ['Manuel Antonio',.179,.143,.18,-.022,.055,.008],
  ['Kinabatangan River',.313,.177,-.19,-.009,.073,.03],
  ['Tiwai Island',.211,.178,.33,-.009,.047,.017],
  ['SGang Gwaay',.283,.1,.49,-.007,.067,.005],
  ['Dja Faunal',.358,.197,.43,.009,.098,.004],
- ['Volcanoes National Park (Virunga',.294,.24,.13,0,.055,.044],
+ ['Volcanoes National Park (Virunga',.12,.069,-.086,-.002,.034,.076],
  ['Atacama Desert',.261,.123,-.34,0,.054,.054],
  ['Wadi Rum',.337,.14,.27,-.006,.053,.054],
  ['To-Sua Ocean',.352,.724,.86,.03,.05,.014],

@@ -1,5 +1,5 @@
 import { Color, Float32BufferAttribute } from 'three';
-import { addCyl } from './primitives.js';
+import { addCyl, addPoly } from './primitives.js';
 import { drawSurface } from './alpine-terrain.js';
 import { waterside } from './waterside-parts.js';
 import { mammal } from './forest-fauna.js';
@@ -91,7 +91,7 @@ function virunga(x,z) {
     const r=t*(1+(.03+.054*smooth((t-rim)/.36))*rib+.052*cos(3*b));
     const crest=1+(.024*sin(3*b+cx)-.048*sin(b))*smooth(t/rim);
     const flank=crest*max(0,1-max(0,r-rim))**1.62;
-    const bowl=(.65-1.2*rim)*.46*smooth((rim-r)/(.62*rim));
+    const bowl=(cx===-9?.25:(.65-1.2*rim)*.46)*smooth((rim-r)/(.62*rim));
     const height=rise*(flank-bowl)*(.91+.09*smooth(t/rim));
     const join=max(0,10-abs(h-height));
     h=max(h,height)+join*join/40;
@@ -177,19 +177,41 @@ export function volcanicProfile(ctx) {
   }
   const ground=profileSurface(ctx,id,terrain,paint);
   if(id==='virunga'){
-    // Montane forest fades into heath below the rims. Keep a small
-    // clearing between the two spurs at the edge of the bamboo belt.
-    for(let i=0;i<(ctx.hi?500:110);i++){
-      const r=127*sqrt((i+.5)/(ctx.hi?500:110)),a=2.4*i;
-      const x=r*cos(a)+3*sin(i*9),z=r*sin(a)+2*cos(i*7),y=ground(x,z);
-      if(y<17||y>61+9*sin(.08*x)||hypot(x*.88,z-79)<24||z>83&&abs(x)<27)continue;
+    // Let the inner crater slopes cut the shoreline out of a level lake.
+    p.oval(-9,-4,ground(-9,-4)+6.4,16,12,.45,'turquoise');
+    // Wind-pruned tree heath in irregular bands below the caldera.
+    for(let i=0;i<(ctx.hi?1000:145);i++){
+      const a=2.4*i, r=124*sqrt((i+.5)/(ctx.hi?1000:145));
+      const x=r*cos(a)+3*sin(i*9), z=r*sin(a)+2*cos(i*7), y=ground(x,z);
+      const growth=sin(x*.14+z*.06)+cos(z*.23)+.56*cos(x*.27-z*.09);
+      if(y<17 || y>60+7*growth || growth<-.56 || z>50 && abs(x)<30)continue;
       if(abs(ground(x,z+2)-y)>2.6)continue;
-      const size=.76+.23*sin(i*19);
-      if(i%4===0)p.tree(x,z,y-1.6,'tropical',.3*size);
-      else p.rock(x,z,y-.6,4*size,4*size,6*size,i%3?'forestDark':'emerald');
+      const w=2.6+1.3*sin(i*19), h=w*(1.4+.53*cos(i));
+      p.rock(x,z,y-.75,w*1.39,w,h,i%3?'forestDark':'emerald');
+      if(ctx.hi&&i%3===0)p.rock(x+.62*w,z+.6*w,y+.55*h,w,w,.68*h,'emeraldLt');
     }
-    mammal(p,'gorilla',-10,77,ground(-10,77),.36);
-    mammal(p,'gorilla',9,82,ground(9,82),-.21);
+    // Bowed bamboo culms and paired narrow leaves beside the clearing.
+    for(let i=0;i<(ctx.hi?14:6);i++){
+      const x=(i%2?1:-1)*(18+11*sin(i*2.6)**2), z=53+3*i;
+      for(let j=-1;j<=1;j++){
+        const dx=x+1.4*j, y=ground(dx,z), h=15+9*cos(i*37-j*6.8);
+        const top=dx+3*j+cos(i);
+        p.truss([dx,z,y-1.5],[top,z,y+h],.61,.61,'olive');
+        for(let t=0;t<(ctx.hi?6:3);t++){
+          const s=t%2?1:-1, f=1-t*.093, w=2+.88*cos(t*13+i);
+          const leaf=addPoly(ctx,'octa',.001,'emeraldLt',(dx+(top-dx)*f+w*s*.78)/1000,
+            (y+f*h+.68)/1000,(z+sin(t))/1000,w,.39,.71);
+          leaf.rotation.set(0,t*.27,s*.48);
+        }
+      }
+    }
+    mammal(p,'gorilla',-10,77,ground(-10,77),.42);
+    mammal(p,'gorilla',9,82,ground(9,82),-.24);
+    const stem=ground(23,58);
+    p.truss([23,58,stem-1],[26,58,stem+19],1.55,1.25,'woodDark');
+    p.truss([25,58,stem+12],[9,60,stem+14],1.38,1.25,'woodDark');
+    p.rock(26,58,stem+20,5,4,3,'emerald');
+    mammal(p,'goldenMonkey',13,59.5,stem+14,-.21);
     return true;
   }
   for(let i=0;i<(ctx.hi?162:68);i++){

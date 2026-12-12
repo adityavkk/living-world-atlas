@@ -1,3 +1,6 @@
+import { gardenValley } from './models/garden-valleys.js';
+import { mountainPark } from './models/mountain-parks.js';
+import { sacredSite } from './models/sacred-sites.js';
 import * as THREE from 'three';
 import { islandProfile } from './models/island-profiles.js';
 import { volcanicProfile } from './models/volcanic-profiles.js';
@@ -18,6 +21,13 @@ const MODEL_METRICS_CACHE = new Map();
 
 // A local relief can supply its own ground, materials and proportions.
 // These families need a per-site key even if two places share a biome.
+// These models share their coordinate system with the full-screen scene.
+// Retain their own materials as well as their exact proportions.
+const landscapeBuilders = {
+  terraced_hills: gardenValley,
+  alpine_peak: mountainPark, waterfall_canyon: mountainPark,
+  pagoda_temple: sacredSite, cathedral_spire: sacredSite
+};
 const reliefBuilders = {
   alpine_peak: volcanicProfile, volcano_peak: volcanicProfile,
   desert_arch_dunes: drylandProfile, coral_atoll: islandProfile, coastal_lighthouse: islandProfile,
@@ -205,8 +215,9 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   const variant = info.variant || '';
   const form = siteForm(info, landmark, country);
   // Country and name select local architecture or terrain within these forms.
-  const localRelief = !info.isBespoke && reliefBuilders[info.archetype];
-  const siteSpecific = localRelief || ['glacier_fjord','geothermal_springs','salt_flat_mirror','adobe_citadel',
+  const profile = !info.isBespoke && reliefBuilders[info.archetype];
+  const landscape = !info.isBespoke && landscapeBuilders[info.archetype];
+  const siteSpecific = landscape || profile || ['glacier_fjord','geothermal_springs','salt_flat_mirror','adobe_citadel',
     'volcano_peak', 'modern_skyline', 'historic_hall', 'colonial_plaza', 'cathedral_spire',
     'lake_wetland', 'baobab_savanna', 'waterfall_canyon', 'fortress_castle', 'rainforest_canopy', 'alpine_peak', 'megalith_monoliths', 'karst_caves'].includes(info.archetype);
   const identity = siteSpecific ? [country?.iso2, landmark?.name] : [];
@@ -227,8 +238,9 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     ctx.form = form;
     ctx.country = country;
     ctx.landmark = landmark;
-    if (!info.isBespoke) ctx.palette = sitePalette(info.modelId, form);
-    const sculpted = localRelief && localRelief(ctx);
+    const grounds = landscape && landscape(ctx);
+    if (!info.isBespoke && !grounds) ctx.palette = sitePalette(info.modelId, form);
+    const sculpted = grounds || (profile && profile(ctx));
     if (!sculpted) builder(ctx, { landmark, country, biome, detail, variant, form });
     if (!info.isBespoke && !sculpted) {
       // Apply one affine transform to the assembled pieces. Scaling local
