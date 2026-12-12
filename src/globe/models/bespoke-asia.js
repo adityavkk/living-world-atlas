@@ -363,14 +363,14 @@ export const builders = {
     addCyl(ctx, 0.137, 0.146, 0.012, 32, 'olive');
     // Wooded embankments follow the stone stair, leaving the central
     // walking surface and the lanterns clear.
-    const n = ctx.hi ? 29 : 14;
+    const n = ctx.hi ? 20 : 12;
     const path = t => 0.007 + 0.046 * Math.sin(t * 5 - 0.3);
     for (let j = 0; j < n; j++) {
       const t = j / (n - 1), z = 0.109 - t * 0.216, x = path(t);
       const yaw = -Math.atan(0.23 * Math.cos(t * 5 - 0.3) / 0.216);
       const h = 0.014 + 0.081 * t;
       addBox(ctx, 0.043, h, 0.028, j % 2 ? 'graniteLt' : 'granite', x, 0, z, 0, yaw);
-      addMiniTorii(ctx, x, h - 0.002, z, j === 0 ? 0.96 : 0.61, yaw);
+      addMiniTorii(ctx, x, h - 0.002, z, j === 0 ? 0.92 : 0.56, yaw);
       if (j % 2 === 0 && j > 1) {
         addPoly(ctx, 'dodeca', 0.033, j % 4 ? 'olive' : 'forestDark', x, h * 0.43, z,
           1.37, h * 15, 0.75, yaw);

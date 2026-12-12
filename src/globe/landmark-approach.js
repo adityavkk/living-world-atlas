@@ -1,5 +1,23 @@
 import * as THREE from 'three';
 
+// The same repeatable 256 KiB noise volume drives the terrain grain and the
+// cloud density field. Trilinear filtering keeps the ray samples continuous.
+export function noiseVolume() {
+  const size = 64;
+  const data = new Uint8Array(size ** 3);
+  let seed = 317;
+  for (let i = 0; i < data.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    data[i] = seed >>> 24;
+  }
+  const texture = new THREE.Data3DTexture(data, size, size, size);
+  texture.format = THREE.RedFormat;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 // The regional pass samples the same Earth atlas in a local tangent frame.
 // Relief and drifting clouds are illustrative. Deriving UVs per fragment
 // avoids stretched triangles along the date line and around the poles.
@@ -24,16 +42,13 @@ export function approachLayer(earthMesh, uniforms) {
       uniform sampler2D uDayMap, uNightMap;
       uniform mat3 localToEarth;
       varying vec3 ground;
-      float rand(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float noise(vec2 p){
-        vec2 q=floor(p),f=fract(p);
-        f=f*f*f*(f*(f*6.-15.)+10.);
-        return mix(mix(rand(q),rand(q+vec2(1,0)),f.x),mix(rand(q+vec2(0,1)),rand(q+1.),f.x),f.y);
+      uniform highp sampler3D grain;
+      float field(vec3 p){
+        return dot(vec4(texture(grain,p).r, texture(grain,p*2.13).r,
+          texture(grain,p*4.37).r, texture(grain,p*9.1).r),vec4(.48,.28,.16,.08));
       }
       void main(){
-        // Keep the atlas within its regional resolution before entering cloud.
-        float scale=1.+.65*(1.-smoothstep(1.42,2.35,altitude));
-        vec3 v=normalize(localToEarth * vec3(ground.x*scale,10.,ground.z*scale));
+        vec3 v=normalize(localToEarth * vec3(ground.x,10.,ground.z));
         vec2 uv=vec2(.5-atan(v.z,v.x)/6.2831853,.5+asin(clamp(v.y,-1.,1.))/3.14159265);
         vec3 day=texture2D(uDayMap,uv).rgb;
         vec3 dark=texture2D(uNightMap,uv).rgb;
@@ -41,21 +56,32 @@ export function approachLayer(earthMesh, uniforms) {
         float land=smoothstep(-.025,.06,day.g-day.b);
         vec3 color=mix(day*mix(1.05,.84+.46*dot(n,normalize(vec3(-.6,1.,.3))),land),
           .065*day+dark*1.65+vec3(.004,.012,.037),night);
-        vec2 p=ground.xz*(3.2+altitude*2.)+vec2(seconds*.048,0.);
-        // A simplified land cover palette takes over as imagery runs out
-        // of resolution. Broad cloud banks drift below the brighter clouds.
-        vec3 landTint=mix(vec3(.08,.24,.106),vec3(.51,.391,.175),smoothstep(.09,.37,day.r));
-        vec3 tint=mix(vec3(.035,.146,.235),landTint,land);
-        tint*=.84+.28*noise(ground.xz*39.)+.17*noise(ground.zx*123.);
-        color=mix(color,tint,(1.-night)*.63*(1.-smoothstep(1.74,2.4,altitude)));
-        vec2 low=ground.xz*3.5+vec2(seconds*.014,-.2*altitude);
-        float bank=.72*noise(low)+.28*noise(low*2.3);
-        float puff=.56*noise(p)+.26*noise(p*2.1)+.13*noise(p*4.3)+.05*noise(p*9.5);
-        float edge=smoothstep(.45,.62,puff);
-        float opacity=(.32*smoothstep(.44,.64,bank)+.83*edge)*smoothstep(.36,.97,approach);
-        float shade=clamp(.89+.34*(puff-.5)+.18*(puff-noise(p+vec2(.06,.11))),.69,1.);
-        color=mix(color,mix(vec3(.94,.97,1.),vec3(.105,.15,.25),night)*shade,min(.98,opacity));
-        gl_FragColor=vec4(color,approach);
+        // March from the base to the sunlit crown of the cumulus deck.
+        // Perspective parallax separates wisps at different altitudes.
+        vec3 drift=vec3(seconds*.003,0.,seconds*.0015);
+        vec3 cloud=vec3(0.);
+        float transmittance=1.;
+        float cover=1.-smoothstep(.0,.21,abs(altitude-1.845));
+        float shadow=field(vec3((ground.xz-vec2(.035,.024))*.172,.34)+drift);
+        color*=1.-.32*smoothstep(.43,.61,shadow);
+        for(int i=0;i<10;i++){
+          float h=(float(i)+.5)*.10;
+          vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
+          float f=field(pt);
+          float density=smoothstep(.485,.72,f-.51*(h-.49)*(h-.49)+.35*cover);
+          float opacity=1.-exp(-density*1.17);
+          float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
+          float rim=clamp(.56+.9*(f-sun),.0,1.);
+          vec3 lit=mix(vec3(.34,.47,.62),vec3(1.,.99,.965),clamp(.91*h+.42*rim,.0,1.));
+          cloud=mix(cloud,lit,opacity);
+          transmittance*=1.-opacity;
+        }
+        // Replace the map behind a dense cloud bank, never overlay an
+        // enlarged satellite photo over rooftops in the arrival view.
+        float atlas=smoothstep(1.83,1.88,altitude);
+        float veil=1.-(1.-atlas)*transmittance;
+        color=(cloud*mix(vec3(1.),vec3(.095,.14,.25),night)+color*transmittance*atlas)/max(.001,veil);
+        gl_FragColor=vec4(color,approach*veil);
         #include <colorspace_fragment>
       }`
   }));

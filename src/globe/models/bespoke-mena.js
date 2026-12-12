@@ -43,43 +43,33 @@ export const builders = {
     const hi = ctx.hi;
     // Warm sunlit Sahara desert plateau base + subtle undulating sand dunes
     addCyl(ctx, 0.146, 0.152, 0.012, hi ? 20 : 12, 'sandLight', 0, 0, 0);
-    // Slightly elevated Giza limestone bedrock ridge under Khafre & Khufu
-    addBox(ctx, 0.195, 0.008, 0.130, 'sandstone', 0.006, 0.010, -0.022, 0, 0.18, 0);
-
-    // 1. GREAT PYRAMID OF KHUFU — TRUE 51.8° slope! (halfWidth=0.086, height=0.110 -> atan(110/86)=51.98 deg!)
-    const khufuX = -0.028;
-    const khufuZ = -0.024;
-    const khufuHW = 0.086;
-    const khufuH = 0.110;
-    addPyramid(ctx, khufuHW, khufuH, 'sandstone', khufuX, 0.016, khufuZ);
-    // Subtle limestone masonry terrace courses in diorama + golden pyramidion apex (exact 51.8°!)
+    // Give each base its own clear footprint, including the subsidiary
+    // pyramids and eastern causeway. Keep the distinct face slopes.
+    const pyramids = [
+      { x: -0.047, z: -0.047, w: 0.057, h: 0.0726 },
+      { x: 0.068, z: -0.016, w: 0.053, h: 0.070 },
+      { x: -0.059, z: 0.057, w: 0.028, h: 0.035 }
+    ];
+    for (const { x, z, w, h } of pyramids) {
+      addBox(ctx, w * 2.025, 0.002, w * 2.025, 'travertine', x, 0.012, z);
+      addPyramid(ctx, w, h, 'sandstone', x, 0.014, z);
+    }
+    const { x, z, w, h } = pyramids[1];
+    // Khafre retains its pale limestone casing at the summit.
+    addPyramid(ctx, w * 0.26, h * 0.26, 'marbleWarm', x, 0.014 + h * 0.75, z);
+    for (let i = 0; i < 3; i++) {
+      addPyramid(ctx, 0.008, 0.010, 'travertine', -0.079 + i * 0.019, 0.012, 0.100);
+    }
     if (hi) {
-      addBox(ctx, khufuHW * 1.94, 0.006, khufuHW * 1.94, 'travertine', khufuX, 0.016, khufuZ);
-    }
-    addPyramid(ctx, khufuHW * 0.18, khufuH * 0.18, 'gold', khufuX, 0.016 + khufuH * 0.822, khufuZ);
-
-    // 2. PYRAMID OF KHAFRE — Authentic 52.8° slope + iconic smooth pale Tura limestone apex mantle!
-    const khafreX = 0.056;
-    const khafreZ = -0.010;
-    const khafreHW = 0.070;
-    const khafreH = 0.092;
-    addPyramid(ctx, khafreHW, khafreH, 'sandstone', khafreX, 0.018, khafreZ);
-    // Smooth pale limestone upper mantle (top 27% of Khafre!)
-    addPyramid(ctx, khafreHW * 0.285, khafreH * 0.285, 'marbleWarm', khafreX, 0.018 + khafreH * 0.72, khafreZ);
-
-    // 3. PYRAMID OF MENKAURE — Foreground left (true 51.3°!)
-    const menkX = -0.068;
-    const menkZ = 0.058;
-    addPyramid(ctx, 0.038, 0.048, 'adobe', menkX, 0.012, menkZ);
-
-    // 4. Three iconic Queen's Pyramids aligned in a crisp row beside Menkaure!
-    for (let qIdx = 0; qIdx < 3; qIdx++) {
-      addPyramid(ctx, 0.012, 0.0155, 'travertine', -0.096 + qIdx * 0.025, 0.012, 0.096);
+      addBox(ctx, 0.011, 0.001, 0.065, 'travertine', 0.054, 0.012, 0.069, 0, -0.38);
+      for (let i = 0; i < 7; i++) {
+        addBox(ctx, 0.006, 0.003, 0.012, 'sandstone', -0.094 + i * 0.014, 0.012, 0.019);
+      }
     }
 
-    // 5. SCULPTED RECLINING GREAT SPHINX facing forward-right in sunlit foreground!
-    const spX = 0.038;
-    const spZ = 0.072;
+    // Sphinx and valley temple below Khafre.
+    const spX = 0.036;
+    const spZ = 0.110;
     const spRot = -0.26;
     const spGroup = new THREE.Group();
     spGroup.position.set(spX, 0.012, spZ);

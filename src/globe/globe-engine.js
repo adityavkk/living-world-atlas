@@ -5186,6 +5186,7 @@ export class GlobeEngine {
       camera: this.camera,
       renderer: this.renderer,
       earthMesh: this._earthMesh,
+      countryBoundaries: this._bordersMesh?.geometry,
       countryByIso: this.countryByIso,
       geoByIso: this.geoByIso,
       containerEl: this.containerEl

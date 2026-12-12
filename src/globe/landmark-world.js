@@ -3,7 +3,7 @@ import { latLonToVec3 } from './globe-engine.js';
 import { createLandmarkModel } from './landmark-models.js';
 import { batchTurntable } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
-import { approachLayer } from './landmark-approach.js';
+import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -79,11 +79,11 @@ function skyDome(uniforms) {
   return sky;
 }
 
-function earthView(earthMesh, uniforms, sites) {
+function earthView(earthMesh, uniforms, sites, boundaries) {
   // Reuse the live atlas texture uniforms, including its progressive 8K load.
-  const { uDayMap, uNightMap } = earthMesh.material.uniforms;
+  const { uDayMap, uNightMap, uNormalMap, uSpecMap } = earthMesh.material.uniforms;
   const planet = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 192, 96), new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, uDayMap, uNightMap }, transparent: true,
+    uniforms: { ...uniforms, uDayMap, uNightMap, uNormalMap, uSpecMap }, transparent: true,
     vertexShader: `
       varying vec2 vUv; varying vec3 vNormal, eye;
       void main() {
@@ -94,7 +94,9 @@ function earthView(earthMesh, uniforms, sites) {
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader: `
-      uniform sampler2D uDayMap, uNightMap;
+      uniform sampler2D uDayMap, uNightMap, uNormalMap, uSpecMap;
+      uniform highp sampler3D grain;
+      uniform float altitude;
       uniform float night, coverage;
       varying vec2 vUv; varying vec3 vNormal, eye;
       void main(){
@@ -102,6 +104,20 @@ function earthView(earthMesh, uniforms, sites) {
         float edge=1.-clamp(dot(n,normalize(eye)),0.,1.);
         vec3 day=texture2D(uDayMap,vUv).rgb;
         vec3 dark=texture2D(uNightMap,vUv).rgb;
+        float detail=1.-smoothstep(.9,5.5,altitude);
+        if(detail>0.){
+          // Use the atlas water mask and terrain normals, adding small-scale
+          // illustrative texture only where the global imagery runs out.
+          vec3 p=vec3(cos(vUv.x*6.2831853),sin(vUv.x*6.2831853),vUv.y*3.14159265);
+          vec3 relief=texture2D(uNormalMap,vUv).xyz*2.-1.;
+          float water=smoothstep(.24,.8,texture2D(uSpecMap,vUv).r);
+          float a=texture(grain,p*16.).r-.5;
+          float b=texture(grain,p*46.).r-.5;
+          float c=texture(grain,p*113.).r-.5;
+          float shade=clamp(1.+dot(relief.xy,vec2(-.95,.71))+.34*a+.38*b+.31*c,.58,1.48);
+          vec3 terrain=mix(day*shade,day*vec3(.68,1.18,1.24)+vec3(.008,.018,.026),water);
+          day=mix(day,terrain,detail);
+        }
         float light=.47+.92*max(0.,dot(n,normalize(vec3(-.5,.65,.8))));
         vec3 col=mix(day*light, .065*day+dark*1.65+vec3(.004,.012,.037),night);
         col=mix(col,vec3(.15,.55,1.),.66*pow(edge,2.25));
@@ -142,6 +158,30 @@ function earthView(earthMesh, uniforms, sites) {
   dots.renderOrder = 11;
   dots.material.depthTest = false;
   planet.add(dots);
+  // Share the atlas CPU position data with an independently disposable GPU buffer.
+  if (boundaries) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(boundaries.getAttribute('position').array, 3));
+    const lines = new THREE.LineSegments(geo, new THREE.ShaderMaterial({
+      uniforms, transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: `
+        varying float facing;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          facing=dot(normalize(normalMatrix*position),normalize(-p.xyz));
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader: `
+        varying float facing;
+        uniform float altitude,coverage;
+        void main(){
+          float fade=(1.-smoothstep(4.,12.,altitude))*smoothstep(.03,.3,facing);
+          gl_FragColor=vec4(1.,.96,.79,.69*coverage*fade);
+        }`
+    }));
+    lines.renderOrder = 10.5;
+    planet.add(lines);
+  }
   planet.position.y = -RADIUS;
   return { planet, dots };
 }
@@ -155,10 +195,11 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(DAY_HAZE, 0.4, 2.1);
     this.uniforms = {
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
+      grain: { value: noiseVolume() },
       approach: { value: 0 }, altitude: { value: 0 },
       coverage: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
     };
-    const { earthMesh } = globe.getWorldRefs();
+    const { earthMesh, countryBoundaries } = globe.getWorldRefs();
     this.approach = approachLayer(earthMesh, this.uniforms);
     this.scene.add(this.approach);
     this.cache = new Map();
@@ -169,7 +210,7 @@ export class LandmarkWorld {
     this.bounce = 0;
     this.zoomNotice = '';
     this.sky = skyDome(this.uniforms);
-    const { planet, dots } = earthView(earthMesh, this.uniforms, sites);
+    const { planet, dots } = earthView(earthMesh, this.uniforms, sites, countryBoundaries);
     this.earth = planet;
     this.dots = dots;
     this.sun = new THREE.DirectionalLight(0xffebc9, 2.4);
@@ -217,7 +258,11 @@ export class LandmarkWorld {
   fit() {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
+    if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
     if (this.model.modelId === 'colosseum') this.home = Math.max(this.home, 0.531);
+    // Low relief subjects use a nominal picking height. Centre the camera
+    // on their actual silhouette to keep the foreground clear of the dock.
+    this.focusHeight = this.model.modelId === 'giza_pyramids' ? 0.021 : topY * 0.44;
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
 
@@ -321,8 +366,9 @@ export class LandmarkWorld {
     this.spin = false;
     this.flight = false;
     this.yaw = 0.38;
-    this.pitch = degToRad(this.model.modelId === 'colosseum' ? 28 : this.model.topY < 0.17 ? 19 : 14);
-    this.target.set(0, this.model.topY * 0.44, 0);
+    const pitch = { colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
+    this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14));
+    this.target.set(0, this.focusHeight, 0);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;
@@ -448,7 +494,7 @@ export class LandmarkWorld {
       else this.pan((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
       this.boundTarget();
     }
-    if (factor > 1) this.target.lerp(new THREE.Vector3(0, this.model.topY * 0.44, 0), smoothstep(next / this.home, 0.65, 1.4));
+    if (factor > 1) this.target.lerp(new THREE.Vector3(0, this.focusHeight, 0), smoothstep(next / this.home, 0.65, 1.4));
     this.zoom = next;
   }
 
@@ -513,7 +559,7 @@ export class LandmarkWorld {
     this.earth.visible = u.coverage.value > 0;
     this.site.visible = u.approach.value < 1;
     this.land.update(u.seconds.value, this.night);
-    this.scene.fog.near = Math.max(0.04, d - 0.14);
+    this.scene.fog.near = Math.max(0.04, d - 0.055);
     this.scene.fog.far = Math.min(2.28, d + 1.68);
     renderer.render(this.scene, camera);
   }
@@ -540,6 +586,7 @@ export class LandmarkWorld {
     if (this.idle) cancelIdleCallback(this.idle);
     for (const entry of this.cache.values()) release(entry.root);
     this.cache.clear();
+    this.uniforms.grain.value.dispose();
     release(this.scene);
   }
 }

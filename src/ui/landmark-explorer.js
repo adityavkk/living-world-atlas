@@ -42,9 +42,9 @@ function markup() {
       ${button('light', 'Night view')}
       ${button('close', 'Return to journal')}
     </div>
+    <span class="lx-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
     <aside class="lx-search" hidden>
       <div class="lx-list-title"></div>
-      <span class="lx-announcement" role="status" aria-live="polite"></span>
       <input type="search" placeholder="Landmark or country" aria-label="Landmark or country" autocomplete="off">
       <div class="lx-results" aria-label="Landmarks"></div>
     </aside>
@@ -124,9 +124,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   const resize = () => world.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
   const observer = new ResizeObserver(resize);
 
+  let announcementFrame;
   function close() {
     if (closed) return;
     closed = true;
+    cancelAnimationFrame(announcementFrame);
     clearTimeout(holdTimer);
     observer.disconnect();
     globe.setLandmarkPresentation(null);
@@ -190,7 +192,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       rows.append(row);
     }
     list.replaceChildren(rows);
-    find('.lx-announcement').textContent = title.textContent + '. ' + list.children.length + ' results';
+    const announcement = find('.lx-announcement');
+    announcement.textContent = '';
+    cancelAnimationFrame(announcementFrame);
+    announcementFrame = requestAnimationFrame(() => {
+      announcement.textContent = title.textContent + '. ' + list.children.length + ' results';
+    });
     if (!list.children.length) list.textContent = 'No matching landmarks';
     list.scrollTop = 0;
   }
@@ -307,18 +314,23 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   }
 
   // Give icon-only controls a touch equivalent of desktop hover help.
-  let holdTimer, heldButton;
+  let holdTimer, heldButton, holdX, holdY;
   dialog.addEventListener('pointerdown', e => {
     clearTimeout(holdTimer);
     heldButton = null;
     const button = e.target.closest('button[title]');
     if (e.pointerType !== 'touch' || !button) return;
+    holdX = e.clientX;
+    holdY = e.clientY;
     holdTimer = setTimeout(() => {
       heldButton = button;
       world.notifyLimit(button.title, 0);
     }, 550);
   });
-  for (const name of ['pointerup', 'pointercancel', 'pointermove']) {
+  dialog.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' && Math.hypot(e.clientX - holdX, e.clientY - holdY) > 10) clearTimeout(holdTimer);
+  });
+  for (const name of ['pointerup', 'pointercancel']) {
     dialog.addEventListener(name, () => clearTimeout(holdTimer));
   }
   let dragStart, swiped = false;

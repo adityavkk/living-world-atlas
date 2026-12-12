@@ -321,7 +321,8 @@ async function checkConstrainedExplorer(cdp) {
     const region = await stats();
     const labels = await cdp.eval(`document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])').length`);
     if (!region.orbital || region.distance >= 2.35 || !labels) throw new Error('Missing regional zoom and labels');
-    await cdp.screenshot('explorer-regional');
+    const regional = await cdp.screenshot('explorer-regional');
+    if (fs.statSync(regional).size < 1024) throw new Error('Empty regional screenshot');
     await cdp.eval(`document.querySelector('[data-lx="reset"]').click()`);
     await sleep(350);
     const fps = await measureFps(cdp, 1200);

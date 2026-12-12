@@ -113,6 +113,12 @@ assert.equal(budget.level, 1);
 for (let i = 0; i < 650; i++) budget.sample(1 / 60);
 assert.equal(budget.level, 2);
 
+// A borderline device must not retry the same failed upgrade indefinitely.
+for (let i = 0; i < 65; i++) budget.sample(1 / 30);
+assert.equal(budget.level, 1);
+for (let i = 0; i < 1800; i++) assert.equal(budget.sample(1 / 60), false);
+assert.equal(budget.level, 1);
+
 assert.equal(countries.length, 197);
 for (const country of countries) {
   for (const landmark of country.landmarks) {

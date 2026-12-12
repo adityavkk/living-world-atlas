@@ -5,6 +5,7 @@ export class LandscapeQuality {
     this.level = deviceMemory <= 2 || hardwareConcurrency <= 2 ? 0 :
       coarse || deviceMemory <= 4 || hardwareConcurrency <= 4 || dpr > 2 ? 1 : 2;
     this.ceiling = this.level;
+    this.sinceUpgrade = Infinity;
     this.elapsed = this.frames = this.slow = this.strikes = this.stable = 0;
   }
 
@@ -13,6 +14,7 @@ export class LandscapeQuality {
 
   sample(dt) {
     this.elapsed += dt;
+    this.sinceUpgrade += dt;
     this.frames++;
     if (dt > 0.025) this.slow++;
     if (this.elapsed < 1) return false;
@@ -22,6 +24,7 @@ export class LandscapeQuality {
     // Recover one step at a time, never exceeding the device's initial budget.
     if (this.stable >= 10 && this.level < this.ceiling) {
       this.level++;
+      this.sinceUpgrade = 0;
       this.stable = 0;
       return true;
     }
@@ -29,6 +32,9 @@ export class LandscapeQuality {
     if (this.strikes < 2) return false;
     this.strikes = 0;
     this.level--;
+    // A failed recovery establishes a ceiling for this session. Rebuilding
+    // shadows every few seconds is costlier than holding a stable frame rate.
+    if (this.sinceUpgrade < 15) this.ceiling = this.level;
     return true;
   }
 }

@@ -772,8 +772,8 @@ export function addMiniTorii(ctx, x, yBottom, z, s = 1, ry = 0) {
   const px = 0.023 * s;
   addCyl(ctx, 0.0042 * s, 0.0056 * s, 0.060 * s, 6, 'vermilion', x - px * cos, yBottom, z + px * sin);
   addCyl(ctx, 0.0042 * s, 0.0056 * s, 0.060 * s, 6, 'vermilion', x + px * cos, yBottom, z - px * sin);
-  addBox(ctx, 0.066 * s, 0.0075 * s, 0.0095 * s, 'vermilion', x, yBottom + 0.056 * s, z, 0, ry, 0);
-  addBox(ctx, 0.076 * s, 0.006 * s, 0.0115 * s, 'ironDark', x, yBottom + 0.063 * s, z, 0, ry, 0);
+  addBox(ctx, 0.066 * s, 0.0075 * s, 0.006 * s, 'vermilion', x, yBottom + 0.056 * s, z, 0, ry, 0);
+  addBox(ctx, 0.076 * s, 0.002 * s, 0.0065 * s, 'ironDark', x, yBottom + 0.063 * s, z, 0, ry, 0);
   addBox(ctx, 0.054 * s, 0.0055 * s, 0.0075 * s, 'vermilion', x, yBottom + 0.043 * s, z, 0, ry, 0);
   addBox(ctx, 0.008 * s, 0.012 * s, 0.009 * s, 'gold', x, yBottom + 0.046 * s, z, 0, ry, 0);
 }

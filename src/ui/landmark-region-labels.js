@@ -41,9 +41,13 @@ export function regionLabels(host, world, sites) {
       const hits = world.hits(c.x, c.y, true);
       const site = sites[c.i];
       const count = hits.length > 1 ? ' +' + (hits.length - 1) : '';
-      const name = site.landmark.name.split(/ & | \(/)[0];
-      const limit = width < 700 ? 14 : 20;
-      button.textContent = (name.length > limit ? name.slice(0, limit - 1) + '…' : name) + count;
+      const name = site.landmark.name.split(/ & | \(| – |, /)[0];
+      const limit = (width < 700 ? 24 : 36) - count.length;
+      const words = name.split(' ');
+      while (words.length > 1 && words.join(' ').length > limit) words.pop();
+      if (words.length > 1 && /^(of|the|and|at|de|del|in)$/i.test(words.at(-1))) words.pop();
+      button.textContent = words.join(' ') + count;
+      button.title = site.landmark.name + ', ' + site.country.name;
       button.setAttribute('aria-label', site.landmark.name + ', ' + site.country.name + count);
       button.dataset.region = c.i;
       button.style.left = c.x + 'px';
