@@ -213,6 +213,12 @@ async function checkPhoneGestures(cdp, stats) {
     const el = document.querySelector(selector);
     return el.textContent.trim() && el.getBoundingClientRect().height > 0 && el.scrollHeight <= el.clientHeight + 1;
   })`);
+  const coverage = await cdp.eval(`(() => {
+    const { width, height } = document.querySelector('.lx-place').getBoundingClientRect();
+    return width * height / (innerWidth * innerHeight);
+  })()`);
+  if (coverage > .15) throw new Error('Expanded landscape card obscures too much of the viewport');
+  console.log('[Landscape card] viewport coverage', (coverage * 100).toFixed(1) + '%');
   if (!contextVisible) throw new Error('Expanded landscape sheet lost its location or description');
   await checkLocationContrast(cdp);
   await cdp.screenshot('explorer-sheet-expanded');

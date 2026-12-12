@@ -95,7 +95,28 @@ function rauma(ctx) {
     face(0,0,14+h,w+3,30,2,pale);
     p.roof(x,z,16+h,w+5,33,11,index%2?zinc:'terracottaDk',angle);
     face(-w*0.25,-4,22+h,5,5,10,'brick');
+    face(-w*.25,-4,31+h,6.5,6.5,1.7,'woodDark');
+    face(0,0,26+h,w+6,2.2,1.4,index%2?'steel':'terracotta');
+    const local=(u,v,y)=>[x+u*cos(angle)+v*sin(angle),z-u*sin(angle)+v*cos(angle),y];
+    // Continue the painted corner boards, double casements and shaped
+    // bargeboards onto the gables visible down the cross streets.
     for(const side of [-1,1]) {
+      const end=side*(w*.5+.3);
+      for(const k of [-1,1]) {
+        const v=6*k;
+        face(end,v,19,1.3,8.5,11,pale);
+        face(end+side*.6,v,20,1,6.5,9,(index+k)%3?'slateBlue':'windowAmber');
+        face(end+side,v,20,.8,.85,9,pale);
+        face(end+side,v,25,.8,6.8,1,pale);
+        p.truss(local(end+side*2.5,16.8*k,h+16),local(end+side*2.5,0,h+27.3),1.5,1.5,pale);
+      }
+      face(end+side*2.3,0,h+17,1.1,7,5,pale);
+      face(end+side*3,0,h+18,.8,4.8,3,'slateBlue');
+      face(side*(w/2-1),-13,15,2,2,h,pale);
+      face(side*w*.29,-13,19,10,2,12,pale);
+      face(side*w*.29,-14,20,7.6,1.3,9,index%3?'slateBlue':'windowAmber');
+      face(side*w*.29,-14.7,20,.9,.7,9,pale);
+      face(side*w*.29,-14.7,25,8,.7,1,pale);
       face(side*(w/2-1),13,15,2,2,h,pale);
       face(side*w*0.29,13,19,9,2,12,pale);
       face(side*w*0.29,14,20,6,1.2,9,'windowAmber');
@@ -104,6 +125,19 @@ function rauma(ctx) {
         face(side*w*0.29,14.7,25,6,1,1,pale);
         face(side*w*0.29,14.5,31,11,2,1.4,pale);
       }
+    }
+    face(0,-13,15,10,2,16,pale);
+    face(0,-14,15,7.5,2,14,index%2?'forestDark':'woodDark');
+    face(0,-15,24,5,1,4,'windowAmber');
+    face(0,-16,12,11,5,3,'graniteLt');
+    if(ctx.hi) for(const k of [-1,1]) {
+      const d=index%2?11:0;
+      if(!d&&k<0) continue;
+      face(d*k,8,20+h,9,8,5,wall);
+      face(d*k,12,21+h,6,1,4,pale);
+      face(d*k,12.6,21+h,4,1,3,'slateBlue');
+      const [u,v]=local(d*k,8,0);
+      p.roof(u,v,h+25,11,11,4,index%2?zinc:'terracottaDk',angle+PI/2);
     }
     face(0,13,15,8,2,14,'woodDark');
     face(0,16,13,11,6,3,'graniteLt');
@@ -123,6 +157,14 @@ function rauma(ctx) {
   }
   p.slab(26,-84,12,27,37,72,'whitewash');
   for(const x of [20,32]) p.slab(x,-65,63,5,2,12,shadow);
+  for(const s of [-1,1]) {
+    for(const j of [-1,1])p.slab(26+13.5*s,-84+j*6,63,2,6,12,shadow);
+    p.slab(26,-84,54+s*6,30,39,2,'limestone');
+  }
+  p.arch(26,-64,12,18,29,5,'limestone');
+  p.slab(26,-65,12,13,2,21,'woodDark');
+  p.clock(26,-65,40,5.7);
+  for(let i=-2;i<=2;i++)p.slab(-19+12*i,-103,23,6,2,17,'slateBlue');
   p.slab(26,-84,83,31,40,3,pale);
   p.spire(26,-84,86,20,39,'verdigris');
   p.cross(26,-84,124);
@@ -378,17 +420,54 @@ function riga(ctx) {
   // tile, plaster masks and narrow oriels continue around both elevations.
   for (const [i,z] of [-57,-14,29].entries()) {
     const top=[94,105,97][i];
-    p.slab(77,z,12,58,42,top-12,i===2?'pastelBlue':i===1?pale:'ochrePlaza');
+    const plaster=i===2?'pastelBlue':i===1?pale:'ochrePlaza';
+    p.slab(77,z,12,58,42,top-12,plaster);
     p.slab(77,z,top,61,44,3,pale);
     p.roof(77,z,top+3,46,61,16,zinc,PI/2);
     for(const j of [-1,0,1]) {
       const v=z+13*j;
-      for(const x of [47,107]) {
-        p.slab(x,v,33,4,11,top-32,pale);
-        for(let k=0;k<3;k++) p.slab(x,v,36+17*k,6,7,12,(k+j)%2?'operaGlass':'windowAmber');
-      }
+      p.slab(47,v,33,4,11,top-32,pale);
+      for(let k=0;k<3;k++) p.slab(47,v,36+17*k,6,7,12,(k+j)%2?'operaGlass':'windowAmber');
       p.arch(46,v,12,13,21,4,pale,PI/2);
+      // Glass shopfronts below the piano nobile. The middle house has
+      // two projecting bays, its neighbours a single faceted oriel.
+      const bay=i===1?j!==0:j===0;
+      const depth=bay?9:1.5, face=106+depth, width=bay?13:11;
+      p.slab(106,v,13,2,11,17,j?'slateBlue':'woodDark');
+      p.arch(109,v,12,13,21,4,pale,PI/2);
+      p.slab(108,v,13,1.3,1,16,'ironBronze');
+      p.slab(108,v,25,1.4,10,1.2,'museumBrass');
+      p.slab(106+depth/2,v,34,depth,width,top-36,bay?pale:plaster);
+      if(bay) {
+        p.slab(111,v,32,13,15,3,'limestone');
+        for(const s of [-1,1]) {
+          p.truss([107,v+s*4,26],[115,v+s*4,33],2.8,2.8,'limestone');
+          p.slab(face,v+5.4*s,35,2.5,2,top-36,'marble');
+        }
+        p.slab(111,v,top-2,13,15,3,'limestone');
+        p.spire(111,v,top+1,10,i===1?13:16,'verdigris');
+        p.oval(111,v,top+(i===1?14:17),1.5,1.5,2,'gold');
+      }
+      for(let k=0;k<3;k++) {
+        const y=36+17*k, glass=(k+j+i)%2?'slateBlue':'windowAmber';
+        p.slab(face,v,y,1.7,8.8,12,glass);
+        p.slab(face+1,v,y,1,1,12,pale);
+        p.slab(face+1,v,y+8,1,9,1,pale);
+        p.slab(face,v,y-1.8,4,width+1,1.8,'limestone');
+        if(bay) for(const s of [-1,1])p.slab(111,v+s*6.5,y,5.5,1,12,glass);
+      }
+      if(bay||i===1) {
+        // A projecting stucco mask and curling foliage over the top light.
+        p.oval(face+1,v,top-6,2.7,3.6,5.1,'limestone');
+        p.oval(face+3.4,v,top-6,1,1,1.9,pale);
+        for(const s of [-1,1]) {
+          p.oval(face+3.1,v+1.6*s,top-5,.7,.85,.6,'ironBronze');
+          p.truss([face,v+3*s,top-6],[face+1,v+6*s,top-1],1.5,1.5,'verdigris');
+        }
+      }
     }
+    p.slab(107,z,30,6,43,3,'limestone');
+    p.slab(107,z,top-1,6,43,2,'marbleWarm');
     for(const s of [-1,1]) {
       p.slab(77,z+s*20,12,62,3,top-12,pale);
       p.oval(45,z+s*12,top-7,4,4,6,'limestone');

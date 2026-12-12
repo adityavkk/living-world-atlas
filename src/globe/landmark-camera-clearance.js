@@ -38,17 +38,31 @@ export function streetClearance(){
       }
     }
     spread(1.47);
-    return function clearance(x,z,fx,fz,fy,lookAhead=11){
+    function sample(x,z) {
+      const u=x*scale+size*.5-.5, v=z*scale+size*.5-.5;
+      const a=floor(u),b=floor(v);
+      if(a<0||b<0||a>=size-1||b>=size-1)return 0;
+      const k=a+b*size,s=u-a,h=v-b;
+      return (1-h)*((1-s)*roof[k]+s*roof[k+1])+h*((1-s)*roof[k+size]+s*roof[k+size+1]);
+    }
+
+    // Sweep across the perspective frustum. Keep the near foreground
+    // open, then let buildings frame the edges farther down the street.
+    return function clearance(x,z,fx,fz,fy,lookAhead=11,aspect=1) {
+      const dx=fx-x,dz=fz-z, span=Math.hypot(dx,dz);
+      const aperture=.42*min(2,aspect);
       let result=0;
       for(let i=0;i<=lookAhead;i++){
-        const t=i*.03125;
-        const u=(x+t*(fx-x))*scale+size*.5-.5;
-        const v=(z+t*(fz-z))*scale+size*.5-.5;
-        const a=floor(u),b=floor(v);
-        if(a<0||b<0||a>=size-1||b>=size-1)continue;
-        const k=a+b*size,s=u-a,h=v-b;
-        const y=(1-h)*((1-s)*roof[k]+s*roof[k+1])+h*((1-s)*roof[k+size]+s*roof[k+size+1]);
-        if(y>0)result=max(result,(y+.009-fy*t)/(1-t));
+        const t=i/32;
+        const width=min(.105,aperture*t*span+.006);
+        const step=width/max(.0001,span)/3;
+        for(let k=-3;k<=3;k++){
+          const y=sample(x+t*dx+k*step*dz,z+t*dz-k*step*dx);
+          if(y<=0)continue;
+          const inset=abs(k)/3;
+          const headroom=.009+span*t*(.073-.14*inset);
+          result=max(result,(y+headroom-fy*t)/(1-t));
+        }
       }
       return result;
     };
@@ -81,14 +95,16 @@ export function streetClearance(){
 
 // Use the same constraint for interactive motion, scripted approaches and
 // verification. The deep quays require looking farther along the sight line.
-export function positionEye(eye, target, distance, pitch, yaw, land, id) {
+export function positionEye(eye, target, distance, pitch, yaw, land, id, aspect=1) {
+  // In the render loop the position vector doubles as input and output.
+  const {x,y,z}=target;
   const reach=distance*Math.cos(pitch);
-  eye.set(target.x+reach*Math.sin(yaw), target.y+distance*Math.sin(pitch),
-    target.z+reach*Math.cos(yaw));
+  eye.set(x+reach*Math.sin(yaw), y+distance*Math.sin(pitch),
+    z+reach*Math.cos(yaw));
   if(!land)return;
   const floor=land.heightAt(eye.x,eye.z);
   const bridge=id==='porto_bridge'||id==='ljubljana_bridge';
-  const minimum=land.clearance?.(eye.x,eye.z,target.x,target.z,target.y,bridge?21:11) ?? 0;
+  const minimum=land.clearance?.(eye.x,eye.z,x,z,y,bridge?19:11,aspect) ?? 0;
   const ramp=min(1,max(0,(abs(eye.x)-.104)/.076));
   const roofs=id==='porto_bridge' ? .1*ramp*ramp*(3-2*ramp) : 0;
   eye.y=max(eye.y,floor+.009+roofs,minimum);

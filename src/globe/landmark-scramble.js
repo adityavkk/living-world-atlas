@@ -1,11 +1,12 @@
 // Crosswalk and headlight geometry use the same scale as the shopfronts.
 // Two opposing streams follow each diagonal between the waiting areas.
 const { sin, cos, PI } = Math;
+export const crossingZ=-.388;
 const levels=[.0009,.0009,.00265,.004,.00455];
 const coats = [0xe6af26,0x345289,0x702d47,0x192837,0x24a693,0xce4a37,0xe6e0d9];
 
 export function scramble({put, height}) {
-  const z=-.274, y=height(0,z)+.0023;
+  const z=crossingZ, y=height(0,z)+.0023;
   for(const side of [-1,1]){
     for (const k of [-1,1]) {
       const x=side*.055, v=z+k*.033;

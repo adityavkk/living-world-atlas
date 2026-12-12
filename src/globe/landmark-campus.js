@@ -4,11 +4,13 @@ const {sin,cos}=Math;
 const green=[0x255843,0x397454,0x5c8048,0x71964d];
 const flags=[0xe64939,0xecd449,0x389451,0xf0ecd6,0x2a62ad];
 
-export function campus(key,{put,height,random,seaLevel}){
+export function campus(key,street){
+  const {put,height,random,seaLevel}=street;
   const kosovo=key==='pristina',bhutan=key==='thimphu';
-  const park=kosovo||bhutan||['minsk','tartu_university','dublin','brazzaville','monte_carlo','antwerp','hallgrimskirkja'].includes(key);
+  if(kosovo)universityStreet(street);
+  const park=kosovo||bhutan||['minsk','tartu_university','dublin','brazzaville','antwerp','hallgrimskirkja'].includes(key);
   if(!park)return;
-  const palm=key==='brazzaville'||key==='monte_carlo';
+  const palm=key==='brazzaville';
   const avenue=kosovo?.155:key==='dublin'?.126:.112;
   for(const side of [-1,1]){
     const x=side*avenue;
@@ -49,6 +51,57 @@ export function campus(key,{put,height,random,seaLevel}){
     for(let j=0;j<14;j++){
       const z=.109+random()*.034,u=side*(.011+.068*random());
       if(height(u,z)>seaLevel+.001)pedestrian(put,height,u,z,j+1);
+    }
+  }
+}
+
+// The campus meets the boulevard at a row of recessed shop fronts.
+// A stepped brick core and deep balcony bands pick up the architecture
+// of the surrounding mapped streets without blocking the library courts.
+function universityStreet({put,height,districtLot}) {
+  const concrete=0xddd5bd, brick=0x984733, glass=0x324450;
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++){
+      const x=(i-2)*.064, z=side*.174, y=height(x,z);
+      if(side>0&&i!==0&&i!==4)continue;
+      const floors=side>0?2:[6,4,3,5,7][i];
+      const h=.013+floors*.009;
+      put('terrace',0xbbb7a7,x,y,z,.065,.002,.048);
+      put('terrace',glass,x,y+.006,z,.056,.012,.026);
+      put('terrace',concrete,x,y+h,z,.06,.003,.031);
+      put('terrace',brick,x-.019,y+h*.55,z,.011,h*1.12,.035);
+      districtLot(x,z,.03,.02,y+h*1.12);
+      for(const s of [-1,1]){
+        for(let j=-2;j<=2;j++){
+          const u=x+j*.012;
+          put('terrace',concrete,u,y+.006,z+s*.014,.0015,.012,.002);
+          put('terrace',flags[(j+2+i)%5],u,y+.009,z+s*.017,.011,.0015,.005,0,.09);
+          if(j%2===0)put('streetlight',0xffb44c,u,y+.007,z+s*.013,.007,.00065,.0006);
+        }
+      }
+      for(let j=0;j<floors;j++){
+        const v=y+.012+j*.009;
+        put('terrace',concrete,x,v,z,.058,.0016,.032);
+        put('terrace',glass,x+.004,v+.0045,z,.044,.0078,.024);
+        for(let k=-1;k<=2;k++) put('terrace',k===1?brick:concrete,x+k*.011,v+.005,z,.002,.009,.028);
+        for(const s of [-1,1]){
+          put('terrace',i%2?0xd3cbbd:0xb77854,x+.005,v+.002,z+s*.015,.044,.0026,.0012);
+          if((j+i)%3===1)put('streetlight',0xffce86,x+.012,v+.005,z+s*.012,.008,.003,.001);
+        }
+      }
+      for(let k=0;k<6;k++)pedestrian(put,height,x+(k-2.5)*.009,z-side*(.02+.001*sin(k*i)),k+i);
+    }
+    // Bus shelters, steel benches, bins and a sheltered bicycle rack.
+    const x=side*.173;
+    for(let i=0;i<4;i++){
+      const z=(i-2)*.054, y=height(x,z);
+      put('terrace',0x748998,x,y+.006,z,.001,.012,.026);
+      put('terrace',0x32475b,x-side*.003,y+.012,z,.009,.001,.029);
+      put('neon',0xffe199,x-side*.007,y+.011,z,.0005,.00065,.023);
+      put('terrace',0x934a31,x-side*.002,y+.002,z,.003,.0015,.021);
+      if(i%2)for(let k=-2;k<=2;k++){
+        put('terrace',0x394e53,x+side*.006,y+.002,z+k*.004,.006,.004,.0006);
+      }
     }
   }
 }

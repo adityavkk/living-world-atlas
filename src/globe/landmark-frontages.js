@@ -1,3 +1,4 @@
+import { crossingZ } from './landmark-scramble.js';
 // Work in the frame of the longest street wall of an OSM footprint.
 // Details use the existing instanced layers and their shadow pass.
 const { cos, sin, hypot, abs, floor, min } = Math;
@@ -82,7 +83,19 @@ export function frontage(style,polygon,top,grade,seed,scene) {
 // The palace moat opens towards an illustrated Shibuya scramble crossing.
 // Keep the sight line to the turrets clear between the two shopfronts.
 export function shibuyaCrossing(put,height) {
-  const z=-.274, y=height(0,z);
+  const z=crossingZ, y=height(0,z);
+  // The pine-lined moat and broad east-west avenue leave a green belt
+  // between the palace precinct and the distant animated crossing.
+  put('terrace',0x404e5b,0,y+.001,-.261,.374,.002,.029);
+  for(const side of [-1,1])for(let i=-14;i<=14;i++){
+    const x=i*.012;
+    put('terrace',0xe0dbbd,x,y+.002,-.261+side*.006,.006,.0004,.0009);
+    if(abs(i)<3)continue;
+    const v=-.261+side*(.023+.002*sin(i)),h=.009+.006*cos(i*19);
+    put('trunk',0x6a4a32,x,y+.005,v,.001,.013,.001);
+    put('crown',i%2?0x2c674f:0x4b784b,x,y+.009,v,.009,h,.008);
+    if(i%4===0)put('streetlight',0xeec47d,x,y+.013,v-side*.007,.0015,.002,.0015);
+  }
   put('terrace',0x464c58,0,y+.0007,z,.225,.002,.14);
   for(const a of [0,Math.PI*.5,Math.PI*.25,-Math.PI*.25]) {
     const count=abs(cos(2*a))>.5?7:5;

@@ -292,6 +292,17 @@ function krumlov(ctx) {
     block(ctx,x,56,-25,w,8,53,'travertine');
     wing(ctx,x,64,-25,w,47,2,Math.round(w/13),x<0?'sandLight':'travertineLt','terracotta',0,16);
   }
+  // The long gallery turns onto the gable ends above the Vltava.
+  for(const s of sides) {
+    const face=s===1?104:-113;
+    for(const y of [69,85]) for(const v of [-40,-25,-10]){
+      block(ctx,face,y-2,v,4,2,10,'marbleWarm');
+      block(ctx,face,y,v,2,9,7,v===-25?'windowAmber':'operaGlass');
+      block(ctx,face+s,y,v,2,9,1,'travertine');
+      block(ctx,face,y+10,v,3,2,9,'marbleWarm');
+    }
+    for(const y of [65,81,97])block(ctx,face,y,-25,3,1.5,48,'travertineLt');
+  }
   arch(ctx,-50,12,-27,55,34,22,'limestone');
   for(let j=0;j<2;j++) {
     for(let i=-1;i<=1;i++) arch(ctx,-50+i*18,46+j*19,-27,18,19,16,'travertineLt');

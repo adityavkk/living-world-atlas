@@ -819,11 +819,42 @@ export const builders = {
     if (hi) for (let i = -4; i <= 4; i++) {
       addPoly(ctx, 'icosa', 0.007, i % 2 ? 'emeraldLt' : 'forestDark', i * 0.020, 0.254, -0.031);
     }
-    // Glowing Gardens by the Bay Supertrees!
-    for (const [sx, sz, sh] of [[-0.072, 0.054, 0.102], [0.068, 0.058, 0.088]]) {
-      addCyl(ctx, 0.007, 0.011, sh, 7, 'emerald', sx, 0.026, sz);
-      addCyl(ctx, 0.025, 0.009, 0.020, 8, 'violetBloom', sx, 0.026 + sh - 0.004, sz);
-      addCyl(ctx, 0.028, 0.028, 0.006, 8, 'beaconCyan', sx, 0.026 + sh + 0.014, sz);
+    // The Supertrees taper inward, then divide into a fan of twisting
+    // ribs. A curved skywalk hangs between the two largest crowns.
+    for (const [sx,sz,sh,r] of [[-.068,.054,.087,.032],[.058,.057,.072,.028],[-.02,.066,.046,.017]]) {
+      addCyl(ctx,.004,.008,sh,10,'emerald',sx,.026,sz);
+      const y=.026+sh;
+      const count=hi?18:9;
+      for(let j=0;j<count;j++){
+        const a=TWO_PI*j/count;
+        const node=(h,w,t)=>[sx+w*Math.cos(a+t),.026+h*sh,sz+w*Math.sin(a+t)];
+        const root=node(.06,.009,-.54), waist=node(.65,.006,-.14), fork=node(.87,r*.49,.13);
+        addStrut(ctx,root,waist,.0014,.0014,'ironBronze');
+        addStrut(ctx,waist,fork,.0016,.0016,'violetBloom');
+        addStrut(ctx,fork,node(1,r,.31),.0013,.0013,'violetBloom');
+        if(hi)addStrut(ctx,fork,node(1,r,-.04),.0008,.0008,'violetBloom');
+      }
+      addCyl(ctx,r*.4,.004,.023,12,'forestDark',sx,y-.027,sz);
+      addTorus(ctx,r,.00088,4,count,'violetBloom',sx,y,sz,HALF_PI);
+      addTorus(ctx,r*.56,.00073,4,count,'beaconCyan',sx,y-.009,sz,HALF_PI);
+    }
+    let prev;
+    for(let i=0;i<=14;i++){
+      const t=i/14;
+      const point=[-.068+.126*t,.078-.008*t-.005*Math.sin(t*Math.PI),.054+.003*t+.032*Math.sin(t*Math.PI)];
+      if(prev)addStrut(ctx,prev,point,.0024,.005,'gold');
+      if(i%3===1)addStrut(ctx,point,[point[0],point[1]+.004,point[2]],.001,.001,'windowAmber');
+      prev=point;
+    }
+    // Horizontal mullions on the rear of the hotel and the lift cores.
+    for(const x of [-.071,-.006,.059]){
+      for(const side of [-1,1]){
+        addBox(ctx,.002,.197,.026,'titanium',x+side*.022,.029,-.033);
+        addBox(ctx,.003,.19,.003,'titanium',x+side*.009,.035,-.046);
+      }
+      for(let i=0;i<(hi?23:9);i++){
+        addBox(ctx,.044,.0016,.002,i%5===2?'windowAmber':'glassSky',x,.036+i*(hi?.008:.021),-.045);
+      }
     }
   },
 

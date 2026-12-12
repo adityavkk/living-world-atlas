@@ -9047,7 +9047,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-group button { padding-inline: 7px; }
 }
 @media (max-height: 560px) {
-  .lx-place { width: min(224px, 100% - 205px); padding: 15px 9px 4px; }
+  .lx-place { width: min(208px, 100% - 205px); padding: 14px 8px 3px; }
   .lx-place h2 { margin-block: 4px; }
   .lx-foot .lx-pager { margin-top: 2px; }
   .lx-foot .lx-nav button { padding-inline: 8px; }

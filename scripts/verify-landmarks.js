@@ -1,6 +1,7 @@
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
 import { spaceLandmarkPins } from '../src/globe/landmark-spacing.js';
+import { crossingZ } from '../src/globe/landmark-scramble.js';
 import { positionEye, streetClearance } from '../src/globe/landmark-camera-clearance.js';
 import { alternateView, scenicView } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
@@ -179,20 +180,27 @@ function terrainColour(landscape,x,z) {
 let cityAngles=0, cityCount=0;
 function checkCityCamera(land,model,label) {
   land.enclose(model.group);
-  const eye=new Vector3(),target=new Vector3();
+  const eye=new Vector3(),target=new Vector3(),live=new Vector3();
   const ray=new Raycaster();
   model.group.updateMatrixWorld(true);
   for(const distance of [.34,.18,.09]) for(let j=0;j<12;j++){
     const a=land.bearing+Math.PI*j/6;
     target.set(.034*Math.sin(3*a), Math.max(.04,model.topY*.44), .023*Math.cos(2*a));
-    positionEye(eye,target,distance,.097,a,land,model.modelId);
+    const aspect=[.46,1.6,2.16][j%3];
+    positionEye(eye,target,distance,.097,a,land,model.modelId,aspect);
+    positionEye(live.copy(target),live,distance,.097,a,land,model.modelId,aspect);
+    assert(live.equals(eye),label+' different clearance for in-place render');
     assert(eye.y>=land.heightAt(eye.x,eye.z)+.0089,label+' camera under terrain');
     const direction=target.clone().sub(eye);
     const pitch=Math.atan2(-direction.y,Math.hypot(direction.x,direction.z));
     assert(Number.isFinite(pitch) && (distance<.34 || pitch<1.08),label+' obstructed skyline at '+a);
-    ray.set(eye,direction.normalize());
-    ray.far=.006;
-    assert(!ray.intersectObject(model.group,true).length,label+' near plane cuts through monument');
+    direction.normalize();
+    const side=new Vector3(Math.cos(a),0,-Math.sin(a));
+    for(const u of [-1,0,1]){
+      ray.set(eye,direction.clone().addScaledVector(side,u*.42*aspect).normalize());
+      ray.far=.012;
+      assert(!ray.intersectObject(model.group,true).length,label+' near plane cuts through monument');
+    }
     cityAngles++;
   }
   cityCount++;
@@ -237,7 +245,7 @@ function checkLandscape(landmark, country, model, label) {
   }
   if(landscape.mapped==='shibuya'){
     assert(landscape.group.getObjectByName('signLight')?.count>=30,label+' missing scramble crossing signs');
-    assert(landscape.terrainHeight(0,-.274)>landscape.terrainHeight(0,.12)+.015,label+' missing moat');
+    assert(landscape.terrainHeight(0,crossingZ)>landscape.terrainHeight(0,.12)+.015,label+' missing moat');
   }
   if(model.modelId==='kuwait_towers'){
     for(const z of [0,.08,.16,.24]) assert(landscape.terrainHeight(0,z)>.015,label+' detached point');
@@ -629,7 +637,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,40);
+assert.equal(viewpoints.length,46);
 for(const view of viewpoints)assert(Object.values(view).every(Number.isFinite));
 const roofs=streetClearance();
 roofs.add(.18,.15,.013,.026,.083);
@@ -637,6 +645,11 @@ const safeHeight=roofs.finish(new Map());
 assert(safeHeight(.18,.15,0,0,.035)>.083,'Camera must clear a building');
 assert(safeHeight(.13,.15,0,0,.035)<.083,'Camera can return to the street');
 assert.equal(safeHeight(0,.15,0,0,.035),0,'No camera lift away from buildings');
+const corner=streetClearance();
+corner.add(.039,.208,.011,.013,.091);
+const across=corner.finish(new Map());
+assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift the camera');
+assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
 assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +

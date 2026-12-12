@@ -72,7 +72,7 @@ export function citySite(id,iso,variant) {
       case 'bern_old_town':
         d=abs(hypot(x-.032,min(0,z-.018))-.253)-.048; break;
       case 'krumlov_castle':
-        d=abs(z-.281+.105*sin(5*x+.25))-.041;break;
+        d=abs(z-vltava(x))-.041;break;
       case 'stockholm_palace':
         d=min(abs(z+.23+.03*sin(9*x))-.066,abs(x-.239+.037*sin(z*6))-.064);break;
       case 'tartu_university':
@@ -83,4 +83,43 @@ export function citySite(id,iso,variant) {
     return lerp(bed,plain,smoothstep(d,-.017,.019));
   }
   return {sea,bearing,tilt,bridge,shore,oldQuay,relief};
+}
+
+const vltava=x=>.281-.105*sin(5*x+.25);
+
+// Retaining walls follow the same curve as the channel. A shallow
+// three-span bridge links the castle approach with the opposite quarter.
+export function vltavaBanks({put,height,seaLevel}) {
+  for(let i=-40;i<=40;i++){
+    const x=i*.012, slope=-.525*cos(5*x+.25), angle=-Math.atan(slope);
+    const length=.0124*hypot(1,slope);
+    for(const side of [-1,1]){
+      const z=vltava(x)+side*.041,y=height(x,z+side*.026);
+      put('terrace',0x937c61,x,y-.021,z,length,.041,.007,angle);
+      put('terrace',0xdec99f,x,y,z,length,.002,.009,angle);
+      if(abs(x+.052)>.02 && i%5===0){
+        put('trunk',0x584c37,x,y+.007,z+side*.006,.0018,.018,.0018);
+        put('crown',i%2?0x72934b:0x4b733b,x,y+.018,z+side*.006,.008,.013,.008);
+      }
+    }
+    if(i%7===0&&abs(i)>6){
+      const v=vltava(x)+.015*cos(i);
+      put('hull',i%2?0xb24b26:0xffb343,x,seaLevel+.001,v,.013,.002,.003,angle);
+      for(const s of [-1,1])put('terrace',0x373837,x+s*.004,seaLevel+.003,v+s*.004*slope,.003,.0008,.004,angle);
+    }
+  }
+  const x=-.052,z=vltava(x);
+  for(let j=-1;j<=1;j++){
+    const v=z+j*.037;
+    for(let k=-5;k<=5;k++){
+      const t=k/5, top=.024-.003*abs(j),h=.004+.011*(1-Math.sqrt(1-t*t));
+      put('terrace',0xb3906c,x,top-h/2,v+.0034*k,.026,h,.0036);
+      put('terrace',0xcdb595,x,top,v+.0034*k,.027,.002,.0036);
+      for(const s of [-1,1])put('terrace',0x64554b,x+s*.012,top+.003,v+.0034*k,.001,.005,.0035);
+    }
+    for(const s of [-1,1]){
+      put('turret',0x937e6c,x,.006,v+s*.0185,.005,.017,.003);
+      put('streetlight',0xffd287,x+s*.012,.029,v,.001,.002,.001);
+    }
+  }
 }

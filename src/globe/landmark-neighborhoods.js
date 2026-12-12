@@ -1,8 +1,11 @@
 import { pedestrian } from './landmark-street-life.js';
+import { whiteCity } from './landmark-harbour-districts.js';
+export { whiteCityRelief } from './landmark-harbour-districts.js';
 
 // Different street sections for the bazaar, the arcaded Spanish square,
 // the Bulgarian Revival neighbourhoods and the Transylvanian old town.
 const quarters = [
+  [/white city of tel aviv/i,'whiteCity'],
   [/prado museum|plaza mayor.*madrid/i,'madrid'],
   [/skanderbeg square/i,'tirana'],
   [/baščaršija|sarajevo/i,'bascarsija'],
@@ -19,7 +22,9 @@ const plans = {
   plovdiv:[[0xacc5ce,0xad3d3a,0xe2b361,0xf1ddbc],0x924332,3,.047]
 };
 const {sin,cos,abs,PI,hypot}=Math;
-export function neighborhoodStreets(plan,{height,put,density,random}) {
+export function neighborhoodStreets(plan,street) {
+  if(plan==='whiteCity')return whiteCity(street);
+  const {height,put,density,random}=street;
   const [walls,tiles,storeys,pitch]=plans[plan];
   const madrid=plan==='madrid', tirana=plan==='tirana', bazaar=plan==='bascarsija';
   const historic=plan==='transylvania' || plan==='plovdiv';

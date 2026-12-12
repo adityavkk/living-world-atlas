@@ -327,6 +327,7 @@ export class LandmarkWorld {
   fit() {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
+    if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
     if (this.model.modelId === 'ancient_ruins' && this.model.form === 6) this.home = Math.max(this.home, 0.484);
@@ -770,7 +771,7 @@ export class LandmarkWorld {
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
     positionEye(camera.position, camera.position, d, pitch, yaw,
-      !this.free && d < 1.8 ? this.land : null, this.model.modelId);
+      !this.free && d < 1.8 ? this.land : null, this.model.modelId, camera.aspect);
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);

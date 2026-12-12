@@ -35,14 +35,43 @@ function coast(ctx,material,z) {
 
 function boat(ctx,p,x,z,r,dhow=false) {
   const start=ctx.group.children.length;
-  p.canoe(x,z,r);
   if(dhow) {
-    p.round(x,z,18,1,35,timber);
-    p.truss([x-18,z,33],[x+12,z,57],1.4,1.4,timber);
-    p.slab(x-6,z,25,17,10,2,pale);
-    for(const a of [-13,1]) p.round(x+a,z,18,.8,8,timber);
-    p.slab(x+10,z,18,7,10,7,'woodWarm');
+    // Sweep the gunwales up toward both ends. The lower edge of the sail
+    // clears the canvas shelter over the stern.
+    p.oval(x,z,14,r*.91,7,5,timber);
+    for(const s of [-1,1]) {
+      let last;
+      for(let i=-5;i<=5;i++) {
+        const t=i/5, point=[x+t*r,z+s*6.4*(1-t*t),16+6*t**4];
+        if(last) {
+          p.truss(last,point,4.3,2,'woodWarm');
+          p.truss([last[0],last[1],last[2]+2], [point[0],point[1],point[2]+2],.87,1,pale);
+        }
+        last=point;
+      }
+      for(const u of [-16,-3])p.round(x+u,z+4*s,16,.6,10,timber);
+      p.truss([x-24*s,z,18],[x+2,z,57],.43,.43,'ironBronze');
+    }
+    p.slab(x-10,z,26,18,11,1.3,pale);
+    p.slab(x+10,z,17,8,8,4,'woodWarm');
+    p.round(x+2,z,17,.85,42,timber);
+    p.truss([x-19,z,32],[x+14,z,59],1.25,1.25,timber);
+    for(const s of [-1,1])attachMesh(ctx,'mia-lateen-'+s,()=>{
+      const sail=new Shape();
+      sail.moveTo(-.018,.032);
+      sail.lineTo(.013,.057);
+      sail.quadraticCurveTo(.012,.042,.023,.029);
+      sail.quadraticCurveTo(.008,.027,-.018,.032);
+      const g=new ShapeGeometry(sail,7);
+      if(s<0) {
+        const order=g.index.array;
+        for(let k=0;k<order.length;k+=3)[order[k],order[k+1]]=[order[k+1],order[k]];
+        g.computeVertexNormals();
+      }
+      return g;
+    },pale,x/1000,0,(z+1)/1000);
   } else {
+    p.canoe(x,z,r);
     for(let j=-1;j<=1;j++) p.oval(x+j*7,z,21,3.7,4,4,j?'terracotta':'sandstone');
   }
   for(const m of ctx.group.children.slice(start)) m.userData.quayBoat=true;
@@ -69,11 +98,25 @@ function doha(ctx) {
     }
   }
   p.slab(-12,34,19,51,2,46,'slateRoof');
-  p.slab(-12,27,65,49,2,23,'operaGlass');
+  p.slab(-12,27,65,49,2,23,'slateBlue');
   for(let i=-2;i<=2;i++) {
     p.slab(-12+10*i,35.5,19,1,1,46,'ironBronze');
     p.slab(-12+10*i,28.5,65,1,1,23,'ironBronze');
-    if(ctx.hi) p.slab(-12,35.8,41+i*8,51,1,1,'windowAmber');
+    if(ctx.hi) {
+      p.slab(-12,35.8,41+i*8,51,1,.7,'windowAmber');
+      p.slab(-12,28.5,76+i*4,48,1,.65,'titanium');
+    }
+  }
+  // Stepped terraces and a reflecting channel run beside the glass lobby.
+  for(let i=0;i<3;i++)p.slab(-12,39+i*3,18,49-i*4,3.4,4-i,'limestone');
+  p.slab(-12,51,19,43,6,1.1,'turquoise');
+  for(const s of [-1,1]) {
+    p.slab(-12+s*22,51,19,1.4,8,1.7,'travertineLt');
+    for(const y of [33,46,59])p.slab(-12+s*43,44.55,y,35,.45,.56,'travertine');
+    for(let j=-1;j<=1;j++) {
+      p.slab(-12+43*s+j*10,49,19,8,4,1.9,stone);
+      if(ctx.hi)p.slab(-12+43*s+j*10,49,20.9,8.6,4.4,.65,pale);
+    }
   }
   for(let i=0;i<4;i++) addArchedWall(ctx,.011,.026,.005,.007,.019,stone,.061+i*.011,.019,.044);
   p.slab(77.5,34,44,45,25,2,pale);

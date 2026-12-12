@@ -1,6 +1,13 @@
+import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Gardens by the Bay',.452,.055,.46,0,.123,0],
+ ['Old Rauma',.293,.111,-.43,0,.064,.026],
+ ['Art Nouveau District of Riga',.358,.136,-.33,.002,.083,0],
+ ['Český Krumlov',.414,.21,-.44,.005,.086,0],
+ ['Skanderbeg Square',.367,.101,.33,.004,.079,.026],
+ ['White City of Tel Aviv',.39,.091,-.55,0,.067,.018],
  ['Phoenix Islands',.312,.16,.87,0,.025,.012],
  ['Historic City of Vigan',.271,.039,-.14,0,.052,.022],
  ['Bangui Oubangui',.314,.084,-.28,-.012,.058,.035],
@@ -16,9 +23,9 @@ const views = [
  ['Historic Canals & Belfry',.354,.061,.49,0,.113,.01],
  ['Thimphu Tashichho',.317,.075,-.27,.008,.085,0],
  ['Basilique Sainte-Anne',.399,.015,-.45,0,.112,0],
- ['Opéra & Place du Casino',.331,.125,.36,0,.064,0],
+ ['Opéra & Place du Casino',.398,.242,.16,.044,.053,-.027],
  ['Reykjavík Old Harbour',.471,-.126,.34,0,.146,0],
- ['Tokyo Imperial Palace',.161,.273,-.093,0,.038,-.285],
+ ['Tokyo Imperial Palace',.161,.273,-.093,0,.038,crossingZ-.011],
  ['Pristina National Library',.318,.057,.26,0,.059,.046],
  ['Baščaršija Historic',.329,.063,-.32,.012,.099,.033],
  ['Vaduz Städtle',.442,.138,-.33,.034,.094,-.031],

@@ -1,7 +1,7 @@
 import { waterside } from './waterside-parts.js';
 import { terrainStrips } from './nature-relief.js';
 import { kunstmuseum } from './kunst-museum.js';
-import { skanderbeg } from './clock-square.js';
+import { bronzeCast, skanderbeg } from './clock-square.js';
 import { CylinderGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addDome, addSphere, addTree, addTorus,
   addPyramid, addCone, addGableRoof, addStrut, addArchedWall } from './primitives.js';
@@ -210,6 +210,15 @@ function whiteCity(ctx) {
   // The second block rises on slender pilotis, with a recessed corner,
   // a service tower and full-length sunshades beside a line of portholes.
   addBox(ctx,0.038,0.121,0.052,'marble',0.088,0.014,-0.033);
+  // A return balcony and louvred stair on the exposed side elevation.
+  for(let i=0;i<5;i++){
+    const y=.022+.022*i;
+    addBox(ctx,.002,.011,.032,i%3?'slateRoof':'windowAmber',.107,y,-.038);
+    for(const v of [-.047,-.033])addBox(ctx,.003,.012,.0018,'titanium',.108,y,v);
+    addBox(ctx,.01,.002,.037,'whitewash',.11,y-.002,-.038);
+    addBox(ctx,.001,.004,.037,'marbleWarm',.114,y,-.038);
+    for(const v of [-.056,-.02])addBox(ctx,.009,.004,.001,'marbleWarm',.11,y,v);
+  }
   for(let i=0;i<5;i++) {
     addCyl(ctx,0.0045,0.0045,0.002,12,'slateRoof',0.089,0.026+0.022*i,-0.007,HALF_PI);
     addTorus(ctx,0.005,0.001,4,12,'whitewash',0.089,0.026+0.022*i,-0.004);
@@ -494,6 +503,74 @@ function monaco(ctx) {
 }
 
 
+function velazquez(ctx) {
+  const {slab,round,oval,truss}=waterside(ctx);
+  const cast=bronzeCast(ctx,'velazquez'), sweep=cast.sweep;
+  const bronze='ironBronze', dark='pitchTar', brass='museumBrass';
+  slab(0,111,14,34,31,3,'graniteLt');
+  slab(0,111,17,31,29,2,'marbleWarm');
+  slab(0,111,19,28,26,14,'limestone');
+  slab(0,111,33,31,28,2,'marbleWarm');
+  slab(0,111,35,29,27,1.4,bronze);
+  slab(0,124,22,26,1,7,dark);
+  if(ctx.hi) {
+    // Cast lettering on the plinth, sharing one strip mesh.
+    const strokes={V:['0630','3066'],E:['0600','0060','0363','0666'],L:['0600','0060'],
+      A:['0036','3660','1353','2769'],Z:['0666','6600','0060'],
+      Q:['0060','6066','6606','0600','3360'],U:['0600','0060','6066']};
+    const letters=terrainStrips(ctx,'pradoInscription');
+    for(const [j,key] of [...'VELAZQUEZ'].entries()) for(const stroke of strokes[key]) {
+      const [a,b,c,d]=[...stroke].map(Number),dx=c-a,dy=d-b,k=.52/Math.hypot(dx,dy);
+      const row=(x,y)=>[-1,1].map(s=>[(j*2.72-11.85+.32*(x+s*dy*k))/1000,
+        (23.8+.53*(y-s*dx*k))/1000,.1247]);
+      letters.join(row(a,b),row(c,d),[brass]);
+    }
+    letters.finish();
+  }
+  // The back of the chair remains visible behind the flared mantle.
+  slab(0,106,46,15,11,1.8,dark);
+  for(const s of sides) {
+    round(s*6,102,36,1,25,bronze);
+    round(s*6,110,36,1,12,dark);
+    oval(s*6,102,61,1.2,1.2,1.2,bronze);
+  }
+  slab(0,102,54,13,1.8,6,bronze);
+  sweep([[0,107,47,6,4],[0,107,53,4.5,3.8],[0,107.4,60,6,4.2],
+    [-.3,108,62,5,3.7],[-.3,108,63,2,2.5]],bronze,.05);
+  sweep([[0,101,37,8,2.7],[-1,102,43,8.2,3],[-1,103,51,7.5,3.2],
+    [0,104,60,6,2.5],[0,107,62,4,2]],dark,.18);
+  for(const s of sides) {
+    // One boot advances while the other withdraws under the chair.
+    const ankle=s>0?120:112, knee=s>0?117:115;
+    sweep([[s*3,106,49,3.3],[s*4,111,49,3.5],[s*5,knee,49,2.7],
+      [s*5,knee,46,2.5],[s*5,ankle,38,1.35]],bronze,.08);
+    oval(s*5,ankle+1.2,37.6,2,3.7,1.4,dark,-.24*s);
+    sweep([[s*10,107,39,.7,2.5],[s*7.3,108,46,1.7,5],[s*6,107,53,2,4],
+      [s*5,106,61,1.5,2.4]],dark,.13);
+    sweep([[s*5,107,60,2.4],[s*7,108,55,2.2],[s*7.7,110,52,2],
+      [s*7,114,52,1.8],[s*6,117,53,1.1]],bronze,.1);
+    oval(s*6,117,53,1.4,1.7,1.3,bronze);
+    truss([s*4,110,62],[0,112,59],1.1,1.2,brass);
+  }
+  round(0,108,62,1.9,4,bronze);
+  // Parted curls framing the face, brow, moustache and pointed beard.
+  oval(-.3,108.8,67.1,3.3,3,4.2,bronze);
+  oval(-.2,107.5,69,3.9,3,3.2,dark);
+  oval(-.95,111.7,66.7,.55,.77,1.2,bronze);
+  oval(-.55,110.7,64.1,1,.8,1.2,dark);
+  for(const s of sides) {
+    for(let i=0;i<4;i++) oval(-.2+s*(2.3+.4*i),108.8-i*.65,69.3-i*1.35,1.55,1.7,2.3,dark);
+    oval(-.7+s*1.2,111.48,67.6,.67,.43,.32,dark);
+    truss([-.8,111.7,65.8],[-.7+s*2.2,111.2,65.2],.62,.64,dark);
+  }
+  oval(8.4,117,54,5.2,.78,3.7,bronze,.35).rotation.x=-.38;
+  oval(6.9,118,53.5,.74,.54,.74,dark);
+  for(let i=0;i<3;i++) oval(9+i,117.3-i*.48,55-i*.48,.48,.48,.48,brass);
+  truss([-4,117,50],[-13,119,61],.56,.56,brass);
+  oval(-13,119,61,.56,.56,1.23,dark).rotation.z=.66;
+  cast.finish();
+}
+
 function classicalGallery(ctx, spain) {
   const wall=spain?'brick':'whitewash';
   facade(ctx,0,-0.034,0.22,0.082,0.081,wall,13,2);
@@ -519,10 +596,41 @@ function classicalGallery(ctx, spain) {
       addSphere(ctx,.0024,6,4,'marbleWarm',u,.135,.052);
       addStrut(ctx,[u-.003,.126,.052],[u+.003,.132,.052],.0014,.0016,'marble');
     }
-    for(const s of sides) facade(ctx,s*0.089,0.021,0.049,0.05,0.087,'travertine',3,2);
-    addBox(ctx,0.027,0.018,0.021,'graniteLt',0,0.014,0.111);
-    addSphere(ctx,0.011,8,5,'ironBronze',0,0.043,0.111,0.62,1.25,0.67);
-    addSphere(ctx,0.005,8,5,'ironBronze',0,0.06,0.111);
+    const p=waterside(ctx);
+    for(const s of sides) {
+      facade(ctx,s*0.089,0.021,0.049,0.05,0.087,'travertine',3,2);
+      for(let j=-1;j<=1;j++) {
+        const u=s*89+j*49/3;
+        for(const y of [23,66.5]){
+          p.slab(u,47,y+22,11,2,2,'marbleWarm');
+          p.slab(u,47,y,1,1.3,22,'ironBronze');
+          p.slab(u,47,y+15,9,1.6,1,'ironBronze');
+        }
+        p.round(u-7,47,60,1.5,34,'marbleWarm',2);
+        p.slab(u-7,47,94,5,5,3,'marble');
+        if(ctx.hi) p.roof(u,47,90,4,12,3,'marbleWarm',HALF_PI);
+      }
+      p.slab(s*89,21,96,52,54,3,'limestone');
+      p.slab(s*89,21,105,42,43,2,'terracottaDk');
+    }
+    for(let i=-2.5;i<=2.5;i++) {
+      const u=19*i;
+      p.round(u,42,34,7,2.5,'marbleWarm');
+      p.round(u,42,36,6.5,2.5,'travertineLt');
+      p.round(u,42,100,7,3,'marbleWarm',4.7);
+    }
+    for(let i=-6;i<=6;i++){
+      const u=i*220/13;
+      p.slab(u,-76,20,1.3,1.3,67,'ironBronze');
+      for(const y of [39,79])p.slab(u,-76,y,9,1.5,1.3,'ironBronze');
+      p.slab(u,-76,87,11,2,2,'marbleWarm');
+      if(ctx.hi) {
+        p.round(u+7,-76,57,1.8,35,'marbleWarm');
+        p.slab(u+7,-76,92,5,5,3,'marble');
+      }
+    }
+    portal(ctx,0,.034,.009,.017,.036,'marbleWarm',false,'woodDark');
+    velazquez(ctx);
   } else {
     addGableRoof(ctx,0.053,0.124,0.031,'marble',0,0.119,0.026,HALF_PI);
     for(const s of sides) addTree(ctx,'broadleaf',0.093*s,0.014,0.064,1.05);
@@ -684,19 +792,72 @@ function balkanSquare(ctx, tirana) {
   addCone(ctx,0.011,0.054,10,'slateRoof',minaret,0.173,-0.014);
   if(tirana) {
     skanderbeg(ctx);
+    const p=waterside(ctx);
     for(const i of [-1,1]){
       addBox(ctx,.003,.06,.087,'roseStone',x+i*.042,.014,-.043);
       addBox(ctx,.091,.003,.089,'terracotta',x,.065+.009*i,-.043);
+      for(let j=-1;j<=1;j++){
+        const z=-43+j*23;
+        p.slab(-31+44*i,z,26,3,15,25,'travertine');
+        p.slab(-31+45*i,z,28,2,11,21,j?'windowAmber':'slateBlue');
+        p.slab(-31+46*i,z,28,1.5,1,21,'woodWarm');
+        p.slab(-31+46*i,z,41,1.5,12,1,'woodWarm');
+        p.slab(-31+45*i,z,50,4,16,2,'marbleWarm');
+        addArchedWall(ctx,.014,.012,.002,.007,.009,'travertineLt',x+i*.045,.052,z/1000,HALF_PI);
+        p.slab(-31+44*i,z,54,2,7,7,'slateBlue');
+      }
     }
-    for(let j=0;j<6;j++)addCyl(ctx,.0018,.0023,.038,8,'travertine',x+(j-2.5)*.019,.014,.022);
-    addCyl(ctx,.004,.004,.008,10,'gold',x,.128,-.043);
+    // Painted portico with carved capitals and a continuous tiled lean-to.
+    for(let j=0;j<6;j++){
+      const u=-31+(j-2.5)*19;
+      p.round(u,22,14,2,29,'travertineLt',2.3);
+      p.round(u,22,41,3.4,3,'roseStone',1.9);
+      p.slab(u,22,44,6.6,5,2,'marbleWarm');
+      if(j<5) {
+        addTorus(ctx,.0065,.0009,5,14,'roseStone',(u+9.5)/1000,.0424,.0225,0,0,0,Math.PI);
+        p.oval(u+9.5,22,52,1.8,.8,1.8,'verdigris');
+      }
+    }
+    p.slab(-31,22,54,100,2,2,'terracottaDk');
+    addBox(ctx,.101,.003,.029,'slateRoof',x,.061,.010,.23);
+    for(let j=-2;j<=2;j++)p.slab(-31+j*17,1,30,11,2,2,'marbleWarm');
+    portal(ctx,x,.014,.001,.018,.033,'travertine',true,'woodDark');
+    for(let j=0;j<16;j++){
+      const a=j*Math.PI/8,s=Math.sin(a),c=Math.cos(a);
+      p.slab(minaret*1000+14*s,-14+14*c,145,1.6,1.6,7,'travertineLt',a);
+      p.slab(minaret*1000+14*s,-14+14*c,152,5.7,2,1.6,'marbleWarm',a);
+      if(j%2===0)p.slab(minaret*1000+9*s,-14+9*c,156,2,2,9,'archShadow',a);
+    }
+    p.round(minaret*1000,-14,142,16,3,'marbleWarm');
+    p.round(minaret*1000,-14,223,.7,10,'gold');
+    for(let j=0;j<12;j++){
+      const a=(j+.5)*Math.PI/6;
+      p.slab(-31+43*Math.sin(a),-43+43*Math.cos(a),82,5,2,10,'operaGlass',a);
+    }
+    p.round(-31,-43,127,1.2,11,'museumBrass');
+    p.oval(-31,-43,132,3,3,3,'gold');
     addBox(ctx,0.035,0.137,0.035,'limestone',0.064,0.014,-0.046);
-    addCyl(ctx,.013,.013,.003,20,'slateRoof',.064,.129,-.028,HALF_PI);
-    addCyl(ctx,.011,.011,.003,20,'marble',.064,.129,-.026,HALF_PI);
     for(const y of [.034,.096,.112,.146])addBox(ctx,.04,.003,.04,'whitewash',.064,y,-.046);
-    for(let j=0;j<4;j++)addBox(ctx,.005,.008,.002,'woodDark',.064,.043+j*.013,-.028);
-    addBox(ctx,.0018,.009,.001,'ironDark',.064,.129,-.024);
-    addBox(ctx,.007,.0015,.001,'ironDark',.067,.129,-.024);
+    portal(ctx,.064,.014,-.028,.014,.019,'travertineLt',false,'woodDark');
+    // Four recessed dials, hands and indices in front of the white face.
+    for(let k=0;k<4;k++){
+      const a=k*HALF_PI,s=Math.sin(a),c=Math.cos(a);
+      const pt=(u,v,h)=>[64+c*u+s*v,-46-s*u+c*v,h];
+      p.oval(...pt(0,17.5,129),12.8,2.3,12.8,'ironDark',a);
+      p.oval(...pt(0,18.9,129),11.5,1.6,11.5,'whitewash',a);
+      for(let j=0;j<12;j++){
+        const b=j*Math.PI/6;
+        p.slab(...pt(9.5*Math.sin(b),20,128+9.5*Math.cos(b)),1.2,1.4,2,'pitchTar',a);
+      }
+      p.truss(pt(0,21,129),pt(-6,21,132),1.4,1.5,'pitchTar');
+      p.truss(pt(0,21,129),pt(3,21,138),1.4,1.5,'pitchTar');
+      for(let j=0;j<4;j++){
+        p.slab(...pt(0,17.6,43+j*13),5,2,8,'woodDark',a);
+        p.slab(...pt(0,18,42+j*13),7,3,1.5,'marbleWarm',a);
+      }
+      for(let j=-3;j<=3;j++)p.slab(...pt(j*6,20,99),1.2,1.3,8,'ironDark',a);
+      p.slab(...pt(0,20,107),42,1.6,1.5,'ironDark',a);
+    }
     addPyramid(ctx,0.024,0.039,'terracotta',0.064,0.151,-0.046);
     for(let i=0;i<4;i++) addTree(ctx,'broadleaf',0.089,0.014,0.001+i*0.026,0.47);
   } else {

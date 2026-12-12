@@ -147,7 +147,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     if (key==='amsterdam_canals' && Math.abs(z-.066)<.069) return false;
     if (key==='bruges' && Math.abs(z-.077)<.052 && abs(x)<.27)return false;
     if (key==='taipei_101' && abs(x)<.25 && abs(z)<.166) return false;
-    if (key==='shibuya' && abs(x)<.116 && z<-.182 && z>-.38) return false;
+    if (key==='shibuya' && abs(x)<.132 && z<-.18 && z>-.504) return false;
     if (key==='brandenburg_gate' && (abs(x)<.06 || museumIsland(x,z))) return false;
     return true;
   };

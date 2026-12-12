@@ -25,10 +25,6 @@ export function townRelief(key,x,z,waves,y,level,sea){
     land+=.26*smoothstep(r,.8,1.7)*(.65+.32*waves);
     if(z<-.76+.048*waves)bank=-z-.76+.048*waves;
   }
-  if(key==='monte_carlo'){
-    bank=.255+z+.06*sin(x*9);
-    land+=smoothstep(r,.15,.82)*max(0,.216*z+.085*waves+.088);
-  }
   if(key==='thimphu'){
     bank=abs(x-.237-.031*sin(z*9))-.024;
     land+=smoothstep(abs(x),.35,1.27)*(.335+.12*waves);
@@ -102,7 +98,7 @@ export function canalTown(key,{put,height,seaLevel:sea,random,group,time,density
     }
   }
   if(key==='brazzaville')congoRapids(group,time,put,sea,random,density);
-  if(['monte_carlo','hallgrimskirkja','antwerp'].includes(key)){
+  if(['hallgrimskirkja','antwerp'].includes(key)){
     for(let j=0;j<13;j++){
       const u=j*.077-.49,v=-.52+.078*sin(4*j);
       const x=key==='antwerp'?v:u,z=key==='antwerp'?u:v;
