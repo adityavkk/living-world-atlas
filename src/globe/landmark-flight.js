@@ -1,3 +1,4 @@
+import { YAMUNA_APPROACH } from './river-courses.js';
 import { harbourHeight, harbourOf, harbourProjection } from './harbour-flight.js';
 import * as THREE from 'three';
 import { BAY_KM_PER_UNIT } from './tonkin-coast.js';
@@ -148,7 +149,8 @@ export class LandmarkFlight {
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
     const port = harbourOf(this.imagery?.destination);
-    const direct = night && !port ? this.surface.value === 1 : distance >= 2.35;
+    const floodplain = !night && this.imagery?.destination === 'taj_mahal';
+    const direct = night && !port ? this.surface.value === 1 : distance >= (floodplain ? YAMUNA_APPROACH : 2.35);
     const shadows = renderer.shadowMap.enabled;
     const target = renderer.getRenderTarget();
     const symbols = this.mapSymbols.flatMap(group => group.children.filter(item => item.isGroup && item.visible));

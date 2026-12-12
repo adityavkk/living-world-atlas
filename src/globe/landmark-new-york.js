@@ -1,3 +1,4 @@
+import { boroughStreets } from './harbour-neighbourhoods.js';
 import { financialDistrict, grid, islandScale, jersey, brooklyn, shoreDistance } from './new-york-shores.js';
 import { Color, MathUtils } from 'three';
 import { streetKit } from './landmark-city-squares.js';
@@ -35,6 +36,7 @@ export function newYorkHarbor(modelId,level) {
   function populate({put,height,quality}){
     const kit=streetKit({put,height});
     lowerManhattan(streetKit({put:financialDistrict(put),height:()=>quay}),quality);
+    boroughStreets(kit,quality);
     outerBoroughs(kit,quality);
     harborTraffic(kit,level);
     const islandPut=(kind,c,x,y,z,w,h,d,...angles)=>put(kind,c,x*islandScale,y*islandScale,z*islandScale,
@@ -190,7 +192,7 @@ function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
       lime(side*(shore+.016),z,i,1.12);
       if(i%2)lamp(side*(shore+.019),z+.018);
       const bearing=.16*side*sin(z*4+side);
-      const depth=(quality?12:7)-Math.floor(2+2*sin(i*.8+side)+2*abs(z));
+      const depth=3;
       for(let row=0;row<depth;row++){
         const n=i+36+row*17+side*3;
         const x=side*(shore+.06+.066*row);
@@ -210,8 +212,10 @@ function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
         }
         const y=height(x,v),h=.023+.032*cluster;
         const c=[0x974e3f,0xd4b996,0x915746,0x906658,0xb7866d][n%5];
-        box(x,v,y-.007,.051,.047,h+.007,c,bearing,'block');
-        box(x,v,y+h,.052,.048,.002,0x626067,bearing);
+        const w=.035+.018*abs(sin(n)),d=.033+.020*abs(cos(n*1.4));
+        box(x,v,y-.007,w,d,h+.007,c,bearing,'block');
+        box(x,v,y+h,w+.001,d+.001,.002,n%3===0?0xbab4a6:0x626067,bearing);
+        if(n%5===1)box(x,v,y+h+.002,w*.75,d*.44,.012,concrete,bearing,'block');
         if(n%4===0)shaft(x+.009,v,y+h+.001,.006,.013,0x795343);
       }
     }

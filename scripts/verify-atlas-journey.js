@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { boroughStreets } from '../src/globe/harbour-neighbourhoods.js';
 import { newYorkHarbor } from '../src/globe/landmark-new-york.js';
 import { PerspectiveCamera, Quaternion, Vector3, Matrix3 } from 'three';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
@@ -169,6 +170,39 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   console.log('Arrival chart projection, rapid switching and late texture disposal passed');
 }
 
+// A cancelled visit may finish decoding after its tile slot was reused.
+// Both the stale bitmap and an uploaded replacement must be released.
+{
+  const fetch = globalThis.fetch, decode = globalThis.createImageBitmap;
+  const imagery = new RegionalImagery({});
+  const pending = [];
+  let closed=0;
+  try {
+    globalThis.fetch = async () => new Response('test');
+    globalThis.createImageBitmap = (source, options) => {
+      assert(source instanceof Blob);
+      assert.equal(options.imageOrientation,'flipY');
+      return new Promise(resolve => pending.push(() => resolve({close(){closed++;}})));
+    };
+    for(const lon of [-70,100]){
+      imagery.focus(41,lon,true);
+      await new Promise(resolve=>setImmediate(resolve));
+    }
+    assert.equal(pending.length,8);
+    pending.reverse().forEach(finish=>finish());
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(closed,4);
+    for(const slot of imagery.slots)assert.equal(slot.pending.flipY,false);
+    imagery.update(.1,true);
+    imagery.dispose();
+    assert.equal(closed,8);
+  } finally {
+    globalThis.fetch = fetch;
+    if (decode) globalThis.createImageBitmap = decode;
+    else delete globalThis.createImageBitmap;
+  }
+  console.log('Asynchronous tile orientation, cancellation and bitmap disposal passed');
+}
 // At the closest regional zoom, clipping the globe reveals the sky behind
 // it. Check the full tilted near plane and the actual regional camera speed.
 {
@@ -207,6 +241,18 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   ]) {
     const h = harbor.terrain(east/km,south/km,Math.hypot(east,south)/km,0);
     assert.equal(h>0,land,'Wrong shore at '+place);
+  }
+  for(const quality of [0,2]){
+    const counts = [0,0], roads = [0,0];
+    const height=(x,z)=>harbor.terrain(x,z,Math.hypot(x,z),0);
+    boroughStreets({height,lime(){},box(x,z,y,w,d,h,c,a,kind){
+      if(kind==='block'){
+        assert(height(x,z)>0,'New York inland block crossed the harbour');
+        counts[Number(x>0)]++;
+      } else if(d===.008) roads[Number(x>0)]++;
+    }},quality);
+    assert(Math.min(...counts)>75 && Math.min(...roads)>25, 'Missing borough streets');
+    console.log('New York borough coverage',quality,counts,roads);
   }
   console.log('New York shorelines, islands, channels and ferry approach passed');
   // A tangent-plane point on the globe and its matching wharf in the

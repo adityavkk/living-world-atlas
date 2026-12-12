@@ -1,7 +1,7 @@
 import { MathUtils } from 'three';
 import { harbourHeight } from './harbour-flight.js';
 import { valleyScale, floodplainLift } from './landmark-flight.js';
-import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from './river-courses.js';
+import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL } from './river-courses.js';
 
 const { smoothstep, lerp } = MathUtils;
 
@@ -37,7 +37,7 @@ export function flightProfile(port, river, night) {
       const scale = valley ? valleyScale(d) : 1;
       const lift = valley ? (d+floodplainLift(d))*Math.min(MAX_VALLEY_SCALE,scale)-d : 0;
       return { overhead, pitch:vertical-bank, yaw:(bearing-.24*arrival)*(1-overhead),
-        lift, scale, valley, showDistrict:valley>0 && d<=YAMUNA_REVEAL, sky:night ? 2.68 : 2.35 };
+        lift, scale, valley, showDistrict:valley>0 && d<=YAMUNA_REVEAL, sky:night ? 2.68 : plain ? YAMUNA_APPROACH : 2.35 };
     }
   };
 }

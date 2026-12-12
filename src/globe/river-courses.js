@@ -4,6 +4,7 @@ const { smoothstep } = MathUtils;
 
 // The approach shader and the 3D camera must agree on the first
 // visible rooftops. Cap the camera lift beyond that point for depth precision.
+export const YAMUNA_APPROACH = 2.392;
 export const YAMUNA_REVEAL = 2.294;
 export const MAX_VALLEY_SCALE = 32;
 

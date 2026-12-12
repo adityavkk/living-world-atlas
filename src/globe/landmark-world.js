@@ -478,6 +478,10 @@ export class LandmarkWorld {
       this.uplight.position.set(-.048,.112,.18);
       this.uplight.intensity=.115;
     }
+    if (night && this.model.modelId==='porto_bridge') {
+      this.hemi.intensity=1.28;
+      this.rim.intensity=.91;
+    }
     if (night && this.model.modelId==='statue_liberty') {
       this.uplight.position.set(-.108,.123,.099);
       this.uplight.intensity=.093;

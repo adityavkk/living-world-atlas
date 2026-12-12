@@ -267,6 +267,10 @@ export function bridgeTown(id,street) {
       if(side>0 && dir>0 && z>.54 && z<.75)continue;
       if(i%3===0)tree(x,z,.013+sample(i,dir)*.006);
       if(i%5===0)lamp(x-side*.009,z);
+      if(i%2===0){
+        const edge=bank(side,z)+side*.013;
+        put('streetlight',0xffcf80,edge,height(edge,z)+.005,z,.0038,.003,.004);
+      }
     }
   }
 
@@ -388,6 +392,18 @@ export function bridgeTown(id,street) {
   }
   if(porto) {
     serraDoPilar();
+    // Pick out both deck railings and the iron arch on the night approach.
+    for(const side of [-1,1]) {
+      for(let i=-6;i<=6;i++){
+        const x=i*.021;
+        put('terrace',iron,x,.107,side*.0105,.0008,.01,.0008);
+        put('streetlight',0xffdd99,x,.112,side*.0105,.0018,.0022,.0018);
+      }
+      for(let i=-10;i<=10;i++){
+        const t=i/10;
+        put('streetlight',0xffbf79,.082*t,.091-.064*t*t,side*(.010+.005*t*t),.002,.0015,.0015);
+      }
+    }
     // Gaia's long wine lodges step up from the bend behind the landing.
     // Keep each roof level over its own stone foundation on the slope.
     for (let group=0;group<4;group++) {

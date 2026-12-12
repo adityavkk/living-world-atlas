@@ -77,9 +77,9 @@ export function districtKey(id, name) {
 const {abs,hypot,sin,cos,min,max,round}=Math;
 
 const museumIsland=(x,z)=>x<-.12 && x>-.86 && z>-.69 && z<-.135;
-function fabricMaterial(windows,glass,shutters) {
+function fabricMaterial(windows,glass,shutters,porto) {
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:glass?.42:.85,flatShading:true,side:THREE.DoubleSide});
-  m.customProgramCacheKey=()=> 'district-'+glass+'-'+shutters;
+  m.customProgramCacheKey=()=> 'district-'+glass+'-'+shutters+'-'+porto;
   m.onBeforeCompile=shader=>{
     shader.uniforms.occupied=windows;
     shader.vertexShader='varying vec2 panes;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -154,6 +154,16 @@ function fabricMaterial(windows,glass,shutters) {
       vec3 lamp=mix(vec3(1.,.40,.11),vec3(1.,.79,.48),tenancy);
       totalEmissiveRadiance+=occupied*lamp*lights*resolved*
         (.69*reveal*mask+.032*(1.-uvWall.y));
+      ${porto?`
+      // At altitude, light caught by façades, tiled roofs and the stone
+      // verges keeps the street pattern legible between individual lamps.
+      float roof=1.-step(.1,abs(panes.y+1.));
+      float lantern=.55+.45*cos(panes.x*4.);
+      totalEmissiveRadiance+=occupied*(
+        roof*diffuseColor.rgb*vec3(.113,.091,.075)
+        +road*vec3(.22,.133,.051)*(.54+kerb*lantern)
+        +lamp*(.077*lights+.043)*step(0.,panes.y));
+      `:''}
     `);
   };
   return m;
@@ -482,7 +492,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices);g.computeVertexNormals();
-  const district=new THREE.Mesh(g,fabricMaterial(windows,glass,key==='tunis'));
+  const district=new THREE.Mesh(g,fabricMaterial(windows,glass,key==='tunis',porto));
   district.name='mappedDistrict';
   district.userData.facadeTriangles=roadStart/3;
   district.userData.roadTriangles=(indices.length-roadStart)/3;

@@ -15,20 +15,28 @@ export function regionalTiles(lat, lon) {
 // The camera can traverse several regions while a single tile downloads.
 // Cancel obsolete images and give the tile under the crosshair priority.
 function requestTile(url, ready, fail, priority) {
-  const image = new Image();
-  image.fetchPriority = priority;
-  image.decoding = 'async';
-  image.onload = () => {
-    const texture = new Texture(image);
+  const controller = new AbortController();
+  const { signal } = controller;
+  // Decode the compressed response asynchronously. Starting from an
+  // HTMLImageElement can force a synchronous WebP decode on the render
+  // thread, even when its decoding hint is set to async.
+  async function load() {
+    const response = await fetch(url, { signal, priority });
+    if (!response.ok) throw new Error(response.statusText);
+    const source = await response.blob();
+    if (signal.aborted) return;
+    const bitmap = await createImageBitmap(source, {
+      imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'
+    });
+    if (signal.aborted) return bitmap.close();
+    const texture = new Texture(bitmap);
+    texture.flipY = false;
+    texture.addEventListener('dispose', () => bitmap.close());
     texture.needsUpdate = true;
     ready(texture);
-  };
-  image.onerror = fail;
-  image.src = url;
-  return () => {
-    image.onload = image.onerror = null;
-    if (!image.complete) image.removeAttribute('src');
-  };
+  }
+  load().catch(() => { if (!signal.aborted) fail(); });
+  return () => controller.abort();
 }
 
 // Reuse the globe's existing UVs and material. Four slots bound GPU memory

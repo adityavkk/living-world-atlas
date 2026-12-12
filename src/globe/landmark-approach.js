@@ -1,5 +1,5 @@
 import { shoreGLSL } from './tonkin-coast.js';
-import { MAX_VALLEY_SCALE, YAMUNA_REVEAL, yamunaGLSL, yamunaFields } from './river-courses.js';
+import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL, yamunaGLSL, yamunaFields } from './river-courses.js';
 import * as THREE from 'three';
 
 // The same repeatable 256 KiB noise volume drives the terrain grain and the
@@ -131,6 +131,12 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          // A moving break in the cloud reveals neighbouring districts
+          // in sequence, avoiding two street grids over the same roofs.
+          if (night>.5 && harbour<.5 && limestoneBay<.5) {
+            float front=.095*(plume-.5)+.092*(uv.y-.5);
+            high=smoothstep(1.854+front,1.916+front,altitude);
+          }
           if (harbour>.5) {
             // The footprint of the district, in metres on the banks,
             // stays fixed as the camera descends. Outside it we still
@@ -178,17 +184,20 @@ export function approachLayer(uniforms) {
             high=max(fringe,smoothstep(2.253,${YAMUNA_REVEAL},altitude));
             // Draw the river directly in terrain coordinates. Perspective
             // comes from the moving eye alone, including on a slow network.
-            float reveal=1.-smoothstep(2.216,2.35,altitude);
+            // Establish the river at regional height, before buildings
+            // can resolve. A missing inset uses exactly the same course.
+            float reveal=1.-smoothstep(2.314,${YAMUNA_APPROACH},altitude);
             float width=.074+.012*sin(x*13.)+.008*cos(x*22.)+.005*sin(x*34.);
-            width+=.003*(scale-1.);
+            width+=.0043*(scale-1.);
             float blur=.006+.003*scale;
             float channel=1.-smoothstep(width-blur,width+blur,bank);
-            float inner=1.-smoothstep(7.,42.,scale);
+            float inner=1.-smoothstep(2.29,2.386,altitude);
             vec3 valley=alluvium(lot,bank);
             vec3 water=mix(vec3(.028,.129,.164),vec3(.063,.223,.233),smoothstep(.0,width,bank));
             // Keep relief and soil tones from the satellite at the outer
             // edge, blending out its coarser drainage before the bend.
-            float terrainWeight=inner*mix(.77,1.,reveal);
+            float terrainWeight=inner*mix(.87,1.,reveal);
+            map*=1.-.32*inner;
             map=mix(map,valley,terrainWeight);
             map=mix(map,water,channel*reveal);
             color=mix(color,vec3(.75,.85,.97),.28);
@@ -216,7 +225,7 @@ export function approachLayer(uniforms) {
         // just the remaining scene contribution, leaving the globe and
         // the cloud lighting alone on both the descent and the return.
         float shade=night*(1.-alpha)*mix(.36*smoothstep(0.,.4,approach)
-            *(1.-smoothstep(1.82,1.97,altitude)),.31*smoothstep(1.08,1.93,altitude),bayOpening);
+            *(1.-smoothstep(1.82,1.97,altitude)),.31*smoothstep(1.08,1.93,altitude),bayOpening)*(1.-.83*harbour);
         color=(color*alpha+vec3(.003,.008,.022)*shade)/max(.0001,alpha+shade);
         gl_FragColor=vec4(color,alpha+shade);
         #include <colorspace_fragment>
