@@ -68,6 +68,9 @@ function skyDome(uniforms) {
           smoothstep(.53,.76,clouds)*smoothstep(.012,.15,h)*.76);
         float sun=max(0.,dot(n,normalize(vec3(-.54,.31,-.86))));
         col+=vec3(1.,.87,.63)*(.36*pow(sun,22.)+smoothstep(.99916,.9994,sun))*(1.-night);
+        // The sun bloom extends below the geometric horizon. Fade it
+        // above the waterline so the lower sky matches the fogged ground.
+        col=mix(horizon,col,smoothstep(0.,.085,h));
         col=mix(col,vec3(.012,.028,.068)+.025*noise(n.xy*5.),space);
         vec2 st=vec2(atan(n.x,n.z),asin(n.y))*151.;
         float star=hash(floor(st));
