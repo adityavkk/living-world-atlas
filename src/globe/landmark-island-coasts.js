@@ -29,7 +29,7 @@ export function islandCoast(country,landmark){
       const edge=lerp(lerp(.094,.116,reach),offshore,smoothstep(abs(z),.102,.164))-x;
       const shelf=smoothstep(r,.085,.111)*smoothstep(edge,-.008,.006);
       const inland=smoothstep(r,.139,.36);
-      const lawn=.051-.098*z*(1-inland)+inland*(.021*waves+.53*y);
+      const lawn=.051-.098*z*(1-inland)+inland*Math.max(-.006,.021*waves+.53*y);
       return lerp(shoal,sea+lawn,shelf);
     }
     if(beach||ledge){

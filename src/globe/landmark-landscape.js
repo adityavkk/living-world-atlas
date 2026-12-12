@@ -624,6 +624,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
   const ochre = new THREE.Color(0xc5a375), schist = new THREE.Color(0x986f56);
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
+  const basaltEdge = island?.garden && new THREE.Color(0x302f35);
   const volcanicSoil = (volcanicId || volcano) && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
   const segments = tidal?.segments?.(quality) ?? ((waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
@@ -701,7 +702,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       if(waterways.coast)tint.lerp(sand,.78*bank);
       else tint.setHex(habitat.soil).lerp(sand,.17*bank);
     }
-    if(island?.garden) tint.setHex(y<seaLevel+.029 ? 0x302f35 : 0x70a658);
+    if (island?.garden) {
+      // The interior also dips below the cliff-top datum. Only the
+      // sea-facing edge should grade from wet basalt into turf.
+      const shore=smoothstep(x,.029,.069)*(1-smoothstep(y-seaLevel,.019,.042));
+      tint.setHex(0x70a658).lerp(basaltEdge,shore);
+    }
     if (volcanicId==='virunga') tint.setHex(y<.051?0x6f904d:y<.165?0x386448:0x5c7650);
     desert?.tint(tint,x,z,y);
     mineral?.tint(tint,x,z,y);
