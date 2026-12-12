@@ -244,16 +244,21 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   }
   regionalImagery.uniforms.uArrivalSpan = { value: 9 };
   const chart = regionalImagery.uniforms.uArrivalTile.value;
-  local.position.set(0,1.92,0);
+  // The regional river must be fading as the ground reach enters,
+  // and fully gone by the time the garden walls are visible.
   renderer.render = (_,view) => {
-    assert(chart.z > 0 && chart.z < .5);
+    if (local.position.y > 2) assert(chart.z > 0 && chart.z < .5);
+    else assert.equal(chart.z,0,'Regional river still drawn over the Taj');
     assert(view.zoom > 2 && view.projectionMatrix.elements[9] < 0, 'Missing river framing');
     const origin = new Vector3(0,0,-1);
     const corner = origin.clone().applyMatrix4(view.projectionMatrixInverse);
     assert(corner.applyMatrix4(view.projectionMatrix).distanceTo(origin)<1e-6);
   };
-  flight.draw(renderer,local,frame,1.92,0,false);
-  assert.equal(chart.z,1);
+  for (const d of [2.06,1.92]) {
+    local.position.set(0,d,0);
+    flight.draw(renderer,local,frame,d,0,false);
+    assert.equal(chart.z,1);
+  }
   flight.pose(local,frame,0,true);
   assert.equal(flight.camera.zoom,1);
   assert.equal(flight.camera.projectionMatrix.elements[9],0);
