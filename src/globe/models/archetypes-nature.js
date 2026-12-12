@@ -5,32 +5,43 @@ import { getAlpinePeakVariant, getTerracedHillsVariant, getGlacierFjordVariant }
 // A windswept crest with tapering horns. Cache the unit surface per LOD,
 // then scale each instance to vary the height and depth of the slip face.
 function addDune(ctx, x, z, span, height, depth, yaw, mat) {
-  const steps = ctx.hi ? 18 : 9;
+  const steps = ctx.hi ? 38 : 16;
   attachMesh(ctx, `dune_${steps}`, () => {
-    const vertices = [];
-    let prev;
-    for (let i = 0; i <= steps; i++) {
-      const u = i * 2 / steps - 1;
-      const taper = 1 - u * u;
-      const crest = 0.64 * u * u - 0.12 * Math.sin(4 * u);
-      const h = taper * (0.88 - 0.25 * u);
-      const row = [
-        [u, 0, crest - taper],
-        [u, h * 0.38, crest - taper * 0.46],
-        [u, h, crest],
-        [u, h * 0.18, crest + taper * 0.3],
-        [u, 0, crest + taper * 0.52]
-      ];
-      if (prev) {
-        for (let j = 0; j < row.length - 1; j++) {
-          if (i > 1) vertices.push(...prev[j], ...prev[j + 1], ...row[j]);
-          if (i < steps) vertices.push(...row[j], ...prev[j + 1], ...row[j + 1]);
+    const vertices = [], indices = [];
+    // Each flank has continuous normals up to its own lip. Keeping the two
+    // crest rows distinct gives a crisp break between windward and lee slopes.
+    for (const side of [-1, 1]) {
+      const slices = ctx.hi ? 10 : 5;
+      let previous;
+      for (let i = 0; i <= steps; i++) {
+        const row = [];
+        const u = 2 * i / steps - 1;
+        const taper = 1 - u * u;
+        const crest = 0.49 * u * u - 0.17 * Math.sin(4.6 * u) + 0.039 * Math.cos(10 * u);
+        const h = taper * (0.86 - 0.19 * u + 0.12 * Math.sin(7 * u) - 0.047 * Math.cos(13 * u));
+        for (let j = 0; j <= slices; j++) {
+          const t = j / slices;
+          const distance = side * t * (side < 0 ? 1 : 0.62);
+          const slope = side < 0 ? (1 - t) ** 1.65 : (1 - t) * (1 - t * 0.32);
+          const ripple = 0.028 * Math.sin(18 * u + 5 * t) * Math.sin(Math.PI * t);
+          // Both horns converge on a single vertex rather than a row of
+          // coincident points with undefined normals.
+          if (j && !taper) row.push(row[0]);
+          else {
+            row.push(vertices.length / 3);
+            vertices.push(u, h * (slope + ripple), crest + distance * taper);
+          }
+          if (!i || !j) continue;
+          const a = previous[j - 1], b = previous[j], c = row[j - 1], d = row[j];
+          if (a !== b) indices.push(...(side > 0 ? [a, b, c] : [a, c, b]));
+          if (c !== d) indices.push(...(side > 0 ? [c, b, d] : [c, d, b]));
         }
+        previous = row;
       }
-      prev = row;
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+    geometry.setIndex(indices);
     geometry.computeVertexNormals();
     return geometry;
   }, mat, x, 0.01, z, 0, yaw, 0, span, height, depth);
@@ -569,6 +580,7 @@ export const builders = {
     const lagoon = variant === 'lagoon';
     const fog = variant === 'fog';
     const pacific = variant === 'pacific';
+    const baltic = variant === 'baltic';
     const light = lagoon ? 'saltCrust' : fog ? 'sandstone' : 'sandLight';
     const shade = lagoon ? 'marbleWarm' : fog ? 'adobe' : 'ochrePlaza';
     addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 26 : 14, lagoon ? 'travertineLt' : 'oceanDeep');
@@ -584,9 +596,9 @@ export const builders = {
       addSurf(ctx, 0, -0.047, 0.14, 0.86, 1.38);
       addSurf(ctx, 0.026, 0.008, 0.108, 1.32, 0.84);
     }
-    addDune(ctx, -0.005, -0.067, 0.102, 0.087, 0.062, -0.14, shade);
-    addDune(ctx, -0.016, -0.023, 0.116, fog ? 0.151 : 0.112, 0.074, 0.24, light);
-    addDune(ctx, 0.045, 0.03, 0.084, 0.065, 0.044, 0.34, shade);
+    addDune(ctx, -0.005, -0.067, 0.102, baltic ? 0.074 : 0.081, 0.062, -0.14, shade);
+    addDune(ctx, -0.016, -0.023, 0.116, fog ? 0.151 : baltic ? 0.056 : 0.112, 0.074, 0.24, light);
+    addDune(ctx, 0.045, 0.03, 0.084, baltic ? 0.037 : 0.065, 0.044, 0.34, shade);
     addDune(ctx, -0.052, 0.043, 0.074, 0.049, 0.039, 0.18, light);
     if (fog) {
       // Low sea fog trailing inland above the surf and black rock skerries.
@@ -594,12 +606,32 @@ export const builders = {
         addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, y, z, 2.54, 0.32, 0.84);
         addPoly(ctx, 'icosa', 0.014, 'basalt', x, 0.014, z + 0.022, 1.32, 0.66, 0.86);
       }
+    } else if (baltic) {
+      // A belt of wind-pruned Scots pine along the sheltered lagoon shore.
+      for (const sign of [-1, 1]) {
+        for (let i = 0; i < (ctx.hi ? 12 : 6); i++) {
+          const t = i / (ctx.hi ? 11 : 5);
+          const x = sign * (0.111 - 0.073 * t);
+          const z = 0.008 + 0.064 * Math.sin(t * 1.52) + 0.005 * Math.sin(17 * i);
+          const size = 0.40 + 0.16 * Math.cos(i * 8 + sign) + 0.16 * (1 - t);
+          addPoly(ctx, 'icosa', 0.014, i % 2 ? 'olive' : 'emerald', x, 0.016, z, 1.46, 0.65, 1);
+          addTree(ctx, 'pine', x, 0.021, z, size);
+        }
+      }
+      if (ctx.hi) for (let i = 0; i < 16; i++) {
+        const x = Math.sin(i * 13) * 0.088;
+        const z = 0.073 - x * x * 3.5;
+        for (let j = -1; j <= 1; j++) {
+          addStrut(ctx, [x, 0.013, z], [x + j * 0.004, 0.023 + 0.003 * Math.sin(i + j), z + 0.002],
+            0.0011, 0.0011, 'steppeGrass');
+        }
+      }
     } else if (!lagoon) {
       const trees = [[-0.091, 0.014, 1.24], [-0.069, 0.036, 1.05], [0.084, 0.012, 1.1],
         [0.065, 0.032, 0.85], [-0.046, 0.053, 0.88], [0.098, -0.014, 0.78]];
       for (const [x, z, scale] of trees.slice(0, ctx.hi ? 6 : 4)) {
         addPoly(ctx, 'icosa', 0.022, pacific ? 'emerald' : 'olive', x, 0.02, z, 1.36, 0.68, 1);
-        addTree(ctx, pacific ? 'palm' : 'pine', x, 0.03, z, scale);
+        addTree(ctx, 'palm', x, 0.03, z, scale);
       }
     }
     addSphere(ctx, 0.0045, 5, 4, 'beaconCyan', 0.01, 0.016, lagoon ? 0.07 : 0.106);

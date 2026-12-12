@@ -82,40 +82,44 @@ export const builders = {
   // 3. SYDNEY OPERA HOUSE (AU) — Sculpted Leaning Ribbed White Ceramic Sails + Bronze Glass Mouths!
   sydney_opera(ctx) {
     const hi = ctx.hi;
-    // Shimmering turquoise-blue Sydney Harbour water rim + subtle foam wave arc
-    addCyl(ctx, 0.146, 0.152, 0.010, hi ? 24 : 12, 'oceanDeep', 0, 0, 0);
-    addTorus(ctx, 0.132, 0.003, 4, hi ? 20 : 10, 'waterFoam', 0, 0.011, 0, HALF_PI, 0, 0.2, Math.PI * 1.35);
-
-    // Broad sculpted Bennelong Point stepped granite podium jutting into the harbour
-    addBox(ctx, 0.236, 0.022, 0.148, 'travertine', 0, 0.008, 0.004);
-    addBox(ctx, 0.182, 0.010, 0.126, 'travertineLt', -0.014, 0.028, 0.002);
-    // Grand monumental forecourt entrance steps on right (+X)
-    addBox(ctx, 0.032, 0.016, 0.104, 'marbleWarm', 0.106, 0.012, 0.002);
-    addBox(ctx, 0.018, 0.008, 0.100, 'limestone', 0.120, 0.010, 0.002);
-
-    const podiumY = 0.036;
-
-    // CLUSTER 1: Concert Hall (back-left row, interlocking cascading sails leaning left/-X + back opposing sail!)
-    addOperaSail(ctx, 0.068, 0.098, 0.138, 'operaSail', -0.048, podiumY, -0.026, -HALF_PI + 0.08, true);
-    addOperaSail(ctx, 0.078, 0.118, 0.172, 'operaSail', -0.012, podiumY, -0.026, -HALF_PI + 0.08, true);
-    if (hi) {
-      addOperaSail(ctx, 0.060, 0.088, 0.118, 'marble',   0.024, podiumY, -0.026, -HALF_PI + 0.08, true);
+    addCyl(ctx, 0.149, 0.152, 0.007, hi ? 48 : 24, 'oceanDeep');
+    // Bennelong Point promenade, the shadowed concourse and sandstone piers.
+    addBox(ctx, 0.238, 0.008, 0.154, 'travertine', 0, 0.006, 0);
+    addBox(ctx, 0.202, 0.013, 0.132, 'operaGlass', -0.012, 0.014, 0);
+    addBox(ctx, 0.212, 0.005, 0.144, 'travertineLt', -0.012, 0.027, 0);
+    for (const side of [-1, 1]) {
+      for (let i = -9; i <= 9; i++) {
+        const x = -0.012 + i * 0.0108;
+        addBox(ctx, 0.0032, 0.013, 0.006, 'travertine', x, 0.014, side * 0.067);
+        if (i < 9 && i % 3) addBox(ctx, 0.0068, 0.0065, 0.001, 'windowAmber', x + 0.0054, 0.017, side * 0.066);
+      }
     }
-    // Opposing rear Concert Hall entry sail leaning opposite (+X)!
-    addOperaSail(ctx, 0.056, 0.080, 0.106, 'operaSail',  0.044, podiumY, -0.026,  HALF_PI - 0.08, true);
-
-    // CLUSTER 2: Joan Sutherland Theatre (front-right parallel row, slightly lower graceful nested trio!)
-    addOperaSail(ctx, 0.056, 0.084, 0.114, 'operaSail', -0.042, podiumY,  0.034, -HALF_PI + 0.08, true);
-    addOperaSail(ctx, 0.064, 0.096, 0.138, 'operaSail', -0.008, podiumY,  0.034, -HALF_PI + 0.08, true);
-    if (hi) {
-      addOperaSail(ctx, 0.046, 0.070, 0.090, 'marble',   0.028, podiumY,  0.034,  HALF_PI - 0.08, true);
-      addOperaSail(ctx, 0.038, 0.054, 0.068, 'operaSail', 0.078, podiumY - 0.006, 0.024, -HALF_PI + 0.25, true);
+    for (let i = -5; i <= 5; i++) {
+      addBox(ctx, 0.004, 0.013, 0.003, 'travertine', -0.114, 0.014, i * 0.012);
+    }
+    for (let i = 0; i < 9; i++) {
+      addBox(ctx, 0.0055, 0.002 * (i + 1), 0.116, 'marbleWarm', 0.128 - i * 0.0048, 0.01, 0);
     }
 
-    // Warm golden foyer curtain-wall uplights nestled beneath the open shell mouths!
-    addBox(ctx, 0.018, 0.028, 0.038, 'windowAmber', -0.074, podiumY + 0.004, -0.026);
-    addBox(ctx, 0.018, 0.026, 0.034, 'windowAmber', -0.064, podiumY + 0.004,  0.034);
-    addBox(ctx, 0.014, 0.020, 0.030, 'windowAmber',  0.064, podiumY + 0.004, -0.026);
+    // Two parallel halls with overlapping shell pairs and the lower
+    // restaurant roof facing the broad flight of forecourt steps.
+    const sail = (x, z, w, l, h, dir) =>
+      addOperaSail(ctx, w, l, h * 0.77, 'operaSail', x, 0.032, z, dir * HALF_PI);
+    for (const [z, scale] of [[-0.036, 1], [0.033, 0.82]]) {
+      sail(-0.067, z, 0.066 * scale, 0.091 * scale, 0.079 * scale, -1);
+      sail(-0.031, z, 0.072 * scale, 0.117 * scale, 0.118 * scale, -1);
+      sail(0.010, z, 0.074 * scale, 0.13 * scale, 0.149 * scale, z > 0 ? 1 : -1);
+      sail(0.040, z, 0.061 * scale, 0.089 * scale, 0.091 * scale, 1);
+    }
+    sail(0.076, 0.034, 0.044, 0.056, 0.046, 1);
+    // Small harbour launch and diverging wake at the promenade.
+    addSphere(ctx, 0.010, 10, 5, 'whitewash', -0.025, 0.008, 0.109, 2.4, 0.46, 0.73);
+    addBox(ctx, 0.024, 0.005, 0.011, 'glassSky', -0.025, 0.011, 0.109);
+    addBox(ctx, 0.026, 0.002, 0.012, 'marble', -0.025, 0.016, 0.109);
+    for (const side of [-1, 1]) {
+      addStrut(ctx, [-0.014, 0.0073, 0.109 + side * 0.005],
+        [0.045, 0.0073, 0.109 + side * 0.016], 0.0014, 0.0014, 'waterFoam');
+    }
   },
 
   // 43. MOUNT KILIMANJARO (TZ)

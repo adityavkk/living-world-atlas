@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addLotusTower, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addScallopedFujiSnow, addGableRoof, addTree, addMiniTorii } from './primitives.js';
+import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addLotusTower, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree, addMiniTorii } from './primitives.js';
 
 // Steps ascend toward the back of the scene. Each tread extends down to the base.
 function stairway(ctx, x, y, z, width, rise, run, count, material) {
@@ -40,13 +40,13 @@ function loft(rings, cap = true, base = false) {
 }
 
 function crag(ctx, x, z, radius, height, seed, terrain, foliage) {
-  const sea = terrain === 'bay', cliff = terrain === 'cliff';
+  const cliff = terrain === 'cliff';
   const count = ctx.hi ? 15 : 9;
-  // Recessed tidal notch, projecting shoulders, broken tree line and tilted summit.
+  // Projecting shoulders, broken tree line and tilted summit.
   const profile = [
-    [0, sea ? 0.72 : 1], [0.09, sea ? 0.57 : 0.89], [0.19, sea ? 1 : 0.84],
-    [0.46, cliff ? 0.96 : 0.78], [sea ? 0.77 : cliff ? 0.86 : 0.64, sea ? 0.82 : 0.69],
-    [0.89, sea ? 0.66 : 0.48], [0.98, 0.24]
+    [0, 1], [0.09, 0.89], [0.19, 0.84],
+    [0.46, cliff ? 0.96 : 0.78], [cliff ? 0.86 : 0.64, 0.69],
+    [0.89, 0.48], [0.98, 0.24]
   ];
   const ring = ([t, width], k) => Array.from({ length: count }, (_, i) => {
     const a = TWO_PI * i / count;
@@ -62,7 +62,7 @@ function crag(ctx, x, z, radius, height, seed, terrain, foliage) {
       loft(profile.slice(start, end + 1).map((p, i) => ring(p, start + i)), end === 6),
       mat, x, 0.010, z, 0, 0, 0, radius, height, radius);
   }
-  band(0, 2, cliff ? 'basalt' : sea ? 'granite' : 'forestDark');
+  band(0, 2, cliff ? 'basalt' : 'forestDark');
   band(2, 4, cliff ? 'granite' : 'graniteLt');
   band(4, 6, foliage);
   if (ctx.hi) {
@@ -92,112 +92,183 @@ export const builders = {
     }
   },
 
-  // 6. TAJ MAHAL (IN) — Broad Marble Terrace + Real Pointed Pishtaq Iwan + Charbagh Pool & Minarets!
   taj_mahal(ctx) {
-    const hi = ctx.hi;
-    // Lower Charbagh sandstone garden courtyard + turquoise reflecting pool + cypress avenues!
-    addBox(ctx, 0.228, 0.010, 0.228, 'emerald', 0, 0, 0);
-    addBox(ctx, 0.028, 0.005, 0.090, 'turquoise', 0, 0.008, 0.068);
-    addBox(ctx, 0.036, 0.003, 0.094, 'marbleWarm', 0, 0.007, 0.068);
-    if (hi) {
-      for (const cz of [0.056, 0.082, 0.104]) {
-        addTree(ctx, 'cypress', -0.032, 0.010, cz, 0.56);
-        addTree(ctx, 'cypress',  0.032, 0.010, cz, 0.56);
+    const { hi } = ctx;
+    const base = 0.029, roof = base + 0.068, center = -0.025;
+    // Charbagh water axis, marble edging and the red sandstone river terrace.
+    addBox(ctx, 0.222, 0.009, 0.222, 'emerald');
+    addBox(ctx, 0.206, 0.007, 0.166, 'roseStone', 0, 0.009, center);
+    addBox(ctx, 0.198, 0.012, 0.162, 'marbleWarm', 0, 0.016, center);
+    addBox(ctx, 0.201, 0.002, 0.164, 'marble', 0, 0.027, center);
+    addBox(ctx, 0.041, 0.002, 0.054, 'marbleWarm', 0, 0.009, 0.083);
+    addBox(ctx, 0.029, 0.002, 0.051, 'turquoise', 0, 0.010, 0.083);
+    for (const sign of [-1, 1]) {
+      addBox(ctx, 0.012, 0.002, 0.054, 'roseStone', sign * 0.046, 0.009, 0.083);
+      for (const z of [0.066, 0.101]) {
+        addBox(ctx, 0.040, 0.003, 0.003, 'forestDark', sign * 0.080, 0.009, z);
+        addCyl(ctx, 0.0018, 0.0022, 0.004, 6, 'marbleWarm', sign * 0.056, 0.009, z);
+        addSphere(ctx, 0.0016, 6, 4, 'lanternWarm', sign * 0.056, 0.014, z);
+      }
+      for (const x of [0.061, 0.099]) {
+        addBox(ctx, 0.003, 0.003, 0.033, 'forestDark', sign * x, 0.009, 0.0835);
+      }
+      for (let i = 0; i < 4; i++) {
+        const z = 0.064 + 0.014 * i;
+        addSphere(ctx, 0.0043, hi ? 8 : 5, hi ? 7 : 4, 'forestDark', sign * 0.030, 0.020, z).scale.y = 2.7;
+      }
+      for (let i = 0; i < 6; i++) {
+        const x = sign * (0.008 + i * 0.016);
+        addBox(ctx, 0.009, 0.008, 0.001, 'ironBronze', x, 0.016, 0.056);
+        if (hi) addArchedWall(ctx, 0.014, 0.011, 0.0015, 0.007, 0.008, 'marble', x, 0.016,
+          0.0567, 0, 1, 1, 1, { pointed: true, segs: 3 });
       }
     }
-
-    // Elevated white Makrana marble terrace platform with dark recessed blind-arcade niches!
-    const platY = 0.010;
-    const platH = 0.024;
-    addBox(ctx, 0.194, platH, 0.156, 'marbleWarm', 0, platY, -0.022);
-    if (hi) {
-      for (const nx of [-0.072, -0.044, -0.016, 0.016, 0.044, 0.072]) {
-        addBox(ctx, 0.014, 0.014, 0.004, 'archShadow', nx, platY + 0.004, 0.056);
-      }
+    if (hi) for (const z of [0.068, 0.082, 0.096]) {
+      addTorus(ctx, 0.004, 0.00045, 4, 12, 'saltMirror', 0, 0.0122, z, HALF_PI);
+      addCyl(ctx, 0.0004, 0.0011, 0.004, 6, 'waterFoam', 0, 0.012, z);
     }
 
-    const baseY = platY + platH;
-    const mausZ = -0.022;
-
-    // Chamfered main white marble mausoleum body
-    addBox(ctx, 0.108, 0.086, 0.108, 'marble', 0, baseY, mausZ);
-    // Warm inner sanctuary glow core visible through the grand pointed pishtaq iwan!
-    addBox(ctx, 0.042, 0.054, 0.112, 'archShadow', 0, baseY + 0.004, mausZ);
-    addBox(ctx, 0.024, 0.034, 0.114, 'windowAmber', 0, baseY + 0.008, mausZ);
-
-    // Grand vaulted front & back central PISHTAQ pointed-arch iwan frames!
-    addArchedWall(ctx, 0.056, 0.098, 0.014, 0.034, 0.074, 'marble', 0, baseY, mausZ + 0.054, 0, 1, 1, 1, { pointed: true, segs: hi ? 7 : 4 });
-    addArchedWall(ctx, 0.056, 0.098, 0.014, 0.034, 0.074, 'marble', 0, baseY, mausZ - 0.054, Math.PI, 1, 1, 1, { pointed: true, segs: hi ? 7 : 4 });
-    if (hi) {
-      // Side pishtaq iwans on left & right + flanking double-stacked dark arched side niches!
-      addArchedWall(ctx, 0.054, 0.096, 0.012, 0.032, 0.070, 'marble',  0.054, baseY, mausZ,  HALF_PI, 1, 1, 1, { pointed: true, segs: 6 });
-      addArchedWall(ctx, 0.054, 0.096, 0.012, 0.032, 0.070, 'marble', -0.054, baseY, mausZ, -HALF_PI, 1, 1, 1, { pointed: true, segs: 6 });
-      for (const sx of [-0.040, 0.040]) {
-        addBox(ctx, 0.016, 0.024, 0.006, 'archShadow', sx, baseY + 0.010, mausZ + 0.054);
-        addBox(ctx, 0.016, 0.024, 0.006, 'archShadow', sx, baseY + 0.046, mausZ + 0.054);
-      }
-    }
-
-    // High marble drum + iconic full bulbous Mughal onion dome + gilded lotus finial!
-    const domeSegs = hi ? 16 : 8;
-    addCyl(ctx, 0.038, 0.040, 0.024, domeSegs, 'marble', 0, baseY + 0.086, mausZ);
-    addOnionDome(ctx, 0.048, 0.118, domeSegs, 'marble', 0, baseY + 0.108, mausZ);
-    addCyl(ctx, 0.0022, 0.0042, 0.036, 5, 'gold', 0, baseY + 0.222, mausZ);
-    addSphere(ctx, 0.0055, 5, 4, 'gold', 0, baseY + 0.238, mausZ);
-
-    // 4 symmetrical roof chhatri domed pavilions around the main dome!
-    const chhatriPos = hi
-      ? [[-0.038, -0.038], [0.038, -0.038], [-0.038, 0.038], [0.038, 0.038]]
-      : [[-0.038, 0], [0.038, 0]];
-    for (const [cx, cz] of chhatriPos) {
-      addCyl(ctx, 0.012, 0.013, 0.018, hi ? 6 : 5, 'marbleWarm', cx, baseY + 0.086, mausZ + cz);
-      addOnionDome(ctx, 0.016, 0.034, hi ? 10 : 5, 'marble', cx, baseY + 0.102, mausZ + cz);
-      if (hi) addCyl(ctx, 0.0015, 0.002, 0.010, 4, 'gold', cx, baseY + 0.135, mausZ + cz);
-    }
-
-    // 4 slender ringed marble corner minarets with cantilevered balcony rings & crowned cupolas!
-    const minCorners = [[-0.084, -0.068], [0.084, -0.068], [-0.084, 0.062], [0.084, 0.062]];
-    for (const [mx, mz] of minCorners) {
-      addCyl(ctx, 0.0068, 0.0112, 0.144, hi ? 10 : 5, 'marble', mx, baseY, mausZ + mz);
-      if (hi) {
-        for (const by of [0.046, 0.092, 0.136]) {
-          addCyl(ctx, 0.0128, 0.0108, 0.0055, 10, 'marbleWarm', mx, baseY + by, mausZ + mz);
+    // The four clipped corners carry the same paired arched bays as the wings.
+    const outline = [[-45, 61], [45, 61], [61, 45], [61, -45],
+      [45, -61], [-45, -61], [-61, -45], [-61, 45]];
+    const rim = (y, scale) => outline.map(([x, z]) => [x * scale, y, z * scale]);
+    attachMesh(ctx, 'taj_octagon', () => loft([rim(0, 0.001), rim(0.064, 0.001),
+      rim(0.066, 0.001065), rim(0.068, 0.001065)]), 'marbleWarm', 0, base, center);
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, s = Math.sin(a), c = Math.cos(a);
+      const at = (u, y, d) => [u * c + d * s, base + y, center - u * s + d * c];
+      const panel = (u, y, d, w, h, depth, mat) =>
+        addBox(ctx, w, h, depth, mat, ...at(u, y, d), 0, a);
+      const arch = (u, y, d, w, h, depth, opening, apex, mat) =>
+        addArchedWall(ctx, w, h, depth, opening, apex, mat, ...at(u, y, d),
+          a, 1, 1, 1, { pointed: true, segs: hi ? 6 : 3 });
+      const face = i % 2 ? 0.075 : 0.061;
+      for (const u of i % 2 ? [0] : [-0.035, 0.035]) {
+        for (const y of [0.002, 0.034]) {
+          panel(u, y, face + 0.0004, 0.013, 0.026, 0.001, 'ironBronze');
+          panel(u, y, face + 0.001, 0.005, 0.015, 0.0006, 'archShadow');
+          arch(u, y, face + 0.0024, 0.019, 0.030, 0.003, 0.012, 0.025, 'marble');
+          if (hi) {
+            panel(u, y + 0.002, face + 0.0014, 0.0009, 0.011, 0.0005, 'marbleWarm');
+            panel(u, y + 0.029, face + 0.004, 0.019, 0.001, 0.001, 'travertine');
+          }
         }
-        addOnionDome(ctx, 0.010, 0.022, 8, 'marble', mx, baseY + 0.144, mausZ + mz);
-        addCyl(ctx, 0.0015, 0.002, 0.010, 4, 'gold', mx, baseY + 0.165, mausZ + mz);
-      } else {
-        addCone(ctx, 0.010, 0.020, 5, 'gold', mx, baseY + 0.144, mausZ + mz);
       }
+      if (i % 2) continue;
+      // Recessed sanctuary behind two nested pointed arches and a dark inlay border.
+      panel(0, 0, 0.0615, 0.043, 0.066, 0.0015, 'ironBronze');
+      panel(0, 0, 0.0625, 0.020, 0.034, 0.001, 'archShadow');
+      panel(0, 0.002, 0.0632, 0.009, 0.019, 0.0006, 'windowAmber');
+      arch(0, 0, 0.064, 0.028, 0.038, 0.002, 0.017, 0.030, 'travertineLt');
+      arch(0, 0, 0.067, 0.050, 0.076, 0.009, 0.038, 0.063, 'marbleWarm');
+      arch(0, 0, 0.072, 0.050, 0.076, 0.0015, 0.040, 0.065, 'marble');
+      panel(0, 0.073, 0.073, 0.046, 0.0012, 0.001, 'ironBronze');
+      panel(0, 0.076, 0.067, 0.054, 0.002, 0.016, 'marble');
+      for (const sign of [-1, 1]) {
+        panel(sign * 0.023, 0, 0.073, 0.0012, 0.074, 0.001, 'ironBronze');
+        addCyl(ctx, 0.0014, 0.002, 0.090, 6, 'marbleWarm', ...at(sign * 0.025, 0, 0.072));
+        addCone(ctx, 0.002, 0.006, 6, 'gold', ...at(sign * 0.025, 0.090, 0.072));
+        if (hi) {
+          addTorus(ctx, 0.0026, 0.00065, 5, 12, 'ironBronze', ...at(sign * 0.015, 0.064, 0.073), 0, a);
+          panel(sign * 0.004, 0.041, 0.0626, 0.005, 0.011, 0.001, 'archShadow');
+          panel(sign * 0.004, 0.042, 0.0632, 0.001, 0.009, 0.0008, 'windowAmber');
+        }
+      }
+    }
+
+    // The bulb springs from a tall cylindrical drum and closes under a lotus collar.
+    const n = hi ? 48 : 24;
+    addCyl(ctx, 0.035, 0.035, 0.021, n, 'marble', 0, roof, center);
+    addCyl(ctx, 0.037, 0.036, 0.003, n, 'travertineLt', 0, roof + 0.019, center);
+    attachMesh(ctx, 'taj_bulb_' + n, () => new THREE.LatheGeometry([
+      [35, 0], [38, 5], [41, 12], [42, 19], [41.6, 25], [40, 31], [37, 37],
+      [32, 43], [25, 49], [17, 54], [10, 58], [6, 61], [3, 65], [1, 67]
+    ].map(([r, y]) => new THREE.Vector2(r / 1000, y / 1000)), n), 'marble', 0, roof + 0.022, center);
+    addCyl(ctx, 0.003, 0.011, 0.008, n, 'marbleWarm', 0, roof + 0.080, center);
+    addCone(ctx, 0.0022, 0.025, 8, 'gold', 0, roof + 0.087, center);
+    for (const h of [0.090, 0.097, 0.103]) addSphere(ctx, 0.0027, 8, 5, 'gold', 0, roof + h, center);
+
+    // Open colonnaded chhatris crown both the roof and each minaret.
+    function chhatri(x, y, z, r) {
+      const cols = hi ? 8 : 6;
+      for (let i = 0; i < cols; i++) {
+        const a = i * TWO_PI / cols;
+        addCyl(ctx, r * 0.10, r * 0.13, r * 1.42, 5, 'marble',
+          x + Math.sin(a) * r * 0.75, y, z + Math.cos(a) * r * 0.75);
+      }
+      addCyl(ctx, r * 1.10, r, r * 0.26, cols * 2, 'marbleWarm', x, y + r * 1.4, z);
+      addOnionDome(ctx, r, r * 1.43, cols * 2, 'marble', x, y + r * 1.65, z);
+      addCone(ctx, r * 0.15, r * 0.7, 6, 'gold', x, y + r * 3, z);
+    }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      chhatri(sx * 0.040, roof, center + sz * 0.040, 0.0125);
+      const x = sx * 0.087, z = center + sz * 0.069;
+      addCyl(ctx, 0.0054, 0.0078, 0.113, hi ? 16 : 10, 'marble', x, base, z);
+      addCyl(ctx, 0.008, 0.010, 0.009, 8, 'marbleWarm', x, base, z);
+      for (const h of [0.036, 0.073, 0.110]) {
+        const r = 0.011 - h * 0.012;
+        addCyl(ctx, r, r * 0.65, 0.004, hi ? 16 : 8, 'travertineLt', x, base + h - 0.003, z);
+        addCyl(ctx, r, r, 0.002, hi ? 16 : 8, 'marble', x, base + h + 0.001, z);
+        if (hi) addBox(ctx, 0.002, 0.005, 0.0145 - h * 0.022, 'ironBronze', x, base + h - 0.011, z);
+      }
+      chhatri(x, base + 0.113, z, 0.0075);
     }
   },
 
-  // 7. MOUNT FUJI & SAKURA LAKESHORE (JP) — Concave Stratovolcano + Scalloped Snow Mantle + Sakura + Torii!
   mount_fuji(ctx) {
-    const hi = ctx.hi;
-    // Forested volcanic foothills & shimmering Lake Kawaguchi azure mirror pool
-    addCyl(ctx, 0.144, 0.150, 0.010, hi ? 22 : 12, 'forestDark', 0, 0, 0);
-    const lake = addCyl(ctx, 0.072, 0.074, 0.006, hi ? 18 : 10, 'oceanDeep', 0.016, 0.007, 0.066);
-    lake.scale.set(1.22, 1, 0.72);
-    const lakeShimmer = addCyl(ctx, 0.044, 0.044, 0.003, hi ? 14 : 8, 'turquoise', 0.014, 0.011, 0.066);
-    lakeShimmer.scale.set(1.18, 1, 0.68);
+    const { hi } = ctx;
+    addCyl(ctx, 0.147, 0.150, 0.010, hi ? 64 : 32, 'forestDark');
+    const lake = addCyl(ctx, 0.088, 0.090, 0.006, hi ? 48 : 24, 'oceanDeep', 0, 0.007, 0.068);
+    lake.scale.set(1.12, 1, 0.67);
 
-    // Authentic wide graceful concave stratovolcano (rBot 0.142 -> rTop 0.026, h 0.232!)
-    const segs = hi ? 24 : 14;
-    addVolcanoCone(ctx, 0.142, 0.026, 0.232, segs, 'slateBlue', 0, 0.008, -0.014);
-    // Scalloped cascading white snow mantle with 7 natural glacial gullies!
-    addScallopedFujiSnow(ctx, 0.142, 0.026, 0.232, segs, 'snow', 0, 0.008, -0.014);
+    // Each radial section runs from the forest through a snow-filled gully,
+    // over the broken rim and down the inside of the summit crater.
+    const n = hi ? 144 : 72;
+    const sections = Array.from({ length: n }, (_, i) => {
+      const a = i * TWO_PI / n;
+      const flute = 0.022 * Math.sin(13 * a) + 0.015 * Math.sin(20 * a) + 0.010 * Math.cos(31 * a);
+      const line = 0.655 + 0.078 * Math.sin(7 * a) + 2.6 * flute + 0.022 * Math.cos(5 * a);
+      const crest = 1 + 0.005 * Math.sin(3 * a) + 0.006 * Math.sin(7 * a) + 0.13 * flute;
+      const base = 0.11 + 0.032 * Math.sin(6 * a) + 0.018 * Math.cos(17 * a);
+      const at = (t, radius) => [Math.sin(a) * radius, t * 0.173, Math.cos(a) * radius * 0.83];
+      const slope = t => at(t, (0.021 + 0.115 * (1 - t) * (1 - 0.31 * t))
+        * (1 + flute + 0.019 * Math.cos(9 * a + 3 * t)));
+      return [slope(0), slope(base), slope(0.21), slope(0.31), slope(line * 0.81),
+        slope(line), slope(line + (crest - line) * 0.38), slope(0.94), slope(crest),
+        at(crest - 0.012, 0.0155 + 0.03 * flute), at(0.925, 0.011), at(0.91, 0.006)];
+    });
+    const rings = sections[0].map((_, k) => sections.map(section => section[k]));
+    for (const [start, end, mat] of [[0, 1, 'emerald'], [1, 2, 'slateRoof'], [2, 5, 'slateBlue'],
+      [5, 9, 'snow'], [9, 10, 'graniteLt'], [10, 11, 'basalt']]) {
+      attachMesh(ctx, 'fuji_' + n + '_' + start, () => loft(rings.slice(start, end + 1), end === 11),
+        mat, 0, 0.009, -0.029);
+    }
 
-    // Iconic crimson-vermilion Myojin Torii gate framing Lake Kawaguchi!
-    addMiniTorii(ctx, 0.014, 0.012, 0.088, 1.15, 0.12);
-    addSphere(ctx, 0.0065, 6, 5, 'lanternWarm', 0.014, 0.048, 0.088);
-
-    // Lush pink spring cherry-blossom SAKURA trees along the lakeside shore!
-    addTree(ctx, 'sakura', -0.064, 0.010, 0.078, 1.10);
-    addTree(ctx, 'sakura',  0.074, 0.010, 0.068, 1.00);
-    if (hi) {
-      addTree(ctx, 'sakura', -0.094, 0.010, 0.042, 0.92);
-      addTree(ctx, 'sakura',  0.096, 0.010, 0.032, 0.85);
-      addTree(ctx, 'pine',   -0.082, 0.010, 0.062, 0.78);
+    // A low foreground shore leaves the lake open between the trees.
+    addMiniTorii(ctx, 0.008, 0.012, 0.095, 0.84, 0.08);
+    for (const side of [-1, 1]) {
+      const x = 0.008 + side * 0.01925, z = 0.095 - side * 0.00155;
+      addCyl(ctx, 0.0057, 0.0063, 0.008, 8, 'ironDark', x, 0.012, z);
+      addCyl(ctx, 0.00055, 0.00055, 0.007, 4, 'woodDark', x - side * 0.007, 0.042, z);
+      addSphere(ctx, 0.0024, 8, 5, 'lanternWarm', x - side * 0.007, 0.041, z);
+      for (let i = 0; i < 10; i++) {
+        const bx = side * (0.052 + i * 0.0075), bz = 0.102 - i * 0.0063;
+        addPoly(ctx, 'dodeca', 0.012, i % 3 ? 'forestDark' : 'basalt',
+          bx, 0.013, bz, 1, 0.55 + 0.18 * Math.sin(i), 1, i);
+        if (i > 4) addTree(ctx, 'pine', bx, 0.014, bz, 0.38 + 0.14 * Math.sin(i + side));
+      }
+      for (const [dx, dz, size] of [[0.063, 0.094, 0.91], [0.091, 0.072, 0.68]]) {
+        const tx = side * dx;
+        addTree(ctx, 'sakura', tx, 0.014, dz, size);
+        for (let i = 0; i < (hi ? 14 : 5); i++) {
+          const a = i * 2.4;
+          const point = [tx + Math.sin(a) * 0.019 * size,
+            0.014 + (0.039 + 0.011 * Math.sin(i * 4)) * size, dz + 0.015 * Math.cos(a) * size];
+          addStrut(ctx, [tx, 0.014 + size * 0.02, dz], point, 0.0015, 0.0015, 'woodDark');
+          addPoly(ctx, 'dodeca', 0.011 * size, i % 6 ? 'cherryBlossom' : 'coralPink',
+            ...point, 1.05, 0.76, 1, a);
+        }
+      }
     }
   },
 
@@ -311,37 +382,93 @@ export const builders = {
     }
   },
 
-  // 30. ANGKOR WAT (KH)
   angkor_wat(ctx) {
-    const hi = ctx.hi;
-    addBox(ctx, 0.228, 0.012, 0.196, 'oceanDeep', 0, 0, 0);
-    addBox(ctx, 0.196, 0.026, 0.168, 'sandstone', 0, 0.010, 0);
-    addBox(ctx, 0.150, 0.028, 0.124, 'travertine', 0, 0.036, 0);
-    addBox(ctx, 0.098, 0.024, 0.084, 'sandstone', 0, 0.064, 0);
-    const lSegs = hi ? 12 : 8;
-    addLotusTower(ctx, 0.038, 0.194, lSegs, 'sandstone', 0, 0.086, 0);
-    const pos = [[-0.062, -0.040], [0.062, -0.040], [-0.062, 0.040], [0.062, 0.040]];
-    for (const [px, pz] of pos) {
-      addLotusTower(ctx, 0.025, 0.136, hi ? 10 : 6, 'travertine', px, 0.062, pz);
+    const { hi } = ctx;
+    // Successive enclosures step up from the moat to the Bakan sanctuary.
+    addBox(ctx, 0.220, 0.012, 0.218, 'oceanDeep', 0, 0, 0.006);
+    addBox(ctx, 0.212, 0.009, 0.175, 'forestDark', 0, 0.011, -0.010);
+    for (const [width, depth, y, height] of [[0.198, 0.157, 0.020, 0.008],
+      [0.163, 0.120, 0.028, 0.017], [0.082, 0.068, 0.045, 0.023]]) {
+      addBox(ctx, width, height, depth, 'sandstone', 0, y, -0.010);
+      addBox(ctx, width + 0.006, 0.003, depth + 0.006, 'travertine', 0, y + height - 0.003, -0.010);
+      if (hi) addBox(ctx, width + 0.003, 0.002, depth + 0.003, 'adobe', 0, y + 0.002, -0.010);
     }
-    // Processional causeway, gallery and axial entrance to the upper sanctuary.
-    addBox(ctx, 0.040, 0.020, 0.062, 'travertineLt', 0, 0.011, 0.094);
-    stairway(ctx, 0, 0.030, 0.100, 0.032, 0.034, 0.043, hi ? 7 : 4, 'sandstone');
-    addBox(ctx, 0.026, 0.040, 0.014, 'archShadow', 0, 0.062, 0.048);
-    addBox(ctx, 0.012, 0.026, 0.006, 'lanternWarm', 0, 0.064, 0.056);
-    for (const side of [-1, 1]) {
-      addGableRoof(ctx, 0.076, 0.024, 0.016, 'adobe', side * 0.055, 0.057, 0.072);
-      addBox(ctx, 0.072, 0.021, 0.010, 'woodDark', side * 0.055, 0.036, 0.069);
-      windowRow(ctx, side * 0.055, 0.036, 0.077, hi ? 7 : 4, hi ? 0.010 : 0.017, 0.022, 'travertine');
-    }
-    if (hi) {
-      for (const [y, radius] of [[0.150, 0.037], [0.187, 0.029], [0.222, 0.024]]) {
-        addCyl(ctx, radius, radius + 0.003, 0.007, 12, 'travertine', 0, y, 0);
+
+    // Recessed cruciform plans, diminishing cornices and fluted lotus tips.
+    function tower(x, y, z, r, h) {
+      const n = hi ? 48 : 24;
+      const course = (t, width) => Array.from({ length: n }, (_, i) => {
+        const a = i * TWO_PI / n;
+        const petal = 0.09 * Math.cos(12 * a) + (1 - t) * 0.13 * Math.cos(4 * a);
+        return [Math.sin(a) * width * (1 + petal), t, Math.cos(a) * width * (1 + petal)];
+      });
+      const tiers = [[0, 0.92], [0.25, 0.90], [0.28, 1.02], [0.32, 1],
+        [0.34, 0.85], [0.42, 0.84], [0.44, 0.91], [0.47, 0.89],
+        [0.49, 0.75], [0.56, 0.72], [0.58, 0.79], [0.61, 0.76],
+        [0.63, 0.64], [0.70, 0.57], [0.72, 0.64], [0.74, 0.60],
+        [0.76, 0.48], [0.82, 0.40], [0.84, 0.43], [0.90, 0.28], [0.965, 0.13], [1, 0.045]];
+      attachMesh(ctx, 'angkor_prang_' + n, () => loft(tiers.map(([t, w]) => course(t, w))),
+        'sandstone', x, y, z, 0, 0, 0, r, h, r);
+      for (let i = 0; i < 4; i++) {
+        const a = i * HALF_PI;
+        const at = (u, t, d) => [x + r * (u * Math.cos(a) + d * Math.sin(a)),
+          y + h * t, z + r * (d * Math.cos(a) - u * Math.sin(a))];
+        addBox(ctx, r * 0.84, h * 0.235, r * 0.52, 'travertine', ...at(0, 0, 0.96), 0, a);
+        addBox(ctx, r * 0.47, h * 0.20, r * 0.06, 'archShadow', ...at(0, 0, 1.22), 0, a);
+        addBox(ctx, r * 0.97, h * 0.024, r * 0.55, 'adobe', ...at(0, 0.23, 1), 0, a);
+        addGableRoof(ctx, r * 0.58, r * 1.08, h * 0.15, 'travertineLt', ...at(0, 0.25, 1), a + HALF_PI);
+        if (hi) {
+          for (const sign of [-1, 1]) {
+            addBox(ctx, 0.002, h * 0.205, 0.002, 'travertineLt', ...at(sign * 0.32, 0, 1.24), 0, a);
+          }
+          addBox(ctx, r * 0.60, h * 0.020, r * 0.09, 'sandstone', ...at(0, 0.20, 1.24), 0, a);
+        }
+        for (const [t, d, size] of [[0.28, 0.72, 0.27], [0.44, 0.65, 0.23],
+          [0.58, 0.56, 0.20], [0.72, 0.45, 0.16]]) {
+          const [px, py, pz] = at(d, t, d);
+          addPyramid(ctx, size * r, size * h * 0.77, 'travertine', px, py, pz, a);
+          if (hi) {
+            addPyramid(ctx, size * r, size * h * 0.78, 'adobe', ...at(0, t, d * 1.36), a);
+            addBox(ctx, r * size * 0.85, h * 0.055, 0.002, 'ironBronze', ...at(0, t + 0.035, d * 1.45), 0, a);
+          }
+        }
       }
     }
-    if (hi) {
-      addTree(ctx, 'palm', -0.086, 0.036, 0.072, 0.90);
-      addTree(ctx, 'palm',  0.086, 0.036, 0.072, 0.90);
+    tower(0, 0.068, -0.010, 0.026, 0.147);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      tower(sx * 0.057, 0.045, -0.010 + sz * 0.036, 0.018, 0.107);
+    }
+
+    // Continuous covered galleries with colonnades on the outer faces.
+    for (let i = 0; i < 4; i++) {
+      const a = i * HALF_PI, length = i % 2 ? 0.137 : 0.190;
+      const at = (u, y, d) => [u * Math.cos(a) + d * Math.sin(a), y,
+        -0.010 - u * Math.sin(a) + d * Math.cos(a)];
+      const d = i % 2 ? 0.089 : 0.069;
+      addBox(ctx, length, 0.018, 0.006, 'ironBronze', ...at(0, 0.028, d - 0.004), 0, a);
+      addBox(ctx, length, 0.003, 0.017, 'travertine', ...at(0, 0.045, d), 0, a);
+      addGableRoof(ctx, length, 0.019, 0.010, 'adobe', ...at(0, 0.048, d), a);
+      addBox(ctx, length, 0.002, 0.003, 'sandstone', ...at(0, 0.057, d), 0, a);
+      const count = hi ? 22 : 14;
+      for (let j = 0; j <= count; j++) {
+        const u = (j / count - 0.5) * (length - 0.005);
+        if (Math.abs(u) < 0.017) continue;
+        addBox(ctx, 0.003, 0.017, 0.004, 'travertineLt', ...at(u, 0.028, d + 0.005), 0, a);
+        if (hi) addBox(ctx, 0.005, 0.002, 0.005, 'sandstone', ...at(u, 0.043, d + 0.005), 0, a);
+      }
+      addBox(ctx, 0.034, 0.034, 0.022, 'sandstone', ...at(0, 0.028, d), 0, a);
+      addGableRoof(ctx, 0.026, 0.039, 0.021, 'travertine', ...at(0, 0.062, d), a + HALF_PI);
+      addBox(ctx, 0.017, 0.025, 0.002, 'archShadow', ...at(0, 0.028, d + 0.011), 0, a);
+      addBox(ctx, 0.006, 0.018, 0.001, 'lanternWarm', ...at(0, 0.028, d + 0.012), 0, a);
+    }
+    addBox(ctx, 0.034, 0.009, 0.039, 'travertineLt', 0, 0.011, 0.094);
+    stairway(ctx, 0, 0.020, 0.086, 0.026, 0.008, 0.016, hi ? 6 : 3, 'sandstone');
+    for (const side of [-1, 1]) {
+      addTree(ctx, 'palm', side * 0.080, 0.020, 0.074, 0.70);
+      addBox(ctx, 0.002, 0.003, 0.035, 'sandstone', side * 0.016, 0.025, 0.096);
+      for (let i = 0; i < 5; i++) {
+        addBox(ctx, 0.003, 0.007, 0.003, 'travertine', side * 0.016, 0.020, 0.080 + i * 0.008);
+      }
     }
   },
 
@@ -1058,19 +1185,136 @@ export const builders = {
   },
 
   ha_long_bay(ctx) {
-    addCyl(ctx, 0.147, 0.152, 0.012, ctx.hi ? 28 : 14, 'turquoise');
-    const islands = [[-0.084, -0.026, 0.046, 0.154], [-0.032, -0.071, 0.048, 0.246],
-      [0.040, -0.059, 0.035, 0.137], [0.090, -0.008, 0.041, 0.194], [-0.105, 0.052, 0.024, 0.079]];
-    islands.forEach(([x, z, r, h], i) =>
-      crag(ctx, x, z, r, h, i * 2.6 + 1, 'bay', i % 2 ? 'forestDark' : 'emerald'));
-    // A two-masted junk with ribbed red sails in the foreground channel.
-    addCyl(ctx, 0.027, 0.018, 0.022, 8, 'woodDark', 0, 0.012, 0.066).scale.x = 2.5;
-    addBox(ctx, 0.092, 0.014, 0.034, 'travertine', 0, 0.034, 0.066);
-    for (const [x, h] of [[-0.023, 0.086], [0.025, 0.062]]) {
-      addCyl(ctx, 0.002, 0.003, h + 0.010, 5, 'woodDark', x, 0.048, 0.066);
-      addCyl(ctx, 0.014, 0.023, h, 6, 'vermilion', x, 0.052, 0.070).scale.z = 0.28;
-      if (ctx.hi) for (let i = 1; i < 5; i++) {
-        addBox(ctx, 0.042 - i * 0.003, 0.002, 0.003, 'woodDark', x, 0.052 + h * i / 5, 0.075);
+    const { hi } = ctx;
+    addCyl(ctx, 0.148, 0.152, 0.012, hi ? 64 : 32, 'turquoise');
+    // Sea caves at the waterline undercut the foot of the fluted limestone.
+    // Adjacent bands share every vertex, including the irregular forest edge.
+    const islands = [[-0.082, -0.028, 0.047, 0.148], [-0.035, -0.077, 0.045, 0.211],
+      [0.022, -0.087, 0.034, 0.092], [0.083, -0.017, 0.046, 0.172],
+      [-0.104, 0.047, 0.024, 0.072], [0.051, -0.019, 0.024, 0.085],
+      [0.093, 0.040, 0.021, 0.054]];
+    islands.forEach(([x, z, r, h], index) => {
+      const seed = index * 2.6 + 1;
+      const count = hi ? 44 : 22;
+      const profile = [[0, 0.85], [0.045, 0.74], [0.095, 1], [0.20, 0.96],
+        [0.39, 0.93], [0.56, 0.86], [0.69, 0.80], [0.77, 0.75],
+        [0.85, 0.65], [0.91, 0.54], [0.97, 0.35], [1, 0.14]];
+      const rings = profile.map(([t, width], k) => Array.from({ length: count }, (_, i) => {
+        const a = TWO_PI * i / count;
+        const ridge = Math.sin(3 * a + seed) * 0.15 + Math.cos(5 * a - seed) * 0.085
+          + 0.07 * Math.sin(9 * a + 3 * t) + 0.033 * Math.sin(14 * a + seed);
+        const radius = width * (1 + ridge + 0.05 * Math.sin(4 * a + k + seed));
+        const lean = t * (0.28 * Math.cos(seed) + 0.12 * Math.sin(t * 5 + seed));
+        const treeLine = Math.min(t, 1.04 - t) * (0.24 * Math.sin(3 * a + seed + t)
+          + 0.11 * Math.sin(7 * a + seed) + 0.09 * Math.cos(2 * a - seed));
+        return [radius * Math.sin(a) + lean, t + treeLine,
+          radius * Math.cos(a) * 0.84 + t * 0.17 * Math.sin(seed)];
+      }));
+      for (const [start, end, mat] of [[0, 2, 'basalt'], [2, 3, 'granite'], [3, 7, 'graniteLt'],
+        [7, 9, 'forestDark'], [9, 11, 'emerald']]) {
+        attachMesh(ctx, 'halong_' + index + '_' + start + '_' + count,
+          () => loft(rings.slice(start, end + 1), end === 11), mat, x, 0.012, z, 0, 0, 0, r, h, r);
+      }
+      // Drapes of vegetation follow the rock contours down from the canopy.
+      for (let j = 0; j < (hi ? 5 : 3); j++) {
+        const k = (Math.floor((index * 0.38 + j * 0.39) * count)) % count;
+        const foot = 5 + (j + index) % 2;
+        const strip = rings.slice(foot, 9).map((ring, level) => {
+          const [dx, dy, dz] = ring[(k + level % 2) % count];
+          const width = Math.min(0.18, 0.074 + level * 0.048);
+          if (level < 2) addPoly(ctx, 'icosa', r * width * 1.3, level ? 'emerald' : 'forestDark',
+            x + dx * r, 0.012 + dy * h, z + dz * r, 1.1, 1.25, 1, k);
+          return Array.from({ length: 6 }, (_, m) => [dx + width * Math.sin(m * TWO_PI / 6), dy,
+            dz + width * Math.cos(m * TWO_PI / 6)]);
+        });
+        attachMesh(ctx, 'halong_drape_' + index + '_' + j + '_' + count,
+          () => loft(strip, true, true), j % 2 ? 'emerald' : 'forestDark', x, 0.012, z, 0, 0, 0, r, h, r);
+      }
+      for (let i = 0; i < (hi ? 42 : 14); i++) {
+        const row = 7 + i % 5;
+        const [dx, dy, dz] = rings[row][(i * 13 + index) % count];
+        const size = r * (0.14 + 0.045 * Math.sin(i * 2.11 + seed));
+        addPoly(ctx, hi ? 'dodeca' : 'icosa', size, ['forestDark', 'emerald', 'olive', 'emerald'][i % 4],
+          x + dx * r, 0.012 + dy * h, z + dz * r, 1.2, row < 8 ? 1.65 : 0.9, 1, i);
+      }
+      addCyl(ctx, r, r, 0.001, count, 'oceanDeep', x, 0.0112 + index * 0.00007, z).scale.z = 0.85;
+    });
+
+    // A shallow junk hull with upswept ends, a raised stern and a covered cabin.
+    const center = 0.072;
+    const contour = (width, depth, y, lift) => Array.from({ length: 24 }, (_, i) => {
+      const a = TWO_PI * i / 24, u = Math.sin(a);
+      return [width * u, y + lift * u ** 4, depth * Math.cos(a) * (1 - 0.38 * u)];
+    });
+    const keel = contour(0.052, 0.012, 0.009, 0.003);
+    const rail = contour(0.065, 0.019, 0.026, 0.010);
+    const deck = contour(0.066, 0.0195, 0.028, 0.010);
+    attachMesh(ctx, 'junk_hull', () => loft([keel, rail], false), 'woodDark', 0, 0, center);
+    attachMesh(ctx, 'junk_deck', () => loft([rail, deck]), 'woodWarm', 0, 0, center);
+    addBox(ctx, 0.078, 0.012, 0.024, 'woodDark', -0.009, 0.028, center);
+    addBox(ctx, 0.085, 0.002, 0.031, 'travertineLt', -0.009, 0.040, center);
+    addBox(ctx, 0.046, 0.002, 0.028, 'woodWarm', -0.026, 0.042, center);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        addBox(ctx, 0.006, 0.006, 0.001, i % 3 ? 'operaGlass' : 'windowAmber',
+          -0.042 + i * 0.0095, 0.031, center + side * 0.012);
+      }
+      for (let i = 0; i < (hi ? 9 : 4); i++) {
+        const x = 0.050 - 0.016 * i;
+        const z = center + side * (0.010 + 0.0037 * i + 0.003 * Math.sin(i * 0.7));
+        addStrut(ctx, [x, 0.0124, z], [x - 0.009 - Math.cos(i) * 0.004, 0.0124, z + side * 0.003],
+          0.0013, 0.0012, i % 3 ? 'saltMirror' : 'waterFoam');
+      }
+      if (hi) {
+        for (let i = 0; i < 12; i++) {
+          const point = j => {
+            const [x, y, z] = deck[(j + (side === 1 ? 18 : 6)) % 24];
+            return [x, y + 0.005, center + z];
+          };
+          const p = point(i);
+          addStrut(ctx, p, point(i + 1), 0.0007, 0.0007, 'woodDark');
+          addCyl(ctx, 0.00045, 0.00045, 0.005, 4, 'woodDark', p[0], p[1] - 0.005, p[2]);
+        }
+      }
+    }
+
+    // Each cloth panel bellies forward between its bamboo battens. The upper
+    // yards fan toward the stern, giving the sails their characteristic rake.
+    for (const [x, scale] of [[-0.011, 1], [0.038, 0.68]]) {
+      const rows = 7, cols = hi ? 10 : 5;
+      const mast = 0.047 + scale * 0.090;
+      addCyl(ctx, 0.001, 0.0017, mast - 0.028, 6, 'woodDark', x, 0.028, center);
+      addSphere(ctx, 0.002, 6, 4, 'lanternWarm', x, mast, center);
+      const sail = (u, t) => [
+        x + scale * (0.010 - 0.004 * t - u * (0.052 - 0.024 * t ** 3 + 0.005 * Math.sin(t * Math.PI))),
+        0.047 + scale * (0.083 * t + u * (0.001 + 0.014 * t)),
+        center + scale * (0.003 + 0.009 * Math.sin(Math.PI * u) * (1 - t * 0.4)
+          + 0.0014 * Math.sin(Math.PI * (t * rows % 1)))
+      ];
+      for (let row = 0; row <= rows; row++) {
+        const t = row / rows;
+        // Follow the curved cloth along each spar, including its mid-sheet bow.
+        for (let i = 0; i < cols; i++) {
+          addStrut(ctx, sail(i / cols, t), sail((i + 1) / cols, t), 0.0013, 0.0014, 'woodDark');
+        }
+        if (row === rows) break;
+        attachMesh(ctx, 'junk_panel_' + scale + '_' + row + '_' + cols, () => {
+          const xyz = [];
+          for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) {
+            const p = (u, v) => sail((i + u) / cols, (row + (j + v) / 2) / rows);
+            const a = p(0, 0), b = p(1, 0), c = p(0, 1), d = p(1, 1);
+            xyz.push(...a, ...c, ...b, ...c, ...d, ...b, ...a, ...b, ...c, ...c, ...b, ...d);
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
+          geo.computeVertexNormals();
+          return geo;
+        }, row % 3 === 0 ? 'crimson' : 'vermilion');
+      }
+      for (const u of [0, 1]) {
+        const tie = [x, mast - 0.002, center];
+        addStrut(ctx, tie, sail(u, 1), 0.0007, 0.0007, 'woodDark');
+        addStrut(ctx, tie, [u ? -0.059 : 0.059, 0.035, center - 0.005], 0.0006, 0.0006, 'woodDark');
       }
     }
   },

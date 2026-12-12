@@ -24,6 +24,39 @@ function stairs(ctx, width, y, z, rise, run, count) {
   }
 }
 
+// Projecting limestone trim casts a shadow across the recessed, alternating
+// panes. Rows can run across the garden front or along the returning wings.
+function palaceBays(ctx, x, z, count, spacing, top, angle) {
+  const dx = Math.cos(angle), dz = -Math.sin(angle);
+  const trim = (u, out, w, h, d, y, mat) => addBox(ctx, w, h, d, mat,
+    x + dx * u - dz * out, y, z + dz * u + dx * out, 0, angle);
+  const floors = top > 0.095 ? 3 : 2;
+  const rise = (top - 0.024) / floors;
+  trim(0, 0, count * spacing, 0.004, 0.005, 0.022, 'travertineLt');
+  for (let floor = 0; floor < floors; floor++) {
+    const base = 0.024 + rise * floor;
+    const height = rise * (floor === 1 ? 0.62 : 0.50);
+    const w = spacing * 0.48;
+    trim(0, 0, count * spacing, 0.002, 0.004, base + rise - 0.003, 'marbleWarm');
+    for (let i = 0; i < count; i++) {
+      const u = (i - (count - 1) / 2) * spacing;
+      const sill = base + 0.004;
+      const glazing = (i + floor * 2) % 3 === 1 ? 'windowAmber' : 'operaGlass';
+      trim(u, 0.0006, w, height, 0.0016, sill, glazing);
+      if (!ctx.hi) continue;
+      trim(u, 0.0016, w + 0.0024, 0.0016, 0.0025, sill - 0.001, 'marbleWarm');
+      trim(u, 0.0016, 0.0008, height, 0.0008, sill, 'marbleWarm');
+      trim(u, 0.0016, w, 0.0009, 0.0009, sill + height * 0.66, 'marbleWarm');
+      if (floor === 1) trim(u, 0.0016, w + 0.003, 0.002, 0.0025, sill + height, 'marble');
+    }
+  }
+  for (let i = 0; i <= count; i++) {
+    const u = spacing * (i - count / 2);
+    trim(u, 0.001, 0.0026, top - 0.026, 0.003, 0.026, 'marbleWarm');
+    if (ctx.hi) trim(u, 0.001, 0.0042, 0.003, 0.0045, top - 0.005, 'marble');
+  }
+}
+
 function dam(ctx) {
   const n = ctx.hi ? 24 : 10;
   addCyl(ctx, 0.146, 0.150, 0.012, n * 2, 'turquoise');
@@ -588,27 +621,36 @@ export const builders = {
       const x = s * 0.091;
       addBox(ctx, 0.046, 0.066, 0.122, wall, x, 0.022, -0.011);
       addGableRoof(ctx, 0.128, 0.050, 0.021, roof, x, 0.088, -0.011, HALF_PI);
-      for (const z of [-0.054, -0.020, 0.014]) {
-        addBox(ctx, 0.049, 0.024, 0.013, 'operaGlass', x, 0.052, z);
-      }
-      for (const dx of [0.038, 0.058]) {
-        addBox(ctx, 0.010, 0.022, 0.072, 'windowAmber', s * dx, 0.062, -0.038);
-        addArchedWall(ctx, 0.020, 0.033, 0.012, 0.013, 0.027, 'marbleWarm', s * dx, 0.022, 0.005);
-      }
+      palaceBays(ctx, x + s * 0.023, -0.031, 5, 0.017, 0.088, s * HALF_PI);
+      palaceBays(ctx, x - s * 0.023, 0.006, 2, 0.014, 0.088, -s * HALF_PI);
+      palaceBays(ctx, x, -0.072, 3, 0.015, 0.088, Math.PI);
+      palaceBays(ctx, s * 0.049, -0.072, 3, 0.012, 0.094, Math.PI);
+      palaceBays(ctx, s * 0.049, -0.004, 3, 0.012, 0.094, 0);
+      addBox(ctx, 0.049, 0.004, 0.091, 'marbleWarm', x, 0.085, -0.029);
       const top = roman ? 0.116 : 0.108;
       addBox(ctx, 0.052, top - 0.022, 0.048, wall, x, 0.022, 0.040);
       addBox(ctx, 0.056, 0.006, 0.052, 'marble', x, top, 0.040);
-      for (const dx of sides) {
-        addBox(ctx, 0.010, 0.022, 0.051, 'windowAmber', x + dx * 0.011, 0.073, 0.040);
-        if (ctx.hi) addBox(ctx, 0.006, top - 0.022, 0.054, 'marbleWarm', x + dx * 0.022, 0.022, 0.040);
-      }
+      palaceBays(ctx, x, 0.064, 3, 0.016, top, 0);
+      for (const dx of sides) palaceBays(ctx, x + dx * 0.026, 0.040, 3, 0.015, top, dx * HALF_PI);
       if (roman) {
         for (const dx of [-0.020, 0, 0.020]) addBox(ctx, 0.010, 0.010, 0.050, wall, x + dx, top + 0.006, 0.040);
       } else {
         taper(ctx, 0.058, 0.033, 0.030, roof, x, top + 0.006, 0.040);
         addPyramid(ctx, 0.017, 0.009, roof, x, top + 0.036, 0.040);
-        addBox(ctx, 0.045, 0.009, 0.040, 'forestDark', s * 0.043, 0.022, 0.048);
-        addTree(ctx, 'cypress', s * 0.065, 0.012, 0.085, 0.65);
+        // Box-edged parterres and formal paths in the cour d'honneur.
+        for (const z of [0.035, 0.058]) {
+          addBox(ctx, 0.036, 0.006, 0.019, 'forestDark', s * 0.044, 0.022, z);
+          addBox(ctx, 0.029, 0.002, 0.013, 'emeraldLt', s * 0.044, 0.028, z);
+          if (ctx.hi) for (const a of [-1, 0, 1]) {
+            addSphere(ctx, 0.003, 6, 4, 'pastelCoral', s * 0.044 + a * 0.008, 0.030, z);
+          }
+        }
+        for (const dx of [0.042, 0.069, 0.096]) addTree(ctx, 'cypress', s * dx, 0.012, 0.084, 0.52);
+        if (ctx.hi) for (const dx of [-0.014, 0, 0.014]) {
+          addBox(ctx, 0.008, 0.011, 0.009, 'marbleWarm', x + dx, top + 0.007, 0.064);
+          addBox(ctx, 0.005, 0.007, 0.002, 'operaGlass', x + dx, top + 0.009, 0.068);
+          addGableRoof(ctx, 0.011, 0.011, 0.004, roof, x + dx, top + 0.018, 0.064, HALF_PI);
+        }
       }
     }
     if (roman) {
@@ -624,7 +666,14 @@ export const builders = {
       return;
     }
     addBox(ctx, 0.060, 0.102, 0.086, wall, 0, 0.022, -0.026);
-    portal(ctx, 0, 0.022, 0.018, 0.036, 0.046, 'marbleWarm');
+    palaceBays(ctx, 0, -0.069, 5, 0.011, 0.120, Math.PI);
+    for (const x of [-0.018, 0, 0.018]) {
+      portal(ctx, x, 0.022, 0.018, 0.018, 0.042, 'marbleWarm', false, 'operaGlass');
+      addBox(ctx, 0.011, 0.033, 0.003, x ? 'windowAmber' : 'operaGlass', x, 0.078, 0.017);
+      addBox(ctx, 0.0015, 0.033, 0.002, 'marbleWarm', x, 0.078, 0.019);
+      addBox(ctx, 0.012, 0.002, 0.002, 'marbleWarm', x, 0.099, 0.019);
+      addBox(ctx, 0.014, 0.003, 0.005, 'marble', x, 0.111, 0.018);
+    }
     for (const x of [-0.026, -0.010, 0.010, 0.026]) addCyl(ctx, 0.003, 0.004, 0.052, 6, 'marble', x, 0.068, 0.023);
     addBox(ctx, 0.064, 0.006, 0.020, 'marble', 0, 0.068, 0.022);
     addBox(ctx, 0.066, 0.007, 0.094, 'marbleWarm', 0, 0.120, -0.020);
@@ -636,12 +685,23 @@ export const builders = {
     } else {
       addGableRoof(ctx, 0.090, 0.066, 0.024, roof, 0, 0.127, -0.020, HALF_PI);
       addGableRoof(ctx, 0.012, 0.072, 0.026, 'marbleWarm', 0, 0.127, 0.030, HALF_PI);
-      addSphere(ctx, 0.008, 8, 4, 'gold', 0, 0.137, 0.036);
+      addCyl(ctx, 0.009, 0.009, 0.003, 18, 'gold', 0, 0.137, 0.035, HALF_PI);
+      addCyl(ctx, 0.007, 0.007, 0.001, 18, 'marble', 0, 0.137, 0.038, HALF_PI);
+      addStrut(ctx, [0, 0.137, 0.0395], [0, 0.142, 0.0395], 0.0012, 0.0012, 'ironDark');
+      addStrut(ctx, [0, 0.137, 0.0395], [0.004, 0.135, 0.0395], 0.0012, 0.0012, 'ironDark');
+      for (const x of [-0.031, 0, 0.031]) {
+        const y = x ? 0.130 : 0.151;
+        addCyl(ctx, 0.002, 0.003, 0.007, 6, 'marble', x, y, 0.030);
+        addSphere(ctx, 0.0032, 8, 5, 'gold', x, y + 0.007, 0.030);
+      }
       if (ctx.hi) for (const x of [-0.055, -0.040, 0.040, 0.055]) addBox(ctx, 0.008, 0.027, 0.010, 'limestone', x, 0.110, -0.052);
     }
     stairs(ctx, 0.042, 0.012, 0.088, 0.005, 0.012, 2);
     addCyl(ctx, 0.019, 0.022, 0.008, 12, 'marble', 0, 0.012, 0.110);
-    addCyl(ctx, 0.016, 0.016, 0.002, 12, 'turquoise', 0, 0.020, 0.110);
+    addCyl(ctx, 0.016, 0.016, 0.002, 18, 'turquoise', 0, 0.020, 0.110);
+    addCyl(ctx, 0.002, 0.005, 0.012, 8, 'marble', 0, 0.022, 0.110);
+    addCyl(ctx, 0.009, 0.002, 0.004, 12, 'marble', 0, 0.034, 0.110);
+    addSphere(ctx, 0.003, 8, 5, 'waterFoam', 0, 0.038, 0.110, 1, 2, 1);
   },
 
   // 26. Classical Cultural Hall, Opera, Library & Museum (Trinity College, Odesa Opera, Monaco Museum, Teatro Colón!)

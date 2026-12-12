@@ -364,160 +364,83 @@ export function addArchedWall(ctx, w, h, d, archW, archH, matKey, x = 0, yBottom
   );
 }
 
-/**
- * Genuine sculpted double-walled leaning ribbed Sydney Opera House sail shell!
- * Sweeps organically from back podium hinge up-and-forward into a pointed overhanging Gothic sail apex
- * (NEVER a vertical rocket/cone!). Includes solid ceramic shell thickness + subtle surface rib creases.
- */
-function buildOperaSailGeometry(width, length, height, uSegs, vSegs) {
-  const thickness = Math.max(0.0038, width * 0.065);
-  const cols = vSegs + 1;
-  const rows = uSegs + 1;
-
-  function evalShell(u, v, inset) {
-    const av = Math.abs(v);
-    const wEff = Math.max(0.004, width - inset * 2.0);
-    const hEff = Math.max(0.004, height - inset * 1.35);
-    const lEff = length;
-
-    // Sweeping back-to-front spine curve (leaning ~34 deg forward into pointed apex!)
-    const sy = hEff * Math.sin(u * HALF_PI * 1.04);
-    const sz = lEff * (-0.42 + 0.98 * Math.pow(u, 0.86)) - inset * 0.35;
-
-    // Ground perimeter curve on podium (y = 0)
-    const bx = wEff * 0.5 * Math.sin(u * HALF_PI * 1.06);
-    const bz = lEff * (-0.42 + 0.52 * u) - inset * 0.15;
-
-    // Vaulted Gothic-arch cross section across v in [-1, 1]
-    const yProf = Math.pow(Math.cos(av * HALF_PI), 0.82);
-    const xProf = Math.pow(Math.sin(av * HALF_PI), 0.88);
-    // Subtle ceramic tile rib fluting on outer shell
-    const rib = inset === 0 ? (1 + 0.015 * Math.sin(u * Math.PI * 5.0) * (1 - av * 0.5)) : 1;
-
-    const x = Math.sign(v) * bx * xProf * rib;
-    const y = sy * yProf * rib;
-    const zBlend = av * av * 0.90;
-    const z = sz * (1 - zBlend) + bz * zBlend;
-    return [x, y, z];
-  }
-
-  const positions = [];
-  const indices = [];
-
-  // Layer 0: Outer shell (0 .. rows*cols - 1)
-  for (let iu = 0; iu < rows; iu++) {
-    const u = iu / uSegs;
-    for (let iv = 0; iv < cols; iv++) {
-      const v = -1 + (2 * iv) / vSegs;
-      const p = evalShell(u, v, 0);
-      positions.push(p[0], p[1], p[2]);
-    }
-  }
-
-  // Layer 1: Inner shell (rows*cols .. 2*rows*cols - 1)
-  const innerBase = rows * cols;
-  for (let iu = 0; iu < rows; iu++) {
-    const u = iu / uSegs;
-    for (let iv = 0; iv < cols; iv++) {
-      const v = -1 + (2 * iv) / vSegs;
-      const p = evalShell(u, v, thickness);
-      positions.push(p[0], p[1], p[2]);
-    }
-  }
-
-  // Outer surface triangles (outward normals)
-  for (let iu = 0; iu < uSegs; iu++) {
-    for (let iv = 0; iv < vSegs; iv++) {
-      const a = iu * cols + iv;
-      const b = (iu + 1) * cols + iv;
-      const c = (iu + 1) * cols + (iv + 1);
-      const d = iu * cols + (iv + 1);
-      indices.push(a, d, b);
-      indices.push(b, d, c);
-    }
-  }
-
-  // Inner surface triangles (reversed winding so vault underside is visible & solid!)
-  for (let iu = 0; iu < uSegs; iu++) {
-    for (let iv = 0; iv < vSegs; iv++) {
-      const a = innerBase + iu * cols + iv;
-      const b = innerBase + (iu + 1) * cols + iv;
-      const c = innerBase + (iu + 1) * cols + (iv + 1);
-      const d = innerBase + iu * cols + (iv + 1);
-      indices.push(a, b, d);
-      indices.push(b, c, d);
-    }
-  }
-
-  // Front open mouth rim cap (u = 1) stitching outer & inner arches cleanly!
-  const lastRow = uSegs * cols;
-  for (let iv = 0; iv < vSegs; iv++) {
-    const o0 = lastRow + iv;
-    const o1 = lastRow + iv + 1;
-    const i0 = innerBase + lastRow + iv;
-    const i1 = innerBase + lastRow + iv + 1;
-    indices.push(o0, o1, i0);
-    indices.push(o1, i1, i0);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Recessed bronze-amber curved glass mouth fitting snugly inside an Opera Sail */
-function buildOperaMouthGlassGeometry(width, length, height, vSegs) {
-  const positions = [];
-  const indices = [];
-  const inset = Math.max(0.0042, width * 0.075);
-  const wEff = Math.max(0.004, width - inset * 2.0) * 0.94;
-  const hEff = Math.max(0.004, height - inset * 1.35) * 0.90;
-  const zApex = length * 0.36;
-  const zBase = length * 0.04;
-
-  // Base center anchor at (0, 0, zBase)
-  positions.push(0, 0, zBase);
-  for (let iv = 0; iv <= vSegs; iv++) {
-    const v = -1 + (2 * iv) / vSegs;
-    const av = Math.abs(v);
-    const x = Math.sign(v) * wEff * 0.5 * Math.pow(Math.sin(av * HALF_PI), 0.88);
-    const y = hEff * Math.pow(Math.cos(av * HALF_PI), 0.82);
-    const z = zApex * (1 - av * av * 0.88) + zBase * (av * av * 0.88);
-    positions.push(x, y, z);
-  }
-  for (let iv = 1; iv <= vSegs; iv++) {
-    indices.push(0, iv + 1, iv);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+// A row is one transverse arch from springing to springing. Use the same
+// profile for both the porcelain envelope and the recessed glass curtain.
+function operaPoint(width, length, height, u, v, inset) {
+  const angle = Math.abs(v) * HALF_PI;
+  const rise = Math.sin(u * HALF_PI);
+  const x = (width / 2 - inset) * rise * Math.sin(angle) ** 0.89;
+  const y = (height - inset) * rise * Math.cos(angle) ** 0.88;
+  const foot = -0.46 + u * 0.49;
+  const ridge = -0.46 + u * 1.02;
+  const z = length * (ridge + (foot - ridge) * v * v) - inset * u;
+  return [Math.sign(v) * x, y, z];
 }
 
 export function addOperaSail(ctx, width, length, height, matKey, x, yBottom, z, ry = 0, withGlass = true) {
-  const uSegs = ctx.hi ? 9 : 4;
-  const vSegs = ctx.hi ? 10 : 4;
-  const key = `opsail_${q(width)}_${q(length)}_${q(height)}_${uSegs}_${vSegs}`;
-  attachMesh(
-    ctx,
-    key,
-    () => buildOperaSailGeometry(width, length, height, uSegs, vSegs),
-    matKey,
-    x, yBottom, z, 0, ry, 0
-  );
-  if (withGlass) {
-    const gKey = `opglass_${q(width)}_${q(length)}_${q(height)}_${vSegs}`;
-    attachMesh(
-      ctx,
-      gKey,
-      () => buildOperaMouthGlassGeometry(width, length, height, vSegs),
-      'operaGlass',
-      x, yBottom, z, 0, ry, 0
-    );
+  const rows = ctx.hi ? 12 : 6;
+  const cols = ctx.hi ? 22 : 10;
+  const thickness = width * 0.046;
+  const key = `opsail_${q(width)}_${q(length)}_${q(height)}_${rows}_${cols}`;
+  const point = (i, j, inset = 0) => operaPoint(width, length, height, i / rows, j * 2 / cols - 1, inset);
+  const geometry = (points, indices) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  };
+  attachMesh(ctx, key, () => {
+    const points = [], indices = [];
+    // Single shared hinge per layer avoids collapsed triangles at the foot.
+    const layer = 1 + rows * (cols + 1);
+    for (const inner of [false, true]) {
+      points.push(...point(0, 0));
+      for (let i = 1; i <= rows; i++) {
+        for (let j = 0; j <= cols; j++) {
+          const a = points.length / 3;
+          const rib = !inner && j % 2 ? -0.00072 : 0;
+          points.push(...point(i, j, inner ? thickness : rib));
+          if (!j) continue;
+          const b = i === 1 ? (inner ? layer : 0) : a - cols - 1;
+          if (inner) indices.push(b, a, a - 1);
+          else indices.push(b, a - 1, a);
+          if (i > 1) {
+            if (inner) indices.push(b - 1, b, a - 1);
+            else indices.push(b - 1, a - 1, b);
+          }
+          if (inner && i === rows) {
+            indices.push(a - layer - 1, a - 1, a, a - layer - 1, a, a - layer);
+          }
+        }
+      }
+    }
+    return geometry(points, indices);
+  }, matKey, x, yBottom, z, 0, ry);
+  if (!withGlass) return;
+
+  const frame = j => point(rows, j, thickness * 1.55);
+  const origin = [0, 0, length * 0.025];
+  attachMesh(ctx, key + '_glass', () => {
+    const points = [...origin], indices = [];
+    for (let j = 0; j <= cols; j++) {
+      points.push(...frame(j));
+      if (j) indices.push(0, j + 1, j);
+    }
+    return geometry(points, indices);
+  }, 'operaGlass', x, yBottom, z, 0, ry);
+  const world = ([a, b, c]) => [
+    x + a * Math.cos(ry) + c * Math.sin(ry), yBottom + b, z - a * Math.sin(ry) + c * Math.cos(ry)
+  ];
+  const transom = (j, t) => world(frame(j).map((v, k) => origin[k] + t * (v - origin[k])));
+  for (let j = 1; j < cols; j += 2) {
+    addStrut(ctx, world(origin), world(frame(j)), 0.0012, 0.0012, 'ironBronze');
+    if (ctx.hi) addStrut(ctx, transom(j, 0.14), transom(j, 0.47), 0.0007, 0.0015, 'windowAmber');
+  }
+  if (ctx.hi) for (const t of [0.5, 0.78]) {
+    for (let j = 0; j < cols; j++) {
+      addStrut(ctx, transom(j, t), transom(j + 1, t), 0.0009, 0.0009, 'ironBronze');
+    }
   }
 }
 
@@ -770,6 +693,26 @@ function palmLeaf(segments) {
   return geometry;
 }
 
+// A whorl of drooping boughs. Alternate branch tips and recesses around
+// the skirt so successive rotated tiers break up the conical silhouette.
+function pineWhorl(branches) {
+  const points = [];
+  const n = branches * 2;
+  const skirt = i => {
+    const a = TWO_PI * i / n;
+    const r = i % 2 ? 0.55 : 0.94 + 0.06 * Math.sin(a * 3);
+    return [Math.sin(a) * r, i % 2 ? 0.19 : 0.05 * Math.cos(2 * a), Math.cos(a) * r];
+  };
+  for (let i = 0; i < n; i++) {
+    const a = skirt(i), b = skirt(i + 1);
+    points.push(...a, ...b, 0, 1, 0, ...b, ...a, 0, 0.09, 0);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function addTree(ctx, style, x, yBottom, z, s = 1) {
   const yaw = 31 * x + 17 * z;
   const y = h => yBottom + h * s;
@@ -781,12 +724,14 @@ export function addTree(ctx, style, x, yBottom, z, s = 1) {
       addSphere(ctx, width, 7, 5, 'forestDark', x, y(0.041), z, 1, 3.1, 1);
       return;
     }
-    const tiers = ctx.hi ? 4 : 2;
+    const tiers = ctx.hi ? 5 : 3;
     for (let i = 0; i < tiers; i++) {
       const t = i / (tiers - 1);
       const mat = i === 0 ? 'forestDark' : style === 'snowPine' ? 'snow' : 'emerald';
-      addCone(ctx, width * (1 - t * 0.46), (0.042 - 0.012 * t) * s, ctx.hi ? 9 : 5,
-        mat, x, y(0.013 + 0.029 * t), z, 0, yaw + i * 0.42);
+      const branches = ctx.hi ? 9 : 5;
+      const r = width * (1 - t * 0.56);
+      attachMesh(ctx, `pineWhorl_${branches}`, () => pineWhorl(branches), mat,
+        x, y(0.012 + 0.036 * t), z, 0, yaw + i * 0.53, 0, r, (0.04 - 0.015 * t) * s, r);
     }
     return;
   }

@@ -291,34 +291,90 @@ export const builders = {
   // 31. CHICHÉN ITZÁ — TEMPLE OF KUKULCÁN (MX)
   chichen_itza(ctx) {
     const hi = ctx.hi;
-    addCyl(ctx, 0.142, 0.148, 0.012, hi ? 20 : 12, 'emerald', 0, 0, 0);
-    const steps = hi ? 9 : 7;
-    const stepH = 0.186 / steps;
-    for (let i = 0; i < steps; i++) {
-      const w = 0.194 - i * (0.124 / steps);
-      const y = 0.012 + i * stepH;
-      addBox(ctx, w, stepH, w, i % 2 === 0 ? 'limestone' : 'travertine', 0, y, 0);
+    addCyl(ctx, 0.149, 0.153, 0.012, hi ? 32 : 20, 'olive');
+
+    // Nine battered terraces with clipped corners and projecting cornices.
+    // Local dimensions are thousandths of a world unit, measured from the lawn.
+    const block = (w,h,d,mat,x,y,z,rot = 0) =>
+      addBox(ctx,w/1000,h/1000,d/1000,mat,x/1000,0.012+y/1000,z/1000,0,rot);
+    const terrace = (w, y, h, inset, mat) => {
+      const ring = (r, level) => {
+        const k = r - 4;
+        return [[-k,level,r],[k,level,r],[r,level,k],[r,level,-k],
+          [k,level,-r],[-k,level,-r],[-r,level,-k],[-r,level,k]];
+      };
+      attachMesh(ctx,'kukulkan_'+w+'_'+h, () => facetedRows([ring(w,0),ring(w-inset,h)],true),
+        mat,0,0.012+y/1000,0,0,0,0,0.001,0.001,0.001);
+    };
+    for (let i = 0; i < 9; i++) {
+      const w = 106-i*8, y = 12*i;
+      terrace(w,y,10,3,'travertine');
+      terrace(w-1,y+10,2,0,'limestone');
+      if (hi) terrace(w-1.7,y+8.7,1.3,0,'adobe');
     }
-    // Four radial stairways stay proud of each terrace's outer edge.
-    const stairs = hi ? 27 : 9;
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < stairs; i++) {
-        const run = side * (0.111 - 0.066 * i / stairs);
-        const rise = 0.186 / stairs;
-        const y = 0.012 + i * rise;
-        addBox(ctx, 0.036, rise, 0.025, 'marbleWarm', 0, y, run);
-        addBox(ctx, 0.025, rise, 0.036, 'marbleWarm', run, y, 0);
+
+    // Build each facade in local coordinates, including coursed panels set
+    // into the slope and the stepped balustrades flanking the central flight.
+    for (let face = 0; face < 4; face++) {
+      const rot = face*HALF_PI, c = Math.cos(rot), s = Math.sin(rot);
+      const facing = (w,h,d,mat,x,y,z) => block(w,h,d,mat,c*x+s*z,y,c*z-s*x,rot);
+      for (let i = 0; i < 9; i++) {
+        const edge = 101-8*i;
+        const panels = Math.max(1,Math.ceil((edge-22)/(hi ? 11 : 17)));
+        const span = (edge-22)/panels;
+        for (let j = 0; j < panels; j++) {
+          for (const side of [-1,1]) {
+            const color = (i+2*j+face+side)%4 === 0 ? 'travertineLt' : 'limestone';
+            const panel = facing(span-0.8,7.4,1.8,color,side*(22+(j+0.5)*span),i*12+1,edge+4.5);
+            panel.rotation.order = 'YXZ';
+            panel.rotation.x = -0.29;
+          }
+        }
       }
-      for (const edge of [-0.021, 0.021]) {
-        addStrut(ctx, [edge, 0.013, side * 0.126], [edge, 0.201, side * 0.059], 0.007, 0.008, 'limestone');
-        addStrut(ctx, [side * 0.126, 0.013, edge], [side * 0.059, 0.201, edge], 0.008, 0.007, 'limestone');
+      const n = hi ? 54 : 27;
+      for (let i = 0; i < n; i++) {
+        const z = 126-87*i/n;
+        facing(32,108/n,26,i%3 ? 'limestone' : 'travertineLt',0,108*i/n,z-13);
+      }
+      for (const side of [-1,1]) {
+        const x = side*19;
+        const rail = facing(5,7,140,'travertineLt',x,51,81);
+        rail.rotation.order = 'YXZ';
+        rail.rotation.x = Math.atan2(108,87);
+        if (face === 0) {
+          // Projecting serpent jaws, recessed mouth, eye ridges and fangs.
+          facing(10,4,19,'limestone',x,0,130);
+          facing(8,3,12,'archShadow',x,4,133);
+          facing(11,5,16,'travertine',x,7,132);
+          facing(10,4,9,'limestone',x,12,129);
+          for (const sign of [-1,1]) {
+            facing(1.6,4,1.8,'marbleWarm',x+sign*3,3.5,139);
+            facing(2.1,2,3,'craterScorch',x+sign*4.6,10,132);
+          }
+        }
+      }
+
+      // Recessed shrine openings, carved jambs and alternating frieze stones.
+      const opening = face === 0 ? 32 : 13;
+      facing(opening,20,2,'archShadow',0,108,19.5);
+      facing(4,13,2,'lanternWarm',0,108,20);
+      for (const side of [-1,1]) {
+        facing((50-opening)/2,20,8,'limestone',side*(50+opening)/4,108,21);
+        facing(3.5,20,3,'travertineLt',side*(opening/2+1.5),108,25);
+      }
+      for (let j = -5; j <= 5; j++) {
+        facing(4,5,2,j%2 ? 'travertine' : 'limestone',j*4.7,131,25);
       }
     }
-    addBox(ctx, 0.056, 0.046, 0.056, 'limestone', 0, 0.198, 0);
-    addBox(ctx, 0.062, 0.010, 0.062, 'travertine', 0, 0.242, 0);
-    addBox(ctx, 0.023, 0.032, 0.058, 'archShadow', 0, 0.198, 0);
-    addBox(ctx, 0.014, 0.024, 0.059, 'lanternWarm', 0, 0.198, 0);
-    for (const x of [-0.017, 0.017]) addCyl(ctx, 0.004, 0.005, 0.036, 6, 'travertine', x, 0.198, 0.029);
+    block(39,20,39,'travertine',0,108,0);
+    block(54,3,54,'limestone',0,128,0);
+    block(50,5,50,'adobe',0,131,0);
+    block(55,2,55,'travertineLt',0,136,0);
+    block(51,2,51,'limestone',0,138,0);
+    for (const x of [-0.0055,0.0055]) {
+      addCyl(ctx,0.002,0.0026,0.02,8,'travertine',x,0.12,0.024);
+      for (const y of [108,125]) block(6,3,6,'limestone',x*1000,y,24);
+    }
   },
 
   // 40. RAPA NUI MOAI STATUES (CL)
@@ -327,22 +383,47 @@ export const builders = {
     shelf(ctx, 'ahu', [[-0.13,-0.038],[-0.11,-0.06],[0.114,-0.06],[0.13,-0.03],
       [0.126,0.036],[0.08,0.048],[-0.116,0.044]], 0.013, 0.023, 'basalt');
 
+    // Dry-laid basalt revetment and a skirt of rounded sea stones.
+    for (let row = 0; row < 2; row++) {
+      const n = 12 + row;
+      for (let i = 0; i < n; i++) {
+        const x = (i-(n-1)/2)*0.235/n;
+        addBox(ctx,0.232/n,0.009,0.013,(i+row)%3 ? 'volcanicAsh' : 'basalt',
+          x,0.014+row*0.01,0.044-0.003*row+0.001*Math.sin(5*i),0,0.05*Math.cos(i+row));
+      }
+    }
+    for (let i = 0; i < (ctx.hi ? 60 : 29); i++) {
+      const x = 0.124*Math.sin(i*2.4);
+      const z = (i%3 ? 1 : -1)*(0.054+0.024*Math.sin(i*1.9)**2);
+      const r = 0.004+0.007*Math.cos(i*1.7)**2;
+      addPoly(ctx,'icosa',r,i%4 ? 'volcanicAsh' : 'basalt',x,0.014,z,1.12,0.64,0.83,i);
+      if (i%3 === 0) addPoly(ctx,'icosa',r,'steppeGrass',x*0.84,0.014,z*1.22,1.7,0.38,1,i);
+    }
+
     // One continuous carving from shoulders to crown, in thousandths of a unit.
     // Each section sets height, half-width, temple, cheek, nose root, ridge and back.
     const sections = [
       [0, 34, 12, 22, 24, 24, -24],
-      [40, 39, 15, 23, 26, 26, -27],
+      [12, 35, 13, 23, 27, 28, -25],
+      [29, 38, 14, 23, 25, 25, -26],
+      [39, 39, 15, 24, 24, 24, -27],
+      [44, 39, 15, 25, 27, 27, -27],
       [54, 34, 14, 21, 23, 23, -25],
       [63, 23, 10, 17, 18, 18, -22],
       [67, 25, 17, 33, 36, 36, -23],
       [79, 28, 19, 35, 38, 38, -26],
-      [92, 29, 19, 31, 34, 35, -29],
+      [85, 28, 19, 32, 35, 36, -27],
+      [89, 29, 19, 32, 39, 39, -28],
+      [91, 29, 19, 32, 35, 36, -29],
+      [94, 29, 19, 32, 39, 40, -29],
       [100, 30, 20, 30, 33, 34, -31],
       [105, 31, 20, 30, 39, 52, -32],
       [112, 32, 21, 31, 40, 51, -33],
       [132, 33, 22, 32, 33, 45, -34],
-      [143, 33, 21, 23, 29, 42, -35],
+      [138, 33, 21, 29, 31, 44, -34],
+      [143, 33, 21, 25, 29, 42, -35],
       [151, 34, 23, 25, 31, 41, -35],
+      [155, 35, 26, 36, 38, 41, -35],
       [158, 35, 28, 41, 40, 41, -35],
       [166, 35, 27, 38, 38, 38, -34],
       [195, 31, 20, 29, 31, 31, -30],
@@ -352,29 +433,63 @@ export const builders = {
       const u = scale * 0.001;
       const stone = (key, material, factory) => attachMesh(ctx, 'rapa_' + key, factory,
         material, x, 0.036, -0.008, 0, 0.16, 0, u, u, u);
-      stone('figure', 'granite', () => facetedRows(sections.map(([y,w,t,c,n,r,b]) => {
+      stone('figure', 'volcanicAsh', () => facetedRows(sections.map(([y,w,t,c,n,r,b]) => {
         const bridge = y === 105 || y === 112 ? 11 : 6;
         const arch = y === 158 ? 5 : 0;
         return [[-w,y,t],[-w*0.6,y+arch,c],[-bridge,y,n],[0,y,r],[bridge,y,n],
           [w*0.6,y+arch,c],[w,y,t],[w,y,-10],[w*0.66,y,b],[-w*0.66,y,b],[-w,y,-10]];
       }), true));
       for (const side of [-1, 1]) {
-        stone('socket_' + side, 'pitchTar', () => facetedRows([
-          [[side*18-9,140,28],[side*18+9,140,28]],
-          [[side*18-11,151,32],[side*18+11,151,32]]
-        ]));
-        const ear = addPoly(ctx, 'icosa', 0.009*scale, 'granite',
-          x + side*32*u*Math.cos(0.16), 0.036+119*u, -0.008-side*32*u*Math.sin(0.16),
-          0.87, 4.4, 1.22, 0.16);
-        ear.rotation.z = -side*0.066;
+        // Keep the brow recess in the stone. A sloping inset follows
+        // the cheek and disappears into the bridge of the long nose.
+        const strip = (key, mat, rows) => stone(key+side, mat, () =>
+          facetedRows(rows.map(row => {
+            const points = row.map(([a,y,z]) => [a*side,y,z]);
+            return side > 0 ? points : points.reverse();
+          })));
+        strip('socket', 'craterScorch', [
+          [[8,145,29],[17,143,27],[28,145,24]],
+          [[8,149,30],[17,151,28],[28,148,25]],
+          [[8,150,31],[17,154,31],[28,151,26]]
+        ]);
+        strip('helix','volcanicAsh',[
+          [[28,85,4],[31,83,9],[32,85,2]],
+          [[29,107,12],[37,111,15],[38,111,-5]],
+          [[30,143,16],[39,145,19],[38,145,-8]],
+          [[29,154,13],[35,156,14],[33,154,-5]]
+        ]);
+        strip('earBack','volcanicAsh',[
+          [[32,85,2],[29,85,-2]],
+          [[38,111,-5],[28,111,-12]],
+          [[38,145,-8],[28,145,-15]],
+          [[33,154,-5],[29,154,-11]]
+        ]);
+        strip('arm','volcanicAsh',[
+          [[6,5,25],[18,4,25],[32,5,18],[33,6,8]],
+          [[7,12,28],[23,15,27],[39,15,17],[37,15,-7]],
+          [[28,24,21],[36,24,21],[41,24,14],[38,24,-11]],
+          [[28,45,23],[36,46,20],[41,46,13],[39,46,-9]],
+          [[28,55,17],[33,55,15],[35,54,9],[32,54,-7]]
+        ]);
+        if (ctx.hi) {
+          for (let j = 0; j < 3; j++) {
+            const y = 6+j*2.6;
+            strip('finger'+j,'volcanicAsh',[
+              [[6,y,27],[16,y+1,26],[24,y+2,24]],
+              [[6,y+1,28],[16,y+2,28],[24,y+3,25]],
+              [[6,y+2,26],[16,y+3,25],[24,y+4,23]]
+            ]);
+          }
+        }
       }
-      stone('lips', 'pitchTar', () => facetedRows([
-        [[-16,86,35],[0,89,37],[16,86,35]],
-        [[-16,89,35],[0,94,37],[16,89,35]]
+      stone('mouth','craterScorch',() => facetedRows([
+        [[-15,88,35],[0,90,38],[15,88,35]],
+        [[-14,89,35],[0,92,38],[14,89,35]]
       ]));
       if (!x) {
         addCyl(ctx, 0.034, 0.038, 0.03, ctx.hi ? 14 : 9, 'terracotta', 0, 0.245, -0.008);
-        if (ctx.hi) addCyl(ctx, 0.018, 0.021, 0.007, 12, 'terracotta', 0, 0.275, -0.008);
+        addCyl(ctx, 0.032, 0.034, 0.004, 12, 'terracottaDk', 0, 0.275, -0.008);
+        addCyl(ctx, 0.018, 0.022, 0.008, 12, 'terracotta', 0, 0.279, -0.008);
       }
     }
   },
@@ -397,30 +512,32 @@ export const builders = {
         [...rim.map(([x,z]) => [x,z+offset]), ...rear], y, h, mat);
     }
 
-    // Follow the same curved brink from the plunge pool up and over the crest.
-    // The outer sheets flare at impact and split into uneven white tips.
+    // Separate floods roll over a scalloped brink. The fine white threads
+    // twist and stretch as they accelerate into the fan of spray below.
     const cascade = (key, mat, left, right, steps, layer) => {
       attachMesh(ctx, 'zambezi_' + count + '_' + key, () => {
-        const path = [[0.022,0.036],[0.05,0.021],[0.123,0.012],[0.163,0.009],
-          [0.174,0.004],[0.177,-0.008],[0.173,-0.029]];
-        if (!layer) path.push([0.172,-0.064]);
+        const path = [[0.014,0.054],[0.032,0.035],[0.058,0.024],[0.099,0.018],
+          [0.138,0.013],[0.161,0.01],[0.172,0.006],[0.176,-0.004],
+          [0.174,-0.019],[0.172,-0.04]];
+        if (!layer) path.push([0.172,-0.071]);
         return facetedRows(path.map(([y,d], row) => Array.from({ length: steps+1 }, (_, i) => {
-          const t = i/steps;
-          const taper = layer === 2 && row < 3 ? [0.18,0.77,0.94][row] : 1;
-          const x = left + (right-left)*(0.5+(t-0.5)*taper);
-          const wave = Math.sin(260*x);
-          const tip = layer && row === 0 ? 0.012*(1+wave) : 0;
-          return [x, y+tip+layer*0.001, lip(x)+d+layer*0.004+wave*0.0015];
+          const t = i/steps, drift = Math.sin(113*left+0.82*row);
+          const width = layer === 2 ? 0.74+0.25*drift+0.18*Math.cos(146*right+row) : 1;
+          const x = left+(right-left)*(0.5+(t-0.5)*width)+0.0013*drift;
+          const wave = Math.sin(370*x+row*0.4)+0.46*Math.sin(930*x-row*0.2);
+          const tip = layer === 2 ? 0.017*(1+Math.sin(left*293))*Math.max(0,1-row/4) : 0;
+          return [x,y+tip+layer*0.0011,lip(x)+d+layer*0.003+wave*0.0021];
         })));
-      }, mat);
+      },mat);
     };
-    cascade('river', 'turquoise', -0.105, 0.104, count, 0);
+    cascade('river','turquoise',-0.105,0.104,count,0);
     for (const [i,[a,b]] of [[-0.103,-0.076],[-0.072,-0.014],[-0.009,0.056],[0.064,0.101]].entries()) {
-      cascade('sheet'+i, 'iceBlue', a, b, hi ? 10 : 5, 1);
-      const streams = hi ? 4 : 2;
+      cascade('sheet'+i,'iceBlue',a,b,hi ? 16 : 8,1);
+      const streams = hi ? 10 : 5;
       for (let k = 0; k < streams; k++) {
         const x = a+(b-a)*k/streams;
-        cascade('foam'+i+'_'+k, 'waterFoam', x, x+(b-a)*(k%2 ? 0.38 : 0.68)/streams, 3, 2);
+        const w = (b-a)*(0.26+0.7*Math.sin(k*2.7+i)**2)/streams;
+        cascade('foam'+i+'_'+k,k%5 ? 'waterFoam' : 'saltMirror',x,x+w,hi ? 4 : 2,2);
       }
     }
 
@@ -443,193 +560,144 @@ export const builders = {
         foliage(ctx, side*x, 0.061, z, 0.016);
       }
     }
-    for (let i = 0; i <= 10; i++) {
-      const x = (i-5)*0.019;
-      const z = lip(x)+0.035;
-      addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, 0.029, z, 1.16, 0.75+0.26*(i%3), 1);
-      if (hi || i%2) {
-        addPoly(ctx, 'icosa', 0.012, 'waterFoam', x-0.006, 0.048+0.01*(i%3), z-0.004);
-        addPoly(ctx, 'icosa', 0.005, 'waterFoam', x+0.008, 0.072+0.008*(i%4), z);
+    // Cleaved basalt pinnacles and rain forest along the first gorge.
+    for (const side of [-1,1]) {
+      const n = hi ? 34 : 16;
+      for (let i = 0; i < n; i++) {
+        const t = i/n, a = t*1.13+0.11;
+        const x = side*(0.121*Math.cos(a)+0.006*Math.sin(i*3));
+        const z = 0.13*Math.sin(a);
+        const r = 0.009+0.007*Math.sin(13*i+side)**2;
+        const y = 0.043+0.021*Math.cos(14*t+side)**2;
+        addPoly(ctx,'icosa',r,i%3 ? 'basalt' : 'volcanicAsh',x,0.032,z,1,(y-0.025)/r,1.33,a);
+        foliage(ctx,x,y-0.002,z,r*0.67);
+        if (i%2) addPoly(ctx,'icosa',r,'emerald',x*0.96,y,z,0.76,0.73,0.92,i);
+      }
+      for (let j = 0; j < 13; j++) {
+        const z = 0.041-j*0.009;
+        const x = side*(0.117+0.01*Math.sin(j*0.31));
+        addPoly(ctx,'icosa',0.014,j%3 ? 'basalt' : 'volcanicAsh',x,0.093,z,
+          0.85,5.4+1.35*Math.sin(j*4)**2,1.15,j);
+        foliage(ctx,x,0.167+0.009*Math.sin(j)**2,z,0.012);
+      }
+    }
+
+    // Churn at the plunge pool breaks into thin overlapping ripples. Each
+    // droplet is tiny compared with the connected crest at the foot.
+    const sprays = hi ? 88 : 38;
+    for (let i = 0; i < sprays; i++) {
+      const x = 0.102*Math.sin(i*2.4), z = lip(x)+0.035+0.017*Math.sin(i*0.74);
+      const r = 0.006+0.007*Math.sin(i*4.9)**2;
+      addPoly(ctx,'icosa',r,i%4 ? 'waterFoam' : 'iceBlue',x,0.019,z,1.23,0.85,1.65,i);
+      if (Math.abs(x) < 0.08) {
+        addPoly(ctx,'icosa',r,'saltMirror',x*0.62,0.014,z+0.043,1.31,0.11,0.41,i);
+      }
+      for (let j = 0; j < (hi ? 3 : 1); j++) {
+        const u = Math.sin(5*i+8*j)**2;
+        addPoly(ctx,'icosa',0.0012+0.002*(1-u),'waterFoam',x,0.026+0.051*u,
+          z+0.005*Math.cos(11*i+j),0.78,1.65,0.93,i);
       }
     }
   },
 
-  // 58. GRAND CANYON NATIONAL PARK (US) — Museum-Grade Multi-Strata Layered Gorge, Winding Colorado River, Vishnu Temple Butte & Desert View Watchtower!
+  // 58. GRAND CANYON NATIONAL PARK (US)
   grand_canyon(ctx) {
     const hi = ctx.hi;
-    const R = hi ? 0.156 : 0.146;
-    const segs = hi ? 28 : 16;
-
-    // 1. Solid Dark Precambrian Bedrock Base (ZERO flat teal pool flooding the plinth!)
-    addCyl(ctx, R, R + 0.004, 0.010, segs, 'basalt', 0, 0, 0);
-
-    // S-curved meandering Colorado River centerline cutting boldly from front-left to back-right!
-    const riverX = (z) => 0.032 * Math.sin(Math.PI * z / R) - 0.009 * Math.sin(2 * Math.PI * z / R);
-
-    // Organic canyon headlands & side-canyon amphitheater alcoves along the stepped cliff walls
-    const cliffWave = (z, side, stratumIdx) => {
-      const t = z / R;
-      const w1 = 0.0095 * Math.sin(t * 5.2 + side * 1.15 + stratumIdx * 0.24);
-      const w2 = 0.0050 * Math.cos(t * 9.6 - side * 0.85 + stratumIdx * 0.36);
-      return (w1 + w2) * Math.min(1, 0.16 + stratumIdx * 0.24);
-    };
-
-    // 2. Slender Shimmering Turquoise-Emerald Colorado River Ribbon winding deep along the inner gorge floor!
-    const nRiver = hi ? 40 : 20;
-    const rRiver = R;
-    attachMesh(
-      ctx,
-      `gc_river_${q(R)}_${nRiver}`,
-      () => {
-        const leftPts = [];
-        const rightPts = [];
-        for (let i = 0; i <= nRiver; i++) {
-          const z = -rRiver + (2 * rRiver * i) / nRiver;
-          const xMax = Math.sqrt((R + 0.002) ** 2 - z * z);
-          const cx = riverX(z);
-          const halfW = 0.015 + 0.0020 * Math.sin(z * 30);
-          const xL = Math.max(-xMax, Math.min(xMax - 0.004, cx - halfW));
-          const xR = Math.min(xMax, Math.max(xL + 0.004, cx + halfW));
-          leftPts.push([xL, -z]);
-          rightPts.push([xR, -z]);
-        }
-        const shape = new THREE.Shape();
-        shape.moveTo(leftPts[0][0], leftPts[0][1]);
-        for (let i = 1; i < leftPts.length; i++) shape.lineTo(leftPts[i][0], leftPts[i][1]);
-        for (let i = rightPts.length - 1; i >= 0; i--) shape.lineTo(rightPts[i][0], rightPts[i][1]);
-        shape.closePath();
-        const g = new THREE.ExtrudeGeometry(shape, { depth: 0.0055, bevelEnabled: false });
-        g.rotateX(-HALF_PI);
-        g.computeVertexNormals();
-        return g;
-      },
-      'turquoise',
-      0, 0.009, 0
-    );
-
-    // Subtle crisp whitewater rapids foam glints along the river meanders
-    if (hi) {
-      for (const rz of [-0.088, -0.022, 0.044, 0.098]) {
-        const rx = riverX(rz);
-        const slope = (riverX(rz + 0.006) - riverX(rz - 0.006)) / 0.012;
-        addBox(ctx, 0.0042, 0.0018, 0.016, 'waterFoam', rx, 0.0145, rz, 0, Math.atan(slope), 0);
-      }
+    addCyl(ctx,0.154,0.157,0.01,hi ? 64 : 36,'basalt');
+    const riverX = z => 0.027*Math.sin(Math.PI*z/0.154)-0.011*Math.sin(2*Math.PI*z/0.154);
+    const n = hi ? 76 : 40;
+    const river = Array.from({length:n+1}, (_,i) => {
+      const z = 0.154*(1-2*i/n);
+      const w = 0.018+0.002*Math.cos(z*86);
+      return [[riverX(z)-w,0.014,z],[riverX(z)+w,0.014,z]];
+    });
+    attachMesh(ctx,'colorado_'+n,() => facetedRows(river),'turquoise');
+    for (let k = 0; k < (hi ? 18 : 7); k++) {
+      const z = 0.13*Math.sin(2.4*k);
+      const x = riverX(z)+0.009*Math.cos(k*7.7);
+      const angle = Math.atan((riverX(z+0.004)-riverX(z-0.004))/0.008);
+      addPoly(ctx,'icosa',0.002,k%3 ? 'saltMirror' : 'waterFoam',x,0.014,z,0.48,0.27,2+k%3,angle);
     }
 
-    // 3. Six Authentic Stepped Arizona Geological Strata on BOTH North Rim (-X) and South Rim (+X)!
-    //    (From dark Vishnu Schist inner gorge up through Tonto, Redwall, Supai, Coconino & Kaibab Rim!)
-    const strata = [
-      { yBot: 0.010, h: 0.032, halfW: 0.022, rOut: R,         mat: 'basalt'     }, // Vishnu Schist inner gorge
-      { yBot: 0.042, h: 0.026, halfW: 0.034, rOut: R - 0.001, mat: 'adobe'      }, // Tonto Platform & Tapeats
-      { yBot: 0.068, h: 0.042, halfW: 0.046, rOut: R - 0.002, mat: 'brick'      }, // Sheer Redwall Limestone cliff
-      { yBot: 0.110, h: 0.034, halfW: 0.060, rOut: R - 0.003, mat: 'terracotta' }, // Supai Group crimson benches
-      { yBot: 0.144, h: 0.024, halfW: 0.072, rOut: R - 0.004, mat: 'sandLight'  }, // Pale Coconino Sandstone band
-      { yBot: 0.168, h: 0.028, halfW: 0.080, rOut: R - 0.005, mat: 'sandstone'  }  // Kaibab Limestone plateau rim
+    // Cross sections from the river's edge up to the rim and back down
+    // the exposed cut. The profile alternates cliffs, ledges and talus.
+    // Shared edge coordinates keep every warped stratum watertight.
+    const section = [
+      [0,9],[0.05,24],[0.18,36],[0.19,41],[0.27,44],[0.34,56],
+      [0.36,76],[0.40,78],[0.47,88],[0.51,99],[0.56,101],[0.60,116],
+      [0.63,120],[0.69,130],[0.72,143],[0.79,145],[0.89,144],
+      [0.91,133],[0.92,115],[0.94,101],[0.95,78],[0.97,55],[1,9]
     ];
-
-    const nSamples = hi ? 40 : 20;
-    for (let sIdx = 0; sIdx < strata.length; sIdx++) {
-      const st = strata[sIdx];
-      const rO = st.rOut;
-      for (const side of [-1, 1]) {
-        const key = `gc_st_${sIdx}_${side > 0 ? 'R' : 'L'}_${q(R)}_${nSamples}`;
-        // Extract the longest contiguous valid z-span where the cliff sits strictly inside the outer circle
-        let bestRun = [];
-        let curRun = [];
-        for (let i = 0; i <= nSamples; i++) {
-          const z = -(rO - 0.002) + (2 * (rO - 0.002) * i) / nSamples;
-          const xCircle = Math.sqrt(Math.max(0, rO * rO - z * z));
-          const wave = cliffWave(z, side, sIdx);
-          if (side < 0) {
-            const xOut = -xCircle;
-            const xIn = riverX(z) - st.halfW + wave;
-            if (xIn > xOut + 0.0065) {
-              curRun.push({ z, xIn, xOut });
-            } else {
-              if (curRun.length > bestRun.length) bestRun = curRun;
-              curRun = [];
-            }
-          } else {
-            const xOut = xCircle;
-            const xIn = riverX(z) + st.halfW - wave;
-            if (xIn < xOut - 0.0065) {
-              curRun.push({ z, xIn, xOut });
-            } else {
-              if (curRun.length > bestRun.length) bestRun = curRun;
-              curRun = [];
-            }
-          }
+    const beds = ['basalt','adobe','roseStone','adobe','terracotta','brick',
+      'roseStone','terracotta','terracottaDk','roseStone','terracotta','sandLight',
+      'adobe','sandstone','travertine','sandLight','sandstone','adobe','terracotta',
+      'brick','terracottaDk','adobe'];
+    for (const side of [-1,1]) {
+      const slices = Array.from({length:n+1},(_,i) => {
+        const t = side*(1-2*i/n), z = 0.152*t;
+        const near = riverX(z)+side*(0.016+0.002*Math.sin(157*z));
+        const far = side*Math.sqrt(0.155**2-z*z);
+        const gully = Math.sin(9*t+side)*Math.cos(5*t-0.3);
+        const flute = Math.sin(31*t+side)+0.52*Math.sin(69*t);
+        const relief = (1-0.92*Math.abs(t)**3)*(1-0.23*Math.max(0,gully)-0.07*Math.abs(flute));
+        const bench = Math.max(0,Math.min(1,(Math.abs(z)-0.025)/0.028));
+        return section.map(([u,h],j) => {
+          const edge = Math.sin(Math.PI*u)*(0.24+0.76*bench);
+          const v = u + edge*(0.18*gully+0.067*flute+0.019*Math.sin(83*t+2*j));
+          const height = h*(1-bench+bench*relief)+Math.sin(19*t+0.33*j)*bench*1.5;
+          return [near+(far-near)*v, Math.max(0.003,height/1000),z];
+        });
+      });
+      for (const [j,mat] of beds.entries()) {
+        attachMesh(ctx,'gc_bed_'+n+'_'+side+'_'+j,() =>
+          facetedRows(slices.map(row => row.slice(j,j+2))),mat);
+      }
+      for (const i of [0,n]) {
+        const profile = i ? slices[i] : [...slices[i]].reverse();
+        attachMesh(ctx,'gc_end_'+n+'_'+side+'_'+i,() => facetedRows([
+          profile.map(([x,,z]) => [x,0,z]),profile
+        ]),'adobe');
+      }
+      // Scree clusters follow the actual bank contours.
+      for (let i = 2; i < n-1; i++) {
+        for (const j of (hi ? [1,2,4,7,10,13] : [1,4,7])) {
+          const [x,y,z] = slices[i][j];
+          const r = 0.003+0.005*Math.sin(23*i+13*j)**2;
+          if (Math.hypot(x,z)+1.5*r > 0.155 || Math.abs(x-riverX(z)) < 0.016+r) continue;
+          addPoly(ctx,'icosa',r,beds[j],x,y-0.002,z,1.2,0.52+0.7*Math.cos(i+j)**2,0.85,i+j);
         }
-        if (curRun.length > bestRun.length) bestRun = curRun;
-        if (bestRun.length < 3) continue;
-
-        attachMesh(
-          ctx,
-          key,
-          () => {
-            const shape = new THREE.Shape();
-            shape.moveTo(bestRun[0].xIn, -bestRun[0].z);
-            for (let i = 1; i < bestRun.length; i++) {
-              shape.lineTo(bestRun[i].xIn, -bestRun[i].z);
-            }
-            for (let i = bestRun.length - 1; i >= 0; i--) {
-              shape.lineTo(bestRun[i].xOut, -bestRun[i].z);
-            }
-            shape.closePath();
-            const g = new THREE.ExtrudeGeometry(shape, { depth: st.h, bevelEnabled: false });
-            g.rotateX(-HALF_PI);
-            g.computeVertexNormals();
-            return g;
-          },
-          st.mat,
-          0, st.yBot, 0
-        );
       }
     }
 
-    // 4. Iconic Multi-Strata Stepped Canyon Temple Butte (Vishnu Temple!) rising heroically on an inner terrace bend
-    const bx = 0.046;
-    const bz = -0.044;
-    const bSegs = hi ? 7 : 6;
-    addCyl(ctx, 0.027, 0.033, 0.032, bSegs, 'adobe',      bx, 0.010, bz, 0, 0.25, 0);
-    addCyl(ctx, 0.022, 0.026, 0.042, bSegs, 'brick',      bx, 0.042, bz, 0, 0.40, 0);
-    addCyl(ctx, 0.017, 0.021, 0.034, bSegs, 'terracotta', bx, 0.084, bz, 0, 0.15, 0);
-    addCyl(ctx, 0.013, 0.016, 0.022, bSegs, 'sandLight',  bx, 0.118, bz, 0, 0.55, 0);
-    addCyl(ctx, 0.005, 0.012, 0.024, bSegs, 'roseStone',  bx, 0.140, bz, 0, 0.30, 0);
-
-    // Companion stepped canyon spire (Isis Temple spur) on opposite lower terrace bend for dramatic depth
-    if (hi) {
-      const ix = -0.046;
-      const iz =  0.020;
-      addCyl(ctx, 0.019, 0.024, 0.032, 6, 'adobe',      ix, 0.010, iz, 0, 0.5, 0);
-      addCyl(ctx, 0.015, 0.018, 0.038, 6, 'brick',      ix, 0.042, iz, 0, 0.2, 0);
-      addCyl(ctx, 0.011, 0.014, 0.026, 6, 'terracotta', ix, 0.080, iz, 0, 0.8, 0);
-      addCyl(ctx, 0.005, 0.010, 0.018, 6, 'sandLight',  ix, 0.106, iz, 0, 0.4, 0);
+    // Detached temples with fluted talus aprons and narrow caprock.
+    for (const [x,z,w,h] of [[0.031,-0.084,0.035,0.127],[-0.026,0.076,0.032,0.107],
+      [0.013,-0.105,0.019,0.079]]) {
+      const segs = hi ? 23 : 11;
+      const ring = (u,r) => Array.from({length:segs},(_,i) => {
+        const a = 2*Math.PI*i/segs;
+        const k = w*r*(1+0.15*Math.sin(a*4+0.2)+0.08*Math.cos(a*7+u));
+        return [k*Math.sin(a),u*h,k*Math.cos(a)*0.84];
+      });
+      const levels = [[0,1],[0.26,0.78],[0.43,0.50],[0.69,0.44],[0.77,0.28],[0.92,0.26],[1,0.18]];
+      for (const [i,mat] of ['adobe','terracotta','brick','roseStone','terracotta','sandLight'].entries()) {
+        attachMesh(ctx,'gc_spire_'+q(x)+'_'+segs+'_'+i,() =>
+          facetedRows([ring(...levels[i]),ring(...levels[i+1])],true),mat,x,0.01,z);
+      }
     }
 
-    // 5. Iconic South Rim Details — Miniature Stone Desert View Watchtower + Windswept Kaibab Pinyon Pines & Sagebrush!
-    const wx = 0.104;
-    const wz = 0.012;
-    const wSegs = hi ? 10 : 6;
-    addCyl(ctx, 0.0125, 0.0145, 0.006, wSegs, 'adobe',       wx, 0.195, wz);
-    addCyl(ctx, 0.0092, 0.0120, 0.020, wSegs, 'sandstone',   wx, 0.201, wz);
-    addCyl(ctx, 0.0096, 0.0096, 0.006, wSegs, 'windowAmber', wx, 0.214, wz);
-    addCyl(ctx, 0.0086, 0.0095, 0.011, wSegs, 'travertine',  wx, 0.220, wz);
-    addCyl(ctx, 0.0092, 0.0092, 0.003, wSegs, 'woodWarm',    wx, 0.231, wz);
-    // Warm rim overlook dusk lantern perched at the South Rim viewpoint
-    addSphere(ctx, 0.0046, 6, 4, 'lanternWarm', 0.102, 0.202, 0.028);
-
-    // Windswept Arizona pinyon pines & arid juniper/sage patches along the sun-warmed Kaibab Plateau rims
-    addTree(ctx, 'pine',  0.114, 0.195, -0.026, 0.48);
-    addTree(ctx, 'pine',  0.108, 0.195,  0.044, 0.44);
-    addTree(ctx, 'pine', -0.108, 0.195, -0.018, 0.50);
-    addTree(ctx, 'pine', -0.110, 0.195,  0.024, 0.46);
-    if (hi) {
-      addTree(ctx, 'pine', -0.106, 0.195, -0.052, 0.44);
-      addPoly(ctx, 'icosa', 0.0085, 'olive',  0.118, 0.198,  0.004, 1.45, 0.48, 1.30);
-      addPoly(ctx, 'icosa', 0.0080, 'olive',  0.096, 0.198, -0.052, 1.35, 0.45, 1.25);
-      addPoly(ctx, 'icosa', 0.0090, 'olive', -0.102, 0.198,  0.050, 1.40, 0.46, 1.25);
-      addPoly(ctx, 'icosa', 0.0080, 'olive', -0.116, 0.198, -0.002, 1.30, 0.44, 1.20);
+    // Desert View Watchtower, attached circular lookout and junipers.
+    const wx = 0.13;
+    addCyl(ctx,0.013,0.017,0.021,10,'adobe',wx,0.128,0);
+    addCyl(ctx,0.007,0.01,0.027,12,'sandstone',wx,0.149,0);
+    addCyl(ctx,0.008,0.008,0.002,12,'travertine',wx,0.176,0);
+    addCyl(ctx,0.008,0.009,0.016,10,'adobe',wx,0.136,0.014);
+    for (let i = 0; i < 8; i++) {
+      const a = i*Math.PI/4;
+      addBox(ctx,0.002,0.003,0.002,'windowAmber',wx+0.0073*Math.sin(a),0.17,0.0073*Math.cos(a),0,a);
+    }
+    for (const [x,z] of [[-0.122,0.014],[-0.129,-0.011],[-0.119,0.003],[0.123,-0.019],[0.134,-0.014]]) {
+      addTree(ctx,'pine',x,0.142,z,0.26+0.09*Math.sin(x*70+z*113));
+      addPoly(ctx,'icosa',0.006,'olive',x,0.144,z+0.005,1.3,0.63,0.95);
     }
   },
 
