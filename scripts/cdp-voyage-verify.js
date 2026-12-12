@@ -266,6 +266,23 @@ async function checkLocationContrast(cdp) {
 async function checkLandmarkExplorer(cdp, touch) {
   const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
   const click = id => cdp.eval(`document.querySelector('[data-lx="${id}"]').click()`);
+  // Wait for the satellite to finish its own journey before measuring
+  // whether a visit preserves a resting map pose.
+  await cdp.eval(`new Promise(resolve => {
+    const until = performance.now() + 3000;
+    function settle() {
+      if (!window.__voyageApp.getCameraState().flying || performance.now() > until) return resolve(true);
+      requestAnimationFrame(settle);
+    }
+    settle();
+  })`);
+  const before = await cdp.eval(`(() => {
+    const app = window.__voyageApp;
+    window.__atlasCanvas = document.querySelector('#globe-container > canvas');
+    document.querySelector('[data-action="inspect-model"][aria-expanded="false"]')?.click();
+    return { state: app.getState(), camera: app.getCameraState(), book: app.getLogbookSummary(), mode: app.getLivingWorldState().mode };
+  })()`);
+  if (before.camera.flying || before.mode !== 'globe') throw new Error('The journal covered Earth with a second map');
   await cdp.eval('document.querySelector(".diorama-explore").click()');
   // The scenic control becomes usable after the opening descent settles.
   // Test the visible button, including first-use shader compilation on touch.
@@ -459,110 +476,53 @@ async function checkLandmarkExplorer(cdp, touch) {
   const zoomed = await stats();
   await click('reset');
   await click('globe');
-  await sleep(730);
-  const earth = await stats();
-  if (!touch) {
-    // Hit an actual count on the settled globe, including across device
-    // pixel ratios, and ensure every member is offered in the chooser.
-    await sleep(400);
-    const badge = await cdp.eval(`(() => {
-      const counts = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
-      return counts.map(el => {
-        const r = el.getBoundingClientRect();
-        return { x: r.x + r.width/2, y: r.y + r.height/2, n: Number(el.textContent) };
-      }).filter(p => Math.hypot(p.x-720,p.y-450) < 180).sort((a,b) => b.n-a.n)[0];
-    })()`);
-    const clusterStyle = await cdp.eval(`(() => {
-      const pins = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
-      return { dots: pins.filter(el => el.classList.contains('lx-small-cluster')).length,
-        counts: pins.filter(el => !el.classList.contains('lx-small-cluster')).length };
-    })()`);
-    if (!clusterStyle.dots || !clusterStyle.counts || clusterStyle.counts>8)
-      throw new Error('Unexpected whole-Earth markers '+JSON.stringify(clusterStyle));
-    console.log('[Earth markers]',clusterStyle);
-    if (!(badge?.n > 1)) throw new Error('Missing globe clusters');
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await cdp.send('Input.dispatchMouseEvent', { type, x: badge.x, y: badge.y, button: 'left', clickCount: 1 });
-    }
-    const offered = await cdp.eval(`document.querySelectorAll('.lx-search:not([hidden]) .lx-results button').length`);
-    if (offered !== badge.n) throw new Error('Marker count and chooser disagree ' + JSON.stringify({badge, offered}));
-    await sleep(200);
-    const selected = await cdp.eval(`(() => {
-      const active=document.querySelector('.lx-counts .lx-selected:not([hidden])');
-      return document.querySelector('.lx-place').hidden && !!active && active.textContent === document.querySelector('.lx-list-title').dataset.count;
-    })()`);
-    if (!selected) throw new Error('Cluster highlight missing or mismatched');
-    console.log('[Earth cluster]', { count: badge.n, offered, selected });
-    await cdp.screenshot('explorer-cluster');
-    await cdp.keyTap('Escape', 'Escape');
-    if (await cdp.eval(`document.querySelector('.lx-place').hidden`)) throw new Error('Place card did not return');
-    // During a zoom, compare the physical ends of the callouts against
-    // the catalogue coordinates projected independently from the Paris view.
-    const tracking = await cdp.eval(`(async () => {
-      const data = await (await fetch('./data/countries.json')).json();
-      const sites = data.flatMap(c => c.landmarks);
-      const centre = sites.find(s => /Eiffel Tower/.test(s.name));
-      const rad = Math.PI / 180, lat = centre.lat * rad;
-      const scale = innerHeight / (2 * Math.tan(23 * rad));
-      const change = id => document.querySelector('[data-lx="' + id + '"]').click();
-      for (let j=0;j<5;j++) change('in');
-      let maxError = 0, anchors = 0, frames = 0;
-      for (let i=0;i<26;i++) {
-        await new Promise(requestAnimationFrame);
-        const distance = window.__voyageApp.getLandmarkExplorerStats().distance;
-        const labels = document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])');
-        if (labels.length) frames++;
-        for (const tag of labels) {
-          const site = sites[Number(tag.dataset.region)];
-          const b = site.lat*rad, lon = (site.lon-centre.lon)*rad;
-          const m = Math.cos(b)*Math.cos(lon);
-          const depth = 10 + distance - 10*(Math.sin(b)*Math.sin(lat) + m*Math.cos(lat));
-          const x = innerWidth/2 + scale*10*Math.cos(b)*Math.sin(lon)/depth;
-          const y = innerHeight/2 - scale*10*(Math.sin(b)*Math.cos(lat) - m*Math.sin(lat))/depth;
-          const r = tag.getBoundingClientRect();
-          const line = parseFloat(getComputedStyle(tag,'::after').height);
-          maxError = Math.max(maxError, Math.hypot(x-(r.left+r.width/2), y-(r.bottom+line+1)));
-          anchors++;
-        }
-      }
-      for (let j=0;j<5;j++) change('out');
-      return { anchors, frames, maxError };
-    })()`);
-    console.log('[Regional label tracking in CSS pixels]', tracking);
-    if (!(tracking.frames >= 5 && tracking.maxError < 2)) throw new Error('Map labels lost their landmarks');
-    await sleep(950);
-    // The selected site's dot should be at the center of the globe.
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await cdp.send('Input.dispatchMouseEvent', { type, x: 720, y: 450, button: 'left', clickCount: 1 });
-    }
-    const approached = await cdp.eval(`new Promise(resolve => {
-      let frames = 0;
-      function check() {
-        if (window.__voyageApp.getLandmarkExplorerStats().approach > .7) return resolve(true);
-        if (++frames > 90) return resolve(false);
-        requestAnimationFrame(check);
-      }
+  await sleep(1250);
+  const earth = await cdp.eval(`(() => {
+    const app = window.__voyageApp;
+    return { sameCanvas: window.__atlasCanvas === document.querySelector('#globe-container > canvas'),
+      ...app.getPlaceState(), camera: app.getCameraState(), state: app.getState(), book: app.getLogbookSummary() };
+  })()`);
+  if (!earth.sameCanvas || earth.visiting || earth.journal !== 'FR' || earth.selected?.index !== start.index ||
+      earth.state.craft !== before.state.craft || earth.book.visitedCount !== before.book.visitedCount ||
+      earth.state.sunMode !== (zoomed.night ? 'night' : 'daylight') ||
+      Math.abs(earth.camera.orbitDistance - before.camera.orbitDistance) > .01 ||
+      Math.abs(earth.camera.viewCenter.lat - before.camera.viewCenter.lat) > .01 ||
+      Math.abs(earth.camera.viewCenter.lon - before.camera.viewCenter.lon) > .01) {
+    throw new Error('Visit did not restore the voyage ' + JSON.stringify({from:before.camera,to:earth.camera}));
+  }
+  await cdp.screenshot(touch ? 'journey-touch-journal' : 'journey-journal');
+  await cdp.eval('document.querySelector(".diorama-explore").click()');
+  const approached = await cdp.eval(`new Promise(resolve => {
+    const until = performance.now()+3000;
+    function check() {
+      if (window.__voyageApp.getLandmarkExplorerStats()?.approach > .7) return resolve(true);
+      if (performance.now()>until) return resolve(false);
       requestAnimationFrame(check);
-    })`);
-    if (!approached) throw new Error('Skipped the regional approach');
-    await cdp.screenshot('explorer-approach');
-    await sleep(1200);
-    const picked = await stats();
-    if (picked.orbital || picked.modelId !== start.modelId) throw new Error('Earth marker did not return to the landmark');
+    }
+    check();
+  })`);
+  if (!approached) throw new Error('Skipped the regional approach');
+  await cdp.screenshot('explorer-approach');
+  await sleep(1500);
+  await click('search');
+  await cdp.keyTap('Escape','Escape');
+  if (!(await stats()) || await cdp.eval("!!document.querySelector('.v-place-search[open]')")) {
+    throw new Error('Cancelling search lost the active visit');
   }
   await click('search');
-  if (await cdp.eval('document.querySelectorAll(".lx-results button").length') !== start.total) {
+  await cdp.eval('document.querySelector(".v-place-search [data-scope=landmarks]").click()');
+  if (await cdp.eval('document.querySelectorAll(".v-place-search [data-visit-iso]").length') !== start.total) {
     throw new Error('Incomplete accessible site list');
   }
   await cdp.eval(`(() => {
-    const input = document.querySelector('.lx-search input');
+    const input = document.querySelector('.v-place-search [data-role=gazetteer-search]');
     input.value = 'Ha Long Bay';
     input.dispatchEvent(new Event('input'));
   })()`);
   await cdp.eval('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
-  const spoken = await cdp.eval('document.querySelector(".lx-announcement").textContent');
+  const spoken = await cdp.eval('document.querySelector(".v-place-search [data-role=search-status]").textContent');
   if (spoken !== '1 result') throw new Error('Incorrect accessible search count ' + spoken);
-  await cdp.eval('document.querySelector(".lx-results button").click()');
+  await cdp.eval('document.querySelector(".v-place-search [data-visit-iso=VN]").click()');
   await sleep(2300);
   const next = await stats();
   await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
@@ -595,16 +555,91 @@ async function checkLandmarkExplorer(cdp, touch) {
     await sleep(300);
   }
   await cdp.keyTap('Escape', 'Escape');
-  await sleep(150);
+  await sleep(1280);
   const restored = await cdp.eval(`Boolean(document.querySelector('#globe-container > canvas') &&
     !document.querySelector('.landmark-explorer') && window.__voyageApp.getDioramaStats().mounted)`);
   const ok = zoomed.distance < start.distance * 0.88 && zoomed.night !== start.night &&
     zoomed.target.some((n, i) => Math.abs(n - start.target[i]) > 0.001) &&
     (touch || (zoomed.yaw !== start.yaw && zoomed.pitch !== start.pitch)) &&
-    earth.orbital && next.modelId === 'ha_long_bay' && !next.orbital && restored;
+    earth.sameCanvas && next.modelId === 'ha_long_bay' && !next.orbital && restored;
   console.log('[Landmark explorer]', { touch, fps, p95, ok });
   if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
   return { fps, p95 };
+}
+
+async function checkAtlasPlaces(cdp) {
+  await cdp.eval(`window.__voyageApp.closePort();
+    window.__voyageApp.flySatelliteTo(47, 9, 29);
+    window.__voyageApp.setPlacesLayer(true)`);
+  await sleep(2000);
+  // Hit an actual count on the settled globe, including across device
+  // pixel ratios, and ensure every member is offered in the chooser.
+  const badge = await cdp.eval(`(() => {
+    const counts = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
+    return counts.map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width/2, y: r.y + r.height/2, n: Number(el.textContent) };
+    }).filter(p => Math.hypot(p.x-720,p.y-450) < 325).sort((a,b) => b.n-a.n)[0];
+  })()`);
+  const clusterStyle = await cdp.eval(`(() => {
+    const pins = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
+    return { dots: pins.filter(el => el.classList.contains('lx-small-cluster')).length,
+      counts: pins.filter(el => !el.classList.contains('lx-small-cluster')).length };
+  })()`);
+  if (!clusterStyle.dots || !clusterStyle.counts || clusterStyle.counts>8)
+    throw new Error('Unexpected whole-Earth markers '+JSON.stringify(clusterStyle));
+  console.log('[Earth markers]',clusterStyle);
+  if (!(badge?.n > 1)) throw new Error('Missing globe clusters');
+  for (const type of ['mousePressed', 'mouseReleased']) {
+    await cdp.send('Input.dispatchMouseEvent', { type, x: badge.x, y: badge.y, button: 'left', clickCount: 1 });
+  }
+  const offered = await cdp.eval(`document.querySelectorAll('.atlas-places-picker:not([hidden]) [data-place]').length`);
+  if (offered !== badge.n) throw new Error('Marker count and chooser disagree ' + JSON.stringify({badge, offered}));
+  await sleep(200);
+  const selected = await cdp.eval(`(() => {
+    const active=document.querySelector('.lx-counts .lx-selected:not([hidden])');
+    return !!active && document.querySelector('#atlas-places-heading').textContent.startsWith(active.textContent+' ');
+  })()`);
+  if (!selected) throw new Error('Cluster highlight missing or mismatched');
+  console.log('[Earth cluster]', { count: badge.n, offered, selected });
+  await cdp.screenshot('explorer-cluster');
+  await cdp.keyTap('Escape', 'Escape');
+  if (await cdp.eval(`!document.querySelector('.atlas-places-picker').hidden`)) throw new Error('Place list did not close');
+  // During a zoom, compare the physical ends of the callouts against
+  // the catalogue coordinates projected by the atlas camera.
+  const tracking = await cdp.eval(`(async () => {
+    const data = await (await fetch('./data/countries.json')).json();
+    const sites = data.flatMap(c => c.landmarks);
+    window.__voyageApp.flySatelliteTo(48.858, 2.294, 12.6);
+    let maxError = 0, anchors = 0, frames = 0;
+    for (let i=0;i<120;i++) {
+      await new Promise(requestAnimationFrame);
+      const labels = document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])');
+      if (labels.length) frames++;
+      for (const tag of labels) {
+        const site = sites[Number(tag.dataset.region)];
+        const {x,y} = window.__voyageApp.projectPlace(site.lat,site.lon);
+        const r = tag.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(tag,'::after').height);
+        maxError = Math.max(maxError, Math.hypot(x-(r.left+r.width/2), y-(r.bottom+line+1)));
+        anchors++;
+      }
+    }
+    return { anchors, frames, maxError };
+  })()`);
+  console.log('[Regional label tracking in CSS pixels]', tracking);
+  if (!(tracking.frames >= 5 && tracking.maxError < 2)) throw new Error('Atlas leader lines drifted');
+  const regional = await cdp.screenshot('explorer-regional');
+  if (fs.statSync(regional).size < 1024) throw new Error('Empty regional screenshot');
+  await cdp.eval(`document.querySelector('.atlas-places .lx-regions button:not([hidden])').click();
+    document.querySelector('.atlas-places-picker:not([hidden]) [data-place]')?.click()`);
+  await sleep(1400);
+  const result = await cdp.eval('window.__voyageApp.getPlaceState()');
+  if (!result.selected || result.selected.iso2 !== result.journal || result.visiting || result.layerVisible) {
+    throw new Error('Place did not open in the journal ' + JSON.stringify(result));
+  }
+  await cdp.screenshot('journey-selected');
+  await cdp.eval('window.__voyageApp.setPlacesLayer(false);window.__voyageApp.closePort()');
 }
 
 // Exercise reduced motion and the actual low-cost renderer after closing and
@@ -626,20 +661,11 @@ async function checkConstrainedExplorer(cdp) {
     await sleep(360);
     const next = await stats();
     if (next.modelId === start.modelId || next.flight || next.orbital) throw new Error('Reduced-motion navigation failed');
-    await cdp.eval(`document.querySelector('[data-lx="globe"]').click()`);
-    await sleep(200);
-    await cdp.eval(`for(let i = 0; i < 6; i++) document.querySelector('[data-lx="in"]').click()`);
-    await sleep(400);
-    const region = await stats();
-    const labels = await cdp.eval(`document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])').length`);
-    if (!region.orbital || region.distance >= 2.35 || !labels) throw new Error('Missing regional zoom and labels');
-    const regional = await cdp.screenshot('explorer-regional');
-    if (fs.statSync(regional).size < 1024) throw new Error('Empty regional screenshot');
-    await cdp.eval(`document.querySelector('[data-lx="reset"]').click()`);
-    await sleep(350);
     const fps = await measureFps(cdp, 1200);
-    console.log('[Explorer 4x CPU throttle, 2 GB, reduced motion]', { fps, quality: start.quality, labels });
-    await cdp.keyTap('Escape', 'Escape');
+    await cdp.eval(`for (let i=0;i<12 && document.querySelector('.landmark-explorer');i++)
+      document.querySelector('[data-lx="out"]').click()`);
+    if (await stats()) throw new Error('Zoom out did not return to the atlas with reduced motion');
+    console.log('[Explorer 4x CPU throttle, 2 GB, reduced motion]', { fps, quality: start.quality });
     // Repeat with motion enabled. Include the actual dense cloud frames
     // in the sample rather than measuring the settled orbit after arrival.
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
@@ -674,6 +700,7 @@ async function checkConstrainedExplorer(cdp) {
       throw new Error('Constrained flight missed its budget: ' + JSON.stringify(flight));
     }
     await cdp.keyTap('Escape', 'Escape');
+    await sleep(1250);
     return flight;
   } finally {
     await cdp.eval('delete navigator.deviceMemory');
@@ -1267,6 +1294,7 @@ async function main() {
     await sleep(300);
     const explorerDesktop = await checkLandmarkExplorer(cdp, false);
     const flight = await checkConstrainedExplorer(cdp);
+    await checkAtlasPlaces(cdp);
     await cdp.keyTap('Escape', 'Escape');
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);

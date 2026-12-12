@@ -35,6 +35,7 @@ export function globeClusters(host, world) {
   anchor.className='lx-orbit-anchor';
   const mask = world.dots.geometry.getAttribute('occluded');
   const last = world.viewKey.clone();
+  let lastWidth, lastHeight, lastIndex;
   // The camera can still be easing when a badge is pressed. Projecting
   // again creates fresh hit arrays, so retain the landmark IDs for the
   // open chooser and compare membership across those frames.
@@ -54,10 +55,14 @@ export function globeClusters(host, world) {
       return;
     }
     world.projectMarkers();
-    if (!host.hidden && last.equals(world.viewKey)) return;
+    if (!host.hidden && lastWidth === world.width && lastHeight === world.height &&
+        lastIndex === world.index && last.equals(world.viewKey)) return;
     host.hidden = false;
     last.copy(world.viewKey);
     const { width, height, index, projections, horizonPixels } = world;
+    lastWidth = width;
+    lastHeight = height;
+    lastIndex = index;
     // At whole-Earth scale, group cities into larger territories. Restore
     // finer picking progressively as the viewer approaches a continent.
     const orbit = Math.min(1, Math.max(0, (world.distance - 8) / (world.far - 8)));
@@ -75,7 +80,7 @@ export function globeClusters(host, world) {
       if([...major].some(c=>Math.hypot(c.x-g.x,c.y-g.y)<spacing*1.48))continue;
       major.add(g);
     }
-    const name=world.sites[index].country.name;
+    const name=world.sites[index]?.country.name ?? '';
     const labelWidth=name.length*7+18;
     anchor.hidden=!(orbit>.42 && v>107 && u>labelWidth/2 && u<width-labelWidth/2 &&
       horizonPixels-Math.hypot(u-width/2,v-height/2)>45);
@@ -120,7 +125,8 @@ export function globeClusters(host, world) {
   }
   function pick(x, y, touch) {
     const { projections: p, index } = world;
-    let best = Math.min(touch ? 22 : 14, Math.hypot(x - p[2*index], y - p[2*index+1]));
+    let best = touch ? 22 : 14;
+    if (index >= 0) best = Math.min(best, Math.hypot(x - p[2*index], y - p[2*index+1]));
     let hits;
     for (const c of shown) {
       const distance = Math.hypot(x - c.x, y - c.y);

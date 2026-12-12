@@ -2317,7 +2317,7 @@ export const SOUTH_WEST_ASIA_WORLDS = {
         localName: 'Tel Aviv-Yafo',
         lat: 32.07,
         lon: 34.77,
-        landmarkIndex: 2,
+        landmarkIndex: 3,
         interaction: 'sparkle',
         story: 'Over 4,000 curving, shaded Bauhaus buildings line leafy Mediterranean boulevards right beside the 4,000-year-old stone harbor of ancient Jaffa.',
         funFact: 'Architects adapted European International Style here with deep wraparound balconies and narrow ribbon windows to welcome sea breezes while blocking midday sun.',

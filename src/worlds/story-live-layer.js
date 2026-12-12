@@ -290,7 +290,7 @@ export function drawLiveOverlayFrame(ctx, {
   ctx.restore();
 }
 
-export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn }) {
+export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, destination }) {
   const cat = VIGNETTE_CATEGORIES[vignette.category] || VIGNETTE_CATEGORIES.landmark;
   const pal = worldPack?.palette || {};
   const artHtml = renderVignetteSvg(vignette.art, {
@@ -321,7 +321,13 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn }) {
         <p class="lw-card-story">${escapeHtml(vignette.story)}</p>
         ${vignette.funFact ? `<p class="lw-card-fact"><strong>✦ Field Note:</strong> ${escapeHtml(vignette.funFact)}</p>` : ''}
         <div class="lw-card-actions">
-          <button type="button" class="lw-card-btn is-accent" data-lw-action="card-sound">
+          ${destination ? `
+            <button type="button" class="lw-card-btn is-accent" data-lw-action="card-visit"
+              title="${escapeHtml(destination)}" aria-label="Visit ${escapeHtml(destination)}" aria-haspopup="dialog">
+              Visit <span aria-hidden="true">→</span>
+            </button>
+          ` : ''}
+          <button type="button" class="lw-card-btn${destination ? '' : ' is-accent'}" data-lw-action="card-sound">
             <span aria-hidden="true">🎵</span><span>Play Sound</span>
           </button>
           <button type="button" class="lw-card-btn" data-lw-action="card-greet">
@@ -329,7 +335,7 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn }) {
           </button>
           ${show3DBtn ? `
             <button type="button" class="lw-card-btn" data-lw-action="card-inspect-3d">
-              <span aria-hidden="true">🏛️</span><span>3D Island</span>
+              <span aria-hidden="true">🏛️</span><span>Miniature</span>
             </button>
           ` : ''}
           <button type="button" class="lw-card-btn is-next" data-lw-action="card-next">

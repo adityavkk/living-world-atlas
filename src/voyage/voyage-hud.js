@@ -5,6 +5,8 @@
  * Captain's Logbook, and Grand Voyages slide-over drawers.
  */
 
+import { searchKey, placeIndex, findPlaces, navigateResults, createPlaceSearch } from '../ui/place-search.js';
+
 const COMPASS_PX_PER_DEG = 2.4;
 const COMPASS_MIN_DEG = -180;
 const COMPASS_MAX_DEG = 540;
@@ -192,14 +194,6 @@ const CHALLENGE_LAUNCH_CARDS = [
     cta: 'Open Nation Compare',
   },
 ];
-
-function normalizeSearchText(str) {
-  return String(str ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
 
 const SUN_MODES = {
   daylight: { icon: '☀️', label: 'Daylight', title: 'Lighting: Daylight (Press D to cycle)' },
@@ -473,7 +467,7 @@ export class VoyageHUD {
           <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
             <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">🔊</span>
           </button>
-          <button type="button" class="v-icon-btn" data-action="open-search" title="Search 197 Nations &amp; 3,758 Regions (Press /)" aria-label="Search nations and regions">
+          <button type="button" class="v-icon-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
             <span class="v-btn-icon" aria-hidden="true">🔍</span>
           </button>
           <button type="button" class="v-icon-btn" data-action="toggle-rudder" aria-pressed="false" title="Toggle Virtual Brass Rudder" aria-label="Toggle virtual touch rudder">
@@ -1928,7 +1922,7 @@ export class VoyageHUD {
         } else if (mode === 'preview') {
           const nationPart = countryName ? ` · <strong>${escapeHtml(countryName)}</strong>` : '';
           this._el.portBannerText.innerHTML =
-            `📖 Preview${nationPart}<span class="v-banner-extra"> · Visit to earn Stamp</span>`;
+            `📖 Preview${nationPart}<span class="v-banner-extra"> · Travel to earn a stamp</span>`;
         } else if (mode === 'logbook') {
           const nationPart = countryName ? ` · <strong>${escapeHtml(countryName)}</strong>` : '';
           this._el.portBannerText.innerHTML =
@@ -1966,7 +1960,8 @@ export class VoyageHUD {
             : isLandlocked
               ? '🎈'
               : '⛵';
-          this._el.portDescendBtn.textContent = `${descendIcon} Descend Here`;
+          const craft = explicitCraft === 'plane' ? 'Seaplane' : isLandlocked ? 'Balloon' : 'Caravel';
+          this._el.portDescendBtn.textContent = `${descendIcon} Take ${craft}`;
           this._el.portDescendBtn.title = isLandlocked
             ? `Descend by Hot-Air Balloon over ${countryName || iso2}`
             : `Descend from orbit to explore ${countryName || iso2}`;
@@ -1978,7 +1973,7 @@ export class VoyageHUD {
 
       if (this._el.portResumeBtn) {
         this._el.portResumeBtn.innerHTML = mode === 'orbital'
-          ? 'Orbit<span class="v-resume-extra"> View</span>'
+          ? 'Close<span class="v-resume-extra"> journal</span>'
           : 'Resume<span class="v-resume-extra"> Voyage</span>';
       }
 
@@ -2075,7 +2070,7 @@ export class VoyageHUD {
       if (!country) continue;
       parsed.push({
         name: cleanName,
-        nameNorm: normalizeSearchText(cleanName),
+        nameNorm: searchKey(cleanName),
         iso2: code,
         lat: Number(lat),
         lon: Number(lon),
@@ -2086,6 +2081,7 @@ export class VoyageHUD {
     this._admin1Index = parsed;
     this._admin1Loaded = true;
     this._admin1Loading = false;
+    this._placeSearch?.refreshRegions();
   }
 
   _ensureAdmin1IndexLoaded() {
@@ -2114,45 +2110,55 @@ export class VoyageHUD {
       });
   }
 
-  openSearch(initialQuery = null, logbookSummary = null) {
-    if (this._disposed || !this._drawerRoot) return;
+  openSearch(initialQuery = '', logbookSummary = null, options = {}) {
+    if (this._disposed || !this._drawerRoot) return false;
+    if (this._placeSearch) {
+      this._placeSearch.focus();
+      return true;
+    }
     this.dismissWelcome();
-    if (logbookSummary) {
-      this._lastLogbook = logbookSummary;
-    }
-    if (typeof initialQuery === 'string') {
-      this._gazetteerQuery = initialQuery;
-    }
-    this._logbookTab = 'gazetteer';
-    this._drawerKind = 'logbook';
+    if (logbookSummary) this._lastLogbook = logbookSummary;
     this._ensureAdmin1IndexLoaded();
-    this._renderLogbookDrawer();
-    this._openDrawerContainer();
-
-    const focusInput = () => {
-      if (!this._drawerOpen || this._drawerKind !== 'logbook' || this._logbookTab !== 'gazetteer') return;
-      const input = this._drawerRoot?.querySelector('[data-role="gazetteer-search"]');
-      if (input) {
-        try {
-          input.focus({ preventScroll: true });
-        } catch {
-          input.focus();
-        }
+    const { visitedSet, scannedSet } = this._normalizeLogbook(this._lastLogbook);
+    this._placeSearch = createPlaceSearch(this._drawerRoot, initialQuery, {
+      render: (value, scope) => this._gazetteerResults(visitedSet, scannedSet, value, scope),
+      cancel: () => this.closeSearch(),
+      choose: button => {
+        this.closeSearch(false);
+        if (this._drawerOpen) this.closeDrawer();
+        if (!button.dataset.visitIso) options.onExitForNavigation?.();
+        this._goToPlace(button, options.onVisitLandmark);
       }
-    };
-    focusInput();
-    requestAnimationFrame(() => {
-      focusInput();
-      requestAnimationFrame(focusInput);
     });
-    window.setTimeout(focusInput, 70);
+    // A search can sit above an open journal or landmark. Dismissing
+    // the top layer must leave the journey and the view underneath intact.
+    const hostClosed = () => this.closeSearch(false);
+    options.host?.addEventListener?.('close', hostClosed);
+    this._finishSearch = cancelled => {
+      options.host?.removeEventListener?.('close', hostClosed);
+      if (cancelled) options.onCancel?.();
+    };
+    this._callbacks.onDrawerStateChange?.(true);
+    return true;
+  }
+
+  closeSearch(cancelled = true) {
+    if (!this._placeSearch) return false;
+    const finish = this._finishSearch;
+    this._placeSearch.close();
+    this._placeSearch = this._finishSearch = null;
+    this._callbacks.onDrawerStateChange?.(this._drawerOpen);
+    finish(cancelled);
+    return true;
   }
 
   openLogbook(logbookSummary = {}, countriesByIso = null) {
     if (this._disposed || !this._drawerRoot) return;
+    this.closeSearch(false);
     this._lastLogbook = logbookSummary || {};
     if (countriesByIso) {
       this._countriesByIso = buildCountriesMap(countriesByIso);
+      this._placeIndex = null;
     }
     if (this._logbookTab === 'gazetteer') {
       this._ensureAdmin1IndexLoaded();
@@ -2164,6 +2170,7 @@ export class VoyageHUD {
 
   openVoyagesDrawer(voyagesList = [], activeVoyageState = null, initialTab = null) {
     if (this._disposed || !this._drawerRoot) return;
+    this.closeSearch(false);
     if (Array.isArray(voyagesList) && voyagesList.length) {
       this._lastVoyagesList = voyagesList;
     } else if (!this._lastVoyagesList.length && Array.isArray(voyagesList)) {
@@ -2191,6 +2198,7 @@ export class VoyageHUD {
   }
 
   closeDrawer(opts = {}) {
+    if (this.closeSearch()) return;
     if (!this._drawerOpen) return;
     this._teardownDrawerDrag();
     this._drawerOpen = false;
@@ -2214,7 +2222,7 @@ export class VoyageHUD {
   }
 
   isDrawerOpen() {
-    return this._drawerOpen;
+    return this._drawerOpen || Boolean(this._placeSearch);
   }
 
   _openDrawerContainer() {
@@ -2419,7 +2427,7 @@ export class VoyageHUD {
       <div class="v-drawer-tabs" role="tablist" aria-label="Captain's Logbook Sections">
         <button type="button" class="v-drawer-tab ${this._logbookTab === 'overview' ? 'is-active' : ''}" role="tab" aria-selected="${this._logbookTab === 'overview'}" data-log-tab="overview">Stamps &amp; Miles</button>
         <button type="button" class="v-drawer-tab ${this._logbookTab === 'journal' ? 'is-active' : ''}" role="tab" aria-selected="${this._logbookTab === 'journal'}" data-log-tab="journal">Journal (${data.entries.length})</button>
-        <button type="button" class="v-drawer-tab ${this._logbookTab === 'gazetteer' ? 'is-active' : ''}" role="tab" aria-selected="${this._logbookTab === 'gazetteer'}" data-log-tab="gazetteer">197 Nations</button>
+        <button type="button" class="v-drawer-tab ${this._logbookTab === 'gazetteer' ? 'is-active' : ''}" role="tab" aria-selected="${this._logbookTab === 'gazetteer'}" data-log-tab="gazetteer">Places</button>
       </div>
     `;
 
@@ -2657,67 +2665,38 @@ export class VoyageHUD {
         type="search"
         class="v-search-input"
         data-role="gazetteer-search"
-        placeholder="Search 197 nations, capitals, or 3,758 regions…"
+        placeholder="Search countries, landmarks and regions…"
         value="${escapeHtml(this._gazetteerQuery)}"
-        aria-label="Search 197 nations and 3,758 regions"
+        aria-label="Search countries, capitals, landmarks and regions"
       />
       <div class="v-gazetteer-list" data-role="gazetteer-list">${listHtml}</div>
     `;
   }
 
-  _buildGazetteerRowsHtml(visitedSet, scannedSetOrQuery, maybeQuery) {
-    let scannedSet = scannedSetOrQuery instanceof Set ? scannedSetOrQuery : new Set();
-    let rawQuery = scannedSetOrQuery instanceof Set ? (maybeQuery ?? '') : (scannedSetOrQuery ?? '');
-    const query = normalizeSearchText(rawQuery);
+  _buildGazetteerRowsHtml(visitedSet, scannedSet, value) {
+    return this._gazetteerResults(visitedSet, scannedSet, value, value.trim() ? 'all' : 'countries').html;
+  }
+
+  _gazetteerResults(visitedSet, scannedSet, value, scope) {
+    this._placeIndex ??= placeIndex(this._countriesByIso);
+    const groups = findPlaces(this._placeIndex, this._admin1Index, value, scope, visitedSet, scannedSet);
+    const rows = key => groups.find(g => g.key === key)?.rows ?? [];
+    const filteredNations = rows('countries').map(row => row.country);
+    const matchedRegions = rows('regions');
     const isSatellite = this._lastCraftId === 'satellite';
-    const navLabel = isSatellite ? '🛰️ Fly' : '🧭 Chart';
-
-    const all = Array.from(this._countriesByIso.values());
-    const filteredNations = all
-      .filter((c) => {
-        if (!query) return true;
-        const lmNames = Array.isArray(c.landmarks) ? c.landmarks.map((l) => l?.name || '').join(' ') : '';
-        const hay = normalizeSearchText(
-          `${c.name || ''} ${c.officialName || ''} ${c.endonym || ''} ${c.capital || ''} ${c.region || ''} ${c.subregion || ''} ${c.iso2 || ''} ${c.officialLanguage || ''} ${lmNames}`
-        );
-        return hay.includes(query);
-      })
-      .sort((a, b) => {
-        const aIso = String(a.iso2 || '').toUpperCase();
-        const bIso = String(b.iso2 || '').toUpperCase();
-        if (query) {
-          const aName = normalizeSearchText(a.name || '');
-          const bName = normalizeSearchText(b.name || '');
-          const aExact = aName === query || aIso.toLowerCase() === query ? 0 : aName.startsWith(query) ? 1 : 2;
-          const bExact = bName === query || bIso.toLowerCase() === query ? 0 : bName.startsWith(query) ? 1 : 2;
-          if (aExact !== bExact) return aExact - bExact;
-        }
-        const av = visitedSet.has(aIso) ? 0 : scannedSet.has(aIso) ? 1 : 2;
-        const bv = visitedSet.has(bIso) ? 0 : scannedSet.has(bIso) ? 1 : 2;
-        if (av !== bv) return av - bv;
-        return String(a.name || '').localeCompare(String(b.name || ''));
-      })
-      .slice(0, query ? 48 : 80);
-
-    // Also match 3,758 Admin-1 Regions (states, provinces, prefectures) when query >= 2 chars
-    const matchedRegions = [];
-    if (query.length >= 2 && this._admin1Index.length > 0) {
-      const seenRegionKey = new Set();
-      for (const adm of this._admin1Index) {
-        if (!adm.nameNorm.includes(query)) continue;
-        const score = adm.nameNorm === query ? 3 : adm.nameNorm.startsWith(query) ? 2 : 1;
-        const key = `${adm.iso2}:${adm.nameNorm}`;
-        if (seenRegionKey.has(key)) continue;
-        seenRegionKey.add(key);
-        matchedRegions.push({ ...adm, score });
-      }
-      matchedRegions.sort((a, b) => (b.score - a.score) || a.name.localeCompare(b.name));
-      if (matchedRegions.length > 24) matchedRegions.length = 24;
-    }
-
-    if (!filteredNations.length && !matchedRegions.length) {
-      return `<div class="v-empty-vellum">No nations or regions match “${escapeHtml(rawQuery.trim())}”.</div>`;
-    }
+    const navLabel = isSatellite ? 'Fly' : 'Chart';
+    const landmarkRows = rows('landmarks').map(({ iso, country, landmark, index }) => {
+      const context = [landmark.state, country.name].filter(Boolean).join(' · ');
+      return `
+        <button type="button" class="v-gaz-row is-landmark" data-visit-iso="${escapeHtml(iso)}" data-visit-index="${index}">
+          <span class="v-stamp-info">
+            <span class="v-gaz-name">${escapeHtml(landmark.name)}</span>
+            <span class="v-gaz-sub">${escapeHtml(context)}</span>
+          </span>
+          <span class="v-visit-action">Visit <span aria-hidden="true">↗</span></span>
+        </button>
+      `;
+    }).join('');
 
     const nationRows = filteredNations
       .map((c) => {
@@ -2727,19 +2706,19 @@ export class VoyageHUD {
         const isScanned = !isVisited && scannedSet.has(iso);
         const sub = [c.capital, c.region].filter(Boolean).join(' · ');
 
-        const badgeSuffix = isVisited ? ' ✓' : isScanned ? ' 🛰️' : '';
+        const badgeSuffix = isVisited ? ' ✓' : isScanned ? ' · Scanned' : '';
         const rowStateCls = isVisited ? 'is-visited' : isScanned ? 'is-scanned' : '';
         const portBtnCls = isVisited
           ? 'v-mini-btn is-accent'
           : isScanned
             ? 'v-mini-btn is-orbital'
             : 'v-mini-btn';
-        const portBtnLabel = isVisited
-          ? '📖 Journal'
+        const portBtnLabel = isSatellite ? 'Open' : isVisited
+          ? 'Journal'
           : isScanned
-            ? '🛰️ Scan'
-            : '📖 Preview';
-        const portBtnTitle = isVisited
+            ? 'Scan'
+            : 'Preview';
+        const portBtnTitle = isSatellite ? `Open ${name} on Earth` : isVisited
           ? `Open Field-Stamped Journal for ${name}`
           : isScanned
             ? `Open Orbital Scan for ${name} (descend to earn Field Stamp)`
@@ -2756,8 +2735,8 @@ export class VoyageHUD {
               </div>
             </div>
             <div class="v-gaz-btns">
-              <button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(iso)}" title="${escapeHtml(navTitle)}">${navLabel}</button>
-              <button type="button" class="${portBtnCls}" data-port-iso="${escapeHtml(iso)}" title="${escapeHtml(portBtnTitle)}">${portBtnLabel}</button>
+              ${isSatellite ? '' : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(navTitle)}" title="${escapeHtml(navTitle)}">${navLabel}</button>`}
+              <button type="button" class="${portBtnCls}" data-port-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(portBtnTitle)}" title="${escapeHtml(portBtnTitle)}">${portBtnLabel}</button>
             </div>
           </div>
         `;
@@ -2766,14 +2745,13 @@ export class VoyageHUD {
 
     const regionRows = matchedRegions.length
       ? `
-        <div class="v-gaz-divider">Regions &amp; Subdivisions (${matchedRegions.length})</div>
         ${matchedRegions.map((adm) => {
           const hasCoords = Number.isFinite(adm.lat) && Number.isFinite(adm.lon);
           const goBtn = hasCoords
-            ? `<button type="button" class="v-mini-btn" data-steer-lat="${adm.lat}" data-steer-lon="${adm.lon}" data-steer-label="${escapeHtml(`${adm.name}, ${adm.countryName}`)}" data-region-iso="${escapeHtml(adm.iso2)}" title="${escapeHtml(`${isSatellite ? 'Fly to' : 'Steer to'} ${adm.name}`)}">${isSatellite ? '🛰️ Fly' : '🧭 Steer'}</button>`
+            ? `<button type="button" class="v-mini-btn" data-steer-lat="${adm.lat}" data-steer-lon="${adm.lon}" data-steer-label="${escapeHtml(`${adm.name}, ${adm.countryName}`)}" data-region-iso="${escapeHtml(adm.iso2)}" title="${escapeHtml(`${isSatellite ? 'Fly to' : 'Steer to'} ${adm.name}`)}">${isSatellite ? 'Fly' : 'Steer'}</button>`
             : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(adm.iso2)}">${navLabel}</button>`;
           return `
-            <div class="v-gaz-row is-region">
+            <div class="v-gaz-row is-region" role="group" aria-label="${escapeHtml(adm.name)}, ${escapeHtml(adm.countryName)}">
               <div class="v-gaz-info">
                 <div class="v-gaz-flag">${renderFlagImg(this._flagsMap, adm.iso2, adm.countryName)}</div>
                 <div class="v-stamp-info">
@@ -2783,7 +2761,7 @@ export class VoyageHUD {
               </div>
               <div class="v-gaz-btns">
                 ${goBtn}
-                <button type="button" class="v-mini-btn" data-port-iso="${escapeHtml(adm.iso2)}" title="Open ${escapeHtml(adm.countryName)}">📖 ${escapeHtml(adm.iso2)}</button>
+                <button type="button" class="v-mini-btn" data-port-iso="${escapeHtml(adm.iso2)}" title="Open ${escapeHtml(adm.countryName)}">${escapeHtml(adm.iso2)}</button>
               </div>
             </div>
           `;
@@ -2791,7 +2769,16 @@ export class VoyageHUD {
       `
       : '';
 
-    return nationRows + regionRows;
+    const labels = { countries: 'Countries', landmarks: 'Landmarks', regions: 'Regions' };
+    const markup = { countries: nationRows, landmarks: landmarkRows, regions: regionRows };
+    const html = groups.map(({ key, total }) =>
+      `<div class="v-gaz-divider" role="heading" aria-level="3">${labels[key]} · ${total}</div>${markup[key]}`
+    ).join('') || '<div class="v-empty-vellum">No matching places. Try a different name or spelling.</div>';
+    return {
+      html,
+      count: groups.reduce((n, group) => n + group.rows.length, 0),
+      total: groups.reduce((n, group) => n + group.total, 0)
+    };
   }
 
   _renderChallengesTab() {
@@ -2952,6 +2939,22 @@ export class VoyageHUD {
     this._bindDrawerInteractions();
   }
 
+  _goToPlace(button, onVisitLandmark = this._callbacks.onVisitLandmark) {
+    const d = button.dataset;
+    if (d.visitIso) return onVisitLandmark?.(d.visitIso, Number(d.visitIndex));
+    if (d.chartIso) return this._callbacks.onFastChartToCountry?.(d.chartIso);
+    if (d.portIso) return this._callbacks.onOpenPortForCountry?.(d.portIso);
+    const lat = Number(d.steerLat);
+    const lon = Number(d.steerLon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    const name = d.steerLabel || 'Waypoint';
+    if (d.regionIso && this._callbacks.onSelectRegion) {
+      this._callbacks.onSelectRegion({ iso2: d.regionIso, lat, lon, name });
+    } else {
+      this._callbacks.onSteerToStop?.(lat, lon, name);
+    }
+  }
+
   _bindDrawerInteractions() {
     this._teardownDrawerDrag();
     const backdrop = this._drawerRoot?.querySelector('[data-drawer-backdrop]');
@@ -3018,45 +3021,17 @@ export class VoyageHUD {
         return;
       }
 
-      const steerEl = e.target.closest?.('[data-steer-lat][data-steer-lon]');
-      if (steerEl) {
-        const lat = Number(steerEl.getAttribute('data-steer-lat'));
-        const lon = Number(steerEl.getAttribute('data-steer-lon'));
-        const label = steerEl.getAttribute('data-steer-label') || 'Waypoint';
-        const regionIso = steerEl.getAttribute('data-region-iso');
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
-          this.closeDrawer();
-          if (regionIso && typeof this._callbacks.onSelectRegion === 'function') {
-            this._callbacks.onSelectRegion({ iso2: regionIso, lat, lon, name: label });
-          } else {
-            this._callbacks.onSteerToStop?.(lat, lon, label);
-          }
-        }
-        return;
-      }
-
-      const chartBtn = e.target.closest?.('[data-chart-iso]');
-      if (chartBtn) {
-        const iso = chartBtn.getAttribute('data-chart-iso');
-        if (iso) {
-          this.closeDrawer();
-          this._callbacks.onFastChartToCountry?.(iso);
-        }
-        return;
-      }
-
-      const portBtn = e.target.closest?.('[data-port-iso]');
-      if (portBtn) {
-        const iso = portBtn.getAttribute('data-port-iso');
-        if (iso) {
-          this.closeDrawer();
-          this._callbacks.onOpenPortForCountry?.(iso);
-        }
+      const destination = e.target.closest?.('[data-steer-lat][data-steer-lon], [data-chart-iso], [data-port-iso], [data-visit-iso]');
+      if (destination) {
+        this.closeDrawer();
+        this._goToPlace(destination);
       }
     });
 
     const searchInput = backdrop.querySelector('[data-role="gazetteer-search"]');
     if (searchInput) {
+      const list = backdrop.querySelector('[data-role="gazetteer-list"]');
+      backdrop.addEventListener('keydown', e => navigateResults(e, searchInput, list));
       searchInput.addEventListener('input', (e) => {
         this._gazetteerQuery = e.target.value || '';
         const listEl = backdrop.querySelector('[data-role="gazetteer-list"]');
@@ -3230,6 +3205,7 @@ export class VoyageHUD {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this.closeSearch(false);
 
     this._stopClimbHold();
     this._teardownDrawerDrag();

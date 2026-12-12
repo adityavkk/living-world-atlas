@@ -5,7 +5,10 @@ import { spaceLandmarkPins } from '../src/globe/landmark-spacing.js';
 import { crossingZ } from '../src/globe/landmark-scramble.js';
 import { positionEye, streetClearance } from '../src/globe/landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint } from '../src/globe/landmark-viewpoints.js';
-import { coastMask } from '../src/globe/landmark-coast-mask.js';
+import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
+import { haversineKm } from '../src/globe/globe-engine.js';
+import { LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { Quaternion, Scene } from 'three';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
@@ -45,22 +48,53 @@ import { stripDiacritics } from '../src/globe/models/variants.js';
   }
 }
 
-// One pixel per degree makes sphere orientation and date-line wrap explicit.
+// Separately authored Story map indexes must still identify the same place
+// after catalogue edits. Multi-site descriptions can have distant anchors.
 {
-  const box = (x,y,d) => ({ unwrapped: [[x,y],[x+d,y],[x+d,y+d],[x,y+d],[x,y]] });
-  const polygons = [{ rings:[box(-20,30,20),box(-15,35,5)] }, { rings:[box(175,-20,10)] }, { rings:[box(60.5,40.5,3)] }];
-  const mask = coastMask(new Map([['test',{ polygons }]]),360);
-  const sample = (x,y) => mask.image.data[(y+90)*360+x+180];
-  assert.equal(sample(-16,35),255);
-  assert.equal(sample(-13,37),0,'Lake lost inside land polygon');
-  assert.equal(sample(-13,-37),0,'Upside-down coastline');
-  assert.equal(sample(178,-17),255);
-  assert.equal(sample(-179,-17),255);
-  assert.equal(sample(0,-17),0,'Antimeridian island stretched around the globe');
-  assert.equal(sample(60,40),64,'Quarter-texel island corner');
-  assert.equal(sample(60,41),128,'Half-covered coastline');
-  mask.dispose();
-  assert.equal(coastMask(null,360),null);
+  const extended = new Map([
+    ['au_great_barrier_reef', /Great Barrier Reef/],
+    ['vn_hue', /Imperial Huế/],
+    ['vn_rice_terrace', /Mù Cang Chải/]
+  ]);
+  let links = 0;
+  for (const country of countries) {
+    for (const card of resolveLivingCountryWorld(country).vignettes) {
+      if (card.landmarkIndex == null) continue;
+      const place = country.landmarks[card.landmarkIndex];
+      assert(place, 'Unknown visit destination for ' + card.id);
+      const sameArea = haversineKm(place.lat, place.lon, card.lat, card.lon) < 30;
+      assert(sameArea || extended.get(card.id)?.test(place.name), card.id + ' linked to ' + place.name);
+      links++;
+    }
+  }
+  assert(links >= 650);
+  console.log(links, 'Story map destinations checked');
+}
+
+// A flight starts and ends on the actual map, including the asymmetric
+// projection used when the journal is open. Check the opposite hemisphere.
+{
+  const camera = new PerspectiveCamera(42, 1.6, .25, 420);
+  camera.position.set(0, -16, 0);
+  camera.up.set(0, 0, 1);
+  camera.lookAt(0, 0, 0);
+  camera.setViewOffset(1440, 900, 220, 0, 1440, 900);
+  const saved = camera.clone();
+  const local = new PerspectiveCamera(46, 1.6, .002, 175);
+  local.position.y = 2.35;
+  local.up.set(0, 0, -1);
+  local.lookAt(0, 0, 0);
+  const flight = new LandmarkFlight({ scene: new Scene(), camera }, new Scene());
+  for (let step = 0; step <= 100; step++) {
+    flight.pose(local, new Quaternion(), step / 100);
+    assert(flight.camera.position.length() > 10, 'Flight crossed Earth');
+    assert(flight.camera.getWorldDirection(new Vector3()).dot(flight.camera.position) < 0);
+  }
+  assert(flight.camera.position.distanceTo(saved.position) < 1e-7);
+  assert(flight.camera.quaternion.angleTo(saved.quaternion) < 1e-7);
+  assert(flight.camera.projectionMatrix.equals(saved.projectionMatrix));
+  assert(camera.position.equals(saved.position) && camera.projectionMatrix.equals(saved.projectionMatrix));
+  flight.dispose();
 }
 
 // Use the catalogue's independent subject labels to catch a match on an

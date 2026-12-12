@@ -30,21 +30,23 @@ export function mapType(host, world, countries) {
     .map(c => ({ name: c.capital, point: latLonToVec3(c.capitalLat, c.capitalLon, 10), capital: true }));
   const p = new Vector3(), eye = new Vector3(), view = new Matrix4(), last = new Matrix4();
   const pool = [];
-  let regions = [], dirty = true, previousReserved;
-  subdivisions().then(rows => { regions = rows; dirty = true; });
+  let regions, dirty = true, previousReserved;
   return (enabled, reserved) => {
     const { camera, earth, width, height, distance } = world;
-    const alpha = world.free ? 1 : MathUtils.smoothstep(distance, 1.94, 2.06);
-    if (!enabled || distance > 5.5 || alpha <= 0 || !earth.visible) {
+    if (!enabled || distance > 5.5 || !earth.visible) {
       host.hidden = true;
       return;
+    }
+    if (distance < 2.7 && !regions) {
+      regions = [];
+      subdivisions().then(rows => { regions = rows; dirty = true; });
     }
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(earth.matrixWorld);
     if (!dirty && !host.hidden && view.equals(last) && reserved === previousReserved) return;
     dirty = false;
     previousReserved = reserved;
     last.copy(view);
-    host.style.opacity = String(alpha * (1 - MathUtils.smoothstep(distance, 4.6, 5.5)));
+    host.style.opacity = String(1 - MathUtils.smoothstep(distance, 4.6, 5.5));
     host.hidden = false;
     earth.worldToLocal(eye.copy(camera.position));
     // Reserve projected dots as well as their leader labels. All 988
@@ -64,7 +66,7 @@ export function mapType(host, world, countries) {
       p.copy(point).applyMatrix4(view);
       const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
       const w = Math.max(34, name.length * 4.3 + 11);
-      if (x < w + 12 || x > width - w - 64 || y < 94 || y > height - (small ? 215 : 142)) return;
+      if (x < w + 12 || x > width - w - 12 || y < world.topInset + 12 || y > height - world.bottomInset) return;
       if (dots.some(o=>Math.abs(x-o.x)<w+15 && Math.abs(y-o.y)<24)) return;
       if (reserved?.some(o => Math.abs(x - o.x) < w + 98 && Math.abs(y - o.y + 33) < 58)) return;
       if (accepted.some(o => Math.abs(x - o.x) < o.w + w + 32 && Math.abs(y - o.y) < (small ? 65 : 57))) return;

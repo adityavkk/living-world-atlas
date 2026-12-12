@@ -2276,6 +2276,117 @@ body.is-satellite-mode .v-rudder-wrap {
   padding: 0 11px;
 }
 
+/* The same place picker opens over Earth, the journal or a local scene.
+   visualViewport keeps the list above the on-screen keyboard. */
+.v-place-search {
+  position: fixed;
+  container-name: place-picker;
+  container-type: size;
+  inset: auto;
+  top: calc(var(--search-offset, 0px) + max(12px, env(safe-area-inset-top)));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  width: min(560px, 100vw - 24px);
+  height: min(660px, var(--search-height, 100dvh) - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  max-height: none;
+  max-width: none;
+  box-sizing: border-box;
+  border: 1px solid var(--v-border);
+  border-radius: 20px;
+  background: #0b192a;
+  color: var(--ivory);
+  box-shadow: var(--v-shadow);
+  color-scheme: dark;
+  pointer-events: auto;
+}
+
+.v-place-search[open] { display: flex; flex-direction: column; }
+/* A short list should leave the destination visible below the search box. */
+@media (min-height: 500px) {
+  .v-place-search:has(.v-gazetteer-list > :last-child:nth-child(-n+4)) {
+    height: auto;
+    max-height: calc(var(--search-height, 100dvh) - 36px);
+    container-type: inline-size;
+  }
+}
+.v-place-search::backdrop { background: rgba(1, 7, 16, 0.58); }
+.v-place-fields { padding: 14px 14px 8px; border-bottom: 1px solid var(--v-border-subtle); }
+.v-place-entry { display: flex; align-items: center; gap: 10px; }
+.v-place-entry .v-search-input { min-width: 0; }
+.v-place-scope { display: flex; margin: 8px 0 6px; gap: 3px; }
+.v-place-scope button {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 1 0 auto;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 600 clamp(12px, 3vw, 14px) var(--font-sans);
+  background: transparent;
+  color: var(--ivory-muted);
+}
+.v-place-scope button[aria-pressed="true"] {
+  border-color: var(--v-border);
+  color: var(--gold-bright);
+  background: rgba(229, 184, 105, 0.12);
+}
+.v-place-fields [role="status"] { color: var(--ivory-muted); font-size: 0.78rem; padding-inline: 3px; }
+.v-place-search .v-gazetteer-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px 14px;
+  scroll-padding-block: 8px;
+}
+.v-place-search .v-gaz-divider:first-child { margin-top: 0; border: 0; }
+.v-place-search .v-gaz-row { flex-shrink: 0; }
+.v-place-search .v-gaz-name, .v-gaz-row.is-landmark .v-gaz-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.v-gaz-row.is-landmark {
+  min-height: 52px;
+  color: inherit;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.v-gaz-row.is-landmark .v-gaz-sub { display: block; margin-top: 3px; }
+.v-visit-action { flex: none; font-size: 0.8rem; font-weight: 600; color: var(--gold-bright); }
+.v-place-search :focus-visible, .v-gazetteer-list button:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .v-gaz-row.is-landmark:hover, .v-place-scope button:hover { background: rgba(229, 184, 105, 0.12); }
+}
+@media (max-width: 480px) {
+  .v-place-fields, .v-place-search .v-gazetteer-list { padding-inline: 8px; }
+  .v-gazetteer-list .v-gaz-flag { display: none; }
+  .v-gazetteer-list .v-gaz-btns .v-mini-btn { padding-inline: 7px; }
+}
+@media (max-height: 430px) {
+  .v-place-fields { padding-block: 6px; }
+  .v-place-scope { margin-block: 3px; }
+}
+@container place-picker (max-height: 235px) and (min-width: 490px) {
+  .v-place-fields {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+  }
+  .v-place-entry { min-width: 0; gap: 4px; }
+  .v-place-scope { margin: 0; }
+  .v-place-scope button { font-size: 12px; }
+  .v-place-fields [role="status"] { grid-column: 1 / -1; }
+}
+
 /* Grand Voyages Route Cards */
 .v-active-voyage-banner {
   padding: 13px 14px;

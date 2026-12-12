@@ -34,7 +34,8 @@ export function regionLabels(host, world, sites) {
     const w = width < 700 ? 128 : 176;
     for (let i = 0; i < sites.length; i++) {
       const x = world.projections[2 * i], y = world.projections[2 * i + 1];
-      if (x < w / 2 || x > width - w / 2 - 62 || y < 135 || y > height - (width < 700 ? 195 : 142)) continue;
+      if (!Number.isFinite(x) || !Number.isFinite(y) || x < w / 2 || x > width - w / 2 - 8 ||
+          y < world.topInset + 74 || y > height - world.bottomInset) continue;
       candidates.push({ x, y, i, distance: (x - width / 2) ** 2 + (y - height / 2) ** 2 });
     }
     const accepted = [];

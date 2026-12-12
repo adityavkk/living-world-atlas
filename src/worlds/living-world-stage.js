@@ -46,6 +46,7 @@ export class LivingWorldStage {
     ethnoAudio = null,
     speechEngine = null,
     onSelectLandmark = null,
+    onVisitLandmark = null,
     onModeChange = null,
     onFullSpreadChange = null
   } = {}) {
@@ -55,6 +56,7 @@ export class LivingWorldStage {
     this.ethnoAudio = ethnoAudio;
     this.speechEngine = speechEngine;
     this.onSelectLandmark = onSelectLandmark;
+    this.onVisitLandmark = onVisitLandmark;
     this.onModeChange = onModeChange;
     this.onFullSpreadChange = onFullSpreadChange;
 
@@ -98,7 +100,7 @@ export class LivingWorldStage {
     this._lastLayoutKey = '';
 
     this._tabletop3D = new CountryTabletop3D({
-      onSelectVignette: (vig) => this._handleVignetteActivated(vig, { from3D: true })
+      onSelectVignette: (vig) => this._handleVignetteActivated(vig)
     });
 
     this._boundTick = this._tick.bind(this);
@@ -130,7 +132,13 @@ export class LivingWorldStage {
   _bindEvents() {
     this.rootEl.addEventListener('click', (e) => {
       const modeBtn = e.target.closest('[data-lw-mode]');
-      if (modeBtn) { this.setMode(modeBtn.dataset.lwMode); return; }
+      if (modeBtn) {
+        this.setMode(modeBtn.dataset.lwMode);
+        if (this._mode === 'globe') {
+          document.querySelector('[data-action="open-living-world"]')?.focus({ preventScroll: true });
+        }
+        return;
+      }
 
       const catBtn = e.target.closest('[data-lw-cat]');
       if (catBtn) {
@@ -154,7 +162,9 @@ export class LivingWorldStage {
         else if (act === 'card-next') this._cycleNextVignette();
         else if (act === 'card-sound') this._playAudio(this._selectedVignette, true);
         else if (act === 'card-greet') this._country && this.speechEngine?.speak?.(this._country);
-        else if (act === 'card-inspect-3d') {
+        else if (act === 'card-visit') {
+          this.onVisitLandmark?.(this._country, this._selectedVignette?.landmarkIndex);
+        } else if (act === 'card-inspect-3d') {
           this.setMode('3d');
           if (Number.isInteger(this._selectedVignette?.landmarkIndex)) {
             this._tabletop3D.triggerFocusLandmark(this._selectedVignette.landmarkIndex);
@@ -296,6 +306,16 @@ export class LivingWorldStage {
     this.onModeChange?.(next);
   }
 
+  // Preserve the open field card and its focus target across a visit.
+  suspendForVisit(suspended) {
+    if (!this._open || this._mode === 'globe') return;
+    if (this._mode === '3d') {
+      if (suspended) this._tabletop3D.pause();
+      else this._tabletop3D.resume();
+    } else if (suspended) this._pauseLoop();
+    else this._resumeLoop();
+  }
+
   setFullSpread(expanded, { silent = false } = {}) {
     this._fullSpread = Boolean(expanded);
     this.rootEl.classList.toggle('is-full-spread', this._fullSpread);
@@ -377,7 +397,7 @@ export class LivingWorldStage {
     });
   }
 
-  _handleVignetteActivated(vignette, { from3D = false } = {}) {
+  _handleVignetteActivated(vignette) {
     if (!vignette) return;
     this._selectedVignette = vignette;
     this._markDiscovered(vignette.id);
@@ -408,7 +428,7 @@ export class LivingWorldStage {
         this._playAudio(vignette, vignette.category === 'music');
       }
     }, 0);
-    if (!from3D && Number.isInteger(vignette.landmarkIndex) && this._country?.landmarks?.[vignette.landmarkIndex]) {
+    if (Number.isInteger(vignette.landmarkIndex) && this._country?.landmarks?.[vignette.landmarkIndex]) {
       this.onSelectLandmark?.(this._country.landmarks[vignette.landmarkIndex], vignette.landmarkIndex);
     }
     this._renderFieldCard(vignette);

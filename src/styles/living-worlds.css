@@ -94,33 +94,11 @@ body.living-world-spread .v-port-banner {
   z-index: 48;
 }
 
-/* Globe Peek Mode: collapses into ONLY the crisp top-left floating pill so 3D Earth is 100% interactive */
+/* The journal reopens the story map. Keep its toolbar off the globe. */
 .lw-stage.is-globe-peek {
+  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
-  bottom: auto;
-  right: auto;
-  max-width: calc(100vw - 24px);
-}
-
-.lw-stage.is-globe-peek .lw-stage-frame {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  overflow: visible;
-  width: auto;
-  height: auto;
-}
-
-.lw-stage.is-globe-peek .lw-toolbar {
-  position: static;
-  pointer-events: auto;
-  padding: 0;
-  justify-content: flex-start;
-  background: transparent;
-}
-
-.lw-stage.is-globe-peek .lw-toolbar-right {
-  display: none;
 }
 
 /* ==========================================================================
@@ -128,6 +106,7 @@ body.living-world-spread .v-port-banner {
    ========================================================================== */
 
 .lw-stage-frame {
+  container-type: inline-size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -853,44 +832,7 @@ body.living-world-spread .v-port-banner {
 }
 
 /* ==========================================================================
-   7. Dossier Integration Button (Clean Storybook Gateway in Dossier)
-   ========================================================================== */
-
-.dossier-living-world-cta {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 14px;
-  margin-bottom: 10px;
-  border-radius: 13px;
-  border: 1px solid rgba(235, 195, 118, 0.55);
-  background: linear-gradient(135deg, rgba(235, 195, 118, 0.22) 0%, rgba(206, 104, 73, 0.18) 100%);
-  color: #f9ebd0;
-  font-family: var(--font-serif);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.015em;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  touch-action: manipulation;
-  transition: transform 140ms ease, background 160ms ease;
-}
-
-.dossier-living-world-cta:active {
-  transform: scale(0.98);
-}
-
-.dossier-living-world-cta-sub {
-  font-family: var(--font-sans);
-  font-size: 0.71rem;
-  font-weight: 600;
-  color: var(--gold-bright);
-  opacity: 0.9;
-}
-
-/* ==========================================================================
-   8. Hover Rules Strictly Gated Inside (hover: hover) and (pointer: fine)
+   7. Hover Rules Strictly Gated Inside (hover: hover) and (pointer: fine)
    ========================================================================== */
 
 @media (hover: hover) and (pointer: fine) {
@@ -925,14 +867,10 @@ body.living-world-spread .v-port-banner {
   .lw-card-close:hover {
     background: rgba(78, 56, 41, 0.1);
   }
-
-  .dossier-living-world-cta:hover {
-    background: linear-gradient(135deg, rgba(235, 195, 118, 0.32) 0%, rgba(206, 104, 73, 0.26) 100%);
-  }
 }
 
 /* ==========================================================================
-   9. Compact Tablet & Portrait Responsive Refinements
+   8. Compact Tablet & Portrait Responsive Refinements
    ========================================================================== */
 
 @media (max-width: 920px) {
@@ -996,9 +934,29 @@ body.living-world-spread .v-port-banner {
   }
 }
 
-@media (max-width: 640px) {
-  .lw-stage:not(.is-full-spread) .lw-btn-label {
-    display: none;
+/* The journal and the story map share a screen at intermediate widths. */
+@container (max-width: 720px) {
+  .lw-toolbar-right .lw-btn-label { display: none; }
+}
+
+@container (max-width: 605px) {
+  .lw-mode-btn .lw-btn-label { display: none; }
+}
+
+@container (max-width: 420px) {
+  .lw-toolbar,
+  .lw-mode-segment,
+  .lw-toolbar-right { gap: 2px; }
+
+  .lw-mode-segment { padding: 1px; }
+  .lw-toolbar { left: 5px; right: 5px; }
+
+  .lw-discovery-pill [data-role="discovery-count"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -1014,4 +972,22 @@ body.living-world-spread .v-port-banner {
   .lw-vignette-seal {
     transition: none !important;
   }
+}
+
+/* Let the field card serve as the navigation surface on a narrow map. */
+@media (max-width: 570px) {
+  .lw-stage .lw-filter-strip { display: none; }
+  .lw-stage .lw-field-card { left: 8px; right: 8px; bottom: 8px; }
+  .lw-card-inner:has([data-lw-action="card-visit"]) .lw-card-visual { display: none; }
+  .lw-card-body { width: 100%; }
+  .lw-card-body:has([data-lw-action="card-visit"]) { display: flex; flex-direction: column; }
+  .lw-card-actions:has([data-lw-action="card-visit"]) {
+    order: -1;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lw-card-actions .lw-card-btn { font-size: 12px; white-space: normal; padding-inline: 4px; }
+  .lw-card-actions .lw-card-btn.is-next { margin-left: 0; }
+  .lw-card-actions .lw-card-btn span[aria-hidden] { display: none; }
 }

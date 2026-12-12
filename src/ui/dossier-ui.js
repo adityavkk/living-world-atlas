@@ -6,15 +6,12 @@
 import {
   MediaTheater,
   generateTravelPostcardDataUrl,
-  buildCountrySilhouetteMiniMapSvg,
-  getLandmarkCategoryIcon,
   getBiomeVisualMeta
 } from './media-theater.js';
 import { AudioVisualizer } from './audio-visualizer.js';
 import { SCALES } from '../audio/ethno-audio.js';
 import { openLandmarkExplorer } from './landmark-explorer.js';
 import { getSharedLandmarkDiorama } from './landmark-diorama.js';
-import { getLandmarkModelInfo } from '../globe/landmark-models.js';
 
 const REGION_DISPLAY = typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
   ? new Intl.DisplayNames(['en'], { type: 'region' })
@@ -173,21 +170,6 @@ function safeGetSharedDiorama() {
   } catch {
     return null;
   }
-}
-
-function safeGetLandmarkModelInfo(landmark, country) {
-  try {
-    if (typeof getLandmarkModelInfo === 'function') {
-      const info = getLandmarkModelInfo(landmark, country);
-      if (info && typeof info === 'object') return info;
-    }
-  } catch {}
-  return {
-    modelId: 'landmark',
-    archetype: String(landmark?.kind || landmark?.category || 'heritage').toLowerCase(),
-    label: '3D Monument',
-    isBespoke: false
-  };
 }
 
 function computePopulationLogPct(pop) {
@@ -1219,6 +1201,8 @@ export class DossierUI {
     countries = null,
     onSelectNeighbor = null,
     onSelectLandmark = null,
+    onVisitLandmark = null,
+    explorerHooks = {},
     onCompareCountry = null,
     onClose = null,
     onStampClick = null,
@@ -1234,6 +1218,8 @@ export class DossierUI {
     this.speechEngine = speechEngine;
     this.onSelectNeighbor = onSelectNeighbor;
     this.onSelectLandmark = onSelectLandmark;
+    this.onVisitLandmark = onVisitLandmark;
+    this.explorerHooks = explorerHooks;
     this.onCompareCountry = onCompareCountry;
     this.onClose = onClose;
     this.onStampClick = onStampClick;
@@ -1295,7 +1281,7 @@ export class DossierUI {
     this._voiceFallbackOverride = null;
 
     // Interactive 3D Landmark Miniature Diorama state
-    this._dioramaMode = '3d'; // '3d' | 'map'
+    this._inspecting = false;
     this._nightMode = false;
     this._photoCreditOpen = false;
     this._currentGeoEntry = null;
@@ -1361,6 +1347,7 @@ export class DossierUI {
       clearTimeout(this._sheetSnapTimer);
       this._sheetSnapTimer = null;
     }
+    this._inspecting = false;
     this._unmountDiorama();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
@@ -1600,6 +1587,7 @@ export class DossierUI {
       this._selectedInstrumentId = null;
       this._admin1Data = resolvedAdmin1;
       this._activeLandmarkIndex = -1;
+      this._inspecting = false;
       this._voiceFallbackOverride = null;
       this._photoCreditOpen = false;
       this._resetMotifState(false);
@@ -1622,12 +1610,7 @@ export class DossierUI {
     document.body.classList.add('dossier-open');
     document.body.classList.toggle('dossier-expanded', this._expanded);
 
-    // Mount or refresh 3D Landmark Miniature Diorama once drawer is open and visible
-    if (this._activeTab === 'overview' && this._dioramaMode === '3d') {
-      this._mountOrUpdateDiorama({ animatePop: isNewCountry });
-    } else {
-      this._pauseDiorama();
-    }
+    if (this.isInspectingModel()) this._mountOrUpdateDiorama({ animatePop: isNewCountry });
   }
 
   setNightMode(isNight) {
@@ -1638,7 +1621,7 @@ export class DossierUI {
     } catch {}
   }
 
-  _getActiveLandmarkForDiorama(country = this._country) {
+  _selectedLandmark(country = this._country) {
     if (!country) return null;
     const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
     if (landmarks.length > 0) {
@@ -1650,70 +1633,25 @@ export class DossierUI {
     return { landmark: buildFallbackLandmark(country), index: -1 };
   }
 
-  _getDioramaHeaderMeta(landmark, country) {
-    const isMap = this._dioramaMode === 'map';
-    if (isMap) {
-      const cName = country?.name || 'Country';
-      const cap = getCapitalName(country);
-      const hasDistinctCap = Boolean(
-        cap &&
-        cap !== '—' &&
-        cap.toLowerCase() !== String(cName).toLowerCase()
-      );
-      return {
-        isMap: true,
-        isBespoke: false,
-        badgeText: '🗺 Silhouette Map',
-        titleText: hasDistinctCap ? `${cName} · ${cap}` : cName,
-        hintText: 'Tap any landmark below to locate'
-      };
-    }
-    const modelInfo = safeGetLandmarkModelInfo(landmark, country);
-    return {
-      isMap: false,
-      isBespoke: Boolean(modelInfo.isBespoke),
-      badgeText: modelInfo.isBespoke ? '★ 3D Model' : (modelInfo.label || '3D Miniature'),
-      titleText: landmark?.name || country?.name || 'Landmark',
-      hintText: '↻ Drag to spin · Tap to bounce'
-    };
+  isInspectingModel() {
+    return this._open && this._activeTab === 'overview' && this._inspecting && !this._explorer;
   }
 
-  _updateDioramaOverlay(landmark, country) {
-    if (!this.rootEl || !landmark) return;
-    const meta = this._getDioramaHeaderMeta(landmark, country);
-    const nameEl = this.rootEl.querySelector('[data-role="diorama-model-name"]');
-    const badgeEl = this.rootEl.querySelector('[data-role="diorama-model-badge"]');
-    const dragHint = this.rootEl.querySelector('[data-role="diorama-drag-hint"]');
-    if (nameEl) {
-      nameEl.textContent = meta.titleText;
-    }
-    if (badgeEl) {
-      badgeEl.textContent = meta.badgeText;
-      badgeEl.classList.toggle('is-bespoke', meta.isBespoke);
-      badgeEl.classList.toggle('is-map', meta.isMap);
-    }
-    if (dragHint) {
-      dragHint.textContent = meta.hintText;
-      dragHint.hidden = false;
-    }
-    const mapHost = this.rootEl.querySelector('[data-role="diorama-map"]');
-    if (mapHost && this._country) {
-      mapHost.innerHTML = buildCountrySilhouetteMiniMapSvg(this._country, this._currentGeoEntry, {
-        activeLandmarkIndex: this._activeLandmarkIndex
-      });
-    }
+  _updatePlaceCard({ landmark, index }) {
+    const title = this.rootEl?.querySelector('[data-role="diorama-model-name"]');
+    const count = this.rootEl?.querySelector('[data-role="place-count"]');
+    const visit = this.rootEl?.querySelector('[data-action="explore-landmark"]');
+    if (title) title.textContent = landmark.name;
+    if (count) count.textContent = index < 0 ? 'Landmark' : `Landmark ${index + 1} of ${this._country.landmarks.length}`;
+    if (visit) visit.setAttribute('aria-label', `Visit ${landmark.name}`);
   }
 
   _mountOrUpdateDiorama({ animatePop = false } = {}) {
-    if (!this._open || !this._country || this._activeTab !== 'overview' || this._dioramaMode !== '3d') {
-      this._pauseDiorama();
-      return;
-    }
+    if (!this.isInspectingModel()) return;
     const host = this.rootEl?.querySelector('[data-role="diorama-host"]');
     if (!host || !host.isConnected) return;
-    const active = this._getActiveLandmarkForDiorama(this._country);
+    const active = this._selectedLandmark(this._country);
     if (!active?.landmark) return;
-    this._updateDioramaOverlay(active.landmark, this._country);
     try {
       const diorama = safeGetSharedDiorama();
       if (!diorama) return;
@@ -1732,57 +1670,45 @@ export class DossierUI {
     } catch {}
   }
 
+  getPlaceSelection() {
+    const selected = this._selectedLandmark();
+    return selected?.index >= 0 ? { iso2: this._country.iso2, index: selected.index } : null;
+  }
+
   getExplorerStats() {
     return this._explorer?.getStats() ?? null;
   }
 
-  openExplorer() {
-    const active = this._getActiveLandmarkForDiorama();
-    if (!this._open || !this.globe || !active || active.index < 0 || this._explorer) return;
+  openExplorer(country = this._country, index, hooks = this.explorerHooks) {
+    const selected = index ?? this._selectedLandmark(country)?.index;
+    if (!this.globe || this._explorer || !country?.landmarks?.[selected]) return;
     this._pauseDiorama();
-    this._explorer = openLandmarkExplorer(this.globe, this._allCountries, this._country,
-      active.index, this._nightMode, () => {
+    this._explorer = openLandmarkExplorer(this.globe, this._allCountries, country,
+      selected, this._nightMode, (...args) => {
         this._explorer = null;
-        if (this._open && this._activeTab === 'overview' && this._dioramaMode === '3d') {
-          safeGetSharedDiorama()?.resume();
-        }
-      });
+        hooks?.onExit?.(...args);
+        if (this.isInspectingModel()) this._mountOrUpdateDiorama();
+      }, hooks);
+    return this._explorer;
   }
 
   _unmountDiorama() {
     this._explorer?.close();
     try {
-      const diorama = safeGetSharedDiorama();
-      diorama?.pause?.();
-      diorama?.unmount?.();
+      safeGetSharedDiorama()?.unmount?.();
     } catch {}
   }
 
-  _setDioramaMode(mode) {
-    const next = mode === 'map' ? 'map' : '3d';
-    this._dioramaMode = next;
-    if (!this.rootEl) return;
-
-    this.rootEl.querySelectorAll('[data-diorama-mode]').forEach((btn) => {
-      const active = btn.dataset.dioramaMode === next;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-
-    const host = this.rootEl.querySelector('[data-role="diorama-host"]');
-    const mapView = this.rootEl.querySelector('[data-role="diorama-map"]');
-    if (host) host.hidden = next !== '3d';
-    if (mapView) mapView.hidden = next !== 'map';
-
-    const active = this._getActiveLandmarkForDiorama(this._country);
-    if (active?.landmark) {
-      this._updateDioramaOverlay(active.landmark, this._country);
-    }
-
-    if (next === '3d') {
+  _toggleInspection(button, stage) {
+    this._inspecting = !this._inspecting;
+    button.setAttribute('aria-expanded', String(this._inspecting));
+    button.querySelector('span').textContent = this._inspecting ? 'Hide model' : 'Inspect model';
+    stage.hidden = !this._inspecting;
+    if (this._inspecting) {
       this._mountOrUpdateDiorama({ animatePop: true });
+      stage.scrollIntoView({ block: 'nearest' });
     } else {
-      this._pauseDiorama();
+      safeGetSharedDiorama()?.unmount?.();
     }
   }
 
@@ -1834,21 +1760,27 @@ export class DossierUI {
   }
 
   setActiveLandmark(index) {
-    this._activeLandmarkIndex = Number.isFinite(Number(index)) ? Number(index) : -1;
-    const effectiveChipIdx = this._activeLandmarkIndex >= 0 ? this._activeLandmarkIndex : 0;
+    const i = Number(index);
+    this._activeLandmarkIndex = Number.isInteger(i) && this._country?.landmarks?.[i] ? i : -1;
+    const active = this._selectedLandmark();
+    if (!active) return;
     this.rootEl?.querySelectorAll('[data-landmark-index]').forEach((btn) => {
       const idx = Number(btn.dataset.landmarkIndex);
       const isChip = btn.classList.contains('landmark-chip');
-      btn.classList.toggle('is-active', isChip ? idx === effectiveChipIdx : idx === this._activeLandmarkIndex);
-    });
-    if (this._open && this._country) {
-      const active = this._getActiveLandmarkForDiorama(this._country);
-      if (active?.landmark) {
-        this._updateDioramaOverlay(active.landmark, this._country);
-        if (this._activeTab === 'overview' && this._dioramaMode === '3d') {
-          this._mountOrUpdateDiorama({ animatePop: true });
-        }
+      const selected = idx === (isChip ? active.index : this._activeLandmarkIndex);
+      btn.classList.toggle('is-active', selected);
+      if (!isChip) return;
+      btn.setAttribute('aria-pressed', String(selected));
+      // Reveal a selection from a globe label without moving the journal itself.
+      if (selected) {
+        const strip = btn.parentElement;
+        const left = btn.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+        strip.scrollLeft += Math.min(0, left) + Math.max(0, left + btn.offsetWidth - strip.clientWidth);
       }
+    });
+    if (this._open) {
+      this._updatePlaceCard(active);
+      this._mountOrUpdateDiorama({ animatePop: true });
     }
   }
 
@@ -1911,13 +1843,7 @@ export class DossierUI {
           : 'speech';
         this._greetingVisualizer?.setActive(true, mode);
       }
-      if (!skipDiorama) {
-        if (this._dioramaMode === '3d') {
-          this._mountOrUpdateDiorama({ animatePop: false });
-        } else {
-          this._pauseDiorama();
-        }
-      }
+      if (!skipDiorama) this._mountOrUpdateDiorama();
     } else {
       this._greetingVisualizer?.setActive(false);
       if (!skipDiorama) {
@@ -1956,6 +1882,7 @@ export class DossierUI {
       this._sheetSnapTimer = null;
     }
     this._sheetSnapUntil = 0;
+    this._inspecting = false;
     this._unmountDiorama();
     this._stopTimersAndAudio(true);
     this._disposeVisualizers();
@@ -2123,7 +2050,7 @@ export class DossierUI {
                 ${flagSvg}
                 <div class="dossier-flag-sheen" aria-hidden="true"></div>
               </div>
-              <div class="dossier-region-eyebrow">${this._escapeHtml(regionLine)}</div>
+              <div class="dossier-region-eyebrow">Journal · ${this._escapeHtml(regionLine)}</div>
             </div>
 
             <div class="dossier-header-controls">
@@ -2140,7 +2067,7 @@ export class DossierUI {
               <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">
                 ${this._expanded ? '⌄' : '⌃'}
               </button>
-              <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country dossier" title="Close">
+              <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country journal" title="Close journal">
                 ×
               </button>
             </div>
@@ -2318,10 +2245,9 @@ export class DossierUI {
     const narrative = buildNarrativeSections(country, tier);
     const admin1Summary = getAdmin1Summary(country, this._admin1Data);
     const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
-    const activeLandmarkEntry = this._getActiveLandmarkForDiorama(country);
+    const activeLandmarkEntry = this._selectedLandmark(country);
     const activeLandmark = activeLandmarkEntry?.landmark || buildFallbackLandmark(country);
-    const activeChipIndex = this._activeLandmarkIndex >= 0 ? this._activeLandmarkIndex : 0;
-    const dioramaMeta = this._getDioramaHeaderMeta(activeLandmark, country);
+    const activeChipIndex = activeLandmarkEntry.index;
 
     const rawBorders = Array.isArray(country.borders) ? country.borders : [];
     const neighbors = rawBorders
@@ -2360,42 +2286,25 @@ export class DossierUI {
         ` : ''}
       `;
 
-    // 1. Horizontal Swipeable Landmark Strip (with fixed lm.kind & lm.state + 3D model badge)
     const landmarksStripHtml = landmarks.length > 0
       ? `
-        <div class="landmarks-chip-strip is-horizontal-strip" role="list" aria-label="Interactive 3D landmarks">
+        <div class="landmarks-chip-strip is-horizontal-strip" role="group" aria-label="Choose a landmark">
           ${landmarks.map((lm, idx) => {
-            const icon = lm.icon || getLandmarkCategoryIcon(lm.kind || lm.category || lm.type);
-            const active = idx === activeChipIndex ? 'is-active' : '';
-            const stateSub = lm.state || lm.region || '';
-            const subText = tier === 'explorer' && (lm.tagline || lm.explorerFact)
-              ? shortCardSnippet(stateSub || lm.tagline || lm.explorerFact, 28)
-              : shortCardSnippet(stateSub || lm.kind || '', 26);
-            const lmModel = safeGetLandmarkModelInfo(lm, country);
+            const active = idx === activeChipIndex;
+            const name = lm.name || `Sight ${idx + 1}`;
             return `
-              <button type="button" class="landmark-chip ${active}" data-landmark-index="${idx}" title="Inspect ${this._escapeHtml(lm.name || 'landmark')} in 3D and fly on globe">
-                <span class="landmark-chip-icon" aria-hidden="true">${icon}</span>
-                <span class="landmark-chip-text">
-                  <span class="landmark-chip-name">${this._escapeHtml(lm.name || `Sight ${idx + 1}`)}</span>
-                  ${subText && subText !== '—' ? `<span class="landmark-chip-teaser">${this._escapeHtml(subText)}</span>` : ''}
-                </span>
-                <span class="landmark-3d-badge ${lmModel.isBespoke ? 'is-bespoke' : ''}" title="${lmModel.isBespoke ? 'Bespoke sculpted 3D monument' : '3D miniature model'}">${lmModel.isBespoke ? '★ 3D' : '3D'}</span>
+              <button type="button" class="landmark-chip ${active ? 'is-active' : ''}" data-landmark-index="${idx}"
+                aria-pressed="${active}" aria-label="${this._escapeHtml(name)}" title="${this._escapeHtml(name)}">
+                <span class="landmark-chip-number" aria-hidden="true">${idx + 1}</span>
+                <span class="landmark-chip-name">${this._escapeHtml(name.split(' & ')[0])}</span>
               </button>
             `;
           }).join('')}
         </div>
-      `
-      : (w.landmark
-        ? `<div class="landmark-fallback-note">🏛 ${this._escapeHtml(shortCardSnippet(extractText(w.landmark), 72))}</div>`
-        : '');
+      ` : '';
 
     const adminPreviewNames = admin1Summary.states.slice(0, 6).map((s) => s.name).filter(Boolean);
     const adminPreviewMore = admin1Summary.count > adminPreviewNames.length ? ` +${admin1Summary.count - adminPreviewNames.length} more` : '';
-    const isMapMode = this._dioramaMode === 'map';
-    const miniMapSvg = buildCountrySilhouetteMiniMapSvg(country, geoEntry, {
-      activeLandmarkIndex: this._activeLandmarkIndex
-    });
-
     // 2. Visual Quick-Photo Triptych (3 real rounded visual tiles)
     const wonderPhotos = country.media?.wonderPhotos && typeof country.media.wonderPhotos === 'object'
       ? country.media.wonderPhotos
@@ -2575,58 +2484,35 @@ export class DossierUI {
     }
 
     panel.innerHTML = `
-      <button type="button" class="dossier-living-world-cta" data-action="open-living-world" title="Open Full Illustrated Storybook Spread &amp; 3D Country Island">
-        <span class="dossier-lw-cta-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 0 2 20.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 1 2.5 2.5z"/></svg>Living Storybook Spread</span>
-        <span class="dossier-living-world-cta-sub">Explore Map &amp; 3D Island ⤢</span>
-      </button>
-
-      <!-- 1. Interactive 3D Miniature Showcase Card (3 Clean Non-Overlapping Stacked Zones) -->
-      <article class="dossier-card diorama-showcase-card">
+      <article class="dossier-card diorama-showcase-card" aria-label="Landmarks">
         <div class="diorama-card-head">
-          <div class="diorama-head-left">
-            <span class="card-eyebrow">${tier === 'explorer' ? '3D WONDER MINIATURE' : '3D LANDMARK SHOWCASE'}</span>
-            <span class="family-pill is-gold" data-role="admin1-count-badge" ${admin1Summary.count > 0 ? '' : 'hidden'}>${this._escapeHtml(admin1Summary.label)}</span>
+          <div class="diorama-model-pill" aria-live="polite" aria-atomic="true">
+            <span class="card-eyebrow" data-role="place-count">${landmarks.length ? `Landmark ${activeChipIndex + 1} of ${landmarks.length}` : 'Landmark'}</span>
+            <h3 class="diorama-model-name" data-role="diorama-model-name">${this._escapeHtml(activeLandmark.name)}</h3>
           </div>
-          <div class="diorama-mode-toggle" role="group" aria-label="Visual display mode">
-            <button
-              type="button"
-              class="diorama-mode-btn ${!isMapMode ? 'is-active' : ''}"
-              data-diorama-mode="3d"
-              aria-pressed="${!isMapMode ? 'true' : 'false'}"
-            >3D Model</button>
-            <button
-              type="button"
-              class="diorama-mode-btn ${isMapMode ? 'is-active' : ''}"
-              data-diorama-mode="map"
-              aria-pressed="${isMapMode ? 'true' : 'false'}"
-            >Map</button>
-          </div>
+          ${this.globe && landmarks.length ? `<button type="button" class="diorama-explore" data-action="explore-landmark"
+            aria-label="Visit ${this._escapeHtml(activeLandmark.name)}" aria-haspopup="dialog">
+            Visit <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6"/></svg>
+          </button>` : ''}
         </div>
-
-        <div class="diorama-model-pill" aria-live="polite" style="min-height:24px;">
-          <span class="diorama-model-badge ${dioramaMeta.isMap ? 'is-map' : (dioramaMeta.isBespoke ? 'is-bespoke' : '')}" data-role="diorama-model-badge" style="display:inline-flex;align-items:center;height:22px;line-height:1;box-sizing:border-box;">${this._escapeHtml(dioramaMeta.badgeText)}</span>
-          <span class="diorama-model-name" data-role="diorama-model-name" style="line-height:22px;">${this._escapeHtml(dioramaMeta.titleText)}</span>
-        </div>
-
-        <div class="diorama-stage-frame">
-          <div class="diorama-canvas-host" data-role="diorama-host"${isMapMode ? ' hidden' : ''}></div>
-          ${this.globe && landmarks.length ? `<button type="button" class="diorama-explore" data-action="explore-landmark" aria-haspopup="dialog">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
-            Explore 3D</button>` : ''}
-          <div class="diorama-map-view" data-role="diorama-map"${isMapMode ? '' : ' hidden'}>
-            ${miniMapSvg}
-          </div>
-        </div>
-
-        <div class="diorama-stage-footer">
-          <span class="diorama-drag-hint" data-role="diorama-drag-hint">${this._escapeHtml(dioramaMeta.hintText)}</span>
-          <button type="button" class="diorama-fly-btn" data-action="fly-active-landmark" title="Fly 3D globe directly to this landmark">
-            <span>Fly to Globe</span><span aria-hidden="true">↗</span>
-          </button>
-        </div>
-
         ${landmarksStripHtml}
-
+        <div class="place-tools">
+          <button type="button" data-action="inspect-model" aria-expanded="${this._inspecting}" aria-controls="landmark-model-inspector">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+            <span>${this._inspecting ? 'Hide model' : 'Inspect model'}</span>
+          </button>
+          ${this.onOpenLivingWorld ? `<button type="button" class="dossier-living-world-cta" data-action="open-living-world">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+            Story map
+          </button>` : ''}
+        </div>
+        <div id="landmark-model-inspector"${this._inspecting ? '' : ' hidden'}>
+          <div class="diorama-stage-frame">
+            <div class="diorama-canvas-host" data-role="diorama-host"></div>
+          </div>
+          <p class="diorama-drag-hint" data-role="diorama-drag-hint">Drag to rotate the model</p>
+        </div>
+        <span class="family-pill is-gold" data-role="admin1-count-badge" ${admin1Summary.count > 0 ? '' : 'hidden'}>${this._escapeHtml(admin1Summary.label)}</span>
         <div class="admin1-states-preview" data-role="admin1-states-preview" ${adminPreviewNames.length ? '' : 'hidden'}>
           ${adminPreviewNames.length ? this._escapeHtml(`${adminPreviewNames.join(' · ')}${adminPreviewMore}`) : ''}
         </div>
@@ -2764,40 +2650,20 @@ export class DossierUI {
     panel.querySelector('[data-action="open-living-world"]')?.addEventListener('click', () => {
       this._playMicroTick();
       this.onOpenLivingWorld?.(country);
+      document.querySelector('.lw-stage.is-open:not(.is-globe-peek) [data-lw-mode].is-active')
+        ?.focus({ preventScroll: true });
     });
 
-    // 3D Model | Map mode switcher
-    panel.querySelectorAll('[data-diorama-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextMode = btn.dataset.dioramaMode;
-        if (nextMode && nextMode !== this._dioramaMode) {
-          this._playMicroTick();
-          this._setDioramaMode(nextMode);
-        }
-      });
+    panel.querySelector('[data-action="inspect-model"]').addEventListener('click', (e) => {
+      this._playMicroTick();
+      this._toggleInspection(e.currentTarget, panel.querySelector('#landmark-model-inspector'));
     });
 
     panel.querySelector('[data-action="explore-landmark"]')?.addEventListener('click', () => {
       this._playMicroTick();
-      this.openExplorer();
-    });
-
-    // Fly to Globe ↗ CTA (triggers globe fly + Landmark Spotlight + diorama bounce)
-    panel.querySelector('[data-action="fly-active-landmark"]')?.addEventListener('click', () => {
-      this._playMicroTick();
-      const target = this._getActiveLandmarkForDiorama(country);
-      try {
-        safeGetSharedDiorama()?.triggerBounce?.();
-      } catch {}
-      if (target?.landmark) {
-        const idx = target.index >= 0 ? target.index : 0;
-        if (landmarks[idx]) {
-          this.setActiveLandmark(idx);
-          this.onSelectLandmark?.(landmarks[idx], idx);
-        } else {
-          this.onSelectLandmark?.(target.landmark, 0);
-        }
-      }
+      const active = this._selectedLandmark();
+      if (this.onVisitLandmark) this.onVisitLandmark(country, active.index);
+      else this.openExplorer(country, active.index);
     });
 
     // Quick-Photo Triptych click navigation

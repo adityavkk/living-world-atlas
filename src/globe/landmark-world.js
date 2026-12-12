@@ -9,11 +9,10 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { coastMask } from './landmark-coast-mask.js';
+import { LandmarkFlight } from './landmark-flight.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
-const RADIUS = 10;
 const FOV = 46;
 const HALF_HEIGHT = Math.tan(degToRad(FOV / 2));
 const NIGHT_HAZE = new THREE.Color(0x23365a);
@@ -109,146 +108,6 @@ function skyDome(uniforms, airborne=false) {
   return sky;
 }
 
-function earthView(earthMesh, uniforms, sites, boundaries) {
-  // Reuse the live atlas texture uniforms, including its progressive 8K load.
-  const { uDayMap, uNightMap, uNormalMap, uSpecMap } = earthMesh.material.uniforms;
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 192, 96), new THREE.ShaderMaterial({
-    uniforms: { ...uniforms, uDayMap, uNightMap, uNormalMap, uSpecMap }, transparent: true,
-    vertexShader: `
-      varying vec2 vUv; varying vec3 vNormal, eye;
-      void main() {
-        vUv=uv;
-        vNormal=normalMatrix*normal;
-        vec4 v=modelViewMatrix*vec4(position,1.);
-        eye=-v.xyz;
-        gl_Position=projectionMatrix*v;
-      }`,
-    fragmentShader: `
-      uniform sampler2D uDayMap, uNightMap, uNormalMap, uSpecMap, landMask;
-      uniform highp sampler3D grain;
-      uniform float altitude;
-      uniform float night, planetOpacity, hasMask;
-      varying vec2 vUv; varying vec3 vNormal, eye;
-      void main(){
-        vec3 n=normalize(vNormal);
-        float edge=1.-clamp(dot(n,normalize(eye)),0.,1.);
-        vec3 day=texture2D(uDayMap,vUv).rgb;
-        vec3 dark=texture2D(uNightMap,vUv).rgb;
-        float detail=1.-smoothstep(.9,5.5,altitude);
-        if(detail>0.){
-          // Use the atlas water mask and terrain normals, adding small-scale
-          // illustrative texture only where the global imagery runs out.
-          vec3 p=vec3(cos(vUv.x*6.2831853),sin(vUv.x*6.2831853),vUv.y*3.14159265);
-          vec3 relief=texture2D(uNormalMap,vUv).xyz*2.-1.;
-          float water=smoothstep(.24,.8,texture2D(uSpecMap,vUv).r);
-          float a=texture(grain,p*16.).r-.5;
-          float b=texture(grain,p*46.).r-.5;
-          float c=texture(grain,p*113.).r-.5;
-          float shade=clamp(1.+dot(relief.xy,vec2(-.95,.71))+.34*a+.38*b+.31*c,.58,1.48);
-          vec3 terrain=mix(day*shade,day*vec3(.68,1.18,1.24)+vec3(.008,.018,.026),water);
-          // A fine graticule and local contrast keep coastlines readable
-          // alongside the capital and regional names at cartographic zoom.
-          vec2 grid=vUv*vec2(180.,90.);
-          vec2 lines=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec2(.00001));
-          float guide=1.-smoothstep(.15,.93,min(lines.x,lines.y));
-          // Use a true coarser mip even during magnification, when a bias
-          // would sample the same level as the day map and give zero contrast.
-          vec3 low=textureLod(uDayMap,vUv,1.7).rgb;
-          terrain=max(vec3(.0),terrain+.46*(day-low));
-          // Blend the photographic globe into a shaded relief map. Use
-          // the vector coastline at regional scale, retaining polar ice.
-          float land=texture2D(landMask,vUv).r;
-          // Reconstruct the coastline from fractional rather than binary
-          // coverage. Keep the transition close to one display pixel.
-          float aa=clamp(fwidth(land)*.74,.046,.42);
-          float coast=smoothstep(.5-aa,.5+aa,land);
-          float value=dot(day,vec3(.2126,.7152,.0722));
-          float desert=smoothstep(.018,.19,day.r-day.b)*smoothstep(-.015,.08,day.r-day.g);
-          vec3 ground=mix(vec3(.135,.253,.115),vec3(.56,.363,.175),desert);
-          ground=mix(ground,day,.22)*(.83+value*.61);
-          ground*=clamp(1.+dot(relief.xy,vec2(-1.2,.98))+.16*a+.24*b+.13*c,.49,1.54);
-          ground=mix(ground,vec3(.82,.88,.87),smoothstep(.52,.84,value));
-          vec3 sea=mix(vec3(.012,.068,.165),vec3(.039,.263,.343),clamp(.25+land+.23*a+.14*b,0.,1.));
-          float surf=1.-smoothstep(.01,.29,abs(land-.5));
-          vec3 atlas=mix(sea,ground,coast)+vec3(.07,.084,.063)*surf;
-          float cartography=hasMask*(1.-smoothstep(1.05,3.24,altitude))*smoothstep(.018,.088,vUv.y);
-          terrain=mix(terrain,atlas,cartography);
-          terrain=mix(terrain,vec3(.81,.92,1.),guide*.054);
-          day=mix(day,terrain,detail);
-        }
-        // Preserve the colour and fissures of sea ice in bright polar imagery.
-        day *= 1. - .20*smoothstep(.384,.494,abs(vUv.y-.5));
-        float light=.47+.92*max(0.,dot(n,normalize(vec3(-.5,.65,.8))));
-        vec3 col=mix(day*light, .065*day+dark*1.65+vec3(.004,.012,.037),night);
-        col=mix(col,vec3(.15,.55,1.),.66*pow(edge,2.25));
-        gl_FragColor=vec4(col,planetOpacity);
-        #include <colorspace_fragment>
-      }`
-  }));
-  // During the handoff the planet dissolves over the illustrated landscape.
-  planet.material.depthTest = false;
-  planet.renderOrder = 10;
-  const geometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(sites.length * 3);
-  sites.forEach(({ landmark }, i) => latLonToVec3(landmark.lat, landmark.lon, RADIUS).toArray(positions, i * 3));
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('occluded', new THREE.BufferAttribute(new Uint8Array(sites.length), 1));
-  const dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false,
-    vertexShader: `
-      attribute float occluded;
-      uniform float dotSize, selected;
-      varying float isSelected, visibleSide;
-      void main(){
-        vec4 p=modelViewMatrix*vec4(position,1.);
-        visibleSide=dot(normalize(normalMatrix*position),normalize(-p.xyz));
-        isSelected=abs(float(gl_VertexID)-selected)<.5?1.:0.;
-        if(occluded>.5 && isSelected<.5) visibleSide=-1.;
-        gl_PointSize=dotSize*(1.+isSelected*.95);
-        gl_Position=projectionMatrix*p;
-      }`,
-    fragmentShader: `
-      varying float isSelected, visibleSide;
-      uniform float coverage;
-      void main(){
-        float r=length(gl_PointCoord-.5);
-        if(r>.5 || visibleSide<.01)discard;
-        vec3 color=mix(vec3(.45,1.,.92),vec3(1.,.75,.27),isSelected);
-        color=mix(color,vec3(.016,.08,.15),smoothstep(.26,.4,r));
-        gl_FragColor=vec4(color,coverage*(1.-smoothstep(.42,.5,r)));
-      }`
-  }));
-  dots.renderOrder = 11;
-  dots.material.depthTest = false;
-  planet.add(dots);
-  // Share the atlas CPU position data with an independently disposable GPU buffer.
-  if (boundaries) {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(boundaries.getAttribute('position').array, 3));
-    const lines = new THREE.LineSegments(geo, new THREE.ShaderMaterial({
-      uniforms, transparent: true, depthTest: false, depthWrite: false,
-      vertexShader: `
-        varying float facing;
-        void main(){
-          vec4 p=modelViewMatrix*vec4(normalize(position)*${RADIUS.toFixed(1)},1.);
-          facing=dot(normalize(normalMatrix*position),normalize(-p.xyz));
-          gl_Position=projectionMatrix*p;
-        }`,
-      fragmentShader: `
-        varying float facing;
-        uniform float altitude,planetOpacity;
-        void main(){
-          float fade=(1.-smoothstep(4.,12.,altitude))*smoothstep(.03,.3,facing);
-          gl_FragColor=vec4(1.,.96,.79,.69*planetOpacity*fade);
-        }`
-    }));
-    lines.renderOrder = 10.5;
-    planet.add(lines);
-  }
-  planet.position.y = -RADIUS;
-  return { planet, dots };
-}
-
 export class LandmarkWorld {
   constructor(globe, sites, night) {
     this.sites = sites;
@@ -262,27 +121,20 @@ export class LandmarkWorld {
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
       dive: { value: 0 }, grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
       approach: { value: 0 }, altitude: { value: 0 },
-      coverage: { value: 0 }, planetOpacity: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
+      coverage: { value: 0 }
     };
-    const { earthMesh, countryBoundaries, geoByIso } = globe.getWorldRefs();
+    this.route = new LandmarkFlight(globe.getWorldRefs(), this.scene);
+    this.frame = new THREE.Quaternion();
     this.quality = new LandscapeQuality(navigator, matchMedia('(pointer: coarse)').matches, devicePixelRatio);
-    this.uniforms.landMask = { value: coastMask(geoByIso, this.quality.level === 0 ? 2048 : 4096) };
-    this.uniforms.hasMask = { value: this.uniforms.landMask.value ? 1 : 0 };
     this.approach = approachLayer(this.uniforms);
     this.scene.add(this.approach);
     this.cache = new Map();
-    this.projections = new Float32Array(sites.length * 2);
-    this.viewKey = new THREE.Matrix4();
-    this.screenKey = new THREE.Matrix4();
     this.impulse = new THREE.Vector2();
     this.bounce = 0;
     this.zoomNotice = '';
     this.sky = skyDome(this.uniforms);
     this.horizon = skyDome(this.uniforms, true);
     this.scene.add(this.horizon);
-    const { planet, dots } = earthView(earthMesh, this.uniforms, sites, countryBoundaries);
-    this.earth = planet;
-    this.dots = dots;
     this.sun = new THREE.DirectionalLight(0xffebc9, 2.4);
     this.sun.position.set(-0.62, 1, 0.52);
     this.sun.castShadow = true;
@@ -299,7 +151,7 @@ export class LandmarkWorld {
     this.site = new THREE.Group();
     this.uplight = new THREE.PointLight(0xffbd71, 0, 0.52, 2);
     this.uplight.position.set(0.072, 0.038, 0.18);
-    this.scene.add(this.sun, this.rim, this.hemi, this.uplight, this.site, this.earth, this.sky);
+    this.scene.add(this.sun, this.rim, this.hemi, this.uplight, this.site, this.sky);
     this.target = new THREE.Vector3();
     this.focus = new THREE.Vector3();
     this.ray = new THREE.Raycaster();
@@ -313,14 +165,13 @@ export class LandmarkWorld {
   resize(width, height) {
     this.width = width;
     this.height = height;
-    this.projected = false;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.far = RADIUS * (1 / Math.sin(Math.atan(0.78 * HALF_HEIGHT * Math.min(1, this.camera.aspect))) - 1);
+    this.far = 1.74;
     if (this.model) {
       const ratio = this.zoom / this.home;
       this.fit();
-      this.zoom = this.orbital && !this.flight ? this.far : clamp(this.home * ratio, this.minZoom, this.far);
+      if (!this.departure) this.zoom = clamp(this.home * ratio, this.minZoom, this.far);
     }
   }
 
@@ -524,22 +375,21 @@ export class LandmarkWorld {
       this.land = this.active.land;
       this.site.add(this.active.root);
     }
-    if (this.free) this.distance = Math.max(this.distance, 2.36);
     this.index = index;
     this.needsNeighbors = true;
-    this.uniforms.selected.value = index;
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
     this.fit();
     this.viewpoint = scenicView(landmark.name) ?? alternateView(this.model, this.land, this.focusHeight, this.focusZ);
     this.reset();
     this.flight = !this.reduced;
     if (initial || this.reduced) {
-      this.earth.quaternion.copy(this.rotation);
+      this.frame.copy(this.rotation);
       this.focus.copy(this.target);
-      this.distance = this.reduced ? this.home : this.far;
+      this.distance = this.reduced ? this.home : 2.35;
+      this.launch = !this.reduced ? 1 : 0;
     } else {
-      const arc = this.earth.quaternion.angleTo(this.rotation);
-      this.cruise = Math.min(this.far, 3.3 + arc * 9);
+      const arc = this.frame.angleTo(this.rotation);
+      this.cruise = Math.min(26, 3.3 + arc * 9);
     }
     this.setLight(this.night);
   }
@@ -654,12 +504,19 @@ export class LandmarkWorld {
     if (animate && !this.reduced && !this.orbital) this.framing = { yaw, pitch: elevation };
     else { this.yaw = yaw; this.pitch = elevation; }
     this.target.set(this.focusX, this.focusHeight, this.focusZ);
-    if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
-    this.free = false;
   }
 
-  get orbital() { return this.free || this.distance > 2.35; }
+  get orbital() { return this.distance >= 2.35; }
+
+  returnToAtlas(done) {
+    if (this.returning) return;
+    if (this.reduced) return done();
+    this.departure = this.framing = this.spin = false;
+    this.impulse.set(0, 0);
+    this.flight = true;
+    this.returning = { elapsed: 0, start: this.distance, from: this.launch, done };
+  }
 
   // Controls remain live during the descent. A drag immediately takes over
   // at the current scale instead of fighting the last programmed destination.
@@ -671,65 +528,15 @@ export class LandmarkWorld {
     this.zoom = this.distance;
   }
 
-  // Radius of the projected sphere at orbital pitch (perspective tangent).
-  get horizonPixels() {
-    const d = this.camera.position.y;
-    return this.height * RADIUS / (2 * HALF_HEIGHT * Math.sqrt(d * (2 * RADIUS + d)));
-  }
-
-  // Use the same projected point centers and horizon test as the GPU markers.
-  projectMarkers() {
-    const view = this.viewKey.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
-      .multiply(this.earth.matrixWorld);
-    if (!this.projected || !view.equals(this.screenKey)) {
-      this.screenKey.copy(view);
-      this.projected = true;
-      const p = new THREE.Vector3(), eye = this.earth.worldToLocal(this.camera.position.clone());
-      const pos = this.dots.geometry.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        p.fromBufferAttribute(pos, i);
-        const side = p.dot(eye) - p.lengthSq();
-        if (side <= 0.01 * p.length() * p.distanceTo(eye)) {
-          this.projections[2 * i] = Infinity;
-          continue;
-        }
-        p.applyMatrix4(view);
-        this.projections[2 * i] = (p.x + 1) * this.width / 2;
-        this.projections[2 * i + 1] = (1 - p.y) * this.height / 2;
-      }
-    }
-  }
-
-  hits(x, y, touch = false) {
-    this.projectMarkers();
-    const radius = (touch ? 22 : 10) + 6 * (1 - smoothstep(this.distance, 2.4, 24));
-    const hits = [];
-    for (let i = 0; i < this.sites.length; i++) {
-      const d = (this.projections[2*i] - x) ** 2 + (this.projections[2*i + 1] - y) ** 2;
-      if (d < radius * radius) hits.push({ index: i, d });
-    }
-    return hits.sort((a, b) => a.d - b.d);
-  }
-
-  pick(x, y) { return this.hits(x, y)[0]?.index ?? -1; }
-
   coast(dx, dy, pan) {
     if (!this.reduced) this.impulse.set(dx, dy).clampLength(0, 24);
     this.inertialPan = pan;
   }
 
   orbit(dx, dy) {
+    if (this.returning || this.distance > this.far) return;
     this.stopFlight();
     this.spin = false;
-    if (this.orbital) {
-      const step = this.distance * HALF_HEIGHT * 2 / (this.height * RADIUS);
-      const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * step, 0, -dx * step));
-      this.earth.quaternion.premultiply(turn).normalize();
-      this.free = true;
-      this.zoomNotice = '';
-      this.zoom = Math.max(0.85, this.zoom);
-      return;
-    }
     // A quarter-width drag turns a quarter circle on wide screens.
     // Limit sensitivity in portrait so a fingertip adjustment stays precise.
     this.yaw -= dx * 2 * Math.PI / Math.max(this.width, this.height * .98);
@@ -737,8 +544,8 @@ export class LandmarkWorld {
   }
 
   pan(dx, dy) {
+    if (this.returning || this.distance > this.far) return;
     this.stopFlight();
-    if (this.orbital) return this.orbit(dx, dy);
     this.spin = false;
     const scale = 2 * HALF_HEIGHT * this.distance / this.height;
     this.target.addScaledVector(new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), -dx * scale);
@@ -767,23 +574,13 @@ export class LandmarkWorld {
   }
 
   zoomBy(factor, x = this.width / 2, y = this.height / 2) {
+    if (this.returning || this.distance > this.far) return;
     this.spin = false;
     this.stopFlight();
     this.zoomNotice = '';
     const next = clamp(this.zoom * factor, this.minZoom, this.far);
-    if (this.orbital && !this.flight) this.free = true;
-    if (this.orbital && factor < 1 && (x !== this.width / 2 || y !== this.height / 2)) {
-      this.orbit((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
-    }
-    if (this.free && next < 0.85) {
-      const index = this.pick(x, y);
-      if (index >= 0) return index;
-      this.notifyLimit('Choose a dot to explore its landscape', -1);
-      this.zoom = 0.85;
-      return;
-    }
+    if (factor > 1 && next === this.far) return this.onLeave?.();
     if (factor < 1 && next === this.minZoom) this.notifyLimit('Closest view', -1);
-    if (factor > 1 && next === this.far) this.notifyLimit('Full Earth view', 1);
     if (!this.orbital && factor < 1) {
       this.ray.setFromCamera({ x: x * 2 / this.width - 1, y: 1 - y * 2 / this.height }, this.camera);
       const hit = this.ray.intersectObject(this.model.group, true)[0];
@@ -829,15 +626,25 @@ export class LandmarkWorld {
       }
     }
     this.focus.lerp(this.target, ease);
-    if (!this.free) this.earth.quaternion.slerp(this.rotation, ease);
-    const turning = !this.free && this.earth.quaternion.angleTo(this.rotation) > 0.009;
-    const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
-    const inCloud = this.distance > 1.55 && this.distance < 2.5;
-    const travel = this.departure ? ease : this.flight ? 1 - Math.exp(-dt * (inCloud ? 3.5 : 5.1)) : ease;
-    this.distance *= (desired / this.distance) ** travel;
-    if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
-      this.distance = this.zoom;
-      this.flight = false;
+    if (this.returning) {
+      const trip = this.returning;
+      trip.elapsed += dt;
+      this.distance = lerp(trip.start, 2.35, smoothstep(trip.elapsed, 0, .52));
+      this.launch = lerp(trip.from, 1, smoothstep(trip.elapsed, trip.from ? 0 : .52, trip.from ? .38 : 1.04));
+      if (this.launch >= 1) return trip.done();
+    } else if (this.launch > 0) {
+      this.launch = Math.max(0, this.launch - dt / .52);
+    } else {
+      this.frame.slerp(this.rotation, ease);
+      const turning = this.frame.angleTo(this.rotation) > 0.009;
+      const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
+      const inCloud = this.distance > 1.55 && this.distance < 2.5;
+      const travel = this.departure ? ease : this.flight ? 1 - Math.exp(-dt * (inCloud ? 3.5 : 5.1)) : ease;
+      this.distance *= (desired / this.distance) ** travel;
+      if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
+        this.distance = this.zoom;
+        this.flight = false;
+      }
     }
     if (this.spin) this.yaw = (this.yaw + dt * 0.16) % (Math.PI * 2);
     if (this.zoomNotice && (this.noticeTime -= dt) <= 0) this.zoomNotice = '';
@@ -845,10 +652,10 @@ export class LandmarkWorld {
     const d = this.distance * (1 + this.bounce);
     // Keep the skyline in profile as the last clouds part, then ease
     // into the local camera without changing the orbital projection.
-    const overhead = this.free ? 1 : smoothstep(d, Math.max(1.06, this.home), 2.04) ** 1.17;
+    const overhead = smoothstep(d, Math.max(1.06, this.home), 2.04) ** 1.17;
     // Bank through the cloud deck, returning to a geodetic nadir at
     // orbital height. The terrain and the two cloud faces move in parallax.
-    const bank = this.free ? 0 : 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
+    const bank = 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
     const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead) - bank;
     const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
     const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
@@ -856,27 +663,21 @@ export class LandmarkWorld {
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
     positionEye(camera.position, camera.position, d, pitch, yaw,
-      !this.free && d < 1.8 ? this.land : null, this.model.modelId, camera.aspect);
+      d < 1.8 ? this.land : null, this.model.modelId, camera.aspect);
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
     this.horizon.position.copy(camera.position);
-    this.horizon.visible = !this.free && !this.land.underwater && d>.48 && d<1.96;
+    this.horizon.visible = !this.land.underwater && d>.48 && d<1.96;
     // Leave the sky at the fog colour until cloud cover conceals the
     // horizon. The lower hemisphere meets the distant terrain at this colour.
-    u.space.value = this.free ? 1 : smoothstep(d, 1.69, 2.35);
+    u.space.value = smoothstep(d, 1.69, 2.35);
     u.altitude.value = d;
     u.cloudSteps.value = 4 + this.quality.level * 3;
-    u.coverage.value = this.free ? 1 : smoothstep(d, 2.04, 2.35);
-    u.approach.value = this.free ? 1 : smoothstep(d, Math.max(this.home, 1.34), 2.04);
+    u.coverage.value = smoothstep(d, 2.04, 2.35);
+    u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
-    u.dotSize.value = renderer.getPixelRatio() * (6 + 4 * (1 - smoothstep(d, 4, 22)) + 5 * (1 - smoothstep(d, 0.9, 5)));
-    // The real globe and its country outlines remain visible through
-    // breaks in the cloud deck as the city comes into view below.
-    u.planetOpacity.value = this.free ? 1 : smoothstep(d, 1.794, 1.947);
-    this.earth.visible = u.planetOpacity.value > 0;
-    // Warm the district buffers once behind the opaque Earth. Uploading
-    // them during the first transparent cloud frame can stall the descent.
+    if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1))) return;
     this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
@@ -886,7 +687,7 @@ export class LandmarkWorld {
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' || this.land.clearAir ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28+1.38*approachClearance, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
-      this.site.visible && d < 1.34 && !this.free ? Math.max(this.quality.level, this.land.surface?.calm ? 1 : 0) : 0);
+      this.site.visible && d < 1.34 ? Math.max(this.quality.level, this.land.surface?.calm ? 1 : 0) : 0);
     renderer.render(this.scene, camera);
   }
 
@@ -914,7 +715,7 @@ export class LandmarkWorld {
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
-    this.uniforms.landMask.value?.dispose();
+    this.route.dispose();
     release(this.scene);
   }
 }

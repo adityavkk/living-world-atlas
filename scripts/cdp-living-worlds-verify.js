@@ -889,7 +889,7 @@ async function main() {
     const audits = [];
 
     // 1. Japan — Story Map + Click Micro-Interaction + Field Card + Full Spread + 3D Island (Golden & Lanterns!)
-    await cdp.eval('window.__voyageApp.openOrbitalScan("JP")');
+    await cdp.eval('window.__voyageApp.openOrbitalScan("JP"); window.__voyageApp.setLivingWorldMode("story")');
     await sleep(1650);
     audits.push(await auditLivingWorldStage(cdp, 'Desktop 1440x900 JP Story Map'));
     const fpsStory = await measureFps(cdp, 1200);
@@ -900,6 +900,27 @@ async function main() {
     await sleep(450);
     audits.push(await auditLivingWorldStage(cdp, 'Desktop 1440x900 JP Field Card'));
     await cdp.screenshot('02-jp-vignette-field-card');
+
+    // A visit borrowed from the Story map returns to the very same card.
+    const storyRoundTrip = await cdp.eval(`(async () => {
+      const find = () => document.querySelector('[data-lw-action=card-visit]');
+      const visit = find();
+      if (!visit) return false;
+      visit.focus();
+      visit.click();
+      const app = window.__voyageApp;
+      const deadline = performance.now() + 5200;
+      const tick = () => new Promise(requestAnimationFrame);
+      while (app.getLandmarkExplorerStats()?.flight && performance.now() < deadline) await tick();
+      const current = app.getLandmarkExplorerStats();
+      document.querySelector('[data-lx=globe]')?.click();
+      while (app.getLandmarkExplorerStats() && performance.now() < deadline) await tick();
+      return current?.country === 'JP' && current.index === 0 && !current.flight &&
+        !app.getPlaceState().visiting && app.getLivingWorldState()?.mode === 'story' &&
+        document.activeElement === visit && find() === visit;
+    })()`);
+    if (!storyRoundTrip) throw new Error('Mount Fuji did not restore the Story map card');
+    console.log('[Story map] Mount Fuji visit restored the card and keyboard focus');
 
     // Expand to Full-Bleed Double-Page Storybook Spread & verify Escape exits ONLY spread (keeps Dossier + Living World open!)
     await cdp.eval('window.__voyageApp.setLivingWorldSpread(true)');
@@ -981,7 +1002,7 @@ async function main() {
       ['CN', '48-cn-china-story']
     ];
     for (const [iso, shot] of showcase) {
-      await cdp.eval(`window.__voyageApp.openOrbitalScan(${JSON.stringify(iso)})`);
+      await cdp.eval(`window.__voyageApp.openOrbitalScan(${JSON.stringify(iso)}); window.__voyageApp.setLivingWorldMode("story")`);
       await sleep(550);
       audits.push(await auditLivingWorldStage(cdp, `Desktop 1440x900 ${iso}`));
       await cdp.screenshot(shot);
@@ -991,7 +1012,7 @@ async function main() {
       window.__voyageApp.openOrbitalScan('DZ');
       return true;
     })()`);
-    await sleep(350);
+    await sleep(1750);
     const dzBackdropCheck = await cdp.eval(`(() => {
       const cam = window.__voyageApp.getCameraState?.() || {};
       const vc = cam.viewCenter || { lat: cam.lat, lon: cam.lon };
@@ -1010,7 +1031,7 @@ async function main() {
     ];
     for (const vp of ipadChecks) {
       await cdp.send('Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: 2, mobile: true });
-      await cdp.eval(`window.__voyageApp.openOrbitalScan(${JSON.stringify(vp.iso)})`);
+      await cdp.eval(`window.__voyageApp.openOrbitalScan(${JSON.stringify(vp.iso)}); window.__voyageApp.setLivingWorldMode("story")`);
       await sleep(600);
       audits.push(await auditLivingWorldStage(cdp, vp.label));
       await cdp.screenshot(vp.shot);
@@ -1039,6 +1060,7 @@ async function main() {
         const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], oceanDriftSamples = [], seaBoxSamples = [], pinRouteSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
         for (const iso of isos) {
           window.__voyageApp.openOrbitalScan(iso);
+          window.__voyageApp.setLivingWorldMode('story');
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
           const stage = document.querySelector('#living-world-root');
           const surf = document.querySelector('#living-world-root [data-role="story-surface"]');

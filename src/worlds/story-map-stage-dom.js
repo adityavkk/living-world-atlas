@@ -64,7 +64,7 @@ export function resolveVignettePhoto(country, vignette) {
   const m = country.media;
   if (vignette.photoHint === 'wildlife' && m.wonderPhotos?.wildlife?.file) return { src: m.wonderPhotos.wildlife.file };
   if (vignette.photoHint === 'cuisine' && m.wonderPhotos?.cuisine?.file) return { src: m.wonderPhotos.cuisine.file };
-  if (vignette.photoHint === 'hero' && m.photoFile) return { src: m.photoFile };
+  if (vignette.photoHint === 'hero' && !(vignette.landmarkIndex > 0) && m.photoFile) return { src: m.photoFile };
   return null;
 }
 
@@ -91,16 +91,16 @@ export function playVignetteTone(ethnoAudio, country, vignette, { muted, isStill
 export function buildStageShellMarkup() {
   return `
     <div class="lw-stage-frame" data-role="frame">
-      <div class="lw-toolbar" role="toolbar" aria-label="Living Country View Switcher">
+      <div class="lw-toolbar" role="toolbar" aria-label="Country journal tools">
         <div class="lw-mode-segment" role="group" aria-label="Country view mode">
-          <button type="button" class="lw-mode-btn is-active" data-lw-mode="story" aria-pressed="true">
-            ${SVG_BOOK_ICON}<span class="lw-btn-label">Story Map</span>
+          <button type="button" class="lw-mode-btn is-active" data-lw-mode="story" aria-label="Story map" title="Story map" aria-pressed="true">
+            ${SVG_BOOK_ICON}<span class="lw-btn-label">Story map</span>
           </button>
-          <button type="button" class="lw-mode-btn" data-lw-mode="3d" aria-pressed="false">
-            ${SVG_ISLAND_ICON}<span class="lw-btn-label">3D Island</span>
+          <button type="button" class="lw-mode-btn" data-lw-mode="3d" aria-label="Miniature" title="Miniature" aria-pressed="false">
+            ${SVG_ISLAND_ICON}<span class="lw-btn-label">Miniature</span>
           </button>
-          <button type="button" class="lw-mode-btn" data-lw-mode="globe" aria-pressed="false">
-            ${SVG_GLOBE_ICON}<span class="lw-btn-label">3D Globe</span>
+          <button type="button" class="lw-mode-btn" data-lw-mode="globe" aria-label="Back to Earth" title="Back to Earth" aria-pressed="false">
+            ${SVG_GLOBE_ICON}<span class="lw-btn-label">Back to Earth</span>
           </button>
         </div>
 
@@ -186,8 +186,9 @@ export function queryStageElements(rootEl) {
 export function renderFieldCardEl(fieldCardEl, rootEl, vignette, { country, worldPack, mode }) {
   if (!fieldCardEl || !vignette) return;
   const photo = resolveVignettePhoto(country, vignette);
-  const show3DBtn = mode !== '3d' && (vignette.category === 'landmark' || Number.isInteger(vignette.landmarkIndex));
-  fieldCardEl.innerHTML = buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn });
+  const destination = country?.landmarks?.[vignette.landmarkIndex]?.name;
+  const show3DBtn = !destination && mode !== '3d' && vignette.category === 'landmark';
+  fieldCardEl.innerHTML = buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, destination });
   fieldCardEl.hidden = false;
   fieldCardEl.classList.add('is-visible');
   rootEl.classList.add('has-field-card');

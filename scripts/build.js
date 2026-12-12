@@ -136,10 +136,10 @@ async function build() {
     indexHtmlOut
   );
   const voyageCssOut = path.join(distDir, 'voyage.css');
-  const voyageCssSize = copyFileSafe(
-    path.join(rootDir, 'src', 'styles', 'voyage.css'),
-    voyageCssOut
-  );
+  const voyageStyles = ['voyage.css', 'atlas-places.css']
+    .map(file => fs.readFileSync(path.join(rootDir, 'src', 'styles', file), 'utf8')).join('\n');
+  fs.writeFileSync(voyageCssOut, voyageStyles);
+  const voyageCssSize = Buffer.byteLength(voyageStyles);
   const livingWorldsCssOut = path.join(distDir, 'living-worlds.css');
   const livingWorldsCssSize = copyFileSafe(
     path.join(rootDir, 'src', 'styles', 'living-worlds.css'),

@@ -70,7 +70,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Liberty Island, New York',
         lat: 40.6892,
         lon: -74.0445,
-        landmarkIndex: 0,
+        landmarkIndex: 2,
         photoHint: 'hero',
         interaction: 'sparkle',
         story: 'Designed by Frédéric Auguste Bartholdi with an internal iron framework by Gustave Eiffel, this copper beacon welcomed millions of sea travelers into New York Harbor.',
@@ -84,7 +84,7 @@ export const AMERICAS_WORLDS = {
         localName: 'San Francisco Strait',
         lat: 37.8199,
         lon: -122.4783,
-        landmarkIndex: 1,
+        landmarkIndex: 4,
         interaction: 'sparkle',
         story: 'Spanning the foggy Pacific strait between San Francisco and Marin County, its Art Deco towers are painted in warm International Orange to glow through coastal mist.',
         funFact: 'The bridge cables contain roughly 80,000 miles of steel wire—enough to circle the Earth more than three times.'
@@ -97,7 +97,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Colorado Plateau, Arizona',
         lat: 36.1069,
         lon: -112.1129,
-        landmarkIndex: 2,
+        landmarkIndex: 0,
         interaction: 'sparkle',
         story: 'Carved over millions of years by the Colorado River, the canyon exposes nearly two billion years of layered sandstone, limestone, and schist across ancestral Hopi, Havasupai, and Navajo homelands.',
         funFact: 'Temperatures at the canyon floor along the river can be more than 14°C warmer than at the pine-shaded rim above.'
@@ -299,7 +299,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Vieux-Québec',
         lat: 46.8123,
         lon: -71.2045,
-        landmarkIndex: 1,
+        landmarkIndex: 2,
         interaction: 'sparkle',
         story: 'Perched on Cap Diamant above the St. Lawrence River, Old Québec is the only fortified walled city north of Mexico, crowned by the copper-roofed Château Frontenac.',
         funFact: 'Its cobblestone lanes preserve over 400 years of French-Canadian architecture, from mansard roofs to stone ramparts.'
@@ -312,7 +312,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Horseshoe Falls, Ontario',
         lat: 43.0799,
         lon: -79.0747,
-        landmarkIndex: 2,
+        landmarkIndex: 1,
         interaction: 'sparkle',
         story: 'Draining four of the five Great Lakes over a 51-meter limestone escarpment, Horseshoe Falls sends perpetual rainbows rising through its mist.',
         funFact: 'Hydroelectric stations along the Niagara River convert part of the rushing flow into clean electricity for millions of homes.'
@@ -515,7 +515,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Valle de Oaxaca',
         lat: 17.0654,
         lon: -96.7236,
-        landmarkIndex: 1,
+        landmarkIndex: 2,
         interaction: 'sparkle',
         story: 'Cantera-green stone arcades ring Oaxaca’s shaded plaza just below Monte Albán, the mountaintop Zapotec ceremonial capital founded more than 2,500 years ago.',
         funFact: 'Oaxaca is home to sixteen officially recognized Indigenous peoples, each with distinct textile motifs, languages, and culinary traditions.'
@@ -744,7 +744,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Bahia',
         lat: -12.9714,
         lon: -38.5108,
-        landmarkIndex: 2,
+        landmarkIndex: 5,
         interaction: 'sparkle',
         story: 'Pastel baroque facades cascade down cobblestone hills overlooking All Saints Bay in the historic heart of Afro-Brazilian music, capoeira, and coastal cuisine.',
         funFact: 'Salvador served as Brazil’s first colonial capital from 1549 until 1763 and remains a beacon of Bahian percussion.'
@@ -947,7 +947,6 @@ export const AMERICAS_WORLDS = {
         localName: 'Ciudad Blanca & El Misti',
         lat: -16.3989,
         lon: -71.5350,
-        landmarkIndex: 1,
         interaction: 'sparkle',
         story: 'Carved from pearly white sillar volcanic stone beneath the symmetrical cone of El Misti, Arequipa’s cloisters and plazas glow warm rose at sunset.',
         funFact: 'Its Santa Catalina Monastery is a tranquil walled citadel of indigo and terracotta alleys covering over 20,000 square meters.'
@@ -1164,7 +1163,7 @@ export const AMERICAS_WORLDS = {
         localName: 'La Boca, Buenos Aires',
         lat: -34.6394,
         lon: -58.3627,
-        landmarkIndex: 1,
+        landmarkIndex: 4,
         interaction: 'sparkle',
         story: 'Painted in vibrant ochre, cobalt, and crimson by 19th-century Genoese port families using leftover ship paint, La Boca’s corrugated-iron alleys pulse with art and tango.',
         funFact: 'Buenos Aires boasts more bookstores per capita than almost any other city on Earth, including one housed inside a grand former opera theater.'
@@ -1380,7 +1379,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Easter Island, Polynesia',
         lat: -27.1127,
         lon: -109.3497,
-        landmarkIndex: 1,
+        landmarkIndex: 2,
         interaction: 'sparkle',
         story: 'Carved from volcanic tuff by Rapa Nui master sculptors between the 13th and 16th centuries, nearly 900 ancestral moai statues watch over ceremonial ahu platforms.',
         funFact: 'Most moai face inland rather than out to sea, watching protectively over their descendant clans and villages.'
@@ -1393,7 +1392,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Cerro Alegre & Concepción',
         lat: -33.0472,
         lon: -71.6127,
-        landmarkIndex: 2,
+        landmarkIndex: 3,
         interaction: 'sparkle',
         story: 'Forty-two amphitheater hills tumble toward the Pacific in a patchwork of painted timber homes, poetic street murals, and creaking century-old cliffside funiculars.',
         funFact: 'Historic wooden ascensores—inclined hillside cable lifts—still carry residents up Valparaíso’s steepest stairways.'
@@ -1817,7 +1816,6 @@ export const AMERICAS_WORLDS = {
         localName: 'Tenorio Volcano Park',
         lat: 10.7069,
         lon: -84.9912,
-        landmarkIndex: 1,
         interaction: 'sparkle',
         story: 'Where two clear mountain streams meet in Tenorio National Park, suspended volcanic aluminosilicate minerals scatter sunlight to turn the waterfall an astonishing sky blue.',
         funFact: 'Local folklore says that after painting the sky, the creator rinsed the paintbrush right in the waters of Río Celeste.'
@@ -2035,7 +2033,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Sancti Spíritus',
         lat: 21.8022,
         lon: -79.9847,
-        landmarkIndex: 1,
+        landmarkIndex: 2,
         interaction: 'sparkle',
         story: 'Founded in 1514 between the Escambray Mountains and the Caribbean, Trinidad preserves cobbled streets, wrought-iron grilles, and terracotta bell towers.',
         funFact: 'Music spills down the stone steps of Casa de la Música every night, where neighbors and visitors gather under the stars.'
@@ -2256,7 +2254,6 @@ export const AMERICAS_WORLDS = {
         localName: 'Portland Parish',
         lat: 18.1700,
         lon: -76.3900,
-        landmarkIndex: 2,
         interaction: 'sparkle',
         story: 'Fed by deep underwater freshwater springs mingling with warm turquoise sea, Portland’s sheltered coves shift from jade to deep sapphire as the sun crosses overhead.',
         funFact: 'The Indigenous Taíno name for the island—Xaymaca—means "Land of Wood and Water."'
@@ -2448,7 +2445,7 @@ export const AMERICAS_WORLDS = {
         localName: 'Parque Nacional Cotopaxi',
         lat: -0.6838,
         lon: -78.4372,
-        landmarkIndex: 0,
+        landmarkIndex: 2,
         photoHint: 'hero',
         interaction: 'sparkle',
         story: 'Named the "Avenue of the Volcanoes" by naturalist Alexander von Humboldt in 1802, snow-crowned Cotopaxi rises to 5,897 meters just south of the equator.',

@@ -10,6 +10,7 @@ import { GlobeEngine, LENS_CONFIGS, haversineKm, compassBearing } from '../globe
 import { LabelEngine } from '../globe/label-engine.js';
 import { EthnoAudioEngine } from '../audio/ethno-audio.js';
 import { LanguageSpeechEngine } from '../audio/speech-engine.js';
+import { createAtlasPlaces } from '../ui/atlas-places.js';
 import { DossierUI } from '../ui/dossier-ui.js';
 import { getSharedLandmarkDiorama } from '../ui/landmark-diorama.js';
 import { CompareUI } from '../ui/compare-ui.js';
@@ -466,6 +467,9 @@ async function bootVoyageOdyssey() {
   let muted = false;
   let currentDepth = 'navigator';
   let openPortIso2 = null;
+  let selectedPlace = null;
+  let visiting = false;
+  let places = null;
   let lastVisitedCountry = null;
   let lastSense = null;
   let lastRouteCount = 0;
@@ -832,7 +836,7 @@ async function bootVoyageOdyssey() {
     const hideSatellite =
       activeCraft === 'satellite' &&
       Boolean(
-        openPortIso2 ||
+        visiting || places?.active || openPortIso2 ||
           globe?.selectedLandmark ||
           dossierUI?.isOpen?.() ||
           compareUI?.isOpen?.()
@@ -851,7 +855,7 @@ async function bootVoyageOdyssey() {
   }
 
   function syncControlsPausedState() {
-    const modalOrDrawer = Boolean(hud?.isDrawerOpen?.() || passportQuests?.isModalOpen?.());
+    const modalOrDrawer = Boolean(visiting || hud?.isDrawerOpen?.() || passportQuests?.isModalOpen?.());
     // In Satellite mode, keep canvas controls active while Dossier or Compare is open so users can
     // spin Earth, tap sculpted 3D monuments, or tap Country B directly on the 3D globe!
     const lowAltPanelOpen =
@@ -997,6 +1001,66 @@ async function bootVoyageOdyssey() {
     }
   }
 
+  // All visits borrow the current voyage. A search result can be explored
+  // without steering the vessel, opening a port or awarding a field stamp.
+  function visitLandmark(countryOrIso, index) {
+    const country = typeof countryOrIso === 'string' ? countryByIso2.get(countryOrIso) : countryOrIso;
+    if (visiting || !country?.landmarks?.[index]) return false;
+    const source = livingWorldStage?.isOpen() ? livingWorldStage.getMode() : 'globe';
+    livingWorldStage?.suspendForVisit(true);
+    const journal = dossierUI.isOpen() ? countryByIso2.get(openPortIso2) : null;
+    const previous = selectedPlace;
+    visiting = true;
+    places?.update(false);
+    syncControlsPausedState();
+    syncDioramaNightMode(country);
+    const finish = () => {
+      visiting = false;
+      livingWorldStage?.suspendForVisit(false);
+      if (source !== 'globe' || selectedPlace?.iso2 !== journal?.iso2) selectedPlace = previous;
+      if (journal && selectedPlace?.iso2 === journal.iso2 && dossierUI.isOpen()) {
+        focusLandmarkOnGlobe(selectedPlace.index, journal);
+      }
+      syncDioramaNightMode(journal);
+      syncControlsPausedState();
+    };
+    const handle = dossierUI.openExplorer(country, index, {
+      backLabel: source === 'story' ? 'Story map' : source === '3d' ? 'Miniature' :
+        journal?.name || (isSatelliteMode() ? 'Earth' : 'Voyage'),
+      openSearch: options => hud.openSearch('', logbook.getSummary(), options),
+      onSelect: (site, i) => { selectedPlace = { iso2: site.iso2, index: i }; },
+      onLight: night => setSunMode(night ? 'night' : 'daylight'),
+      onExit: finish
+    });
+    if (!handle && visiting) finish();
+    return !!handle;
+  }
+
+  function selectAtlasPlace(country, index) {
+    if (!country?.landmarks?.[index]) return;
+    if (openPortIso2 !== country.iso2) inspectCountryFromSatellite(country.iso2);
+    if (livingWorldStage?.getMode() !== 'globe') livingWorldStage?.setMode('globe');
+    focusLandmarkOnGlobe(index, country, { fly: true });
+  }
+
+  function zoomAtlas(ratio) {
+    if (visiting) return;
+    if (ratio < 1 && isSatelliteMode() && selectedPlace && selectedPlace.iso2 === openPortIso2 &&
+        voyageCamera.getOrbitDistance() <= 11.65 && livingWorldStage?.getMode() === 'globe') {
+      const { iso2, index } = selectedPlace;
+      const lm = countryByIso2.get(iso2)?.landmarks[index];
+      const center = getSafeSatelliteViewCenter();
+      if (lm && haversineKm(center.lat, center.lon, lm.lat, lm.lon) < 160) {
+        return visitLandmark(iso2, index);
+      }
+    }
+    // Continue backing out of a country into the full atlas.
+    if (ratio > 1 && isSatelliteMode() && openPortIso2 && livingWorldStage?.getMode() === 'globe' &&
+        voyageCamera.getOrbitDistance() >= 20) closePortJournal();
+    voyageCamera.applyZoomFactor(ratio);
+    hud?.setCameraModeUI?.(voyageCamera.getMode());
+  }
+
   function focusLandmarkOnGlobe(landmarkOrIdx, countryOverride = null, { fly = false } = {}) {
     const country = countryOverride || (openPortIso2 ? countryByIso2.get(openPortIso2) : null);
     const landmarks = Array.isArray(country?.landmarks) ? country.landmarks : [];
@@ -1019,6 +1083,7 @@ async function bootVoyageOdyssey() {
     }
     if (!landmark) return null;
 
+    selectedPlace = idx >= 0 && country ? { iso2: country.iso2, index: idx } : null;
     dossierUI?.setActiveLandmark?.(Number.isFinite(idx) ? idx : -1);
     labelEngine?.setSelectedLandmark?.(landmark);
     globe?.focusLandmark?.(landmark, { fly: false, notify: false });
@@ -1032,8 +1097,6 @@ async function bootVoyageOdyssey() {
         flySatelliteTo(lat, lon, lmDist);
       }
     }
-    const lmName = landmark.name || 'Landmark';
-    hud?.showStatusWhisper?.(`3D Monument: ${lmName}`, '🏛️');
     return landmark;
   }
 
@@ -1070,6 +1133,7 @@ async function bootVoyageOdyssey() {
     if (hud?.isDrawerOpen?.()) hud.closeDrawer();
     if (compareUI?.isOpen?.()) compareUI.close();
 
+    selectedPlace = null;
     // Gently anchor craft and duck engine ambience so voices & real music shine crystal-clear
     physics.setAnchored(true);
     syncControlsPausedState();
@@ -1114,7 +1178,8 @@ async function bootVoyageOdyssey() {
         canDescend: true,
         admin1Data: getCachedAdmin1(code)
       });
-      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      selectedPlace = dossierUI.getPlaceSelection();
+      livingWorldStage?.open?.(fullCountry, { mode: 'globe' });
       applyCountryDetailAsync(fullCountry);
       snapBackdropGlobeToCountry(fullCountry);
 
@@ -1164,7 +1229,8 @@ async function bootVoyageOdyssey() {
         canDescend: true,
         admin1Data: getCachedAdmin1(code)
       });
-      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      selectedPlace = dossierUI.getPlaceSelection();
+      livingWorldStage?.open?.(fullCountry, { mode: 'globe' });
       applyCountryDetailAsync(fullCountry);
       snapBackdropGlobeToCountry(fullCountry);
 
@@ -1211,7 +1277,8 @@ async function bootVoyageOdyssey() {
         canDescend: isSatelliteMode(),
         admin1Data: getCachedAdmin1(code)
       });
-      livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      selectedPlace = dossierUI.getPlaceSelection();
+      livingWorldStage?.open?.(fullCountry, { mode: 'globe' });
       applyCountryDetailAsync(fullCountry);
       snapBackdropGlobeToCountry(fullCountry);
 
@@ -1292,7 +1359,8 @@ async function bootVoyageOdyssey() {
       travelIcon: CRAFT_ICONS[craftState.craft] || '⛵',
       admin1Data: getCachedAdmin1(code)
     });
-    livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+    selectedPlace = dossierUI.getPlaceSelection();
+    livingWorldStage?.open?.(fullCountry, { mode: 'globe' });
     applyCountryDetailAsync(fullCountry);
     snapBackdropGlobeToCountry(fullCountry);
 
@@ -1317,6 +1385,7 @@ async function bootVoyageOdyssey() {
 
   function handlePortClosed() {
     openPortIso2 = null;
+    selectedPlace = null;
     livingWorldStage?.close?.();
     globe.setBackgroundThrottle?.(false);
     try {
@@ -1496,7 +1565,7 @@ async function bootVoyageOdyssey() {
       if (prev !== 'satellite' && !opts.silent) {
         voyageAudio.playCraftSwitch?.('satellite');
         hud?.showStatusWhisper?.(
-          'Orbital Satellite — spin Earth, switch Data Lenses & tap any nation to inspect',
+          'Tap a country or choose Places',
           '🛰️'
         );
       }
@@ -1931,7 +2000,8 @@ async function bootVoyageOdyssey() {
 
     // 1. Check 2D landmark pill badge & 3D sculpted monument pin hit (skip while Compare or Quest active)
     if (!compareUI?.isOpen?.() && !hasActiveQuest) {
-      const labelHit = labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY, {
+      if (places?.pick(clientX, clientY, isTouchTap)) return;
+      const labelHit = places?.active ? null : labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY, {
         isTouch: isTouchTap
       });
       if (labelHit) {
@@ -1945,10 +2015,7 @@ async function bootVoyageOdyssey() {
       if (pinHit) {
         const hitCountry =
           pinHit.country || (openPortIso2 ? countryByIso2.get(openPortIso2) : null);
-        // The label keeps its fly-to behavior. Tapping the sculpture itself
-        // enters the immersive view for the same selection.
-        focusLandmarkOnGlobe(pinHit, hitCountry, { fly: false });
-        dossierUI?.openExplorer();
+        focusLandmarkOnGlobe(pinHit, hitCountry, { fly: true });
         return;
       }
     }
@@ -2226,6 +2293,7 @@ async function bootVoyageOdyssey() {
       voyageAudio.unlock();
       hud?.dismissWelcome?.();
       if (hud?.isDrawerOpen?.()) hud.closeDrawer();
+      if (dossierUI?.isOpen()) closePortJournal();
       const targetDist = computeSmartOrbitalDist(code, country);
       flySatelliteTo(country.lat, country.lon, targetDist);
       hud?.showStatusWhisper?.(`Orbiting ${country.name}`, '🛰️');
@@ -2322,6 +2390,7 @@ async function bootVoyageOdyssey() {
   // =========================================================================
 
   dossierUI = new DossierUI(dossierRoot, {
+    onVisitLandmark: visitLandmark,
     globe,
     flagsMap,
     geoData,
@@ -2385,6 +2454,7 @@ async function bootVoyageOdyssey() {
   });
 
   livingWorldStage = new LivingWorldStage(livingWorldRoot, {
+    onVisitLandmark: visitLandmark,
     flagsMap,
     geoData,
     ethnoAudio: audioBridge,
@@ -2404,7 +2474,7 @@ async function bootVoyageOdyssey() {
         const diorama = getSharedLandmarkDiorama();
         if (mode === '3d' || livingWorldStage?.isFullSpread?.()) {
           diorama?.pause?.();
-        } else if (dossierUI?.isOpen?.() && dossierUI.getActiveTab?.() === 'overview') {
+        } else if (dossierUI?.isInspectingModel()) {
           diorama?.resume?.();
         }
       } catch {}
@@ -2414,7 +2484,7 @@ async function bootVoyageOdyssey() {
         const diorama = getSharedLandmarkDiorama();
         if (isSpread || livingWorldStage?.getMode?.() === '3d') {
           diorama?.pause?.();
-        } else if (dossierUI?.isOpen?.() && dossierUI.getActiveTab?.() === 'overview') {
+        } else if (dossierUI?.isInspectingModel()) {
           diorama?.resume?.();
         }
       } catch {}
@@ -2577,7 +2647,6 @@ async function bootVoyageOdyssey() {
     voyageAudio.unlock();
     hud?.dismissWelcome?.();
     if (compareUI?.isOpen?.()) compareUI.close();
-    if (dossierUI?.isOpen?.()) closePortJournal();
     if (typeof hud?.openSearch === 'function') {
       hud.openSearch('', logbook.getSummary());
     } else {
@@ -2592,6 +2661,7 @@ async function bootVoyageOdyssey() {
     countries: normalizedCountries,
     lensConfigs: LENS_CONFIGS,
     callbacks: {
+      onVisitLandmark: visitLandmark,
       onSelectCraft: (craftId) => selectCraft(craftId),
       onDockOrExplore: (isoOrCountry) => dockAndExplore(isoOrCountry),
       onToggleCameraMode: () => toggleCameraMode(),
@@ -2641,8 +2711,8 @@ async function bootVoyageOdyssey() {
       },
       onSurpriseDestination: () => surpriseFromSatellite(),
       onSurprise: () => surpriseFromSatellite(),
-      onZoomIn: () => voyageCamera.zoomBy?.(0.78),
-      onZoomOut: () => voyageCamera.zoomBy?.(1.28),
+      onZoomIn: () => zoomAtlas(.78),
+      onZoomOut: () => zoomAtlas(1.28),
       onResetView: () => voyageCamera.resetNorth?.(),
       onOpenLogbook: () => {
         voyageAudio.unlock();
@@ -2699,6 +2769,14 @@ async function bootVoyageOdyssey() {
         syncControlsPausedState();
       }
     }
+  });
+
+  places = createAtlasPlaces(globe, normalizedCountries, { onSelect: selectAtlasPlace });
+  globe.addFrameListener(() => {
+    const available = isSatelliteMode() && !visiting && !hud.isWelcomeVisible() &&
+      !hud.isDrawerOpen() && !passportQuests?.activeQuest && !passportQuests?.isModalOpen() &&
+      !compareUI?.isOpen() && !dossierUI?.isOpen();
+    places.update(available, selectedPlace?.iso2, selectedPlace?.index);
   });
 
   const bootSummary = logbook.getSummary();
@@ -2762,6 +2840,7 @@ async function bootVoyageOdyssey() {
     onOpenSearch: () => openUnifiedSearch(),
     onToggleMute: () => toggleMute(),
     onEscape: () => {
+      if (hud?.closeSearch() || visiting) return true;
       if (hud?.isWelcomeVisible?.()) {
         hud.dismissWelcome();
         return true;
@@ -2781,6 +2860,10 @@ async function bootVoyageOdyssey() {
       }
       if (livingWorldStage?.isFullSpread?.()) {
         livingWorldStage.setFullSpread(false);
+        return true;
+      }
+      if (livingWorldStage?.isOpen() && livingWorldStage.getMode() !== 'globe') {
+        livingWorldStage.setMode('globe');
         return true;
       }
       if (dossierUI?.isOpen?.()) {
@@ -2933,10 +3016,7 @@ async function bootVoyageOdyssey() {
       }
       syncOrbitalDriftPaused();
     },
-    onZoom: (ratio) => {
-      voyageCamera.applyZoomFactor(ratio);
-      hud?.setCameraModeUI?.(voyageCamera.getMode());
-    },
+    onZoom: zoomAtlas,
     onFirstInteraction: () => {
       voyageAudio.unlock();
       ethnoAudio.unlock();
@@ -3266,12 +3346,14 @@ async function bootVoyageOdyssey() {
     getSense: () => lastSense,
     getCameraState: () => ({
       ...globe.getCameraState(),
+      flying: voyageCamera.isFlying(),
       mode: voyageCamera.getMode(),
       zoomLevel: voyageCamera.getZoomLevel(),
       orbitDistance: voyageCamera.getOrbitDistance?.() ?? null,
       viewCenter: getSafeSatelliteViewCenter(),
       camPosLen: globe.camera ? globe.camera.position.length() : 0
     }),
+    projectPlace: (lat, lon) => globe.projectLatLon(lat, lon),
     getFps: () => globe.fps,
     getCountriesCount: () => normalizedCountries.length,
     getLandmarksCount: () => worldSensor.getAllLandmarksCount(),
@@ -3297,6 +3379,11 @@ async function bootVoyageOdyssey() {
         return [];
       }
     },
+    getPlaceState: () => ({ selected: selectedPlace && { ...selectedPlace }, visiting,
+      layerEnabled: places.enabled, layerVisible: places.active, journal: openPortIso2 }),
+    setPlacesLayer: enabled => places.setActive(enabled),
+    visitLandmark,
+    openSearch: openUnifiedSearch,
     getLandmarkExplorerStats: () => dossierUI?.getExplorerStats() ?? null,
     getDioramaStats: () => {
       try {
