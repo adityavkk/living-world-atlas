@@ -194,6 +194,9 @@ export function getArchetypeVariant(archetype, ctxInfo) {
     return name.includes('nesvizh') ? 'renaissance' : 'baroque';
   }
   if (archetype === 'coastal_dunes') {
+    if (/khor al adaid/.test(name)) return 'inland_sea';
+    if (/ras al jinz/.test(name)) return 'turtle_beach';
+    if (/banc d.arguin/.test(name)) return 'sandbanks';
     if (/curonian|grenen|kolka/.test(name)) return 'baltic';
     if (/lencois/.test(name)) return 'lagoon';
     return /sigatoka/.test(name) ? 'pacific' : 'fog';

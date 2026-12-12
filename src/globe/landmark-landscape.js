@@ -22,6 +22,7 @@ import { underwaterSetting } from './landmark-underwater.js';
 import { siteProportions } from './models/site-forms.js';
 import { addFjordCliffs, laoValley, alongMekong, norwegianCoast } from './landmark-valleys.js';
 import { champDeMars } from './landmark-paris.js';
+import { tidalRelief, tidalStyles } from './models/tidal-dunes.js';
 import { citySite } from './landmark-city-rivers.js';
 import { precinctPlan, precinctPaving } from './landmark-pavement.js';
 import { cityEdge } from './landmark-city-edge.js';
@@ -91,6 +92,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const volcano = modelId === 'volcano_peak';
   const rabaul = volcano && /rabaul/i.test(landmark.name);
   const dunes = modelId==='coastal_dunes';
+  const tidal=dunes && tidalStyles[model.variant];
   const crosses = model.variant==='crosses';
   const lekki=/lekki/i.test(landmark.name), chamonix=/mont blanc/i.test(landmark.name);
   const townId = model.variant === 'bastion' && country.iso2 === 'MT' ? 'valletta' : modelId;
@@ -121,7 +123,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
   }
   if (dunes) for (const m of sculpture.children.slice(1)) {
-    if (m.material.name==='waterFoam' || m.userData.dune || m.geometry.type==='CylinderGeometry') caps.push(m);
+    if (m.material.name==='waterFoam' || (model.variant==='sandbanks' && m.material.name==='sandLight') || m.userData.dune || m.geometry.type==='CylinderGeometry') caps.push(m);
   }
   if (modelId === 'varanasi_ghats') caps.push(foot);
   if (site) for (const mesh of sculpture.children) {
@@ -269,10 +271,11 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
     if (isfahan && abs(x) < 0.17 && z > -0.15 && z < 0.54) y = 0;
     if (quarter==='tirana') y+=smoothstep(-z,.63,1.33)*(.25+.062*waves);
+    if (tidal) return tidalRelief(model.variant,x,z,waves,seaLevel);
     if (dunes) {
       // Carry the spit and its slip faces into the distance. The Brazilian
       // interdune lakes interrupt the dunes instead of enclosing them.
-      const lagoon = model.variant === 'lagoon', fog = model.variant === 'fog';
+      const lagoon = model.variant === 'lagoon';
       const drift = z + .039*sin(17*x+2*sin(19*z)) + .027*waves;
       const rolls = .5+.5*cos(40*drift + sin(13*x));
       const ridges = (1-Math.sqrt(max(0,1-rolls))) * (.84+.21*waves);
@@ -285,7 +288,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       const width = model.variant==='baltic' ? min(strand,.284+z+.071*waves*edge) : strand;
       const lee = smoothstep(width,.02,.13);
       const hill = max(0,1-hypot(x*5,(z+.032+.022*sin(26*x))*10));
-      const dune = (.052+.02*waves)*ridges + hill*(fog?.115:.065);
+      const dune = (.052+.02*waves)*ridges + hill*.065;
       const heel = .015+lee*dune + .008*edge*waves;
       return lerp(seaLevel-.025,heel,smoothstep(width,-.018,.009));
     }
@@ -574,7 +577,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       tint.lerp(volcanicSoil, .81*(1-smoothstep(r+.03*sin(27*x+19*z),.11,.37)));
     }
     if (dunes) {
-      const light = model.variant==='lagoon' ? 0xf2ecdf : model.variant==='fog' ? 0xe3bb84 : 0xe2c78e;
+      const light = tidal ? tidal.sand : model.variant==='lagoon' ? 0xf2ecdf : 0xe2c78e;
       tint.setHex(light).multiplyScalar(1+.065*sin(38*z+sin(x*12)));
     }
     if (channel) tint.lerp(rainforest,0.71*(1-smoothstep(y,level,level+0.006)));
@@ -673,7 +676,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   let surface;
   if (sea) {
     const water = new THREE.MeshStandardMaterial({
-      color: dunes && model.variant==='lagoon' ? 0x1ebab9 : canyon ? 0x29acb1 : modelId === 'ha_long_bay' ? 0x1aabb2 : habitat.water,
+      color: tidal ? tidal.water : dunes && model.variant==='lagoon' ? 0x1ebab9 : canyon ? 0x29acb1 : modelId === 'ha_long_bay' ? 0x1aabb2 : habitat.water,
       roughness: 0.26, metalness: 0.12
     });
     const lake = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), water);
@@ -781,7 +784,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
   }
   if (merv) mervEarthworks(put, height, random);
-  const wildlife = mineral && /etosha/i.test(landmark.name) ? 'elephant' : modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
+  const wildlife = model.variant==='turtle_beach' ? 'turtle' : mineral && /etosha/i.test(landmark.name) ? 'elephant' : modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
   if (mekong) alongMekong(put, height, luang, random);
   if (harbor && !site) harborFront(put, random, seaLevel, height);
   if (modelId === 'geiranger') addFjordCliffs(group, put, quality, sculpture, caps);
@@ -837,7 +840,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (mapped==='shibuya' && abs(x)<.125 && z>-.40) continue;
     if (mapped==='brandenburg_gate' && x<-.12 && z<-.135) continue;
     if (dunes) {
-      if (model.variant==='fog'||model.variant==='lagoon'||y>.026) continue;
+      if (tidal||model.variant==='lagoon'||y>.026) continue;
       if (model.variant==='baltic') {
         const h = .009+.018*random();
         put('trunk',0x544633,x,y+h*.24,z,.002,h*.53,.002);
@@ -998,6 +1001,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (/mont blanc/i.test(landmark.name)) startYaw=.07;
   if (bandiagara || saltPan || /icehotel|rotorua/i.test(landmark.name)) startYaw=.08;
   if (mapped === 'bissau') startYaw=.72;
+  if (tidal) startYaw=tidal.yaw;
   if (mapped === 'tunis') startYaw=-.44;
   if (mapped === 'shibuya') startYaw=.12;
   if (mapped === 'kuwait_towers') startYaw=2.68;
@@ -1007,7 +1011,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (modelId === 'plovdiv_theatre') startYaw=.18;
   if (mapped==='brandenburg_gate') startYaw=.15;
   if (mineral) startYaw=mineral.yaw;
-  const startTilt = mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  const startTilt = tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
   const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
     agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :

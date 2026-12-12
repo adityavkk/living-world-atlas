@@ -326,6 +326,7 @@ export class LandmarkWorld {
   fit() {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
+    if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
     if (this.model.modelId === 'ancient_ruins' && this.model.form === 6) this.home = Math.max(this.home, 0.484);
     if (this.land.wildlife) this.home = Math.min(1.52, Math.max(this.home, 0.52, 0.53 / this.camera.aspect));
@@ -787,7 +788,7 @@ export class LandmarkWorld {
     this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night);
     this.scene.fog.near = Math.max(0.04, d - 0.055);
-    const visibility = this.land.underwater ? 0.45 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
+    const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
       this.site.visible && d < 1.34 && !this.free ? this.quality.level : 0);

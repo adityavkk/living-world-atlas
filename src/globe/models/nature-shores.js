@@ -1,3 +1,4 @@
+import { tidalDunes, tidalStyles } from './tidal-dunes.js';
 import { freshwater } from './freshwater.js';
 import { uplandLake } from './nature-peaks.js';
 import { wetlandScene } from './wetland-scenes.js';
@@ -7,11 +8,11 @@ import { addDune, addSurf } from './nature-relief.js';
 
 export function coastalDunes(ctx, { variant = 'baltic' } = {}) {
   const lagoon = variant === 'lagoon';
-  const fog = variant === 'fog';
+  if(tidalStyles[variant])return tidalDunes(ctx,variant);
   const pacific = variant === 'pacific';
   const baltic = variant === 'baltic';
-  const light = lagoon ? 'saltCrust' : fog ? 'sandstone' : 'sandLight';
-  const shade = lagoon ? 'marbleWarm' : fog ? 'adobe' : 'ochrePlaza';
+  const light = lagoon ? 'saltCrust' : 'sandLight';
+  const shade = lagoon ? 'marbleWarm' : 'ochrePlaza';
   addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 26 : 14, lagoon ? 'travertineLt' : 'oceanDeep');
   if (lagoon) {
     for (const [x, z, r] of [[-0.03, 0.077, 0.074], [0.046, 0.004, 0.078], [-0.052, -0.06, 0.065]]) {
@@ -26,16 +27,10 @@ export function coastalDunes(ctx, { variant = 'baltic' } = {}) {
     addSurf(ctx, 0.026, 0.008, 0.108, 1.32, 0.84);
   }
   addDune(ctx, -0.005, -0.067, 0.102, baltic ? 0.074 : 0.081, 0.062, -0.14, shade);
-  addDune(ctx, -0.016, -0.023, 0.116, fog ? 0.151 : baltic ? 0.056 : 0.112, 0.074, 0.24, light);
+  addDune(ctx, -0.016, -0.023, 0.116, baltic ? 0.056 : 0.112, 0.074, 0.24, light);
   addDune(ctx, 0.045, 0.03, 0.084, baltic ? 0.037 : 0.065, 0.044, 0.34, shade);
   addDune(ctx, -0.052, 0.043, 0.074, 0.049, 0.039, 0.18, light);
-  if (fog) {
-    // Low sea fog trailing inland above the surf and black rock skerries.
-    for (const [x, y, z] of [[-0.048, 0.046, 0.08], [0.014, 0.041, 0.086], [0.058, 0.033, 0.07]]) {
-      addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, y, z, 2.54, 0.32, 0.84);
-      addPoly(ctx, 'icosa', 0.014, 'basalt', x, 0.014, z + 0.022, 1.32, 0.66, 0.86);
-    }
-  } else if (baltic) {
+  if (baltic) {
     // A belt of wind-pruned Scots pine along the sheltered lagoon shore.
     for (const sign of [-1, 1]) {
       for (let i = 0; i < (ctx.hi ? 12 : 6); i++) {

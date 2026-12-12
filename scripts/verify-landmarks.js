@@ -105,6 +105,9 @@ const expectedRoutes = [
   [/majuro atoll/, 'coral_atoll', 'majuro'],
   [/curonian spit/, 'coastal_dunes', 'baltic', 'dunes'],
   [/lencois maranhenses/, 'coastal_dunes', 'lagoon', 'dunes'],
+  [/khor al adaid/, 'coastal_dunes', 'inland_sea', 'dunes'],
+  [/ras al jinz/, 'coastal_dunes', 'turtle_beach', 'dunes'],
+  [/banc d.arguin/, 'coastal_dunes', 'sandbanks', 'dunes'],
   [/skeleton coast/, 'coastal_dunes', 'fog', 'dunes'],
   [/sigatoka/, 'coastal_dunes', 'pacific', 'dunes'],
   [/schonbrunn|rundale|drottningholm/, 'lowland_palace', 'baroque', 'park'],
@@ -251,7 +254,19 @@ function checkLandscape(landmark, country, model, label) {
     const low=makeLandscape(landmark,country,model,0);
     assert(!low.surface,label+' low quality must skip reflection pass');
   }
-  if (model.modelId==='coastal_dunes' && model.variant!=='lagoon') {
+  if (model.variant==='inland_sea') {
+    for(const z of [-.04,0,.05,.10,.16,.2]) {
+      const centre=.063*Math.sin(12*z);
+      assert(landscape.terrainHeight(centre,z)<.01,label+' blocked tidal channel');
+      for (const x of [-.3,.3]) assert(landscape.terrainHeight(x,z)>.011,label+' missing flanking dune');
+    }
+  } else if(model.variant==='sandbanks') {
+    for(const x of [-.26,0,.26]) {
+      const heights=Array.from({length:31},(_,i)=>landscape.terrainHeight(x,-.25+i*.015));
+      assert(heights[0]>.011 && heights.at(-1)<.01,label+' missing desert or sea');
+      assert(heights.slice(13,26).some(h=>h>.011) && heights.slice(13,26).some(h=>h<.01),label+' missing tidal channels');
+    }
+  } else if (model.modelId==='coastal_dunes' && model.variant!=='lagoon') {
     for(const x of [-.26,0,.26]) {
       assert(landscape.terrainHeight(x,0)>.011,label+' interrupted coastal sand');
       assert(landscape.terrainHeight(x,.20)<.01,label+' land across open water');
