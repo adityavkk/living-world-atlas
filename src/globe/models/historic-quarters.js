@@ -98,10 +98,18 @@ export function excavation(ctx, cliffs) {
     }
   }
   for (let i = -3; i <= 3; i++) for (let j = cliffs ? 1 : -2; j <= 2; j++) {
+    if (!cliffs && ((i + 5) * 17 + j * 7 + ctx.form) % 5 === 0) continue;
     const x = 0.03 * i, z = j * 0.033;
-    const y = 0.012 + 0.002 * ((i + 3 + j) % 2);
+    const y = 0.012;
     addBox(ctx, 0.029, 0.014, 0.004, 'adobe', x, y, z);
     addBox(ctx, 0.004, 0.009 + 0.004 * Math.abs(i), 0.033, 'brick', x - 0.013, y, z + 0.016);
   }
-  if (!cliffs) for (let i = 0; i < 4; i++) addCyl(ctx, 0.042 - i * 0.007, 0.05 - i * 0.007, 0.022, 16, 'sandstone', -0.036, 0.012 + i * 0.022, -0.042);
+  if (cliffs) return;
+  if (ctx.form % 2) {
+    for (let i = 0; i < 3; i++) {
+      addBox(ctx, 0.083 - i * 0.013, 0.018, 0.054 - i * 0.012, 'adobe', 0.034, 0.012 + i * 0.018, -0.025);
+    }
+    return;
+  }
+  for (let i = 0; i < 4; i++) addCyl(ctx, 0.042 - i * 0.007, 0.05 - i * 0.007, 0.022, 16, 'sandstone', -0.036, 0.012 + i * 0.022, -0.042);
 }

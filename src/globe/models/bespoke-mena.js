@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addPyramid, addDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addOnionDome, addTree } from './primitives.js';
+import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addOnionDome, addTree } from './primitives.js';
 
 function plateau(ctx, material = 'sandLight') {
   addCyl(ctx, 0.146, 0.151, 0.012, ctx.hi ? 24 : 12, material);
@@ -14,6 +14,148 @@ function batter(ctx, x, y, z, width, height, depth, taper, material) {
   group.scale.z = depth / width;
   ctx.group.add(group);
   addCyl({ ...ctx, group }, radius * taper, radius, height, 4, material, 0, 0, 0, 0, Math.PI / 4);
+}
+
+// Join rounded cross sections along the spine or up the head. Each row gives
+// the station, the lower and upper extent, half breadth and lateral offset.
+function sphinxSurface(ctx, name, stone, sections, upright = false, open = false) {
+  return attachMesh(ctx, 'sphinx_' + name, () => {
+    const count = ctx.hi ? 16 : 8;
+    const positions = [], indices = [];
+    const curve = t => Math.sign(t) * Math.abs(t) ** 0.68;
+    for (const [station, low, high, breadth, offset = 0] of sections) {
+      const start = positions.length / 3;
+      for (let i = 0; i < count; i++) {
+        const angle = TWO_PI * i / count;
+        const v = (high + low + (high - low) * curve(Math.cos(angle))) / 2;
+        const z = breadth * curve(Math.sin(angle));
+        if (upright) positions.push(v, station, offset - z);
+        else positions.push(station, v, offset + z);
+        if (start) {
+          const a = start + i, b = start + (i + 1) % count;
+          indices.push(a - count, b - count, a, a, b - count, b);
+        }
+      }
+    }
+    const end = positions.length / 3 - count;
+    if (!open) {
+      for (let i = 1; i < count - 1; i++) {
+        indices.push(0, i + 1, i, end, end + i, end + i + 1);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }, stone);
+}
+
+function greatSphinx(ctx) {
+  const group = new THREE.Group();
+  group.position.set(0.025, 0.012, 0.104);
+  group.rotation.y = -0.43;
+  group.scale.setScalar(0.001);
+  ctx.group.add(group);
+  const s = { ...ctx, group };
+
+  // The back dips behind the shoulders. The folded hind legs wrap around
+  // the flanks and end in low heels against the bedrock.
+  sphinxSurface(s, 'body', 'sandstone', [
+    [-34, 0, 5, 3], [-32, 0, 8.5, 6.2], [-26, 0, 10.3, 7.4], [-18, 0, 10, 7],
+    [-8, 0, 9.2, 6.3], [1, 0, 10.2, 6.9], [8, 0, 13, 8], [13, 0, 14, 8.4],
+    [16, 0, 13.6, 7.6], [19, 0, 10.7, 5.6], [20, 0, 5, 3.7]
+  ]);
+  for (const side of [-1, 1]) {
+    sphinxSurface(s, 'haunch', 'sandstone', [
+      [-33, 0, 4, 1.8, 5], [-29, 0, 7.7, 3.7, 6], [-23, 0, 9, 4.4, 6],
+      [-18, 0, 8, 3.8, 6.1], [-14, 0, 4.5, 2.8, 6.6], [-9, 0, 3, 2, 7],
+      [-6, 0, 1.8, 1.4, 7]
+    ]).scale.z = side;
+    sphinxSurface(s, 'paw', 'sandstone', [
+      [4, 0, 4, 1.5, 4.4], [8, 0, 9, 3.4, 5.3], [12, 0, 10, 3.8, 5.6], [17, 0, 6, 3.4, 5.6],
+      [21, 0, 3.6, 3.1, 5.8], [29, 0, 3.1, 2.8, 5.8], [33, 0, 3.6, 3.1, 5.8],
+      [35, 0, 2.5, 2.6, 5.8]
+    ]).scale.z = side;
+    if (ctx.hi) {
+      for (const toe of [-1, 0, 1]) {
+        addSphere(s, 1.2, 8, 5, 'sandstone', 35 - 0.4 * Math.abs(toe), 1.44, 5.8 * side + toe * 1.9, 1.6, 1.2, 0.89);
+      }
+    }
+  }
+  // The small red granite Dream Stele between the forelegs.
+  addBox(s, 1.3, 4, 4, 'roseStone', 20.6, 0, 0);
+  if (ctx.hi) addSphere(s, 2, 10, 6, 'roseStone', 20.6, 4, 0, 0.32, 0.8, 1);
+
+  // The nemes flares over the shoulders, narrowing beside the cheeks.
+  // Recess the edges of successive folds into the stone.
+  const nemes = [
+    [9, 8, 16.4, 6.6], [10.7, 7.3, 17.9, 9.6], [12.6, 8, 18.5, 8.3],
+    [14.5, 8.9, 18.3, 6.9], [16.4, 9.8, 18.1, 5.5], [18.3, 10, 18.4, 6.2],
+    [20.2, 10.5, 20.8, 7.5], [22.1, 11.5, 20.8, 6]
+  ];
+  if (ctx.hi) {
+    for (let i = 0; i < nemes.length - 1; i++) {
+      const a = nemes[i], b = nemes[i + 1];
+      const lip = a.map((value, j) => value + 0.8 * (b[j] - value));
+      const groove = [lip[0] + 0.18, lip[1] + 0.25, lip[2] - 0.25, lip[3] - 0.3];
+      sphinxSurface(s, 'fold' + i, 'sandstone', [a, lip], true, true);
+      sphinxSurface(s, 'groove' + i, 'cocoaHillLt', [lip, groove, b], true, true);
+    }
+  } else {
+    sphinxSurface(s, 'nemes', 'sandstone', nemes, true, true);
+  }
+  sphinxSurface(s, 'crown', 'sandstone', [nemes.at(-1), [22.9, 12.4, 20, 4.9], [23.2, 14, 18, 3]], true);
+  sphinxSurface(s, 'face', 'adobe', [
+    [13.3, 16, 19.5, 1.9], [14.2, 15, 20.6, 2.8], [15.8, 15, 20.8, 3.6],
+    [17.1, 15, 20.55, 3.9], [18.2, 15, 20.2, 3.8], [19.1, 15, 20.9, 4.2],
+    [20, 15, 20, 4.5]
+  ], true);
+  if (ctx.hi) {
+    for (const side of [-1, 1]) {
+      addSphere(s, 1, 8, 6, 'adobe', 17.9, 17.2, side * 4.6, 1.1, 1.5, 0.8);
+      addSphere(s, 1, 8, 5, 'cocoaHill', 20.2, 17.9, side * 1.85, 0.38, 0.42, 1.2);
+      addSphere(s, 1, 8, 5, 'sandstone', 20.35, 18.65, side * 1.8, 0.6, 0.48, 1.8);
+    }
+    addSphere(s, 1, 8, 6, 'adobe', 20.6, 17.4, 0, 0.74, 1.25, 0.72);
+    addSphere(s, 1, 8, 5, 'cocoaHillLt', 20.65, 15.3, 0, 0.44, 0.29, 1.6);
+  }
+}
+
+function khafreCauseway(ctx) {
+  const group = new THREE.Group();
+  group.position.set(0.085, 0.012, 0.039);
+  group.rotation.y = -0.1;
+  group.scale.setScalar(0.001);
+  ctx.group.add(group);
+  const c = { ...ctx, group };
+
+  // Flagstones between the surviving sections of the causeway walls.
+  const bays = ctx.hi ? 8 : 3;
+  const length = 34 / bays;
+  for (let i = 0; i < bays; i++) {
+    const z = (i + 0.5) * length;
+    addBox(c, 10, 1.1, length - 0.18, i % 3 ? 'travertine' : 'limestone', 0, 0, z);
+    for (const side of [-1, 1]) {
+      if (ctx.hi && (i === 4 + side || i === 6 + side)) continue;
+      addBox(c, 2.2, 2.3 + 0.55 * ((i + side + 1) % 3), length - 0.15, 'sandstone', side * 6, 0, z);
+    }
+  }
+  // The valley temple's open court, entrances and broken granite colonnade.
+  addBox(c, 34, 1.2, 26, 'travertine', 0, 0, 47);
+  for (const side of [-1, 1]) {
+    addBox(c, 12, 5, 4, 'sandstone', side * 11, 1.2, 36);
+    addBox(c, 4, side < 0 ? 3.6 : 6, 15, 'sandstone', side * 15, 1.2, 45.5);
+    addBox(c, 6, 5.4, 7, 'sandstone', side * 14, 1.2, 56.5);
+    if (ctx.hi) {
+      for (const z of [41, 47, 53]) {
+        addBox(c, 3, side > 0 && z === 53 ? 3 : 7, 3, 'roseStone', side * 6, 1.2, z);
+      }
+      addBox(c, 3.5, 2, side < 0 ? 15 : 9, 'adobe', side * 6, 8.2, side < 0 ? 47 : 44);
+    }
+  }
+  addBox(c, 13, 4.3, 4, 'sandstone', 0, 1.2, 58);
+  addBox(c, 3, 0.5, 1.6, 'lanternWarm', 8.7, 1.2, 58);
 }
 
 export const builders = {
@@ -38,10 +180,9 @@ export const builders = {
     addPoly(ctx, 'dodeca', 0.051, 'olive', -0.01, 0.14, -0.011, 1.41, 0.59, 1.17);
   },
 
-  // 4. GREAT PYRAMIDS OF GIZA & SPHINX (EG) — TRUE 51.8° Broad Egyptian Proportions!
+  // Giza plateau with Khufu, Khafre and Menkaure.
   giza_pyramids(ctx) {
     const hi = ctx.hi;
-    // Warm sunlit Sahara desert plateau base + subtle undulating sand dunes
     addCyl(ctx, 0.146, 0.152, 0.012, hi ? 20 : 12, 'sandLight', 0, 0, 0);
     // Give each base its own clear footprint, including the subsidiary
     // pyramids and eastern causeway. Keep the distinct face slopes.
@@ -50,46 +191,29 @@ export const builders = {
       { x: 0.068, z: -0.016, w: 0.053, h: 0.070 },
       { x: -0.059, z: 0.057, w: 0.028, h: 0.035 }
     ];
-    for (const { x, z, w, h } of pyramids) {
+    for (const { x, z, w } of pyramids) {
       addBox(ctx, w * 2.025, 0.002, w * 2.025, 'travertine', x, 0.012, z);
+    }
+    for (const { x, z, w, h } of [pyramids[0], pyramids[2]]) {
       addPyramid(ctx, w, h, 'sandstone', x, 0.014, z);
     }
+    // Fit the surviving casing and its lowest limestone course flush with
+    // Khafre's slope, preserving the original height and footprint.
     const { x, z, w, h } = pyramids[1];
-    // Khafre retains its pale limestone casing at the summit.
-    addPyramid(ctx, w * 0.26, h * 0.26, 'marbleWarm', x, 0.014 + h * 0.75, z);
+    const r = w * Math.SQRT2;
+    addCyl(ctx, r * 0.26, r, h * 0.74, 4, 'sandstone', x, 0.014, z, 0, Math.PI / 4);
+    addCyl(ctx, r * 0.22, r * 0.26, h * 0.04, 4, 'limestone', x, 0.014 + h * 0.74, z, 0, Math.PI / 4);
+    addPyramid(ctx, w * 0.22, h * 0.22, 'travertine', x, 0.014 + h * 0.78, z);
     for (let i = 0; i < 3; i++) {
       addPyramid(ctx, 0.008, 0.010, 'travertine', -0.079 + i * 0.019, 0.012, 0.100);
     }
     if (hi) {
-      addBox(ctx, 0.011, 0.001, 0.065, 'travertine', 0.054, 0.012, 0.069, 0, -0.38);
       for (let i = 0; i < 7; i++) {
         addBox(ctx, 0.006, 0.003, 0.012, 'sandstone', -0.094 + i * 0.014, 0.012, 0.019);
       }
     }
-
-    // Sphinx and valley temple below Khafre.
-    const spX = 0.036;
-    const spZ = 0.110;
-    const spRot = -0.26;
-    const spGroup = new THREE.Group();
-    spGroup.position.set(spX, 0.012, spZ);
-    spGroup.rotation.y = spRot;
-    spGroup.scale.set(0.64, 0.34, 0.59);
-    const sCtx = { ...ctx, group: spGroup };
-    // Reclining lion body & sculpted haunches
-    addBox(sCtx, 0.056, 0.020, 0.022, 'travertine', -0.008, 0, 0);
-    addBox(sCtx, 0.022, 0.014, 0.026, 'sandstone', -0.024, 0, 0);
-    // Outstretched parallel lion paws & Dream Stele between them
-    addBox(sCtx, 0.032, 0.009, 0.007, 'travertineLt', 0.028, 0, -0.008);
-    addBox(sCtx, 0.032, 0.009, 0.007, 'travertineLt', 0.028, 0,  0.008);
-    addBox(sCtx, 0.005, 0.013, 0.008, 'roseStone',    0.024, 0.002, 0);
-    // Elevated chest & royal Nemes trapezoidal headdress + serene face
-    addBox(sCtx, 0.018, 0.024, 0.020, 'travertine', 0.016, 0.016, 0);
-    addCyl(sCtx, 0.011, 0.017, 0.022, 4, 'sandstone', 0.016, 0.030, 0, 0, Math.PI * 0.25, 0);
-    addBox(sCtx, 0.012, 0.015, 0.012, 'travertineLt', 0.022, 0.032, 0);
-    // Warm desert torch / Sound & Light uplight beside the Sphinx
-    addSphere(sCtx, 0.006, 6, 4, 'lanternWarm', 0.044, 0.009, 0.014);
-    ctx.group.add(spGroup);
+    khafreCauseway(ctx);
+    greatSphinx(ctx);
   },
 
   // 13. KARNAK TEMPLE COMPLEX (EG) — Monumental Twin Sandstone Pylons + Hypostyle Papyrus Columns + Obelisk!

@@ -7,8 +7,16 @@ export function regionLabels(host, world, sites) {
   const projection = camera.projectionMatrix.clone();
   const rotation = world.earth.quaternion.clone();
   const pool = [];
+  const mask = world.dots.geometry.getAttribute('occluded');
   return (visible) => {
-    if (!visible) { host.hidden = true; return; }
+    if (!visible) {
+      if (!host.hidden) {
+        mask.array.fill(0);
+        mask.needsUpdate = true;
+        host.hidden = true;
+      }
+      return;
+    }
     const now = performance.now();
     if (!host.hidden && (now - last < 75 || (inverse.equals(camera.matrixWorldInverse) &&
         projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)))) return;
@@ -57,5 +65,18 @@ export function regionLabels(host, world, sites) {
       if (accepted.length >= (width < 700 ? 3 : 7)) break;
     }
     for (let i = accepted.length; i < pool.length; i++) pool[i].hidden = true;
+    // Keep every site in the CPU pick list. The GPU only draws a single
+    // representative of a tight cluster and skips dots behind the labels.
+    const spacing = Math.min(21, world.distance * 3);
+    const displayed = accepted.slice();
+    mask.array.fill(0);
+    for (const c of candidates) {
+      if (accepted.includes(c)) continue;
+      const hidden = accepted.some(o => Math.abs(o.x - c.x) < w / 2 && c.y < o.y - 5 && c.y > o.y - 60) ||
+        displayed.some(o => (o.x - c.x) ** 2 + (o.y - c.y) ** 2 < spacing ** 2);
+      if (hidden) mask.array[c.i] = 1;
+      else displayed.push(c);
+    }
+    mask.needsUpdate = true;
   };
 }

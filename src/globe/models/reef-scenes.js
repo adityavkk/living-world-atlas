@@ -4,7 +4,7 @@ import {
   addTorus, addTree, attachMesh
 } from './primitives.js';
 
-const scenes = { reef_shelf: reefShelf, whale_bay: whaleBay, archipelago, blowholes, causeway };
+const scenes = { sculpture_garden: sculptureGarden, reef_shelf: reefShelf, whale_bay: whaleBay, archipelago, blowholes, causeway };
 
 export function reefScene(ctx, variant) {
   if (!Object.hasOwn(scenes, variant)) return false;
@@ -116,10 +116,13 @@ function islet(ctx, x, z, r, h, yaw) {
 }
 
 function archipelago(ctx) {
-  islet(ctx, -0.043, -0.052, 0.054, 0.123, 0.46);
-  islet(ctx, 0.059, -0.065, 0.041, 0.069, -0.85);
-  islet(ctx, 0.078, 0.025, 0.045, 0.085, -0.7);
-  islet(ctx, -0.088, 0.033, 0.035, 0.051, 1.12);
+  const form = ctx.form || 0;
+  const heights = [[0.052, 0.034, 0.031], [0.108, 0.049, 0.069], [0.031, 0.081, 0.04],
+    [0.087, 0.108, 0.055], [0.061, 0.024, 0.048], [0.137, 0.112, 0.131]][form];
+  islet(ctx, -0.043, -0.052, 0.054, heights[0], 0.46);
+  if (form !== 1) islet(ctx, 0.059, -0.065, 0.041, heights[1], -0.85);
+  islet(ctx, 0.078, 0.025, 0.045, heights[2], -0.7);
+  if (form !== 2 && form !== 3) islet(ctx, -0.088, 0.033, 0.035, 0.051, 1.12);
   islet(ctx, -0.016, 0.089, 0.031, 0.035, -0.1);
   surf(ctx, -0.043, -0.052, 0.067, 1.52, 1.42);
   surf(ctx, 0.078, 0.025, 0.054, 0.36, 1.36);
@@ -285,4 +288,31 @@ function causeway(ctx) {
   for (const x of [0.011, 0.037]) addStrut(ctx, [x, 0.022, 0.073], [x, 0.017, 0.093], 0.002, 0.002, 'woodWarm');
   surf(ctx, 0, 0, 0.131, 3.67, 1.19);
   surf(ctx, 0, 0, 0.132, 0.43, 1.17);
+}
+
+// Sculptures colonised by corals at Molinere. Weathered stone figures
+// stand in a circle, with joined hands following the circumference.
+function sculptureGarden(ctx) {
+  const n = ctx.hi ? 15 : 11, r = 0.071;
+  for (let i = 0; i < n; i++) {
+    const a = i * TWO_PI / n;
+    const x = r * Math.sin(a), z = r * Math.cos(a);
+    const stone = ['graniteLt', 'travertine', 'limestone'][i % 3];
+    const shoulder = 0.069 + 0.003 * Math.cos(i * 7);
+    addPoly(ctx, 'icosa', 0.027, i % 2 ? 'sandLight' : 'granite', x, 0.012, z, 1.1, 0.25, 0.92);
+    addCyl(ctx, 0.012, 0.009, shoulder - 0.044, 8, stone, x, 0.044, z);
+    addSphere(ctx, 0.009, 8, 6, stone, x, shoulder + 0.009, z, 0.93, 1.22, 0.98);
+    addSphere(ctx, 0.009, 7, 4, i % 2 ? 'granite' : 'olive', x, shoulder + 0.016, z, 1, 0.52, 1);
+    for (const sign of [-1, 1]) {
+      const dx = sign * Math.cos(a), dz = -sign * Math.sin(a);
+      const hand = a + sign * Math.PI / n;
+      taper(ctx, new THREE.Vector3(x + dx * 0.009, shoulder - 0.003, z + dz * 0.009),
+        new THREE.Vector3(r * Math.sin(hand), 0.051, r * Math.cos(hand)), 0.004, stone);
+      taper(ctx, new THREE.Vector3(x + dx * 0.005, 0.046, z + dz * 0.005),
+        new THREE.Vector3(x + dx * 0.006, 0.015, z + dz * 0.006), 0.005, stone);
+    }
+  }
+  staghorn(ctx, -0.084, -0.06, 0.73, 'coralPink', 0.6);
+  tableCoral(ctx, 0.087, 0.052, 0.72);
+  fish(ctx, -0.015, 0.01, 0.012, 'gold');
 }

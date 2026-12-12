@@ -121,7 +121,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   const fingers = new Map();
   let listMode = '', choices = [];
   let mode = 'orbit', closed = false, lastState = '', lastTap;
-  const resize = () => world.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
+  let shortView = false;
+  const resize = () => {
+    world.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
+    const short = stage.clientHeight <= 560;
+    if (short !== shortView) collapse(short);
+    shortView = short;
+  };
   const observer = new ResizeObserver(resize);
 
   let announcementFrame;
@@ -154,7 +160,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   }
 
   function arrive(id, initial) {
-    collapse(false);
+    collapse(shortView);
     toggleTools(false);
     control('nearby').setAttribute('aria-expanded', 'false');
     panel.hidden = details.hidden = true;
@@ -315,7 +321,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (state === lastState) return;
     lastState = state;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
-    if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(false);
+    if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);
     dialog.classList.toggle('lx-closeup', closeUp);
     dialog.classList.toggle('lx-orbital', orbital);
     dialog.classList.toggle('lx-panning', mode === 'pan');
@@ -506,6 +512,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       modelId: world.model.modelId,
       country: sites[world.index].country.iso2,
       total: sites.length,
+      resources: { ...globe.renderer.info.memory },
       neighbors: world.cache.size,
       flight: world.flight,
       opening: world.opening > 0,

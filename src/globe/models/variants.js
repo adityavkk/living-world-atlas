@@ -114,11 +114,12 @@ export function getArchetypeVariant(archetype, ctxInfo) {
     if (/mesopotamian marshes|okavango|pantanal|delta|sudd|wetland|flyway|djoudj|floodplain|inagua|river mouth|estuary|hula valley|korgalzhyn|rusizi|chitwan|kaziranga/.test(name)) return 'delta';
   }
   if (archetype === 'coral_atoll') {
+    if (/molinere/.test(name)) return 'sculpture_garden';
     if (/whale|humpback/.test(name)) return 'whale_bay';
     if (/blowholes|coral pinnacles/.test(name)) return 'blowholes';
     if (/tarawa|maneaba/.test(name)) return 'causeway';
     if (/archipelago|cays|islands|raja ampat|marovo|poilao|rennell|m[oó]heli|skull island/.test(name)) return 'archipelago';
-    if (/reef|marine park|marine conservation|hanifaru|chuuk|molinere/.test(name)) return 'reef_shelf';
+    if (/reef|marine park|marine conservation|hanifaru|chuuk/.test(name)) return 'reef_shelf';
   }
   if (archetype === 'alpine_peak' && getAlpinePeakVariant(ctxInfo) === 'snowy') {
     if (/lake|pleso|hallstatt|pokhara/.test(name)) return 'alpine_lake';
@@ -133,6 +134,7 @@ export function getArchetypeVariant(archetype, ctxInfo) {
     if (/botanic|botanical/.test(name)) return 'botanic';
   }
   if (archetype === 'colonial_plaza') {
+    if (/dili waterfront/.test(name)) return 'quayside';
     if (['VN','MY','PH','TL'].includes(iso)) return 'shophouses';
     if (/bay|island|promenade|port |riverfront|rambla|grand-bassam|cartagena|bridgetown|havana|bolama|monrovia|valparaiso|casco viejo|paramaribo|levuka|togoville/.test(name)) return 'quayside';
   }

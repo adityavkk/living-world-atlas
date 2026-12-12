@@ -132,15 +132,18 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
   const positions = new Float32Array(sites.length * 3);
   sites.forEach(({ landmark }, i) => latLonToVec3(landmark.lat, landmark.lon, RADIUS + 0.016).toArray(positions, i * 3));
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('occluded', new THREE.BufferAttribute(new Uint8Array(sites.length), 1));
   const dots = new THREE.Points(geometry, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: `
+      attribute float occluded;
       uniform float dotSize, selected;
       varying float isSelected, visibleSide;
       void main(){
         vec4 p=modelViewMatrix*vec4(position,1.);
         visibleSide=dot(normalize(normalMatrix*position),normalize(-p.xyz));
         isSelected=abs(float(gl_VertexID)-selected)<.5?1.:0.;
+        if(occluded>.5 && isSelected<.5) visibleSide=-1.;
         gl_PointSize=dotSize*(1.+isSelected*.95);
         gl_Position=projectionMatrix*p;
       }`,
@@ -270,6 +273,8 @@ export class LandmarkWorld {
     const { country, landmark } = this.sites[index];
     const model = createLandmarkModel(landmark, country, { detail: 'diorama' });
     const land = makeLandscape(landmark, country, model, this.quality.level);
+    for (const cap of land.caps) model.group.remove(cap);
+    land.caps.length = 0;
     return { model, land, root: new THREE.Group().add(land.group, batchTurntable(model.group)) };
   }
 
@@ -537,7 +542,10 @@ export class LandmarkWorld {
     // Keep the skyline in profile as the last clouds part, then ease
     // into the local camera without changing the orbital projection.
     const overhead = this.free ? 1 : smoothstep(d, Math.max(1.17, this.home), 2.04) ** 1.5;
-    const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead);
+    // Bank through the cloud deck, returning to a geodetic nadir at
+    // orbital height. The terrain and the two cloud faces move in parallax.
+    const bank = this.free ? 0 : 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
+    const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead) - bank;
     const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
     const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
     const camera = this.camera;
@@ -558,7 +566,7 @@ export class LandmarkWorld {
     u.coverage.value = this.free ? 1 : smoothstep(d, 2.04, 2.35);
     u.approach.value = this.free ? 1 : smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
-    u.dotSize.value = renderer.getPixelRatio() * (6 + 7 * (1 - smoothstep(d, 2, 24)));
+    u.dotSize.value = renderer.getPixelRatio() * (6 + 4 * (1 - smoothstep(d, 4, 22)) + 5 * (1 - smoothstep(d, 0.9, 5)));
     this.earth.visible = u.coverage.value > 0;
     // Warm the district buffers once behind the opaque Earth. Uploading
     // them during the first transparent cloud frame can stall the descent.

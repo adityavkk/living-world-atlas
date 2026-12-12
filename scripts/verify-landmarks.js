@@ -14,7 +14,27 @@ import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
+// Use the catalogue's independent subject labels to catch a match on an
+// incidental word in a tagline. Mixed sites have both human and natural
+// features, e.g. a citadel above a gorge or a bridge in a national park.
+const subjects = {
+  natural: 'lake_wetland alpine_peak desert_arch_dunes waterfall_canyon baobab_savanna coastal_lighthouse karst_caves coral_atoll glacier_fjord rainforest_canopy megalith_monoliths salt_flat_mirror coastal_dunes volcano_peak terraced_hills geothermal_springs',
+  wildlife: 'lake_wetland alpine_peak desert_arch_dunes waterfall_canyon baobab_savanna coastal_lighthouse karst_caves coral_atoll rainforest_canopy steppe_yurt salt_flat_mirror coastal_dunes volcano_peak',
+  city: 'adobe_citadel mosque_minaret fortress_castle ancient_ruins colonial_plaza historic_hall cathedral_spire modern_skyline lowland_palace pagoda_temple aqueduct_bridge timber_village',
+  heritage: 'lake_wetland adobe_citadel mosque_minaret alpine_peak fortress_castle ancient_ruins colonial_plaza desert_arch_dunes historic_hall cathedral_spire waterfall_canyon baobab_savanna coastal_lighthouse karst_caves coral_atoll rainforest_canopy modern_skyline lowland_palace megalith_monoliths stepped_pyramid pagoda_temple aqueduct_bridge coastal_dunes volcano_peak timber_village terraced_hills',
+  culture: 'lake_wetland adobe_citadel mosque_minaret alpine_peak fortress_castle ancient_ruins colonial_plaza desert_arch_dunes historic_hall cathedral_spire waterfall_canyon coastal_lighthouse karst_caves coral_atoll rainforest_canopy modern_skyline megalith_monoliths steppe_yurt pagoda_temple aqueduct_bridge timber_village terraced_hills geothermal_springs'
+};
+const mixedSites = [
+  [/dinant citadel|turaida castle|lake bled/, 'fortress_castle'],
+  [/hortobagy/, 'aqueduct_bridge'], [/pompeii/, 'ancient_ruins'],
+  [/rovaniemi/, 'timber_village'], [/lekki conservation/, 'rainforest_canopy'],
+  [/juba white nile/, 'lake_wetland']
+];
+
 const expectedRoutes = [
+  [/lahore fort|naqsh-e jahan/, 'mosque_minaret', null, 'park'],
+  [/molinere underwater/, 'coral_atoll', 'sculpture_garden'],
+  [/dili waterfront/, 'colonial_plaza', 'quayside'],
   [/sundarbans/, 'lake_wetland', 'mangrove'],
   [/uros floating/, 'lake_wetland', 'reed_islands'],
   [/okavango inland/, 'lake_wetland', 'delta'],
@@ -138,6 +158,9 @@ for (const country of countries) {
     const label = country.iso2 + ' ' + landmark.name;
     const info = getLandmarkModelInfo(landmark, country);
     assert(ARCHETYPE_BUILDERS[info.archetype], label);
+    assert(Math.abs(landmark.lat) <= 90 && Math.abs(landmark.lon) <= 180, label);
+    assert(subjects[landmark.kind]?.split(' ').includes(info.archetype) ||
+      mixedSites.some(([re, id]) => re.test(name) && info.archetype === id), label + ' incompatible subject: ' + info.archetype);
     const hits = BESPOKE_RULES.filter(rule => rule.match(name, country.iso2));
     assert.equal(hits.length, info.isBespoke ? 1 : 0, label + ' ambiguous bespoke match');
     if (info.isBespoke) {
@@ -167,6 +190,8 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= 5, label);
+      if (info.modelId === 'stepped_pyramid') assert.equal(built.form === 4, /askia/.test(name), label);
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
       if (detail === 'diorama') {
         checkGeometry(built.group, label + ' source', built.radius);

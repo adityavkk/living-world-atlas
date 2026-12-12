@@ -258,5 +258,5 @@ export function resolveMaterial(ctx, matKey) {
     }
     return { mat: ctx.nightCache[matKey], isNight: true };
   }
-  return { mat: getMat(ctx.pool, matKey), isNight: false };
+  return { mat: getMat(ctx.pool, ctx.palette?.[matKey] || matKey), isNight: false };
 }

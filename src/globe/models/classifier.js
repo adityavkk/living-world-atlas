@@ -48,6 +48,7 @@ const ARCHETYPE_VARIANT_LABELS = {
   'lake_wetland:mangrove': 'Mangrove channels',
   'lake_wetland:confluence': 'River confluence',
   'lake_wetland:delta': 'Wetland waterways',
+  'coral_atoll:sculpture_garden': 'Underwater sculpture garden',
   'coral_atoll:whale_bay': 'Whale sanctuary',
   'coral_atoll:blowholes': 'Wave-carved coast',
   'coral_atoll:causeway': 'Lagoon village',
@@ -230,6 +231,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
 
   // The named feature takes precedence over a secondary attraction in
   // the tagline and over a country's prevailing climate.
+  if (iso === 'TL' && name.startsWith('dili waterfront')) return 'colonial_plaza';
   if (/\b(curonian spit|lencois maranhenses|skeleton coast|sigatoka sand dunes|grenen sandbar|cape kolka|banc d'arguin|ras al jinz|khor al adaid)\b/.test(name)) return 'coastal_dunes';
   if (/\b(schonbrunn|rundale|nesvizh|diocletian|drottningholm|lednice.valtice|winter palace|state hermitage|palacio de lopez|prince's palace of monaco)\b/.test(name)) return 'lowland_palace';
   if (/\b(tristaina|rila glacial|morskie oko|big almaty lake|sary-chelek|upper sure lake)\b/.test(name)) return 'lake_wetland';

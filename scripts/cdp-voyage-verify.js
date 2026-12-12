@@ -307,6 +307,7 @@ async function checkConstrainedExplorer(cdp) {
     await sleep(500);
     const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
     const start = await stats();
+    await cdp.screenshot('explorer-low');
     if (start.quality !== 0 || start.shadowSize !== 0 || start.flight || start.orbital) {
       throw new Error('Low-memory or reduced-motion mode was ignored');
     }

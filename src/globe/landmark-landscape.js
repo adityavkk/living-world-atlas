@@ -57,19 +57,33 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const material = disc ? foot.material.name : '';
   const waterBase = ['turquoise', 'oceanDeep', 'glacierDeep'].includes(material);
   const soil = ['emerald', 'olive', 'savannaGrass', 'sandLight', 'forestDark', 'steppeGrass', 'snow'].includes(material);
+  // The turntable needs a self-contained foot. In the explorer, replace
+  // its flat caps with the continuous terrain and animated water surfaces.
+  const caps = [];
+  if (disc && (waterBase || soil)) {
+    caps.push(foot);
+    if (waterBase) for (const layer of [...sculpture.children]) {
+      const box = layer.geometry?.boundingBox;
+      if (layer.geometry?.type === 'CylinderGeometry' && box?.max.x >= 0.065 &&
+          layer.position.y < 0.018 && box.max.y < 0.01 &&
+          ['turquoise', 'oceanDeep', 'saltMirror'].includes(layer.material.name)) caps.push(layer);
+    }
+  }
   const biome = resolveLandmarkPlinthBiome(landmark, country);
   let seed = Math.round((landmark.lat + 90) * 10000 + (landmark.lon + 180) * 100);
   if (!model.isBespoke) {
     for (const letter of landmark.name) seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619);
   }
   const random = seededRandom(seed);
-  const bearing = model.isBespoke ? 0.38 : (random() < 0.5 ? -1 : 1) * (0.08 + random() * 0.65);
-  const tilt = model.isBespoke ? 0 : random() * 15 - 2;
+  const zambianBank = modelId === 'victoria_iguazu_falls' && country.iso2 === 'ZM';
+  const bearing = zambianBank ? -0.76 : model.isBespoke ? 0.38 : (random() < 0.5 ? -1 : 1) * (0.08 + random() * 0.65);
+  const tilt = zambianBank ? 14 : model.isBespoke ? 0 : random() * 15 - 2;
   const relief = model.isBespoke ? 1 : 0.74 + random() * 0.56;
   const foliage = model.isBespoke ? 1 : 0.63 + random() * 0.47;
   const polar = /arctic|polar/.test(biome);
   const adobe = modelId === 'adobe_citadel';
   const dry = /desert|dunes/.test(biome) || (adobe && biome === 'alpine');
+  const alpine = model.variant?.startsWith('alpine_');
   const mountain = !dry && (polar || biome === 'alpine');
   const savanna = /savanna|steppe/.test(biome);
   const shoreline = /coast|island|dunes/.test(biome);
@@ -80,7 +94,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const port = model.variant === 'quayside' || adobe && /\bport\b|riverfront|pearling|beach|lamu|zanzibar|algiers|doha|jeddah/i.test(landmark.name);
   const paris = modelId === 'eiffel_tower', sydney = modelId === 'sydney_opera', agra = modelId === 'taj_mahal';
   const coast = shoreline || waterBase || bridge || port;
-  const town = modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
+  const urbanMosque = modelId === 'mosque_minaret' && !/minaret of jam|kunya-urgench/i.test(landmark.name);
+  const town = urbanMosque || modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId)));
@@ -156,7 +171,13 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     } else if (shoreline) {
       y += lerp(0.003, -0.075, smoothstep(r + 0.036 * waves, 0.185, 0.315));
     }
-    if (disc && !waterBase && !canyon) {
+    if (alpine) {
+      // Slopes continue out of the former turntable rim. Preserve the
+      // central valley floor and blend into the distant ridges unevenly.
+      const apron = smoothstep(r + 0.015 * waves, 0.089, 0.151);
+      const saddle = 0.008 + 0.037 * apron * (1 + 0.44 * waves);
+      y = lerp(saddle, y, smoothstep(r, 0.17, 0.39));
+    } else if (disc && !waterBase && !canyon) {
       y = lerp(soil ? level + 0.00016 : min(0.008, level * 0.72), y, smoothstep(r, 0.16, 0.238));
     }
     return y;
@@ -182,7 +203,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     tint.copy(base).lerp(high, smoothstep(y, 0.025, mountain ? 0.28 : 0.155));
     if (mountain) tint.lerp(snow, smoothstep(y + 0.028 * sin(28 * x + 13 * z), polar ? 0.02 : 0.23, polar ? 0.15 : 0.34));
     if (sea && y < seaLevel + (paris || agra ? 0.004 : 0.01)) tint.lerp(sand, 0.84);
-    if (soil) tint.lerp(foot.material.color, 1 - smoothstep(r, 0.145, 0.26));
+    if (soil) tint.lerp(foot.material.color, 1 - smoothstep(r + sin(x * 33 + phase) * cos(z * 51) * 0.028, 0.086, 0.29));
     tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
     tint.toArray(colors, i * 3);
   }
@@ -253,6 +274,20 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
 
   backdrops[modelId]?.(put, height, seaLevel);
+  if (alpine) {
+    // Clusters of talus and pines straddle the grass and exposed rock.
+    for (let i = 0; i < 115 * density; i++) {
+      const a = random() * Math.PI * 2, r = 0.12 + 0.15 * random();
+      const x = sin(a) * r, z = cos(a) * r;
+      if (z > 0 && abs(x) < 0.056) continue;
+      const y = height(x, z), size = 0.005 + random() * 0.01;
+      if (i % 3) put('rock', i % 2 ? 0x868476 : 0x738169, x, y, z, size * 1.4, size * 1.08, size, a);
+      else {
+        put('pine', 0x183f32, x, y + size, z, size * 0.72, size * 3.35, size * 0.72);
+        put('pine', 0x32705c, x, y + size * 1.98, z, size * 0.55, size * 2.8, size * 0.55);
+      }
+    }
+  }
   const forest = modelId === 'rainforest_canopy' || model.variant === 'mangrove';
   const pines = mountain || /boreal/.test(biome) || modelId === 'coastal_dunes';
   const greens = savanna ? [0x6d803f, 0x7f8b36, 0x455c2a] :
@@ -321,7 +356,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
 
   const birds = mountain || dry ? null : makeFlock();
   if (birds) group.add(birds.flock);
-  return { group, biome, bearing, tilt, district: town ? style : null, heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
+  return { group, caps, biome, bearing, tilt, district: town ? style : null, heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
     update(seconds, night) {
       if (birds) {
         birds.flock.visible = !night;

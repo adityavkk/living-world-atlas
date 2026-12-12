@@ -1,0 +1,184 @@
+import { historicQuarter, excavation } from './historic-quarters.js';
+import { addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
+import { sides, taper, stairs, portal } from './architecture-details.js';
+import { courtyardCastle } from './historic-stonework.js';
+
+// The ridge follows the descending rock shelf in courtyardCastle. These
+// extra roofs land directly on the three parapets, including their merlons.
+function fortifiedCourt(ctx, variant, form) {
+  courtyardCastle(ctx, variant);
+  if (form === 0) return;
+  const wall = variant === 'brick_keep' ? 'brick' : 'limestone';
+  if (variant === 'ridge_fort') {
+    const towers = [[], [-1], [-1, 0, 1], [0], [-1, 1], [-1, 0]][form];
+    for (const i of towers) {
+      const x = i * 0.088;
+      const y = 0.202 - i * 0.028;
+      addBox(ctx, 0.055, 0.015, 0.061, wall, x, y - 0.014, -0.014);
+      addPyramid(ctx, 0.036, i ? 0.050 : 0.072, 'terracottaDk', x, y, -0.014);
+    }
+    return;
+  }
+  const gate = form % 2 === 1;
+  if (gate) {
+    addBox(ctx, 0.055, 0.054, 0.036, wall, 0, 0.084, 0.074);
+    addBox(ctx, 0.010, 0.023, 0.038, 'archShadow', 0, 0.103, 0.074);
+    addGableRoof(ctx, 0.062, 0.042, 0.031, 'terracottaDk', 0, 0.138, 0.074);
+  }
+  if (form === 1) return;
+  for (const i of form === 2 ? sides : [form === 5 ? 0 : form === 3 ? -1 : 1]) {
+    const x = i * 0.040;
+    const y = form === 5 ? 0.225 : 0.196;
+    addBox(ctx, 0.038, y - 0.144, 0.040, wall, x, 0.144, -0.046);
+    addBox(ctx, 0.009, 0.021, 0.042, 'archShadow', x, y - 0.028, -0.046);
+    addPyramid(ctx, 0.026, 0.060, 'slateRoof', x, y, -0.046);
+  }
+}
+
+function stoneFort(ctx, city, form) {
+  const stone = city ? 'sandstone' : 'limestone';
+  const h = city ? 0.098 : 0.070;
+  addCyl(ctx, 0.145, 0.150, 0.013, ctx.hi ? 24 : 14, city ? 'sandLight' : 'turquoise');
+  addBox(ctx, 0.196, 0.020, 0.156, 'travertine', 0, 0.012, 0);
+  for (const s of sides) {
+    addBox(ctx, 0.026, h - 0.028, 0.130, stone, s * 0.083, 0.028, 0);
+    addBox(ctx, 0.009, 0.010, 0.130, 'travertineLt', s * 0.092, h, 0);
+    addBox(ctx, 0.166, h - 0.028, 0.024, stone, 0, 0.028, s * 0.066);
+    addBox(ctx, 0.166, 0.010, 0.009, 'travertineLt', 0, h, s * 0.074);
+    for (const end of sides) {
+      const x = s * 0.085, z = end * 0.065;
+      if (city) {
+        const top = end > 0 ? 0.126 + (form % 3) * 0.012 : 0.157 + (s * (form - 2)) * 0.013;
+        taper(ctx, 0.060, 0.048, top - 0.013, stone, x, 0.013, z);
+        addBox(ctx, 0.054, 0.009, 0.054, 'travertine', x, top, z);
+        addBox(ctx, 0.007, 0.019, 0.052, 'archShadow', x, top - 0.032, z);
+        for (const a of sides) for (const b of sides)
+          addBox(ctx, 0.012, 0.014, 0.012, stone, x + a * 0.020, top + 0.009, z + b * 0.020);
+      } else {
+        const yaw = Math.atan2(s, end);
+        addCyl(ctx, 0.039, 0.048, 0.062, 5, stone, x, 0.012, z, 0, yaw);
+        addCyl(ctx, 0.041, 0.041, 0.008, 5, 'travertineLt', x, 0.074, z, 0, yaw);
+        if ((form === 1 && end < 0) || (form === 2 && s !== end) || form === 4) continue;
+        const tx = x + s * 0.016, tz = z + end * 0.012;
+        addCyl(ctx, 0.013, 0.015, 0.026, 8, 'ochrePlaza', tx, 0.082, tz);
+        addBox(ctx, 0.005, 0.012, 0.029, 'archShadow', tx, 0.092, tz);
+        addDome(ctx, 0.016, 0.78, 8, 4, 'terracotta', tx, 0.108, tz);
+      }
+    }
+    if (city || ctx.hi) for (let i = -2; i <= 2; i++)
+      addBox(ctx, 0.012, 0.011, 0.010, stone, i * 0.023, h + 0.010, s * 0.074);
+  }
+  portal(ctx, 0, 0.032, 0.080, 0.050, 0.052, 'marbleWarm', city);
+  stairs(ctx, 0.048, 0.013, 0.128, 0.005, 0.010, 4);
+  if (city) {
+    // Terraced dwellings climb toward a domed sanctuary.
+    for (const [x, z, top] of [[-0.043, 0.018, 0.122], [0.043, 0.010, 0.139], [0, -0.026, 0.166]]) {
+      addBox(ctx, 0.056, top - 0.032, 0.050, 'travertine', x, 0.032, z);
+      addBox(ctx, 0.060, 0.006, 0.054, 'marbleWarm', x, top, z);
+      for (const s of sides) portal(ctx, x + s * 0.013, top - 0.031, z + 0.026, 0.018, 0.025, stone, true);
+    }
+    if (form % 2) {
+      addBox(ctx, 0.042, 0.035, 0.041, 'sandstone', 0, 0.172, -0.026);
+      addBox(ctx, 0.047, 0.007, 0.046, 'marbleWarm', 0, 0.207, -0.026);
+      addBox(ctx, 0.010, 0.019, 0.042, 'archShadow', 0, 0.182, -0.026);
+      return;
+    }
+    addDome(ctx, 0.030, 1.1, ctx.hi ? 16 : 8, 6, 'verdigris', 0, 0.172, -0.026);
+  } else {
+    if (form) {
+      const x = form % 2 ? 0.047 : -0.047;
+      const top = form === 4 ? 0.176 : form === 5 ? 0.207 : 0.138;
+      addBox(ctx, 0.041, top - 0.032, 0.042, 'limestone', x, 0.032, -0.028);
+      addBox(ctx, 0.010, 0.022, 0.046, 'archShadow', x, top - 0.029, -0.028);
+      addBox(ctx, 0.046, 0.008, 0.048, 'travertine', x, top, -0.028);
+      if (form !== 4) addPyramid(ctx, 0.025, form === 3 ? 0.055 : 0.024, 'terracotta', x, top + 0.008, -0.028);
+    }
+    addBox(ctx, 0.114, 0.063, 0.044, 'ochrePlaza', 0, 0.032, -0.031);
+    addGableRoof(ctx, 0.122, 0.052, 0.020, 'terracotta', 0, 0.095, -0.031);
+    for (let i = -2; i <= 2; i++) portal(ctx, i * 0.022, 0.060, -0.008, 0.019, 0.031, 'whitewash');
+    addCyl(ctx, 0.002, 0.003, 0.153, 6, 'woodDark', -0.017, 0.032, 0.012);
+    addBox(ctx, 0.052, 0.027, 0.004, 'crimson', 0.009, 0.155, 0.012);
+    addSphere(ctx, 0.004, 6, 4, 'gold', -0.017, 0.185, 0.012);
+  }
+}
+
+export const fortresses = {
+  fortress_castle(ctx, { variant, form = 0 } = {}) {
+    if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return fortifiedCourt(ctx, variant, form);
+    if (variant === 'bastion' || variant === 'citadel') return stoneFort(ctx, variant === 'citadel', form);
+    const n = ctx.hi ? 12 : 8;
+    addCyl(ctx, 0.134, 0.148, 0.024, 14, 'emerald', 0, 0, 0);
+    addBox(ctx, 0.184, 0.014, 0.156, 'granite', 0, 0.024, 0);
+    addBox(ctx, 0.086, 0.142, 0.074, 'travertine', 0, 0.038, -0.018);
+    addBox(ctx, 0.094, 0.008, 0.082, 'marbleWarm', 0, 0.180, -0.018);
+    if (form % 2) addPyramid(ctx, 0.050, 0.074, 'terracottaDk', 0, 0.188, -0.018);
+    else addGableRoof(ctx, 0.098, 0.088, 0.055, 'terracotta', 0, 0.188, -0.018);
+    for (const x of [-0.026, 0, 0.026]) portal(ctx, x, 0.130, 0.020, 0.022, 0.040, 'limestone', true, 'windowAmber');
+    addCyl(ctx, 0.002, 0.002, 0.047, 5, 'ironDark', 0, 0.240, -0.018);
+    addBox(ctx, 0.034, 0.018, 0.003, 'crimson', 0.017, 0.268, -0.018);
+    addArchedWall(ctx, 0.160, 0.070, 0.022, 0.038, 0.054, 'limestone', 0, 0.038, 0.064);
+    addArchedWall(ctx, 0.062, 0.082, 0.014, 0.034, 0.052, 'travertine', 0, 0.038, 0.082);
+    addBox(ctx, 0.042, 0.008, 0.052, 'woodWarm', 0, 0.030, 0.107);
+    addBox(ctx, 0.160, 0.070, 0.018, 'limestone', 0, 0.038, -0.064);
+    for (const s of sides) {
+      addBox(ctx, 0.018, 0.070, 0.128, 'limestone', s * 0.080, 0.038, 0);
+      for (let i = -2; i <= 2; i++) {
+        addBox(ctx, 0.014, 0.014, 0.020, 'marbleWarm', i * 0.024, 0.108, s * 0.064);
+        if (ctx.hi) addBox(ctx, 0.020, 0.014, 0.012, 'marbleWarm', s * 0.080, 0.108, i * 0.021);
+      }
+      for (const z of [-0.064, 0.064]) {
+        const x = s * 0.080;
+        if ((form === 2 && z > 0) || (form === 3 && z < 0 && s > 0)) continue;
+        const top = z > 0 ? 0.156 : s < 0 ? 0.200 : 0.179;
+        if (form === 1 || (form === 4 && z < 0)) {
+          addBox(ctx, 0.048, top - 0.024, 0.048, 'limestone', x, 0.024, z);
+          addBox(ctx, 0.008, 0.022, 0.050, 'archShadow', x, top - 0.031, z);
+          addBox(ctx, 0.054, 0.007, 0.054, 'graniteLt', x, top, z);
+          for (const dx of sides) for (const dz of sides) {
+            addBox(ctx, 0.013, 0.016, 0.013, 'limestone', x + dx * 0.020, top + 0.007, z + dz * 0.020);
+          }
+          continue;
+        }
+        addCyl(ctx, 0.022, 0.029, top - 0.024, n, 'limestone', x, 0.024, z);
+        addCyl(ctx, 0.028, 0.022, 0.014, n, 'graniteLt', x, top - 0.012, z);
+        addBox(ctx, 0.007, 0.026, 0.049, 'archShadow', x, top - 0.046, z);
+        const pitch = form === 5 ? 0.106 : 0.074;
+        addCone(ctx, 0.033, pitch, n, 'slateBlue', x, top + 0.002, z);
+        if (ctx.hi) addSphere(ctx, 0.004, 5, 3, 'gold', x, top + pitch + 0.002, z);
+      }
+    }
+  },
+
+  adobe_citadel(ctx, { variant } = {}) {
+    if (variant === 'excavation' || variant === 'cliff_niches') return excavation(ctx, variant === 'cliff_niches');
+    if (variant) return historicQuarter(ctx, variant);
+    addCyl(ctx, 0.140, 0.148, 0.014, 16, 'sandLight', 0, 0, 0);
+    addBox(ctx, 0.160, 0.072, 0.126, 'adobe', 0, 0.014, -0.010);
+    taper(ctx, 0.116, 0.084, 0.152, 'terracotta', 0, 0.060, -0.018);
+    addBox(ctx, 0.090, 0.009, 0.090, 'sandstone', 0, 0.212, -0.018);
+    for (const y of [0.112, 0.163]) {
+      const w = 0.116 - (y - 0.060) * 0.21;
+      for (const x of [-0.024, 0, 0.024]) {
+        addBox(ctx, 0.009, 0.020, w + 0.003, 'archShadow', x, y, -0.018);
+        addBox(ctx, 0.006, 0.006, w + 0.016, 'woodDark', x, y + 0.023, -0.018);
+      }
+    }
+    portal(ctx, 0, 0.014, 0.054, 0.056, 0.085, 'terracottaDk', true);
+    for (const s of sides) {
+      for (const z of [-0.066, 0.048]) {
+        const x = s * 0.078;
+        const top = z > 0 ? 0.146 : 0.187;
+        taper(ctx, 0.058, 0.038, top - 0.014, 'adobe', x, 0.014, z);
+        addBox(ctx, 0.044, 0.009, 0.044, 'terracottaDk', x, top - 0.014, z);
+        addBox(ctx, 0.042, 0.010, 0.042, 'sandstone', x, top - 0.005, z);
+        addBox(ctx, 0.008, 0.021, 0.044, 'archShadow', x, top - 0.043, z);
+        for (const dx of sides) for (const dz of sides) {
+          taper(ctx, 0.011, 0.005, 0.022, 'adobe', x + dx * 0.015, top + 0.005, z + dz * 0.015);
+        }
+        if (ctx.hi) for (const dx of sides) addBox(ctx, 0.005, 0.005, 0.056, 'woodDark', x + dx * 0.010, top - 0.022, z);
+      }
+      for (const z of sides) taper(ctx, 0.018, 0.008, 0.035, 'adobe', s * 0.036, 0.221, -0.018 + z * 0.036);
+    }
+  },
+
+};

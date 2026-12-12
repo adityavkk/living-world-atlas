@@ -16,6 +16,7 @@ const profiles = {
 };
 
 export function districtStyle(country, landmark, id, biome) {
+  if (id === 'mosque_minaret' && /^(PK|IR|KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';
   if (/Chefchaouen/.test(landmark.name)) return 'blue';
   if (/Shibam|Sana.a|Zabid/i.test(landmark.name)) return 'yemeni';
   if (/Jerusalem|Hebron/i.test(landmark.name)) return 'stone';

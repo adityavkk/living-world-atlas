@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { siteForm, sitePalette, siteProportions } from './models/site-forms.js';
 import { mergeMeshBucketToGeometry } from './models/batching.js';
 
 import { resolveLandmarkPlinthBiome } from './models/plinths.js';
@@ -191,7 +192,8 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   const biome = info.archetype === 'waterfall_canyon' ? resolveLandmarkPlinthBiome(landmark, country)
     : String(country?.biome || landmark?.biome || 'temperate').toLowerCase();
   const variant = info.variant || '';
-  const metricKey = `${detail}_${info.isBespoke ? info.modelId : `${info.archetype}_${biome}${variant ? `_${variant}` : ''}`}`;
+  const form = siteForm(info, landmark, country);
+  const metricKey = `${detail}_${info.isBespoke ? info.modelId : `${info.archetype}_${biome}_${form}${variant ? `_${variant}` : ''}`}`;
 
   let outGroup;
   let outNightMaterials;
@@ -204,7 +206,20 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   } else {
     const ctx = makeCtx(poolName, detail);
     const builder = BESPOKE_BUILDERS[info.modelId] || ARCHETYPE_BUILDERS[info.archetype] || ARCHETYPE_BUILDERS.ancient_ruins;
-    builder(ctx, { landmark, country, biome, detail, variant });
+    ctx.form = form;
+    if (!info.isBespoke) ctx.palette = sitePalette(info.modelId, form);
+    builder(ctx, { landmark, country, biome, detail, variant, form });
+    if (!info.isBespoke) {
+      // Apply one affine transform to the assembled pieces. Scaling local
+      // axes individually would separate tilted rafters and cables.
+      const { width, rise, depth } = siteProportions(info.modelId, form);
+      const shape = new THREE.Matrix4().makeScale(width, rise, depth);
+      for (const child of ctx.group.children) {
+        if (child.matrixAutoUpdate) child.updateMatrix();
+        child.matrixAutoUpdate = false;
+        child.matrix.premultiply(shape);
+      }
+    }
 
     if (!metrics) {
       metrics = measureModelGroup(ctx.group);
@@ -215,6 +230,10 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     // and keeping the model clear of the plinth's perimeter planting.
     if (metrics.fit < 1) {
       for (const child of ctx.group.children) {
+        if (!child.matrixAutoUpdate) {
+          child.matrix.premultiply(new THREE.Matrix4().makeScale(metrics.fit, metrics.fit, metrics.fit));
+          continue;
+        }
         child.position.multiplyScalar(metrics.fit);
         child.scale.multiplyScalar(metrics.fit);
       }
@@ -244,6 +263,7 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     modelId: info.modelId,
     archetype: info.archetype,
     variant: info.variant || null,
+    form,
     label: info.label,
     isBespoke: info.isBespoke,
     topY: metrics.topY * scale,

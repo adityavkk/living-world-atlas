@@ -1,0 +1,254 @@
+import { wetlandScene } from './wetland-scenes.js';
+import { reefScene } from './reef-scenes.js';
+import { HALF_PI, addBox, addCyl, addCone, addDome, addSphere, addTorus, addPoly, addStrut, addGableRoof, addTree } from './primitives.js';
+import { addDune, addSurf, addRelief } from './nature-relief.js';
+
+export function coastalDunes(ctx, { variant = 'baltic' } = {}) {
+  const lagoon = variant === 'lagoon';
+  const fog = variant === 'fog';
+  const pacific = variant === 'pacific';
+  const baltic = variant === 'baltic';
+  const light = lagoon ? 'saltCrust' : fog ? 'sandstone' : 'sandLight';
+  const shade = lagoon ? 'marbleWarm' : fog ? 'adobe' : 'ochrePlaza';
+  addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 26 : 14, lagoon ? 'travertineLt' : 'oceanDeep');
+  if (lagoon) {
+    for (const [x, z, r] of [[-0.03, 0.077, 0.074], [0.046, 0.004, 0.078], [-0.052, -0.06, 0.065]]) {
+      addCyl(ctx, r, r, 0.003, 12, 'turquoise', x, 0.011, z, 0, 0.22).scale.z = 0.47;
+      addCyl(ctx, r * 0.8, r * 0.8, 0.002, 10, 'saltMirror', x, 0.013, z, 0, 0.22).scale.z = 0.34;
+    }
+    addDune(ctx, 0.028, 0.097, 0.072, 0.032, 0.028, 0.32, light);
+  } else {
+    addCyl(ctx, 0.131, 0.135, 0.005, 16, pacific ? 'turquoise' : 'verdigris', 0, 0.008, 0).scale.z = 0.76;
+    addCyl(ctx, 0.126, 0.13, 0.006, 16, light, 0, 0.008, -0.012, 0, 0.14).scale.z = 0.72;
+    addSurf(ctx, 0, -0.047, 0.14, 0.86, 1.38);
+    addSurf(ctx, 0.026, 0.008, 0.108, 1.32, 0.84);
+  }
+  addDune(ctx, -0.005, -0.067, 0.102, baltic ? 0.074 : 0.081, 0.062, -0.14, shade);
+  addDune(ctx, -0.016, -0.023, 0.116, fog ? 0.151 : baltic ? 0.056 : 0.112, 0.074, 0.24, light);
+  addDune(ctx, 0.045, 0.03, 0.084, baltic ? 0.037 : 0.065, 0.044, 0.34, shade);
+  addDune(ctx, -0.052, 0.043, 0.074, 0.049, 0.039, 0.18, light);
+  if (fog) {
+    // Low sea fog trailing inland above the surf and black rock skerries.
+    for (const [x, y, z] of [[-0.048, 0.046, 0.08], [0.014, 0.041, 0.086], [0.058, 0.033, 0.07]]) {
+      addPoly(ctx, 'icosa', 0.022, 'waterFoam', x, y, z, 2.54, 0.32, 0.84);
+      addPoly(ctx, 'icosa', 0.014, 'basalt', x, 0.014, z + 0.022, 1.32, 0.66, 0.86);
+    }
+  } else if (baltic) {
+    // A belt of wind-pruned Scots pine along the sheltered lagoon shore.
+    for (const sign of [-1, 1]) {
+      for (let i = 0; i < (ctx.hi ? 12 : 6); i++) {
+        const t = i / (ctx.hi ? 11 : 5);
+        const x = sign * (0.111 - 0.073 * t);
+        const z = 0.008 + 0.064 * Math.sin(t * 1.52) + 0.005 * Math.sin(17 * i);
+        const size = 0.40 + 0.16 * Math.cos(i * 8 + sign) + 0.16 * (1 - t);
+        addPoly(ctx, 'icosa', 0.014, i % 2 ? 'olive' : 'emerald', x, 0.016, z, 1.46, 0.65, 1);
+        addTree(ctx, 'pine', x, 0.021, z, size);
+      }
+    }
+    if (ctx.hi) for (let i = 0; i < 16; i++) {
+      const x = Math.sin(i * 13) * 0.088;
+      const z = 0.073 - x * x * 3.5;
+      for (let j = -1; j <= 1; j++) {
+        addStrut(ctx, [x, 0.013, z], [x + j * 0.004, 0.023 + 0.003 * Math.sin(i + j), z + 0.002],
+          0.0011, 0.0011, 'steppeGrass');
+      }
+    }
+  } else if (!lagoon) {
+    const trees = [[-0.091, 0.014, 1.24], [-0.069, 0.036, 1.05], [0.084, 0.012, 1.1],
+      [0.065, 0.032, 0.85], [-0.046, 0.053, 0.88], [0.098, -0.014, 0.78]];
+    for (const [x, z, scale] of trees.slice(0, ctx.hi ? 6 : 4)) {
+      addPoly(ctx, 'icosa', 0.022, pacific ? 'emerald' : 'olive', x, 0.02, z, 1.36, 0.68, 1);
+      addTree(ctx, 'palm', x, 0.03, z, scale);
+    }
+  }
+  addSphere(ctx, 0.0045, 5, 4, 'beaconCyan', 0.01, 0.016, lagoon ? 0.07 : 0.106);
+}
+
+export function coralAtoll(ctx, { variant } = {}) {
+  if (reefScene(ctx, variant)) return;
+  addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 26 : 14, 'oceanDeep');
+  addCyl(ctx, 0.127, 0.134, 0.004, ctx.hi ? 24 : 14, 'turquoise', 0, 0.01, 0);
+  if (variant === 'majuro') {
+    // Low library and museum by the lagoon with a shaded public veranda.
+    addBox(ctx, 0.214, 0.012, 0.064, 'sandLight', 0, 0.011, -0.055);
+    addBox(ctx, 0.125, 0.043, 0.045, 'whitewash', 0, 0.023, -0.057);
+    addGableRoof(ctx, 0.14, 0.069, 0.019, 'terracottaDk', 0, 0.066, -0.053);
+    for (let i = -3; i <= 3; i++) {
+      addBox(ctx, 0.012, i ? 0.015 : 0.028, 0.002, i ? 'slateBlue' : 'woodDark', i * 0.017, i ? 0.041 : 0.023, -0.034);
+      addBox(ctx, 0.003, 0.043, 0.003, 'marble', i * 0.02, 0.023, -0.023);
+    }
+    addBox(ctx, 0.132, 0.006, 0.018, 'travertine', 0, 0.017, -0.025);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.37;
+      addPoly(ctx, 'dodeca', 0.028, 'sandLight', Math.cos(a) * 0.112, 0.014, Math.sin(a) * 0.09 - 0.009, 0.55, 0.24, 1.03, -a);
+    }
+    for (const x of [-0.09, 0.084, 0.103]) addTree(ctx, 'palm', x, 0.022, -0.048, x < 0 ? 1.46 : 1.07);
+    for (const x of [-0.037, -0.026]) addPoly(ctx, 'dodeca', 0.008, 'woodDark', x, 0.015, 0.037, 0.5, 0.5, 3.1);
+    addSurf(ctx, 0, 0, 0.128, 0.44, 2.31);
+    return;
+  }
+  if (variant === 'beach') {
+    addCyl(ctx, 0.095, 0.103, 0.009, 15, 'sandLight', 0, 0.011, -0.042).scale.x = 1.27;
+    addDome(ctx, 0.08, 0.48, 12, 4, 'olive', -0.024, 0.016, -0.059);
+    for (const side of [-1, 1]) {
+      addTree(ctx, 'palm', side * 0.057, 0.019, -0.003, 1.46 + side * 0.25);
+      addPoly(ctx, 'dodeca', 0.027, 'graniteLt', side * 0.094, 0.023, 0.003, 1.16, 1.51, 1.26);
+      addPoly(ctx, 'icosa', 0.017, 'granite', side * 0.113, 0.018, 0.032, 1.2, 0.9, 1);
+      addSurf(ctx, 0, -0.042, 0.104 + 0.006 * side, 0.68, 1.8);
+    }
+    return;
+  }
+  if (variant === 'blue_hole') {
+    addCyl(ctx, 0.073, 0.076, 0.003, ctx.hi ? 24 : 12, 'oceanDeep', 0, 0.013, 0.01);
+    addCyl(ctx, 0.056, 0.06, 0.003, ctx.hi ? 24 : 12, 'pitchTar', 0, 0.016, 0.01);
+  } else {
+    addCyl(ctx, 0.071, 0.075, 0.003, 12, 'saltMirror', 0, 0.012, 0.01).scale.z = 0.8;
+  }
+  // Broken sandy reef enclosing an open lagoon with a pass to the southeast.
+  for (let i = 0; i < 10; i++) {
+    const a = i * 0.49 + 1.45;
+    const x = Math.cos(a) * 0.099;
+    const z = Math.sin(a) * 0.095;
+    addPoly(ctx, 'dodeca', 0.034, 'sandLight', x, 0.015, z, 0.75, 0.32, 1.29, -a);
+    if (i >= 3 && i <= 8) {
+      addPoly(ctx, 'icosa', 0.03, i % 2 ? 'emerald' : 'olive', x, 0.024, z, 0.7, 0.54, 1.25, -a);
+    }
+  }
+  addSurf(ctx, 0, 0, 0.129, 1.7, 2.18);
+  addSurf(ctx, 0, 0, 0.132, 4.22, 1.86);
+  addTree(ctx, 'palm', -0.076, 0.028, -0.052, 1.68);
+  addTree(ctx, 'palm', -0.031, 0.029, -0.086, 1.38);
+  addTree(ctx, 'palm', 0.05, 0.028, -0.079, 1.18);
+  for (const [x, z] of [[0.081, 0.047], [-0.06, 0.061], [0.049, 0.088]]) {
+    // Overlapping plates of reef break the surface at low tide.
+    for (let i = 0; i < (ctx.hi ? 8 : 4); i++) {
+      const a = i * 2.4, r = 0.004 * Math.sqrt(i);
+      addPoly(ctx, 'dodeca', 0.008, i % 3 ? 'pastelCoral' : 'coralPink',
+        x + Math.sin(a) * r, 0.016 + 0.0009 * i, z + Math.cos(a) * r, 1.18, 0.28, 0.9, a);
+    }
+  }
+  if (variant !== 'blue_hole') addSphere(ctx, 0.006, 5, 4, 'beaconCyan', 0.024, 0.016, 0.034);
+}
+
+export function lakeWetland(ctx, { variant, biome } = {}) {
+  if (wetlandScene(ctx, variant)) return;
+  const hi = ctx.hi;
+  const segs = hi ? 24 : 14;
+
+  if (variant === 'wooded') {
+    addCyl(ctx, 0.145, 0.15, 0.012, segs, 'oceanDeep');
+    for (const [x, z, r] of [[-0.047, -0.053, 0.077], [0.051, -0.058, 0.067], [0.074, 0.025, 0.045], [-0.063, 0.049, 0.033]]) {
+      addDome(ctx, r, 0.45, 10, 4, 'olive', x, 0.01, z);
+      for (let i = 0; i < (hi ? 5 : 3); i++) {
+        const a = i * 2.4;
+        const warm = biome === 'tropical' || biome === 'island';
+        addTree(ctx, warm ? 'tropical' : i % 3 ? 'pine' : 'broadleaf', x + r * 0.53 * Math.cos(a),
+          0.01 + r * 0.32, z + r * 0.53 * Math.sin(a), 0.53 + r * 6);
+      }
+    }
+    addSurf(ctx, -0.063, 0.049, 0.037, 0.26, 2.06);
+    return;
+  }
+  if (variant === 'upland') {
+    addCyl(ctx, 0.144, 0.15, 0.012, segs, 'turquoise', 0, 0, 0);
+    addCyl(ctx, 0.084, 0.086, 0.002, segs, 'saltMirror', 0, 0.011, 0.022);
+    addRelief(ctx, 'snowy', -0.034, -0.058, 0.078, 0.159, 0.24, 'granite', 'snow');
+    addRelief(ctx, 'snowy', 0.054, -0.054, 0.067, 0.106, -0.38, 'graniteLt', 'snow', -1);
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'dodeca', 0.048, 'olive', side * 0.089, 0.012, 0.004, 0.88, 0.45, 1.65);
+      addTree(ctx, 'pine', side * 0.084, 0.029, 0.008, 1.12);
+      addTree(ctx, 'pine', side * 0.098, 0.022, 0.044, 0.8);
+      if (hi) addTree(ctx, 'pine', side * 0.064, 0.024, 0.032, 0.67);
+      addPoly(ctx, 'icosa', 0.014, 'graniteLt', side * 0.073, 0.014, 0.066, 1.3, 0.69, 1);
+    }
+    addSurf(ctx, 0, 0.022, 0.065, 0.88, 1.32);
+    return;
+  }
+
+  // 1. Wide glistening turquoise-azure freshwater lake & wetland mirror
+  addCyl(ctx, 0.144, 0.150, 0.012, segs, 'oceanDeep', 0, 0, 0);
+  addCyl(ctx, 0.128, 0.130, 0.004, segs, 'turquoise', 0.006, 0.010, 0.008);
+  addCyl(ctx, 0.068, 0.070, 0.0025, hi ? 18 : 10, 'saltMirror', 0.012, 0.0125, 0.032);
+  addTorus(ctx, 0.076, 0.0020, 4, hi ? 18 : 10, 'waterFoam', 0.012, 0.014, 0.032, HALF_PI, 0, 0.4, 2.2);
+
+  // 2. Gently curving low grassy shore banks & floating golden reed islet (NO canyon walls, NO mountain!)
+  addDome(ctx, 0.062, 0.30, hi ? 12 : 8, 4, 'olive',       -0.062, 0.009, -0.054);
+  addDome(ctx, 0.052, 0.28, hi ? 12 : 8, 4, 'emeraldLt',    0.064, 0.009, -0.060);
+  addDome(ctx, 0.044, 0.24, hi ? 10 : 7, 4, 'savannaGrass', -0.090, 0.009,  0.018);
+  // Floating golden totora-reed marsh island resting cleanly on the water
+  addCyl(ctx, 0.044, 0.048, 0.012, hi ? 14 : 9, 'savannaGrass', -0.046, 0.011, -0.022);
+  addCyl(ctx, 0.038, 0.040, 0.004, hi ? 12 : 8, 'olive',        -0.046, 0.022, -0.022);
+
+  // 3. Charming miniature thatched reed/stilt pavilion on the reed marsh islet!
+  addBox(ctx, 0.036, 0.008, 0.028, 'woodDark',     -0.050, 0.022, -0.028, 0, 0.28, 0);
+  addBox(ctx, 0.034, 0.022, 0.026, 'savannaGrass', -0.050, 0.030, -0.028, 0, 0.28, 0);
+  addBox(ctx, 0.020, 0.012, 0.028, 'windowAmber',  -0.050, 0.036, -0.028, 0, 0.28, 0);
+  addGableRoof(ctx, 0.044, 0.036, 0.022, 'terracotta', -0.050, 0.052, -0.028, 0.28);
+
+  // 4. Handcrafted miniature wooden boardwalk pier jutting out over the turquoise water!
+  addBox(ctx, 0.074, 0.005, 0.022, 'woodWarm', 0.066, 0.022, -0.012, 0, -0.32, 0);
+  for (const [px, pz] of [[0.038, 0.004], [0.062, -0.004], [0.086, -0.014], [0.046, -0.012], [0.070, -0.020]]) {
+    addCyl(ctx, 0.0024, 0.0028, 0.014, 5, 'woodDark', px, 0.010, pz);
+  }
+  // Dockside warm lantern post
+  addCyl(ctx, 0.0022, 0.0026, 0.024, 5, 'woodDark', 0.034, 0.024, -0.002);
+  addSphere(ctx, 0.0062, 6, 4, 'lanternWarm', 0.034, 0.050, -0.002);
+
+  if (hi) {
+    for (let i = -3; i <= 3; i++) {
+      addBox(ctx, 0.002, 0.0015, 0.022, 'woodDark', 0.066 + i * 0.0095, 0.026, -0.012 + i * 0.003, 0, -0.32);
+    }
+  }
+  addSurf(ctx, -0.002, 0.048, 0.034, 0.32, 1.14);
+  addSurf(ctx, 0.006, 0.052, 0.034, 2.28, 1.1);
+
+  // 5. Handcrafted miniature wooden reed/stilt boat gliding serenely across the foreground lake!
+  const bx = 0.004;
+  const bz = 0.054;
+  addBox(ctx, 0.050, 0.009, 0.016, 'woodWarm',     bx,         0.013, bz, 0,  0.22, 0);
+  addCone(ctx, 0.009, 0.020, 5,    'savannaGrass', bx - 0.028, 0.016, bz + 0.006, 0,  0.22,  1.12);
+  addCone(ctx, 0.009, 0.020, 5,    'savannaGrass', bx + 0.028, 0.016, bz - 0.006, 0,  0.22, -1.12);
+  addBox(ctx, 0.018, 0.012, 0.015, 'travertineLt', bx - 0.002, 0.022, bz, 0,  0.22, 0);
+  if (hi) {
+    addCyl(ctx, 0.0018, 0.0020, 0.038, 5, 'woodDark', bx + 0.014, 0.016, bz + 0.008, 0.25, 0, -0.35);
+  }
+
+  // 6. Lush golden-green shoreline reed & papyrus beds framing the banks!
+  const reedClumps = [
+    [-0.098, 0.014, -0.034, 0.044, 'savannaGrass'],
+    [-0.086, 0.016, -0.052, 0.052, 'olive'],
+    [-0.072, 0.018, -0.074, 0.048, 'emerald'],
+    [-0.032, 0.018, -0.088, 0.050, 'savannaGrass'],
+    [ 0.012, 0.016, -0.084, 0.046, 'olive'],
+    [ 0.052, 0.016, -0.080, 0.052, 'emerald'],
+    [ 0.084, 0.016, -0.054, 0.048, 'savannaGrass'],
+    [ 0.104, 0.014, -0.014, 0.042, 'olive'],
+    [-0.104, 0.014,  0.026, 0.042, 'savannaGrass'],
+    [-0.088, 0.014,  0.054, 0.038, 'emerald']
+  ];
+  for (let i = 0; i < reedClumps.length; i++) {
+    const [rx, ry, rz, rh, rmat] = reedClumps[i];
+    addCone(ctx, 0.0052, rh, 5, rmat, rx, ry, rz, (i % 3 - 1) * 0.10, i * 0.7, ((i + 1) % 3 - 1) * 0.08);
+    if (hi) {
+      addCone(ctx, 0.0042, rh * 0.82, 5, i % 2 === 0 ? 'emeraldLt' : 'savannaGrass', rx + 0.008, ry, rz + 0.006, 0.10, i, -0.10);
+    }
+  }
+
+  // 7. Floating emerald lotus/lily pads + tiny white wading waterbirds (egrets/cranes)!
+  const pads = [[-0.052, 0.058, 0.012], [-0.036, 0.072, 0.010], [0.062, 0.046, 0.012], [0.078, 0.034, 0.009]];
+  for (let i = 0; i < pads.length; i++) {
+    const [lx, lz, lr] = pads[i];
+    addCyl(ctx, lr, lr, 0.0022, 8, 'emeraldLt', lx, 0.013, lz);
+    if (i % 2 === 0) {
+      addPoly(ctx, 'icosa', 0.0042, i === 0 ? 'coralPink' : 'whitewash', lx, 0.0165, lz, 1.1, 0.8, 1.1);
+    }
+  }
+  // Two tiny graceful white wading egrets/cranes standing in the shallows
+  for (const [bxW, bzW, yawW] of [[-0.072, 0.028, 0.4], [0.052, -0.052, -0.6]]) {
+    addCyl(ctx, 0.0014, 0.0016, 0.014, 4, 'woodDark', bxW, 0.012, bzW);
+    addSphere(ctx, 0.0055, 6, 4, 'whitewash', bxW, 0.026, bzW, 1.35, 0.85, 0.90);
+    addCyl(ctx, 0.0018, 0.0022, 0.012, 5, 'whitewash', bxW + Math.cos(yawW) * 0.005, 0.028, bzW + Math.sin(yawW) * 0.005);
+    addSphere(ctx, 0.0032, 5, 4, 'whitewash', bxW + Math.cos(yawW) * 0.006, 0.040, bzW + Math.sin(yawW) * 0.006);
+  }
+  addSphere(ctx, 0.0058, 6, 4, 'beaconCyan', 0.016, 0.016, 0.092);
+}
