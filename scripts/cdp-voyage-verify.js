@@ -195,6 +195,16 @@ async function checkPhoneGestures(cdp, stats) {
   })()`);
   const collapsed = await sheet();
   if (collapsed.open) throw new Error('A short landscape screen should open with the sheet folded');
+  const pageable = await cdp.eval(`(() => {
+    const pager = document.querySelector('.lx-pager');
+    return pager.querySelector('span').offsetWidth > 0 && ['prev','next'].every(name => {
+      const button = pager.querySelector('[data-lx="' + name + '"]');
+      const rect = button.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44 &&
+        button.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+    });
+  })()`);
+  if (!pageable) throw new Error('Folded landscape view lost its landmark counter or navigation buttons');
   await swipe(collapsed.x, collapsed.y, 0, -72);
   await sleep(300);
   const expanded = await sheet();

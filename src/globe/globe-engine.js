@@ -5065,6 +5065,7 @@ export class GlobeEngine {
     this._landmarkPresentation = draw;
     this._landmarkPixelRatio = pixelRatio;
     this.resize();
+    if (!draw) this.requestBackgroundRefresh();
   }
 
   /**
@@ -6978,7 +6979,9 @@ export class GlobeEngine {
     if (this._disposed) return;
     this._rafId = requestAnimationFrame((nowMs) => {
       if (this._disposed) return;
-      if (this._backgroundThrottle && !this._flyAnim) {
+      // Story maps pause the globe. The same canvas hosts the foreground
+      // explorer, which needs a live frame loop even with the map underneath.
+      if (this._backgroundThrottle && !this._flyAnim && !this._landmarkPresentation) {
         if ((this._bgGraceFrames || 0) > 0) {
           this._bgGraceFrames -= 1;
         } else {

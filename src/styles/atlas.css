@@ -9046,7 +9046,17 @@ html.keyboard-open .atlas-lens-legend {
   .lx-place h2 { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .lx-place .lx-pager { gap: 4px; }
   .lx-foot { align-items: end; }
-  .lx-folded .lx-place { width: min(40%, 245px); margin: 0; }
+  .lx-folded .lx-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 142px;
+    width: min(420px, 100% - 205px);
+    margin: 0;
+  }
+  .lx-folded .lx-handle { width: calc(100% - 142px); right: auto; }
+  .lx-folded .lx-place .lx-pager { display: flex; margin: 0; }
+  .lx-folded .lx-pager span { display: block; min-width: 41px; text-align: center; }
+  .lx-folded .lx-pager [data-lx="info"] { display: none; }
+  .lx-folded .lx-place h2 { display: block; }
 }
 .lx-announcement {
   position: absolute;
