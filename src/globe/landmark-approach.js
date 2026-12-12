@@ -74,8 +74,8 @@ export function approachLayer(uniforms) {
         float fade=smoothstep(1.56,1.825,altitude)*(1.-clearSky);
         float alpha=depth*.60*fade*min(1.,approach*3.);
         // Retain a view of the moonlit shoreline through the cloud gaps.
-        float moonBay=night*limestoneBay;
-        alpha*=1.-.4*moonBay-.57*floodplain*(1.-night);
+        float bayOpening=limestoneBay*mix(.77,1.,night);
+        alpha*=1.-.4*bayOpening-.57*floodplain*(1.-night);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -112,7 +112,7 @@ export function approachLayer(uniforms) {
             float bank=abs(lot.y-yamuna(lot.x));
             float nearBank=1.-smoothstep(.10,.36,bank);
             float outskirts=smoothstep(.32,2.,length(lot));
-            float edge=2.006+rim-.064*outskirts+.016*nearBank;
+            float edge=2.042+rim-.034*outskirts+.013*nearBank;
             high=smoothstep(edge-.066,edge+.071,altitude);
             // Keep the camera inside the far edge of the landscape.
             high=max(high,smoothstep(1.95,2.52,max(abs(lot.x),abs(lot.y)))*
@@ -120,15 +120,24 @@ export function approachLayer(uniforms) {
             float field=texture(grain,vec3(lot*.122,.26)).r;
             vec3 plain=mix(vec3(.16,.205,.082),vec3(.43,.31,.16),smoothstep(.11,.82,field));
             float ink=smoothstep(.0,.065,map.b-map.r);
-            float retire=1.-smoothstep(1.975,2.102,altitude);
-            map=mix(map,plain,mix(.35*retire,1.-smoothstep(2.02,2.103,altitude),ink));
+            // Carry the same bank through the last chart zoom. Finer
+            // field boundaries replace the magnified regional texels.
+            float retire=1.-smoothstep(2.015,2.14,altitude);
+            vec2 plot=lot*vec2(12.,20.);
+            plot.x+=.3*plot.y+sin(lot.y*8.);
+            float crop=texture(grain,vec3(floor(plot)*.081,.36)).r;
+            plain*=.74+.52*crop;
+            map=mix(map,plain,retire*mix(.76,1.,ink));
+            float width=.074+.012*sin(lot.x*13.)+.008*cos(lot.x*22.)+.005*sin(lot.x*34.);
+            float channel=1.-smoothstep(width-.01,width+.01,bank);
+            map=mix(map,vec3(.036,.158,.191),channel*retire);
             fog=1.-smoothstep(.0,.167,abs(altitude-1.986));
           }
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
-          frost*=1.-.53*reach-.59*moonBay;
+          frost*=1.-.53*reach-.59*bayOpening;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

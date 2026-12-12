@@ -828,6 +828,12 @@ body.living-world-spread .v-port-banner {
   transition: transform 120ms ease, background 150ms ease;
 }
 
+.lw-card-btn.is-sound {
+  color: #d2f6ff;
+  background: #183c52;
+  border-color: #53899f;
+}
+
 .lw-card-btn.is-accent {
   background: linear-gradient(#f6d185, #dfac59);
   border-color: #e4b868;

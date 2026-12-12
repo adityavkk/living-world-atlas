@@ -3,6 +3,10 @@ import { GLOBE_RADIUS } from './globe-engine.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
+export function floodplainLift(distance) {
+  return 1.10*smoothstep(distance,1.70,2.10);
+}
+
 // Allow the camera to slow as it reaches the billows. The rate is in
 // world units per second so a close home view cannot rush through them.
 export function arrivalDistance(distance, target, dt) {
@@ -76,8 +80,13 @@ export class LandmarkFlight {
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
-    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,1.915,2.205));
-    camera.zoom = 1 + 3.3 * closeReach;
+    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,2.035,2.26));
+    // Match the scale of the raised floodplain eye before the local
+    // district is visible. The wide chart otherwise spans several rivers.
+    const kmPerUnit = 2.45;
+    const localHeight = d + floodplainLift(d);
+    const finalZoom = range * (6371 / GLOBE_RADIUS) / (localHeight * kmPerUnit);
+    camera.zoom = Math.max(1,finalZoom) ** closeReach;
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep
@@ -137,7 +146,7 @@ export class LandmarkFlight {
       // The wide chart spans several meanders outside the illustrated
       // district. Retire those lines before the nearer banks emerge.
       if (!night && inset && chart.uArrivalSpan?.value > 5) {
-        inset.z *= smoothstep(distance, 1.884, 2.083);
+        inset.z *= smoothstep(distance, 1.995, 2.152);
       }
       if (sun) {
         const turn = new THREE.Quaternion().setFromUnitVectors(

@@ -1609,6 +1609,14 @@ export class DossierUI {
     }
 
     if (!this._expanded && isPhoneScan()) this._activeTab = 'overview';
+    // Let the destination and Visit action lay out first. During the
+    // drawer's entrance, populate the longer guide below the selection.
+    if (isNewCountry && !this._expanded) {
+      this.rootEl.classList.add('opening-guide');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        this.rootEl?.classList.remove('opening-guide');
+      }));
+    }
     this._renderAll({ deferDiorama: true });
     this.rootEl.dataset.tier = this._depthTier;
     this.rootEl.classList.remove('is-sheet-dragging');
@@ -1808,11 +1816,12 @@ export class DossierUI {
       if (!isChip) return;
       btn.setAttribute('aria-pressed', String(selected));
       // Reveal a selection from a globe label without moving the journal itself.
-      if (selected) {
+      if (selected) requestAnimationFrame(() => {
+        if (!btn.isConnected || !btn.classList.contains('is-active')) return;
         const strip = btn.parentElement;
         const left = btn.getBoundingClientRect().left - strip.getBoundingClientRect().left;
         strip.scrollLeft += Math.min(0, left) + Math.max(0, left + btn.offsetWidth - strip.clientWidth);
-      }
+      });
     });
     if (this._open) {
       this._updatePlaceCard(active);

@@ -1713,6 +1713,10 @@ body.radio-active .atlas-toast-stack {
     height 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.dossier-drawer.opening-guide .diorama-showcase-card ~ * {
+  content-visibility: hidden;
+  contain-intrinsic-block-size: 200px;
+}
 .dossier-drawer.is-open {
   opacity: 1;
   visibility: visible;

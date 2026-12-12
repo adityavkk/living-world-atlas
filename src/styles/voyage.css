@@ -2316,6 +2316,7 @@ body.is-satellite-mode .v-rudder-wrap {
   pointer-events: auto;
 }
 
+body:has(.v-place-search[open]) [data-action="open-search"] { opacity: 0; }
 .v-place-search[open] { display: flex; flex-direction: column; }
 /* A short list should leave the destination visible below the search box. */
 @media (min-height: 500px) {

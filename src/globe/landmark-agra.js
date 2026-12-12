@@ -1,4 +1,4 @@
-import { yamuna } from './river-courses.js';
+import { yamuna, yamunaWidth } from './river-courses.js';
 // The mosque faces east across the west court. Its jawab reflects the
 // silhouette to the east, with a geometric paving pattern of its own.
 const sides=[-1,1],marble=0xf6e9d4,red=0xb44930,rose=0xd67b51,umber=0x763122;
@@ -332,10 +332,15 @@ export function tajGanj(place,height) {
       }
     }
     // South of the gate the neighbourhood closes around the two bazaars.
-    for(let i=0;i<4;i++)for(let j=1;j<=4;j++) {
-      const x=s*(.039+j*.048),z=.553+i*.061+.013*rand();
-      if((i+j+s)%4===0)shadeTree(x,z,.026,true);
-      else townhouse(x,z,.034+rand()*.01,.043,.021+.016*rand(),s,j===1);
+    for(let i=0;i<4;i++) {
+      const z=.549+i*.063;
+      for(let edge=.063;edge<.323;) {
+        const w=.029+rand()*.043, x=s*(edge+w/2);
+        const v=z+.018*sin(x*13+i);
+        edge+=w+.005;
+        if(rand()<.17)shadeTree(x,v,.024,true);
+        else townhouse(x,v,w,.04+.017*rand(),.02+.027*rand(),s,Math.abs(x)<.14);
+      }
     }
   }
   // A paved bazaar lane runs up to the south gate. Leave the sightline
@@ -419,30 +424,91 @@ export function tajGanj(place,height) {
       else if(side<0) townhouse(x,z,.025,.035,.015+.01*rand(),side,false);
     }
   }
-  // Beyond the surveyed lanes, small neighbourhoods extend along the
-  // south road and two routes into the fields. Keep the groves between.
+  // Follow the waterline with a stepped sandstone embankment. Leave a
+  // landing below the marble terrace and open the views from the mosque.
+  for (let i=-16;i<=16;i++) {
+    const x=.016*i;
+    const a=yamuna(x-.008)+yamunaWidth(x-.008), b=yamuna(x+.008)+yamunaWidth(x+.008);
+    const z=(a+b)/2, yaw=-Math.atan2(b-a,.016), span=Math.hypot(.016,b-a);
+    for(let j=0;j<4;j++) {
+      box(j%2?rose:red,x,z+.006+.009*j,-.006,span+.003,.013,.009+.0025*j,yaw);
+    }
+    const length=-.105-(z+.034);
+    if(length>.005) {
+      box(0xcb9664,x,-.105-length/2,.006,.0163,length+.002,.0035);
+      if(i%2 && Math.abs(i)>4)shadeTree(x,z+.055,.017+.007*rand());
+    }
+  }
+  // The east bank has a walled orchard below a lane of courtyard houses.
+  // The west side remains open around the fort.
+  for(let i=0;i<15;i++) {
+    const x=.284+.028*i, limit=yamuna(x)+.244;
+    if(limit>-.31)continue;
+    const z=(limit-.272)/2, length=-.272-limit;
+    box(i%4?0x789244:0x97a55c,x,z,.006,.026,length,.004);
+    for(let j=0;j<length-.014;j+=.039) {
+      if(i%5)shadeTree(x+.009*rand(),limit+j,.014+rand()*.014,j===0);
+      else box(0xb2864b,x,limit+j,.009,.015,.039,.001);
+    }
+    if(i%3===0) {
+      const v=limit+.043;
+      if(v<-.325)townhouse(x,v,.06,.047,.03+rand()*.028,1,false);
+    }
+  }
+  // Streets fan away from the two markets. Fit a pair of frontages
+  // around each winding alley, with shade trees at the junctions.
   for (const side of sides) {
-    for(let row=0;row<5;row++) {
-      const z0=-.184+.271*row+.065*rand();
-      const x0=1.22-.23*z0*z0;
-      const length=4+floor(10*rand());
-      for(let i=0;i<length;i++) {
-        const x=side*(x0+.047*i), z=z0+.042*sin(i*.38+row);
-        if(z<yamuna(x)+.23) continue;
+    for (const [row,origin] of [-.79,-.56,-.32,-.09,.14,.39,.67,.95].entries()) {
+      const start=origin<-.38 ? .69 : 1.19-.21*origin*origin;
+      const bend=u=>origin+.094*Math.sin(4.8*u+side)+.072*(u-start)*side*(row-3);
+      const end=1.32+.26*rand();
+      for(let u=start;u<end;) {
+        const span=.029+.043*rand(), mid=u+span*.5;
+        const z=bend(mid), x=side*mid;
+        const a=-side*Math.atan2(bend(u+span)-bend(u),span);
+        const c=cos(a), b=sin(a);
+        u+=span;
+        if(z<yamuna(x)+.24 || (origin<-.38 && z>-.372))continue;
         const y=height(x,z);
-        box(0xd4ad7a,x,z,y-.002,.05,.012,.004);
-        for(const t of sides) {
-          const v=z+t*(.033+.006*rand());
-          if(rand()<.23){shadeTree(x,v,.028);continue}
-          const roof=height(x,v)+.013+.021*rand();
-          const w=.03+.015*rand();
-          box(pick(plaster),x,v,y-.01,w,.042,roof-y+.01,0,'house');
-          box(pick([0xa6563a,0xf1c87d,0xd5805d]),x,v,roof,w+.002,.044,.002);
-          if(i%3)box(marble,x-.006,v+.009,roof+.002,.013,.015,.006);
-          else shadeTree(x,v+t*.029,.019);
+        box(0xd3a470,x,z,y-.002,span/c+.003,.026,.004,a);
+        for(const k of sides) {
+          const d=.04+.033*rand(),w=span/c-.005;
+          const v=z+c*k*(.015+d/2),h=x+b*k*(.015+d/2);
+          if(rand()<.18){shadeTree(h,v,.025+.017*rand());continue}
+          plot={x:h,z:v,a,c,s:b};
+          if(w>.056 && rand()<.25)haveli(h,v,w,d,.031+.026*rand(),side,row);
+          else townhouse(h,v,w,d,.015+.031*rand(),side,rand()<.22);
+          plot=null;
+        }
+      }
+      // Courtyard walls, cross lanes and orchards connect the houses
+      // to the next street. The outer lanes dissolve into hedgerows.
+      for(let u=start+.023;u<end+.29;u+=.033+rand()*.021) {
+        const x=side*u,z=bend(u);
+        if(z<yamuna(x)+.23) continue;
+        if(u<end) {
+          const v=z+.121+.013*rand();
+          if(rand()<.47)shadeTree(x,v,.029+rand()*.022);
+          else {
+            const y=height(x,v);
+            box(pick([0x9f7047,0x95643f,0xc59754]),x,v,y-.004,.044,.064,.006);
+            if(rand()<.64)townhouse(x,v,.033,.047,.019+rand()*.014,side,false);
+          }
+        } else {
+          for(let j=0;j<3;j++) {
+            const v=z+.23*(rand()-.47);
+            if(rand()<(end+.31-u)*3.6) shadeTree(x+.025*rand(),v,.025+.042*rand());
+          }
         }
       }
     }
+  }
+  // A walk along the east wall links a sunken garden with the streets.
+  for(let j=0;j<9;j++) {
+    const x=.264+j*.028,z=-.172;
+    box(0x809847,x,z,.006,.026,.088,.004);
+    shadeTree(x,z+.022,.017+.009*rand(),j%3===0);
+    shadeTree(x,z-.022,.019+.006*rand());
   }
   // The river garden opposite the Taj has a pool on the central axis
   // and four orchard quadrants separated by raised walks.

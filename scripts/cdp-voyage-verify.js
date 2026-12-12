@@ -738,6 +738,7 @@ async function checkAtlasPlaces(cdp) {
   for (const [width, height] of [[430, 932], [360, 740], [390, 844]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await sleep(360);
+    let soundStyle;
     for (const id of ['us_statue_liberty', 'us_gumbo']) {
       await cdp.eval(`document.querySelector('[data-vignette-id="${id}"]').click()`);
       await sleep(480);
@@ -768,9 +769,13 @@ async function checkAtlasPlaces(cdp) {
           return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
             el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
         });
-        return { id: pin.dataset.vignetteId, buttons: actions.length, order: actions.map(el => el.dataset.lwAction), usable,
+        const sound = getComputedStyle(actions.find(el => el.dataset.lwAction === 'card-sound'));
+        return { soundStyle: [sound.background, sound.color, sound.border].join('|'),
+          id: pin.dataset.vignetteId, buttons: actions.length, order: actions.map(el => el.dataset.lwAction), usable,
           clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
       })()`);
+      soundStyle ??= story.soundStyle;
+      if (soundStyle !== story.soundStyle) throw Error('Sound appearance changed across story cards');
       console.log('[Story caption and controls]', width, story);
       if (story.id !== id || !story.usable || story.clearance < 5) {
         throw Error('Clipped story actions or misplaced caption on ' + id);

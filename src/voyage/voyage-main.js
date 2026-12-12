@@ -985,18 +985,27 @@ async function bootVoyageOdyssey() {
     let index = 0;
     // Build off-scene in short batches. No GPU resources are allocated
     // until the full set is mounted and its screen positions are resolved.
-    const prepare = () => {
+    let skipped = 0;
+    const schedule = () => {
+      if (window.requestIdleCallback) window.requestIdleCallback(prepare, { timeout: 80 });
+      else requestAnimationFrame(() => prepare());
+    };
+    const prepare = deadline => {
       if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
-      const stop = performance.now() + 3;
-      while (index < landmarks.length) {
+      if (index < landmarks.length) {
+        // A single uncached monument can take most of a frame to bake.
+        // Keep that work outside the frame that lays out the drawer.
+        if (deadline && !deadline.didTimeout && deadline.timeRemaining() < 8 && skipped++ < 2) {
+          requestAnimationFrame(schedule);
+          return;
+        }
+        skipped = 0;
         const site = landmarks[index++];
         if (site && Number.isFinite(+site.lat) && Number.isFinite(+site.lon)) {
           models.set(site, createLandmarkModel(site, country, { detail: 'globe' }));
         }
-        if (performance.now() >= stop) {
-          requestAnimationFrame(prepare);
-          return;
-        }
+        requestAnimationFrame(schedule);
+        return;
       }
       applyCountryDetailAsync(country, models);
       const pin = selectedPlace?.iso2 === code && country.landmarks?.[selectedPlace.index];
@@ -1005,7 +1014,7 @@ async function bootVoyageOdyssey() {
         labelEngine.setSelectedLandmark(pin);
       }
     };
-    requestAnimationFrame(() => requestAnimationFrame(prepare));
+    requestAnimationFrame(() => requestAnimationFrame(schedule));
   }
 
   function applyCountryDetailAsync(country, models) {
@@ -1076,9 +1085,13 @@ async function bootVoyageOdyssey() {
 
   function selectAtlasPlace(country, index) {
     if (!country?.landmarks?.[index]) return;
-    if (openPortIso2 !== country.iso2) inspectCountryFromSatellite(country.iso2);
+    // Start the one flight to the pin before the journal synchronises
+    // the craft. Otherwise the camera can briefly snap to the capital.
+    if (!isSatelliteMode()) selectCraft('satellite', { silent: true });
+    flyToLandmark(country.landmarks[index], country);
+    if (openPortIso2 !== country.iso2) inspectCountryFromSatellite(country.iso2, { fly: false });
     if (livingWorldStage?.getMode() !== 'globe') livingWorldStage?.setMode('globe');
-    focusLandmarkOnGlobe(index, country, { fly: true });
+    focusLandmarkOnGlobe(index, country);
   }
 
   function zoomAtlas(ratio) {
@@ -1126,16 +1139,16 @@ async function bootVoyageOdyssey() {
     labelEngine?.setSelectedLandmark?.(landmark);
     globe?.focusLandmark?.(landmark, { fly: false, notify: false });
     syncSatelliteCraftVisibility();
-    if (fly && isSatelliteMode()) {
-      const lat = Number(landmark.lat);
-      const lon = Number(landmark.lon ?? landmark.lng);
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        const countryDist = country ? computeSmartOrbitalDist(country.iso2, country) : 12.6;
-        const lmDist = clamp(Math.min(12.6, countryDist), 11.65, 12.6);
-        flySatelliteTo(lat, lon, lmDist);
-      }
-    }
+    if (fly && isSatelliteMode()) flyToLandmark(landmark, country);
     return landmark;
+  }
+
+  function flyToLandmark(landmark, country) {
+    const lat = Number(landmark.lat);
+    const lon = Number(landmark.lon ?? landmark.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    const distance = country ? computeSmartOrbitalDist(country.iso2, country) : 12.6;
+    flySatelliteTo(lat, lon, clamp(distance, 11.65, 12.6));
   }
 
   // =========================================================================
@@ -1241,7 +1254,11 @@ async function bootVoyageOdyssey() {
       });
 
       syncControlsPausedState();
-      syncPortViewportLayout();
+      // Measure after the card and its selected chip have both been
+      // written. A synchronous viewport read here forces a second layout.
+      requestAnimationFrame(() => {
+        if (openPortIso2 === code && dossierUI.isOpen()) syncPortViewportLayout();
+      });
       return fullCountry;
     }
 

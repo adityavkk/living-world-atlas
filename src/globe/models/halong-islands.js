@@ -107,10 +107,12 @@ function sculpt(hi) {
           const p = first + row * count + i, q = first + row * count + (i + 1) % count;
           facets.push(p - count, q - count, p, p, q - count, q);
         }
-        const cover = lip ? shelf * shelf * 0.60 : forest * (row === 15 ? 0.27 : 0.66);
+        // Keep ledges in the rock tint. Only the broad, upward-facing
+        // shoulders carry crowns, rooted in the limestone behind the rim.
+        const cover = row < 12 ? 0 : forest * (row === 15 ? 0.38 : 0.61);
         if (random() < cover) {
-          const size = width * (lip ? 0.08 : 0.145) * (0.6 + random() * 0.86);
-          grove(x, y, z, size);
+          const size = width * 0.133 * (0.6 + random() * 0.86);
+          grove(x - .45 * size * Math.sin(a), y - .16 * size, z - .45 * size * Math.cos(a), size);
         }
       });
     });

@@ -14,31 +14,48 @@ export function douroHalfWidth(z) {
   return .081 + .019 * smoothstep(Math.abs(z), .29, .68) + .015 * smoothstep(z, .68, 1.2);
 }
 
-// The Taj stands on the outer bank of the southward bend. Keep the
-// upstream reach behind Agra Fort and turn north past the guest house.
-// Share the same compressed bends between the ground mesh and the
-// moving cloud opening. Each row is [start, end, change in Z].
-const reaches = [
-  [-2.95,-2.48,.31],[-2.50,-2.21,-.15],[-2.26,-1.92,.404],[-1.96,-1.5,-.204],
-  [-1.54,-1.07,.30],[-1.13,-.83,-.39],[-.86,-.43,.36],[-.295,-.135,-.06],[-.135,.035,.227],
-  [.06,.46,-.32],[.46,.96,.235],[.94,1.18,-.054],[1.15,1.50,.242],
-  [1.49,1.91,-.216],[1.82,2.23,.35],[2.14,2.47,-.13],[2.44,2.9,.32]
+// Agra, traced from the Yamuna waterway in the arrival map (OpenStreetMap
+// contributors, ODbL). The upstream arm turns north by the fort, rounds
+// the Taj and runs northeast to the next broad oxbow. The illustrated
+// reach compresses the north-south distances to keep the two sites in view.
+// Store the tangent at each point so adjacent curves share a direction.
+const bends = [
+  [-3,-1.58,-.14],[-2.34,-1.91,-.19],[-1.73,-1.78,.51],
+  [-1.18,-1.62,.14],[-.88,-1.37,1.61],[-.645,-.89,1.68],
+  [-.45,-.59,1.53],[-.225,-.35,.48],[-.062,-.303,.04],
+  [.125,-.34,-.46],[.315,-.485,-1.08],[.72,-.97,-.68],
+  [1.21,-1.122,-.27],[1.78,-1.316,-.18],[2.16,-1.18,.87],
+  [2.62,-.65,.91],[3,-.50,.01]
 ];
-// Hold the Taj reach at z = −.309, regardless of the upstream bends.
-const upstream=-.309-reaches.reduce((z,[,end,dz])=>end<=.035 ? z+dz : z,0);
+const reaches = bends.slice(1).map(([end,z1,s1],i)=>{
+  const [start,z0,s0]=bends[i];
+  const span=end-start, delta=z1-z0;
+  return {start, end, span, a: z0, b: s0*span,
+    c: 3*delta-(2*s0+s1)*span, d: (s0+s1)*span-2*delta};
+});
+
 export function yamunaWidth(x) {
   return .074+.012*Math.sin(x*13)+.008*Math.cos(x*22)+.005*Math.sin(x*34);
 }
+
 export function yamuna(x) {
-  let z=upstream;
-  for (const [start,end,dz] of reaches) {
-    if (x<=start) break;
-    z+=dz*smoothstep(x,start,end);
+  for (const {start,end,span,a,b,c,d} of reaches) {
+    if (x>end) continue;
+    const t=Math.max(0,(x-start)/span);
+    return a+t*(b+t*(c+t*d))+.006*Math.sin(x*28)+.002*Math.sin(x*59);
   }
-  return z+.011*Math.sin(x*18)+.005*Math.sin(x*43);
+  return bends.at(-1)[1];
 }
 
+// Generate the flight silhouette from the same cubic segments sampled by
+// the mesh, so widening the camera cannot move a riverbank under the cloud.
 export const yamunaGLSL=`float yamuna(float x) {
-  return ${upstream.toFixed(4)}+.011*sin(x*18.)+.005*sin(x*43.)
-    ${reaches.map(([a,b,d])=>`+ (${d}) * smoothstep(${a}, ${b}, x)`).join('\n    ')};
+  float t;
+  float ripple=.006*sin(x*28.)+.002*sin(x*59.);
+  ${reaches.map(({start,end,span,a,b,c,d})=>`
+    if(x<=${end.toFixed(4)}) {
+      t=max(0.,(x-(${start.toFixed(4)}))/${span.toFixed(4)});
+      return ${a.toFixed(6)}+t*(${b.toFixed(6)}+t*(${c.toFixed(6)}+t*(${d.toFixed(6)})))+ripple;
+    }`).join('')}
+  return ${bends.at(-1)[1].toFixed(6)};
 }`;

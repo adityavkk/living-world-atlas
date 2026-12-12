@@ -103,9 +103,9 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
           indices.push(k-1,k,b-1);
           if(w)indices.push(b-1,k,b);
         }
-        if(green && w && (i+j)%2===0) {
+        if(green && v>=.8 && w && (i+j)%2===0) {
           const b=.157*r*(1+.43*sin(i+seed));
-          put('leaves',j===7?0x517e39:0x255c3c,u,y,t,b,b*.82,b,angle);
+          put('leaves',j===7?0x517e39:0x255c3c,u-.29*b*cos(angle),y-.08*b,t-.29*b*sin(angle),b,b*.82,b,angle);
         }
       }
     }

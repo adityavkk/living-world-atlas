@@ -341,7 +341,7 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, dest
               Visit <span aria-hidden="true">→</span>
             </button>
           ` : ''}
-          <button type="button" class="lw-card-btn${destination ? '' : ' is-accent'}" data-lw-action="card-sound" aria-label="Play sound">
+          <button type="button" class="lw-card-btn is-sound" data-lw-action="card-sound" aria-label="Play sound">
             <span aria-hidden="true">${voyageIcon('sound',16)}</span><span>Sound</span>
           </button>
           ${show3DBtn ? `

@@ -811,7 +811,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const ground = new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }));
   // Evaluate paths per fragment so they stay smooth even grazing the ground.
   const paved = !setting && !customCoast && !mountainTown && (bratislava || yerevan || modern || style === 'baixa');
-  const precinct=town && !customCoast && !mountainTown && !bock && !lekki && !paris && !paved && !isfahan && !brunei && !nisa && !bukhara;
+  const precinct=town && !agra && !customCoast && !mountainTown && !bock && !lekki && !paris && !paved && !isfahan && !brunei && !nisa && !bukhara;
   const plan = new THREE.Vector4(...precinctPlan(modelId,style,landmark,phase));
   const titano = mapped === 'san_marino';
   const quays = castle?.id==='ghent';

@@ -623,6 +623,10 @@ function checkLandscape(landmark, country, model, label) {
     }
   }
   if (model.modelId === 'taj_mahal') {
+    // Trace the broad reach around the fort, Taj and eastern orchards.
+    for (const [x,z] of [[-.88,-1.37],[-.45,-.59],[0,-.31],[.72,-.97],[1.78,-1.316]]) {
+      assert(Math.abs(yamuna(x)-z)<.025,label+' displaced Yamuna bend at '+x);
+    }
     // Check both margins of each bend on the two distinct terrain grids.
     for (const grid of [landscape, makeLandscape(landmark,country,model,0)]) {
       for (let i=-130;i<=130;i++) {

@@ -9,7 +9,7 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { LandmarkFlight, arrivalDistance, departureDistance } from './landmark-flight.js';
+import { LandmarkFlight, floodplainLift, arrivalDistance, departureDistance } from './landmark-flight.js';
 import { landscapeSteps } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -752,7 +752,7 @@ export class LandmarkWorld {
     // Start with a wider view of the floodplain. Keep the flight distance
     // for the globe camera, then lift the local eye along the same sightline.
     const plain = u.floodplain.value && !this.night ? smoothstep(d,1.70,2.10) : 0;
-    const lift = 1.10*plain;
+    const lift = plain ? floodplainLift(d) : 0;
     if (lift>0) {
       camera.position.setLength(d+lift);
       camera.updateMatrixWorld();
