@@ -452,7 +452,7 @@ export function paintStoryMapPlate(canvas, {
   ctx.save();
   for (const node of (placedVignettes || [])) {
     const startX = node.px;
-    const startY = node.py + (node.trueY - node.py > 20 ? 8 : -8);
+    const startY = node.py + (node.captionAbove ? 8 : -8);
     const dist = Math.hypot(startX - node.trueX, startY - node.trueY);
     if (dist <= 16) continue;
     const midX = (startX + node.trueX) * 0.5 + (startY - node.trueY) * 0.05;

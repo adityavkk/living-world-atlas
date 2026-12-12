@@ -229,7 +229,7 @@ export function renderVignettesToLayer(vignetteLayer, {
     return `
       <button
         type="button"
-        class="lw-vignette${isDisc ? ' is-discovered' : ''}${isSel ? ' is-selected' : ''}${item.trueY - item.py > 20 ? ' lw-caption-above' : ''}"
+        class="lw-vignette${isDisc ? ' is-discovered' : ''}${isSel ? ' is-selected' : ''}${item.captionAbove ? ' lw-caption-above' : ''}"
         data-vignette-id="${escapeHtml(v.id)}"
         data-category="${escapeHtml(v.category)}"
         style="left:${Math.round(item.px)}px;top:${Math.round(item.py)}px;--lw-float-delay:${delay}s;--lw-halo:${escapeHtml(cat.halo)}"

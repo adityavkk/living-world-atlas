@@ -425,6 +425,12 @@ export function layoutStoryVignettes(vignettes, projection, bounds, keepOutRects
     if (!swapped) break;
   }
 
+  for (const node of accepted) {
+    // The separation solver reserves the art's footprint above the label
+    // for ocean and inland-only subjects. Preserve those tested placements.
+    node.captionAbove = node.trueY - node.py > 20 &&
+      !STRICT_SEA_ART_KEYS.has(node.vignette.art) && !STRICT_LAND_ART_KEYS.has(node.vignette.art);
+  }
   return accepted;
 }
 
