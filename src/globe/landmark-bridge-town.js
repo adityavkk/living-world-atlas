@@ -386,7 +386,44 @@ export function bridgeTown(id,street) {
       }
     }
   }
-  if(porto)serraDoPilar();
+  if(porto) {
+    serraDoPilar();
+    // Gaia's long wine lodges step up from the bend behind the landing.
+    // Keep each roof level over its own stone foundation on the slope.
+    for (let group=0;group<4;group++) {
+      const z0=.535+group*.091;
+      const turn=angle(1,z0);
+      const x0=bank(1,z0)+.106;
+      for (let i=-1;i<=1;i++) {
+        const x=x0+i*.026*sin(turn),z=z0+i*.026*cos(turn);
+        const len=.063+.019*sample(group,i);
+        const dx=len*.5*cos(turn),dz=-len*.5*sin(turn);
+        const low=height(x-dx,z-dz)-.012;
+        const top=max(height(x+dx,z+dz),height(x,z))+.016;
+        put('block',i?cream:0xe4aa67,x,(low+top)/2,z,len,top-low,.025,turn);
+        for(const g of [-1,1]) {
+          const a=turn+PI/2;
+          put('tiles',site.tile[(group+i+2)%6],x+g*.0065*cos(a),top+.003,
+            z-g*.0065*sin(a),.015,.002,len+.003,a,-g*.45);
+        }
+        put('terrace',0xf3d5a6,x,top+.006,z,len+.004,.0015,.002,turn);
+        put('terrace',timber,x-dx,top-.01,z-dz,.002,.018,.009,turn);
+      }
+      tree(x0+.052*cos(turn),z0-.052*sin(turn),.019);
+      lamp(x0-.052*cos(turn),z0+.052*sin(turn));
+    }
+    // Continue the Douro valley past the surveyed quarter. Plant in
+    // groves on the shoulders, leaving open meadows between them.
+    for(let j=0;j<60;j++){
+      const a=j*2.4,r=1.14+.52*sample(j,12);
+      const x=r*cos(a),z=r*sin(a);
+      for(let i=0;i<(rich?15:8);i++){
+        const u=x+.23*(sample(i,j)-.5),v=z+.14*(sample(j,i)-.5);
+        if(hypot(u,v)>1.13 && abs(u-douro(v))>douroHalfWidth(v)+.028)
+          tree(u,v,.015+.029*sample(i+5,j));
+      }
+    }
+  }
   if(lj||skopje)market();
   if (porto||lj) {
     boat(-.224,1);

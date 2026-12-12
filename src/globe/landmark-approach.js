@@ -1,3 +1,4 @@
+import { yamunaGLSL } from './river-courses.js';
 import * as THREE from 'three';
 
 // The same repeatable 256 KiB noise volume drives the terrain grain and the
@@ -32,11 +33,12 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
       uniform highp sampler3D grain;
+      ${yamunaGLSL}
       void main(){
         // Intersect each layer at its own height. Nearby billows rush past
         // the camera and leave the ray as it descends below their tops.
@@ -71,6 +73,9 @@ export function approachLayer(uniforms) {
         float clearSky=smoothstep(mix(2.09,2.,night),mix(2.35,2.68,night),altitude);
         float fade=smoothstep(1.56,1.825,altitude)*(1.-clearSky);
         float alpha=depth*.60*fade*min(1.,approach*3.);
+        // Retain a view of the moonlit shoreline through the cloud gaps.
+        float moonBay=night*limestoneBay;
+        alpha*=1.-.4*moonBay;
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -101,13 +106,25 @@ export function approachLayer(uniforms) {
           // Start picking out the actual local streets while their
           // surroundings are still at the colour of the alluvial plain.
           float reach=floodplain*(1.-night);
-          high=mix(high,smoothstep(1.885+rim,2.013+rim,altitude),reach);
+          // The two reaches share the bend at the Taj. Resolve its banks
+          // first, then open the rest of the floodplain. Two translucent
+          // blue channels should never lie on top of one another.
+          if(reach>0.) {
+            vec2 lot=cameraPosition.xz-slope*cameraPosition.y;
+            float bank=abs(lot.y-yamuna(lot.x));
+            float channel=1.-smoothstep(.11,.20,bank);
+            float ink=smoothstep(.012,.09,map.b-map.r);
+            float nearWater=max(channel,ink);
+            float edge=1.946+rim+nearWater*(.043-.054*smoothstep(.07,.83,abs(lot.x)));
+            high=mix(high,smoothstep(edge-mix(.065,.027,nearWater),
+              edge+mix(.065,.027,nearWater),altitude),reach);
+          }
           fog=mix(fog,1.-smoothstep(.02,.13,abs(altitude-1.927)),reach);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
-          frost*=1.-.28*reach;
+          frost*=1.-.28*reach-.59*moonBay;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

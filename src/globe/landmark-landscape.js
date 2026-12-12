@@ -733,7 +733,9 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       // Follow the Yamuna, then let the lanes disappear into orchard land.
       const bank=z-yamuna(x);
       const reach=hypot(.93*x,z-.19)+.09*sin(13*x+z*8)+.043*cos(z*23);
-      tint.lerp(ochre,smoothstep(bank,.08,.15)*(1-smoothstep(reach,.57,1.19)));
+      const orchard=.13+.08*cos(x*36+sin(z*28))+.06*sin(54*z+9*x);
+      tint.lerp(ochre,smoothstep(abs(bank),.08,.15)*(1.-orchard*smoothstep(reach,.54,1.15))*
+        (1.-smoothstep(reach,1.25,1.86)));
       if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
     }
     if (modelId==='porto_bridge' && y>seaLevel) {

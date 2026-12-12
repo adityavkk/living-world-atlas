@@ -1,14 +1,16 @@
 // Fill gaps in sparsely mapped towns with small illustrative buildings
-// aligned to the street. A six-metre grid keeps them clear of the mapped
+// aligned to the street. A clearance grid keeps them clear of the mapped
 // buildings, one another and intersecting roads. The exported data stays
 // separate from these illustrations.
 const {floor,ceil,hypot,sin,abs,min,max,round} = Math;
 export function streetLots(style,blocks,paths) {
-  if(!['Taj Ganj','Berlin','Baltic','Cypriot','rauma_town','tartu_university','Gulf','Tunisian','Equatorial','Guinean','Pristina','bern_old_town','Ruthenian','warsaw_castle','sighisoara','thimphu','brazzaville'].includes(style)) return blocks;
-  const dim=270, occupied=new Uint8Array(dim*dim);
+  if(!['Taj Ganj','porto_bridge','Berlin','Baltic','Cypriot','rauma_town','tartu_university','Gulf','Tunisian','Equatorial','Guinean','Pristina','bern_old_town','Ruthenian','warsaw_castle','sighisoara','thimphu','brazzaville'].includes(style)) return blocks;
+  const porto=style==='porto_bridge';
+  const stride=style==='Taj Ganj'||porto?1.5:6;
+  const dim=1620/stride, occupied=new Uint8Array(dim*dim);
   function cells(x,z,w,d,write) {
-    const left=floor((x-w)/6)+135,right=ceil((x+w)/6)+135;
-    const near=floor((z-d)/6)+135,far=ceil((z+d)/6)+135;
+    const left=floor((x-w)/stride)+dim/2,right=ceil((x+w)/stride)+dim/2;
+    const near=floor((z-d)/stride)+dim/2,far=ceil((z+d)/stride)+dim/2;
     for(let j=max(0,near);j<min(dim,far);j++)for(let i=max(0,left);i<min(dim,right);i++){
       if(write) occupied[i+j*dim]=1;
       else if (occupied[i+j*dim]) return false;
@@ -38,7 +40,7 @@ export function streetLots(style,blocks,paths) {
       const seed=abs(sin(x+z*51+u*.51+side*4));
       const w=gulf?7+seed*6:5+seed*3;
       const d=gulf?9+seed*5:6+seed*3;
-      const off=side*(d+half+10);
+      const off=side*(d+half+(porto?5:10));
       const a=x+c*u-s*off,b=z+s*u+c*off;
       if(hypot(a,b)>705 || (gulf && (b<32 || b>510))) continue;
       const dw=w*abs(c)+d*abs(s),dd=d*abs(c)+w*abs(s);
@@ -56,11 +58,11 @@ export function streetLots(style,blocks,paths) {
   if(style==='Taj Ganj') {
     let state=187;
     const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-    for(let i=0;i<5700;i++) {
-      const x=round(1370*(rand()-.5)), z=round(1050*rand()-640);
+    for(let i=0;i<12500;i++) {
+      const x=round(1550*(rand()-.5)), z=round(1260*rand()-730);
       const lateral=abs(x);
-      if(lateral<332 && z<167 || hypot(x,z+345)>705 || z< -508) continue;
-      const w=i<950?13+rand()*8:6+rand()*6,d=i<950?16+rand()*7:8+rand()*6;
+      if(lateral<427 && z<152 || hypot(x,z+310)>780 || z< -595) continue;
+      const w=i<950?13+rand()*8:5+rand()*6,d=i<950?16+rand()*7:6+rand()*7;
       if(!cells(x,z,w,d,false))continue;
       let nearest=Infinity, bearing;
       for(const seg of segments){
@@ -77,7 +79,7 @@ export function streetLots(style,blocks,paths) {
       const h=round(7+rand()*10);
       const row=[h];
       const corners=[[-w,-d],[w,-d],[w,d]];
-      if(i<950) corners.push([w*.39,d],[w*.39,-d*.22],[-w*.37,-d*.22],[-w*.37,d]);
+      if(i<950 && i%3===0) corners.push([w*.39,d],[w*.39,-d*.22],[-w*.37,-d*.22],[-w*.37,d]);
       corners.push([-w,d]);
       for (const [u,v] of corners) row.push(round(x+c*u-s*v),round(z+s*u+c*v));
       result.push(row);

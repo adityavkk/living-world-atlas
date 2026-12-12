@@ -191,19 +191,20 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   if (style==='Gulf') gulfCorniche(put,height);
   if (style==='Taipei') taipeiQuarter(put,height);
   if (style==='Tokyo') shibuyaCrossing(put,height);
-  const outer=quality===0?.83:1.13;
+  const outer=quality===0?.83:agra?1.43:porto?1.35:1.13;
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || reservedQuarter(key,x,z) || (sea && height(x,z)<seaLevel+.002)) return false;
     if (porto) {
       const bank=abs(x-douro(z))-douroHalfWidth(z);
       if(bank<(abs(z)<.54?.105:.042) || abs(z)<.025 && abs(x)<.59) return false;
+      if(x>douro(z) && bank<.174 && z>.48 && z<.891) return false;
       if(x>.156 && x<.43 && abs(z+.217)<.13) return false;
     }
     if (agra) {
       // Keep the paired gardens, western fort, procession route and stalls.
       if(z<yamuna(x)+.132 || x<-.16 && x>-.7 && z<-.105) return false;
-      if(abs(x)<.525 && z<.79 || abs(x)<.085 && z<.884) return false;
+      if(abs(x)<.70 && z<.79 && z> (x<0?-.105:-.255) || abs(x)<.085 && z<.884) return false;
       if(abs(abs(x)-.6)<.103 && abs(z-(x<0?.237:.386))<.09) return false;
       if(abs(x)<.795 && abs(z-(x<0?.36:.254))<.023) return false;
     }
@@ -243,6 +244,8 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     x/=n;z/=n;
     const seed=abs(sin(x*112+z*756));
     const r=hypot(x,z);
+    const azimuth=Math.atan2(x,z);
+    if(porto && r>.92 && r+.085*seed>1.135+.072*sin(azimuth*9)+.035*sin(azimuth*19))continue;
     if(style==='Cypriot'){
       // Leave courtyards and citrus gardens beyond the moat and break
       // up the scale of block footprints next to the old neighbourhoods.
@@ -252,7 +255,6 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
         v.y=z+(v.y-z)*.51;
       }
     }
-    const azimuth=Math.atan2(x,z);
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
@@ -302,7 +304,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
       }
       if(n===4 && seed>.62) put('house',trim,x,top+.003,z,.8*w,.006,.72*d);
       else if(n===4 && seed<.28) put('terrace',0x397881,x,top+.001,z,w*.73,.002,.64*d);
-      else if(n===7 && seed>.38) {
+      else if(n===8 && seed>.38) {
         put('trunk',0x694c30,x,high+.012,z,.0016,.028,.0016);
         put('crown',0x54854c,x,high+.028,z,.009,.011,.01);
       }
@@ -427,9 +429,9 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
           vertex(xx,height(xx,zz)+.00045,zz,len*j/(count*.015),-3+side);
         }
         if(previous>=0)indices.push(previous,k,previous+1,previous+1,k,k+1);
-        if (j && j%(quality===0?5:2)===0 && hypot(u,v)<.84 && row[0]>=4) {
+        if (j && j%(quality===0?5:2)===0 && hypot(u,v)<(agra || porto ? 1.19 : .84) && row[0]>=4) {
           const offset=(j%4<2?1:-1)*(1+.005/halfWidth);
-          avenue(u+a*offset,v+b*offset,u*13+v*51);
+          avenue(u+a*offset,v+b*offset,u*13+v*51,(agra || porto) && j%4===0);
         }
         previous=k;
       }

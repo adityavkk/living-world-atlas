@@ -419,7 +419,11 @@ export class LivingWorldStage {
     if (placed && this._mode === 'story' && !prefersReducedMotion()) {
       const catMeta = VIGNETTE_CATEGORIES[vignette.category] || VIGNETTE_CATEGORIES.landmark;
       const interaction = vignette.interaction || catMeta.defaultInteraction || 'sparkle';
-      spawnClickBurstParticles(this._burstParticles, placed.px, placed.py - 12, interaction);
+      // A selected phone dish is a small location seal. Steam above
+      // that seal would hide the coastline and nearby waterways.
+      if (interaction !== 'steam' || !this.rootEl.classList.contains('is-phone-map')) {
+        spawnClickBurstParticles(this._burstParticles, placed.px, placed.py - 12, interaction);
+      }
       if (interaction === 'zoom') this._routeBoostUntil = performance.now() + 2600;
     }
 
@@ -618,6 +622,7 @@ export class LivingWorldStage {
       reduced: prefersReducedMotion(),
       worldPack: this._worldPack,
       resolvedRoutes: this._resolvedRoutes,
+      geoLabels: this._plateMeta.drawnGeoLabelRects,
       clouds: this._clouds,
       birds: this._birds,
       ambientParticles: this._ambientParticles,

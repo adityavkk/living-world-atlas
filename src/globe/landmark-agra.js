@@ -268,7 +268,7 @@ export function tajGanj(place,height) {
     }
     // The two sides have different street widths. Narrow market plots
     // follow the inner bend. Larger compounds open onto the outer lanes.
-    const widths=s<0?[.054,.086]:[.068,.045];
+    const widths=s<0?[.054,.086,.045,.073]:[.068,.045,.081,.055];
     let edge=.362;
     const bend=z=>.032*sin(8*z+s)+.014*sin(15*z-.8*s);
     // A cross street runs from the walk to the market. Short runs of
@@ -294,7 +294,7 @@ export function tajGanj(place,height) {
     for(const [row,width] of widths.entries()) {
       const mid=edge+width/2;
       edge+=width+(row===1?.024:.012);
-      let front=-.108+.045*rand();
+      let front=(row<2?-.108:s<0?-.079:-.242)+.045*rand();
       for(let j=0;front<.75;j++) {
         const large=width>.06 && rand()<.47;
         const d=large?.078+.028*rand():.029+.034*rand();
@@ -357,6 +357,31 @@ export function tajGanj(place,height) {
         const x=s*(.008+rand()*.023);
         post(pick(cloth),x,z,y+.001,.0016,.005);
         post(0x72432e,x,z,y+.006,.0012,.0017);
+      }
+    }
+  }
+  // A shady riverside walk from the fort to the eastern gardens.
+  // The pavilion platforms follow the bank above the waterline.
+  for (const s of sides) {
+    for (let i=0;i<23;i++) {
+      const x=s*(.239+.019*i);
+      const z=s<0?-.141+.009*sin(i*.4):yamuna(x)+.159;
+      if(height(x,z)<.007)continue;
+      if(i%9===4) {
+        box(rose,x,z,.005,.034,.032,.014);
+        box(marble,x,z,.019,.037,.036,.002);
+        chhatri(x,z,.021,.012);
+      } else {
+        shadeTree(x,z,.016+.012*rand(),i%5===0);
+      }
+      if(s>0 && z<-.285) {
+        const end=-.266;
+        for(let j=0;j<5;j++) {
+          const v=z+.032+.04*j;
+          if(v>end) break;
+          if((i+j)%5) shadeTree(x,v,.014+.009*rand());
+          else box(0xdbb16c,x,v,.0085,.017,.033,.001);
+        }
       }
     }
   }

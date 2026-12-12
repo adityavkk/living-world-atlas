@@ -768,7 +768,7 @@ async function checkAtlasPlaces(cdp) {
           return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
             el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
         });
-        return { id: pin.dataset.vignetteId, buttons: actions.length, usable,
+        return { id: pin.dataset.vignetteId, buttons: actions.length, order: actions.map(el => el.dataset.lwAction), usable,
           clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
       })()`);
       console.log('[Story caption and controls]', width, story);

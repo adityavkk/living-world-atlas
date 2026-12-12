@@ -442,6 +442,12 @@ export function paintStoryMapPlate(canvas, {
     ctx.fillStyle = isSea ? 'rgba(46, 98, 116, 0.80)' : 'rgba(78, 56, 41, 0.68)';
     lines.forEach((ln, idx) => {
       const yOff = (idx - (lines.length - 1) * 0.5) * lineH + fs * 0.32;
+      if (gl.kind === 'river') {
+        ctx.strokeStyle = 'rgba(255, 246, 222, .88)';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(ln, 0, yOff);
+      }
       ctx.fillText(ln, 0, yOff);
     });
     ctx.restore();

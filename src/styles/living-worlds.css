@@ -1037,6 +1037,16 @@ body.living-world-spread .v-port-banner {
   bottom: auto;
 }
 
+/* The selected dish already has its illustration in the field card.
+   Keep the 44px target, with a small seal where the leader meets the
+   map so deltas and narrow coastlines remain visible. */
+.lw-stage.is-phone-map .is-selected[data-category="cuisine"]:has(.lw-vignette-caption) {
+  .lw-vignette-art { width: 12px; height: 12px; padding: 0; filter: none; }
+  .lw-art-svg { display: none; }
+  .lw-vignette-seal { inset: 0; width: auto; height: auto; font-size: 8px; }
+  .lw-vignette-caption::before { height: 27px; }
+}
+
 /* Let the field card serve as the navigation surface on a narrow map. */
 @media (max-width: 570px) {
   .lw-stage .lw-filter-strip { display: none; }

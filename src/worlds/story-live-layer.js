@@ -98,6 +98,7 @@ export function drawLiveOverlayFrame(ctx, {
   reduced,
   worldPack,
   resolvedRoutes,
+  geoLabels = [],
   clouds,
   birds,
   ambientParticles,
@@ -114,6 +115,17 @@ export function drawLiveOverlayFrame(ctx, {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvasW, canvasH);
   ctx.scale(dpr, dpr);
+
+  // Fade the whole puff as it approaches ink, rather than cutting a
+  // rectangular hole in it. Both layers use CSS pixels at this point.
+  function clearance(x, y, radius) {
+    let alpha = 1;
+    for (const {rect} of geoLabels) {
+      const gap = Math.max(rect.left - x, x - rect.right, rect.top - y, y - rect.bottom);
+      alpha = Math.min(alpha, Math.max(0, (gap - radius) / 12));
+    }
+    return alpha;
+  }
 
   const boost = performance.now() < routeBoostUntil ? 2.6 : 1.0;
   for (const route of (resolvedRoutes || [])) {
@@ -192,6 +204,7 @@ export function drawLiveOverlayFrame(ctx, {
       c.x = (c.x + c.speed * stepDt) % 1.18;
       const cx = (c.x - 0.09) * width, cy = c.y * height;
       ctx.save();
+      ctx.globalAlpha = clearance(cx, cy, 23 * c.scale);
       ctx.translate(cx, cy);
       ctx.scale(c.scale, c.scale);
       ctx.fillStyle = 'rgba(78, 56, 41, 0.03)';
@@ -270,7 +283,7 @@ export function drawLiveOverlayFrame(ctx, {
     if (bp.kind === 'confetti') bp.vy += 65 * dt;
     if (bp.kind === 'steam') bp.x += Math.sin(bp.age * 8) * 14 * dt;
     ctx.save();
-    ctx.globalAlpha = (1 - u) * 0.92;
+    ctx.globalAlpha = (1 - u) * 0.92 * clearance(bp.x, bp.y, bp.size * (1 + u * 1.4));
     if (bp.symbol) {
       ctx.fillStyle = bp.kind === 'music' ? INK_PRIMARY : bp.color;
       ctx.font = `700 ${Math.round(bp.size)}px Georgia, serif`;

@@ -27,7 +27,7 @@ export const AMERICAS_WORLDS = {
     },
     geographyLabels: [
       { text: 'Rocky Mountains', lat: 41.5, lon: -107.5, x: 0.30, y: 0.44, kind: 'range', rotate: -18 },
-      { text: 'Mississippi River', lat: 34.5, lon: -91, x: 0.60, y: 0.54, kind: 'river', rotate: 12 },
+      { text: 'Mississippi River', lat: 39.5, lon: -91.25, x: 0.60, y: 0.54, kind: 'river', rotate: 12 },
       { text: 'Atlantic Ocean', lat: 35.5, lon: -71.5, x: 0.90, y: 0.62, kind: 'sea', rotate: -24 },
       { text: 'Pacific Ocean', lat: 34.5, lon: -124.2, x: 0.10, y: 0.60, kind: 'sea', rotate: 22 }
     ],

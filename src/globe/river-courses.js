@@ -16,10 +16,23 @@ export function douroHalfWidth(z) {
 
 // The Taj stands on the outer bank of the southward bend. Keep the
 // upstream reach behind Agra Fort and turn north past the guest house.
+// Share the same compressed bends between the ground mesh and the
+// moving cloud opening. Each row is [start, end, change in Z].
+const reaches = [
+  [-1.5,-1.09,.30],[-1.09,-.77,-.39],[-.76,-.47,.36],[-.295,.035,.167],
+  [.06,.63,-.32],[.64,1.17,.19],[1.24,1.67,-.25]
+];
+const upstream=-.309-.167-.36+.39-.30;
 export function yamuna(x) {
-  return -.309 - .167 * smoothstep(-x, -.035, .295)
-    - .36 * smoothstep(-x, .47, .76) + .39 * smoothstep(-x, .77, 1.09)
-    - .30 * smoothstep(-x, 1.09, 1.5)
-    - .32 * smoothstep(x, .06, .63) + .19 * smoothstep(x, .64, 1.17)
-    - .25 * smoothstep(x, 1.24, 1.67);
+  let z=upstream;
+  for (const [start,end,dz] of reaches) {
+    if (x<=start) break;
+    z+=dz*smoothstep(x,start,end);
+  }
+  return z;
 }
+
+export const yamunaGLSL=`float yamuna(float x) {
+  return ${upstream.toFixed(4)}
+    ${reaches.map(([a,b,d])=>`+ (${d}) * smoothstep(${a}, ${b}, x)`).join('\n    ')};
+}`;
