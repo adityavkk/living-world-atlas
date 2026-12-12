@@ -34,8 +34,9 @@ export function departureDistance(start, elapsed, returning = false) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [], mapOutlines = [], regionalImagery, earthMesh }) {
+  constructor({ scene, camera, mapSymbols = [], mapOutlines = [], regionalImagery, earthMesh, nightLighting }) {
     this.imagery = regionalImagery;
+    this.nightLighting = nightLighting;
     this.earthMesh = earthMesh;
     this.scene = scene;
     this.mapSymbols = mapSymbols;
@@ -115,7 +116,24 @@ export class LandmarkFlight {
     const lines = this.mapOutlines.concat(this.mapSymbols.flatMap(group =>
       group.children.filter(item => item.isLine)));
     const opacities = lines.map(line => line.material.opacity);
+    // Keep the night hemisphere facing the travelling camera even when
+    // the destination is on the other side of Earth from the ship.
+    const lighting = night && this.nightLighting?.();
+    const sun = lighting?.length ? lighting[0].uSunDir.value.clone() : null;
+    const chart = this.imagery?.uniforms;
+    const inset = chart?.uArrivalTile?.value;
+    const opacity = inset?.z;
     try {
+      // The wide chart spans several meanders outside the illustrated
+      // district. Retire those lines before the nearer banks emerge.
+      if (!night && inset && chart.uArrivalSpan?.value > 5) {
+        inset.z *= smoothstep(distance, 1.899, 1.96);
+      }
+      if (sun) {
+        const turn = new THREE.Quaternion().setFromUnitVectors(
+          this.origin.position.clone().normalize(), this.camera.position.clone().normalize());
+        for (const uniforms of lighting) uniforms.uSunDir.value.copy(sun).applyQuaternion(turn);
+      }
       const outline = smoothstep(this.range, .36, 1.08);
       lines.forEach(line => { line.material.opacity *= outline; });
       // Shrink raised pins into their map positions before crossing the clouds.
@@ -131,6 +149,8 @@ export class LandmarkFlight {
       }
       renderer.render(this.scene, this.camera);
     } finally {
+      if (inset) inset.z = opacity;
+      if (sun) for (const uniforms of lighting) uniforms.uSunDir.value.copy(sun);
       if (!direct) renderer.setRenderTarget(target);
       symbols.forEach((item, i) => item.scale.copy(sizes[i]));
       lines.forEach((line,i) => { line.material.opacity = opacities[i]; });

@@ -5186,6 +5186,11 @@ export class GlobeEngine {
       renderer: this.renderer,
       earthMesh: this._earthMesh,
       regionalImagery: this.regionalImagery,
+      // Only the curated night view follows the camera. The real-time
+      // terminator must stay fixed to the same geographic coordinates.
+      nightLighting: () => this.sunMode === 'night' ? [
+        this._earthUniforms, this._cloudUniforms, this._atmoUniforms, this._auroraUniforms
+      ].filter(Boolean) : [],
       mapSymbols: [this._ambientLandmarksGroup, this._countryDetailGroup].filter(Boolean),
       mapOutlines: [this._bordersMesh, this._bordersCasingMesh,
         this._disputedBordersMesh, this._disputedBordersCasingMesh].filter(Boolean),

@@ -1,3 +1,4 @@
+import { yamuna } from './river-courses.js';
 // The mosque faces east across the west court. Its jawab reflects the
 // silhouette to the east, with a geometric paving pattern of its own.
 const sides=[-1,1],marble=0xf6e9d4,red=0xb44930,rose=0xd67b51,umber=0x763122;
@@ -363,9 +364,9 @@ export function tajGanj(place,height) {
   // small farmsteads continue beyond the denser bazaar plots.
   for(const s of sides)for(let i=0;i<20;i++){
     const x=s*(.045+i*.065);
-    const shore=-.35+.139*sin(x*2.9);
+    const shore=yamuna(x);
     for(let j=0;j<24;j++){
-      const z=shore+.15+.059*j+.012*rand();
+      const z=shore+.18+.059*j+.012*rand();
       const u=x+.012*sin(9*z+i*.45);
       if(Math.abs(u)<.86 && z<.85)continue;
       const reach=Math.hypot(u,z-.2)+.082*sin(12*u+6*z);
@@ -386,7 +387,7 @@ export function tajGanj(place,height) {
   // On the far bank, orchard belts follow the Yamuna. Leave a view
   // through the central garden axis from the mausoleum.
   for(let i=-39;i<=39;i++) {
-    const x=.034*i, z=-.35+.139*sin(x*2.9);
+    const x=.034*i, z=yamuna(x);
     for(let j=0;j<4;j++) {
       if(Math.abs(i)<2 && j<3 || Math.abs(i)>20+rand()*20)continue;
       shadeTree(x+.018*rand(),z-.129-j*.041-.021*rand(),.018+.017*rand(),j===1&&i%5===0);

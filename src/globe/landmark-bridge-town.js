@@ -1,8 +1,9 @@
+import { douro, douroHalfWidth } from './river-courses.js';
 // Frontages follow the same centre line as bridgeGround in city-bridges.
 // The first pair of elevations are the landing and quay respectively.
 const towns = {
   porto_bridge: {
-    half: .081, bend: .051, end: .137, landing: .102, quay: .036,
+    half: douroHalfWidth(0), end: .137, landing: .102, quay: .036,
     walls: [0x507d92,0xeab75c,0xd77258,0xf6ddb4,0x4d9690,0xa84939],
     tile: [0xb84c2b,0xce633d,0x9a4633,0xc98055,0x79443a,0x8b4b36], bays: .028, floor: .012
   },
@@ -28,6 +29,7 @@ const cream=0xf6e4c8, timber=0x69422f, iron=0x3e4544;
 const awnings=[0xbc5136,0x3e7873,0x34728b,0xe4a439];
 
 export function quayEdge(id,side,z) {
+  if (id==='porto_bridge') return douro(z)+side*douroHalfWidth(z);
   const site=towns[id], t=min(1,max(0,(abs(z)-.13)/.4));
   return side*site.half+site.bend*sin(z*4.9)*t*t*(3-2*t);
 }
@@ -43,7 +45,7 @@ export function bridgeTown(id,street) {
     return value-Math.floor(value);
   };
   const bank=(side,z)=>quayEdge(id,side,z);
-  const angle=z=>Math.atan((bank(1,z+.003)-bank(1,z-.003))/.006);
+  const angle=(side,z)=>Math.atan((bank(side,z+.003)-bank(side,z-.003))/.006);
   const clear=lj ? .054 : .034;
 
   function lamp(x,z,y=height(x,z)) {
@@ -237,7 +239,7 @@ export function bridgeTown(id,street) {
           if(lane%2===0)tree(x,z,.022);
           if(porto) {
             const y=height(x,z);
-            put('terrace',0xd0b48e,x,y-.006,z,.047,.013,hi-lo,angle(z));
+            put('terrace',0xd0b48e,x,y-.006,z,.047,.013,hi-lo,angle(side,z));
             if(lane%2)parasol(x,z,y+.001,lane);
           }
           continue;
@@ -250,7 +252,7 @@ export function bridgeTown(id,street) {
           // Twin ridges on a whitewashed port lodge, with the gables
           // turned towards the river and a line of high clerestory panes.
           const y=height(x,z),top=y+.027+.009*q,run=(hi-lo)*.24;
-          const a=angle(z)+PI/2;
+          const a=angle(side,z)+PI/2;
           put('house',q>.5 ? 0xe3d4ba : 0xf6eedb,x,(top+y-.024)/2,z,run*4,top-y+.024,d,a);
           for (const k of [-1,1]) {
             const u=x+k*run*cos(a),v=z-k*run*sin(a);
@@ -263,7 +265,7 @@ export function bridgeTown(id,street) {
           }
           continue;
         }
-        house(side,x,z,d,(hi-lo)*.955,floors,q,lane===0 || i===0,angle(z));
+        house(side,x,z,d,(hi-lo)*.955,floors,q,lane===0 || i===0,angle(side,z));
       }
     }
   }
@@ -279,7 +281,7 @@ export function bridgeTown(id,street) {
         if(hypot(x,z)>.53+.05*sin(lane*5))break;
         if(pilar(x,z))continue;
         const y=height(x,z);
-        const a=angle(z);
+        const a=angle(side,z);
         put('terrace',0xbea684,x,y-.007,z,.013,.015,.019,a);
         put('terrace',0xe2cfab,x-side*.006,y+.001,z,.002,.003,.019,a);
         if(i%7===3)lamp(x,z,y+.001);
@@ -301,7 +303,7 @@ export function bridgeTown(id,street) {
           if(i%2)lamp(x+side*.023,z);
           continue;
         }
-        const a=angle(z)+.13*sin(row*1.9+z*9),w=.042+.014*q,d=spacing*(.72+.2*q);
+        const a=angle(side,z)+.13*sin(row*1.9+z*9),w=.042+.014*q,d=spacing*(.72+.2*q);
         const y=height(x,z),top=y+(lodge?.026:.037+.04*q);
         const c=site.walls[Math.floor(q*site.walls.length)];
         put('house',lodge?0xd2b387:c,x,(top+y-.023)/2,z,w,top-y+.023,d,a);
@@ -341,7 +343,7 @@ export function bridgeTown(id,street) {
     const count=rich?23:16,step=(.537-start)/count;
     for(let i=0;i<count;i++) {
       const z=dir*(start+(i+.5)*step),x=bank(side,z);
-      const turn=angle(z),w=step/cos(turn)+.001;
+      const turn=angle(side,z),w=step/cos(turn)+.001;
       const grade=max(site.quay,height(x+side*.009,z));
       const bottom=seaLevel-.005;
       put('terrace',i%2?0xb4a18a:0xae9982,x,(bottom+grade)/2,z,.006,grade-bottom,w,turn);
@@ -356,7 +358,7 @@ export function bridgeTown(id,street) {
   // windows face the towpath, leaving the upper road clear for the tram.
   function ribeira(side,dir) {
     for(let i=0;i<12;i++) {
-      const z=dir*(.132+i*.032),a=angle(z);
+      const z=dir*(.132+i*.032),a=angle(side,z);
       const x=bank(side,z)+side*.022;
       const wall=side>0 ? [0xe2bc88,0xffedc7,0xd49265][i%3] : site.walls[(i+3)%6];
       const h=.027+.008*((i+2)%3)+.006*sample(i,dir);
@@ -377,7 +379,7 @@ export function bridgeTown(id,street) {
   function market() {
     const side=skopje?-1:1;
     for(let i=0;i<4;i++) {
-      const w=site.bays,z=-.142-(i+.5)*w,turn=angle(z);
+      const w=site.bays,z=-.142-(i+.5)*w,turn=angle(side,z);
       const x=bank(side,z)+side*.049;
       const y=height(x,z),top=y+(lj ? .029 : skopje ? .024 : .019);
       const shift=(u,v)=>[x+u*cos(turn)+v*sin(turn),z-u*sin(turn)+v*cos(turn)];
@@ -420,7 +422,7 @@ export function bridgeTown(id,street) {
 
   function boat(z,side) {
     const x=bank(side,z)-side*site.half*.55;
-    const a=angle(z), y=seaLevel;
+    const a=angle(side,z), y=seaLevel;
     put('hull',porto?0x683c24:0x367a80,x,y+.002,z,.007,.005,.032,a);
     put('hull',0xdfbc81,x,y+.005,z,.006,.003,.026,a);
     if (porto) {

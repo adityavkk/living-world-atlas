@@ -97,11 +97,11 @@ export function approachLayer(uniforms) {
           fog=mix(fog,cover,night);
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
-          float high=mix(smoothstep(.34,.76,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
-          float frost=(1.-alpha)*fog*mix(.44+.29*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
+          float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

@@ -208,8 +208,18 @@ body.living-world-spread .v-port-banner {
 }
 
 .lw-seal-dot {
-  color: #f1c570;
-  font-size: 0.9rem;
+  color: #ffda85;
+}
+
+.lw-spread-btn[aria-pressed="true"] .lw-expand,
+.lw-spread-btn[aria-pressed="false"] .lw-contract {
+  display: none;
+}
+
+.lw-toolbar .lw-ui-ico {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
 }
 
 .lw-discovery-pill {
@@ -953,6 +963,7 @@ body.living-world-spread .v-port-banner {
   .lw-mode-segment,
   .lw-toolbar-right { gap: 2px; }
 
+  .lw-mode-btn, .lw-tool-pill { padding-inline: 6px; }
   .lw-mode-segment { padding: 1px; }
   .lw-toolbar { left: 5px; right: 5px; }
 
@@ -1058,7 +1069,9 @@ body.living-world-spread .v-port-banner {
   }
   .lw-card-actions:has([data-lw-action="card-visit"]) {
     margin-top: 2px;
-    grid-template-columns: minmax(64px, 1.55fr) repeat(3, minmax(48px, 1fr));
+  }
+  .lw-card-actions:has([data-lw-action="card-inspect-3d"]) {
+    grid-template-columns: 1fr 1fr 1.36fr 1fr;
     gap: 2px;
   }
   .lw-card-actions .lw-card-btn { width: 100%; font-size: 12px; white-space: normal; padding-inline: 4px; }

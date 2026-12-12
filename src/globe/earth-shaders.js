@@ -387,7 +387,11 @@ export const EARTH_FRAG = /* glsl */ `
       float hills = noise3(p*2360.)-.5;
       float grove = noise3(p*11200.+hills*3.)-.5;
       vec3 painted = ink * (clamp(.69+terrain*1.25,.76,1.2)+.48*hills+.42*grove);
-      vec3 water = ink * vec3(.75,1.26,1.07) * (1.+.29*hills+.16*grove);
+      // Deep channels and shallow coastal shelves share a muted blue.
+      // Keep the coastal highlights off the narrow inland rivers.
+      float shelf = 1.-smoothstep(.02,.037,ink.r);
+      vec3 water = ink * mix(vec3(.92,.77,.83),vec3(.78,1.08,1.),shelf)
+        * (1.+.29*hills+.16*grove);
       float coastline = abs(landMask-(1.-channels));
       float weight = mix(.49,.96,max(max(channels,coastline),roads*.72));
       dayAlbedo = mix(dayAlbedo,mix(painted,water,channels),weight*mapInset.a);

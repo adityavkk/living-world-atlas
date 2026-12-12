@@ -66,17 +66,6 @@ const UI_PANEL_SINGLE_SELECTORS = [
 const FONT_SANS = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif';
 const FONT_SERIF = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif';
 
-// Prebuilt National Geographic Physical Cartography font tokens (zero per-frame GC)
-const PHYS_FONT_SEA_MAJOR  = `italic 500 10.8px ${FONT_SERIF}`;
-const PHYS_FONT_SEA_REG    = `italic 500 10.0px ${FONT_SERIF}`;
-const PHYS_FONT_RIVER      = `italic 500 9.5px ${FONT_SERIF}`;
-const PHYS_FONT_STRAIT     = `italic 500 9.3px ${FONT_SERIF}`;
-const PHYS_FONT_LAND_MAJOR = `700 11px ${FONT_SERIF}`;
-const PHYS_FONT_LAND_REG   = `700 10px ${FONT_SERIF}`;
-
-const PHYS_Y_OFFSETS_MAJOR = Object.freeze([0, -9, 9]);
-const PHYS_Y_OFFSETS_EXACT = Object.freeze([0]);
-
 const LANDMARK_BADGE_STYLE = {
   natural:  { icon: '🏔️', border: '#34d399', rgb: '52, 211, 153' },
   heritage: { icon: '🏛️', border: '#f5be58', rgb: '245, 190, 88' },
@@ -268,66 +257,12 @@ export class LabelEngine {
       unit: latLonToVec3(d.lat, d.lon, 1)
     }));
 
-    // Precompute unit normals, trig & National Geographic typography tokens for Physical Geography
+    // Labels stay upright as the atlas rotates. Text and its backing
+    // share a collision box centred on the feature's coordinates.
     this._physicalFeatures = PHYSICAL_FEATURES.map((f) => {
       const isWater = HYDROGRAPHY_KINDS.has(f.kind);
       const priority = Number(f.priority) || 5;
-      const isMajor = priority >= 9;
-      // A range's printed map angle no longer follows its ridge as the
-      // globe turns. Keep the name upright at the geographic anchor.
-      const isRange = f.kind === 'mountain';
-      const angleRad = isRange ? 0 : ((Number(f.angleDeg) || 0) * Math.PI) / 180;
-      const cosR = Math.cos(angleRad);
-      const sinR = Math.sin(angleRad);
-
-      let font;
-      let fontSize;
-      let tracking;
-      let strokeWidth;
-      let baseAlpha;
-
-      if (isWater) {
-        if (f.kind === 'sea') {
-          font = isMajor ? PHYS_FONT_SEA_MAJOR : PHYS_FONT_SEA_REG;
-          fontSize = isMajor ? 10.8 : 10.0;
-          tracking = isMajor ? 1.35 : 1.0;
-          strokeWidth = 3.0;
-          baseAlpha = 0.92;
-        } else if (f.kind === 'river') {
-          font = PHYS_FONT_RIVER;
-          fontSize = 9.5;
-          tracking = 0.55;
-          strokeWidth = 2.8;
-          baseAlpha = 0.92;
-        } else if (f.kind === 'lake') {
-          font = PHYS_FONT_SEA_REG;
-          fontSize = 9.8;
-          tracking = 0.7;
-          strokeWidth = 2.8;
-          baseAlpha = 0.92;
-        } else {
-          // strait / reef
-          font = PHYS_FONT_STRAIT;
-          fontSize = 9.3;
-          tracking = 0.5;
-          strokeWidth = 2.8;
-          baseAlpha = 0.92;
-        }
-      } else if (isRange) {
-        fontSize = isMajor ? 13 : 12;
-        font = `600 ${fontSize}px ${FONT_SANS}`;
-        tracking = 0;
-        strokeWidth = 0;
-        baseAlpha = 1;
-      } else {
-        // desert / basin / plateau — tracked upright warm ochre-parchment small-caps
-        font = isMajor ? PHYS_FONT_LAND_MAJOR : PHYS_FONT_LAND_REG;
-        fontSize = isMajor ? 11 : 10;
-        tracking = isMajor ? 1.6 : 1.25;
-        strokeWidth = 3.2;
-        baseAlpha = 0.97;
-      }
-
+      const fontSize = priority >= 9 ? 12 : 11.5;
       const lat = Number(f.lat);
       const lon = Number(f.lon);
       return {
@@ -335,24 +270,13 @@ export class LabelEngine {
         name: f.name,
         kind: f.kind,
         isWater,
-        isRange,
-        displayText: isWater || isRange ? f.name : f.name.toUpperCase(),
         lat,
         lon,
         minDist: Number.isFinite(Number(f.minDist)) ? Number(f.minDist) : 12.6,
         maxDist: Number.isFinite(Number(f.maxDist)) ? Number(f.maxDist) : 24.0,
         priority,
-        angleRad,
-        cosR,
-        sinR,
-        cosA: Math.abs(cosR),
-        sinA: Math.abs(sinR),
-        hasAngle: Math.abs(angleRad) > 0.005,
-        font,
+        font: `600 ${fontSize}px ${FONT_SANS}`,
         fontSize,
-        tracking,
-        strokeWidth,
-        baseAlpha,
         unit: latLonToVec3(lat, lon, 1)
       };
     }).sort((a, b) => (b.priority - a.priority) || (b.maxDist - a.maxDist) || a.id.localeCompare(b.id));
@@ -784,6 +708,18 @@ export class LabelEngine {
     }
     this._measureCache.set(key, w);
     return w;
+  }
+
+  _drawMapName(text, x, y, font, width, height, ink, opacity) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha *= smoothstep(0, .68, opacity);
+    ctx.fillStyle = 'rgba(7,23,39,.86)';
+    ctx.beginPath();
+    ctx.roundRect(x - width/2, y - height/2, width, height, 6);
+    ctx.fill();
+    this._drawTrackedText(text, x, y, font, 0, ink, null, 0);
+    ctx.restore();
   }
 
   _drawTrackedText(text, cx, cy, font, tracking, fillStyle, strokeStyle, strokeWidth, shadow = null) {
@@ -1582,36 +1518,11 @@ export class LabelEngine {
     const DEG = Math.PI / 180;
     const silBoxes = this._landmarkModelBoxes;
 
-    // Typography tokens matching _renderCountryLabel for this priority
-    let fontSize;
-    let font;
-    let fillColor;
-    let strokeColor;
-    let strokeWidth;
-    if (isSel) {
-      fontSize = 13.5;
-      font = `600 ${fontSize}px ${FONT_SANS}`;
-      fillColor = `rgba(254, 243, 199, ${alpha.toFixed(3)})`;
-      strokeColor = `rgba(5, 11, 24, ${(alpha * 0.96).toFixed(3)})`;
-      strokeWidth = 4.2;
-    } else if (isHov) {
-      fontSize = 12.5;
-      font = `600 ${fontSize}px ${FONT_SANS}`;
-      fillColor = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
-      strokeColor = `rgba(5, 11, 24, ${(alpha * 0.94).toFixed(3)})`;
-      strokeWidth = 3.8;
-    } else {
-      fontSize = 10.8;
-      font = `500 ${fontSize}px ${FONT_SANS}`;
-      const baseA = (isUndiscovered ? 0.36 : 0.84) * alpha;
-      fillColor = `rgba(241, 245, 249, ${baseA.toFixed(3)})`;
-      strokeColor = `rgba(5, 10, 22, ${(baseA * 0.95).toFixed(3)})`;
-      strokeWidth = 3.2;
-    }
-
+    const fontSize = isSel ? 13.5 : isHov ? 12.5 : 11.5;
+    const font = `600 ${fontSize}px ${FONT_SANS}`;
     const labelText = rec.name;
-    const textW = this._measureTracked(font, labelText, 0);
-    const textH = fontSize + 3;
+    const textW = this._measureTracked(font, labelText, 0) + 12;
+    const textH = fontSize + 7;
 
     // For Vatican City (VA), prioritize tight SW / WSW / WNW / NW angles away from Colosseum
     // strictly capped <= 42px drift!
@@ -2032,7 +1943,8 @@ export class LabelEngine {
     ctx.restore();
 
     // 6. Atomically draw the paired microstate country label
-    this._drawTrackedText(labelText, lbl.cx, lbl.cy, font, 0, fillColor, strokeColor, strokeWidth);
+    this._drawMapName(labelText, lbl.cx, lbl.cy, font, textW, textH,
+      isSel ? '#ffda85' : '#fff8ec', isUndiscovered && !isSel && !isHov ? .36 * alpha : alpha);
     if (isSel) {
       const lineHalf = Math.min(textW * 0.42, 42);
       ctx.save();
@@ -3299,7 +3211,6 @@ export class LabelEngine {
     const maxDiscR = discR * 0.935;
     const maxDiscRSq = maxDiscR * maxDiscR;
 
-    const ctx = this.ctx;
     let drawn = 0;
 
     for (let i = 0; i < this._physicalFeatures.length && drawn < maxToDraw; i++) {
@@ -3322,142 +3233,28 @@ export class LabelEngine {
       const edgeFade = smoothstep(0.24, 0.48, hDot);
 
       const lensMul = f.isWater ? waterLensMul : landLensMul;
-      const baseAlpha = f.baseAlpha * farFade * nearFade * edgeFade * lensMul;
+      const baseAlpha = farFade * nearFade * edgeFade * lensMul;
       if (baseAlpha < 0.06) continue;
 
       // 3. Project geographic anchor to 2D canvas coordinates
       const pt = this.globe.projectLatLon(f.lat, f.lon);
       if (!pt.visible) continue;
 
-      // 4. Cached text width & exact rotated bounding-box half-extents
-      const w = this._measureTracked(f.font, f.displayText, f.tracking) + (f.isRange ? 14 : 0);
-      const h = f.fontSize + (f.isRange ? 9 : 3);
-      const halfW = (w * f.cosA + h * f.sinA) * 0.5;
-      const halfH = (w * f.sinA + h * f.cosA) * 0.5;
-      const ux = f.cosR * (w * 0.5);
-      const uy = f.sinR * (w * 0.5);
-      const vx = -f.sinR * (h * 0.5);
-      const vy = f.cosR * (h * 0.5);
-
-      // 5. Try placement (subtle ±9px vertical fallback only for iconic features, strictly inside Earth disc & safeRect)
-      const yOffsets = !f.isRange && f.priority >= 8 ? PHYS_Y_OFFSETS_MAJOR : PHYS_Y_OFFSETS_EXACT;
-      let placedY = null;
-      let finalAlpha = 0;
-
-      for (let oi = 0; oi < yOffsets.length; oi++) {
-        const candY = pt.y + yOffsets[oi];
-        let candAlpha = baseAlpha;
-
-        // Verify all 4 rotated corners lie strictly inside the projected Earth disc rim
-        // so zero letters ever spill past Earth's horizon silhouette into space!
-        if (hasGlobeDisc) {
-          const dxC = pt.x - discCx;
-          const dyC = candY - discCy;
-
-          const c1x = dxC - ux - vx;
-          const c1y = dyC - uy - vy;
-          const d1 = c1x * c1x + c1y * c1y;
-          if (d1 >= maxDiscRSq) continue;
-
-          const c2x = dxC + ux - vx;
-          const c2y = dyC + uy - vy;
-          const d2 = c2x * c2x + c2y * c2y;
-          if (d2 >= maxDiscRSq) continue;
-
-          const c3x = dxC - ux + vx;
-          const c3y = dyC - uy + vy;
-          const d3 = c3x * c3x + c3y * c3y;
-          if (d3 >= maxDiscRSq) continue;
-
-          const c4x = dxC + ux + vx;
-          const c4y = dyC + uy + vy;
-          const d4 = c4x * c4x + c4y * c4y;
-          if (d4 >= maxDiscRSq) continue;
-
-          const maxCornerSq = Math.max(d1, d2, d3, d4);
-          const cornerRatio = Math.sqrt(maxCornerSq) / discR;
-          if (cornerRatio > 0.83) {
-            candAlpha *= 1 - smoothstep(0.83, 0.935, cornerRatio);
-            if (candAlpha < 0.06) continue;
-          }
-        }
-
-        if (
-          this._tryReserveBox(
-            boxes,
-            pt.x - halfW,
-            candY - halfH,
-            pt.x + halfW,
-            candY + halfH,
-            pad,
-            14
-          )
-        ) {
-          placedY = candY;
-          finalAlpha = candAlpha;
-          break;
-        }
+      const w = this._measureTracked(f.font, f.name, 0) + 12;
+      const h = f.fontSize + 7;
+      let opacity = baseAlpha;
+      if (hasGlobeDisc) {
+        const dx = Math.abs(pt.x - discCx) + w / 2;
+        const dy = Math.abs(pt.y - discCy) + h / 2;
+        const cornerSq = dx * dx + dy * dy;
+        if (cornerSq >= maxDiscRSq) continue;
+        opacity *= 1 - smoothstep(.83, .935, Math.sqrt(cornerSq) / discR);
       }
-
-      if (placedY === null) continue;
-
-      if (f.isRange) {
-        ctx.save();
-        ctx.globalAlpha *= smoothstep(0, .6, finalAlpha);
-        ctx.fillStyle = 'rgba(7,23,39,.9)';
-        ctx.beginPath();
-        ctx.roundRect(pt.x - halfW, placedY - halfH, w, h, 6);
-        ctx.fill();
-        this._drawTrackedText(f.displayText, pt.x, placedY, f.font, 0, '#fff4dc', null, 0);
-        ctx.restore();
-        drawn++;
-        continue;
-      }
-
-      // 6. National Geographic Cartographic Ink Rendering
-      const fillStyle = f.isWater
-        ? `rgba(202, 234, 255, ${finalAlpha.toFixed(3)})`
-        : `rgba(255, 241, 206, ${finalAlpha.toFixed(3)})`;
-      const strokeStyle = f.isWater
-        ? `rgba(2, 8, 22, ${Math.min(0.95, finalAlpha * 0.96).toFixed(3)})`
-        : `rgba(10, 12, 18, ${(finalAlpha * 0.94).toFixed(3)})`;
-      const waterShadow = f.isWater
-        ? {
-            color: `rgba(2, 8, 22, ${(0.88 * clamp(finalAlpha / 0.92, 0, 1)).toFixed(3)})`,
-            blur: 3.5
-          }
-        : null;
-
-      if (f.hasAngle) {
-        ctx.save();
-        ctx.translate(pt.x, placedY);
-        ctx.rotate(f.angleRad);
-        this._drawTrackedText(
-          f.displayText,
-          0,
-          0,
-          f.font,
-          f.tracking,
-          fillStyle,
-          strokeStyle,
-          f.strokeWidth,
-          waterShadow
-        );
-        ctx.restore();
-      } else {
-        this._drawTrackedText(
-          f.displayText,
-          pt.x,
-          placedY,
-          f.font,
-          f.tracking,
-          fillStyle,
-          strokeStyle,
-          f.strokeWidth,
-          waterShadow
-        );
-      }
-
+      if (opacity < .1 || !this._tryReserveBox(
+        boxes, pt.x - w/2, pt.y - h/2, pt.x + w/2, pt.y + h/2, pad, 14
+      )) continue;
+      this._drawMapName(f.name, pt.x, pt.y, f.font, w, h,
+        f.isWater ? '#d1edff' : '#fff4dc', opacity);
       drawn += 1;
     }
   }
@@ -3487,13 +3284,13 @@ export class LabelEngine {
 
     const compactFontSize = Math.round(baseFontSize * 0.86 * 10) / 10;
     const compactFont = `600 ${compactFontSize}px ${FONT_SANS}`;
-    const compactTextW = this._measureTracked(compactFont, labelText, 0);
-    const compactTextH = compactFontSize + 3;
+    const compactTextW = this._measureTracked(compactFont, labelText, 0) + 12;
+    const compactTextH = compactFontSize + 7;
 
     const tightFontSize = Math.round(baseFontSize * 0.78 * 10) / 10;
     const tightFont = `600 ${tightFontSize}px ${FONT_SANS}`;
-    const tightTextW = this._measureTracked(tightFont, labelText, 0);
-    const tightTextH = tightFontSize + 3;
+    const tightTextW = this._measureTracked(tightFont, labelText, 0) + 12;
+    const tightTextH = tightFontSize + 7;
 
     const fontVariants = [
       { fontSize: baseFontSize, font: baseFont, textW: baseTextW, textH: baseTextH },
@@ -4221,41 +4018,12 @@ export class LabelEngine {
     }
 
     const isLarge = c.area > 1500000;
-    let fontSize;
-    let font;
-    let fillColor;
-    let strokeColor;
-    let strokeWidth;
-    let pad;
-
-    if (isSelected) {
-      fontSize = 13.5;
-      font = `600 ${fontSize}px ${FONT_SANS}`;
-      fillColor = `rgba(254, 243, 199, ${horizonAlpha.toFixed(3)})`;
-      strokeColor = `rgba(5, 11, 24, ${(horizonAlpha * 0.96).toFixed(3)})`;
-      strokeWidth = 4.2;
-      pad = 6;
-    } else if (priority === 'hovered') {
-      fontSize = 12.5;
-      font = `600 ${fontSize}px ${FONT_SANS}`;
-      fillColor = `rgba(224, 242, 254, ${horizonAlpha.toFixed(3)})`;
-      strokeColor = `rgba(5, 11, 24, ${(horizonAlpha * 0.94).toFixed(3)})`;
-      strokeWidth = 3.8;
-      pad = 5;
-    } else {
-      fontSize = isLarge && dist > 20 ? 11.8 : 10.8;
-      font = `500 ${fontSize}px ${FONT_SANS}`;
-      const baseAlpha = dimmed ? 0.36 : isLarge ? 0.92 : 0.84;
-      const a = baseAlpha * horizonAlpha;
-      fillColor = `rgba(241, 245, 249, ${a.toFixed(3)})`;
-      strokeColor = `rgba(5, 10, 22, ${(a * 0.95).toFixed(3)})`;
-      strokeWidth = 3.2;
-      pad = dist > 23 ? 8 : 5;
-    }
-
+    let fontSize = isSelected ? 13.5 : priority === 'hovered' ? 12.5 : isLarge && dist > 20 ? 12 : 11.5;
+    let font = `600 ${fontSize}px ${FONT_SANS}`;
+    const pad = isSelected ? 6 : priority === 'hovered' || dist <= 23 ? 5 : 8;
     const labelText = c.name;
-    let textW = this._measureTracked(font, labelText, 0);
-    let textH = fontSize + 3;
+    let textW = this._measureTracked(font, labelText, 0) + 12;
+    let textH = fontSize + 7;
 
     // For enclave callout microstates (VA, SM, MC, LI, AD), anchor text cleanly beside the
     // resolved callout jewel disc (in the same open direction) instead of stacking over the host capital!
@@ -4602,8 +4370,8 @@ export class LabelEngine {
       ctx.restore();
     }
 
-    // Draw country label with crisp dark cartographic halo
-    this._drawTrackedText(labelText, drawX, drawY, font, 0, fillColor, strokeColor, strokeWidth);
+    this._drawMapName(labelText, drawX, drawY, font, textW, textH,
+      isSelected ? '#ffda85' : '#fff8ec', dimmed && !isSelected ? .36 * horizonAlpha : horizonAlpha);
 
     // Subtle brass-gold cartographic underline accent for the active selected country
     if (isSelected) {
@@ -4640,27 +4408,25 @@ export class LabelEngine {
       Math.min(horizonAlpha, smoothstep(0.06, 0.28, capDot));
     if (alpha < 0.08) return;
 
-    const capFontSize = priority === 'selected' ? 10.5 : 9.8;
-    const capFont = `500 ${capFontSize}px ${FONT_SANS}`;
+    const capFontSize = priority === 'selected' ? 11.5 : 11;
+    const capFont = `600 ${capFontSize}px ${FONT_SANS}`;
     const capText = this._formatCapitalLabel(c);
     if (!capText) return;
-    const capW = this._measureTracked(capFont, capText, 0);
+    const capW = this._measureTracked(capFont, capText, 0) + 12;
     const textHalfW = capW * 0.5;
 
     const closeToCentroid =
       Math.hypot(capPt.x - countryScreenPt.x, capPt.y - countryScreenPt.y) < 18;
 
     const diamondSize = priority === 'selected' ? 3.8 : 3.0;
-    const fillStyle =
-      priority === 'selected'
-        ? `rgba(253, 224, 71, ${alpha.toFixed(3)})`
-        : `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+    const drawCapital = (x, y) => this._drawMapName(capText, x, y, capFont, capW, halfH * 2,
+      priority === 'selected' ? '#ffda85' : '#e2e8f0', alpha);
     const diamondFill =
       priority === 'selected'
         ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
         : `rgba(253, 224, 71, ${(alpha * 0.88).toFixed(3)})`;
     const strokeStyle = `rgba(5, 11, 24, ${(alpha * 0.96).toFixed(3)})`;
-    const halfH = capFontSize * 0.55;
+    const halfH = (capFontSize + 7) / 2;
     const totalW = diamondSize * 2 + 5 + capW;
 
     // Geographic accuracy invariant:
@@ -4858,7 +4624,7 @@ export class LabelEngine {
       }
 
       drawCapitalTether(best.sx, best.sy, best.ex, best.ey);
-      this._drawTrackedText(capText, best.cx, best.cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+      drawCapital(best.cx, best.cy);
       this._drawnCapitalBoxes.push({
         iso2: c.iso2,
         capital: capText,
@@ -4960,14 +4726,14 @@ export class LabelEngine {
           bx1: Math.min(capPt.x - textHalfW, capPt.x - diamondSize - 1),
           by1: capPt.y - diamondSize - 1,
           bx2: Math.max(capPt.x + textHalfW, capPt.x + diamondSize + 1),
-          by2: capPt.y + diamondSize + capFontSize + 4
+          by2: capPt.y + diamondSize + halfH * 2 + 4
         },
         // Above diamond
         {
           labelX: capPt.x,
           labelY: capPt.y - diamondSize - halfH - 3,
           bx1: Math.min(capPt.x - textHalfW, capPt.x - diamondSize - 1),
-          by1: capPt.y - diamondSize - capFontSize - 4,
+          by1: capPt.y - diamondSize - halfH * 2 - 4,
           bx2: Math.max(capPt.x + textHalfW, capPt.x + diamondSize + 1),
           by2: capPt.y + diamondSize + 1
         }
@@ -4976,7 +4742,7 @@ export class LabelEngine {
       for (const a of anchors) {
         if (this._tryReserveBox(boxes, a.bx1, a.by1, a.bx2, a.by2, 2, 10)) {
           this._drawCapitalDiamond(capPt.x, capPt.y, diamondSize, diamondFill, strokeStyle);
-          this._drawTrackedText(capText, a.labelX, a.labelY, capFont, 0, fillStyle, strokeStyle, 3.0);
+          drawCapital(a.labelX, a.labelY);
           this._drawnCapitalBoxes.push({
             iso2: c.iso2,
             capital: capText,
@@ -5098,7 +4864,7 @@ export class LabelEngine {
             drawCapitalTether(sx, sy, ex, ey);
             hasTether = true;
           }
-          this._drawTrackedText(capText, best.s.cx, best.s.cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+          drawCapital(best.s.cx, best.s.cy);
           this._drawnCapitalBoxes.push({
             iso2: c.iso2,
             capital: capText,
@@ -5144,7 +4910,7 @@ export class LabelEngine {
         centerDist <= maxCenterDist &&
         this._tryReserveBox(boxes, bx1, by1, bx2, by2, 2, 10)
       ) {
-        this._drawTrackedText(capText, countryScreenPt.x, cy, capFont, 0, fillStyle, strokeStyle, 3.0);
+        drawCapital(countryScreenPt.x, cy);
         this._drawnCapitalBoxes.push({
           iso2: c.iso2,
           capital: capText,

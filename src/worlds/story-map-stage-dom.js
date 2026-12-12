@@ -105,16 +105,21 @@ export function buildStageShellMarkup() {
         </div>
 
         <div class="lw-toolbar-right">
-          <button type="button" class="lw-tool-pill lw-discovery-pill" data-lw-action="next-undiscovered" title="Highlight &amp; discover next wonder">
-            <span class="lw-seal-dot" aria-hidden="true">✦</span>
+          <button type="button" class="lw-tool-pill lw-discovery-pill" data-lw-action="next-undiscovered" title="Discover next wonder" aria-label="Discover next wonder">
+            <svg class="lw-ui-ico lw-seal-dot" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M10 2C11 9 12 10 19 12C12 14 11 15 10 22C8 15 7 14 1 12C7 10 8 9 10 2ZM19 1L20.2 4.8L24 6L20.2 7.2L19 11L17.8 7.2L14 6L17.8 4.8Z"/>
+            </svg>
             <span data-role="discovery-count">0 / 0 Found</span>
           </button>
           <button type="button" class="lw-tool-pill lw-lighting-btn" data-lw-action="toggle-night" title="Toggle Golden Hour &amp; Lantern Night lighting" hidden>
             <span data-role="lighting-icon" aria-hidden="true">☀</span>
             <span data-role="lighting-label" class="lw-btn-label">Golden</span>
           </button>
-          <button type="button" class="lw-tool-pill lw-spread-btn" data-lw-action="toggle-spread" aria-pressed="false" title="Expand full-bleed storybook spread">
-            <span data-role="spread-icon" aria-hidden="true">⤢</span>
+          <button type="button" class="lw-tool-pill lw-spread-btn" data-lw-action="toggle-spread" aria-pressed="false" aria-label="Full map" title="Expand map">
+            <svg class="lw-ui-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path class="lw-expand" d="M9 3H3V9M15 3H21V9M21 15V21H15M9 21H3V15"/>
+              <path class="lw-contract" d="M3 9H9V3M15 3V9H21M21 15H15V21M9 21V15H3"/>
+            </svg>
             <span data-role="spread-label" class="lw-btn-label">Spread</span>
           </button>
         </div>
@@ -177,7 +182,6 @@ export function queryStageElements(rootEl) {
     lightingIcon: rootEl.querySelector('[data-role="lighting-icon"]'),
     lightingLabel: rootEl.querySelector('[data-role="lighting-label"]'),
     spreadBtn: rootEl.querySelector('[data-lw-action="toggle-spread"]'),
-    spreadIcon: rootEl.querySelector('[data-role="spread-icon"]'),
     spreadLabel: rootEl.querySelector('[data-role="spread-label"]'),
     filterStrip: rootEl.querySelector('[data-role="filter-strip"]')
   };

@@ -324,7 +324,7 @@ export class LivingWorldStage {
     this.rootEl.classList.toggle('is-full-spread', this._fullSpread);
     document.body.classList.toggle('living-world-spread', this._fullSpread);
     if (this._el.spreadBtn) this._el.spreadBtn.setAttribute('aria-pressed', this._fullSpread ? 'true' : 'false');
-    if (this._el.spreadIcon) this._el.spreadIcon.textContent = this._fullSpread ? '⤡' : '⤢';
+    if (this._el.spreadBtn) this._el.spreadBtn.title = this._fullSpread ? 'Show journal alongside map' : 'Expand map';
     if (this._el.spreadLabel) this._el.spreadLabel.textContent = this._fullSpread ? 'Split' : 'Spread';
     if (!silent) this.onFullSpreadChange?.(this._fullSpread);
     if (this._open) {

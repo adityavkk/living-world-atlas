@@ -1,3 +1,4 @@
+import { douro, douroHalfWidth, yamuna } from '../src/globe/river-courses.js';
 import { douroPlots } from '../src/globe/models/garden-valleys.js';
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
@@ -606,6 +607,23 @@ function checkLandscape(landmark, country, model, label) {
     const layer = landscape.group.getObjectByName(name);
     assert(layer?.isInstancedMesh && layer.count > 0, label + ' missing ' + name);
     return layer.count;
+  }
+  // Follow each bend beyond the landmark footprint and sample both banks.
+  if (model.modelId === 'porto_bridge') {
+    for (const z of [-.82,-.67,-.45,-.27,.27,.45,.67,.82]) {
+      const x = douro(z);
+      assert(landscape.terrainHeight(x,z) < 0, label+' Douro blocked');
+      for (const side of [-1,1]) {
+        assert(landscape.terrainHeight(x + side*(douroHalfWidth(z)+.018),z) > .02, label+' Douro bank missing');
+      }
+    }
+  }
+  if (model.modelId === 'taj_mahal') {
+    for (const x of [-.93,-.7,-.42,-.25,0,.25,.5,.75,.93]) {
+      const z = yamuna(x);
+      assert(landscape.terrainHeight(x,z) < 0, label+' Yamuna blocked');
+      for (const side of [-1,1]) assert(landscape.terrainHeight(x,z + side*.125) > 0, label+' Yamuna bank missing');
+    }
   }
   if (/^(porto|ljubljana|skopje|prizren)_bridge$/.test(model.modelId)) {
     for (const z of [-.22,0,.22]) {

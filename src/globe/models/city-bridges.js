@@ -1,3 +1,4 @@
+import { douro, douroHalfWidth } from '../river-courses.js';
 import { ExtrudeGeometry, Shape, Vector3 } from 'three';
 import {
   attachMesh, addBox, addCyl, addCone, addDome, addPoly, addStrut, addGableRoof, addTree, addArchedWall
@@ -16,7 +17,7 @@ export const rules = [
 // River flows along z. The first two numbers are the half-width of the urban
 // channel and the quay elevation. Both views use the same terrain function.
 const cities = {
-  porto_bridge: [0.081, 0.036, 0.051],
+  porto_bridge: [douroHalfWidth(0), 0.036],
   ljubljana_bridge: [0.057, 0.044, -0.039],
   skopje_bridge: [0.092, 0.036, 0.061],
   prizren_bridge: [0.059, 0.036, -0.057]
@@ -32,10 +33,11 @@ export function bridgeGround(id, x, z) {
   const city = cities[id];
   if (!city) return null;
   const [width, quay, bend] = city;
-  const mid = abs(z) > 0.13 ? bend * sin(4.9 * z) * ramp(0.13, 0.53, abs(z)) : 0;
+  const porto = id === 'porto_bridge';
+  const mid = porto ? douro(z) : abs(z) > 0.13 ? bend * sin(4.9 * z) * ramp(0.13, 0.53, abs(z)) : 0;
   const lateral = abs(x - mid);
   if (lateral > 0.85) return null;
-  const d = lateral - width;
+  const d = lateral - (porto ? douroHalfWidth(z) : width);
   if (d < -0.009) return -0.02;
   if (d < 0.005) return -0.02 + (quay + 0.02) * ramp(-0.009, 0.005, d);
   if (id === 'porto_bridge') {

@@ -1,3 +1,4 @@
+import { douro } from './river-courses.js';
 import { kalemegdanGround } from './landmark-balkan-streets.js';
 import { oldQuayGround } from './landmark-old-quays.js';
 import { shoreRelief } from './landmark-shore-streets.js';
@@ -34,10 +35,11 @@ export function citySite(id,iso,variant) {
     if(bridge) {
       const bank=bridgeGround(id,x,z);
       if (id==='porto_bridge') {
-        const slope=smoothstep(abs(x),.18,.69);
+        const lateral=abs(x-douro(z));
+        const slope=smoothstep(lateral,.18,.69);
         const spur=.117+.038*sin(z*8+x*4)+.021*cos(16*z-x*6);
         const valley=(bank??.095)+slope*spur;
-        return lerp(valley,.127+.55*y+.36*spur,smoothstep(abs(x),.53,1.26));
+        return lerp(valley,.127+.55*y+.36*spur,smoothstep(lateral,.53,1.26));
       }
       if (bank==null) return .025+.57*y;
       const ridge =

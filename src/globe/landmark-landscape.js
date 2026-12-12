@@ -1,3 +1,4 @@
+import { douroHalfWidth, yamuna } from './river-courses.js';
 import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
@@ -616,8 +617,12 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     if (agra) {
       // The river curves around the western fort, leaving both monuments
       // on the southern alluvial plain. The opposite bank is garden land.
-      const edge=abs(z+.35-.139*sin(x*2.9));
-      y=lerp(-.022,.0085+.12*max(0,y)*smoothstep(r,.85,1.86),smoothstep(edge,.081,.116));
+      const edge=abs(z-yamuna(x));
+      // A linear grade through the water plane keeps the interpolated
+      // shoreline smooth even where the outer mesh is coarsely sampled.
+      const plain=.0085+.12*max(0,y)*smoothstep(r,.85,1.86);
+      const bank=max(-.022,min(.0085,seaLevel+.32*(edge-.103)));
+      y=lerp(bank,plain,smoothstep(edge,.135,.19));
     } else if (simien || sary) {
       y = highlandTerrain(simien, x, z, waves, y, level);
     } else if (nisa) {
@@ -726,13 +731,13 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     }
     if (agra && y>.004) {
       // Follow the Yamuna, then let the lanes disappear into orchard land.
-      const bank=z+.35-.139*sin(x*2.9);
+      const bank=z-yamuna(x);
       const reach=hypot(.93*x,z-.19)+.09*sin(13*x+z*8)+.043*cos(z*23);
       tint.lerp(ochre,smoothstep(bank,.08,.15)*(1-smoothstep(reach,.57,1.19)));
       if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
     }
     if (modelId==='porto_bridge' && y>seaLevel) {
-      const edge=abs(x-quayEdge(modelId,0,z))-.081;
+      const edge=abs(x-quayEdge(modelId,0,z))-douroHalfWidth(z);
       const streets=.68+.12*cos(101*(edge-.05))+.08*sin(z*31);
       const reach=hypot(x,.76*z)+.083*sin(z*12+x*5);
       tint.lerp(ochre,streets*(1-smoothstep(reach,.45,1.1)));

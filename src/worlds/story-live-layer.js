@@ -331,9 +331,11 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, dest
           <button type="button" class="lw-card-btn${destination ? '' : ' is-accent'}" data-lw-action="card-sound" aria-label="Play sound">
             <span aria-hidden="true">${voyageIcon('sound',16)}</span><span>Sound</span>
           </button>
-          <button type="button" class="lw-card-btn" data-lw-action="card-greet">
-            <span>Greet</span>
-          </button>
+          ${destination ? '' : `
+            <button type="button" class="lw-card-btn" data-lw-action="card-greet" aria-label="Hear a local greeting">
+              <span>Greet</span>
+            </button>
+          `}
           ${show3DBtn ? `
             <button type="button" class="lw-card-btn" data-lw-action="card-inspect-3d">
               <span>Miniature</span>

@@ -767,7 +767,16 @@ async function checkAtlasPlaces(cdp) {
         const tag = document.querySelector('.lw-card-top').getBoundingClientRect();
         const widths = actions.map(el => el.getBoundingClientRect().width);
         const balanced = actions.length !== 3 || Math.max(...widths) - Math.min(...widths) <= 1;
-        const usable = balanced && title.top - tag.bottom <= 8 && [...actions, close].every(el => {
+        const tools = ['next-undiscovered','toggle-spread'].map(name =>
+          document.querySelector('.lw-toolbar [data-lw-action="'+name+'"]'));
+        const reachable = tools.every(el => {
+          const b = el.getBoundingClientRect();
+          const icon = el.querySelector('svg').getBoundingClientRect();
+          return icon.width >= 20 && icon.height >= 20 && el.getAttribute('aria-label') &&
+            b.width >= 44 && b.height >= 44 && b.left >= 0 && b.right <= innerWidth &&
+            el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+        });
+        const usable = reachable && balanced && title.top - tag.bottom <= 8 && [...actions, close].every(el => {
           const b = el.getBoundingClientRect();
           return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
             el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
