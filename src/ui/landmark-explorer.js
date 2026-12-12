@@ -175,6 +175,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (panel.hidden) stage.focus({ preventScroll: true });
   }
 
+  const resultList = find('.lx-results');
+  const updateFade = () => resultList.classList.toggle('lx-more',
+    resultList.scrollHeight - resultList.scrollTop > resultList.clientHeight + 1);
+  resultList.addEventListener('scroll', updateFade, { passive: true });
   function results() {
     const query = searchKey(input.value.trim());
     const list = find('.lx-results');
@@ -196,6 +200,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     announcement.textContent = '';
     cancelAnimationFrame(announcementFrame);
     announcementFrame = requestAnimationFrame(() => {
+      updateFade();
       announcement.textContent = title.textContent + '. ' + list.children.length + ' results';
     });
     if (!list.children.length) list.textContent = 'No matching landmarks';
@@ -289,7 +294,16 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
 
   function draw(renderer, dt) {
     if (world.adapt(renderer, dt)) globe.setLandmarkPresentation(draw, world.quality.pixelRatio);
-    world.draw(renderer, dt);
+    // Hold the establishing shot while the browser resizes the drawing
+    // buffer and uploads the atlas. A drag can interrupt it immediately.
+    if (world.flight && world.opening > 0) {
+      world.opening--;
+      if (world.opening < 3 && dt < 0.023) world.opening = 0;
+      world.draw(renderer, 0);
+    } else {
+      world.opening = 0;
+      world.draw(renderer, dt);
+    }
     limit.hidden = !world.zoomNotice;
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital && !world.flight;
@@ -481,6 +495,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     shadows.enabled = world.sun.castShadow = world.quality.level > 0;
     shadows.type = THREE.PCFSoftShadowMap;
     globe.setLandmarkPresentation(draw, world.quality.pixelRatio);
+    world.opening = world.flight ? 4 : 0;
   } catch (error) {
     close();
     throw error;
@@ -493,7 +508,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       total: sites.length,
       neighbors: world.cache.size,
       flight: world.flight,
+      opening: world.opening > 0,
       approach: world.uniforms.approach.value,
+      cloudSteps: world.uniforms.cloudSteps.value,
       shadowSize: world.quality.shadowSize,
       quality: world.quality.level,
       distance: world.distance,

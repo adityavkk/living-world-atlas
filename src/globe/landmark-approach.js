@@ -39,6 +39,7 @@ export function approachLayer(earthMesh, uniforms) {
       }`,
     fragmentShader: `
       uniform float seconds, night, approach, altitude;
+      uniform int cloudSteps;
       uniform sampler2D uDayMap, uNightMap;
       uniform mat3 localToEarth;
       varying vec3 ground;
@@ -65,11 +66,12 @@ export function approachLayer(earthMesh, uniforms) {
         float shadow=field(vec3((ground.xz-vec2(.035,.024))*.172,.34)+drift);
         color*=1.-.32*smoothstep(.43,.61,shadow);
         for(int i=0;i<10;i++){
-          float h=(float(i)+.5)*.10;
+          if(i>=cloudSteps) break;
+          float h=(float(i)+.5)/float(cloudSteps);
           vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
           float f=field(pt);
           float density=smoothstep(.485,.72,f-.51*(h-.49)*(h-.49)+.35*cover);
-          float opacity=1.-exp(-density*1.17);
+          float opacity=1.-exp(-density*11.7/float(cloudSteps));
           float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
           float rim=clamp(.56+.9*(f-sun),.0,1.);
           vec3 lit=mix(vec3(.34,.47,.62),vec3(1.,.99,.965),clamp(.91*h+.42*rim,.0,1.));
@@ -78,10 +80,12 @@ export function approachLayer(earthMesh, uniforms) {
         }
         // Replace the map behind a dense cloud bank, never overlay an
         // enlarged satellite photo over rooftops in the arrival view.
+        // Keep blue-grey self-shadow and relief even within the cloud.
+        cloud*=mix(vec3(1.),vec3(.53,.69,.87)+.36*shadow,cover);
         float atlas=smoothstep(1.83,1.88,altitude);
         float veil=1.-(1.-atlas)*transmittance;
         color=(cloud*mix(vec3(1.),vec3(.095,.14,.25),night)+color*transmittance*atlas)/max(.001,veil);
-        gl_FragColor=vec4(color,approach*veil);
+        gl_FragColor=vec4(color,mix(approach,1.,smoothstep(1.68,1.82,altitude))*veil);
         #include <colorspace_fragment>
       }`
   }));

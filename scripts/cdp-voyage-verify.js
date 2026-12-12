@@ -328,6 +328,40 @@ async function checkConstrainedExplorer(cdp) {
     const fps = await measureFps(cdp, 1200);
     console.log('[Explorer 4x CPU throttle, 2 GB, reduced motion]', { fps, quality: start.quality, labels });
     await cdp.keyTap('Escape', 'Escape');
+    // Repeat with motion enabled. Include the actual dense cloud frames
+    // in the sample rather than measuring the settled orbit after arrival.
+    await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+    await sleep(180);
+    const flight = await cdp.eval(`new Promise(resolve => {
+      const start = performance.now();
+      document.querySelector('.diorama-explore').click();
+      let first, frames = 0, clouds = 0, steps, last;
+      const intervals = [];
+      function measure(now) {
+        const state = window.__voyageApp.getLandmarkExplorerStats();
+        if (!state || !state.flight || now - start > 4500) {
+          const p95 = intervals.sort((a, b) => a - b)[Math.ceil(intervals.length * 0.95) - 1];
+          resolve({ fps: Math.round(frames * 1000 / (now - first)), p95, clouds, steps, startupMs: Math.round(first - start), arrived: state && !state.flight });
+          return;
+        }
+        if (state.opening) return requestAnimationFrame(measure);
+        if (last != null) intervals.push(now - last);
+        last = now;
+        first ??= now;
+        if (state.distance > 1.34 && state.distance < 2.35) {
+          clouds++;
+          steps = state.cloudSteps;
+        }
+        frames++;
+        requestAnimationFrame(measure);
+      }
+      requestAnimationFrame(measure);
+    })`);
+    console.log('[Constrained animated flight]', flight);
+    if (!(flight.arrived && flight.startupMs < 1250 && flight.fps >= 55 && flight.p95 <= 25 && flight.clouds > 0 && flight.steps === 4)) {
+      throw new Error('Constrained flight missed its budget: ' + JSON.stringify(flight));
+    }
+    await cdp.keyTap('Escape', 'Escape');
   } finally {
     await cdp.eval('delete navigator.deviceMemory');
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });

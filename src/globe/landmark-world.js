@@ -195,7 +195,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(DAY_HAZE, 0.4, 2.1);
     this.uniforms = {
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
-      grain: { value: noiseVolume() },
+      grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
       approach: { value: 0 }, altitude: { value: 0 },
       coverage: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
     };
@@ -365,9 +365,9 @@ export class LandmarkWorld {
     this.impulse.set(0, 0);
     this.spin = false;
     this.flight = false;
-    this.yaw = 0.38;
+    this.yaw = this.land.bearing;
     const pitch = { colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
-    this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14));
+    this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
     this.target.set(0, this.focusHeight, 0);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
@@ -534,7 +534,9 @@ export class LandmarkWorld {
     if (this.zoomNotice && (this.noticeTime -= dt) <= 0) this.zoomNotice = '';
     this.bounce *= Math.exp(-dt * 9);
     const d = this.distance * (1 + this.bounce);
-    const overhead = this.free ? 1 : smoothstep(d, Math.max(0.95, this.home), 2.02);
+    // Keep the skyline in profile as the last clouds part, then ease
+    // into the local camera without changing the orbital projection.
+    const overhead = this.free ? 1 : smoothstep(d, Math.max(1.17, this.home), 2.04) ** 1.5;
     const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead);
     const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
     const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
@@ -552,12 +554,15 @@ export class LandmarkWorld {
     this.sky.position.copy(camera.position);
     u.space.value = this.free ? 1 : smoothstep(d, 1.1, 2.35);
     u.altitude.value = d;
+    u.cloudSteps.value = 4 + this.quality.level * 3;
     u.coverage.value = this.free ? 1 : smoothstep(d, 2.04, 2.35);
     u.approach.value = this.free ? 1 : smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     u.dotSize.value = renderer.getPixelRatio() * (6 + 7 * (1 - smoothstep(d, 2, 24)));
     this.earth.visible = u.coverage.value > 0;
-    this.site.visible = u.approach.value < 1;
+    // Warm the district buffers once behind the opaque Earth. Uploading
+    // them during the first transparent cloud frame can stall the descent.
+    this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night);
     this.scene.fog.near = Math.max(0.04, d - 0.055);
     this.scene.fog.far = Math.min(2.28, d + 1.68);
