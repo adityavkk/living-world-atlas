@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+
+const { smoothstep, lerp } = THREE.MathUtils;
+const { abs, sin, max } = Math;
+
+// Two surfaces are needed at the falls. The low channel flows out through
+// the gorge and a ribbon of upstream water feeds the brink from the plateau.
+export function fallsRelief(x, z, waves, ground, victoria, gorge, form) {
+  const spread = smoothstep(z, 0.14, 0.46);
+  const bend = spread * (0.094 * sin(z * 14) + 0.046 * waves);
+  const width = 0.028 + spread * (0.02 + 0.009 * sin(z * 55));
+  const bank = smoothstep(abs(x - bend), width, width + 0.031 + 0.04 * spread);
+  const side = smoothstep(abs(x), victoria ? 0.087 : 0.048, 0.146);
+  const upstream = smoothstep(-z, 0.037, 0.116);
+  const foothill = smoothstep(z, 0.027, 0.139);
+  const erosion = 0.011 * sin(x * 49 + waves * 1.5) * sin(z * 68 + waves) + 0.016 * waves;
+  const shoulder = (victoria ? 0.117 : 0.073) + erosion;
+  const canyon = max(ground + 0.039, 0.067 + 0.02 * waves + 0.024 * spread);
+  const front = lerp(-0.021, canyon, bank * foothill);
+  const rear = victoria ? 0.168 + smoothstep(abs(x + 0.038 * sin(z * 12)), 0.091, 0.145) *
+    (0.023 + erosion) : (form === 2 ? 0.028 : 0.083) + erosion;
+  const edge = side * (1 - foothill) * (1 - upstream);
+  const plate = lerp(front, max(ground, shoulder), edge);
+  const y = lerp(plate, max(rear, ground + 0.018), upstream);
+  if (gorge && z < 0) return lerp(-0.016, y, smoothstep(abs(x - 0.051 * sin(12 * z) * upstream), 0.019, 0.064));
+  return y;
+}
+
+export function zambezi(group, put, height, random, quality) {
+  const points = [], colors = [], indices = [];
+  const rows = 76, across = 12;
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows;
+    const center = 0.038 * sin(12 * (0.08 + t)) * smoothstep(t, 0, 0.24);
+    const width = 0.097 + 0.032 * smoothstep(t, 0, 0.26) + 0.009 * sin(27 * t);
+    for (let j = 0; j <= across; j++) {
+      const u = 2 * j / across - 1;
+      const x = center + u * width;
+      const mouth = -0.078 + 3.6 * x * x + 0.006 * sin(54 * x);
+      const z = mouth * (1 - smoothstep(t, 0, 0.23)) - t * 1.26;
+      points.push(x, 0.1717 + 0.00032 * sin(374 * t + j), z);
+      const sheen = sin(j * 42 + 33 * t) * 0.032;
+      colors.push(0.031 + sheen, 0.39 + sheen, 0.42 + sheen);
+      if (i && j) {
+        const a = i * (across + 1) + j;
+        indices.push(a - across - 2, a - across - 1, a, a - across - 2, a, a - 1);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const river = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.33 }));
+  river.receiveShadow = true;
+  group.add(river);
+
+  // The rainforest wraps around the cataract on both banks.
+  for (let i = 0; i < (quality ? 200 : 80); i++) {
+    const side = i % 2 ? 1 : -1;
+    const z = 0.134 - random() * 0.56;
+    const x = side * (0.131 + random() * 0.136) - 0.038 * sin(z * 12);
+    const y = height(x, z);
+    if (y < 0.045 || (y > 0.153 && y < 0.173)) continue;
+    const r = 0.008 + random() * 0.016;
+    put('crown', i % 3 ? 0x2c653a : 0x517c36, x, y + r * 0.16, z, r, r * 1.12, r);
+  }
+
+  // One small, instanced spray pass. Use a soft radial falloff without a
+  // texture, and let the rock face occlude the mist on the reverse view.
+  const count = quality ? 84 : 36;
+  const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 v;
+      void main(){
+        v=uv-.5;
+        vec4 origin=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        origin.xy+=position.xy*instanceMatrix[0].x;
+        gl_Position=projectionMatrix*origin;
+      }`,
+    fragmentShader: `varying vec2 v;
+      void main(){gl_FragColor=vec4(.83,.96,1.,.105*(1.-smoothstep(.0,.25,dot(v,v))));}`
+  }), count);
+  mist.frustumCulled = false;
+  group.add(mist);
+  const matrix = new THREE.Matrix4();
+  return time => {
+    for (let i = 0; i < count; i++) {
+      const age = (i * 0.633 + time * (0.29 + 0.046 * (i % 4))) % 1;
+      const x = sin(i * 4.17) * 0.089 + age * 0.02;
+      const size = 0.085 * sin(age * Math.PI);
+      matrix.makeScale(size, size, size).setPosition(x, 0.017 + age * age * 0.108, 0.036 + 3.6 * x * x);
+      mist.setMatrixAt(i, matrix);
+    }
+    mist.instanceMatrix.needsUpdate = true;
+  };
+}
+
+export function harborFront(put, random, seaLevel) {
+  for (let i = 0; i < 9; i++) {
+    const x = (random() - 0.5) * 1.12, z = -0.39 - random() * 0.32;
+    const y = seaLevel + 0.004;
+    const yaw = random() * 1.5;
+    put('hull', i % 2 ? 0xf6f2e4 : 0x96472c, x, y, z, 0.025, 0.007, 0.009, yaw);
+    put('mast', 0x584734, x, y + 0.027, z, 0.0014, 0.057, 0.0014);
+    put('sail', 0xffeed2, x, y + 0.027, z, 0.015, 0.05, 0.0031, yaw);
+  }
+}

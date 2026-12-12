@@ -18,16 +18,14 @@ export function noiseVolume() {
   return texture;
 }
 
-// The regional pass samples the same Earth atlas in a local tangent frame.
-// Relief and drifting clouds are illustrative. Deriving UVs per fragment
-// avoids stretched triangles along the date line and around the poles.
-export function approachLayer(earthMesh, uniforms) {
-  const { uDayMap, uNightMap } = earthMesh.material.uniforms;
+// The cloud deck is composited directly over the live globe. It needs
+// no second atlas projection, and outlines stay registered at every pitch.
+export function approachLayer(uniforms) {
   const plane = new THREE.PlaneGeometry(13, 13, 128, 128);
   plane.rotateX(-Math.PI / 2);
   const layer = new THREE.Mesh(plane, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
-    uniforms: { ...uniforms, uDayMap, uNightMap, localToEarth: { value: new THREE.Matrix3() } },
+    uniforms,
     vertexShader: `
       varying vec3 ground;
       void main(){
@@ -40,8 +38,6 @@ export function approachLayer(earthMesh, uniforms) {
     fragmentShader: `
       uniform float seconds, night, approach, altitude;
       uniform int cloudSteps;
-      uniform sampler2D uDayMap, uNightMap;
-      uniform mat3 localToEarth;
       varying vec3 ground;
       uniform highp sampler3D grain;
       float field(vec3 p){
@@ -49,14 +45,6 @@ export function approachLayer(earthMesh, uniforms) {
           texture(grain,p*4.37).r, texture(grain,p*9.1).r),vec4(.48,.28,.16,.08));
       }
       void main(){
-        vec3 v=normalize(localToEarth * vec3(ground.x,10.,ground.z));
-        vec2 uv=vec2(.5-atan(v.z,v.x)/6.2831853,.5+asin(clamp(v.y,-1.,1.))/3.14159265);
-        vec3 day=texture2D(uDayMap,uv).rgb;
-        vec3 dark=texture2D(uNightMap,uv).rgb;
-        vec3 n=normalize(cross(dFdx(ground),dFdy(ground)));
-        float land=smoothstep(-.025,.06,day.g-day.b);
-        vec3 color=mix(day*mix(1.05,.84+.46*dot(n,normalize(vec3(-.6,1.,.3))),land),
-          .065*day+dark*1.65+vec3(.004,.012,.037),night);
         // March from the base to the sunlit crown of the cumulus deck.
         // Perspective parallax separates wisps at different altitudes.
         vec3 drift=vec3(seconds*.003,0.,seconds*.0015);
@@ -64,13 +52,14 @@ export function approachLayer(earthMesh, uniforms) {
         float transmittance=1.;
         float cover=1.-smoothstep(.0,.21,abs(altitude-1.845));
         float shadow=field(vec3((ground.xz-vec2(.035,.024))*.172,.34)+drift);
-        color*=1.-.32*smoothstep(.43,.61,shadow);
+
         for(int i=0;i<10;i++){
           if(i>=cloudSteps) break;
           float h=(float(i)+.5)/float(cloudSteps);
           vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
           float f=field(pt);
-          float density=smoothstep(.485,.72,f-.51*(h-.49)*(h-.49)+.35*cover);
+          float arrival=smoothstep(1.88,2.23,altitude);
+          float density=smoothstep(.505,.735,f-.51*(h-.49)*(h-.49)+.42*cover-.087*arrival);
           float opacity=1.-exp(-density*11.7/float(cloudSteps));
           float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
           float rim=clamp(.56+.9*(f-sun),.0,1.);
@@ -78,17 +67,16 @@ export function approachLayer(earthMesh, uniforms) {
           cloud=mix(cloud,lit,opacity);
           transmittance*=1.-opacity;
         }
-        // Replace the map behind a dense cloud bank, never overlay an
-        // enlarged satellite photo over rooftops in the arrival view.
-        // Keep blue-grey self-shadow and relief even within the cloud.
         cloud*=mix(vec3(1.),vec3(.53,.69,.87)+.36*shadow,cover);
-        float atlas=smoothstep(1.83,1.88,altitude);
-        float veil=1.-(1.-atlas)*transmittance;
-        color=(cloud*mix(vec3(1.),vec3(.095,.14,.25),night)+color*transmittance*atlas)/max(.001,veil);
-        gl_FragColor=vec4(color,mix(approach,1.,smoothstep(1.68,1.82,altitude))*veil);
+        float depth=1.-transmittance;
+        vec3 color=cloud*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
+        float bank=1.-smoothstep(.025,.072,abs(altitude-1.855));
+        float alpha=mix(depth,1.,bank);
+        float fade=smoothstep(1.42,1.81,altitude)*(1.-smoothstep(2.09,2.35,altitude));
+        gl_FragColor=vec4(color,alpha*fade*min(1.,approach*3.));
         #include <colorspace_fragment>
       }`
   }));
-  layer.renderOrder = 9;
+  layer.renderOrder = 12;
   return layer;
 }

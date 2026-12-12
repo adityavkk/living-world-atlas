@@ -32,7 +32,9 @@ const mixedSites = [
 ];
 
 const expectedRoutes = [
-  [/lahore fort|naqsh-e jahan/, 'mosque_minaret', null, 'park'],
+  [/lahore fort/, 'mosque_minaret', null, 'park'],
+  [/naqsh-e jahan/, 'mosque_minaret', null, 'desert'],
+  [/pula roman|byblos|kato paphos/, 'ancient_ruins', null, 'coast'],
   [/molinere underwater/, 'coral_atoll', 'sculpture_garden'],
   [/dili waterfront/, 'colonial_plaza', 'quayside'],
   [/sundarbans/, 'lake_wetland', 'mangrove'],
@@ -113,6 +115,17 @@ function checkGeometry(group, label, limit) {
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
+  if (['sculpture_garden', 'reef_shelf'].includes(model.variant)) {
+    assert(landscape.underwater, label + ' missing seabed');
+    landscape.update(1.5, true);
+  }
+  if (/pula roman|byblos|kato paphos/i.test(label)) assert(landscape.seafront, label + ' missing sea');
+  if (/victoria falls/i.test(label)) {
+    assert(landscape.heightAt(0, -0.14) > 0.15, label + ' missing upper plateau');
+    assert(landscape.heightAt(0, 0.14) < 0.023, label + ' blocked river outlet');
+  }
+  for (const [rule, species] of [[/amboseli/i, 'elephant'], [/maasai mara/i, 'giraffe'], [/codrington lagoon/i, 'frigatebird'],
+    [/galibi/i, 'turtle'], [/inagua national/i, 'flamingo']]) if (rule.test(label)) assert.equal(landscape.wildlife, species, label);
   if (landmark.kind === 'city') assert(landscape.district, label + ' missing regional style');
   for (const angle of [0, 1.4, 3, 4.7]) {
     assert(Number.isFinite(landscape.heightAt(Math.sin(angle) * .35, Math.cos(angle) * .35)), label);
@@ -150,6 +163,9 @@ assert.equal(budget.level, 1);
 for (let i = 0; i < 1800; i++) assert.equal(budget.sample(1 / 60), false);
 assert.equal(budget.level, 1);
 
+// Compare the parts of consecutive sculptures before batching. A recolor,
+// an affine resize or a different camera angle cannot change this signature.
+let previousParts, previousName;
 assert.equal(countries.length, 197);
 for (const country of countries) {
   for (const landmark of country.landmarks) {
@@ -190,11 +206,19 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= 5, label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, pagoda_temple: 12, mosque_minaret: 7 }[info.modelId] ?? 5), label);
       if (info.modelId === 'stepped_pyramid') assert.equal(built.form === 4, /askia/.test(name), label);
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
       if (detail === 'diorama') {
         checkGeometry(built.group, label + ' source', built.radius);
+        const parts = [];
+        built.group.traverse(child => {
+          if (child.isMesh) parts.push(child.geometry.attributes.position.count);
+        });
+        const signature = parts.join(',');
+        assert.notEqual(signature, previousParts, label + ' repeats the parts of ' + previousName);
+        previousParts = signature;
+        previousName = label;
         checkLandscape(landmark, country, built, label);
         if (['quiet', 'caldera'].includes(info.variant)) {
           assert(!built.nightMaterials.some(mat => mat.name === 'lavaEmber'), label);

@@ -1,6 +1,8 @@
 // Local roof, street, and facade profiles. Sparse residential districts leave
 // the foreground open, even for settlements on steep coasts and riverbanks.
 const profiles = {
+  punjab: { walls: [0xbe7253, 0xb58065, 0xffe4b5, 0xe6b781], rise: 0.024, gap: 0.31, flat: true },
+  persia: { walls: [0xd8b07c, 0xe5c69d, 0xe2c59e, 0xcea777], rise: 0.019, gap: 0.15, flat: true },
   medina: { walls: [0xc89164, 0xf2d1a0, 0xd7a274, 0xe1bda2], rise: 0.031, gap: 0.36, flat: true },
   blue: { walls: [0x7099bd, 0x467db9, 0xaccfdd, 0xf3f1dd], rise: 0.035, gap: 0.32, flat: true },
   stone: { walls: [0xf2e1ba, 0xdac198, 0xdfcdaa], rise: 0.041, gap: 0.33, flat: true },
@@ -16,13 +18,16 @@ const profiles = {
 };
 
 export function districtStyle(country, landmark, id, biome) {
-  if (id === 'mosque_minaret' && /^(PK|IR|KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';
+  if (id === 'mosque_minaret' && country.iso2 === 'IR') return 'persia';
+  if (id === 'mosque_minaret' && country.iso2 === 'PK') return 'punjab';
+  if (id === 'mosque_minaret' && /^(KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';
   if (/Chefchaouen/.test(landmark.name)) return 'blue';
   if (/Shibam|Sana.a|Zabid/i.test(landmark.name)) return 'yemeni';
   if (/Jerusalem|Hebron/i.test(landmark.name)) return 'stone';
   if (/\bport\b|pearling|shangani|lamu|zanzibar|jeddah/i.test(landmark.name) && id === 'adobe_citadel') return 'coral';
   if (/skyline|sydney|golden_gate|christ_redeemer|burj|petronas|marina_bay|taipei_101|statue_liberty|bayterek|kuwait_towers/.test(id)) return 'skyline';
   if (id === 'adobe_citadel' || biome === 'desert') return 'medina';
+  if (/^(HR|MT|CY)$/.test(country.iso2)) return 'tile';
   if (/^(FR|BE|DE|AT|CZ|HU|PL|GB|IE|RU|UA|BY)$/.test(country.iso2)) return 'mansard';
   if (/^(SE|IS|DK|FI|NO|NL|EE|LV|LT)$/.test(country.iso2)) return 'nordic';
   if (/^(JP|KH|TH|BT|KR|VN|CN|MM)$/.test(country.iso2)) return 'courtyard';
@@ -34,7 +39,7 @@ export function districtStyle(country, landmark, id, biome) {
 export function addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id, density }) {
   const { walls, roofs, gap, rise, flat } = profiles[style];
   const spires = style === 'yemeni', modern = style === 'skyline';
-  const pitch = spires ? 0.046 : 0.061;
+  const pitch = spires ? 0.046 : style === 'persia' ? 0.052 : 0.061;
   const curve = flat ? 0.064 : modern ? 0.004 : 0.023;
   for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
     if (i % 5 === 0 || j % 4 === 0) continue;
@@ -51,9 +56,19 @@ export function addDistrict(style, { put, pick, random, phase, height, sea, seaL
     const w = (spires ? 0.023 : 0.027) + 0.021 * random();
     const h = ((spires ? 0.045 : 0.021) + random() * rise) * Math.min(1, r * 1.7);
     const yaw = curve * 4 * Math.cos(j * 0.38 + phase);
-    const top = y + h;
+    // Sample the complete footprint. Embed the foundation below its
+    // lowest corner, even where a house straddles the edge of a ravine.
+    const a = (Math.cos(yaw) + Math.sin(yaw)) * w / 2;
+    const b = (Math.cos(yaw) - Math.sin(yaw)) * w / 2;
+    const corners = [height(x + a, z + b), height(x - a, z - b),
+      height(x + b, z - a), height(x - b, z + a)];
+    const lowest = Math.min(y, ...corners);
+    const highest = Math.max(y, ...corners);
+    if ((sea && lowest < seaLevel) || highest - lowest > 0.036) continue;
+    const bottom = lowest - 0.012;
+    const top = highest + h;
     const wall = pick(walls);
-    put(flat ? 'house' : 'block', wall, x, y + (h - 0.045) / 2, z, w, h + 0.045, w, yaw);
+    put(flat ? 'house' : 'block', wall, x, (bottom + top) / 2, z, w, top - bottom, w, yaw);
     if (flat) {
       const rim = spires || style === 'blue' ? 0xffefdb : 0xeacfaa;
       put('terrace', rim, x, top, z, w + 0.002, spires ? 0.009 : 0.004, w + 0.002, yaw);
@@ -65,6 +80,7 @@ export function addDistrict(style, { put, pick, random, phase, height, sea, seaL
         put('door', style === 'blue' ? 0x205595 : 0x673e27, x + Math.sin(yaw) * w / 2, y + 0.008,
           z + Math.cos(yaw) * w / 2, 0.009, 0.017, 0.003, yaw);
       }
+      if (style === 'persia' && random() < 0.34) put('turret', 0xe8caa0, x, top + 0.004, z, w * 0.31, 0.01, w * 0.31);
       if (style === 'stone' && random() < 0.26) put('crown', 0xece2cc, x, top, z, w * 0.45, 0.012, w * 0.45);
     } else if (modern) {
       put('block', 0x8298a3, x, top + 0.005, z, w * 0.84, 0.01, w * 0.84);

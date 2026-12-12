@@ -43,7 +43,7 @@ function skyDome(uniforms) {
       }`,
     fragmentShader: `
       varying vec3 ray;
-      uniform float night, space, seconds;
+      uniform float night, space, seconds, dive;
       float hash(vec2 p){
         vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
         q+=dot(q,q.yzx+19.19);
@@ -72,6 +72,8 @@ function skyDome(uniforms) {
         float star=hash(floor(st));
         col+=smoothstep(.992,1.,star)*(1.-smoothstep(.016,.19,length(fract(st)-.5)))
           *max(space,night*smoothstep(.025,.19,h));
+        vec3 ocean=mix(vec3(.035,.35,.435),vec3(.45,.91,.93),smoothstep(.0,.75,h));
+        col=mix(col,ocean*(1.-.78*night),dive*(1.-space));
         gl_FragColor=vec4(col,1.);
       }`
   }));
@@ -97,7 +99,7 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
       uniform sampler2D uDayMap, uNightMap, uNormalMap, uSpecMap;
       uniform highp sampler3D grain;
       uniform float altitude;
-      uniform float night, coverage;
+      uniform float night, planetOpacity;
       varying vec2 vUv; varying vec3 vNormal, eye;
       void main(){
         vec3 n=normalize(vNormal);
@@ -121,7 +123,7 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
         float light=.47+.92*max(0.,dot(n,normalize(vec3(-.5,.65,.8))));
         vec3 col=mix(day*light, .065*day+dark*1.65+vec3(.004,.012,.037),night);
         col=mix(col,vec3(.15,.55,1.),.66*pow(edge,2.25));
-        gl_FragColor=vec4(col,coverage);
+        gl_FragColor=vec4(col,planetOpacity);
         #include <colorspace_fragment>
       }`
   }));
@@ -176,10 +178,10 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
         }`,
       fragmentShader: `
         varying float facing;
-        uniform float altitude,coverage;
+        uniform float altitude,planetOpacity;
         void main(){
           float fade=(1.-smoothstep(4.,12.,altitude))*smoothstep(.03,.3,facing);
-          gl_FragColor=vec4(1.,.96,.79,.69*coverage*fade);
+          gl_FragColor=vec4(1.,.96,.79,.69*planetOpacity*fade);
         }`
     }));
     lines.renderOrder = 10.5;
@@ -198,12 +200,12 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(DAY_HAZE, 0.4, 2.1);
     this.uniforms = {
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
-      grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
+      dive: { value: 0 }, grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
       approach: { value: 0 }, altitude: { value: 0 },
-      coverage: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
+      coverage: { value: 0 }, planetOpacity: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
     };
     const { earthMesh, countryBoundaries } = globe.getWorldRefs();
-    this.approach = approachLayer(earthMesh, this.uniforms);
+    this.approach = approachLayer(this.uniforms);
     this.scene.add(this.approach);
     this.cache = new Map();
     this.projections = new Float32Array(sites.length * 2);
@@ -262,6 +264,8 @@ export class LandmarkWorld {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
+    if (this.model.modelId === 'ancient_ruins' && this.model.form === 6) this.home = Math.max(this.home, 0.484);
+    if (this.land.wildlife) this.home = Math.min(1.52, Math.max(this.home, 0.52, 0.53 / this.camera.aspect));
     if (this.model.modelId === 'colosseum') this.home = Math.max(this.home, 0.531);
     // Low relief subjects use a nominal picking height. Centre the camera
     // on their actual silhouette to keep the foreground clear of the dock.
@@ -331,8 +335,6 @@ export class LandmarkWorld {
     this.needsNeighbors = true;
     this.uniforms.selected.value = index;
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
-    this.approach.material.uniforms.localToEarth.value.setFromMatrix4(
-      new THREE.Matrix4().makeRotationFromQuaternion(this.rotation)).transpose();
     this.fit();
     this.reset();
     this.flight = !this.reduced;
@@ -357,6 +359,13 @@ export class LandmarkWorld {
     this.hemi.groundColor.set(night ? 0x544c78 : 0xe3c292);
     this.hemi.intensity = night ? 1.14 : 1.53;
     this.rim.color.set(night ? 0x789cff : 0xffebbf);
+    this.uniforms.dive.value = Number(!!this.land.underwater);
+    if (this.land.underwater) {
+      this.scene.fog.color.set(night ? 0x052337 : 0x09596f);
+      this.sun.color.set(night ? 0x75b9ee : 0xc8fff8);
+      this.hemi.groundColor.set(night ? 0x11518c : 0x469da4);
+      this.rim.color.set(0x8ceefd);
+    }
     this.uplight.intensity = night && this.model.nightMaterials.length ? 0.046 : 0;
     for (const mat of this.model.nightMaterials) {
       mat.emissiveIntensity = night ? mat.userData.nightEmissive : mat.userData.dayEmissive;
@@ -567,13 +576,16 @@ export class LandmarkWorld {
     u.approach.value = this.free ? 1 : smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     u.dotSize.value = renderer.getPixelRatio() * (6 + 4 * (1 - smoothstep(d, 4, 22)) + 5 * (1 - smoothstep(d, 0.9, 5)));
-    this.earth.visible = u.coverage.value > 0;
+    // The real globe and its country outlines remain visible through
+    // breaks in the cloud deck. Swap surfaces only inside the opaque bank.
+    u.planetOpacity.value = this.free ? 1 : smoothstep(d, 1.83, 1.886);
+    this.earth.visible = u.planetOpacity.value > 0;
     // Warm the district buffers once behind the opaque Earth. Uploading
     // them during the first transparent cloud frame can stall the descent.
     this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night);
     this.scene.fog.near = Math.max(0.04, d - 0.055);
-    this.scene.fog.far = Math.min(2.28, d + 1.68);
+    this.scene.fog.far = Math.min(2.28, d + (this.land.underwater ? 0.45 : 1.68));
     renderer.render(this.scene, camera);
   }
 

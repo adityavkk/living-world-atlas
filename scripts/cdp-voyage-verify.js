@@ -179,6 +179,46 @@ async function measureFps(cdp, durationMs = 1400) {
   })`);
 }
 
+async function checkPhoneGestures(cdp, stats) {
+  const gesture = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const swipe = async (x, y, dx, dy) => {
+    await gesture('touchStart', [{ x, y, id: 1 }]);
+    for (let i = 1; i <= 4; i++) {
+      await gesture('touchMove', [{ x: x + dx * i / 4, y: y + dy * i / 4, id: 1 }]);
+    }
+    await gesture('touchEnd', []);
+  };
+  const sheet = () => cdp.eval(`(() => {
+    const handle = document.querySelector('.lx-handle');
+    const { x, y, width, height } = handle.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2, open: handle.getAttribute('aria-expanded') === 'true' };
+  })()`);
+  const collapsed = await sheet();
+  if (collapsed.open) throw new Error('A short landscape screen should open with the sheet folded');
+  await swipe(collapsed.x, collapsed.y, 0, -72);
+  await sleep(300);
+  const expanded = await sheet();
+  if (!expanded.open) throw new Error('Swipe up did not open the place sheet');
+  await cdp.screenshot('explorer-sheet-expanded');
+  await swipe(expanded.x, expanded.y, 0, 66);
+  await sleep(280);
+  if ((await sheet()).open) throw new Error('Swipe down did not fold the place sheet');
+  const start = await stats();
+  await swipe(351, 153, 80, 22);
+  const up = await stats();
+  await sleep(180);
+  const drift = await stats();
+  await sleep(750);
+  const settled = await stats();
+  await sleep(220);
+  const end = await stats();
+  const moved = Math.abs(up.yaw - start.yaw);
+  const glide = Math.abs(drift.yaw - up.yaw);
+  const residual = Math.abs(end.yaw - settled.yaw);
+  console.log('[Phone landscape sheet and inertial orbit]', { expanded: expanded.open, moved, glide, residual });
+  if (moved < 0.2 || glide < 0.004 || residual > 0.006) throw new Error('Touch orbit did not move, glide and settle');
+}
+
 // Exercise real mouse/touch input on the full-window canvas. Inspect the
 // camera as well as the buttons so a broken input binding fails verification.
 async function checkLandmarkExplorer(cdp, touch) {
@@ -276,6 +316,7 @@ async function checkLandmarkExplorer(cdp, touch) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 2, mobile: true });
     await sleep(550);
     await cdp.screenshot('explorer-mobile-landscape');
+    await checkPhoneGestures(cdp, stats);
     const fits = await cdp.eval(`[...document.querySelectorAll('.landmark-explorer button')].every(button => {
       const r = button.getBoundingClientRect();
       return !r.width || (r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight);
