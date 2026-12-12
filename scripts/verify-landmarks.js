@@ -617,8 +617,9 @@ function checkLandscape(landmark, country, model, label) {
     assert(ridges?.userData.islets>=55,label+' missing outer limestone chains');
     assert(instances('streetlight')>=30,label+' missing floating villages');
     assert(landscape.terrainHeight(-1.02,.75)>.035,label+' Cát Bà missing');
+    const tide = landscape.surface.lake.position.y;
     for (const [x,z] of [[-.72,-.62],[-.677,-.8],[-.52,-.72]]) {
-      assert(landscape.terrainHeight(x,z)<0,label+' closed tidal inlet');
+      assert(tide - landscape.terrainHeight(x,z) > .005,label+' closed tidal inlet at '+x+','+z);
     }
     assert(landscape.terrainHeight(.02,-.39)>.035,label+' northern shore missing');
     for(let i=1;i<15;i++) {
