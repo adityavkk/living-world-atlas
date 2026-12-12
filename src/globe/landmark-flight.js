@@ -47,7 +47,7 @@ export class LandmarkFlight {
     // Both directions pass through the same geographic footprint.
     const d = local.position.length();
     const descent = 1 - smoothstep(d, 1.94, 2.65)
-      + .60 * (1 - smoothstep(d, 1.81, 2.04));
+      + 1.08 * (1 - smoothstep(d, 1.83, 2.105));
     camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * descent));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);

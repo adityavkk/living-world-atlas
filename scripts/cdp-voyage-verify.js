@@ -631,10 +631,16 @@ async function checkAtlasPlaces(cdp) {
       throw new Error('Clipped or unreachable craft control');
     }
   }
+  // Start from a wide country view, then rotate into a phone sheet without
+  // closing the journal. Both the controls and the selected place survive.
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+  await sleep(400);
+  await cdp.eval(`window.__atlasNav = ['.v-topbar','.v-craft-bar'].map(s => document.querySelector(s));
+    window.__voyageApp.openOrbitalScan('US'); true`);
+  await sleep(1700);
   for (const [width, height] of [[360, 740], [390, 844], [430, 932]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await sleep(300);
-    if (width === 360) await cdp.eval("window.__voyageApp.openOrbitalScan('US'); true");
     await sleep(width === 360 ? 2000 : 480);
     const journal = await cdp.eval(`(() => {
       const drawer = document.querySelector('#dossier-root').getBoundingClientRect();
@@ -652,15 +658,21 @@ async function checkAtlasPlaces(cdp) {
           clipped.push(el.dataset.action || el.dataset.craft);
         }
       }
-      return { coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
-        inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < drawer.top-22 };
+      const sameNodes = ['.v-topbar','.v-craft-bar'].every((s,i) =>
+        window.__atlasNav[i] && window.__atlasNav[i] === document.querySelector(s));
+      return { sameNodes, coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
+        inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < document.querySelector('.v-craft-bar').getBoundingClientRect().top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (journal.coverage > .38 || journal.controls < 11 || journal.nav !== 10 || journal.clipped.length || !journal.inFrame) {
+    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 10 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
   }
   await cdp.eval(`window.__voyageApp.closePort();
+    if (!['.v-topbar','.v-craft-bar'].every((s,i) => window.__atlasNav[i] === document.querySelector(s))) {
+      throw new Error('Closing the journal recreated the atlas controls');
+    }
+    delete window.__atlasNav;
     window.__voyageApp.flySatelliteTo(47, 9, 29);
     window.__voyageApp.setPlacesLayer(true)`);
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -1437,12 +1449,13 @@ async function main() {
         hasJpPhoto: cachedUrls.some(u => u.endsWith('/assets/photos/jp.jpg')),
         hasJpAdmin1: cachedUrls.some(u => u.endsWith('/data/admin1/JP.json')),
         hasJpVoice: cachedUrls.some(u => u.endsWith('/assets/audio/greetings/greet_jp.m4a')),
+        chartTiles: cachedUrls.filter(u => u.includes('/assets/textures/chart/')).length,
         reliefTiles: cachedUrls.filter(u => u.includes('/assets/textures/relief/')).length,
         totalCached: cachedUrls.length
       };
     })()`);
     console.log('[PWA Offline Check]', JSON.stringify(swCheck));
-    if (swCheck.reliefTiles !== 128) throw new Error('Incomplete offline Earth imagery');
+    if (swCheck.reliefTiles !== 128 || swCheck.chartTiles !== 128) throw new Error('Incomplete offline Earth imagery');
 
     // P1-5 & P2-6: Save position at (4.4, -32.0), go OFFLINE, reload voyage.html, verify saved position restored AND open unvisited Brazil/Peru offline with 0 503s!
     await cdp.eval(`window.__voyageApp.teleportTo(4.4, -32.0, { headingDeg: 145, craft: 'ship' })`);

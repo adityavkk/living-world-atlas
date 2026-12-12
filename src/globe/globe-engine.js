@@ -1,4 +1,4 @@
-import { RegionalImagery } from './regional-imagery.js';
+import { RegionalMap } from './regional-imagery.js';
 import { spaceLandmarkPins } from './landmark-spacing.js';
 import * as THREE from 'three';
 import {
@@ -1965,7 +1965,7 @@ export class GlobeEngine {
     const phCloud = makeSolidTexture(0, 0, 0, 255);
     this._placeholderTextures.push(phDay, phNight, phSpec, phNorm, phCloud);
 
-    this.regionalImagery = new RegionalImagery(phDay, this.containerEl);
+    this.regionalImagery = new RegionalMap(phDay, this.containerEl);
     const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 256, 128);
     this._earthUniforms = {
       ...this.regionalImagery.uniforms,

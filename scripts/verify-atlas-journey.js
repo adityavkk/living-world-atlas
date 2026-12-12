@@ -3,7 +3,7 @@ import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
 import { arrivalDistance, departureDistance } from '../src/globe/landmark-flight.js';
-import { RegionalImagery, regionalTiles } from '../src/globe/regional-imagery.js';
+import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
 import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
@@ -54,6 +54,33 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   finish();
   assert.equal(live, 0);
   console.log('Regional imagery coverage, four-tile limit and late disposal passed');
+}
+
+// Separate colour and coverage downloads share one upload per frame.
+// A missing chart must leave the underlying imagery fully usable.
+{
+  const layers = new RegionalMap({});
+  const urls = [];
+  let released = 0;
+  for (const layer of [layers.chart, layers.relief]) {
+    layer.loader.load = (url, ready) => {
+      urls.push(url);
+      ready({ dispose() { released++; } });
+    };
+  }
+  layers.focus(48.86, 2.29, true);
+  assert.equal(urls.length, 8);
+  assert.equal(urls[0], 'assets/textures/chart/chart-024.webp');
+  assert.equal(urls[4], 'assets/textures/relief/august-024.webp');
+  for (let frame = 1; frame <= 8; frame++) {
+    layers.update(.1, true);
+    const cells = [...layers.uniforms.uChartCell.value, ...layers.uniforms.uTile.value];
+    assert.equal(cells.filter(cell => cell.z > 0).length, frame);
+  }
+  assert.deepEqual(layers.uniforms.uChartCell.value.map(c => [c.x,c.y]),
+    layers.uniforms.uTile.value.map(c => [c.x,c.y]));
+  layers.dispose();
+  assert.equal(released, 8);
 }
 
 for (const fps of [30, 60, 120]) {

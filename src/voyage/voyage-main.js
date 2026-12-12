@@ -3271,11 +3271,32 @@ async function bootVoyageOdyssey() {
   let viewportReflowTimer = null;
   let viewportReflowRaf = null;
 
+  let lastMapWidth = getViewportSize().width;
+  function keepJournalSelectionVisible() {
+    const { width, height } = getViewportSize();
+    const resized = lastMapWidth !== width;
+    lastMapWidth = width;
+    // Only reframe on a real width change. Let readers pan freely and
+    // leave the map still when the virtual keyboard changes the height.
+    if (!resized || width > 600 || height <= width || visiting || !isSatelliteMode() ||
+        !selectedPlace || selectedPlace.iso2 !== openPortIso2 || !dossierUI.isOpen() ||
+        livingWorldStage?.getMode() !== 'globe') return;
+    const site = countryByIso2.get(openPortIso2)?.landmarks?.[selectedPlace.index];
+    if (!site) return;
+    const point = globe.projectLatLon(site.lat, site.lon);
+    const safe = dossierUI.getSafeViewportRect();
+    if (point.visible && point.x > safe.left+16 && point.x < safe.right-16 &&
+        point.y > safe.top+16 && point.y < safe.bottom-78) return;
+    flySatelliteTo(site.lat, site.lon, Math.min(14.6, voyageCamera.getOrbitDistance()));
+  }
+
   function performViewportReflow() {
     globe.resize?.();
     labelEngine?.resize?.();
     syncPortViewportLayout();
     voyageCamera.update(physics.getState(), 0.016, { immediate: true });
+
+    keepJournalSelectionVisible();
 
     // Keep focused Captain's Logbook Gazetteer input unobstructed when iPadOS virtual keyboard opens
     const activeEl = typeof document !== 'undefined' ? document.activeElement : null;

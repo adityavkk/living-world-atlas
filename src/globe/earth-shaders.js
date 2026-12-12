@@ -78,6 +78,8 @@ export const EARTH_VERT = /* glsl */ `
 export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uDayMap;
   uniform sampler2D uRegional[4];
+  uniform sampler2D uChart[4];
+  uniform vec3 uChartCell[4];
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -138,6 +140,13 @@ export const EARTH_FRAG = /* glsl */ `
   float gauss(float x, float w) {
     float d = x / w;
     return exp(-d * d);
+  }
+
+  vec3 chartDetail(sampler2D tile, vec3 cell, vec2 pos, float lod) {
+    vec2 q = pos - cell.xy;
+    vec2 edge = min(q, 1.-q);
+    if (cell.z <= 0. || min(edge.x, edge.y) <= 0.) return vec3(0.);
+    return textureLod(tile, q, lod).rgb * cell.z;
   }
 
   // Transfer actual relief and terrain detail from the NASA mosaic while
@@ -313,23 +322,28 @@ export const EARTH_FRAG = /* glsl */ `
       }
     }
 
-    // Metropolitan footprints from the globe's city-light map help carry
-    // dense settlements through regional daylight zoom. Apply only on land
-    // below roughly one source texel per pixel, keeping thematic maps clear.
+    // Natural Earth coverage channels are linear, independent of the night
+    // lights. Keep the river over the urban silhouette even through a city.
     if(detail>.02 && uLensOpacity<.01 && dayBoostClamped>.02 && landMask>.3 && texMix>.99) {
-      vec3 light = textureLod(uNightMap,uv,0.).rgb;
-      float built = smoothstep(.025,.52, light.r - .45*light.b);
-      if (built>.001) {
-        // A continuous ramp keeps peripheral development in the local
-        // palette. Only the brightest city cores take the pale stone tint.
-        float district = noise3(p*1680.+vec3(11.1,2.7,.5));
-        float roofs = noise3(p*6380.+district*1.3);
-        float density = smoothstep(.14,1.1,built+.29*(district-.5));
-        vec3 town = mix(dayAlbedo,vec3(.37,.292,.215),.28+.32*roofs);
-        float glint = smoothstep(.62,.86,roofs)*density;
-        town += vec3(.105,.093,.081)*glint;
-        dayAlbedo = mix(dayAlbedo,town, .88*detail*density*dayBoostClamped*landMask);
+      vec2 pos = uv * vec2(16.,8.);
+      float lod = max(0.,log2(max(.001,max(footprint.x,footprint.y))*3.));
+      vec3 chart = chartDetail(uChart[0],uChartCell[0],pos,lod)
+                 + chartDetail(uChart[1],uChartCell[1],pos,lod)
+                 + chartDetail(uChart[2],uChartCell[2],pos,lod)
+                 + chartDetail(uChart[3],uChartCell[3],pos,lod);
+      float urban = smoothstep(.06,.97,chart.r);
+      float core = smoothstep(.05,.78, chart.g);
+      vec3 roofs = mix(vec3(.30,.202,.132),vec3(.52,.375,.224),core);
+      // Keep the relief visible inside metro areas. Resolve individual
+      // neighbourhoods only as the camera closes in on a city footprint.
+      if (urban>.01) {
+        float blocks = noise3(p*4100.) + .52 * noise3(p*12700.);
+        roofs *= .75 + .36*blocks;
       }
+      vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
+      atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
+      atlas = mix(atlas, vec3(.018,.105,.188), .91*smoothstep(.09,.85,chart.b));
+      dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
     }
 
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);

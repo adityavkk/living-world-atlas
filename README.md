@@ -27,7 +27,7 @@ During a visit, **Search** shows the 12 closest landmarks across borders. Type t
 
 **Layers** holds the satellite map options. During a visit, use the sliders button for the compass and zoom controls. Press and hold an icon to see its name. Drag or tap the information panel's handle to fold it away.
 
-The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. As you zoom in, four nearby tiles from [NASA’s August Blue Marble composite](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) add terrain detail. All 128 tiles are available offline after the initial download.
+The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. As you zoom in, four nearby tiles from [NASA’s August Blue Marble composite](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/) add terrain detail. A matching set of [Natural Earth urban areas and roads](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) and [rivers](https://www.naturalearthdata.com/downloads/10m-physical-vectors/) traces the shape of cities at regional zoom. The public-domain 1:10m data is generalised for illustration. Both sets of 128 tiles are available offline after the initial download. The optional `scripts/prepare-regional-chart.js` regenerates the chart.
 
 Close-up views use illustrated terrain, buildings and vegetation. Some city scenes use mapped streets and simplify distances to show related sites together. Open the information panel for details and credits.
 

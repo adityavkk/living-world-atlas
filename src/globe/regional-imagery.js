@@ -33,7 +33,8 @@ function requestTile(url, ready, fail, priority) {
 // Reuse the globe's existing UVs and material. Four slots bound GPU memory
 // and leave the global image underneath during pan, download or cache miss.
 export class RegionalImagery {
-  constructor(base, container) {
+  constructor(base, container, chart = false) {
+    this.chart = chart;
     this.base = base;
     this.loader = { load: requestTile };
     if (container) {
@@ -76,12 +77,14 @@ export class RegionalImagery {
       const slot = this.slots[i];
       this.clear(i);
       slot.id = id;
-      const url = 'assets/textures/relief/august-' + String(id).padStart(3, '0') + '.webp';
+      const prefix = this.chart ? 'chart/chart-' : 'relief/august-';
+      const url = 'assets/textures/' + prefix + String(id).padStart(3, '0') + '.webp';
       const owner = slot.owner = {};
       slot.started = performance.now();
       slot.cancel = this.loader.load(url, texture => {
         if (slot.owner !== owner) return texture.dispose();
-        texture.colorSpace = SRGBColorSpace;
+        if (!this.chart) texture.colorSpace = SRGBColorSpace;
+        texture.anisotropy = 4;
         slot.pending = texture;
       }, () => {
         // An uncached tile while offline must never blank the globe.
@@ -93,7 +96,7 @@ export class RegionalImagery {
     }
   }
 
-  update(dt, visible = true) {
+  update(dt, visible = true, allowUpload = true) {
     if (this.status) {
       const loading = visible && this.slots.some(s => s.id >= 0 &&
         s.texture === this.base && !s.pending && performance.now() - s.started > 700);
@@ -103,7 +106,7 @@ export class RegionalImagery {
     let uploaded = false;
     for (let i = 0; i < this.slots.length; i++) {
       const slot = this.slots[i];
-      if (slot.pending && !uploaded) {
+      if (slot.pending && allowUpload && !uploaded) {
         slot.texture = this.uniforms.uRegional.value[i] = slot.pending;
         slot.pending = null;
         slot.location.set(slot.id % columns, rows - 1 - Math.floor(slot.id / columns), 0);
@@ -111,6 +114,7 @@ export class RegionalImagery {
       }
       if (slot.texture !== this.base) slot.location.z = Math.min(1, slot.location.z + dt * 4);
     }
+    return uploaded;
   }
 
   clear(i) {
@@ -129,5 +133,34 @@ export class RegionalImagery {
   dispose() {
     this.status?.remove();
     this.slots.forEach((_, i) => this.clear(i));
+  }
+}
+
+// Both layers address the same geographic cells. Stream them independently
+// so the chart can already be legible while the relief is downloading.
+export class RegionalMap {
+  constructor(base, container) {
+    this.relief = new RegionalImagery(base, container);
+    this.chart = new RegionalImagery(base, null, true);
+    this.uniforms = {
+      ...this.relief.uniforms,
+      uChart: this.chart.uniforms.uRegional,
+      uChartCell: this.chart.uniforms.uTile
+    };
+  }
+
+  focus(...args) {
+    this.chart.focus(...args);
+    this.relief.focus(...args);
+  }
+
+  update(dt, visible) {
+    const uploaded = this.chart.update(dt, false);
+    this.relief.update(dt, visible, !uploaded);
+  }
+
+  dispose() {
+    this.chart.dispose();
+    this.relief.dispose();
   }
 }

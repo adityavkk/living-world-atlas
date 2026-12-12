@@ -1227,7 +1227,7 @@ export class VoyageHUD {
               ? Math.max(0.4, (craftState.radius - 10) * 12)
               : 2.2;
       return {
-        primary: `Alt ${altKm.toFixed(1)} km · Wind Drift`,
+        primary: `Alt ${altKm.toFixed(1)} km`,
         sub: windBelt,
       };
     }
@@ -1246,8 +1246,8 @@ export class VoyageHUD {
           ? Math.max(1.2, (craftState.altitude > 5 ? craftState.altitude - 10 : craftState.altitude) * 12)
           : 3.0;
       return {
-        primary: `${knots} kt · ${altKm.toFixed(1)} km`,
-        sub: `Globe Scale · ${windBelt}`,
+        primary: `${knots} kt`,
+        sub: `Alt ${altKm.toFixed(1)} km`,
       };
     }
 

@@ -211,6 +211,11 @@ async function build() {
     name => /^august-\d{3}\.webp$/.test(name)
   );
   if (relief.count !== 128) throw new Error('Incomplete regional Blue Marble tiles');
+  const chart = copyDirFiltered(
+    path.join(texturesSrcDir, 'chart'), path.join(texturesDistDir, 'chart'),
+    name => /^chart-\d{3}\.webp$/.test(name)
+  );
+  if (chart.count !== 128) throw new Error('Incomplete regional chart');
   const photos = copyDirFiltered(
     path.join(rootDir, 'assets', 'photos'),
     path.join(distDir, 'assets', 'photos'),
@@ -293,6 +298,7 @@ async function build() {
   for (const name of audioMusic.files) {
     precacheMediaSet.add(`./assets/audio/music/${name}`);
   }
+  for (const name of chart.files) precacheMediaSet.add('./assets/textures/chart/' + name);
   for (const name of relief.files) precacheMediaSet.add('./assets/textures/relief/' + name);
   const precacheMediaUrls = Array.from(precacheMediaSet);
   const precacheMediaJson = JSON.stringify(precacheMediaUrls, null, 2);
@@ -318,6 +324,7 @@ async function build() {
       path.join(distDir, 'data', 'admin1-index.json'),
       path.join(distDir, 'data', 'audio-music.json'),
       path.join(distDir, 'data', 'audio-greetings.json'),
+      ...chart.files.map(name => path.join(texturesDistDir, 'chart', name)),
       ...relief.files.map(name => path.join(texturesDistDir, 'relief', name)),
       swSrcPath
     ],
