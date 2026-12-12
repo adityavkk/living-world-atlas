@@ -1,11 +1,102 @@
 import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from 'three';
 import { addCyl, addTorus, attachMesh } from './primitives.js';
+import { resolveMaterial } from './materials.js';
 import { forestTerrain } from './forest-terrain.js';
 import { terrainStrips } from './nature-relief.js';
 
 const { sin, cos, PI, hypot } = Math;
 const sides = [-1,1];
 const white = 'whitewash', timber = 'woodDark', ink = 'furInk';
+
+// Keep the surveyed branch forks but change the habit of the tree.
+// The frond axis runs outwards in plan. The tips roll down from the rib.
+function fronds(palm,hi) {
+  const points=[];
+  function face(a,b,c) {
+    points.push(...a,...b,...c,...a,...c,...b);
+  }
+  const n=hi?8:5;
+  for(let i=0;i<n;i++) {
+    const a=2*PI*i/n;
+    const reach=.93+.18*sin(i*4);
+    const tip=(t,s)=>[
+      reach*cos(a)*t-sin(a)*s,
+      (palm?2.4:1.4)*t*(.84-t)+.32*t*sin(i*2.39)-Math.abs(s)*.45,
+      reach*sin(a)*t+cos(a)*s
+    ];
+    const segments=hi?7:4;
+    for(let j=0;j<segments;j++) {
+      const t=j/segments,u=(j+1)/segments;
+      const span=(palm?.19:.26)*(.12+sin(PI*(t+u)/2)**.7);
+      for(const s of sides) {
+        const root=tip(t,0), end=tip(u,0);
+        const edge=tip(t+.048,s*span), next=tip(u,s*span*.58);
+        face(root,edge,end);
+        face(edge,next,end);
+      }
+    }
+  }
+  const geo=new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute(points,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function crownShape(hi) {
+  const points=[];
+  const n=hi?20:10;
+  const rings=[[.03,-.77],[.78,-.55],[1,-.08],[.86,.42],[.52,.78],[.02,.87]];
+  function point(i,j) {
+    const [r,h]=rings[j],a=2*PI*i/n;
+    const reach=r*(1+.14*cos(3*a+.4*j)+.14*sin(7*a+.14*j));
+    return [reach*cos(a),h+.18*r*sin(a*4+.8*j),reach*sin(a)];
+  }
+  for(let i=0;i<n;i++)for(let j=1;j<rings.length;j++) {
+    const a=point(i,j-1), b=point(i+1,j-1), c=point(i,j), d=point(i+1,j);
+    points.push(...a,...c,...b,...b,...c,...d);
+  }
+  const geo=new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute(points,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function canopy(ctx,kind) {
+  const river=kind==='raffia',cloud=kind==='fern',rock=kind==='silkCotton';
+  const colors={
+    raffia:['olive','emeraldLt','cactusGreen'],fern:['forestDark','cactusGreen','emerald'],
+    silkCotton:['forestDark','olive','olive'],shorea:['emerald','forestDark','emeraldLt'],
+    grove:['cactusGreen','emerald','olive']
+  };
+  const bark=river?'woodWarm':cloud?'cedarHollow':rock?'cedarHeart':kind==='shorea'?'agedCedar':timber;
+  let i=0;
+  for(const m of [...ctx.group.children]) {
+    if(m.material.name==='woodWarm' && m.geometry.type==='CylinderGeometry') {
+      m.material=resolveMaterial(ctx,bark).mat;
+      if(cloud || river)m.scale.x=m.scale.z=.71;
+    }
+    if(m.geometry.type!=='BufferGeometry' || m.position.y<.024 ||
+        !['forestDark','olive','emerald','emeraldLt'].includes(m.material.name))continue;
+    const {x,y,z}=m.position;
+    const w=m.scale.x, color=colors[kind][i++%3];
+    ctx.group.remove(m);
+    if(river || cloud) {
+      const r=w*(river?1.44:1.14);
+      attachMesh(ctx,'fronds_'+kind+ctx.hi,()=>fronds(river,ctx.hi),
+        color,x,y,z,0,m.rotation.y,0,r,r,r);
+    } else {
+      const tall=kind==='shorea';
+      const r=Math.min(w*(rock?1.47:tall?.8:1.06),(.155-hypot(x,z))*.78);
+      attachMesh(ctx,'groveCrown_'+ctx.hi,()=>crownShape(ctx.hi),color,x,y,z,0,m.rotation.y,0,
+        r,w*(rock?.41:tall?1.02:.69),r*.94);
+    }
+  }
+}
+
+function understoryFans(ctx,x,z,y,size,mat='emeraldLt') {
+  attachMesh(ctx,'fronds_fern'+ctx.hi,()=>fronds(false,ctx.hi),
+    mat,x*.001,y*.001,z*.001,0,x*.16,0,size*.001,size*.001,size*.001);
+}
 
 // As in forestTerrain, plan positions come first, then height, in thousandths.
 // Build both sides of the pleats so palm crowns work from beneath the canopy.
@@ -110,6 +201,11 @@ function oboFalls(ctx,oval,rock) {
 }
 
 function obo(ctx,{ridge,truss,oval,rock}) {
+  canopy(ctx,'fern');
+  for(const [x,z,h] of [[-99,11,54],[95,14,36],[73,66,28],[-69,75,24],[-102,47,27]]) {
+    truss([x,z,11],[x+4,z,h],2.5,2.8,'cedarHeart');
+    understoryFans(ctx,x+4,z,h,17+h*.16,'cactusGreen');
+  }
   ridge('rolling',44,-57,54,123,'forestDark','emerald');
   ridge('tropical',-77,-38,35,99,'olive','forestDark');
   oboFalls(ctx,oval,rock);
@@ -163,6 +259,17 @@ function principe(ctx,{ridge,slab,roof,truss,rock,oval}) {
 }
 
 function tiwai(ctx,{oval,truss,rock}) {
+  canopy(ctx,'raffia');
+  // Dense sheaves of fibrous roots just above the river margin.
+  for(const [x,z,h] of [[-46,-32,127],[40,-27,93]]) {
+    for(let i=0;i<9;i++) {
+      const a=i*2.4;
+      const p=t=>[x+cos(a)*t,z+sin(a)*t,11+h*.24*(1-(t/17)**1.8)];
+      truss(p(0),p(11),2.8,3,timber);
+      truss(p(11),p(17),2,2,'woodWarm');
+    }
+    understoryFans(ctx,x,z,12+h*.48,21,'olive');
+  }
   // Only the shoulder, muzzle and crown of the pygmy hippo break the
   // surface. Centre it on the front bend of the Moa in both water LODs.
   const hide='furSlate';
@@ -186,6 +293,22 @@ function tiwai(ctx,{oval,truss,rock}) {
 }
 
 function tacugama(ctx,{round,truss,slab,rock}) {
+  canopy(ctx,'grove');
+  // The log top is at 57. Scale all joints around the feet, keeping
+  // both hands over the boards on either side of the log.
+  for(const m of ctx.group.children)if(m.material.name.startsWith('fur')) {
+    m.position.set(.006+(m.position.x-.006)*.62,.058+(m.position.y-.055)*.62,
+      .039+(m.position.z-.037)*.62);
+    m.scale.multiplyScalar(.62);
+  }
+  for(let j=-2;j<=2;j++)slab(6,39+4.8*j,55,49,4.7,3,j%2?'agedCedar':'woodWarm');
+  for(const s of sides) {
+    truss([46*s,39,27],[22*s,39,54],4,4,timber);
+    for(const [x,z,h] of [[85,62,21],[67,74,18],[43,81,13],[101,29,22]]) {
+      round(x*s,z,10,1.5,h-9,'woodWarm',2);
+      understoryFans(ctx,x*s,z,h,h*.87,s<0?'olive':'emerald');
+    }
+  }
   const cord='sandLight';
   function rope(a,b,sag) {
     const n=ctx.hi?12:5;
@@ -221,6 +344,21 @@ function tacugama(ctx,{round,truss,slab,rock}) {
 }
 
 function gola(ctx,{rock,oval,truss}) {
+  canopy(ctx,'silkCotton');
+  // Draped lianas loop from the emergent tree's spreading scaffold.
+  for(const s of sides) {
+    const point=t=>[-35+s*(9+24*t+8*sin(8*t)),10+14*sin(t*PI),177-93*sin(t*PI)+6*t];
+    truss([-35,5,160],point(1),6,6,'cedarHeart');
+    const n=ctx.hi?19:9;
+    for(let i=1;i<=n;i++)truss(point((i-1)/n),point(i/n),1.8,1.8,'olive');
+  }
+  for(let i=0;i<6;i++) {
+    const a=2.4*i;
+    const at=(w,y)=>[-35+w*cos(a),5+w*sin(a),y];
+    truss(at(7,78),at(19,29),8,8,'cedarHeart');
+    truss(at(19,29),at(44,12),6,6,'cedarHollow');
+    understoryFans(ctx,...at(37,14),14,'olive');
+  }
   // A sheltered nesting ledge with mud cups attached below the lip.
   rock(53,29,42,40,25,43,'granite');
   rock(52,40,71,45,32,21,'basalt');
@@ -324,6 +462,14 @@ function summitTrail(ctx,truss) {
 }
 
 function bukitTimah(ctx,{truss,slab,rock,oval}) {
+  canopy(ctx,'shorea');
+  // Epiphytic ferns clasp the grey dipterocarp bole without obscuring
+  // the colugo on its sunlit side.
+  for(const [x,z,y] of [[43,7,116],[65,10,69],[54,11,139],[-75,-6,63]]) {
+    understoryFans(ctx,x,z,y,17,'emeraldLt');
+  }
+  for(const [x,z] of [[52,44],[97,3],[-74,45],[26,73],[-83,28]])
+    understoryFans(ctx,x,z,12,19,'emerald');
   summitTrail(ctx,truss);
   // A flight of timber-edged steps climbs from the last turn of the
   // existing trail to the summit boulder. Follow the curve of the ridge.
