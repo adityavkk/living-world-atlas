@@ -1,5 +1,6 @@
 // Keep the voyage controls legible over both bright water and the night sky.
 const paths = {
+  menu: 'M3 5h18M3 12h18M3 19h18',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   twilight: 'M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M3 7l2 2M21 7l-2 2',
   moon: 'M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',

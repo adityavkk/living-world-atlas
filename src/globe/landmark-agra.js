@@ -121,7 +121,9 @@ export function tajGanj(put,height) {
     if(y<.007 || height(x,z-d/2)<.006 || height(x-.5*w,z)<.006 || height(x+.5*w,z)<.006)return;
     const wall=pick(plaster),top=y+h,face=x-s*.5*w;
     box(wall,x,z,y-.004,w,d,h+.004);
-    box(0xecc391,x,z,top,w+.002,d+.002,.002);
+    const limewash=[0xefe0bd,0xc28260,0xf0c192,0xad5839,0xf9d2a6,0xd7ae76,0xe4a579];
+    const wash=limewash[Math.abs(Math.round(x*191+z*97))%limewash.length];
+    box(wash,x,z,top,w+.002,d+.002,.002);
     const near=Math.abs(x)<.457 && z<.55, pattern=floor(rand()*7);
     const shutter=pick([0x5e3d2f,0x3e5953,0x803f27,0x305468]);
     const stone=pick([0xf7d7a2,0xe0a368,0xd9b887,0xedb378]);
@@ -145,9 +147,9 @@ export function tajGanj(put,height) {
     const roofY=top+.002,rx=x+s*w*.16,rz=z-d*.17;
     // Some houses have a stair head, others an open pavilion, shaded
     // verandah or wash line. Behind the shops the roofscape steps up.
-    if(near && pattern===1) {
+    if(pattern===1 && (near || h>.041)) {
       chhatri(rx,rz,roofY,.0075);
-    } else if(near && pattern===3) {
+    } else if(pattern===3) {
       const dye=pick(cloth);
       for(const i of sides)for(const j of sides)post(umber,rx+i*.009,rz+j*.008,roofY,.0006,.009);
       box(dye,rx,rz,roofY+.0085,.024,.02,.0016);
@@ -158,7 +160,14 @@ export function tajGanj(put,height) {
       box(shutter,rx,rz+d*.204,roofY,.005,.0013,.005);
       box(stone,rx,rz,roofY+rise,w*.54,d*.44,.0015);
     }
-    if(!near)return;
+    if(!near) {
+      box(stone,x,z+d*.47,roofY,w,.002,.003);
+      if(pattern===6) {
+        box(umber,x,z,roofY,w*.6,d*.45,.001);
+        box(0x44716e,x,z,roofY+.001,w*.49,d*.36,.0008);
+      }
+      return;
+    }
     // Short runs of pierced jali screens with a coping and spaced piers.
     const span=d*.8;
     box(stone,face,z,roofY+.0038,.002,span,.0011);
@@ -202,7 +211,38 @@ export function tajGanj(put,height) {
       }
     }
   }
+  // Twin courts off the east and west lanes. Colonnades enclose a planted
+  // square, with the taller red gate facing the main bazaar.
+  function gardenCourt(x,z,s) {
+    const y=height(x,z);
+    box(0xbc8754,x,z,y-.002,.152,.128,.003);
+    box(0x79984c,x,z,y+.001,.114,.088,.001);
+    for(const t of sides) {
+      box(rose,x+t*.066,z,y,.018,.128,.021);
+      box(red,x+t*.066,z,y+.021,.02,.13,.003);
+      box(rose,x,z+t*.054,y,.115,.019,.021);
+      box(red,x,z+t*.054,y+.021,.117,.02,.003);
+      for(const a of sides) {
+        chhatri(x+t*.066,z+a*.054,y+.024,.008);
+        shadeTree(x+t*.036,z+a*.027,.019);
+      }
+      for(let i=-4;i<=4;i++) {
+        box(umber,x+i*.012,z+t*.044,y+.002,.007,.002,.013);
+        post(marble,x+t*.055,z+i*.01,y+.002,.001,.017);
+      }
+      box(marble,x,z+t*.042,y+.018,.112,.006,.001);
+    }
+    box(marble,x,z,y+.002,.116,.008,.001);
+    box(marble,x,z,y+.002,.008,.09,.001);
+    box(marble,x,z,y+.003,.039,.03,.001);
+    box(0x4c9da3,x,z,y+.004,.033,.024,.001);
+    box(red,x-s*.067,z,y,.026,.036,.039);
+    box(umber,x-s*.081,z,y,.002,.018,.026);
+    box(marble,x-s*.067,z,y+.039,.03,.04,.002);
+  }
   for(const s of sides){
+    const courtZ=s<0 ? .237 : .386;
+    gardenCourt(s*.6,courtZ,s);
     box(0xdcbc86,s*.265,.204,.0083,.045,.65,.0007);
     for(let row=0;row<8;row++){
       const x=.305+row*.059+.007*sin(row*4);
@@ -211,6 +251,7 @@ export function tajGanj(put,height) {
         const d=.032+rand()*.02,w=.036+rand()*.013;
         z+=(d+last)/2+.003+(j%5===0?.012:0);
         last=d;
+        if(row>=4 && row<=6 && Math.abs(z-courtZ)<.067+d/2)continue;
         if(row>=5 && z>.83-.036*row+.082*sin(row*3.4+s))break;
         if(row<5 && j<15 && (j+row*3+s+1)%7===3 && z>-.056){
           const next=.036+.009*rand();
@@ -243,7 +284,9 @@ export function tajGanj(put,height) {
     }
     // South of the gate the neighbourhood closes around the two bazaars.
     for(let i=0;i<4;i++)for(let j=1;j<=4;j++) {
-      townhouse(s*(.039+j*.048),.553+i*.061+.013*rand(),.041,.047,.021+.016*rand(),s,false);
+      const x=s*(.039+j*.048),z=.553+i*.061+.013*rand();
+      if((i+j+s)%4===0)shadeTree(x,z,.026,true);
+      else townhouse(x,z,.034+rand()*.01,.043,.021+.016*rand(),s,j===1);
     }
   }
   // A paved bazaar lane runs up to the south gate. Leave the sightline
@@ -288,7 +331,7 @@ export function tajGanj(put,height) {
       const y=height(u,z),h=.018+.019*rand();
       const wall=pick([0xd4a76b,0xc48f67,0xe4bd93,0xba7044,0xefdaa7]);
       box(wall,u,z,y-.006,.049,.04,h+.006,a,'house');
-      box(0xe2c091,u,z,y+h,.051,.042,.002,a);
+      box(pick([0xe2c091,0xb77851,0xdfa887,0xf2d9b2]),u,z,y+h,.051,.042,.002,a);
       if(j%3===0)box(wall,u+.009,z-.008,y+h+.002,.023,.016,.009,a);
     }
   }

@@ -145,9 +145,7 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
   .is-orbital-journal .v-topbar { right: calc(var(--drawer-w, 410px) + 32px); }
 }
 @media (min-width: 861px) and (max-width: 1110px) {
-  .is-orbital-journal .v-top-right :is(.v-btn-label,.v-badge-pill),
   .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
-  .is-orbital-journal .v-top-right button { width:44px; padding:0; }
 }
 @media (max-width: 860px), (orientation: portrait) and (max-width: 1080px) {
   .is-orbital-journal .v-topbar { right:max(10px,env(safe-area-inset-right)); }

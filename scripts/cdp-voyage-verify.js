@@ -645,6 +645,19 @@ async function checkJournalPicker(cdp) {
   await choose(start);
 }
 
+async function expandCraftPicker(cdp) {
+  const point = await cdp.eval(`(() => {
+    const picker = document.querySelector('.v-craft-picker[aria-expanded="false"]');
+    const r = picker?.getBoundingClientRect();
+    if (!r || r.width < 44 || r.height < 44 || document.querySelector('.v-craft-segment').offsetWidth) return null;
+    return { x: r.left+r.width/2, y: r.top+r.height/2 };
+  })()`);
+  if (!point) throw Error('Expected a single compact travel control');
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
+  await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+  await sleep(180);
+}
+
 async function checkAtlasPlaces(cdp) {
   await cdp.eval('window.__voyageApp.closePort()');
   for (const width of [320, 360, 390]) {
@@ -657,14 +670,16 @@ async function checkAtlasPlaces(cdp) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(200);
-    const tools = await cdp.eval(`[...document.querySelectorAll('.v-settings-panel button')].map(button => {
+    const tools = await cdp.eval(`[...document.querySelectorAll('.v-settings-panel button:not([hidden])')].map(button => {
       const r = button.getBoundingClientRect();
       return r.width >= 44 && r.height >= 44 && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     })`);
     await cdp.keyTap('Escape','Escape');
     const restored = await cdp.eval(`document.activeElement === document.querySelector('.v-settings-toggle[aria-expanded="false"]')`);
     console.log('[Phone settings]',width,tools,restored);
-    if (tools.length !== 3 || !tools.every(Boolean) || !restored) throw new Error('Phone settings unreachable');
+    const count = await cdp.eval(`document.body.classList.contains('is-satellite-mode') ? 5 : 6`);
+    if (tools.length !== count || !tools.every(Boolean) || !restored) throw new Error('Phone menu unreachable');
+    await expandCraftPicker(cdp);
     const dock = await cdp.eval(`[...document.querySelectorAll('.v-craft-btn')].map(button => {
       const r = button.getBoundingClientRect();
       const label = button.querySelector('.v-craft-label');
@@ -677,6 +692,10 @@ async function checkAtlasPlaces(cdp) {
     console.log('[Phone craft dock]', width, dock);
     if (dock.map(item => item.name).join() !== 'Caravel,Balloon,Seaplane,Satellite' || dock.some(item => !item.ok)) {
       throw new Error('Clipped or unreachable craft control');
+    }
+    await cdp.keyTap('Escape','Escape');
+    if (!await cdp.eval(`document.activeElement.matches('.v-craft-picker[aria-expanded="false"]')`)) {
+      throw Error('Craft picker failed to restore focus');
     }
   }
   // Start from a wide country view, then rotate into a phone sheet without
@@ -699,7 +718,7 @@ async function checkAtlasPlaces(cdp) {
         return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
           r.right > innerWidth || r.bottom > innerHeight;
       }).map(el => el.className || el.tagName);
-      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left > button:not([data-action=toggle-rudder]), .v-top-right button')];
+      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left > button, .v-top-right > button')];
       for (const el of nav) {
         const b = el.getBoundingClientRect();
         if (b.width < 44 || b.height < 44 || !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))) {
@@ -712,7 +731,7 @@ async function checkAtlasPlaces(cdp) {
         inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < document.querySelector('.v-craft-bar').getBoundingClientRect().top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 8 || journal.clipped.length || !journal.inFrame) {
+    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 6 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
   }
@@ -1294,6 +1313,7 @@ async function main() {
     // P1-1: Real touch tap Ship -> Balloon on iPad Portrait must land on 'balloon' (never 'plane')!
     await cdp.eval(`window.__voyageApp.setCraft('ship')`);
     await sleep(150);
+    await expandCraftPicker(cdp);
     const balloonRect = await cdp.eval(`(() => {
       const b = document.querySelector('#voyage-hud [data-craft="balloon"]');
       const r = b.getBoundingClientRect();

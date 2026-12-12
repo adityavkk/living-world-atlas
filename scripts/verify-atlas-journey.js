@@ -220,8 +220,16 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     shadowMap: { enabled: true },
     getRenderTarget: () => target,
     setRenderTarget: next => { target = next; },
-    getDrawingBufferSize: size => size.set(390,844),
-    render: () => assert.equal(target,flight.buffer)
+    getDrawingBufferSize: size => size.set(390,844)
+  };
+  const coast = {material:{opacity:.64}};
+  const province = {isLine:true,material:{opacity:.42}};
+  flight.mapOutlines = [coast];
+  flight.mapSymbols = [{children:[province]}];
+  renderer.render = () => {
+    assert.equal(target,flight.buffer);
+    assert.equal(coast.material.opacity,0);
+    assert.equal(province.material.opacity,0);
   };
   for (const night of [true,false]) {
     for (const d of [1.79,1.84,1.885,1.93,2]) {
@@ -230,6 +238,8 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       assert(flight.surface.value>0 && flight.surface.value<1);
       assert.equal(target,canvas);
       assert.equal(renderer.shadowMap.enabled,true);
+      assert.equal(coast.material.opacity,.64);
+      assert.equal(province.material.opacity,.42);
     }
   }
   flight.dispose();
@@ -277,6 +287,7 @@ for (const country of countries) {
         { top: 128, bottom: card + 26, left: 25, right: 25, focus });
       const layout = layoutPhoneVignettes(vignettes, focus, projection, width, height, reserved);
       assert.equal(layout.placed[0]?.vignette.id, focus.id, 'Missing phone marker for ' + focus.id);
+      assert(layout.placed.slice(1).every(item => item.captionOffset === null), 'Detached phone caption');
       for (const { vignette, px, py } of layout.placed) {
         const { x, y } = projection.projectLatLonRaw(vignette.lat, vignette.lon);
         assert(px === x && py === y, 'Displaced marker for ' + vignette.id);

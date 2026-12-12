@@ -6,11 +6,11 @@
 
 Choose **Search**, type a landmark name and select **Visit**. You can do this mid-voyage. Your craft stays where you left it, and a visit earns no travel stamp.
 
-To browse on the globe, switch to **Satellite** and turn on **Places**. Zoom in to see names, or select a numbered group to see its landmarks. Pick one to open the country journal, then choose **Visit**. You can also zoom in on a selected landmark to fly down to it.
+To browse on the globe, tap your current craft at the bottom, choose **Satellite** and turn on **Places**. Zoom in to see names, or select a numbered group to see its landmarks. Pick one to open the country journal, then choose **Visit**. You can also zoom in on a selected landmark to fly down to it.
 
 The globe and country journal share the same controls. From the journal, choose **Caravel**, **Balloon** or **Seaplane** to travel in that country. Choose **Satellite** to close the journal and keep your view.
 
-On a phone, open **Settings** to change the lighting, toggle map fog or mute audio. Tap outside the panel or press Escape to close it.
+Open **Menu** for the Logbook, Voyages, lighting, map fog, audio and touch helm. Tap outside the panel or press Escape to close it.
 
 **Inspect model** opens a turntable in the journal. **Story map** and **Miniature** offer another way to browse the country. A **Visit** button on a story card takes you to that landmark and brings you back to the same card when you leave.
 

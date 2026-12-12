@@ -21,8 +21,8 @@ import {
 export { isOpenOceanLabel, computeHeroGeoLabels, computeStoryMapLabels };
 
 // On a phone there isn't room to repel illustrated callouts without moving
-// them across entire regions. Keep the art on its coordinate and fit captions
-// in a second pass. Next Wonder still cycles through co-located stories.
+// them across entire regions. Keep the art on its coordinate and label
+// the active story. Next Wonder still cycles through co-located stories.
 export function layoutPhoneVignettes(vignettes, selected, projection, width, height, keepOuts) {
   const reserved = [...keepOuts];
   const fits = rect => rect.left >= 2 && rect.right <= width - 2 &&
@@ -44,11 +44,12 @@ export function layoutPhoneVignettes(vignettes, selected, projection, width, hei
     placed.push({ vignette, px: x, py: y, trueX: x, trueY: y, captionOffset: null });
   }
   for (const item of placed) {
+    if (item.vignette !== selected) continue;
     const cx = clamp(item.px, 58, width - 58);
     // Use the open space above the illustration first. Leave room for
     // the selected pin's halo between the 44px target and its caption.
     for (const above of [true, false]) {
-      const top = item.py + (above ? -62 : 26);
+      const top = item.py + (above ? -70 : 34);
       const rect = { left: cx - 54, right: cx + 54, top, bottom: top + 36 };
       if (!fits(rect)) continue;
       item.captionAbove = above;

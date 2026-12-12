@@ -446,7 +446,7 @@ export class VoyageHUD {
     this._el = {};
 
     this._mountHUD();
-    this._disposeSettings = bindVoyageSettings(this._el.topbar);
+    this._menus = bindVoyageSettings(this._hudRoot);
     if (this._el.orbitalStrip) this._orbitalTools = bindOrbitalToolbar(this._el.orbitalStrip);
     this._bindEvents();
     this._observeCompassWidth();
@@ -466,26 +466,8 @@ export class VoyageHUD {
     this._hudRoot.innerHTML = `
       <header class="v-topbar" data-role="topbar" role="banner" aria-label="World Voyage Odyssey Navigation Bar">
         <div class="v-top-left">
-          <button type="button" class="v-icon-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
-            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('search')}</span>
-          </button>
-          <button type="button" class="v-pill-btn v-settings-toggle" aria-expanded="false" aria-controls="voyage-settings">Settings</button>
-          <div id="voyage-settings" class="v-settings-panel" role="group" aria-label="Settings">
-            <button type="button" class="v-icon-btn" data-action="cycle-sun" title="Lighting: Daylight (Press D)" aria-label="Cycle daylight, twilight, and night">
-              <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
-              <span class="v-setting-name">Lighting</span>
-            </button>
-            <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
-              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
-              <span class="v-setting-name">Map fog</span>
-            </button>
-            <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
-              <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
-              <span class="v-setting-name">Mute audio</span>
-            </button>
-          </div>
-          <button type="button" class="v-icon-btn" data-action="toggle-rudder" aria-pressed="false" title="Toggle Virtual Brass Rudder" aria-label="Toggle virtual touch rudder">
-            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('rudder')}</span>
+          <button type="button" class="v-pill-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('search')}</span> Search
           </button>
         </div>
 
@@ -509,15 +491,34 @@ export class VoyageHUD {
         </div>
 
         <div class="v-top-right">
-          <button type="button" class="v-pill-btn" data-action="open-logbook" title="Captain's Logbook (Press L)" aria-label="Open Captain's Logbook">
-            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('logbook')}</span>
-            <span class="v-btn-label">Logbook</span>
-            <span class="v-badge-pill" data-role="badge-count">0/197</span>
-          </button>
-          <button type="button" class="v-pill-btn" data-action="open-voyages" title="Grand Voyages &amp; Challenges (Press G)" aria-label="Open Grand Voyages and Challenges">
-            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('compass')}</span>
-            <span class="v-btn-label">Voyages</span>
-          </button>
+          <button type="button" class="v-pill-btn v-settings-toggle" aria-expanded="false" aria-controls="voyage-settings">${voyageIcon('menu',18)} Menu</button>
+          <div id="voyage-settings" class="v-settings-panel" role="group" aria-label="Voyage menu">
+            <button type="button" class="v-icon-btn" data-action="open-logbook" title="Captain's Logbook (Press L)" aria-label="Open Captain's Logbook">
+              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('logbook')}</span>
+              <span class="v-setting-name">Logbook</span>
+              <span class="v-badge-pill" data-role="badge-count">0/197</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="open-voyages" title="Grand Voyages &amp; Challenges (Press G)" aria-label="Open Grand Voyages and Challenges">
+              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('compass')}</span>
+              <span class="v-setting-name">Voyages</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="cycle-sun" title="Lighting: Daylight (Press D)" aria-label="Cycle daylight, twilight, and night">
+              <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
+              <span class="v-setting-name">Lighting</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
+              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
+              <span class="v-setting-name">Map fog</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
+              <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
+              <span class="v-setting-name">Mute audio</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="toggle-rudder" aria-pressed="false" title="Toggle Virtual Brass Rudder" aria-label="Touch helm">
+              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('rudder')}</span>
+              <span>Touch helm</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -562,7 +563,10 @@ export class VoyageHUD {
         </div>
 
         <nav class="v-craft-bar" aria-label="Travel controls">
-          <div class="v-craft-segment" role="group" aria-label="Choose a craft">
+          <button type="button" class="v-craft-picker v-pill-btn" aria-label="Change craft, currently Caravel" aria-controls="voyage-craft" aria-expanded="false" title="Change craft">
+            <span data-role="craft-summary">${voyageIcon('ship',18)} Caravel</span>
+          </button>
+          <div id="voyage-craft" class="v-craft-segment" role="group" aria-label="Choose a craft">
             ${Object.values(CRAFT_META).map(({ id, shortLabel }, i) => `
               <button type="button" class="v-craft-btn${id === 'ship' ? ' is-active' : ''}"
                 data-craft="${id}" aria-pressed="${id === 'ship'}"
@@ -681,6 +685,7 @@ export class VoyageHUD {
       telemPrimary: q('[data-role="telem-primary"]'),
       telemSub: q('[data-role="telem-sub"]'),
       balloonAlt: q('[data-role="balloon-alt"]'),
+      craftSummary: q('[data-role=craft-summary]'),
       craftBtns: Array.from(this._hudRoot.querySelectorAll('[data-craft]')),
       rudderWrap: q('[data-role="virtual-rudder"]'),
       rudderPuck: q('[data-role="virtual-rudder-puck"]'),
@@ -706,6 +711,7 @@ export class VoyageHUD {
         if (nowMs() < this._suppressCraftClicksUntil) return;
         const craftId = craftBtn.getAttribute('data-craft');
         if (craftId) {
+          this._menus.closePicker();
           if (this._consumeSuppressedClick(`craft:${craftId}`)) return;
           this._setActiveCraftUI(craftId);
           this._callbacks.onSelectCraft?.(craftId);
@@ -883,6 +889,7 @@ export class VoyageHUD {
           e.preventDefault?.();
           const craftId = craftBtn.getAttribute('data-craft');
           if (craftId) {
+            this._menus.closePicker();
             this._suppressCraftClicksUntil = nowMs() + CRAFT_CLICK_SUPPRESS_MS;
             this._markPointerAction(`craft:${craftId}`);
             this._setActiveCraftUI(craftId);
@@ -1009,11 +1016,17 @@ export class VoyageHUD {
     const normalized = CRAFT_META[craftId] ? craftId : 'ship';
     const changed = normalized !== this._lastCraftId;
     this._lastCraftId = normalized;
+    if (changed) {
+      const label = CRAFT_META[normalized].shortLabel;
+      this._el.craftSummary.innerHTML = voyageIcon(normalized,18) + ' ' + label;
+      this._el.craftSummary.parentElement.setAttribute('aria-label','Change craft, currently ' + label);
+    }
+    if (changed) this._menus?.closePicker();
     for (const btn of this._el.craftBtns) {
       const isActive = btn.getAttribute('data-craft') === normalized;
       btn.classList.toggle('is-active', isActive);
       btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      if (!isActive && typeof document !== 'undefined' && document.activeElement === btn) {
+      if (changed && !isActive && typeof document !== 'undefined' && document.activeElement === btn) {
         btn.blur();
       }
     }
@@ -1864,6 +1877,7 @@ export class VoyageHUD {
   }
 
   setDossierOpenUI(isOpen, portMeta = null) {
+    this._menus?.close();
     this._dossierOpen = Boolean(isOpen);
     this._hudRoot?.classList.toggle('is-orbital-journal', isOpen && portMeta?.mode === 'orbital');
     document.body?.classList.toggle('voyage-dossier-open', this._dossierOpen);
@@ -3086,7 +3100,7 @@ export class VoyageHUD {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
-    this._disposeSettings?.();
+    this._menus?.dispose();
     this._orbitalTools?.dispose();
     this.closeSearch(false);
 

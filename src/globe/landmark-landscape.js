@@ -1183,7 +1183,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       kind === 'rock' || kind === 'crown' ? new THREE.IcosahedronGeometry(1, 0) :
       new THREE.BoxGeometry());
     const material = layer?.material ?? new THREE.MeshStandardMaterial({ vertexColors: kind === 'leaves', flatShading: true, roughness: 0.89 });
-    if (kind === 'tiles') roofFinish(material);
+    if (kind === 'tiles') roofFinish(material,modelId==='porto_bridge' ? windows : null);
     if (kind === 'neon') {
       // Keep the palette of each display through nightfall.
       material.onBeforeCompile = shader => {

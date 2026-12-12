@@ -5171,6 +5171,8 @@ export class GlobeEngine {
       earthMesh: this._earthMesh,
       regionalImagery: this.regionalImagery,
       mapSymbols: [this._ambientLandmarksGroup, this._countryDetailGroup].filter(Boolean),
+      mapOutlines: [this._bordersMesh, this._bordersCasingMesh,
+        this._disputedBordersMesh, this._disputedBordersCasingMesh].filter(Boolean),
       countryBoundaries: this._bordersMesh?.geometry,
       countryByIso: this.countryByIso,
       geoByIso: this.geoByIso,

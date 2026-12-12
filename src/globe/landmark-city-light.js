@@ -202,8 +202,8 @@ function reflectedLamps(group, points, sea, time) {
 
 // Tiled planes use the long axis of each roof as the course direction.
 // Scale in world units to preserve the tile size across the neighbourhood.
-export function roofFinish(material) {
-  material.customProgramCacheKey = () => 'shingle-courses';
+export function roofFinish(material, moonlight) {
+  material.customProgramCacheKey = () => moonlight ? 'douro-tiles' : 'shingle-courses';
   material.onBeforeCompile = shader => {
     shader.vertexShader='varying vec2 courses;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
@@ -218,5 +218,16 @@ export function roofFinish(material) {
       float rib=cos(tile.x*6.28318);
       diffuseColor.rgb*=1.+visible*(.15*(patina-.5)-.31*lip+.084*rib);
       diffuseColor.rgb*=.95+.05*sin(1.52*tile.x)*sin(.37*tile.y);`);
+    if (moonlight) {
+      // Cool skylight on the pitched clay roof planes. Preserve the
+      // differences between pale weathered tile and dark red ridges.
+      shader.uniforms.afterDark = moonlight;
+      shader.fragmentShader = 'uniform float afterDark;\n' + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float skylight = .35+.65*max(0.,dot(inverseTransformDirection(normal,viewMatrix),
+          normalize(vec3(-.85,.68,.25))));
+        totalEmissiveRadiance += afterDark * skylight *
+          (vec3(.004,.008,.018)+diffuseColor.rgb * vec3(.048,.105,.195));`);
+    }
   };
 }

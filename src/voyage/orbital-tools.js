@@ -89,30 +89,52 @@ export function bindOrbitalToolbar(strip) {
   return { close, dispose: () => listeners.abort() };
 }
 
-// Use the same controls at every width. On a phone only the three
-// secondary display and sound settings fold into a disclosure.
-export function bindVoyageSettings(header) {
-  const toggle = header.querySelector('.v-settings-toggle');
-  const panel = header.querySelector('.v-settings-panel');
+// The compact dock and the header menu share dismissal and keyboard
+// behaviour. The journal exposes the same four craft buttons inline.
+export function bindVoyageSettings(root) {
   const listeners = new AbortController();
   const {signal} = listeners;
-  const narrow = matchMedia('(max-width: 560px)');
-  function setOpen(open) {
-    toggle.setAttribute('aria-expanded', String(open));
+  const menu = root.querySelector('.v-settings-toggle');
+  const picker = root.querySelector('.v-craft-picker');
+  const panel = root.querySelector('.v-settings-panel');
+  let active = null;
+  function close(restore = false) {
+    if (!active) return;
+    const previous = active;
+    active = null;
+    previous.setAttribute('aria-expanded','false');
+    if (restore) previous.focus({preventScroll:true});
+  }
+  for (const button of [menu,picker]) {
+    button.addEventListener('click', () => {
+      const opening = active !== button;
+      close();
+      if (opening) {
+        active = button;
+        button.setAttribute('aria-expanded','true');
+      }
+    }, {signal});
   }
   function dismiss(event) {
-    if (toggle.getAttribute('aria-expanded') === 'true' && !panel.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    if (active && !active.contains(event.target) && !active.nextElementSibling.contains(event.target)) close();
   }
-  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'), {signal});
-  narrow.addEventListener('change', () => setOpen(false), {signal});
+  panel.addEventListener('click', event => {
+    if (event.target.closest('[data-action^="open-"],[data-action="toggle-rudder"]')) close(true);
+  }, {signal});
   document.addEventListener('pointerdown', dismiss, {capture:true,signal});
   document.addEventListener('focusin', dismiss, {signal});
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+    if ((event.key === 'Enter' || event.key === ' ') &&
+        (event.target === menu || event.target === picker || panel.contains(event.target) ||
+         picker.nextElementSibling.contains(event.target))) event.stopPropagation();
+    if (event.key !== 'Escape' || !active) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    setOpen(false);
-    toggle.focus({preventScroll:true});
+    close(true);
   }, {capture:true,signal});
-  return () => listeners.abort();
+  return {
+    close,
+    closePicker() { if (active === picker) close(true); },
+    dispose: () => listeners.abort()
+  };
 }

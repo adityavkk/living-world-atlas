@@ -34,11 +34,12 @@ export function departureDistance(start, elapsed, returning = false) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [], regionalImagery, earthMesh }) {
+  constructor({ scene, camera, mapSymbols = [], mapOutlines = [], regionalImagery, earthMesh }) {
     this.imagery = regionalImagery;
     this.earthMesh = earthMesh;
     this.scene = scene;
     this.mapSymbols = mapSymbols;
+    this.mapOutlines = mapOutlines;
     this.origin = camera;
     this.camera = camera.clone();
     this.buffer = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace });
@@ -58,7 +59,12 @@ export class LandmarkFlight {
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
     const inset = this.imagery?.uniforms?.uArrivalTile?.value.z ?? 0;
-    const dive = .75 * inset * (1 - smoothstep(d, 1.84, night ? 2.23 : 2.04));
+    const span = this.imagery?.uniforms?.uArrivalSpan?.value ?? 5;
+    // Enter the wider map earlier and give its inner neighbourhood
+    // another step of magnification before the illustrated streets emerge.
+    const wide = smoothstep(span, 5, 9);
+    const dive = (.75 + .36*wide) * inset *
+      (1 - smoothstep(d, 1.84, night ? 2.23 + .07*wide : 2.04 + .065*wide));
     const range = d * 1.16 * Math.exp(-1.45 * (descent + dive));
     // The regional lights have a coarser footprint than the local street maps.
     // Ease into their resolution limit before individual texels fill the bay.
@@ -104,7 +110,14 @@ export class LandmarkFlight {
     const target = renderer.getRenderTarget();
     const symbols = this.mapSymbols.flatMap(group => group.children.filter(item => item.isGroup && item.visible));
     const sizes = symbols.map(item => item.scale.clone());
+    // At harbour scale the atlas coastline cuts across the detailed
+    // islands. Include provincial lines loaded after the flight started.
+    const lines = this.mapOutlines.concat(this.mapSymbols.flatMap(group =>
+      group.children.filter(item => item.isLine)));
+    const opacities = lines.map(line => line.material.opacity);
     try {
+      const outline = smoothstep(this.range, .36, 1.08);
+      lines.forEach(line => { line.material.opacity *= outline; });
       // Shrink raised pins into their map positions before crossing the clouds.
       const scale = Math.max(.0001, smoothstep(back, .47, .98));
       symbols.forEach(item => item.scale.multiplyScalar(scale));
@@ -120,6 +133,7 @@ export class LandmarkFlight {
     } finally {
       if (!direct) renderer.setRenderTarget(target);
       symbols.forEach((item, i) => item.scale.copy(sizes[i]));
+      lines.forEach((line,i) => { line.material.opacity = opacities[i]; });
       renderer.shadowMap.enabled = shadows;
     }
     return direct;

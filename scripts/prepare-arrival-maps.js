@@ -101,14 +101,21 @@ async function draw(region) {
         if(cx<-2*r || cx>side+2*r || cy<-2*r || cy>side+2*r) continue;
         // Denser ochre quarters at city centres, small roof clusters
         // at village points. Draw roads and waterways over the roofs.
-        const n=Math.ceil(r*1.6);
-        for(let j=0;j<n*n;j++) {
-          const theta=2.39996*j;
-          const radius=Math.sqrt(j)*.77;
-          const x=cx+Math.cos(theta)*radius, y=cy+Math.sin(theta)*radius;
-          ctx.fillStyle=['#ae734c','#b6805c','#efcfa9','#995e45','#ddaf86'][j%5];
-          ctx.fillRect(x-1,y-.9,1.9,1.6);
+        ctx.save();
+        ctx.translate(cx,cy);
+        ctx.rotate(-.17);
+        const roofs=['#d99661','#bd8662','#efcfa9','#995e45','#ddaf86'];
+        for(let j=-Math.floor(r/2);j<=Math.floor(r/2);j++) {
+          const extent=Math.floor(.53*r*Math.sqrt(1-(j*2/r)**2));
+          const start=Math.round(.16*r*Math.sin(j*.52));
+          for(let m=start-extent;m<=start+extent;m++) {
+            const code=Math.abs(m*7+j*19+m*j);
+            if(code%13===6)continue;
+            ctx.fillStyle=roofs[code%roofs.length];
+            ctx.fillRect(2*m-1,2*j-.9,1.85,1.66);
+          }
         }
+        ctx.restore();
       }
     }
     const pen = ['new-york','porto'].includes(region.name) ? .66 : 1;
