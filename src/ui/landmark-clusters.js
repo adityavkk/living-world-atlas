@@ -33,6 +33,13 @@ export function globeClusters(host, world) {
   const pool = [];
   const mask = world.dots.geometry.getAttribute('occluded');
   const last = world.viewKey.clone();
+  // The camera can still be easing when a badge is pressed. Projecting
+  // again creates fresh hit arrays, so retain the landmark IDs for the
+  // open chooser and compare membership across those frames.
+  let selected = null;
+  function matches(hits) {
+    return !!selected && hits.length === selected.size && hits.every(hit => selected.has(hit.index));
+  }
   let shown = [];
   function draw(enabled) {
     if (!enabled) {
@@ -78,7 +85,7 @@ export function globeClusters(host, world) {
       const i = shown.length;
       const el = pool[i] ??= host.appendChild(document.createElement('span'));
       el.hidden = false;
-      el.classList.remove('lx-selected');
+      el.classList.toggle('lx-selected', matches(hits));
       el.style.opacity = String(Math.min(1, (inset - 12) / 16));
       const count = String(hits.length);
       if (el.textContent !== count) el.textContent = count;
@@ -99,7 +106,8 @@ export function globeClusters(host, world) {
     return hits;
   }
   function highlight(hits) {
-    pool.forEach((el,i)=>el.classList.toggle('lx-selected',!!hits && shown[i]?.hits===hits));
+    selected = hits && new Set(hits.map(hit => hit.index));
+    pool.forEach((el,i) => el.classList.toggle('lx-selected', !!shown[i] && matches(shown[i].hits)));
   }
   return { draw, pick, highlight };
 }
