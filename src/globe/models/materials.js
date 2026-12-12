@@ -92,15 +92,74 @@ export const NIGHT_GLOW_SPECS = {
 // coordinates stay fixed to the sculpture as it turns, including across the
 // boundaries between adjoining stone courses.
 const WATER = new Set(['turquoise', 'oceanDeep', 'saltMirror', 'glacierDeep']);
-const MASONRY = new Set([
-  'marbleWarm', 'travertine', 'travertineLt', 'limestone', 'sandstone', 'roseStone',
-  'adobe', 'terracotta', 'brick', 'granite', 'graniteLt', 'basalt', 'dolomitePink'
-]);
+const MASONRY = new Set(['travertine', 'travertineLt', 'brick']);
+const ROCK = new Set(['adobe', 'ochrePlaza', 'limestone', 'sandstone', 'roseStone', 'granite', 'graniteLt', 'basalt', 'dolomitePink',
+  'volcanicAsh', 'cocoaHill', 'cocoaHillLt', 'sandLight', 'steppeGrass', 'savannaGrass']);
+const LEAVES = new Set(['forestDark', 'emerald', 'emeraldLt', 'olive', 'cactusGreen', 'cherryBlossom']);
+const TILE = new Set(['slateRoof', 'terracotta', 'terracottaDk', 'operaSail']);
+const METAL = new Set(['gold', 'ironBronze', 'verdigris', 'museumBrass']);
+
+// Solid noise needs no UV seams or extra texture uploads. Fade the smallest
+// detail out when projected to less than one pixel on a compact stage.
+const GRAIN = `
+float grainHash(vec3 p) {
+  p = fract(p * vec3(.1031, .1030, .0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float grain(vec3 p) {
+  vec3 a = floor(p), f = fract(p);
+  f = f * f * (3. - 2. * f);
+  vec4 l = vec4(grainHash(a), grainHash(a + vec3(0,1,0)),
+                grainHash(a + vec3(0,0,1)), grainHash(a + vec3(0,1,1)));
+  a.x += 1.;
+  vec4 r = vec4(grainHash(a), grainHash(a + vec3(0,1,0)),
+                grainHash(a + vec3(0,0,1)), grainHash(a + vec3(0,1,1)));
+  vec4 v = mix(l, r, f.x);
+  vec2 u = mix(v.xy, v.zw, f.z);
+  return mix(u.x, u.y, f.y) - .5;
+}
+`;
+
+const FINISH = {
+  rock: `
+    float bed = p.y * 726. + 5. * weather + 1.6 * grit;
+    float bands = sin(bed) * (1. - smoothstep(1., 3., fwidth(bed)));
+    diffuseColor.rgb *= .97 + .31 * weather + .29 * grit + .072 * bands;`,
+  leaf: `
+    diffuseColor.rgb *= .94 + vec3(.46,.32,.24) * weather + .48 * grit;`,
+  marble: `
+    float vein = abs(sin(p.x * 153. + p.z * 70. + p.y * 110. + weather * 3. + grit * .55));
+    diffuseColor.rgb *= .99 + .095 * weather - .09 * (1. - smoothstep(.01, .29, vein));`,
+  metal: `
+    diffuseColor.rgb *= .98 + .13 * weather + .12 * grit;`,
+  copper: `
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17,.095,.045), .65 * smoothstep(.07,.48,weather + .42 * grit));`
+};
+
+function courses(tile) {
+  return `
+    vec3 n = abs(normalize(cross(dFdx(p), dFdy(p))));
+    vec2 uv = vec2(n.x > n.z ? p.z : p.x, p.y) * ${tile ? 'vec2(123.,209.)' : 'vec2(58.,131.)'};
+    vec2 pixel = max(fwidth(uv), vec2(.003));
+    uv.x += .5 * mod(floor(uv.y), 2.);
+    vec2 dist = abs(fract(uv + .5) - .5);
+    vec2 joints = (1. - smoothstep(vec2(0.), pixel + .036, dist)) * (1. - smoothstep(.16,.52,pixel));
+    float joint = max(joints.x, joints.y);
+    float batch = grainHash(vec3(floor(uv), 1.)) - .5;
+    diffuseColor.rgb *= .99 + .12 * weather + .11 * grit +
+      (1. - smoothstep(.64,.98,n.y)) * (.095 * batch - .21 * joint);`;
+}
+FINISH.tile = courses(true);
+FINISH.masonry = courses(false);
 
 function applyStudioFinish(mat, key) {
-  const water = WATER.has(key);
-  if (!water && !MASONRY.has(key) && key !== 'verdigris') return;
-  const finish = water ? 'water' : key === 'verdigris' ? 'copper' : 'stone';
+  const finish = WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
+    ROCK.has(key) ? 'rock' : LEAVES.has(key) ? 'leaf' : TILE.has(key) ? 'tile' :
+    key === 'verdigris' ? 'copper' : METAL.has(key) ? 'metal' :
+    key === 'marble' || key === 'marbleWarm' ? 'marble' : null;
+  if (!finish) return;
+  const water = finish === 'water';
   const phase = { value: 0 };
   if (water) {
     mat.roughness = 0.18;
@@ -119,23 +178,23 @@ function applyStudioFinish(mat, key) {
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         vec2 p = vStonePosition.xz;
-        float crest = sin(225.0 * p.y + 2.4 * sin(p.x * 72.0 + uRipplePhase) + uRipplePhase);
+        float crest = sin(325.0 * p.y + 2.4 * sin(p.x * 72.0 + uRipplePhase) + uRipplePhase);
         float swell = sin(128.0 * p.x - 83.0 * p.y - 1.35 * uRipplePhase);
-        normal = normalize(normal + normalMatrix * vec3(0.065 * swell, 0., 0.095 * crest));
+        float chop = sin(611. * p.y - 214. * p.x + 2.6 * swell + uRipplePhase * 1.7);
+        normal = normalize(normal + normalMatrix * vec3(.065 * swell, 0., .085 * crest + .045 * chop));
         float fresnel = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53,.79,.94), .34 * fresnel);
-        diffuseColor.rgb *= .96 + .08 * swell + .08 * crest;`
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.53,.79,.94), .46 * fresnel);
+        diffuseColor.rgb *= .95 + .08 * swell + .08 * crest + .055 * chop;
+        diffuseColor.rgb += vec3(.12,.19,.23) * smoothstep(1.72, 2., chop + crest) * (.28 + fresnel);`
       );
     } else {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.fragmentShader = GRAIN + shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 p = vStonePosition * vec3(72., 163., 79.);
-        float weather = sin(p.x + sin(p.z)) * sin(p.y + cos(p.z)) * sin(p.z * .72 + p.y);
-        float bedding = sin(p.y * 3.1 + 1.6 * weather + .32 * sin(p.x));
-        ${finish === 'copper'
-          ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17,.095,.045), .46 * smoothstep(.12,.72,weather));'
-          : 'diffuseColor.rgb *= .97 + .14 * weather + .045 * bedding;'}`
+        vec3 p = vStonePosition;
+        float weather = grain(p * vec3(64., 96., 68.));
+        float grit = grain(p * 380.) * (1. - smoothstep(.65, 1.7, length(fwidth(p)) * 380.));
+        ${FINISH[finish]}`
       );
     }
   };
@@ -158,7 +217,12 @@ export function getMat(poolName, matKey) {
     }
     mat = new THREE.MeshStandardMaterial(opts);
     mat.name = matKey;
-    if (poolName === 'diorama') applyStudioFinish(mat, matKey);
+    if (poolName === 'diorama') {
+      // Unbatched sculpture and plinth geometry use the neutral default.
+      mat.vertexColors = true;
+      mat.defaultAttributeValues = { color: [1, 1, 1] };
+      applyStudioFinish(mat, matKey);
+    }
     mat.userData.sharedAsset = true;
     pool.set(matKey, mat);
   }

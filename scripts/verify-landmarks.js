@@ -118,8 +118,17 @@ for (const country of countries) {
       const calls = checkGeometry(group, label + ' ' + detail, built.radius);
       if (detail === 'globe') {
         assert(calls <= 2, label);
+        const { surface, position } = group.children[0].geometry.attributes;
+        assert(surface?.normalized && surface.itemSize === 2 && surface.count === position.count, label);
+        assert(surface.array.some(value => value > 0), label + ' missing surface finish');
         mostGlobeCalls = Math.max(mostGlobeCalls, calls);
       } else {
+        for (const mesh of group.children) {
+          if (mesh.material.userData.isNightGlow) continue;
+          const { color, position } = mesh.geometry.attributes;
+          assert(mesh.material.vertexColors && color?.normalized && color.count === position.count, label);
+          assert(color.array.every(channel => channel >= 148), label + ' excess occlusion');
+        }
         mostViewerBatches = Math.max(mostViewerBatches, calls);
       }
     }

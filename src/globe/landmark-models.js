@@ -89,6 +89,15 @@ function getGlobeOpaqueVertexMaterial() {
       emissive: 0x161f2e,
       emissiveIntensity: 0.16
     });
+    _globeOpaqueVertexMat.onBeforeCompile = shader => {
+      const varying = 'varying vec2 vSurface;\n';
+      shader.vertexShader = 'attribute vec2 surface;\n' + varying + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nvSurface = surface;'
+      );
+      shader.fragmentShader = varying + shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurface.x;')
+        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.y;');
+    };
     _globeOpaqueVertexMat.userData.sharedAsset = true;
   }
   return _globeOpaqueVertexMat;
@@ -118,7 +127,7 @@ function bakeMergedGlobeModel(rawGroup, nightMaterials, cacheKey) {
     });
 
     cached = {
-      opaqueGeo: mergeMeshBucketToGeometry(opaqueMeshes),
+      opaqueGeo: mergeMeshBucketToGeometry(opaqueMeshes, true, true),
       nightGeo: mergeMeshBucketToGeometry(nightMeshes),
       nightEmissiveHex,
       dayEmissive,

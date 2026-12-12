@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { bakeSkyVisibility } from './occlusion.js';
 
 // Flatten local transforms, including mirrored components. Globe batches share a
 // vertex palette, while the viewer retains an independent PBR finish per batch.
-export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
+export function mergeMeshBucketToGeometry(meshes, vertexColors = true, packFinish = false) {
   let totalVerts = 0;
   for (let i = 0; i < meshes.length; i++) {
     const g = meshes[i].geometry;
@@ -14,6 +15,8 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
   const posOut = new Float32Array(totalVerts * 3);
   const normOut = new Float32Array(totalVerts * 3);
   const colOut = vertexColors ? new Float32Array(totalVerts * 3) : null;
+  // The opaque globe batch keeps the two PBR coefficients in two bytes per vertex.
+  const finish = packFinish ? new Uint8Array(totalVerts * 2) : null;
   const vPos = new THREE.Vector3();
   const vNorm = new THREE.Vector3();
   const normMat = new THREE.Matrix3();
@@ -34,6 +37,8 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
     const cr = col.r;
     const cg = col.g;
     const cb = col.b;
+    const roughness = Math.round(mat.roughness * 255);
+    const metalness = Math.round(mat.metalness * 255);
     const flipped = mesh.matrixWorld.determinant() < 0;
     normMat.getNormalMatrix(mesh.matrixWorld);
 
@@ -58,6 +63,10 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
           colOut[o + 1] = cg;
           colOut[o + 2] = cb;
         }
+        if (finish) {
+          finish[cursor * 2] = roughness;
+          finish[cursor * 2 + 1] = metalness;
+        }
         cursor++;
       }
     }
@@ -67,6 +76,10 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true) {
   merged.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
   merged.setAttribute('normal', new THREE.BufferAttribute(normOut, 3));
   if (colOut) merged.setAttribute('color', new THREE.BufferAttribute(colOut, 3));
+  if (finish) {
+    merged.setAttribute('surface', new THREE.BufferAttribute(finish, 2, true));
+    bakeSkyVisibility([merged]);
+  }
   merged.computeBoundingBox();
   merged.computeBoundingSphere();
   merged.userData.sharedAsset = vertexColors;
@@ -91,6 +104,9 @@ export function batchTurntable(group) {
     batch.castShadow = !material.userData.isNightGlow;
     batch.receiveShadow = true;
     group.add(batch);
+  }
+  if (group.userData.modelId) {
+    bakeSkyVisibility(group.children.filter(mesh => mesh.castShadow).map(mesh => mesh.geometry));
   }
   return group;
 }

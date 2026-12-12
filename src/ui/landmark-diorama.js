@@ -26,8 +26,8 @@ const SIN_ELEV = Math.sin(CAMERA_ELEVATION_RAD);
 const COS_ELEV = Math.cos(CAMERA_ELEVATION_RAD);
 const TAN_HALF_FOV_Y = Math.tan((CAMERA_FOV * 0.5) * DEG2RAD);
 
-const DEFAULT_PLINTH_RADIUS = 0.205;
-const DEFAULT_PLINTH_BOTTOM_Y = -0.068;
+const DEFAULT_PLINTH_RADIUS = 0.210;
+const DEFAULT_PLINTH_BOTTOM_Y = -0.048;
 
 // Warm Museum Gallery Day & Moonlit Night Lighting Palettes (pre-allocated for zero per-frame GC)
 const DAY_KEY_COLOR = new THREE.Color(0xfff6e2);
@@ -59,8 +59,8 @@ const DEFAULT_AURA_HEX = 0xe5b869;
 
 const POP_DURATION_MS = 360;
 const BOUNCE_DURATION_MS = 460;
-const DIORAMA_DPR_CAP = 1.25; // Crisp 1.25x MSAA on Desktop & iPad Pro 13" (>=1024px): ~61% less fillrate vs DPR 2
-const DIORAMA_DPR_CAP_COMPACT = 1.35; // Slightly higher cap on compact screens (<1024px)
+const DIORAMA_DPR_CAP = 1.5;
+const DIORAMA_DPR_CAP_COMPACT = 1.6;
 const COMPACT_VIEWPORT_BREAKPOINT = 1024;
 const IDLE_FRAME_INTERVAL_MS = 0; // Follow display refresh while the globe has frame time to spare.
 const CONTENTION_RAF_GAP_MS = 17.5; // Main frame delta > 17.5ms (< 57.1 FPS) triggers immediate GPU contention backoff
@@ -1011,36 +1011,23 @@ export class LandmarkDioramaViewer {
     const plinthRadius = clamp(this._plinthBounds?.radius || DEFAULT_PLINTH_RADIUS, 0.14, 0.34);
     const plinthBottomY = clamp(this._plinthBounds?.bottomY ?? DEFAULT_PLINTH_BOTTOM_Y, -0.14, -0.02);
 
-    // Exact analytical perspective framing so the sculpted monument + museum plinth
-    // cleanly fills ~74% of the canvas height (centered with full 1.14x bounce headroom).
-    const fillY = 0.74;
-    const k = TAN_HALF_FOV_Y * fillY;
-    const zTop = radius * 0.22;
-    const zBot = plinthRadius;
-    const coeffTop = COS_ELEV + k * SIN_ELEV;
-    const coeffBot = COS_ELEV - k * SIN_ELEV;
-
-    const idealTargetY = clamp(
-      (
-        topY * coeffTop +
-        plinthBottomY * coeffBot -
-        zTop * (SIN_ELEV - k * COS_ELEV) -
-        zBot * (SIN_ELEV + k * COS_ELEV)
-      ) / (coeffTop + coeffBot),
-      -0.04,
-      0.28
-    );
-
-    const distY = ((topY - idealTargetY) * coeffTop - zTop * (SIN_ELEV - k * COS_ELEV)) / k;
-
-    // When the look-at point is clamped, the near edge can constrain the
-    // distance more than the summit, especially for low-lying terrain.
-    const distBottom = ((idealTargetY - plinthBottomY) * coeffBot + zBot * (SIN_ELEV + k * COS_ELEV)) / k;
+    // Solve for the distance and look-at height where the back rim of the
+    // summit at peak bounce and the near edge of the plinth both fit. The
+    // projected high point is on the far side of a wide canyon or stadium.
+    const topLimit = TAN_HALF_FOV_Y * 0.97;
+    const bottomLimit = TAN_HALF_FOV_Y * 0.86;
+    const topSlope = COS_ELEV / topLimit + SIN_ELEV;
+    const bottomSlope = COS_ELEV / bottomLimit - SIN_ELEV;
+    const summit = topY * 1.14 * topSlope + radius * (SIN_ELEV / topLimit - COS_ELEV);
+    const foot = -plinthBottomY * bottomSlope + plinthRadius * (SIN_ELEV / bottomLimit + COS_ELEV);
+    const idealTargetY = clamp((summit - foot) / (topSlope + bottomSlope), -0.04, 0.28);
+    const distY = summit - idealTargetY * topSlope;
+    const distBottom = foot + idealTargetY * bottomSlope;
 
     // Horizontal safety framing for narrower stages so plinth & wide facades never clip sideways
     const halfWidth = Math.max(plinthRadius * 1.08, radius * 1.18);
     const tanHalfFovX = TAN_HALF_FOV_Y * Math.max(aspect, 0.55);
-    const fillX = 0.78;
+    const fillX = 0.86;
     const distX = halfWidth / (tanHalfFovX * fillX) + plinthRadius * COS_ELEV * 0.35;
 
     const idealDist = clamp(Math.max(distY, distBottom, distX), 0.62, 1.85);
@@ -1087,23 +1074,23 @@ export class LandmarkDioramaViewer {
 
     if (this._keyLight) {
       this._keyLight.color.copy(DAY_KEY_COLOR).lerp(NIGHT_KEY_COLOR, t);
-      this._keyLight.intensity = lerp(2.35, 1.1, t);
+      this._keyLight.intensity = lerp(2.35, 1.52, t);
     }
 
     if (this._hemiLight) {
       this._hemiLight.color.copy(DAY_HEMI_SKY).lerp(NIGHT_HEMI_SKY, t);
       this._hemiLight.groundColor.copy(DAY_HEMI_GROUND).lerp(NIGHT_HEMI_GROUND, t);
-      this._hemiLight.intensity = lerp(1.15, 0.62, t);
+      this._hemiLight.intensity = lerp(1.10, 0.88, t);
     }
 
     if (this._fillLight) {
       this._fillLight.color.copy(DAY_FILL_COLOR).lerp(NIGHT_FILL_COLOR, t);
-      this._fillLight.intensity = lerp(0.48, 0.36, t);
+      this._fillLight.intensity = lerp(0.49, 0.52, t);
     }
 
     if (this._rimLight) {
       this._rimLight.color.copy(DAY_RIM_COLOR).lerp(NIGHT_RIM_COLOR, t);
-      this._rimLight.intensity = lerp(1.22, 1.05, t);
+      this._rimLight.intensity = lerp(1.34, 1.42, t);
     }
 
     if (this._nightGlowLight) {
@@ -1119,7 +1106,7 @@ export class LandmarkDioramaViewer {
       this._tmpAuraColor.copy(this._biomeAuraColor).lerp(NIGHT_AURA_TINT, t * 0.45);
       this._auraMesh.material.color.copy(this._tmpAuraColor);
       const pulse = 1 + 0.06 * Math.sin(this._pulsePhase);
-      this._auraMesh.material.opacity = lerp(0.34, 0.48, t) * pulse;
+      this._auraMesh.material.opacity = lerp(0.16, 0.27, t) * pulse;
     }
   }
 

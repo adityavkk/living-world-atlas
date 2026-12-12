@@ -4,8 +4,8 @@ import { HALF_PI, getPoolName, makeCtx, addCyl, addCone, addDome, addTorus, addP
 import { stripDiacritics } from './variants.js';
 
 // Warm Lit Museum Biome Plinth Factory: createBiomePlinth()
-// Compact sculptural radius = 0.205 (monument fills ~65–75% of stage!),
-// height = 0.068 (y: -0.068..0.000), warm brushed brass & lit travertine-slate!
+// Compact sculptural radius = 0.210 (monument fills ~65–75% of stage!),
+// height = 0.048 (y: -0.048..0.000), warm brushed brass & lit travertine-slate!
 // =============================================================================
 
 const BIOME_SURFACE_MATS = {
@@ -77,8 +77,8 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
 
 /**
  * Create a sculpted circular diorama turntable plinth base for the in-dossier 3D viewer.
- * Radius = 0.205, top surface flush at y = 0, warm lit travertine-slate & brushed brass rim
- * extending cleanly down to y = -0.068 (NEVER renders black!).
+ * Radius = 0.210, top surface flush at y = 0, warm lit travertine-slate & brushed brass rim
+ * extending cleanly down to y = -0.048 (NEVER renders black!).
  * Subtle perimeter biome props sit cleanly outside r = 0.145–0.180 so the monument is the hero!
  *
  * @param {string} biome
@@ -102,16 +102,14 @@ export function createBiomePlinth(biome, country = null, opts = {}) {
   const surfaceMat = BIOME_SURFACE_MATS[b] || 'emerald';
   const segs = ctx.hi ? 80 : 28;
 
-  // 1. Sculptural Museum Turntable Pedestal (radius = 0.205, y = -0.068 .. 0.000)
-  // Bottom brushed museum brass foot flange (y: -0.068 .. -0.056)
-  addCyl(ctx, 0.206, 0.212, 0.012, segs, 'museumBrass', 0, -0.068, 0);
-  // Warm lit travertine-slate turned pedestal side wall (y: -0.056 .. -0.017) — NEVER black!
-  addCyl(ctx, 0.201, 0.206, 0.039, segs, 'plinthWall', 0, -0.056, 0);
-  // Subtle warm travertine stone architectural molding collar (y: -0.022 .. -0.015)
-  addCyl(ctx, 0.205, 0.203, 0.007, segs, 'plinthBevel', 0, -0.022, 0);
-  // Keep the solid brass cap below the inlay. Only the turned lip rises above it.
-  addCyl(ctx, 0.205, 0.207, 0.014, segs, 'museumBrass', 0, -0.015, 0);
-  addTorus(ctx, 0.198, 0.0025, 6, segs, 'museumBrass', 0, -0.0005, 0, HALF_PI);
+  // Turned slate base with narrow brass inlays and a recessed shadow line.
+  addCyl(ctx, 0.204, 0.210, 0.006, segs, 'plinthShadow', 0, -0.048, 0);
+  addCyl(ctx, 0.202, 0.205, 0.003, segs, 'museumBrass', 0, -0.042, 0);
+  addCyl(ctx, 0.199, 0.202, 0.025, segs, 'plinthWall', 0, -0.039, 0);
+  addCyl(ctx, 0.202, 0.199, 0.006, segs, 'plinthShadow', 0, -0.014, 0);
+  addCyl(ctx, 0.203, 0.205, 0.007, segs, 'museumBrass', 0, -0.008, 0);
+  addTorus(ctx, 0.196, 0.0015, 6, segs, 'museumBrass', 0, 0, 0, HALF_PI);
+  addTorus(ctx, 0.200, 0.0009, 5, segs, 'museumBrass', 0, -0.018, 0, HALF_PI);
   // Recessed biome terrain inlay disc (top surface flush at y = 0.000!)
   addCyl(ctx, 0.194, 0.194, 0.012, segs, surfaceMat, 0, -0.012, 0);
 
