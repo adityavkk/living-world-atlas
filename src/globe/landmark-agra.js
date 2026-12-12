@@ -211,6 +211,7 @@ export function tajGanj(put,height) {
         const d=.032+rand()*.02,w=.036+rand()*.013;
         z+=(d+last)/2+.003+(j%5===0?.012:0);
         last=d;
+        if(row>=5 && z>.83-.036*row+.082*sin(row*3.4+s))break;
         if(row<5 && j<15 && (j+row*3+s+1)%7===3 && z>-.056){
           const next=.036+.009*rand();
           haveli(s*x,z+(next+.003)/2,w,d+next+.003,.041+.012*rand(),s,j+row);
@@ -245,12 +246,36 @@ export function tajGanj(put,height) {
       townhouse(s*(.039+j*.048),.553+i*.061+.013*rand(),.041,.047,.021+.016*rand(),s,false);
     }
   }
+  // Fold the outer lanes around the gardens. Low parapets, groves and
+  // small farmsteads continue beyond the denser bazaar plots.
+  for(const s of sides)for(let i=0;i<20;i++){
+    const x=s*(.045+i*.065);
+    const shore=-.35+.139*sin(x*2.9);
+    for(let j=0;j<24;j++){
+      const z=shore+.15+.059*j+.012*rand();
+      const u=x+.012*sin(9*z+i*.45);
+      if(Math.abs(u)<.75 && z<.83)continue;
+      const reach=Math.hypot(u,z-.2)+.082*sin(12*u+6*z);
+      if(reach>1.36 || rand()<1.48*(reach-.86))continue;
+      const a=.29*sin(8*u-4*z);
+      if(rand()<.34+.35*sin(i*2+j*.73)){
+        shadeTree(u,z,.019+.018*rand());
+        shadeTree(u+.024,z+.022,.018+.007*rand());
+        continue;
+      }
+      const y=height(u,z),h=.018+.019*rand();
+      const wall=pick([0xd4a76b,0xc48f67,0xe4bd93,0xba7044,0xefdaa7]);
+      box(wall,u,z,y-.006,.049,.04,h+.006,a,'house');
+      box(0xe2c091,u,z,y+h,.051,.042,.002,a);
+      if(j%3===0)box(wall,u+.009,z-.008,y+h+.002,.023,.016,.009,a);
+    }
+  }
   // On the far bank, orchard belts follow the Yamuna. Leave a view
   // through the central garden axis from the mausoleum.
-  for(let i=-24;i<=24;i++) {
+  for(let i=-39;i<=39;i++) {
     const x=.034*i, z=-.35+.139*sin(x*2.9);
     for(let j=0;j<4;j++) {
-      if(Math.abs(i)<2 && j<3)continue;
+      if(Math.abs(i)<2 && j<3 || Math.abs(i)>20+rand()*20)continue;
       shadeTree(x+.018*rand(),z-.129-j*.041-.021*rand(),.018+.017*rand(),j===1&&i%5===0);
     }
   }

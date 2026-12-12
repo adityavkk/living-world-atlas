@@ -28,18 +28,26 @@ export class JournalPreview {
         if (!step.done) return later(advance);
         world.preparing = null;
         world.cache.set(id, step.value);
-        later(() => {
-          primeView(globe.renderer, world, step.value, true);
-          // Give parallel GPU compilers time to finish linking before the
-          // first draw reads uniforms. Cancel this work on any navigation.
-          this.timer = setTimeout(() => later(() => primeView(globe.renderer, world, step.value)), 300);
-        });
+        // Let the globe draw between program compilation, texture uploads
+        // and the first reflection. Every stage leaves the renderer usable.
+        const warm = stages => {
+          const stage = stages.shift();
+          later(() => {
+            primeView(globe.renderer, world, step.value, stage);
+            if (stages.length) warm(stages);
+            else if (stage === 'planet') {
+              this.timer = setTimeout(() => warm(['map', 'mirror', 'street']), 300);
+            }
+          });
+        };
+        warm(['screen', 'offscreen', 'planet']);
       };
       later(advance);
     };
     const later = fn => {
-      this.idle = requestIdleCallback(() => {
+      this.idle = requestIdleCallback(deadline => {
         if (this.site !== site) return;
+        if (deadline.timeRemaining() < 5) return later(fn);
         try { fn(); } catch (error) {
           this.clear();
           console.warn('Could not prepare landmark in advance',error);
@@ -66,7 +74,7 @@ export class JournalPreview {
 
 // Draw into a private target to prime the district and its water reflection
 // without touching the live globe's framebuffer, camera or shadow settings.
-function primeView(renderer, world, entry, compileOnly = false) {
+function primeView(renderer, world, entry, stage) {
   const target = renderer.getRenderTarget();
   const {enabled, type} = renderer.shadowMap;
   const buffer = new WebGLRenderTarget(2,2);
@@ -78,23 +86,21 @@ function primeView(renderer, world, entry, compileOnly = false) {
     camera.lookAt(0,.08,0);
     camera.updateMatrixWorld();
     site.add(entry.root);
-    if (compileOnly) {
-      renderer.compile(scene,camera);
-      renderer.setRenderTarget(buffer);
-      renderer.compile(scene,camera);
+    if (stage === 'screen') return renderer.compile(scene,camera);
+    renderer.setRenderTarget(buffer);
+    if (stage === 'offscreen') return renderer.compile(scene,camera);
+    if (stage === 'planet') {
       renderer.shadowMap.enabled = false;
       const {earthMesh, scene:planet} = world.route;
       if (earthMesh) renderer.compile(earthMesh,camera,planet);
       return;
     }
-    // Exercise the same sRGB attachment as the cloud pass before the
-    // flight. Some drivers only build the final pipeline at first draw.
-    renderer.setRenderTarget(world.route.buffer);
-    renderer.shadowMap.enabled = false;
-    renderer.render(world.route.scene, world.route.camera);
-    renderer.shadowMap.enabled = quality.level > 0;
-    renderer.setRenderTarget(buffer);
-    mirror.draw(renderer,scene,camera,entry.land.surface,quality.level);
+    if (stage === 'map') {
+      renderer.setRenderTarget(world.route.buffer);
+      renderer.shadowMap.enabled = false;
+      return renderer.render(world.route.scene, world.route.camera);
+    }
+    if (stage === 'mirror') return mirror.draw(renderer,scene,camera,entry.land.surface,quality.level);
     renderer.render(scene,camera);
     world.prepared = true;
   } finally {

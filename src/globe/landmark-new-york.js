@@ -1,4 +1,4 @@
-import { MathUtils } from 'three';
+import { Color, MathUtils } from 'three';
 import { streetKit } from './landmark-city-squares.js';
 
 const { smoothstep, lerp } = MathUtils;
@@ -12,6 +12,7 @@ const shoreline=x=>-.452-.36*abs(x-.066)-.054*smoothstep(-x,.24,.44);
 
 export function newYorkHarbor(modelId,level) {
   if(modelId!=='statue_liberty')return null;
+  const brick=new Color(0x987e6b), street=new Color(0x777977);
   const terrain=(x,z,r,waves)=>{
     const tip=Math.min(shoreline(x)-z,.435-x,x+.377);
     const mainland=Math.max(tip,x-.643-.05*sin(z*7),-x-.64+.04*sin(z*9),-z-1.62);
@@ -27,13 +28,18 @@ export function newYorkHarbor(modelId,level) {
   }
   return {
     district:'harbor',terrain,populate,sea:true,datum:level,water:0x276780,
-    tint:(color,x,z)=>color.setHex(hypot(x,z)<.28?0x7b9847:0x839377),
+    tint(color,x,z) {
+      if(hypot(x,z)<.28)return color.setHex(0x7b9847);
+      const blocks=abs(x)+.12*cos(z*10)+.24*abs(z+.3);
+      return color.setHex(0x738657).lerp(street,1-smoothstep(blocks,.85,1.75))
+        .lerp(brick,.26+.2*sin(21*x+12*z));
+    },
     yaw:-.10,tilt:-6,focusY:.166,
     description:'Fort Wood’s eleven points surround the pedestal on Liberty Island. Ferries cross the harbour toward Battery Park and the spire of One World Trade Center.'
   };
 }
 
-function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
+function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
   // Rising tiers from the old commercial waterfront to the glass towers.
   const tones=[0x899ca5,0x537b94,0x9baeb3,0xc6b79f,0x716f73,0xa9846f,0x6c899b];
   function tower(x,z,w,d,h,c,n) {
@@ -133,11 +139,41 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
   put('roof',0x3e807b,.231,.248,-.7,.028,.048,.028,.785);
   shaft(.231,-.7,.27,.0016,.027,0x769087);
   for(const side of [-1,1]){
-    // Brooklyn and Jersey City across the two channels.
-    for(let row=0;row<=(quality?2:1);row++)for(let i=0;i<22;i++){
-      const x=side*(.744+.066*row+.013*sin(i*19)),z=.476-i*.066;
-      const n=i+row*8;
-      tower(x,z,.039,.051,.045+.118*(1+sin(n*5.3))*.5,tones[n%7],n);
+    // The two shores have different street bearings. Follow the actual
+    // quay with piers, then step down to masonry blocks and tree courts.
+    const edge=z=>side>0?.643+.05*sin(z*7):.64-.04*sin(z*9);
+    for(let i=-16;i<=17;i++){
+      const z=i*.065-.24, shore=edge(z);
+      if(i%3===0 && abs(z+.58)>.1){
+        box(side*(shore-.026),z,.003,.082,.023,.007,concrete);
+        box(side*(shore-.024),z,.01,.061,.014,.009,0x856453);
+        lamp(side*(shore-.058),z,.01);
+      }
+      lime(side*(shore+.016),z,i,1.12);
+      if(i%2)lamp(side*(shore+.019),z+.018);
+      const bearing=.16*side*sin(z*4+side);
+      const depth=(quality?12:7)-Math.floor(2+2*sin(i*.8+side)+2*abs(z));
+      for(let row=0;row<depth;row++){
+        const n=i+36+row*17+side*3;
+        const x=side*(shore+.06+.066*row);
+        const v=z+.012*sin(row*.8+i*.31);
+        if(row<3 && abs(z+.58)<.046 && side>0)continue;
+        if(sin(n*7.3)>.83 || row>4 && cos(i*3.2+row*2)>.6){
+          lime(x,v,n,1.6);
+          lime(x+.021,v+.02,n+1,1.1);
+          continue;
+        }
+        const cluster=.5+.5*cos(8*v+side*2+row*.7);
+        if(row<3 && cluster>.28){
+          tower(x,v,.043,.05,.039+.13*cluster*(.68+.31*sin(n*3.7)),tones[n%7],n);
+          continue;
+        }
+        const y=height(x,v),h=.023+.032*cluster;
+        const c=[0x974e3f,0xd4b996,0x915746,0x906658,0xb7866d][n%5];
+        box(x,v,y-.007,.051,.047,h+.007,c,bearing,'block');
+        box(x,v,y+h,.052,.048,.002,0x626067,bearing);
+        if(n%4===0)shaft(x+.009,v,y+h+.001,.006,.013,0x795343);
+      }
     }
   }
   // Suspension span over the East River on the eastern horizon.

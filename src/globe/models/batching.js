@@ -93,6 +93,13 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true, packFinis
 // A turntable owns its transient buffers. Source geometries and static materials
 // stay in their pools, and window emission remains independent between viewers.
 export function batchTurntable(group) {
+  const parts = batchTurntableSteps(group);
+  let step;
+  do step = parts.next(); while (!step.done);
+  return step.value;
+}
+
+export function* batchTurntableSteps(group) {
   group.updateMatrixWorld(true);
   const buckets = new Map();
   group.traverse(mesh => {
@@ -101,6 +108,8 @@ export function batchTurntable(group) {
     buckets.get(mesh.material).push(mesh);
   });
   group.clear();
+  yield;
+  let vertices = 0;
   for (const [material, meshes] of buckets) {
     const geometry = mergeMeshBucketToGeometry(meshes, false);
     if (!geometry) continue;
@@ -108,8 +117,14 @@ export function batchTurntable(group) {
     batch.castShadow = !material.userData.isNightGlow;
     batch.receiveShadow = true;
     group.add(batch);
+    vertices += geometry.attributes.position.count;
+    if (vertices >= 45000) {
+      yield;
+      vertices = 0;
+    }
   }
   if (group.userData.modelId) {
+    yield;
     bakeSkyVisibility(group.children.filter(mesh => mesh.castShadow).map(mesh => mesh.geometry));
   }
   return group;

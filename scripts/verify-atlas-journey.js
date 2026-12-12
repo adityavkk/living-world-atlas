@@ -149,6 +149,21 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       }
     }
   }
+  // The local camera continues moving during the last arc. The globe
+  // camera should approach the nearby journal without passing through it.
+  camera.position.set(0,GLOBE_RADIUS+2.16,0);
+  const local = new PerspectiveCamera(46,1.6);
+  let previous = 0;
+  for (let i = 0; i <= 30; i++) {
+    const t = i / 30;
+    local.position.set(0,2.35+1.13*t,0);
+    flight.pose(local,frame,t*t*(3-2*t),true);
+    const altitude = flight.camera.position.length() - GLOBE_RADIUS;
+    assert(altitude > previous && altitude <= 2.160001, 'Journal return overshot');
+    if (i) assert(altitude - previous < .04, 'Jump at globe handoff');
+    previous = altitude;
+  }
+  assert(Math.abs(previous-2.16)<1e-6);
   flight.dispose();
   console.log('Night zoom and near-plane clearance passed at three aspect ratios');
 }

@@ -23,7 +23,11 @@ export function departureDistance(start, elapsed) {
     return lerp(start, 1.62, smoothstep(t, 0, 1)) - speed * lift * t * t * (1 - t);
   }
   const d = Math.max(1.62, start) + speed * (elapsed - lift);
-  return Math.min(2.35, d + 4 * Math.max(0, d - 2.06) ** 2);
+  if (d <= 2.06) return d;
+  // Match the eased orbit arc at its stationary endpoint. Accelerating
+  // into a hard clamp here made the globe skip a whole level of detail.
+  const u = Math.min(1, (d - 2.06) / .29);
+  return 2.06 + .29 * (u + u*u*(1-u));
 }
 
 // Borrow the live voyage scene for the high part of a flight. Only the
@@ -46,12 +50,15 @@ export class LandmarkFlight {
     const basis = frame.clone().invert();
     // Dive along the destination normal into the detailed regional map.
     // Both directions pass through the same geographic footprint.
-    const d = local.position.length();
+    // Once the camera leaves the deck, interpolate from a fixed geographic
+    // range. Continuing to zoom the starting pose while interpolating to
+    // the journal made nearby returns overshoot their saved altitude.
+    const d = Math.min(2.35, local.position.length());
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
     const inset = this.imagery?.inParis ? this.imagery.uniforms.uParisFade.value : 0;
     const dive = .75 * inset * (1 - smoothstep(d, 1.84, night ? 2.23 : 2.04));
-    camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * (descent + dive)));
+    camera.position.copy(local.position).setLength(d * 1.16 * Math.exp(-1.45 * (descent + dive)));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
@@ -68,7 +75,7 @@ export class LandmarkFlight {
     const to = origin.position.clone().normalize();
     const arc = new THREE.Quaternion().setFromUnitVectors(from, to);
     const turn = new THREE.Quaternion().slerp(arc, back);
-    const lift = 6 * (1 - from.dot(to)) * Math.sin(Math.PI * back);
+    const lift = 6 * Math.max(0, .995 - from.dot(to)) * Math.sin(Math.PI * back);
     const radius = lerp(camera.position.length(), origin.position.length(), back) + lift;
     camera.position.copy(from).applyQuaternion(turn).multiplyScalar(radius);
     camera.quaternion.premultiply(arc).slerp(origin.quaternion, back)

@@ -39,7 +39,7 @@ import { oldQuayStreets } from './landmark-old-quays.js';
 import { shoreStreets } from './landmark-shore-streets.js';
 import { bridgeWalkers } from './landmark-pedestrians.js';
 import { waterSurface, waterShader } from './landmark-reflections.js';
-import { bridgeTown } from './landmark-bridge-town.js';
+import { bridgeTown, quayEdge } from './landmark-bridge-town.js';
 import { wharfTown, raumaPaving } from './landmark-wharf-town.js';
 import { forestLayer, understory } from './landmark-understory.js';
 import { publicSquare } from './landmark-square.js';
@@ -721,8 +721,19 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       tint.lerp(rainforest, .65*(1-smoothstep(r,.24,.37)));
     }
     if (mapped==='brandenburg_gate' && z<-.108 && abs(x)>.047) tint.set(0x6d874c);
-    if (agra && y>.004 && abs(x)<.85 && z>-.39 && z<.92) {
-      tint.setHex(abs(x)<.235 && z>-.115 && z<.51 ? 0x668441 : 0xcaa576);
+    if (agra && y>.004) {
+      // Follow the Yamuna, then let the lanes disappear into orchard land.
+      const bank=z+.35-.139*sin(x*2.9);
+      const reach=hypot(.93*x,z-.19)+.09*sin(13*x+z*8)+.043*cos(z*23);
+      tint.lerp(ochre,smoothstep(bank,.08,.15)*(1-smoothstep(reach,.57,1.19)));
+      if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
+    }
+    if (modelId==='porto_bridge' && y>seaLevel) {
+      const edge=abs(x-quayEdge(modelId,0,z))-.081;
+      const streets=.68+.12*cos(101*(edge-.05))+.08*sin(z*31);
+      const reach=hypot(x,.76*z)+.083*sin(z*12+x*5);
+      tint.lerp(ochre,streets*(1-smoothstep(reach,.45,1.1)));
+      tint.lerp(schist,.56*(1-smoothstep(edge,.008,.054)));
     }
     tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
     if (kl && batuClearing(x,z)) tint.setHex(0x537440);
@@ -1100,7 +1111,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   else if (singapore) marinaDistrict({group,put,height,random,districtLot,seaLevel,quality});
   else if (monaco) corridors=monacoDistrict({put,height,seaLevel,level,quality,density,districtLot,random,group,windows});
   else if (mapped) corridors=mappedDistrict(mapped, {districtLot,height, sea, seaLevel, quality, put, group, windows});
-  else if (town && !customCoast && !lekki) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
+  else if (town && !customCoast && !lekki && modelId!=='porto_bridge') addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
 
   yield;
   const layers = new Map();

@@ -4,7 +4,7 @@ import { WaterMirror } from './landmark-reflections.js';
 import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
 import { createLandmarkModel } from './landmark-models.js';
-import { batchTurntable } from './models/batching.js';
+import { batchTurntableSteps } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
@@ -314,7 +314,7 @@ export class LandmarkWorld {
     yield;
     for (const cap of land.caps) model.group.remove(cap);
     land.caps.length = 0;
-    const monument = batchTurntable(model.group);
+    const monument = yield* batchTurntableSteps(model.group);
     if (model.modelId === 'eiffel_tower') for (const beam of monument.children) {
       if (beam.material.name !== 'ironBronze') continue;
       const finish = beam.material = beam.material.clone();

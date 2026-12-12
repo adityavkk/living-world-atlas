@@ -176,6 +176,58 @@ export function bridgeTown(id,street) {
     }
   }
 
+  // Follow the steep streets on either side of the Douro. Walls step
+  // with the hillside and leave the stair landings open between blocks.
+  function hillside(side,dir) {
+    for(let lane=0;lane<6;lane++){
+      const offset=.113+.062*lane;
+      for(let i=0;i<34;i++) {
+        const z=dir*(.039+.018*i);
+        const x=bank(side,z)+side*offset;
+        if(hypot(x,z)>.53+.05*sin(lane*5))break;
+        const y=height(x,z);
+        const a=angle(z);
+        put('terrace',0xbea684,x,y-.007,z,.013,.015,.019,a);
+        put('terrace',0xe2cfab,x-side*.006,y+.001,z,.002,.003,.019,a);
+        if(i%7===3)lamp(x,z,y+.001);
+      }
+    }
+    // Long tiled port lodges on the Gaia bank contrast with the tighter
+    // Ribeira frontage. Follow the river bends out into the hillside.
+    for(let row=0;row<(rich?12:9);row++){
+      const lodge=side>0 && row%3!==0;
+      const spacing=lodge?.092:.063;
+      for(let i=0;i<20;i++){
+        const z=dir*(.04+(i+.5)*spacing);
+        const q=sample(i+side*23,row+dir*37);
+        const x=bank(side,z)+side*(.095+.076*row+.014*sin(z*11+row*.62));
+        const r=hypot(x,z);
+        if(r<.573 || r>1.32-.28*q)continue;
+        if(q<.1+.35*(r-.57) || i%6===4 && row%4<3){
+          tree(x,z,.02+.018*q);
+          if(i%2)lamp(x+side*.023,z);
+          continue;
+        }
+        const a=angle(z),w=.054,d=spacing*(.84+.11*q);
+        const y=height(x,z),top=y+(lodge?.026:.037+.04*q);
+        const c=site.walls[Math.floor(q*site.walls.length)];
+        put('house',lodge?0xd2b387:c,x,(top+y-.023)/2,z,w,top-y+.023,d,a);
+        put('terrace',cream,x,top,z,w+.002,.002,d+.002,a);
+        const tile=site.tile[(i+row)%3];
+        for(const k of [-1,1]){
+          put('tiles',tile,x+k*.014*cos(a),top+.007,z-k*.014*sin(a),.031,.003,d+.003,a,-k*.44);
+        }
+        if(i%3===0)lamp(x-side*.033,z);
+      }
+    }
+    for(let i=0;i<42;i++){
+      const z=dir*(.186+.018*i);
+      const x=bank(side,z)+side*.048;
+      if(i%3===0)tree(x,z,.013+sample(i,dir)*.006);
+      if(i%5===0)lamp(x-side*.009,z);
+    }
+  }
+
   function parasol(x,z,y,i) {
     const shade=awnings[i%4];
     put('terrace',timber,x,y+.008,z,.0014,.016,.0014);
@@ -286,7 +338,10 @@ export function bridgeTown(id,street) {
     for(const dir of [-1,1]) {
       if(!ottoman)streets(side,dir);
       embankment(side,dir);
-      if(porto)ribeira(side,dir);
+      if(porto){
+        ribeira(side,dir);
+        hillside(side,dir);
+      }
     }
   }
   if(lj||skopje)market();

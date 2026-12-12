@@ -33,8 +33,14 @@ export function citySite(id,iso,variant) {
     const r=hypot(x,z), rise=smoothstep(r,.157,.42);
     if(bridge) {
       const bank=bridgeGround(id,x,z);
+      if (id==='porto_bridge') {
+        const slope=smoothstep(abs(x),.18,.69);
+        const spur=.117+.038*sin(z*8+x*4)+.021*cos(16*z-x*6);
+        const valley=(bank??.095)+slope*spur;
+        return lerp(valley,.127+.55*y+.36*spur,smoothstep(abs(x),.53,1.26));
+      }
       if (bank==null) return .025+.57*y;
-      const ridge = id==='porto_bridge' ? .075*smoothstep(abs(x),.19,.52) :
+      const ridge =
         id==='ljubljana_bridge' || id==='prizren_bridge' ? .054*smoothstep(-z,.33,.95):0;
       return lerp(bank,.024+.44*y,smoothstep(abs(x),.45,.85))+ridge*smoothstep(bank,.005,.032);
     }
