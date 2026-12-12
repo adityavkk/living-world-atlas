@@ -1002,13 +1002,27 @@ body.living-world-spread .v-port-banner {
   position: absolute;
   left: calc(50% + var(--lw-caption-x));
   transform: translateX(-50%);
-  top: calc(100% + 13px);
+  top: calc(100% + 4px);
   box-sizing: border-box;
 }
 
 .lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption {
   top: auto;
-  bottom: calc(100% + 13px);
+  bottom: calc(100% + 4px);
+}
+
+.lw-stage.is-phone-map .lw-vignette-caption::before {
+  content: "";
+  position: absolute;
+  left: clamp(6px, calc(50% - var(--lw-caption-x)), 100% - 6px);
+  bottom: 100%;
+  height: 9px;
+  border-left: 1.5px solid #714e37;
+}
+
+.lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption::before {
+  top: 100%;
+  bottom: auto;
 }
 
 /* Let the field card serve as the navigation surface on a narrow map. */

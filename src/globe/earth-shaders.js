@@ -82,6 +82,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform vec3 uChartCell[4];
   uniform sampler2D uArrival;
   uniform vec3 uArrivalTile;
+  uniform float uArrivalSpan;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -204,7 +205,8 @@ export const EARTH_FRAG = /* glsl */ `
       region = regionalDetail(uRegional[1], uTile[1], pos, lod, region);
       region = regionalDetail(uRegional[2], uTile[2], pos, lod, region);
       region = regionalDetail(uRegional[3], uTile[3], pos, lod, region);
-      dayTex = mix(dayTex, region, detail);
+      vec3 toned = mix(region,vec3(dot(region,vec3(.24,.66,.1))),.13);
+      dayTex = mix(dayTex, toned, detail);
     }
     float specTex = texture2D(uSpecMap, uv).r;
     vec3 normTex = texture2D(uNormalMap, uv).rgb;
@@ -325,17 +327,18 @@ export const EARTH_FRAG = /* glsl */ `
     }
 
     vec4 mapInset = vec4(0.);
-    // Address the selected five-by-five Web Mercator neighbourhood
+    // Address the selected Web Mercator neighbourhood
     // at z10. Keep the broad-scale map outside the feathered inset.
     if (uArrivalTile.z>0. && uv.y>.02 && uv.y<.98) {
       float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
-      vec2 inset = (vec2(uv.x,north+.5)*1024.-uArrivalTile.xy)/5.;
+      vec2 inset = (vec2(uv.x,north+.5)*1024.-uArrivalTile.xy)/uArrivalSpan;
       vec2 edge = min(inset,1.-inset);
       float coverage = smoothstep(.0,.28,min(edge.x,edge.y));
       float ratio = max(footprint.x,footprint.y);
-      float insetLod = max(0.,log2(max(.001,ratio)*37.5));
+      float texels = float(textureSize(uArrival,0).x)/uArrivalSpan;
+      float insetLod = max(0.,log2(max(.001,ratio)*texels*.125));
       vec3 city = textureLod(uArrival,inset,insetLod).rgb;
-      float zoom = 1.-smoothstep(.07+.035*nightModeMask,.28+.18*nightModeMask,ratio);
+      float zoom = 1.-smoothstep(.07+.035*nightModeMask,.28+.18*nightModeMask,ratio*5./uArrivalSpan);
       mapInset = vec4(city,coverage*zoom*uArrivalTile.z);
     }
 
@@ -571,14 +574,15 @@ export const EARTH_FRAG = /* glsl */ `
         // Attenuate the satellite halo across the entire view, including
         // neighbouring cities outside the detailed approach map. Use the
         // projected texel size since the craft can be parked far away.
-        if (cityCover>.001 && detail>.001) {
+        float streetScale = 1.-smoothstep(.29,1.42,max(footprint.x,footprint.y));
+        if (cityCover>.001 && streetScale>.001) {
           float district = noise3(p*2200.);
           float windows = smoothstep(.53,.83,noise3(p*8700.+district*1.6));
           vec3 pools = vec3(.31,.175,.078)*cityCover*(.08+.92*windows)*district;
-          cityLights = mix(cityLights,cityLights*vec3(.085,.13,.19)+pools,detail);
+          cityLights = mix(cityLights,cityLights*vec3(.043,.075,.14)+pools*.55,streetScale);
         }
         cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
-        cityLights += vec3(.28,.163,.075)*detail*roads*(.08+.92*cityCover);
+        cityLights += vec3(.14,.082,.049)*detail*roads*roads*(.08+.92*cityCover);
         cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.
@@ -586,11 +590,11 @@ export const EARTH_FRAG = /* glsl */ `
           vec3 ink = mapInset.rgb;
           float water = smoothstep(.01,.14,ink.b-ink.r);
           float built = smoothstep(-.05,.13,ink.r-ink.g);
-          float road = smoothstep(.56,.94,ink.r);
+          float road = smoothstep(.68,.96,ink.r);
           float district = smoothstep(.20,.54,ink.r)*built;
           float bulbs = smoothstep(.45,.78,noise3(p*31500.));
-          vec3 lamps = vec3(.76,.22,.066)*(.095*district + .026*cityCover)
-            + vec3(1.10,.59,.22)*road*(.36+.64*cityCover)*(.48+1.18*bulbs);
+          vec3 lamps = vec3(.58,.28,.12)*(.071*district + .021*cityCover)
+            + vec3(.72,.48,.24)*road*(.36+.64*cityCover)*(.24+1.06*bulbs);
           cityLights = mix(cityLights, lamps*(1.-water), mapInset.a);
           moonlitTerrain = mix(moonlitTerrain,vec3(.012,.034,.068),water*mapInset.a);
         }

@@ -218,25 +218,52 @@ export function bridgeTown(id,street) {
     for(let lane=0;lane<7;lane++) {
       const distance=(porto ? .082 : .048)+lane*.062;
       if(lane>0 && lane%2===1 && !rich && lane>3) continue;
-      const spacing=lane===0?pitch:.046;
+      const spacing=lane===0 ? pitch : porto ? (side>0 ? .067 : .036) : .046;
       const start=lane===0 && !porto ? .142 : clear+.004;
+      // Shared boundaries keep narrow Ribeira plots and broader Gaia
+      // warehouses together as the lane climbs away from the quay.
+      const boundary=i=>start+spacing*(i+(porto && i>0 ? .54*(sample(i*dir,lane+side*9)-.5) : 0));
       for(let i=0;i<16;i++) {
-        const z=dir*(start+(i+.5)*spacing);
+        const lo=boundary(i),hi=boundary(i+1);
+        const z=dir*(lo+hi)/2;
         if(abs(z)>.532)break;
         const q=sample(i+11*side+7*dir,lane);
         const x=bank(side,z)+side*(distance+.006*(q-.5));
         const r=hypot(x,z);
         if(r>.536 || r<.158 || pilar(x,z))continue;
         if(lj && dir<0 && lane===0 && side===1 && i<4)continue;
-        if(abs(abs(z)-.254)<spacing*.45 && lane>0) {
+        const steps=porto ? .25+.052*sin(lane*.84+side+dir) : .254;
+        if((porto ? lo<=steps && steps<hi : abs(abs(z)-steps)<spacing*.45) && lane>0) {
           if(lane%2===0)tree(x,z,.022);
+          if(porto) {
+            const y=height(x,z);
+            put('terrace',0xd0b48e,x,y-.006,z,.047,.013,hi-lo,angle(z));
+            if(lane%2)parasol(x,z,y+.001,lane);
+          }
           continue;
         }
         if(lane>0 && i%4===1 && q<.27) { tree(x,z,.023);continue; }
         const d=lane===0?(porto ? .032 : .037):.039+.008*sample(i+side,lane);
         const levels=front?2+Math.floor(q*1.8):2+Math.floor(q*2.8);
         const floors=levels+(porto&&side<0&&!front?1:0)+(lj&&lane===0?1:0);
-        house(side,x,z,d,spacing*.955,floors,q,lane===0 || i===0,angle(z));
+        if(porto && side>0 && lane>0 && hi-lo>.058) {
+          // Twin ridges on a whitewashed port lodge, with the gables
+          // turned towards the river and a line of high clerestory panes.
+          const y=height(x,z),top=y+.027+.009*q,run=(hi-lo)*.24;
+          const a=angle(z)+PI/2;
+          put('house',q>.5 ? 0xe3d4ba : 0xf6eedb,x,(top+y-.024)/2,z,run*4,top-y+.024,d,a);
+          for (const k of [-1,1]) {
+            const u=x+k*run*cos(a),v=z-k*run*sin(a);
+            put('terrace',cream,u,top,v,run*1.75,.008,d,a);
+            for(const g of [-1,1]) {
+              put('tiles',q>.51 ? 0x8a4636 : 0xb36746,u+g*run*.5*cos(a),top+.004,v-g*run*.5*sin(a),
+                hypot(run,.008),.002,d+.002,a,-g*Math.atan2(.008,run));
+            }
+            put('terrace',0x527175,u,top+.009,v,.005,.002,d*.46,a);
+          }
+          continue;
+        }
+        house(side,x,z,d,(hi-lo)*.955,floors,q,lane===0 || i===0,angle(z));
       }
     }
   }
@@ -264,7 +291,7 @@ export function bridgeTown(id,street) {
       const lodge=side>0 && row%3!==0;
       const spacing=lodge?.092:.063;
       for(let i=0;i<20;i++){
-        const z=dir*(.04+(i+.5)*spacing);
+        const z=dir*(.04+(i+.5+.39*sin(row*7+dir))*spacing);
         const q=sample(i+side*23,row+dir*37);
         const x=bank(side,z)+side*(.095+.076*row+.014*sin(z*11+row*.62));
         const r=hypot(x,z);
@@ -274,19 +301,21 @@ export function bridgeTown(id,street) {
           if(i%2)lamp(x+side*.023,z);
           continue;
         }
-        const a=angle(z),w=.054,d=spacing*(.84+.11*q);
+        const a=angle(z)+.13*sin(row*1.9+z*9),w=.042+.014*q,d=spacing*(.72+.2*q);
         const y=height(x,z),top=y+(lodge?.026:.037+.04*q);
         const c=site.walls[Math.floor(q*site.walls.length)];
         put('house',lodge?0xd2b387:c,x,(top+y-.023)/2,z,w,top-y+.023,d,a);
         put('terrace',cream,x,top,z,w+.002,.002,d+.002,a);
-        const tile=site.tile[(i+row)%site.tile.length];
+        const tile=site.tile[Math.floor(sample(i+17*dir,row*side)*site.tile.length)];
         if(q>.77 && !lodge){
           put('terrace',0x8c8983,x,top+.003,z,w,.005,d,a);
           put('terrace',cream,x,top+.008,z,.022,.011,.016,a);
           continue;
         }
+        const rise=w*(lodge?.17:.19+.15*q);
         for(const k of [-1,1]){
-          put('tiles',tile,x+k*.014*cos(a),top+.007,z-k*.014*sin(a),.031,.003,d+.003,a,-k*.44);
+          put('tiles',tile,x+k*w*.25*cos(a),top+rise*.5,z-k*w*.25*sin(a),
+            hypot(w*.5,rise)+.001,.003,d+.003,a,-k*Math.atan2(rise,w*.5));
         }
         if(i%3===0)lamp(x-side*.033,z);
       }

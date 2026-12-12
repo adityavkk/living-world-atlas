@@ -20,11 +20,12 @@ export function bayWater(water) {
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 bay=waterPoint.xz;
-      float inlet=.53+.17*sin(bay.x*12.+bay.y*6.)+.12*cos(bay.y*16.-bay.x*9.);
-      float shallow=smoothstep(.19,.81,inlet-.32*bay.y);
+      float coast=-.516+.066*sin(8.*bay.x)+.043*cos(17.*bay.x)+.018*sin(31.*bay.x);
+      float cape=-bay.x-.64+.07*sin(bay.y*9.)+.064*cos(bay.y*21.)-.36*bay.y;
+      float shallow=smoothstep(-.43,.01,max(coast-bay.y,cape));
       float offshore=smoothstep(.54,1.82,cameraPosition.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.082,.163),
-        min(1.,.22*(1.-shallow)+offshore*(1.-.39*shallow)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.114,.158),
+        (.17+.77*offshore)*(1.-.53*shallow));
     `);
   };
 }

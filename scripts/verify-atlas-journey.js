@@ -140,14 +140,15 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     ['statue_liberty',40.69,-74.04,'new-york',299,636],
     ['porto_bridge',41.14,-8.61,'porto',485,638],
     ['statue_liberty',40.69,-74.04,'new-york',299,636],
-    ['taj_mahal',27.18,78.04,'agra',731,590],
+    ['taj_mahal',27.18,78.04,'agra',729,588,9],
     ['ha_long_bay',20.91,107.18,'ha-long',814,570]
   ];
-  for (const [i,[id,lat,lon,name,x,y]] of sites.entries()) {
+  for (const [i,[id,lat,lon,name,x,y,span=5]] of sites.entries()) {
     layers.destination = id;
     layers.focus(lat,lon,true);
     assert.equal(pending[i].url,'assets/textures/'+name+'-arrival.webp');
     assert.deepEqual(layers.uniforms.uArrivalTile.value.toArray(),[x,y,0]);
+    assert.equal(layers.uniforms.uArrivalSpan.value,span);
     if (i === 0) continue;
     const image = texture();
     pending[i].ready(image);

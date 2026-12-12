@@ -48,7 +48,7 @@ export function layoutPhoneVignettes(vignettes, selected, projection, width, hei
     // Use the open space above the illustration first. Leave room for
     // the selected pin's halo between the 44px target and its caption.
     for (const above of [true, false]) {
-      const top = item.py + (above ? -71 : 35);
+      const top = item.py + (above ? -62 : 26);
       const rect = { left: cx - 54, right: cx + 54, top, bottom: top + 36 };
       if (!fits(rect)) continue;
       item.captionAbove = above;

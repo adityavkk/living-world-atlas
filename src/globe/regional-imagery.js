@@ -147,6 +147,7 @@ export class RegionalMap {
     this.uniforms = {
       uArrival: { value: base },
       uArrivalTile: { value: new Vector3() },
+      uArrivalSpan: { value: 5 },
       ...this.relief.uniforms,
       uChart: this.chart.uniforms.uRegional,
       uChartCell: this.chart.uniforms.uTile
@@ -160,12 +161,14 @@ export class RegionalMap {
     const x = 1024*(.5+lon/360);
     const y = 1024*(.5-Math.asinh(Math.tan(lat*Math.PI/180))/(2*Math.PI));
     const region = arrivalMaps[this.destination] || Object.values(arrivalMaps).find(
-      r => Math.abs(r.x+2.5-x)<2 && Math.abs(r.y+2.5-y)<2);
+      ({x:left,y:top,span=5}) => Math.abs(left+span/2-x)<2 && Math.abs(top+span/2-y)<2);
     if (region && region !== this.active && !(this.retry?.get(region)>performance.now())) {
       this.releaseInset();
       this.active = region;
       const ticket = this.ticket = {};
-      this.uniforms.uArrivalTile.value.set(region.x,1024-region.y-5,0);
+      const span = region.span ?? 5;
+      this.uniforms.uArrivalSpan.value = span;
+      this.uniforms.uArrivalTile.value.set(region.x,1024-region.y-span,0);
       this.cancelInset = this.chart.loader.load(arrivalURL(region), texture => {
         if (this.ticket !== ticket) return texture.dispose();
         texture.colorSpace = SRGBColorSpace;
