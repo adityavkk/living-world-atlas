@@ -142,11 +142,14 @@ export function fallsMist(group, quality, victoria = false) {
   };
 }
 
-export function harborFront(put, random, seaLevel) {
+export function harborFront(put, random, seaLevel, height) {
   for (let i = 0; i < 9; i++) {
     const x = (random() - 0.5) * 1.12, z = -0.39 - random() * 0.32;
     const y = seaLevel + 0.004;
     const yaw = random() * 1.5;
+    // Test the hull, bow and stern against the rendered terrain. The
+    // coast can lie on either side of a town or bend around a headland.
+    if ([0,.026,-.026].some(d=>height(x+d*Math.cos(yaw),z-d*Math.sin(yaw))>=seaLevel)) continue;
     put('hull', i % 2 ? 0xf6f2e4 : 0x96472c, x, y, z, 0.025, 0.007, 0.009, yaw);
     put('mast', 0x584734, x, y + 0.027, z, 0.0014, 0.057, 0.0014);
     put('sail', 0xffeed2, x, y + 0.027, z, 0.015, 0.05, 0.0031, yaw);

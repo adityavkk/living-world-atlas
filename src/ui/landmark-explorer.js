@@ -181,15 +181,19 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const { landmark, country: place } = site;
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
+    const composite = ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate'].includes(world.model.modelId);
+    const scaleNote = composite ? 'This illustration brings separate sites together in one view.' : '';
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
-      landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.'].filter(Boolean).join('. ');
+      landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
+      .filter(Boolean).map(text => /[.!?]$/.test(text.trim()) ? text.trim() : text.trim() + '.').join(' ');
     stage.setAttribute('aria-describedby', 'lx-description');
     find('.lx-line').textContent = landmark.tagline || '';
+    find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
     if (world.land.mapped) {
       const note = document.createElement('p');
-      note.textContent = 'Selected streets and building outlines use map data. Heights, shorelines and scale are illustrated. ';
+      note.textContent = (scaleNote ? scaleNote + ' ' : '') + 'Selected streets and building outlines use map data. Heights, shorelines and scale are illustrated. ';
       for (const [name, url] of [
         ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
         ['OpenFreeMap', 'https://openfreemap.org/'],

@@ -36,9 +36,11 @@ function release(group) {
   group.clear();
 }
 
-function skyDome(uniforms) {
+function skyDome(uniforms, airborne=false) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(130, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, uniforms,
+    transparent: airborne,
+    defines: airborne ? { LOCAL_HORIZON: 1 } : {},
     vertexShader: `
       varying vec3 ray;
       void main(){
@@ -47,7 +49,7 @@ function skyDome(uniforms) {
       }`,
     fragmentShader: `
       varying vec3 ray;
-      uniform float night, space, seconds, dive, cloudBase;
+      uniform float night, space, seconds, dive, cloudBase, altitude;
       uniform vec3 daySky, dayHorizon;
       float hash(vec2 p){
         vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
@@ -63,6 +65,14 @@ function skyDome(uniforms) {
       void main(){
         vec3 n=normalize(ray);
         float h=max(0.,n.y);
+        float alpha=1.;
+        #ifdef LOCAL_HORIZON
+          // At altitude the apparent horizon drops below the horizontal.
+          // The terrain depth buffer masks this veil behind hills and towers.
+          h=max(0.,n.y+.42*cameraPosition.y);
+          alpha=smoothstep(.0,.125,h)*smoothstep(.48,1.15,altitude)*(1.-smoothstep(1.7,1.96,altitude));
+          if(alpha<.002) discard;
+        #endif
         vec3 horizon=mix(dayHorizon,vec3(.137,.212,.353),night);
         vec3 zenith=mix(daySky,vec3(.014,.028,.094),night);
         vec3 col=mix(horizon,zenith,1.-exp(-h*5.7));
@@ -73,7 +83,13 @@ function skyDome(uniforms) {
         col=mix(col,mix(vec3(1.,.985,.94),vec3(.24,.31,.46),night),
           smoothstep(cloudBase,cloudBase+.23,clouds)*smoothstep(.002,.122,h)*.9);
         float sun=max(0.,dot(n,normalize(vec3(-.54,.31,-.86))));
-        col+=vec3(1.,.87,.63)*(.36*pow(sun,22.)+smoothstep(.99916,.9994,sun))*(1.-night);
+        #ifdef LOCAL_HORIZON
+          vec3 skyline=normalize(vec3(n.x,h,n.z));
+          sun=max(0.,dot(skyline,normalize(vec3(-.52,.205,-.85))));
+          float wisps=noise(p*vec2(.76,2.5)+clouds);
+          col=mix(col,vec3(.99,.9,.77),.24*smoothstep(.36,.81,wisps)*smoothstep(.02,.18,h)*(1.-night));
+        #endif
+        col+=vec3(1.,.87,.63)*(.36*pow(sun,22.)+(.18*pow(sun,740.)+.63*smoothstep(.99989,.99997,sun)))*(1.-night);
         // The sun bloom extends below the geometric horizon. Fade it
         // above the waterline so the lower sky matches the fogged ground.
         col=mix(horizon,col,smoothstep(0.,.046,h));
@@ -84,10 +100,11 @@ function skyDome(uniforms) {
           *max(space,night*smoothstep(.025,.19,h));
         vec3 ocean=mix(vec3(.035,.35,.435),vec3(.45,.91,.93),smoothstep(.0,.75,h));
         col=mix(col,ocean*(1.-.78*night),dive*(1.-space));
-        gl_FragColor=vec4(col,1.);
+        gl_FragColor=vec4(col,alpha);
       }`
   }));
-  sky.renderOrder = -10;
+  if(airborne) sky.scale.setScalar(2.24/130);
+  sky.renderOrder = airborne ? 9 : -10;
   return sky;
 }
 
@@ -260,6 +277,8 @@ export class LandmarkWorld {
     this.bounce = 0;
     this.zoomNotice = '';
     this.sky = skyDome(this.uniforms);
+    this.horizon = skyDome(this.uniforms, true);
+    this.scene.add(this.horizon);
     const { planet, dots } = earthView(earthMesh, this.uniforms, sites, countryBoundaries);
     this.earth = planet;
     this.dots = dots;
@@ -355,6 +374,11 @@ export class LandmarkWorld {
       this.focusZ = -0.027;
     }
     if (this.land.district && this.model.modelId!=='eiffel_tower') this.home = Math.max(this.home,0.462);
+    if (this.model.modelId==='brandenburg_gate') {
+      this.home = Math.max(this.home,.665);
+      this.focusHeight=.081;
+      this.focusZ=-.052;
+    }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
@@ -494,7 +518,7 @@ export class LandmarkWorld {
     }
     if (night && (gate || nisa)) {
       this.uplight.position.set(0,gate?.066:.135,.171);
-      this.uplight.intensity=gate?.142:.102;
+      this.uplight.intensity=gate?.142:.031;
       this.rim.intensity=.72;
     }
     for (const mat of this.model.nightMaterials) {
@@ -726,6 +750,8 @@ export class LandmarkWorld {
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
+    this.horizon.position.copy(camera.position);
+    this.horizon.visible = !this.free && !this.land.underwater && d>.48 && d<1.96;
     // Leave the sky at the fog colour until cloud cover conceals the
     // horizon. The lower hemisphere meets the distant terrain at this colour.
     u.space.value = this.free ? 1 : smoothstep(d, 1.69, 2.35);

@@ -7,7 +7,7 @@ const plans = {
     walls:[0xaf4534,0xe6a046,0xf9ebcf,0x934332,0xc37439,0xeff0df], roofs:[0x794539,0x36414a,0x9d4536]
   },
   nyhavn: {
-    rows:[-55,-126,-192,204,-262,274,-332,-394,347], pitch:38, depth:45, storeys:4, bearing:-0.51,
+    rows:[-55,-126,-192,168,-262,240,-332,-394,314,382], pitch:38, depth:45, storeys:4, bearing:-0.51,
     walls:[0xd9a04a,0xad4038,0xf3d6a4,0x7eabb5,0xca6c43,0xfaf0d4,0x8e4144], roofs:[0xb6553b,0x465366,0x81493e]
   },
   rauma_town: {
@@ -174,14 +174,14 @@ function plant(place,type,seed) {
 }
 
 // Locate each quay coping against the same triangulated terrain the
-// explorer uses. Sampling in both directions handles the second canal bank.
+// explorer uses. The peninsula has two shores sampled from its centreline.
 function embankment(id,put,ground,water,busy) {
-  const malta=id==='valletta', canal=id==='nyhavn', river=id==='juba_nile'||id==='bangui_quay';
+  const malta=id==='valletta', river=id==='juba_nile'||id==='bangui_quay';
   const limestone=malta||id==='zadar_forum';
   function trace(u,side) {
     const sample=v=>malta?ground(side*v,-u):ground(u,v);
-    let a=malta?0:side<0?252:id==='odesa_opera'?89:-55;
-    let b=malta?315:side<0?80:id==='odesa_opera'?300:canal?66:181;
+    let a=malta?0:id==='odesa_opera'?89:-55;
+    let b=malta?315:id==='odesa_opera'?300:181;
     if(sample(a)<=water || sample(b)>=water) return null;
     for(let j=0;j<11;j++) {
       const mid=(a+b)/2;
@@ -194,7 +194,7 @@ function embankment(id,put,ground,water,busy) {
     if(hypot(x,z)>423 || hypot(x,z)<157 || y<water+3) return null;
     return {x,z,y};
   }
-  for (const side of malta||canal?[-1,1]:[1]) {
+  for (const side of malta?[-1,1]:[1]) {
     let last;
     for(let u=malta?142:-427,i=0;u<=428;u+=14,i++) {
       const next=trace(u,side);
@@ -236,7 +236,8 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
     const n=sin(27.7*i+39.86*j+phase)*17268.24;
     return n-Math.floor(n);
   };
-  if(!inland) embankment(id,put,ground,water,busy);
+  if(canal) nyhavnBasin(put,ground,water,busy);
+  else if(!inland) embankment(id,put,ground,water,busy);
   const {pitch,bearing}=plan;
   for(const [row,v] of plan.rows.entries()) {
     const rowShift=(noise(row,5)-0.5)*pitch;
@@ -250,7 +251,8 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       const d=plan.depth*(0.88+0.12*seed);
       const dx=(malta?d:w)/2+2, dz=(malta?w:d)/2+2;
       if(hypot(max(0,abs(x)-dx),max(0,abs(z)-dz))<151 || hypot(abs(x)+dx,abs(z)+dz)>429) continue;
-      if(ahead>38 && flank<132+0.23*ahead) continue;
+      if(ahead>38 && flank<132+0.23*ahead && !(canal && z<180 && x>60)) continue;
+      if(canal && row===3 && abs(x)>365) continue;
       if(!busy && r>350 && index%2===0) continue;
       const north=malta?x>0:z>100;
       const yaw=(malta?PI/2:0)+(north?PI:0)+(inland?-0.1*cos(u*0.013+row):0);
@@ -279,7 +281,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       const detail=fine && r<282;
       // Gradually lower the roofline on the two banks facing the viewer.
       let level=plan.storeys+(seed>0.72?1:seed<0.26?-1:0);
-      if(ahead>66 || (canal && north)) level=min(level,2);
+      if(ahead>66 || (canal && north)) level=min(level,canal && x>60?3:2);
       if(africa && row>2) level=1;
       house(id,plan,part,{w,d,low,grade:high,seed,index,close,detail,level:max(1,level)});
       if(!busy || !close || index%3===0) continue;
@@ -293,5 +295,67 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
         plant(place,africa && index%5?'palm':'plane',seed*0.71);
       }
     }
+  }
+}
+
+// The museum schooner occupies the central berth at (0,49). Carry the
+// coping past both ends of its pier, and return it across the canal head.
+function nyhavnBasin(put,ground,water,busy) {
+  const part=localFrame(put,0,0,0);
+  function coping(x,z,w,yaw) {
+    const place=localFrame(put,x,z,yaw);
+    place(0x736d68,0,15,-8,w,24,16,'quay');
+    place(0xbdb3a2,0,27,-8,w,2,16.5,'quay');
+    const n=Math.floor(w/30);
+    for(let i=0;i<n;i++) {
+      const u=w*((i+.5)/n-.5);
+      place(metal,u,29,-2,1.3,3.6,1.3,'turret');
+      place(wood,u,18,0,2.4,14,2.4);
+      if(busy && i%4===1) lamp((c,a,y,b,...spec)=>place(c,a,28+y,b,...spec),u,-9);
+    }
+  }
+  coping(0,113,756,PI);
+  for(const s of [-1,1]) {
+    coping(s*240,-6,249,0);
+    coping(s*364,54,119,-s*PI/2);
+    for(let j=0;j<4;j++) {
+      const x=402*s,z=j*36;
+      house('nyhavn',plans.nyhavn,localFrame(put,x,z,-s*PI/2),{
+        w:35,d:32,low:ground(x,z),grade:ground(x,z),seed:(j*2+(s>0?.54:.22))/7,
+        index:j+(s>0?2:3),close:true,detail:busy,level:[4,5,4,3][j]
+      });
+    }
+  }
+  // A low cycle bridge spans the canal between the two landing stages.
+  part(0x455363,275,30,54,23,4,134,'quay');
+  for(const s of [-1,1]) {
+    part(0x85807b,275,18,54+51*s,26,24,13,'quay');
+    part(0x36565b,275+10*s,38,54,1.3,1.5,134);
+    for(let i=-6;i<=6;i++) part(0x36565b,275+10*s,35,54+10*i,1,7,1);
+    part(0x9b9a92,275,29,54+73*s,16,3,23,'quay',PI/2,s*.23);
+  }
+  // Mooring lines slope from the rail of the central ship to the quay.
+  function line(x,y,z,u,v,w,colour,r=.7) {
+    const d=hypot(x-u,z-w);
+    part(colour,(x+u)/2,(y+v)/2,(z+w)/2,hypot(d,v-y),r,r,'terrace',
+      Math.atan2(z-w,u-x),Math.atan2(v-y,d));
+  }
+  for(const s of [-1,1]) line(s*40,25,40,s*64,28,-7,wood);
+  for(const [x,z,r,colour,masted] of [[161,17,38,0x873425,true],[212,94,29,0x194a54,false],
+    [-191,13,28,0x244151,false],[-292,92,40,0x663825,true],[103,96,25,0x9e492d,false]]) {
+    part(colour,x,water+2,z,r,7,10,'hull');
+    part(ivory,x,water+6,z,r*1.53,2,14);
+    part(wood,x,water+7,z,r*1.46,1,13);
+    part(ivory,x+7,water+10,z,15,6,10);
+    part(colour,x+7,water+14,z,17,2,12);
+    for(const s of [-1,1]) {
+      part(metal,x+7,water+11,z+s*5,10,3,1);
+      if(busy) line(x+s*r*.65,water+6,z,x+s*r*.77,28,z<50?-7:114,wood);
+    }
+    if(!masted) continue;
+    part(wood,x-8,water+35,z,1.1,60,1.1,'turret');
+    part(0x92282c,x-2,water+63,z,11,5,.7);
+    part(ivory,x-8,water+48,z,25,1,1.5);
+    for(const s of [-1,1]) line(x-8,water+61,z,x+s*r*.69,water+8,z,wood);
   }
 }

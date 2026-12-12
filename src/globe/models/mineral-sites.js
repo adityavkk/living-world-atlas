@@ -7,7 +7,7 @@ import { waterside } from './waterside-parts.js';
 import { mammal } from './forest-fauna.js';
 import { siteProportions } from './site-forms.js';
 
-const {PI,cos,sin,hypot,max}=Math;
+const {PI,cos,sin}=Math;
 const base=(ctx,mat)=>addCyl(ctx,.144,.15,.012,ctx.hi?36:18,mat);
 
 // Half-elliptic arch, returned along the intrados. A real opening allows
@@ -37,6 +37,8 @@ export function icehotel(ctx) {
     const row=[[-24,10],[-19,15],[-14,13],[11,13],[18,15],[23,10]].map(([s,y])=>[x*.001,y*.001,k*(z+s)*.001]);
     river.join(last,row,['snow','iceBlue','saltMirror','iceBlue','snow']);last=row;
   }
+  river.finish();
+  for(const mesh of ctx.group.children.slice(1)) mesh.userData.mineralCap=true;
   // A central nave flanked by parallel galleries of vaulted suites.
   for(const side of [-1,1]) for(const i of [0,1]){
     const x=side*(49+i*37),z=-21-i*7;
@@ -119,19 +121,20 @@ export function saltFlatMirror(ctx) {
   const name=ctx.landmark?.name||'';
   const etosha=/Etosha/.test(name),kubu=/Makgadikgadi/.test(name),pink=/Retba|Pedra de Lume/.test(name);
   base(ctx,etosha||kubu?'savannaGrass':'sandLight');
-  basin(ctx,0,-21,12,120,85,4,etosha||kubu?'saltCrust':pink?'cherryBlossom':/Assal/.test(name)?'turquoise':'saltMirror','saltCrust','travertine');
+  basin(ctx,0,etosha?-45:-21,12,etosha?106:120,etosha?66:85,etosha?2:4,etosha||kubu?'saltCrust':pink?'cherryBlossom':/Assal/.test(name)?'turquoise':'saltMirror','saltCrust','travertine');
   if(etosha){
+    for(const mesh of ctx.group.children.slice(1)) mesh.userData.mineralCap=true;
     basin(ctx,-6,54,12,71,41,5,'verdigris','sandstone','steppeGrass');
-    mammal(p,'elephant',-67,10,14.6,1.04);
-    mammal(p,'elephant',-34,21,15,.55);
+    mammal(p,'elephant',-67,10,12,1.04);
+    mammal(p,'elephant',-34,21,12,.55);
     p.rock(71,38,12,30,21,3,'sandstone');
-    rhino(ctx,p,67,35,14);
-    for(const [x,z] of [[-91,-35],[-62,-64],[78,-46],[101,-12]]) p.tree(x,z,13,'acacia',1.05+.15*sin(x));
+    rhino(ctx,p,67,35,12.4);
+    for(const [x,z] of [[-91,-35],[-62,-64],[78,-46],[101,-12]]) p.tree(x,z,12,'acacia',1.05+.15*sin(x));
     for(let i=0;i<19;i++)p.rock(69*cos(i*.31)-6,54+41*sin(i*.31),14,5+2*sin(i),3,3.8,'graniteLt');
-    for(const x of [-88,88]) {
-      p.round(x,69,12,1.2,32,'ironDark');
-      p.slab(x,69,44,9,5,4,'steel');
-      p.slab(x,69,43,8,4,2,'windowAmber');
+    // Reeds and broken rock at the waterline.
+    for(let j=0;j<11;j++){
+      const a=j*.47+.3, x=72*cos(a)-6,z=54+42*sin(a);
+      for(let k=-1;k<=1;k++) p.truss([x,z,13],[x+k*2,z+1,16.5+1.4*cos(k+j)],.55,.65,'olive');
     }
     return;
   }
@@ -156,24 +159,35 @@ export function saltFlatMirror(ctx) {
   }
 }
 
-// A core of rising water separates into ballistic strands and droplets.
-// The sculpture remains legible on its own in the turntable and on Earth.
+// A wind-sheared jet of foaming water. Broad lobes of the column fracture
+// near the crown into individual tongues and sparse airborne spray.
 function geyser(ctx,p,x,z,y,h){
-  const count=ctx.hi?15:8;
-  for(let i=0;i<count;i++){
-    const a=i*2.4,r=12+19*(.5+.5*sin(i*.76)),rise=h*(.74+.25*cos(i*5.8));
-    const point=t=>[x+cos(a)*r*t*t+5*t,z+sin(a)*r*t*t,y+rise*(2*t-t*t)];
-    const n=ctx.hi?9:5;
-    for(let k=1;k<=n;k++){
-      const t=k/n,w=4.5-3.5*t;
-      p.truss(point(t-1/n),point(t),w,w,i%4?'waterFoam':'iceBlue');
+  const n=ctx.hi?32:16,steps=ctx.hi?24:12;
+  const skin=terrainStrips(ctx,'jet_'+n+'_'+h);
+  let last;
+  for(let i=0;i<=n;i++){
+    const a=2*PI*(i%n)/n,row=[],colors=[];
+    for(let j=0;j<=steps;j++){
+      const t=j/steps;
+      const rib=.26*sin(5*a+9*t)+.15*cos(9*a-12*t)+.13*sin(4*a-41*t);
+      const r=(6.7+7*t+2*sin(23*t)+2*cos(12*t))*(1+rib)*(1-.98*t**14);
+      const u=x+11*t*t+2*sin(10*t)+r*cos(a);
+      const v=z+2*sin(t*14)+r*sin(a);
+      const lift=h*(t+t**5*(.067*cos(5*a)+.042*sin(3*a)));
+      row.push([u*.001,(y+lift)*.001,v*.001]);
+      if(j) colors.push(rib<-.34?'iceBlue':rib<-.19?'saltMirror':'waterFoam');
     }
-    for(let j=0;j<(ctx.hi?6:2);j++) {
-      const b=point(1.04+j*.068);
-      p.oval(...b,1.22,1.22,1.6+j*.34,'waterFoam');
-    }
+    skin.join(last,row,colors);last=row;
   }
-  vent(ctx,x,z,y+h*.4,h*.98);
+  skin.finish();
+  for(let i=0;i<(ctx.hi?63:22);i++){
+    const a=i*2.4,t=.14+.85*(.5+.5*sin(i*34.87));
+    const r=8+11*t+9*cos(i*2.61),s=.65+1.6*(.5+.5*sin(i*4.5));
+    p.oval(x+cos(a)*r+10*t*t,z+sin(a)*r,y+h*t,s,s,s*(1.4+1.6*(1-t)),'waterFoam');
+  }
+  vent(ctx,x,z,y,h*1.16);
+  vent(ctx,x+7,z,y+h*.62,h*.64);
+  vent(ctx,x-3,z,y+h*.06,h*.45);
 }
 
 function vent(ctx,x,z,y,h){
@@ -210,6 +224,11 @@ export function geothermalSprings(ctx) {
     basin(ctx,-43,-23,12,71,61,19,'saltMirror','travertineLt','limestone');
     basin(ctx,-42,-21,26,28,23,11,'turquoise','saltCrust','whitewash');
     geyser(ctx,p,-42,-21,30.5,108);
+    // The explorer's satellite pools extend beyond the turntable radius.
+    const {width,depth,rise}=siteProportions('geothermal_springs',ctx.form??0);
+    for(const [u,v] of [[-235,-110],[196,39],[-185,67],[250,-227],[-90,-215]]){
+      vent(ctx,u/width,v/depth,13/rise,36);
+    }
     for(const [x,z,r] of [[45,50,36],[0,65,22],[-51,55,26]]) {
       basin(ctx,x,z,12,r,r*.8,7,'volcanicAsh','graniteLt','limestone');
       for(let j=0;j<6;j++)p.oval(x+r*.4*cos(4*j),z+r*.4*sin(3*j),17,4.2,3.8,2.5+1.5*sin(j),'granite');
@@ -275,7 +294,7 @@ export function geothermalMist(group,quality,model) {
   const vents=model.group.userData.vents;
   if(!vents?.length)return null;
   const {width,depth,rise}=siteProportions(model.modelId,model.form);
-  const n=quality?30:14;
+  const n=quality?34:16;
   const geometry=new THREE.PlaneGeometry(1,1);
   const clock={value:0};
   const material=new THREE.ShaderMaterial({
@@ -286,16 +305,19 @@ export function geothermalMist(group,quality,model) {
         float span=instanceMatrix[1].y;
         float t=fract(seed+clock*(.28+.052*sin(seed*85.)));
         vec3 anchor=instanceMatrix[3].xyz;
-        float spread=span*(.12+.26*t);
+        float spread=span*(.088+.25*t);
         anchor+=vec3(spread*cos(seed*133.+2.1*t)+.29*span*t*t,span*t,spread*sin(seed*97.+1.7*t));
         vec4 v=modelViewMatrix*vec4(anchor,1.);
         v.xy+=position.xy*span*(.31+.7*t);
         gl_Position=projectionMatrix*v;
         p=uv-.5;
-        opacity=.145*sin(3.14159*t);
+        opacity=.20*sin(3.14159*t);
       }`,
     fragmentShader:`varying vec2 p;varying float opacity;
-      void main(){gl_FragColor=vec4(.93,.976,1.,opacity*(1.-smoothstep(.0,.24,dot(p,p))));}`
+      void main(){
+        float billow=1.+.11*sin(19.*p.x+4.*cos(10.*p.y))+.06*cos(25.*p.y+6.*p.x);
+        gl_FragColor=vec4(.93,.976,1.,opacity*(1.-smoothstep(.0,.24,dot(p,p)*billow)));
+      }`
   });
   const mesh=new THREE.InstancedMesh(geometry,material,n*vents.length);
   mesh.frustumCulled=false;

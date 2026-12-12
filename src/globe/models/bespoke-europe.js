@@ -1,3 +1,4 @@
+import { brandenburgGate } from './brandenburg-gate.js';
 import { sanMarco } from './san-marco.js';
 import { eiffelTower } from './paris-ironwork.js';
 import { geiranger, lofoten } from './norwegian-coast.js';
@@ -1308,52 +1309,7 @@ export const builders = {
   },
 
   // 38. BRANDENBURG GATE (DE)
-  brandenburg_gate(ctx) {
-    addBox(ctx, 0.282, 0.009, 0.136, 'graniteLt');
-    addBox(ctx, 0.274, 0.008, 0.124, 'limestone', 0, 0.009);
-    // Five through passages, with the broader central drive between paired Doric fronts.
-    for (const x of [-0.09,-0.056,-0.022,0.022,0.056,0.09]) {
-      addBox(ctx, 0.011, 0.127, 0.072, 'travertine', x, 0.017, 0);
-      for (const z of [-0.042, 0.042]) {
-        addBox(ctx, 0.024, 0.008, 0.024, 'marbleWarm', x, 0.017, z);
-        addCyl(ctx, 0.008, 0.01, 0.105, ctx.hi ? 10 : 6, 'travertineLt', x, 0.025, z);
-        addCyl(ctx, 0.013, 0.008, 0.008, 8, 'limestone', x, 0.13, z);
-        addBox(ctx, 0.025, 0.006, 0.025, 'marbleWarm', x, 0.138, z);
-      }
-    }
-    for (const x of [-0.116, 0.116]) {
-      addBox(ctx, 0.035, 0.07, 0.063, 'travertine', x, 0.017, 0);
-      for (const z of [-0.041, 0.041]) {
-        for (const dx of [-0.011, 0.011]) addCyl(ctx, 0.005, 0.006, 0.07, 6, 'marbleWarm', x + dx, 0.017, z);
-        addBox(ctx, 0.014, 0.044, 0.004, 'archShadow', x, 0.017, z * 0.78);
-      }
-      addBox(ctx, 0.041, 0.009, 0.099, 'limestone', x, 0.087, 0);
-      addGableRoof(ctx, 0.098, 0.041, 0.013, 'travertineLt', x, 0.096, 0, HALF_PI);
-    }
-    addBox(ctx, 0.206, 0.027, 0.106, 'travertine', 0, 0.144, 0);
-    addBox(ctx, 0.214, 0.007, 0.114, 'marbleWarm', 0, 0.171, 0);
-    addBox(ctx, 0.114, 0.021, 0.079, 'limestone', 0, 0.178, 0);
-    addBox(ctx, 0.12, 0.005, 0.084, 'marbleWarm', 0, 0.199, 0);
-    for (const z of [-0.054, 0.054]) {
-      for (let j = -6; j <= 6; j++) addBox(ctx, 0.007, 0.016, 0.004, 'travertineLt', j * 0.015, 0.152, z);
-    }
-    // Copper quadriga with four raised heads, chariot wheels and winged Victoria.
-    for (const x of [-0.033,-0.011,0.011,0.033]) {
-      addSphere(ctx, 0.009, 6, 4, 'verdigris', x, 0.223, 0.009, 0.95, 1, 1.95);
-      addStrut(ctx, [x,0.222,0.018], [x,0.242,0.025], 0.011, 0.012, 'verdigris');
-      addSphere(ctx, 0.007, 6, 4, 'verdigris', x, 0.242, 0.029, 1, 1, 1.55);
-      for (const s of [-1, 1]) addStrut(ctx, [x,0.222,0.009 + s * 0.009], [x + s * 0.004,0.204,0.009 + s * 0.016], 0.005, 0.005, 'verdigris');
-    }
-    addBox(ctx, 0.032, 0.015, 0.022, 'verdigris', 0, 0.212, -0.019);
-    for (const s of [-1, 1]) {
-      addTorus(ctx, 0.01, 0.003, 4, 8, 'verdigris', s * 0.017, 0.217, -0.019, 0, HALF_PI);
-      addStrut(ctx, [0,0.24,-0.017], [s * 0.024,0.26,-0.029], 0.009, 0.007, 'verdigris');
-    }
-    addCyl(ctx, 0.006, 0.012, 0.027, 6, 'verdigris', 0, 0.224, -0.017);
-    addSphere(ctx, 0.007, 6, 4, 'verdigris', 0, 0.255, -0.017);
-    addBox(ctx, 0.003, 0.055, 0.003, 'ironBronze', 0.012, 0.223, -0.008);
-    addTorus(ctx, 0.008, 0.0025, 4, 10, 'gold', 0.012, 0.28, -0.008);
-  },
+  brandenburg_gate: brandenburgGate,
 
   // 39. THE MATTERHORN (CH)
   matterhorn(ctx) {

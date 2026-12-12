@@ -8903,7 +8903,7 @@ html.keyboard-open .atlas-lens-legend {
   touch-action: pan-y;
   box-shadow: var(--shadow-float);
 }
-.lx-details { left: 0; bottom: 60px; width: min(430px, 88vw); max-height: 40dvh; }
+.lx-details { background: #071727; left: 0; bottom: 60px; width: min(430px, 88vw); max-height: 40dvh; }
 .lx-search {
   top: calc(var(--lx-top) + 56px);
   left: var(--lx-edge);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
-import { Vector3 } from 'three';
+import { Raycaster, Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import {
   WORLD_ANCHOR_LANDMARKS, createBiomePlinth, createLandmarkModel,
@@ -160,6 +160,16 @@ function checkGeometry(group, label, limit) {
   return meshes;
 }
 
+function terrainColour(landscape,x,z) {
+  const {position,color} = landscape.group.children.find(m=>m.geometry?.attributes.occlusion).geometry.attributes;
+  let nearest=0, distance=Infinity;
+  for(let i=0;i<position.count;i++){
+    const d=(position.getX(i)-x)**2+(position.getZ(i)-z)**2;
+    if (d<distance) {nearest=i; distance=d;}
+  }
+  return new Vector3().fromBufferAttribute(color,nearest);
+}
+
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
@@ -168,9 +178,39 @@ function checkLandscape(landmark, country, model, label) {
     assert(city?.userData.facadeTriangles > 0 && city.userData.roadTriangles > 0, label + ' missing mapped streets or roofs');
     assert(!mappedSites.has(landscape.mapped), label + ' duplicate district');
     mappedSites.add(landscape.mapped);
+    if (['burj_khalifa','petronas_towers','bayterek','brandenburg_gate'].includes(landscape.mapped)) {
+      const fleet=landscape.group.getObjectByName('traffic');
+      assert(fleet?.count>0,label+' missing mapped traffic');
+      const previous=fleet.instanceMatrix.array.slice();
+      landscape.update(2,false);
+      assert(previous.some((value,i)=>value!==fleet.instanceMatrix.array[i]),label+' traffic not moving');
+    }
     const { index, attributes } = city.geometry;
     assert(index.array.every(k => k < attributes.position.count), label + ' invalid district face');
     for (const a of Object.values(attributes)) assert(a.array.every(Number.isFinite), label + ' invalid building data');
+  }
+  if(model.modelId==='brandenburg_gate'){
+    const spree=landscape.group.getObjectByName('Spree');
+    assert(spree && landscape.heightAt(-.49,-.407)>spree.position.y,label+' missing island');
+    for(const z of [-.568,-.246]) assert(landscape.heightAt(-.49,z)<spree.position.y,label+' blocked Spree');
+  }
+  if(/bissau velho/i.test(label)) {
+    const hulls=landscape.group.getObjectByName('hull');
+    const poses=landscape.group.getObjectByName('sail').instanceMatrix.array;
+    assert(hulls && poses.length,label+' missing sailboats');
+    for(let i=0;i<poses.length;i+=16){
+      assert(landscape.terrainHeight(poses[i+12],poses[i+14])<.0003,label+' boat stranded on land');
+    }
+  }
+  if(/etosha/i.test(label)){
+    for(const z of [-.34,-.67,-1]) assert(terrainColour(landscape,0,z).z>.54,label+' truncated salt pan');
+  }
+  if(/icehotel|rotorua/i.test(label)){
+    const samples=/icehotel/i.test(label)?[[.33,.14],[-.29,-.22]]:[[-.14,-.86],[0,-1]];
+    for(const [x,z] of samples) {
+      const colour=terrainColour(landscape,x,z);
+      assert(colour.z-colour.x>.26,label+' missing lake or frozen river');
+    }
   }
   if (['sculpture_garden', 'reef_shelf'].includes(model.variant)) {
     assert(landscape.underwater, label + ' missing seabed');
@@ -438,6 +478,13 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
+      if (built.modelId==='brandenburg_gate') {
+        built.group.updateMatrixWorld(true);
+        for (const x of [-.065,-.035,0,.035,.065]) for(const y of [.02,.045,.075]) {
+          const ray=new Raycaster(new Vector3(x,y,.12),new Vector3(0,0,-1),0,.24);
+          assert(!ray.intersectObject(built.group,true).length,label+' closed passage at '+x+'/'+y);
+        }
+      }
       assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ historic_hall: 11, fortress_castle: 13, adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
       if (/hula valley|okavango/.test(name)) {
         assert.equal(info.variant, 'delta', label);

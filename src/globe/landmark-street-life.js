@@ -3,6 +3,8 @@ import { seine } from './landmark-districts.js';
 // The fragment shader paints the Paris avenues on a different pitch than
 // the newer city grids. Work in those same ground coordinates.
 const fleets = {
+  DE: [0xf7b927,0x272b35], AE:[0xdf3f32,0xf5e8da], MY:[0x204885,0xf34b38],
+  KZ:[0x5d9c3e,0xf0f2ef], TN:[0xffeac6,0x204895], GW:[0x326ac1,0xffd659],
   FR: [0x328b80, 0xf5f3df], AM: [0x4b75ae, 0xffc441], MZ: [0xe4e8da, 0x3175a4],
   XK: [0xd04b32, 0xf2ddaf], IL: [0x68ae65, 0xe9f0dc], LI: [0xb2cf3c, 0x557438],
   SK: [0xc1302c, 0xfff1cf], QA: [0x60b3b0, 0xe5f4ee], EG: [0x389fc2, 0xffefe5]
@@ -66,8 +68,23 @@ function circuit(x, z, w, d) {
   return { length: 2 * half, at };
 }
 
-export function streetLife({ put, height, style, density, sea, seaLevel, paris, paved, phase, country, kinds }) {
-  if (!paris && !paved) return;
+// Travel in both directions with a half-circle at each end. Transform
+// the tangent along with the position so motion is continuous at turns.
+function boulevard({x,z,tx,tz,span,width}, leftHand) {
+  const radius=width/4, length=Math.min(.18, span-.028);
+  const half=length+PI*radius;
+  return { length: 2*half, at(distance) {
+    const t=distance%half, sign=distance%(half*2)<half ? 1:-1;
+    const a=Math.max(0,(t-length)/radius), c=cos(a),s=sin(a);
+    const side=leftHand?-1:1;
+    const u=sign*(Math.min(t,length)-length/2+radius*s);
+    const v=-side*sign*radius*c;
+    return [x+tx*u-tz*v,z+tz*u+tx*v,sign*(tx*c-side*tz*s),sign*(tz*c+side*tx*s)];
+  }};
+}
+
+export function streetLife({ put, height, style, density, sea, seaLevel, paris, paved, phase, country, kinds, corridors }) {
+  if (!paris && !paved && !corridors) return;
   const busy = density > 0.7, fine = density > 0.9;
   const pitchX = paris ? 0.213 : 0.141, pitchZ = paris ? 0.168 : 0.141;
   const inset = paris ? 0 : 0.0705;
@@ -90,7 +107,7 @@ export function streetLife({ put, height, style, density, sea, seaLevel, paris, 
   };
 
   // Nearest clear blocks first. Two buses never share an intersection.
-  for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
+  if(!corridors) for (let i = -4; i <= 3; i++) for (let j = -4; j <= 3; j++) {
     const x = i * pitchX + inset, z = j * pitchZ + inset;
     const r = hypot(x + pitchX / 2, z + pitchZ / 2);
     if (r > 0.64 || r < 0.175) continue;
@@ -103,6 +120,10 @@ export function streetLife({ put, height, style, density, sea, seaLevel, paris, 
     const [x, z, tx, tz] = path.at(distance);
     const ground = height(x, z);
     function part(color, u, y, v, w, h, d, lamp = false, wheel = false) {
+      if(corridors){
+        // The district scale is smaller than the model in the foreground.
+        u*=.66; y=y*.66+.00048; v*=.66; w*=.66; h*=.66; d*=.66;
+      }
       const kind = parked ? (lamp ? 'streetlight' : 'terrace') : (lamp ? 'trafficLight' : 'traffic');
       const index = kinds.get(kind)?.length || 0;
       const ax = x + u * tx - v * tz, az = z + u * tz + v * tx;
@@ -170,6 +191,41 @@ export function streetLife({ put, height, style, density, sea, seaLevel, paris, 
     const paint = [0xeeeadd, 0x426489, 0xd45b41, 0x315560, 0xe9b640];
     vehicle({ at: () => pose }, 0, bus, bus ? fleet[0] : paint[parked % paint.length], true);
     parked++;
+  }
+
+  if (corridors) {
+    const trafficLanes=[], spots=[];
+    for(const lane of corridors) {
+      const {x,z,tx,tz,span,width}=lane;
+      if(spots.length>=(fine?23:busy?16:8))break;
+      if(spots.some(p=>hypot(x-p.x,z-p.z)<.048))continue;
+      const canDrive=routes.length<(fine?7:busy?4:2) && span>.069 && width>=.010 &&
+        trafficLanes.every(p=>hypot(x-p.x,z-p.z)>.01+(Math.min(.18,p.span)+Math.min(.18,span))*.5);
+      if(canDrive){
+        const path=boulevard(lane,country.iso2==='MY');
+        const paint=[0xe6f2f7,0x962b23,0xf4bd48,0x315c77,0xe6dfcd];
+        const n=routes.length;
+        routes.push(vehicle(path,path.length*seed(x,z),false,paint[n%paint.length]));
+        trafficLanes.push(lane);
+      } else if (width>.008 && open(x,z,.009,.009)) {
+        const bus=!parked && span>.07;
+        vehicle({at:()=>[x,z,tx,tz]},0,bus,bus?fleet[0]:0xf3e9dd,true);
+        parked++;
+      }
+      const angle=-Math.atan2(tz,tx);
+      const side=spots.length%2?1:-1, edge=width/2+.0028;
+      const px=x-tz*edge*side,pz=z+tx*edge*side;
+      if(open(px,pz,.003,.003)){
+        pedestrian(put,height,px,pz,spots.length);
+        if(busy)pedestrian(put,height,px+tx*.004,pz+tz*.004,spots.length+2);
+        if(fine && spots.length%3===0)cycle(px-tx*.008,pz-tz*.008);
+      }
+      if(width>.009 && span>.072)for(let i=-2;i<=2;i++) {
+        const u=x+.021*tx-i*.002*tz,v=z+.021*tz+i*.002*tx;
+        put('terrace',0xe5dfd4,u,height(u,v)+.00063,v,.005,.00021,.00093,angle);
+      }
+      spots.push(lane);
+    }
   }
 
   function shelter(x, z) {

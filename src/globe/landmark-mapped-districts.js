@@ -1,3 +1,4 @@
+import { towerProfile } from './landmark-tower-profiles.js';
 import * as THREE from 'three';
 import data from '../data/districts.json' with { type: 'json' };
 
@@ -28,7 +29,7 @@ const styles = {
   Astana:[[0xb6c5d3,0xe5d6a8,0x759caf],[0x7184a1,0x476681,0x87b1c3],6,0],
   Castilian:[[0xcf8b68,0xdcac82,0xd7c7aa],[0xa86044,0x924538,0x68483c],5,.006],
   Georgian:[[0xd99f7d,0xe6cab0,0xd7b07d],[0x437272,0x925345,0x7a7060],3,.007],
-  Tunisian:[[0xf4f4ee,0xfffcf4,0xf4f1e8],[0xdfdfda,0x8fb6d0,0xdde6e3],2,0],
+  Tunisian:[[0xf4f4ee,0xfffcf4,0xf4f1e8],[0xfff9f0,0xf5ebd8,0xfefae9],2,0],
   Baltic:[[0xb87643,0xdab795,0xf2ddb8],[0x486459,0x615855,0x874833],4,.012],
   Dalmatian:[[0xdfbd8f,0xe2d6b3,0xf8e0bd],[0x8b462e,0xab603a,0xb86540],3,.007]
 };
@@ -45,6 +46,7 @@ export function districtKey(id, name) {
 
 const {abs,hypot,sin,cos,min,max,round}=Math;
 const unit=.00155;
+const museumIsland=(x,z)=>x<-.12 && x>-.86 && z>-.69 && z<-.135;
 function fabricMaterial(windows,glass,shutters) {
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:glass?.42:.85,flatShading:true,side:THREE.DoubleSide});
   m.customProgramCacheKey=()=> 'district-'+glass+'-'+shutters;
@@ -61,13 +63,24 @@ function fabricMaterial(windows,glass,shutters) {
       vec2 wide=${glass?'vec2(.448,.39)':'vec2(.205,.257)'};
       vec2 pane=1.-smoothstep(wide-edge,wide+edge,uvWall);
       float mask=pane.x*pane.y*resolved;
-      float rand=fract(sin(dot(floor(panes),vec2(28.14,4.31)))*4138.);
+      float suite=floor(panes.x*.24);
+      float floorId=floor(panes.y);
+      float rand=fract(sin(dot(vec2(suite,floorId),vec2(8.14,4.31)))*4138.);
+      float tenancy=fract(sin(floorId*37.8+floor(suite*.05)*.71)*1257.);
+      float strip=smoothstep(.26,.43,uvWall.y)*(1.-smoothstep(.39,.50,uvWall.y));
       float sill=1.-smoothstep(.32,.38,uvWall.y);
       vec3 wall=diffuseColor.rgb*(1.-resolved*.22*(1.-smoothstep(.0,2.,panes.y)));
       ${shutters?'wall=mix(wall,vec3(.02,.16,.48),resolved*sill*(1.-smoothstep(.23,.32,uvWall.x)));':''}
       vec3 mirror=mix(vec3(.024,.052,.079),vec3(.25,.44,.57),smoothstep(.0,18.,panes.y));
-      diffuseColor.rgb=mix(wall, mirror*(.75+.38*rand),mask);
-      totalEmissiveRadiance+=occupied*mask*step(.65,rand)*(.22+.49*rand)*mix(vec3(1.,.39,.12),vec3(.89,.88,.64),rand);
+      ${glass?`
+      mirror=mix(mirror,wall,.39);
+      vec3 wallNormal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+      float glint=.5+.5*cos(dot(wallNormal.xz,vec2(3.2,2.9))+.9);
+      mirror*=.82+.57*glint;
+      wall*=1.+resolved*.31*strip;
+      `:''}
+      diffuseColor.rgb=mix(wall, mirror*(.88+.16*rand),mask);
+      totalEmissiveRadiance+=occupied*mask*(.10+.43*smoothstep(.43,.79,tenancy))*(.11+.67*smoothstep(.14,.49,rand))*mix(vec3(1.,.39,.12),vec3(.89,.88,.64),rand);
     `);
   };
   return m;
@@ -87,7 +100,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || (sea && height(x,z)<seaLevel+.002)) return false;
-    if (key==='brandenburg_gate' && abs(x)<.06) return false;
+    if (key==='brandenburg_gate' && (abs(x)<.06 || museumIsland(x,z))) return false;
     return true;
   };
   // Draw only complete buildings. Anchor the lowest vertex to the slope,
@@ -112,7 +125,9 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
     const hint=row[0]>5 ? row[0]*unit : (.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
     const cap=glass && abs(azimuth)<.81 ? .036+.04*r : .3;
-    const bottom=low-.003,top=high+max(.009,min(cap,skyline));
+    const bottom=low-.003, roof=high+max(.009,min(cap,skyline));
+    const tower=glass && towerProfile(style,polygon,x,z,seed,roof,high);
+    const top=tower?.podium ?? roof;
     const floors=max(1,round((top-bottom)/.0067));
     const k=round(seed*2);
     tint.setHex(walls[k]).multiplyScalar(.82+.26*seed);
@@ -136,9 +151,20 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       for(const a of polygon)vertex(a.x,top,a.y);
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
-    if(glass && top-high>.077 && n<12 && r<.79) {
-      const w=min(.026,Math.sqrt(abs(THREE.ShapeUtils.area(polygon)))*.42);
-      if(w>.005)put('terrace',0x627580,x,top+.002,z,w,.005,w);
+    if(tower) tower.draw({vertex,indices,xyz,tint,put,phase});
+    if(style==='Tunisian' && r<.70){
+      // Whitewashed roof terraces and cobalt shutters along the cliff.
+      for(let j=0;j<n;j++){
+        const a=polygon[j],b=polygon[(j+1)%n];
+        const w=hypot(b.x-a.x,b.y-a.y);
+        if(w<.002)continue;
+        put('terrace',0xfff9e9,(a.x+b.x)*.5,top+.0013,(a.y+b.y)*.5,
+          w+.0004,.0031,.0014,Math.atan2(a.y-b.y,b.x-a.x));
+      }
+      if(seed>.57 && n<10) {
+        put('terrace',0xfaf9ef,x,top+.003,z,.008,.006,.009);
+        put('terrace',0x165298,x,top+.003,z+.0046,.003,.005,.0006);
+      }
     }
   }
   // Stagger street trees and lamps along actual pavement edges. The
@@ -146,6 +172,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   const planted = new Set();
   function avenue(x,z,seed,park=false) {
     const cell=round(x*54)*300+round(z*54);
+    if(style==='Berlin' && museumIsland(x,z))return;
     if(planted.has(cell) || (sea && height(x,z)<seaLevel+.001))return;
     planted.add(cell);
     const v=abs(sin(seed*383.21));
@@ -210,6 +237,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   }
   // Lay short road ribbons over the same height function used by roofs.
   const streetStart=indices.length;
+  const corridors=[];
   for(const row of paths) {
     const halfWidth=.00076*row[0];
     tint.setHex(row[0]<6 ? 0xa59079 : 0x6d6c69);
@@ -218,10 +246,24 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       const len=hypot(dx,dz);
       if(len<.001 || len>2)continue;
       const a=-dz*halfWidth/len,b=dx*halfWidth/len,count=Math.ceil(len/.014);
+      // Record open, contiguous stretches for traffic. Cut the route on
+      // both sides of a shore, a steep grade or a reserved foreground.
+      let run=-1;
+      function finish(end){
+        const span=len*(end-run)/count;
+        if(run>=0 && span>.046) {
+          const cx=x+dx*(end+run)/(count*2),cz=z+dz*(end+run)/(count*2);
+          corridors.push({x:cx,z:cz,tx:dx/len,tz:dz/len,width:2*halfWidth,span});
+        }
+        run=-1;
+      }
       let previous=-1;
       for(let j=0;j<=count;j++) {
         const u=x+dx*j/count,v=z+dz*j/count;
-        if(!open(u,v)){previous=-1;continue}
+        if(!open(u,v)){finish(j-1);previous=-1;continue}
+        if (hypot(u,v)<.68 && (previous<0 || abs(height(u,v)-height(u-dx/count,v-dz/count))<.00095)) {
+          if(run<0)run=j;
+        } else finish(j-1);
         const k=xyz.length/3;
         for(const side of [-1,1]) {
           const xx=u+side*a,zz=v+side*b;
@@ -234,6 +276,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
         }
         previous=k;
       }
+      finish(count);
     }
   }
   const g=new THREE.BufferGeometry();
@@ -248,4 +291,5 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   district.receiveShadow=true;
   district.castShadow=quality>0;
   group.add(district);
+  return corridors.sort((a,b)=>hypot(a.x,a.z)-hypot(b.x,b.z));
 }

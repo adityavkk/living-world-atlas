@@ -281,6 +281,9 @@ async function checkLandmarkExplorer(cdp, touch) {
   await click('viewpoint');
   await sleep(830);
   const scenic = await stats();
+  if (await cdp.eval(`document.querySelector('#lx-description').textContent.includes('..')`)) {
+    throw new Error('Repeated punctuation in landmark description');
+  }
   if (Math.abs(scenic.pitch + .085) > .004 || Math.abs(scenic.target[1] - .142) > .001 ||
       scenic.distance >= start.distance) throw new Error('Scenic viewpoint failed ' + JSON.stringify(scenic));
   await click('reset');

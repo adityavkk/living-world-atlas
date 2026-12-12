@@ -41,10 +41,10 @@ export function citySite(id,iso,variant) {
     const bed=datum-.027;
     const plain = .012 + rise*(.009+.29*y);
     if(id==='nyhavn'){
-      const left=z+.007+.014*waves*rise;
-      const right=.145+.011*waves*rise-z;
-      const channel=min(left,right)+.35*max(0,x-.69);
-      return lerp(.027+.26*y*rise,bed,smoothstep(channel,-.011,.012));
+      // Canal head and turning basin meet the masonry quays. Do not
+      // let the channel widen into open sea beyond the front row.
+      const channel=min(z+.009,.121-z,.372-abs(x));
+      return lerp(.027+.15*y*smoothstep(r,.42,.85),bed,smoothstep(channel,-.005,.008));
     }
     if(id==='valletta'){
       // Fortified limestone spur, with the two harbours on opposite sides.
