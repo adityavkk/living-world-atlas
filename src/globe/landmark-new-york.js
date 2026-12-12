@@ -10,13 +10,26 @@ const quay=.019;
 // Manhattan projects into the water between the Hudson and East River.
 const shoreline=x=>-.452-.36*abs(x-.066)-.054*smoothstep(-x,.24,.44);
 
+// Fort Wood faces the harbour. The ferry slip and park extend inland
+// behind it. Sample this same seawall profile for paving and terrain.
+function islandRadius(a) {
+  const x=sin(a),z=cos(a);
+  return (1-.085*sin(3*a)-.044*cos(5*a))/(x**4+z**4)**.25;
+}
+function seawall(a){
+  const r=islandRadius(a);
+  return [.015+.158*r*sin(a),-.05+.187*r*cos(a)];
+}
+
 export function newYorkHarbor(modelId,level) {
   if(modelId!=='statue_liberty')return null;
   const brick=new Color(0x987e6b), street=new Color(0x777977);
   const terrain=(x,z,r,waves)=>{
-    const tip=Math.min(shoreline(x)-z,.435-x,x+.377);
+    const north=smoothstep(-z,.67,1.65);
+    const tip=Math.min(shoreline(x)-z,.435-x+north*.084,x+.377-north*.16);
     const mainland=Math.max(tip,x-.643-.05*sin(z*7),-x-.64+.04*sin(z*9),-z-1.62);
-    const island=1-hypot((x-.015)/.159,(z+.05)/.187);
+    const u=(x-.015)/.158,v=(z+.05)/.187;
+    const island=islandRadius(Math.atan2(u,v))-hypot(u,v);
     const park=lerp(level-.021,.015,smoothstep(island,-.046,.036));
     return Math.max(park,lerp(level-.021,quay+.012*waves*smoothstep(r,.9,1.7),smoothstep(mainland,-.02,.008)));
   };
@@ -90,6 +103,23 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
       const rise=.032+(.033+j*.031)*(.88+.43*sin(n*7.1));
       tower(x,z,.033+.009*cos(n),.039+.011*sin(n),rise,tones[n%tones.length],n);
     }
+  }
+  // Continue the street plan north of the financial district, following
+  // the angled edge of the Hudson past the last row of tall offices.
+  for(let j=0;j<(quality?10:6);j++){
+    const z=-.89-.07*j;
+    for(let i=0;i<12;i++){
+      const x=-.317+.065*i+.009*j;
+      const n=i+17*j;
+      if(z>shoreline(x)-.4)continue;
+      if(n%11===3){lime(x,z,n,1.8);continue;}
+      const h=.042+.057*(1+cos(14*x+12*z))+.028*sin(n*1.9);
+      box(x,z,quay-.008,.047,.055,h+.008,tones[n%7],-.13,'block');
+      box(x,z,quay+h,.023,.024,.009,concrete,-.13);
+    }
+    const wharf=-.377+.16*smoothstep(-z,.67,1.65);
+    box(wharf-.022,z,.005,.073,.023,.009,0x74675a,-.13);
+    if(j%2)lamp(wharf-.049,z,.014);
   }
   // Brookfield Place, with green copper crowns and the Winter Garden
   // glass barrel vault facing the Hudson marina.
@@ -212,13 +242,15 @@ function harborTraffic({put,box,shaft,beam},level){
 
 function libertyIsland({box,lamp,lime,crowd,shaft}){
   // Promenade follows the seawall and the path to the ferry landing.
-  for(let i=0;i<68;i++){
-    const a=i*Math.PI/34,x=.015+.158*sin(a),z=-.05+.187*cos(a);
-    const yaw=Math.atan2(.187*sin(a),.158*cos(a));
-    box(x,z,.004,.0185,.009,.012,0x938779,yaw);
-    box(x,z,.016,.0188,.011,.0015,0xe0d7bf,yaw);
-    if(i%4===0)lamp(x,z,.0175);
-    if(i>22 && i<46)lime(.015+.133*sin(a),-.05+.16*cos(a),i,1.2);
+  for(let i=0;i<80;i++){
+    const a=i*Math.PI/40;
+    const [u,v]=seawall(a),[s,t]=seawall(a+Math.PI/40);
+    const x=(u+s)/2,z=(v+t)/2, yaw=Math.atan2(v-t,s-u);
+    const span=hypot(s-u,t-v)+.001;
+    box(x,z,.003,span,.008,.013,0x6c6962,yaw);
+    box(x,z,.016,span,.006,.001,0xa29a85,yaw);
+    if(i%6===0)lamp(x,z,.017);
+    if(i>23 && i<55)lime(.015+.86*(x-.015),-.05+.86*(z+.05),i,1.2);
   }
   box(.043,-.155,.0151,.016,.109,.0007,concrete);
   box(.074,-.196,.0151,.075,.014,.0009,concrete);

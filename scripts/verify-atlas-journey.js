@@ -154,14 +154,21 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   camera.position.set(0,GLOBE_RADIUS+2.16,0);
   const local = new PerspectiveCamera(46,1.6);
   let previous = 0;
-  for (let i = 0; i <= 30; i++) {
-    const t = i / 30;
-    local.position.set(0,2.35+1.13*t,0);
+  let speed = 0;
+  for (let i = 0; i <= 34; i++) {
+    const d = departureDistance(2.24,i/60,true);
+    const t = Math.max(0,(d-2.35)/1.13);
+    local.position.set(0,d,0);
     flight.pose(local,frame,t*t*(3-2*t),true);
     const altitude = flight.camera.position.length() - GLOBE_RADIUS;
     assert(altitude > previous && altitude <= 2.160001, 'Journal return overshot');
-    if (i) assert(altitude - previous < .04, 'Jump at globe handoff');
+    if (i && d>2.31 && d<2.45) {
+      const delta = altitude - previous;
+      assert(delta > .005 && delta < .065 && Math.abs(delta-speed)<.011, 'Stall or jump at globe handoff');
+    }
+    speed = altitude - previous;
     previous = altitude;
+    if (d===3.48) break;
   }
   assert(Math.abs(previous-2.16)<1e-6);
   flight.dispose();

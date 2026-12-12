@@ -72,9 +72,15 @@ export function approachLayer(uniforms) {
         float alpha=depth*.76*fade*min(1.,approach*3.);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
-        vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
+
         if(surface>0.){
-          vec3 map=texture2D(atlas,uv).rgb;
+          vec2 uv=night>.5 ? vec2(.5) : gl_FragCoord.xy/vec2(textureSize(atlas,0));
+          vec3 map=night>.5 ? vec3(0.) : texture2D(atlas,uv).rgb;
+          // Three applies the display tone curve when drawing the planet
+          // to the canvas, but skips it for an intermediate render target.
+          #ifdef TONE_MAPPING
+            map=toneMapping(map);
+          #endif
           float crest=texture(grain,vec3(slope*.068+wind,.337)).r;
           float radius=length((uv-.5)*vec2(1.16,1.));
           float t=surface+.18*(radius-.38)+.36*(crest-.5)+.12*(depth-.5);
@@ -90,7 +96,7 @@ export function approachLayer(uniforms) {
           float cover=smoothstep(1.738+rim,1.879,altitude)*
             (1.-smoothstep(1.891,2.007+rim,altitude));
           fog=mix(fog,cover,night);
-          float high=mix(smoothstep(.39,.61,t),smoothstep(1.879,1.891,altitude),night);
+          float high=night>.5 ? 0. : smoothstep(.39,.61,t);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float frost=(1.-alpha)*fog*mix(.77,1.,night);

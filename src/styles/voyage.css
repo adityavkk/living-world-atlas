@@ -3099,8 +3099,6 @@ body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker)
 
 @media (max-width: 360px) {
   .v-topbar .v-badge-pill { display: none; }
-  .v-topbar [data-action="toggle-rudder"] { position: absolute; top: 50px; left: 0; }
-  .v-topbar .v-compass-bar { justify-self: end; width: calc(100% - 50px); }
   .v-craft-btn { font-size: 11px; }
 }
 
@@ -3116,4 +3114,33 @@ body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker)
 
 @media (max-width: 600px) {
   .v-arrival-sub { white-space: normal; text-wrap: balance; }
+}
+
+
+.v-settings-panel { display: contents; }
+.v-settings-toggle, .v-setting-name { display: none; }
+
+@media (max-width: 560px) {
+  .v-topbar .v-settings-toggle, .v-setting-name { display: inline-flex; }
+  .v-settings-toggle[aria-expanded="false"] + .v-settings-panel { display: none; }
+  .v-settings-toggle[aria-expanded="true"] { color: var(--gold-bright); }
+  .v-settings-panel {
+    position: absolute;
+    left: 0;
+    top: 50px;
+    z-index: 2;
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid var(--v-border);
+    border-radius: 20px;
+    background: #081827;
+    box-shadow: var(--v-shadow-soft);
+  }
+  .v-settings-panel .v-icon-btn {
+    width: 168px;
+    padding: 0 14px;
+    gap: 12px;
+    justify-content: flex-start;
+  }
 }

@@ -650,6 +650,21 @@ async function checkAtlasPlaces(cdp) {
   for (const width of [320, 360, 390]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 740, deviceScaleFactor: 2, mobile: true });
     await sleep(400);
+    const point = await cdp.eval(`(() => {
+      const rect = document.querySelector('.v-settings-toggle').getBoundingClientRect();
+      return { x: rect.x+rect.width/2, y: rect.y+rect.height/2 };
+    })()`);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(200);
+    const tools = await cdp.eval(`[...document.querySelectorAll('.v-settings-panel button')].map(button => {
+      const r = button.getBoundingClientRect();
+      return r.width >= 44 && r.height >= 44 && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })`);
+    await cdp.keyTap('Escape','Escape');
+    const restored = await cdp.eval(`document.activeElement === document.querySelector('.v-settings-toggle[aria-expanded="false"]')`);
+    console.log('[Phone settings]',width,tools,restored);
+    if (tools.length !== 3 || !tools.every(Boolean) || !restored) throw new Error('Phone settings unreachable');
     const dock = await cdp.eval(`[...document.querySelectorAll('.v-craft-btn')].map(button => {
       const r = button.getBoundingClientRect();
       const label = button.querySelector('.v-craft-label');
@@ -684,7 +699,7 @@ async function checkAtlasPlaces(cdp) {
         return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
           r.right > innerWidth || r.bottom > innerHeight;
       }).map(el => el.className || el.tagName);
-      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left button:not([data-action=toggle-rudder]), .v-top-right button')];
+      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left > button:not([data-action=toggle-rudder]), .v-top-right button')];
       for (const el of nav) {
         const b = el.getBoundingClientRect();
         if (b.width < 44 || b.height < 44 || !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))) {
@@ -697,7 +712,7 @@ async function checkAtlasPlaces(cdp) {
         inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < document.querySelector('.v-craft-bar').getBoundingClientRect().top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 10 || journal.clipped.length || !journal.inFrame) {
+    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 8 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
   }

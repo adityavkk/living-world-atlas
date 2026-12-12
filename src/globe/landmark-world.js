@@ -644,13 +644,17 @@ export class LandmarkWorld {
       // Let the night eye adjust from windows to the regional light field.
       const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.15,2.32));
       trip.elapsed += dt * (this.night ? 1-.50*inCloud : 1);
-      if (trip.from || this.distance >= 2.35) {
+      if (trip.from) {
         // Follow the launch arc in reverse, including a mid-flight return.
         this.launch = Math.min(1, this.launch + dt / .42);
         this.distance = 2.35 + 1.13 * this.launch;
         if (this.launch >= 1) return trip.done();
       } else {
-        this.distance = departureDistance(trip.start, trip.elapsed);
+        this.distance = departureDistance(trip.start, trip.elapsed, !!this.returning);
+        if (this.returning) {
+          this.launch = Math.max(0, (this.distance - 2.35) / 1.13);
+          if (this.distance >= 3.48) return trip.done();
+        }
       }
     } else if (this.launch > 0) {
       // Ease the surface camera down as the eye swings over the target.
@@ -719,7 +723,18 @@ export class LandmarkWorld {
         renderer.setScissorTest(enabled);
       }
     }
-    if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1), this.night)) return;
+    if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1), this.night)) {
+      if (this.approach.visible) {
+        const clear = renderer.autoClear;
+        try {
+          renderer.autoClear = false;
+          renderer.render(this.approach,camera);
+        } finally {
+          renderer.autoClear = clear;
+        }
+      }
+      return;
+    }
     this.site.visible = u.approach.value < 1;
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall

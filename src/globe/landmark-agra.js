@@ -246,6 +246,28 @@ export function tajGanj(put,height) {
       townhouse(s*(.039+j*.048),.553+i*.061+.013*rand(),.041,.047,.021+.016*rand(),s,false);
     }
   }
+  // A paved bazaar lane runs up to the south gate. Leave the sightline
+  // through the gate open between market umbrellas and the shade trees.
+  for(let i=0;i<23;i++){
+    const z=.518+.014*i;
+    const y=height(0,z);
+    box(i%4===0?rose:0xd9bc98,0,z,y+.0001,.092,.0138,.0005);
+    for(const s of sides){
+      box(red,s*.026,z,y+.0006,.002,.014,.0004);
+      if(i%4===0)shadeTree(s*.045,z,.015);
+      if(i%4===2){
+        const x=s*.047;
+        post(umber,x,z,y,.0008,.011);
+        box(pick(cloth),x,z,y+.011,.018,.021,.002,0,'terrace',s*.14);
+        box(umber,x,z,y,.013,.018,.005);
+      }
+      if(i%3!==0){
+        const x=s*(.008+rand()*.023);
+        post(pick(cloth),x,z,y+.001,.0016,.005);
+        post(0x72432e,x,z,y+.006,.0012,.0017);
+      }
+    }
+  }
   // Fold the outer lanes around the gardens. Low parapets, groves and
   // small farmsteads continue beyond the denser bazaar plots.
   for(const s of sides)for(let i=0;i<20;i++){

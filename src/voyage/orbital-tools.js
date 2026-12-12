@@ -88,3 +88,31 @@ export function bindOrbitalToolbar(strip) {
   strip.prepend(tools);
   return { close, dispose: () => listeners.abort() };
 }
+
+// Use the same controls at every width. On a phone only the three
+// secondary display and sound settings fold into a disclosure.
+export function bindVoyageSettings(header) {
+  const toggle = header.querySelector('.v-settings-toggle');
+  const panel = header.querySelector('.v-settings-panel');
+  const listeners = new AbortController();
+  const {signal} = listeners;
+  const narrow = matchMedia('(max-width: 560px)');
+  function setOpen(open) {
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+  function dismiss(event) {
+    if (toggle.getAttribute('aria-expanded') === 'true' && !panel.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+  }
+  toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'), {signal});
+  narrow.addEventListener('change', () => setOpen(false), {signal});
+  document.addEventListener('pointerdown', dismiss, {capture:true,signal});
+  document.addEventListener('focusin', dismiss, {signal});
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    setOpen(false);
+    toggle.focus({preventScroll:true});
+  }, {capture:true,signal});
+  return () => listeners.abort();
+}

@@ -7,7 +7,7 @@
 
 import { landmarkCaption } from '../globe/landmark-caption.js';
 import { voyageIcon } from './voyage-icons.js';
-import { orbitalToolbar, bindOrbitalToolbar } from './orbital-tools.js';
+import { orbitalToolbar, bindOrbitalToolbar, bindVoyageSettings } from './orbital-tools.js';
 import { searchKey, placeIndex, renderPlaceResults, navigateResults, createPlaceSearch } from '../ui/place-search.js';
 
 const COMPASS_PX_PER_DEG = 2.4;
@@ -446,6 +446,7 @@ export class VoyageHUD {
     this._el = {};
 
     this._mountHUD();
+    this._disposeSettings = bindVoyageSettings(this._el.topbar);
     if (this._el.orbitalStrip) this._orbitalTools = bindOrbitalToolbar(this._el.orbitalStrip);
     this._bindEvents();
     this._observeCompassWidth();
@@ -465,18 +466,24 @@ export class VoyageHUD {
     this._hudRoot.innerHTML = `
       <header class="v-topbar" data-role="topbar" role="banner" aria-label="World Voyage Odyssey Navigation Bar">
         <div class="v-top-left">
-          <button type="button" class="v-icon-btn" data-action="cycle-sun" title="Lighting: Daylight (Press D)" aria-label="Cycle daylight, twilight, and night">
-            <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
-          </button>
-          <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
-            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
-          </button>
-          <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
-            <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
-          </button>
           <button type="button" class="v-icon-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
             <span class="v-btn-icon" aria-hidden="true">${voyageIcon('search')}</span>
           </button>
+          <button type="button" class="v-pill-btn v-settings-toggle" aria-expanded="false" aria-controls="voyage-settings">Settings</button>
+          <div id="voyage-settings" class="v-settings-panel" role="group" aria-label="Settings">
+            <button type="button" class="v-icon-btn" data-action="cycle-sun" title="Lighting: Daylight (Press D)" aria-label="Cycle daylight, twilight, and night">
+              <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
+              <span class="v-setting-name">Lighting</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
+              <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
+              <span class="v-setting-name">Map fog</span>
+            </button>
+            <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
+              <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
+              <span class="v-setting-name">Mute audio</span>
+            </button>
+          </div>
           <button type="button" class="v-icon-btn" data-action="toggle-rudder" aria-pressed="false" title="Toggle Virtual Brass Rudder" aria-label="Toggle virtual touch rudder">
             <span class="v-btn-icon" aria-hidden="true">${voyageIcon('rudder')}</span>
           </button>
@@ -3079,6 +3086,7 @@ export class VoyageHUD {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._disposeSettings?.();
     this._orbitalTools?.dispose();
     this.closeSearch(false);
 

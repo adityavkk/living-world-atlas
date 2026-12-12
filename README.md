@@ -10,6 +10,8 @@ To browse on the globe, switch to **Satellite** and turn on **Places**. Zoom in 
 
 The globe and country journal share the same controls. From the journal, choose **Caravel**, **Balloon** or **Seaplane** to travel in that country. Choose **Satellite** to close the journal and keep your view.
 
+On a phone, open **Settings** to change the lighting, toggle map fog or mute audio. Tap outside the panel or press Escape to close it.
+
 **Inspect model** opens a turntable in the journal. **Story map** and **Miniature** offer another way to browse the country. A **Visit** button on a story card takes you to that landmark and brings you back to the same card when you leave.
 
 | Action | Mouse or touch | Keyboard |

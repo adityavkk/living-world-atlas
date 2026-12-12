@@ -15,7 +15,7 @@ export function arrivalDistance(distance, target, dt) {
 
 // Both exits take the same route up. The cubic lift from the user's
 // camera meets the constant climb through the deck at matching velocity.
-export function departureDistance(start, elapsed) {
+export function departureDistance(start, elapsed, returning = false) {
   const speed = 1.32;
   const lift = Math.min(.235, Math.max(0, (1.62 - start) / speed));
   if (elapsed < lift) {
@@ -23,11 +23,12 @@ export function departureDistance(start, elapsed) {
     return lerp(start, 1.62, smoothstep(t, 0, 1)) - speed * lift * t * t * (1 - t);
   }
   const d = Math.max(1.62, start) + speed * (elapsed - lift);
-  if (d <= 2.06) return d;
-  // Match the eased orbit arc at its stationary endpoint. Accelerating
-  // into a hard clamp here made the globe skip a whole level of detail.
-  const u = Math.min(1, (d - 2.06) / .29);
-  return 2.06 + .29 * (u + u*u*(1-u));
+  if (!returning) return Math.min(2.35, d);
+  if (d <= 2.35) return d;
+  // Carry excess time through the crossing. The eye is still climbing
+  // when the arc to the saved viewpoint starts to turn.
+  const t = (d - 2.35) / speed;
+  return Math.min(3.48, 2.35 + t * (speed + 2.85 * t));
 }
 
 // Borrow the live voyage scene for the high part of a flight. Only the
@@ -50,15 +51,19 @@ export class LandmarkFlight {
     const basis = frame.clone().invert();
     // Dive along the destination normal into the detailed regional map.
     // Both directions pass through the same geographic footprint.
-    // Once the camera leaves the deck, interpolate from a fixed geographic
-    // range. Continuing to zoom the starting pose while interpolating to
-    // the journal made nearby returns overshoot their saved altitude.
-    const d = Math.min(2.35, local.position.length());
+    // Let the last part of the vertical climb overlap the great-circle
+    // turn. Its range approaches the old ceiling without stopping there.
+    const distance = local.position.length();
+    const d = distance <= 2.18 ? distance : 2.18 - .17 * Math.expm1((2.18-distance)/.17);
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
     const inset = this.imagery?.inParis ? this.imagery.uniforms.uParisFade.value : 0;
     const dive = .75 * inset * (1 - smoothstep(d, 1.84, night ? 2.23 : 2.04));
-    camera.position.copy(local.position).setLength(d * 1.16 * Math.exp(-1.45 * (descent + dive)));
+    const range = d * 1.16 * Math.exp(-1.45 * (descent + dive));
+    // The regional lights have a coarser footprint than the Paris inset.
+    // Ease into their resolution limit before individual texels fill the bay.
+    const floor = night ? .26*(1-inset) : 0;
+    camera.position.copy(local.position).setLength(Math.hypot(range,floor));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
@@ -89,12 +94,15 @@ export class LandmarkFlight {
     // Both views are available along the moving front of the cloud.
     // Each ray reaches just one surface, depending on the cloud height.
     this.surface.value = smoothstep(distance, 1.735, 2.035);
-    if (this.surface.value <= 0) return false;
+    // At night the cloud entirely obscures both scales at its crest.
+    // Switch under full cover and keep the same canvas colour pipeline
+    // for the entire climb, including the handoff to the journal camera.
+    if (this.surface.value <= 0 || (night && distance < 1.885)) return false;
     this.pose(local, frame, back, night);
     this.range = this.camera.position.length() - GLOBE_RADIUS;
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
-    const direct = distance >= 2.35;
+    const direct = night || distance >= 2.35;
     const shadows = renderer.shadowMap.enabled;
     const target = renderer.getRenderTarget();
     const symbols = this.mapSymbols.flatMap(group => group.children.filter(item => item.isGroup && item.visible));
