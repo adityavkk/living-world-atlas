@@ -3209,5 +3209,9 @@ body .v-topbar .v-settings-panel .v-badge-pill { display: inline-flex; margin-le
 /* Keep the choice of craft in focus. Restore the instruments on dismissal. */
 @media (max-width: 640px) {
   #voyage-hud:has(.v-craft-picker[aria-expanded="true"]):not(.is-orbital-journal)
-    :is(.v-compass-bar, .v-arrival-pill) { visibility: hidden; pointer-events: none; }
+    :is(.v-compass-bar, .v-arrival-pill) {
+    transition: none;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
