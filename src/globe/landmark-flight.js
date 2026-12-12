@@ -4,6 +4,13 @@ import { GLOBE_RADIUS } from './globe-engine.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
+// Keep the relief and the street plan in the same projection as the
+// valley narrows. Beyond three times the local range the atlas fills the
+// viewport and the local camera can stay inside its normal depth budget.
+export function valleyScale(distance) {
+  return 2 ** (5.8 * smoothstep(distance, 2.185, 2.35));
+}
+
 export function floodplainLift(distance) {
   return 1.10*smoothstep(distance,1.70,2.10);
 }

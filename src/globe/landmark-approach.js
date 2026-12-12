@@ -34,7 +34,7 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, valleyScale;
       uniform sampler2D atlas, townPlan;
       uniform int cloudSteps;
       varying vec3 ray;
@@ -69,6 +69,7 @@ export function approachLayer(uniforms) {
         vec2 slope=ray.xz/min(-.22,ray.y);
         vec2 wind=vec2(.0019,-.0011)*seconds;
         float reach=floodplain*(1.-night);
+        vec3 eye=cameraPosition/min(3.,valleyScale);
         float above=smoothstep(1.9,2.3,altitude);
         float stepSize=1./float(cloudSteps);
         vec3 scattered=vec3(0.);
@@ -76,8 +77,8 @@ export function approachLayer(uniforms) {
         for(int i=0;i<10;i++){
           if(i>=cloudSteps) break;
           float h=(float(i)+.5)*stepSize;
-          float range=cameraPosition.y-(.72+1.08*h);
-          vec2 xz=cameraPosition.xz-slope*range;
+          float range=eye.y-(.72+1.08*h);
+          vec2 xz=eye.xz-slope*range;
           // Rotate the volume over the plain. A straight vertical sample
           // through a column of voxels reads as a stationary shaft.
           vec2 plumeXZ=mix(xz,mat2(.8,.6,-.6,.8)*xz+vec2(.53*h,-.32*h),floodplain);
@@ -103,7 +104,10 @@ export function approachLayer(uniforms) {
         float alpha=depth*.60*fade*min(1.,approach*3.);
         // Retain a view of the moonlit shoreline through the cloud gaps.
         float bayOpening=limestoneBay*mix(.77,1.,night);
-        alpha*=1.-.4*bayOpening-.19*reach;
+        // Leave the centre optically clear over the river and islands.
+        // Wind-driven clouds still pass along the perimeter of the view.
+        float centre=1.-smoothstep(.13,.61,length(slope-vec2(0.,.15)));
+        alpha*=1.-(.47+.28*centre)*bayOpening-(.5+.4*centre)*reach;
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -149,8 +153,8 @@ export function approachLayer(uniforms) {
           // the approaching reach expose the terrain first, then the
           // roofs, with the perimeter still showing the regional fields.
           if(reach>0.) {
-            vec2 ground=cameraPosition.xz-slope*cameraPosition.y;
-            float scale=exp2(5.8*smoothstep(2.185,2.35,altitude));
+            vec2 ground=eye.xz-slope*eye.y;
+            float scale=valleyScale;
             vec2 lot=ground*scale;
             // Follow the wider valley beyond the two surveyed arms.
             float x=lot.x;
@@ -159,8 +163,8 @@ export function approachLayer(uniforms) {
             float bank=abs(lot.y-trunk);
             float nearBank=1.-smoothstep(.10,.36,bank);
             float outskirts=smoothstep(.32,2.,length(lot));
-            float edge=2.135+rim-.088*outskirts+.015*nearBank;
-            high=smoothstep(edge-.066,edge+.071,altitude);
+            float edge=2.196+rim-.143*outskirts+.003*nearBank;
+            high=smoothstep(edge-.066,min(edge+.048,2.24),altitude);
             // Keep the camera inside the far edge of the landscape.
             high=max(high,smoothstep(1.95,2.52,max(abs(lot.x),abs(lot.y)))*
                 smoothstep(1.78,1.935,altitude));
@@ -183,7 +187,7 @@ export function approachLayer(uniforms) {
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
-          frost*=1.-.72*reach-.59*bayOpening;
+          frost*=1.-(.82+.14*centre)*reach-(.64+.26*centre)*bayOpening;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

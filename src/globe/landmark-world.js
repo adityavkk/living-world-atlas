@@ -10,7 +10,7 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { LandmarkFlight, floodplainLift, arrivalDistance, departureDistance } from './landmark-flight.js';
+import { valleyScale, LandmarkFlight, floodplainLift, arrivalDistance, departureDistance } from './landmark-flight.js';
 import { landscapeSteps } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -52,6 +52,7 @@ function skyDome(uniforms, airborne=false) {
       varying vec3 ray;
       uniform float night, space, seconds, dive, cloudBase, altitude;
       uniform vec3 daySky, dayHorizon;
+      uniform highp sampler3D grain;
       float hash(vec2 p){
         vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
         q+=dot(q,q.yzx+19.19);
@@ -79,9 +80,17 @@ function skyDome(uniforms, airborne=false) {
         vec3 col=mix(horizon,zenith,1.-exp(-h*5.7));
         vec2 p=n.xz*1.94/(h+.087)+vec2(seconds*.012,0.);
         float clouds=.48*noise(p)+.24*noise(2.7*p)+.15*noise(5.6*p)+.09*noise(11.3*p)+.04*noise(29.*p);
+        // The same wind and noise as the descent layer, stretched along
+        // the horizon to leave a few thin, moonlit strands above the water.
+        if(night>0.) {
+          vec3 skySample=vec3(p*vec2(.024,.053)+vec2(.0019,-.0011)*seconds,.355);
+          float vapour=.56*texture(grain,skySample).r+.25*texture(grain,skySample*2.19).r
+            +.13*texture(grain,skySample*4.43).r+.06*texture(grain,skySample*9.73).r;
+          clouds=mix(clouds,.8*vapour+.12,night*.82);
+        }
         float haze=(1.-smoothstep(.0,.28,h))*(1.-night);
         col=mix(col,vec3(1.,.945,.86),.45*haze);
-        col=mix(col,mix(vec3(1.,.985,.94),vec3(.24,.31,.46),night),
+        col=mix(col,mix(vec3(1.,.985,.94),vec3(.19,.265,.405),night),
           smoothstep(cloudBase,cloudBase+.23,clouds)*smoothstep(.002,.122,h)*.9);
         float sun=max(0.,dot(n,normalize(vec3(-.54,.31,-.86))));
         #ifdef LOCAL_HORIZON
@@ -119,7 +128,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
-      floodplain: { value: 0 }, townPlan: { value: null },
+      floodplain: { value: 0 }, valleyScale: { value: 1 }, townPlan: { value: null },
       limestoneBay: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
@@ -720,6 +729,8 @@ export class LandmarkWorld {
     // horizon. The lower hemisphere meets the distant terrain at this colour.
     u.space.value = smoothstep(d, 1.69, 2.35);
     u.altitude.value = d;
+    const plain = u.floodplain.value && !this.night ? smoothstep(d,1.70,2.10) : 0;
+    u.valleyScale.value = plain ? valleyScale(d) : 1;
     u.cloudSteps.value = 4 + this.quality.level * 3;
     u.coverage.value = smoothstep(d, 2.04, this.night ? 2.68 : 2.35);
     u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
@@ -754,8 +765,9 @@ export class LandmarkWorld {
     }
     // Start with a wider view of the floodplain. Keep the flight distance
     // for the globe camera, then lift the local eye along the same sightline.
-    const plain = u.floodplain.value && !this.night ? smoothstep(d,1.70,2.10) : 0;
-    const lift = plain ? floodplainLift(d) : 0;
+    // The first roofs visible between the clouds are the actual scene,
+    // seen from farther away. No miniature garden symbols are needed.
+    const lift = plain ? (d + floodplainLift(d)) * Math.min(3, u.valleyScale.value) - d : 0;
     if (lift>0) {
       camera.position.setLength(d+lift);
       camera.updateMatrixWorld();
@@ -769,7 +781,7 @@ export class LandmarkWorld {
     // beyond the last city blocks, where the terrain meets the sky.
     const approachClearance = this.model.modelId==='eiffel_tower' ?
       .396*smoothstep(d,.92,1.46)*(1-.65*smoothstep(d,1.25,1.62)) : 0;
-    const riverClearance = u.floodplain.value * .22 * (1-smoothstep(d,1.,1.6));
+    const riverClearance = u.floodplain.value * .22 * (1-smoothstep(d,1.,1.6)) + .18*plain;
     this.scene.fog.near = riverClearance + lift + Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' || this.land.clearAir ? 2.02 : 1.68;
     this.scene.fog.far = 1.6*riverClearance + lift + Math.min(2.28+1.38*approachClearance, d + visibility);

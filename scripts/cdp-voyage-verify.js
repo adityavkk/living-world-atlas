@@ -668,6 +668,9 @@ async function checkAtlasPlaces(cdp) {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await sleep(200);
+    if (await cdp.eval("document.querySelector('.v-compass-bar').checkVisibility({visibilityProperty:true})")) {
+      throw new Error('Phone compass visible under open menu');
+    }
     const tools = await cdp.eval(`[...document.querySelectorAll('.v-settings-panel button:not([hidden])')].map(button => {
       const r = button.getBoundingClientRect();
       return r.width >= 44 && r.height >= 44 && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -696,6 +699,15 @@ async function checkAtlasPlaces(cdp) {
       throw Error('Craft picker failed to restore focus');
     }
   }
+  // With the voyage controls showing, Enter belongs to the open dialog.
+  await cdp.eval(`document.querySelector('[data-action="open-search"]').click()`);
+  await sleep(220);
+  if (!await cdp.eval(`document.querySelector('.v-place-search[open]')?.contains(document.activeElement) &&
+    !document.querySelector('.v-bottom-dock').checkVisibility({opacityProperty:true})`)) {
+    throw new Error('Search lost focus or left the voyage shortcut visible');
+  }
+  await cdp.keyTap('Escape','Escape');
+  await sleep(180);
   // Start from a wide country view, then rotate into a phone sheet without
   // closing the journal. Both the controls and the selected place survive.
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });

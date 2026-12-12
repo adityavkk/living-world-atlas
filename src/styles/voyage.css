@@ -2316,7 +2316,7 @@ body.is-satellite-mode .v-rudder-wrap {
   pointer-events: auto;
 }
 
-body:has(.v-place-search[open]) [data-action="open-search"] { opacity: 0; }
+body:has(.v-place-search[open]) :is([data-action="open-search"], .v-bottom-dock) { opacity: 0; }
 .v-place-search[open] { display: flex; flex-direction: column; }
 /* A short list should leave the destination visible below the search box. */
 @media (min-height: 500px) {
@@ -3089,6 +3089,7 @@ body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker)
 /* At phone widths the compass needs a full row to keep heading and wind distinct. */
 @media (max-width: 560px) {
   .v-topbar { grid-template-columns: 1fr auto; }
+  .v-topbar:has(.v-settings-toggle[aria-expanded="true"]) .v-compass-bar { visibility: hidden; }
   .v-topbar .v-compass-bar { grid-area: 2 / 1 / 3 / -1; max-width: 355px; }
   .is-satellite-mode .v-topbar .v-compass-bar { display: none; }
   body:not(.is-satellite-mode) :is(.v-sighting-toast, .v-voyage-tracker) {
