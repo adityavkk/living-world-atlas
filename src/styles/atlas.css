@@ -8809,6 +8809,23 @@ html.keyboard-open .atlas-lens-legend {
   background: linear-gradient(to bottom, #02142642, transparent 17%, transparent 62%, #0613264d 75%, #020d20cb);
 }
 .lx-stage:active { cursor: grabbing; }
+.landmark-explorer [data-lx="restore"] { display: none; }
+.landmark-explorer.lx-clear [data-lx="restore"] {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: var(--lx-edge);
+  top: var(--lx-top);
+  background: rgba(7, 23, 39, .76);
+}
+.landmark-explorer.lx-clear :is(.lx-foot, .lx-top, .lx-right) { display: none; }
+.landmark-explorer.lx-clear .lx-stage { background: none; }
+.landmark-explorer.lx-clear .lx-map-credit { top: auto; bottom: var(--lx-bottom); }
+.landmark-explorer.lx-clear .lx-credit {
+  padding: 3px 6px;
+  background: rgba(7, 23, 39, .86);
+  border-radius: 5px;
+}
 .lx-panning .lx-stage { cursor: move; }
 .landmark-explorer button,
 .lx-group,
@@ -9268,4 +9285,11 @@ html.keyboard-open .atlas-lens-legend {
 
 @media (max-width: 760px) and (min-height: 561px) {
   .lx-map-credit { top: calc(var(--lx-top) + 104px); }
+}
+@media (min-width: 375px) and (max-width: 760px) and (min-height: 561px) {
+  .landmark-explorer:not(.lx-tools):not(.lx-clear) .lx-map-credit {
+    top: calc(var(--lx-top) + 51px);
+    max-width: calc(100% - 2 * var(--lx-edge) - 168px);
+    line-height: 1.25;
+  }
 }

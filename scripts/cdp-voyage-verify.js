@@ -355,6 +355,20 @@ async function checkLandmarkExplorer(cdp, touch) {
   }
   console.log('[Nearby keyboard] End, Home, Escape and focus restoration passed');
   if (touch) {
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:340,y:480,id:4}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await sleep(420);
+  } else await cdp.keyTap('h','KeyH');
+  const clear = () => cdp.eval(`document.querySelector('.lx-foot').offsetWidth===0 &&
+    document.querySelector('[data-lx=restore]').offsetWidth>=44 && document.activeElement.matches('.lx-stage')`);
+  if (!await clear()) throw new Error('Cannot hide explorer controls');
+  await cdp.screenshot(touch ? 'explorer-clean-touch' : 'explorer-clean-desktop');
+  if (touch) await click('restore');
+  else await cdp.keyTap('Escape','Escape');
+  if (await clear() || !await cdp.eval("document.querySelector('.lx-foot').offsetWidth>0"))
+    throw new Error('Explorer controls not restored');
+  console.log('[Full view] Controls hidden and restored', { touch });
+  if (touch) {
     const gesture = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     await gesture('touchStart', [{ x: 300, y: 500, id: 1 }, { x: 450, y: 500, id: 2 }]);
     await gesture('touchMove', [{ x: 265, y: 535, id: 1 }, { x: 545, y: 535, id: 2 }]);
