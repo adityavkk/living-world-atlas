@@ -200,11 +200,12 @@ export function renderVignettesToLayer(vignetteLayer, {
   discoveredSet,
   selectedVignetteId,
   measureCtx,
-  compact
+  compact,
+  phoneMap = false
 }) {
   if (!vignetteLayer || !worldPack) return;
   const pal = worldPack.palette;
-  const iconSize = compact ? 32 : 42;
+  const iconSize = phoneMap ? 25 : compact ? 32 : 42;
   if (measureCtx) {
     measureCtx.save();
     measureCtx.font = '700 11px "Iowan Old Style", "Palatino Linotype", Georgia, serif';
@@ -240,12 +241,13 @@ export function renderVignettesToLayer(vignetteLayer, {
           ${svg}
           <span class="lw-vignette-seal" aria-hidden="true">✓</span>
         </span>
-        <span class="lw-vignette-caption"><span class="lw-vignette-caption-text">${escapeHtml(pillLabel)}</span></span>
+        ${item.captionOffset === null ? '' : `<span class="lw-vignette-caption" style="--lw-caption-x:${item.captionOffset || 0}px"><span class="lw-vignette-caption-text">${escapeHtml(pillLabel)}</span></span>`}
       </button>
     `;
   }).join('');
 
   if (measureCtx) measureCtx.restore();
+  if (phoneMap) return;
 
   for (const txtEl of vignetteLayer.querySelectorAll('.lw-vignette-caption-text')) {
     if (txtEl.scrollHeight > txtEl.clientHeight + 1) {

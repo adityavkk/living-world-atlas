@@ -169,6 +169,21 @@ export function eiffelTower(ctx) {
   }
 
   for (const [y,r] of [[57.6,40.8],[115.7,24.7],[276,11.8]]) {
+    if (hi && y < 60) {
+      // The first gallery wraps an open atrium. Recess the glass pavilions
+      // to let the sun shine through the lattice and across the deck.
+      for (const sign of [-1,1]) {
+        for (const [h,t,w,mat] of [[-4.2,.6,2,'ironBronze'],[-.6,1.36,15,'ironBronze']]) {
+          box(0,y+h,sign*(r-w/2),2*r,t,w,mat);
+          box(sign*(r-w/2),y+h,0,w,t,2*(r-w),mat);
+        }
+        for (const [h,t,length,depth,mat] of [[.76,3.1,32,9,'operaGlass'],[3.86,.46,34,10,'museumBrass']]) {
+          box(0,y+h,sign*32,length,t,depth,mat);
+          box(sign*32,y+h,0,depth,t,length,mat);
+        }
+      }
+      continue;
+    }
     box(0,y-4.2,0,r*2,.86,r*2,'ironDark');
     box(0,y-.6,0,r*2+.64,1.36,r*2+.64,'ironBronze');
     box(0,y+.76,0,r*2-.64,3,r*2-.64,'operaGlass');

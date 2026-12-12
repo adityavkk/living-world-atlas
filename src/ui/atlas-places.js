@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Matrix4, Points, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Matrix4, Points, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { GLOBE_RADIUS, latLonToVec3 } from '../globe/globe-engine.js';
 import { globeClusters } from './landmark-clusters.js';
 import { regionLabels } from './landmark-region-labels.js';
@@ -15,12 +15,13 @@ function markerLayer(globe, sites) {
   });
   geometry.setAttribute('position', positions);
   geometry.setAttribute('occluded', new BufferAttribute(new Uint8Array(sites.length), 1));
-  const uniforms = { dotSize: { value: 10 }, selected: { value: -1 } };
+  const uniforms = { dotSize: { value: 10 }, selected: { value: -1 }, safe: { value: new Vector4() } };
   const dots = new Points(geometry, new ShaderMaterial({
     uniforms, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: `
       attribute float occluded;
       uniform float dotSize, selected;
+      uniform vec4 safe;
       varying float pin, facing;
       void main() {
         vec4 p = modelViewMatrix * vec4(position, 1.);
@@ -29,6 +30,8 @@ function markerLayer(globe, sites) {
         if (occluded > .5 && pin < .5) facing = -1.;
         gl_PointSize = dotSize * (1. + pin * .75);
         gl_Position = projectionMatrix * p;
+        vec2 uv = gl_Position.xy / gl_Position.w;
+        if (any(lessThan(uv, safe.xy)) || any(greaterThan(uv, safe.zw))) facing = -1.;
       }`,
     fragmentShader: `
       varying float pin, facing;
@@ -58,6 +61,11 @@ function markerLayer(globe, sites) {
       world.height = height;
       world.topInset = width <= 600 ? 122 : width <= 860 ? 185 : 130;
       world.bottomInset = 90;
+      // Use the same safe area for projected IDs, cluster badges and
+      // GPU point sprites. Hidden dots must not intercept map gestures.
+      const left = 15, right = width - left;
+      const top = world.topInset + 13, bottom = height - world.bottomInset - 13;
+      uniforms.safe.value.set(2*left/width-1, 1-2*bottom/height, 2*right/width-1, 1-2*top/height);
       earth.worldToLocal(eye.copy(camera.position));
       world.distance = eye.length() - GLOBE_RADIUS;
       world.horizonPixels = height * camera.projectionMatrix.elements[5] * GLOBE_RADIUS /
@@ -69,8 +77,10 @@ function markerLayer(globe, sites) {
           continue;
         }
         point.applyMatrix4(next);
-        projections[2 * i] = (point.x + 1) * width / 2;
-        projections[2 * i + 1] = (1 - point.y) * height / 2;
+        const x = (point.x + 1) * width / 2, y = (1 - point.y) * height / 2;
+        const visible = x >= left && x <= right && y >= top && y <= bottom;
+        projections[2*i] = visible ? x : Infinity;
+        projections[2*i+1] = visible ? y : Infinity;
       }
     },
     hits(x, y, touch) {
@@ -144,15 +154,24 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
     }
     clusters.highlight(browse ? null : hits);
     picker.hidden = false;
-    find('h2').textContent = hits.length + (browse ? ' places in view' : ' places here');
-    results.replaceChildren(...hits.map(({ index }) => {
+    // A badge is anchored at one catalogue site. Sort all other members by
+    // great-circle distance from it, even near the poles or date line.
+    const origin = sites[hits[0].index].landmark;
+    const anchor = latLonToVec3(origin.lat, origin.lon, 1);
+    const ordered = browse ? hits : hits.map(({ index }) => {
+      const { lat, lon } = sites[index].landmark;
+      return { index, km: anchor.angleTo(latLonToVec3(lat, lon, 1)) * 6371 };
+    }).sort((a, b) => a.km - b.km);
+    find('h2').textContent = hits.length + (browse ? ' places in view' : ' places by distance');
+    results.replaceChildren(...ordered.map(({ index, km }, i) => {
       const { country, landmark } = sites[index];
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.place = index;
       button.textContent = landmark.name;
       const subtitle = document.createElement('small');
-      subtitle.textContent = country.name;
+      subtitle.textContent = country.name + (browse ? '' : i === 0 ? ' · Map point' :
+        ' · ' + Math.round(km).toLocaleString() + ' km away');
       button.append(subtitle);
       return button;
     }));

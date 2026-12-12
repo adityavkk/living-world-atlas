@@ -978,6 +978,39 @@ body.living-world-spread .v-port-banner {
   }
 }
 
+/* Keep the illustrated pin centred on its coordinate, independent of caption height. */
+.lw-stage.is-phone-map .lw-vignette {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  animation: none;
+}
+
+.lw-stage.is-phone-map .lw-vignette-art {
+  background: #fbf6ea;
+  border: 1px solid rgba(78, 56, 41, 0.44);
+  box-shadow: 0 2px 4px rgba(78, 56, 41, 0.18);
+}
+
+.lw-stage.is-phone-map .is-selected .lw-vignette-art {
+  border-color: var(--lw-ink);
+  box-shadow: 0 0 0 2px #dfab4f;
+}
+
+.lw-stage.is-phone-map .lw-vignette-caption {
+  position: absolute;
+  left: calc(50% + var(--lw-caption-x));
+  transform: translateX(-50%);
+  top: calc(100% + 1px);
+  box-sizing: border-box;
+}
+
+.lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption {
+  top: auto;
+  bottom: calc(100% + 1px);
+}
+
 /* Let the field card serve as the navigation surface on a narrow map. */
 @media (max-width: 570px) {
   .lw-stage .lw-filter-strip { display: none; }

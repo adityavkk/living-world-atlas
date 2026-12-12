@@ -2997,7 +2997,7 @@ body.voyage-mode .tour-card {
 }
 
 /* Touch / Coarse-Pointer Devices at ANY Viewport Width (including iPad Pro 1366×1024 Landscape) */
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 600px), (hover: none) {
   .v-kbd {
     display: none;
   }

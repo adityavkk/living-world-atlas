@@ -321,7 +321,7 @@ export function buildStoryMapProjection(country, geoEntry, geoData, width, heigh
   const innerLeft = pad.left;
   const innerTop = pad.top;
   const innerW = Math.max(120, width - pad.left - pad.right);
-  const innerH = Math.max(120, height - pad.top - pad.bottom);
+  const innerH = Math.max(pad.focus ? 64 : 120, height - pad.top - pad.bottom);
 
   if (!rawRings.length) {
     const cx = innerLeft + innerW * 0.5;
@@ -448,6 +448,16 @@ export function buildStoryMapProjection(country, geoEntry, geoData, width, heigh
     }
   }
 
+  // A selected offshore story may lie outside the mainland frame. Expand
+  // the view to its coordinates rather than clamping it onto the coast.
+  if (Number.isFinite(pad.focus?.lat) && Number.isFinite(pad.focus?.lon)) {
+    const x = (unwrapLon(pad.focus.lon) - refLon) * cosLat;
+    const y = pad.focus.lat - refLat;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
   const dataW = Math.max(0.008, maxX - minX);
   const dataH = Math.max(0.008, maxY - minY);
   const scale = Math.min(innerW / dataW, innerH / dataH);

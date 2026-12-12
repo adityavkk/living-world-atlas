@@ -1,3 +1,5 @@
+import { landmarkCaption } from '../globe/landmark-caption.js';
+
 // Reproject on every camera change, including the fast zoom to ground.
 // Reserve room for controls
 // and show one clickable label per area, with a count for overlapping sites.
@@ -53,12 +55,8 @@ export function regionLabels(host, world, sites) {
       const hits = world.hits(c.x, c.y, true);
       const site = sites[c.i];
       const count = hits.length > 1 ? ' +' + (hits.length - 1) : '';
-      const name = site.landmark.name.split(/ & | \(| – |, /)[0];
       const limit = (width < 700 ? 24 : 36) - count.length;
-      const words = name.split(' ');
-      while (words.length > 1 && words.join(' ').length > limit) words.pop();
-      if (words.length > 1 && /^(of|the|and|at|de|del|in)$/i.test(words.at(-1))) words.pop();
-      const caption = words.join(' ') + count;
+      const caption = landmarkCaption(site.landmark.name, limit) + count;
       if (button.textContent !== caption) button.textContent = caption;
       button.title = site.landmark.name + ', ' + site.country.name;
       button.setAttribute('aria-label', site.landmark.name + ', ' + site.country.name + count);

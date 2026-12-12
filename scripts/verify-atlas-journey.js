@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import countries from '../dist/data/countries.json' with { type: 'json' };
+import geo from '../dist/data/world-geo.json' with { type: 'json' };
+import { landmarkCaption } from '../src/globe/landmark-caption.js';
+import { arrivalDistance } from '../src/globe/landmark-flight.js';
+import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
+import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
+import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
+
+assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');
+assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathedral');
+for (const fps of [30, 60, 120]) {
+  for (const target of [.23, .69, 1.14]) {
+    let distance = 2.35, cloudFrames = 0;
+    for (let frame = 0; frame < fps * 3 && distance - target > .002; frame++) {
+      const next = arrivalDistance(distance, target, 1 / fps);
+      assert(next < distance && next >= target, 'Arrival stopped or overshot the landmark');
+      if (next > 1.65 && next < 2.35) cloudFrames++;
+      distance = next;
+    }
+    assert(distance - target <= .002 && cloudFrames / fps > .2 && cloudFrames / fps < .5);
+  }
+}
+
+// Coastal and offshore stories must stay at their coordinates even when the
+// field card, captions and adjacent stories compete for the same screen area.
+const shapes = new Map(geo.features.map(f => [f.properties.iso2, f]));
+let checked = 0;
+for (const country of countries) {
+  const { vignettes } = resolveLivingCountryWorld(country);
+  for (const [width, height, card] of [[366, 820, 280], [296, 544, 310]]) {
+    const reserved = [
+      { left: 0, right: width, top: 0, bottom: 104 },
+      { left: 0, right: width, top: height - card, bottom: height }
+    ];
+    for (const focus of vignettes) {
+      const projection = buildStoryMapProjection(country, shapes.get(country.iso2), geo, width, height,
+        { top: 128, bottom: card + 26, left: 25, right: 25, focus });
+      const layout = layoutPhoneVignettes(vignettes, focus, projection, width, height, reserved);
+      assert.equal(layout.placed[0]?.vignette.id, focus.id, 'Missing phone marker for ' + focus.id);
+      for (const { vignette, px, py } of layout.placed) {
+        const { x, y } = projection.projectLatLonRaw(vignette.lat, vignette.lon);
+        assert(px === x && py === y, 'Displaced marker for ' + vignette.id);
+      }
+      layout.reserved.forEach((rect, i, all) => {
+        assert(!all.slice(0, i).some(other => rectsOverlap(rect, other)), 'Overlap at ' + focus.id);
+      });
+      checked++;
+    }
+  }
+}
+console.log(checked, 'portrait Story map layouts and 9 flight timing profiles passed');

@@ -180,7 +180,7 @@ const FINISH = {
   metal: `
     diffuseColor.rgb *= .98 + .13 * weather + .12 * grit;`,
   copper: `
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.17,.095,.045), .65 * smoothstep(.07,.48,weather + .42 * grit));`
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.048,.195,.165), .33 * smoothstep(.07,.48,weather + .42 * grit));`
 };
 
 function courses(tile) {

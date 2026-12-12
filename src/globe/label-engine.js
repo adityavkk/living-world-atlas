@@ -1,3 +1,4 @@
+import { landmarkCaption } from './landmark-caption.js';
 import { GLOBE_RADIUS, latLonToVec3 } from './globe-engine.js';
 import { PHYSICAL_FEATURES, HYDROGRAPHY_KINDS } from '../data/physical-features.js';
 
@@ -2692,7 +2693,7 @@ export class LabelEngine {
 
       const fontSize = isSel ? 11.0 : 10.2;
       const font = `600 ${fontSize}px ${FONT_SANS}`;
-      const shortName = truncateText(lm.name, 22);
+      const shortName = landmarkCaption(lm.name, 24);
       const labelText = `${style.icon} ${shortName}`;
       const textW = this._measureTracked(font, labelText, 0);
 

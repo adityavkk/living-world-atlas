@@ -9,7 +9,7 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { LandmarkFlight } from './landmark-flight.js';
+import { LandmarkFlight, arrivalDistance } from './landmark-flight.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -641,9 +641,12 @@ export class LandmarkWorld {
       this.frame.slerp(this.rotation, ease);
       const turning = this.frame.angleTo(this.rotation) > 0.009;
       const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
-      const inCloud = this.distance > 1.55 && this.distance < 2.5;
-      const travel = this.departure ? ease : this.flight ? 1 - Math.exp(-dt * (inCloud ? 3.5 : 5.1)) : ease;
-      this.distance *= (desired / this.distance) ** travel;
+      if (this.flight && !this.departure && !turning && desired < this.distance) {
+        this.distance = arrivalDistance(this.distance, desired, dt);
+      } else {
+        const travel = this.flight && !this.departure ? 1 - Math.exp(-dt * 5.1) : ease;
+        this.distance *= (desired / this.distance) ** travel;
+      }
       if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
         this.distance = this.zoom;
         this.flight = false;

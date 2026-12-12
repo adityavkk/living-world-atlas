@@ -3,6 +3,15 @@ import { GLOBE_RADIUS } from './globe-engine.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
+// Match the speed of the launch arc through the clouds. Logarithmic zoom
+// alone would rush through the deck for sites with a close home camera.
+export function arrivalDistance(distance, target, dt) {
+  const next = distance * (target / distance) ** (1 - Math.exp(-dt * 5.5));
+  if (distance <= 1.15 || next >= 2.35) return next;
+  const speed = lerp(5.5, 1.13 / .48, smoothstep(distance, 1.15, 1.65));
+  return Math.max(next, Math.min(distance, 2.35) - speed * Math.min(dt, .025));
+}
+
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
@@ -33,7 +42,9 @@ export class LandmarkFlight {
   pose(local, frame, back) {
     const { camera, origin } = this;
     const basis = frame.clone().invert();
-    camera.position.copy(local.position);
+    // Keep a wider regional context until the clouds part. Moving along
+    // the same sightline keeps the destination centred on the live map.
+    camera.position.copy(local.position).multiplyScalar(1.16);
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
@@ -71,7 +82,7 @@ export class LandmarkFlight {
     const sizes = symbols.map(item => item.scale.clone());
     try {
       // Shrink raised pins into their map positions before crossing the clouds.
-      const scale = Math.max(.0001, smoothstep(back, .05, .97));
+      const scale = Math.max(.0001, smoothstep(back, .47, .98));
       symbols.forEach(item => item.scale.multiplyScalar(scale));
       renderer.shadowMap.enabled = false;
       if (!direct) {

@@ -5,6 +5,7 @@
 import { INK_PRIMARY, VIGNETTE_CATEGORIES } from './art-bible.js';
 import { resolveLivingCountryWorld } from './world-synthesizer.js';
 import { CountryTabletop3D } from './country-tabletop-3d.js';
+import { layoutPhoneVignettes } from './story-map-layout.js';
 import {
   buildStoryMapProjection,
   computeHeroGeoLabels,
@@ -442,15 +443,18 @@ export class LivingWorldStage {
       worldPack: this._worldPack,
       mode: this._mode
     });
+    if (this._mode === 'story' && window.innerWidth < 600) this._layoutAndRenderStoryMap();
   }
 
   _closeFieldCard() {
     if (!this._el.fieldCard) return;
+    const wasOpen = !this._el.fieldCard.hidden;
     this._el.fieldCard.classList.remove('is-visible');
     this._el.fieldCard.hidden = true;
     this.rootEl.classList.remove('has-field-card');
     this._selectedVignette = null;
     this._el.vignetteLayer?.querySelectorAll('.lw-vignette.is-selected').forEach((el) => el.classList.remove('is-selected'));
+    if (wasOpen && this._mode === 'story' && window.innerWidth < 600) this._layoutAndRenderStoryMap();
   }
 
   _layoutAndRenderStoryMap() {
@@ -460,7 +464,10 @@ export class LivingWorldStage {
 
     const nextWidth = Math.round(rect.width);
     const nextHeight = Math.round(rect.height);
-    const layoutKey = `${this._country?.iso2 || ''}|${this._activeCategory}|${this._fullSpread ? 1 : 0}|${nextWidth}x${nextHeight}`;
+    const phoneMap = window.innerWidth < 600 && nextHeight > nextWidth;
+    const cardHeight = phoneMap && !this._el.fieldCard.hidden ? this._el.fieldCard.offsetHeight + 16 : 0;
+    const cardKey = phoneMap ? `${cardHeight}:${this._selectedVignette?.id || ''}` : '';
+    const layoutKey = `${this._country?.iso2 || ''}|${this._activeCategory}|${this._fullSpread ? 1 : 0}|${nextWidth}x${nextHeight}|${cardKey}`;
     if (layoutKey === this._lastLayoutKey && this._projection) return;
     this._lastLayoutKey = layoutKey;
 
@@ -477,7 +484,11 @@ export class LivingWorldStage {
     const compact = this._height < 560 || this._width < 760;
     const veryCompact = this._height < 420;
     this.rootEl.classList.toggle('is-compact', compact);
-    const pad = {
+    this.rootEl.classList.toggle('is-phone-map', phoneMap);
+    const pad = phoneMap ? {
+      top: 128, bottom: cardHeight ? cardHeight + 26 : 56, left: 25, right: 25,
+      focus: this._selectedVignette || this._worldPack.vignettes?.[0]
+    } : {
       top: veryCompact ? 80 : compact ? 92 : 136,
       bottom: veryCompact ? 40 : compact ? 44 : 52,
       left: compact ? 48 : 58,
@@ -515,6 +526,7 @@ export class LivingWorldStage {
     const filterRect = toLocalRect(this._el.filterStrip, compact ? 8 : 10);
     const cartoucheRect = toLocalRect(this.rootEl.querySelector('[data-role="cartouche"]'), compact ? 8 : 12);
     this._keepOutRects = [
+      cardHeight ? { left: 0, right: this._width, top: this._height - cardHeight, bottom: this._height } : null,
       toLocalRect(this.rootEl.querySelector('.lw-toolbar'), compact ? 6 : 8),
       { left: 0, top: 0, right: this._width, bottom: compact ? 58 : 64 },
       cartoucheRect || { left: 0, top: 52, right: compact ? 250 : 300, bottom: compact ? 116 : 148 },
@@ -538,6 +550,9 @@ export class LivingWorldStage {
 
     this._resolvedRoutes = resolveLivingRoutes(this._worldPack, this._projection, this._width, this._height);
 
+    const phoneLayout = phoneMap && layoutPhoneVignettes(
+      filtered, this._selectedVignette, this._projection, this._width, this._height, this._keepOutRects
+    );
     const measureCtx = this._liveCtx || this._staticCanvas?.getContext?.('2d') || null;
     if (measureCtx) {
       measureCtx.save();
@@ -547,7 +562,7 @@ export class LivingWorldStage {
     this._heroGeoLabels = computeHeroGeoLabels({
       worldPack: this._worldPack,
       projection: this._projection,
-      keepOutRects: this._keepOutRects,
+      keepOutRects: phoneLayout ? phoneLayout.reserved : this._keepOutRects,
       resolvedRoutes: this._resolvedRoutes,
       width: this._width,
       height: this._height,
@@ -559,15 +574,18 @@ export class LivingWorldStage {
       left: g.rect.left - 2, right: g.rect.right + 2, top: g.rect.top - 2, bottom: g.rect.bottom + 2
     }));
 
-    this._placedVignettes = layoutStoryVignettes(visible, this._projection, bounds, this._keepOutRects, labelCorridors);
+    this._placedVignettes = phoneLayout ? phoneLayout.placed : layoutStoryVignettes(visible, this._projection, bounds, this._keepOutRects, labelCorridors);
+    const focusedId = phoneMap && document.activeElement?.dataset.vignetteId;
     renderVignettesToLayer(this._el.vignetteLayer, {
       worldPack: this._worldPack,
       placedVignettes: this._placedVignettes,
       discoveredSet: this._getDiscoveredSet(),
       selectedVignetteId: this._selectedVignette?.id || null,
       measureCtx: this._liveCtx || this._staticCanvas?.getContext?.('2d') || null,
-      compact
+      compact,
+      phoneMap
     });
+    if (focusedId) this._el.vignetteLayer.querySelector(`[data-vignette-id="${CSS.escape(focusedId)}"]`)?.focus({ preventScroll: true });
     this._measuredVigRects = measureRenderedVignetteRects(this._el.vignetteLayer, rect);
     this._paintStaticPlate();
     this._updateDiscoveryPill();

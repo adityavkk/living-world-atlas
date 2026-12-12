@@ -4,6 +4,7 @@
 import { MARINE_ART_KEYS, STRICT_SEA_ART_KEYS, STRICT_LAND_ART_KEYS } from './art-library.js';
 import {
   clamp,
+  rectsOverlap,
   isPointInAnyPoly,
   ringIndexOf,
   snapPointInsidePolys,
@@ -18,6 +19,44 @@ import {
 } from './story-map-labels.js';
 
 export { isOpenOceanLabel, computeHeroGeoLabels, computeStoryMapLabels };
+
+// On a phone there isn't room to repel illustrated callouts without moving
+// them across entire regions. Keep the art on its coordinate and fit captions
+// in a second pass. Next Wonder still cycles through co-located stories.
+export function layoutPhoneVignettes(vignettes, selected, projection, width, height, keepOuts) {
+  const reserved = [...keepOuts];
+  const fits = rect => rect.left >= 2 && rect.right <= width - 2 &&
+    rect.top >= 2 && rect.bottom <= height - 2 && !reserved.some(r => rectsOverlap(r, rect));
+  const firstInCategory = new Map();
+  for (const v of vignettes) {
+    if (!firstInCategory.has(v.category)) firstInCategory.set(v.category, v);
+  }
+  const ordered = new Set([selected, ...firstInCategory.values(), ...vignettes]);
+  const placed = [];
+  for (const vignette of ordered) {
+    if (!vignette) continue;
+    const { x, y } = Number.isFinite(vignette.lat) && Number.isFinite(vignette.lon)
+      ? projection.projectLatLonRaw(vignette.lat, vignette.lon)
+      : { x: vignette.x * width, y: vignette.y * height };
+    const rect = { left: x - 22, right: x + 22, top: y - 22, bottom: y + 22 };
+    if (!fits(rect)) continue;
+    reserved.push(rect);
+    placed.push({ vignette, px: x, py: y, trueX: x, trueY: y, captionOffset: null });
+  }
+  for (const item of placed) {
+    const cx = clamp(item.px, 58, width - 58);
+    for (const above of [item.py < projection.box.cy, item.py >= projection.box.cy]) {
+      const top = item.py + (above ? -59 : 23);
+      const rect = { left: cx - 54, right: cx + 54, top, bottom: top + 36 };
+      if (!fits(rect)) continue;
+      item.captionAbove = above;
+      item.captionOffset = cx - item.px;
+      reserved.push(rect);
+      break;
+    }
+  }
+  return { placed, reserved };
+}
 
 /**
  * Zero-Foreign-Country, Strict-Drift-Cap, Zero-Overlap Vignette Placement Engine:

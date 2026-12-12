@@ -832,6 +832,7 @@ export class WorldSensor {
 
       this._beaconRoot.add(group);
       this._beacons.push({
+        screen: new THREE.Vector3(),
         group,
         spire,
         orb,
@@ -1639,6 +1640,8 @@ export class WorldSensor {
       return;
     }
     this._beaconRoot.visible = true;
+    const canvas = this.globe?.renderer?.domElement;
+    const width = canvas?.clientWidth, height = canvas?.clientHeight;
 
     for (let i = 0; i < BEACON_POOL_SIZE; i++) {
       const b = this._beacons[i];
@@ -1651,6 +1654,25 @@ export class WorldSensor {
       if (fade <= 0.015) {
         b.group.visible = false;
         continue;
+      }
+      // The pool is nearest first. Suppress only the more distant
+      // beacon when perspective brings neighbouring sites together.
+      if (width && height && this.globe.camera) {
+        const point = b.screen.copy(b.group.position).project(this.globe.camera);
+        let overlap = false;
+        for (let j = 0; j < i; j++) {
+          const other = this._beacons[j];
+          if (!other.active || !other.group.visible) continue;
+          if (Math.hypot((point.x - other.screen.x) * width / 2,
+                         (point.y - other.screen.y) * height / 2) < 36) {
+            overlap = true;
+            break;
+          }
+        }
+        if (overlap) {
+          b.group.visible = false;
+          continue;
+        }
       }
       b.group.visible = true;
 

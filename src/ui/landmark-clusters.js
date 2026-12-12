@@ -101,6 +101,8 @@ export function globeClusters(host, world) {
         const a = Math.atan2(y-v, x-u);
         group.x = u + 20 * Math.cos(a);
         group.y = v + 20 * Math.sin(a);
+        group.x = Math.max(15, Math.min(width-15, group.x));
+        group.y = Math.max(world.topInset+13, Math.min(height-world.bottomInset-13, group.y));
       }
       // At the limb keep just one point per group. All sites remain
       // pickable via the original projected centres as the globe turns.
