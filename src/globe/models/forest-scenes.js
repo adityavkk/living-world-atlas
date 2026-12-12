@@ -59,23 +59,51 @@ const forests = {
     grove('oak',3,42,17,83,46,79);
     flowers(-16,69,12,'violetBloom',8);
   },
-  Dja({grove,river}) {
+  Dja({grove,river,stem,flowers}) {
     river([-12,49,79,51,-15],23);
     grove('kapok',5,-61,-42,52,-69,145);
     grove('rain',5,-51,-8,46,1,79);
-    grove('fan',2,-57,87,47,96,69);
-  },
-  SGang({grove,river,round,oval,slab}) {
-    river([40,83,86,74,31],17,true);
-    grove('fir',8,-80,-52,83,-53,147);
-    for (const [x,h] of [[-72,67],[-35,112],[6,96],[55,128]]) {
-      round(x,21,12,8,h,'woodWarm',11);
-      for(let i=26;i<h;i+=27) {
-        for(const s of [-1,1]) oval(x+s*5,29,i+9,3,2.8,3,'archShadow');
-        slab(x,32,i,6,7,7,'woodDark');
-        slab(x,29,i-6,13,3,2,'terracottaDk');
-      }
+    for(const [x,z,h] of [[-27,17,76],[33,22,59]]){
+      stem(x,z,11,h,'fan');
+      flowers(x+8,z+5,12,'coralPink',4);
     }
+  },
+  SGang({grove,river,round,oval,slab,truss,rock},ctx) {
+    river([52,89,93,80,41],14,true);
+    grove('fir',10,-78,-73,72,-77,151);
+    // Remnants of the house frames inland from the seaward row of
+    // weathered red cedar poles. Keep the outer faces above high tide.
+    for(const x of [-54,31]){
+      for(const s of [-1,1]){
+        const u=x+32*s;
+        round(u,-27,10,3.7,31,'woodDark');
+        round(u,-56,10,3.7,24,'woodDark');
+        truss([u,-56,32],[u,-27,38],5,6,'woodWarm');
+        truss([u,-53,13],[u,-13,13],6,4,'woodDark');
+      }
+      truss([x-34,-27,40],[x+34,-27,40],6,6,'woodWarm');
+    }
+    for(const [x,z,h,num] of [[-72,6,62,2],[-35,1,112,3],[6,9,93,3],[55,0,127,4]]){
+      const timber=num===3?'woodWarm':'cocoaHill';
+      round(x,z,10,7,h,timber,11);
+      for(let j=0;j<num;j++){
+        const y=18+j*(h-8)/num,w=9.5-j*.49;
+        const beak=(j+num)%2;
+        oval(x,z+6,y+10,w,6,11,timber);
+        for(const s of [-1,1]){
+          oval(x+s*w*.47,z+10,y+13,4,2.1,2.95,'woodDark');
+          oval(x+s*w*.48,z+11.1,y+13,2.8,1.5,1.92,'travertine');
+          oval(x+s*w*.48,z+12.4,y+13,1.28,.6,1.57,'archShadow');
+          truss([x+s,z+10,y+16],[x+s*w,z+6,y+18],2.3,3,timber);
+          if(ctx.hi)oval(x+s*w*.69,z+8,y+7,2,1.8,3,'terracottaDk');
+        }
+        truss([x,z+11,y+14],[x,z+13+beak*5,y+8],3.5,4,'woodWarm');
+        oval(x,z+11,y+4,6,1.5,2.1,'woodDark');
+        slab(x,z+12,y+4,8,1.4,1,'terracottaDk');
+      }
+      if(num===3)for(const s of [-1,1])round(x+s*4,z,h+8,1.8,7,timber,3);
+    }
+    for(let i=0;i<20;i++)rock(93*Math.sin(i*2.39),39+7*Math.sin(i),12,5,3,2+i%3,'granite');
   },
   'Dzanga Bai'({grove,pool,animal}) {
     grove('kapok',7,-87,-39,84,-49,122);

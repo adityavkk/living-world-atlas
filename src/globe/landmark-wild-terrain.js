@@ -3,7 +3,7 @@ const { abs, sin, cos, min, max, hypot } = Math;
 const { smoothstep, lerp, clamp } = MathUtils;
 
 // Continue the exact banks from the turntable out into the landscape.
-// The position of a river mouth on the model rim is scaled with its prop
+// Mouth positions on the model rim scale with the original tree
 // layout. Farther out the river can widen and follow the local valley.
 export function forestWaterways(survey, scale, level, phase) {
   if (!survey) return null;
@@ -24,9 +24,8 @@ export function forestWaterways(survey, scale, level, phase) {
       const far=coast ? 0 : outer*(radius+.011*cos(12*u+phase));
       shore=min(shore,(beach?bank:abs(bank))-channel-far);
     }
-    const beach=smoothstep(shore,.002,coast?.067:.032);
     const forest=level+.0003+smoothstep(r,.125,.29)*max(.006,y+.015);
-    return lerp(level-.013,forest,smoothstep(shore,-.01,.008)*(.83+.17*beach));
+    return lerp(level-.013,forest,smoothstep(shore,-.013,.008));
   }
   return {terrain, coast};
 }

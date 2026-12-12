@@ -20,6 +20,7 @@ import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { semonkongWidth } from '../src/globe/landmark-waterways.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
+import { siteProportions } from '../src/globe/models/site-forms.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
 // Globe multiplies the material albedo into the vertex colour once.
@@ -324,6 +325,13 @@ function checkLandscape(landmark, country, model, label) {
   const rivers=model.group.userData.rivers;
   if (rivers) {
     forestOutlets++;
+    const anchors=/SGang/.test(landmark.name)?[[-72,6],[-35,1],[6,9],[55,0]]:
+      /Dja Faunal/.test(landmark.name)?[[-27,17],[33,22]]:[];
+    const scale=siteProportions(model.modelId,model.form);
+    for(const [u,v] of anchors)for(const dx of [-8,8])for(const dz of [-8,8]){
+      const x=(u+dx)*scale.width/1000,z=(v+dz)*scale.depth/1000;
+      assert.equal(ground(x,z),landscape.heightAt(x,z),label+' submerged shore detail');
+    }
     assert(landscape.caps.some(mesh=>mesh.userData.riverbed),label+' double river surface');
     for (const side of [-1,1]) {
       for(let k=1;k<=10;k++){
