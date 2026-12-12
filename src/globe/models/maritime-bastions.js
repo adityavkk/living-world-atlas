@@ -1,5 +1,5 @@
 import { ExtrudeGeometry, Shape } from 'three';
-import { HALF_PI, addBox, addCyl, addDome, addGableRoof, addPoly, addPyramid,
+import { HALF_PI, addArchedWall, addBox, addCyl, addDome, addGableRoof, addPoly, addPyramid,
   addSphere, addStrut, addTree, attachMesh } from './primitives.js';
 import { portal, sides } from './architecture-details.js';
 
@@ -151,34 +151,87 @@ function kuntaKinteh(ctx) {
 
 function capeCoast(ctx) {
   foundation(ctx);
-  const point = [[-118,-25],[-75,-87],[63,-91],[107,-42],[118,23],
-    [86,62],[23,47],[-30,68],[-92,51]];
-  terrace(ctx,point,12,15,'granite');
-  terrace(ctx,point,27,4,'travertineLt');
-  // Elmina's red-roofed keep and the longer white arcades at Cape Coast
-  // face the shared parade ground from different sides of the headland.
-  gallery(ctx,-49,31,-44,66,48,3,5,'whitewash','terracotta');
-  gallery(ctx,38,31,-48,98,39,2,8,'whitewash','terracottaDk');
-  block(ctx,-78,31,-13,29,79,35,'whitewash');
-  block(ctx,-78,108,-13,32,4,38,'limestone');
-  addPyramid(ctx,0.018,0.017,'terracotta',-0.078,0.112,-0.013);
-  for (let i=0;i<3;i++) block(ctx,-78,46+i*22,5,7,11,2,'archShadow');
-  for (let i=0;i<7;i++) portal(ctx,0.002+i*0.012,0.031,-0.024,0.012,0.021,'whitewash');
-  block(ctx,38,52,-23,91,3,12,'limestone');
-  for (const s of sides) {
-    block(ctx,85*s,31,8,21,28,56,'whitewash');
-    addCyl(ctx,0.024,0.029,0.042,8,'whitewash',s*0.084,0.019,0.041);
-    addCyl(ctx,0.025,0.026,0.004,8,'travertineLt',s*0.084,0.061,0.041);
-    for (let j=0;j<5;j++) {
-      const a=j*Math.PI/4;
-      block(ctx,s*84+23*Math.cos(a),65,41+23*Math.sin(a),10,6,5,'whitewash',HALF_PI-a);
+  const white='whitewash', cap='marbleWarm', sill='travertineLt';
+  const rock=[[-128,-18],[-96,-80],[66,-92],[123,-43],[138,4],[121,47],
+    [79,82],[55,68],[-53,68],[-102,80],[-133,36]];
+  terrace(ctx,rock,10,15,'basalt');
+  terrace(ctx,rock,25,5,'granite');
+  // Angled headland, open courtyard and stepped seaward terrace. The
+  // limewash stops short of the dark intertidal rock at the waterline.
+  const apron=[[-122,-21],[-87,-73],[66,-78],[115,-36],[128,12],[112,47],
+    [81,76],[55,58],[-55,58],[-99,72],[-125,34]];
+  terrace(ctx,apron,27,27,white);
+  terrace(ctx,apron,54,3,sill);
+  const edge=[[-122,-21],[-125,34],[-99,72],[-55,58],[55,58],[81,76],[112,47],[128,12],[115,-36]];
+  course(ctx,edge,56,7,5,white);
+  course(ctx,edge,62,2,6,cap);
+  // Regular pairs of projecting white parapets and the narrow openings
+  // between them follow the full broken line of the Atlantic facade.
+  for(let j=1;j<edge.length;j++) {
+    const [x,z]=edge[j-1],[u,v]=edge[j],yaw=Math.atan2(z-v,u-x);
+    const L=Math.hypot(x-u,z-v),n=Math.round(L/13);
+    for(let k=0;k<n;k++) {
+      const X=x+(u-x)*(k+.5)/n,Z=z+(v-z)*(k+.5)/n;
+      block(ctx,X,64,Z,L/n-4.4,6,5,white,yaw);
+      if(ctx.hi) block(ctx,X,70,Z,L/n-3.8,1,5.8,cap,yaw);
+      if((k+j)%2 && (Math.abs(X)>40 || j!==4)) {
+        block(ctx,X,39,Z,3.2,7,2,'operaGlass',yaw);
+        block(ctx,X,46,Z,5,1.5,3,cap,yaw);
+      }
     }
   }
-  course(ctx,[[84,41],[23,37],[-28,55],[-84,41]],30,18,9,'whitewash');
-  course(ctx,[[84,41],[23,37],[-28,55],[-84,41]],48,3,10,'limestone');
-  portal(ctx,-0.029,0.028,0.059,0.026,0.025,'whitewash');
-  block(ctx,-29,13,72,27,15,27,'granite');
-  for (let i=0;i<5;i++) block(ctx,-29,13,88+i*5,24,13-i*2.5,5,'limestone');
+  // A deeply recessed sea gate and the dark rock-cut landing below it.
+  block(ctx,-24,25,63,29,5,28,'granite');
+  block(ctx,-24,30,59,16,20,2,'archShadow');
+  addArchedWall(ctx,.027,.025,.009,.012,.018,white,-.024,.030,.063);
+  block(ctx,-24,55,63,30,2,12,cap);
+  for(let i=0;i<9;i++) block(ctx,-24,12,79+4*i,23,17-i*1.8,4.2,'graniteLt');
+  // Cape Coast's lower white galleries face a paved court. A higher
+  // red-roofed keep recalls Elmina on the western end of the headland.
+  gallery(ctx,21,57,-48,130,34,2,13,white);
+  block(ctx,21,101,-48,132,4,36,cap);
+  block(ctx,21,105,-48,128,2,32,'graniteLt');
+  course(ctx,[[-44,-31],[86,-31],[86,-65],[-44,-65],[-44,-31]],105,4,3,white);
+  for(let i=0;i<10;i++){
+    const x=-37.5+13*i;
+    addArchedWall(ctx,.013,.022,.004,.009,.018,white,x*.001,.057,-.020);
+    block(ctx,x,79,-25,13,2,16,cap);
+    if(ctx.hi) {
+      block(ctx,x,81,-18,13,1,1,'ironDark');
+      block(ctx,x,86,-18,13,1,1,'ironDark');
+      for(const t of [-5,0,5]) block(ctx,x+t,81,-18,.8,6,.8,'ironDark');
+    }
+  }
+  gallery(ctx,-67,57,-43,44,44,3,4,white,'terracottaDk');
+  block(ctx,-91,57,-16,25,51,45,white);
+  addPyramid(ctx,.015,.011,'terracotta',-.091,.108,-.016);
+  block(ctx,-91,71,6,6,12,2,'operaGlass');
+  block(ctx,-91,90,6,6,12,2,'operaGlass');
+  // The thick returns wrap the court and finish in projecting bastions.
+  for(const s of sides) {
+    const x=s*84;
+    block(ctx,x,56,4,22,22,55,white);
+    block(ctx,x,78,4,25,3,57,cap);
+    block(ctx,x+s*10,81,4,4,5,57,white);
+    for(let i=0;i<5;i++) block(ctx,x,59,-15+10*i,23,13,5,'operaGlass');
+    for(let i=0;i<9;i++) block(ctx,x-s*18,57,27-i*4,13,2.6*(i+1),4.2,'limestone');
+    addCyl(ctx,.018,.021,.036,12,white,x*.001,.043,.041);
+    addCyl(ctx,.019,.019,.003,12,cap,x*.001,.079,.041);
+    for(let k=0;k<9;k++) {
+      const a=k*Math.PI*2/9;
+      block(ctx,x+16*Math.sin(a),82,41+16*Math.cos(a),7,5,4,white,a);
+    }
+  }
+  block(ctx,20,57,9,68,1,43,'limestone');
+  // Small flag above the central roofline.
+  addCyl(ctx,.0007,.001,.032,6,'ironDark',.019,.107,-.048);
+  for(const [i,colour] of ['emerald','gold','crimson'].entries()) block(ctx,28,131+4*i,-48,18,4,1,colour);
+  block(ctx,28,135,-48,3,3,1.2,'pitchTar');
+  for(let i=0;i<26;i++) {
+    const x=-119+9.5*i,z=74+6*Math.cos(4*i)-.002*x*x;
+    if(Math.abs(x+24)<17) continue;
+    addPoly(ctx,'dodeca',.010,'basalt',x*.001,.016,z*.001,1.1,.73+.21*Math.sin(i),.84,1.2*i);
+  }
 }
 
 function valletta(ctx) {

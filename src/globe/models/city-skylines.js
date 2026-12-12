@@ -1,3 +1,4 @@
+import { kunstmuseum } from './kunst-museum.js';
 import { skanderbeg } from './clock-square.js';
 import { CylinderGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addDome, addSphere, addTree, addTorus,
@@ -197,22 +198,7 @@ function whiteCity(ctx) {
 function vaduz(ctx) {
   // The Kunstmuseum's polished basalt volume spans a long recessed lobby.
   // A shorter side wing leaves the older gables visible along Städtle.
-  addBox(ctx,.133,.049,.085,'pitchTar',.030,.039,-.037);
-  addBox(ctx,.115,.025,.066,'operaGlass',.03,.014,-.045);
-  addBox(ctx,.135,.0017,.087,'ironDark',.030,.088,-.037);
-  addBox(ctx,.127,.0015,.079,'basalt',.030,.0897,-.037);
-  for(const s of sides) {
-    addBox(ctx,.013,.025,.085,'pitchTar',.03+s*.06,.014,-.037);
-    addBox(ctx,.001,.005,.056,'ironDark',.03+s*.0665,.042,-.041);
-  }
-  addBox(ctx,.115,.002,.023,'titanium',.03,.037,-.001);
-  for(let i=-4;i<=4;i++) {
-    const x=.03+i*.0115;
-    addBox(ctx,.011,.02,.002,i%3?'glassSky':'windowAmber',x,.015,-.005);
-    addBox(ctx,.001,.023,.006,'titanium',x-.0055,.014,-.004);
-    addBox(ctx,.011,.001,.003,'ironDark',x,.031,-.003);
-    if(i%2) addBox(ctx,.001,.004,.003,'windowAmber',x,.032,.005);
-  }
+  kunstmuseum(ctx);
   // Narrow Swiss houses with projecting eaves, green shutters and a
   // decorated civic gable frame the square beside the modern gallery.
   for(let i=0;i<3;i++) {
@@ -271,12 +257,6 @@ function vaduz(ctx) {
     addCyl(ctx,.001,.0015,.024,6,'ironDark',x,.015,z);
     addSphere(ctx,.003,8,5,'lanternWarm',x,.04,z);
   }
-  for(const [x,z,jacket] of [[-.023,.012,'slateBlue'],[-.015,.017,'vermilion'],[.06,.07,'ochrePlaza'],[-.039,.079,'emerald']]) {
-    addBox(ctx,.003,.007,.003,'ironDark',x,.015,z);
-    addCyl(ctx,.0024,.002,.007,6,jacket,x,.022,z);
-    addSphere(ctx,.002,7,5,'adobe',x,.031,z);
-  }
-
 }
 
 export const modernCities = { EG:alexandria, XK:pristina, ER:asmara, QA:doha, IL:whiteCity, LI:vaduz };

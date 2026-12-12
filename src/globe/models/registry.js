@@ -1,3 +1,4 @@
+import * as bran from './bran.js';
 import * as clock from './clock-square.js';
 import * as shores from './city-shores.js';
 import * as hills from './city-hills.js';
@@ -22,6 +23,7 @@ export const BESPOKE_BUILDERS = {
   ...bridges.builders,
   ...quarters.builders,
   ...forums.builders,
+  ...bran.builders,
   ...clock.builders,
   ...hills.builders,
   ...shores.builders,
@@ -46,6 +48,7 @@ export const REGIONAL_RULES = [
   ...bridges.rules,
   ...quarters.rules,
   ...forums.rules,
+  ...bran.rules,
   ...clock.rules,
   ...hills.rules,
   ...shores.rules,

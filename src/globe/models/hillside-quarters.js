@@ -62,9 +62,16 @@ export function oldNisa(ctx) {
   court(39,11,33,24);
   for (const s of sides) for (const t of sides) {
     const x=39+s*15,z=11+t*15;
-    p.slab(x,z,50,12,12,3,'limestone');
-    p.round(x,z,53,5,2,'travertine',6);
-    p.round(x,z,55,3.6,t>0 ? 2 : 7+s*2,'limestone',4.3);
+    p.slab(x,z,50,13,13,2,'travertine');
+    p.slab(x,z,52,11,11,1.5,'limestone');
+    p.round(x,z,53.5,4.6,1.5,'travertineLt',5.5);
+    p.round(x,z,55,4,1.2,'marbleWarm',4.6);
+    p.round(x,z,56,3.5,t>0 ? 2 : 8+s*3,'limestone',4);
+    if(ctx.hi) {
+      const rim=t>0?58:64+s*3;
+      p.rock(x+1,z-1,rim,2.6,2.3,1.3,'travertineLt');
+      for(const side of sides) p.slab(x+side*5,z,52,1,11,1,'marbleWarm');
+    }
   }
   court(-44,9,30,18);
   const circle=[];
@@ -73,6 +80,25 @@ export function oldNisa(ctx) {
     circle.push([-44+sin(a)*21,9+cos(a)*21,13-7*cos(a)+sin(4*a)]);
   }
   wall(circle,4);
+  // Low surviving plinths line the Round Hall. Keep the exposed floor
+  // and doorway clear so the circular plan reads from the lower view.
+  for(let i=1;i<12;i++) {
+    const a=i*PI/6;
+    p.slab(-44+17*sin(a),9+17*cos(a),50,5,4,3+i%3,'adobe',a);
+  }
+  if(ctx.hi) {
+    for(let i=0;i<14;i++) {
+      const x=25+(i%5)*7,z=6+Math.floor(i/5)*6;
+      p.slab(x,z,50,6.7,5.6,.4+(i%3)*.15,i%3?'travertine':'sandstone');
+    }
+    // Shielded amber path markers at the entrance to the excavation.
+    for(const s of sides) for(const z of [49,79,98]) {
+      const x=s*(z===49?6:9);
+      p.round(x,z,49,1.3,2.5,'ironBronze');
+      p.round(x,z,51.5,1,1,'lanternWarm');
+      p.round(x,z,52.5,1.2,.4,'ironDark');
+    }
+  }
   for (let j=0; j<2; j++) {
     const x=-76+81*j;
     wall([[x,-26,11],[x,-56,23],[x+62,-56,18],[x+62,-32,7]],5);

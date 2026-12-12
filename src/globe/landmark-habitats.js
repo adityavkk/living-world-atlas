@@ -33,6 +33,10 @@ const habitats = {
 function profile(landmark, country, model, biome) {
   const { name, lat } = landmark, { iso2 } = country;
   const { modelId: id, variant } = model;
+  if (/sidi bou said/i.test(name)) return 'orchard';
+  if (/bran castle/i.test(name)) return 'alpine';
+  if (/cape coast/i.test(name)) return 'cay';
+  if (id==='narikala') return 'orchard';
   if (id === 'coastal_dunes') {
     return variant === 'baltic' ? 'taiga' : variant === 'pacific' ? 'cay' : 'erg';
   }

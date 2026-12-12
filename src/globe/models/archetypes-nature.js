@@ -1,3 +1,4 @@
+import { lutKaluts } from './lut-kaluts.js';
 import { forestCrossing } from './forest-crossings.js';
 import { waterfallCanyon, coastalLighthouse } from './nature-cliffs.js';
 import { desertArchDunes, saltFlatMirror, karstCaves, geothermalSprings } from './nature-geology.js';
@@ -15,7 +16,10 @@ export const builders = {
   coastal_dunes: coastalDunes,
   coral_atoll: coralAtoll,
   waterfall_canyon: waterfallCanyon,
-  desert_arch_dunes: desertArchDunes,
+  desert_arch_dunes(ctx, options) {
+    if (options?.form === 6) return lutKaluts(ctx);
+    return desertArchDunes(ctx, options);
+  },
   baobab_savanna: baobabSavanna,
   rainforest_canopy(ctx,options) {
     if (/nyungwe|lekki/i.test(ctx.landmark?.name)) return forestCrossing(ctx);

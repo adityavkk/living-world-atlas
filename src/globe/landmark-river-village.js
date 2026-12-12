@@ -59,12 +59,14 @@ export function kopetDag(x, z, waves, ground) {
   const r=hypot(x,z);
   if(r<.135) return ground;
   const range=-z+.18*x+.045*waves;
-  const crest=.298+.064*waves+.041*cos(26*x)+.031*sin(57*x+z*16);
+  const crest=.285+.049*waves+.034*cos(21*x-7*z)+.022*sin(37*x+z*16);
+  const bedding=sin(91*x+69*z+1.1*waves)+.41*sin(147*x+72*z);
+  const erosion=.009*bedding-.012*abs(sin(73*x-28*z+2*waves));
   const cuts=.055*abs(sin(21*x-11*z+waves))+.023*abs(cos(63*x+z*17));
-  const spur=(crest-cuts)*smoothstep(range,.15,.88);
+  const spur=(crest-cuts+erosion)*smoothstep(range,.15,.88);
   const valley=smoothstep(x+.036*waves,-.18,.101)*(1-smoothstep(-z,.49,1.015));
   const gullies=abs(sin(36*x+10*z+waves*2))+.38*abs(cos(94*x-47*z));
-  const fan=.021+.013*waves+.016*gullies+.009*cos(24*x+z*14);
+  const fan=.021+.013*waves+.016*gullies+.009*cos(24*x+z*14)+.37*erosion;
   const plain=.018+.005*waves+.003*cos(12*x+3*z)+.004*abs(z);
   const folds=lerp(max(fan,spur),plain,valley);
   return lerp(ground,folds,smoothstep(r,.136,.308));
@@ -76,12 +78,12 @@ export function nisaFoothills(put, height, random) {
   function route(path,width,colour) {
     for(let i=1;i<path.length;i++) {
       const [u,v]=path[i-1],[x,z]=path[i];
-      const n=Math.ceil(hypot(x-u,z-v)/.018);
+      const n=Math.ceil(hypot(x-u,z-v)/.012);
       let a=u,b=v,h=height(u,v);
       for(let k=1;k<=n;k++) {
         const c=lerp(u,x,k/n),d=lerp(v,z,k/n),g=height(c,d);
         const l=hypot(c-a,d-b);
-        put('terrace',colour,(a+c)/2,(h+g)/2-.001,(b+d)/2,hypot(l,g-h)+.001,.0035,width,
+        put('terrace',colour,(a+c)/2,(h+g)/2-.001,(b+d)/2,hypot(l,g-h)+.0016,.0035,width,
           Math.atan2(b-d,c-a),Math.atan2(g-h,l));
         a=c;b=d;h=g;
       }
@@ -118,44 +120,100 @@ export function nisaFoothills(put, height, random) {
         size*1.32,size*.61,size,a);
     }
   }
-  // White marble ministries flank an axial garden. Staggered residential
-  // wings carry down to each lot's lowest corner, including on the slope.
-  function building(x,z,w,d,h,colour,dome=false) {
-    const floor=height(x,z);
-    let low=floor,high=floor;
+  // Limestone outcrops follow the strike of the folded beds. Sink the
+  // lower halves into the sampled hillside so each crag meets the slope.
+  for(let fan=0;fan<14;fan++) {
+    const x0=-.53+.081*fan,z0=-.41+.13*sin(1.37*fan)-.33*smoothstep(fan,5,9);
+    for(let i=0;i<28;i++) {
+      const x=x0+.031*sin(.53*i+fan)+.022*random();
+      const z=z0+.012*i-.099+.013*random();
+      const y=height(x,z);
+      if(y<.055||hypot(x,z)<.203||(x>-.061&&z>-.58)) continue;
+      const size=.008+.024*random();
+      const colour=[0xbd946b,0xa07a57,0xd2ac7b,0xb98964][(i+fan)%4];
+      put('rock',colour,x,y-size*.38,z,size*1.06,size*.84,size*.74,-.19+.32*sin(3*x-5*z),.17*cos(i));
+    }
+  }
+  const ivory=0xefdfbe,gilt=0xd7a535,bronze=0x806849;
+  const stone=[0xd7c8ac,0xe1d7c6,0xcabda5,0xc8beb1];
+  function lamp(x,z) {
+    const y=height(x,z);
+    put('terrace',bronze,x,y+.007,z,.0011,.015,.0011);
+    put('streetlight',0xffc267,x,y+.015,z,.0032,.0038,.0032);
+    put('terrace',bronze,x,y+.017,z,.004,.001,.004);
+  }
+  // The city's ceremonial axis is offset from the ruins. Vary the
+  // setbacks and keep the white colonnades and bronze roofs legible.
+  function building(x,z,w,d,h,colour,order=0) {
+    let low=height(x,z),high=low;
     for(const a of [-1,1]) for(const b of [-1,1]) {
       const y=height(x+a*w/2,z+b*d/2);
       low=min(low,y); high=max(high,y);
     }
     if(high-low>.014||high>.064) return;
-    const bottom=low-.003,top=high+h;
+    const bottom=low-.003,top=high+h,front=z+d*.5;
+    put('terrace',0xb5a281,x,high,z,w+.005,2*(high-bottom)+.001,d+.004);
     put('block',colour,x,(bottom+top)/2,z,w,top-bottom,d);
-    put('terrace',0xd4c3a3,x,top,z,w+.002,.0025,d+.002);
-    if(dome) {
-      put('bazaarDome',0xc49c48,x,top+.001,z,w*.32,w*.26,w*.32);
-      put('turret',0xc49c48,x,top+w*.29,z,.0009,.013,.0009);
-      for(let k=-2;k<=2;k++) put('terrace',0xefe0c3,x+k*w*.18,(top+bottom)/2,z+d*.51,.0027,top-bottom,.004);
+    put('terrace',ivory,x,top,z,w+.003,.0025,d+.003);
+    put('terrace',order===2?0x739289:0xb9ad95,x,top+.002,z,w-.004,.002,d-.003);
+    if(order===0) {
+      put('terrace',0xefe2c9,x,high+h*.52,z,w+.001,.0018,d+.002);
+      if(h>.039) put('terrace',colour,x,top+.005,z,w*.56,.007,d*.62);
+      return;
+    }
+    const rise=h*.72;
+    put('terrace',ivory,x,high+rise,front+.002,w*.93,.003,.009);
+    for(let k=-2;k<=2;k++) {
+      put('turret',ivory,x+k*w*.18,high+rise*.5,front+.005,.00135,rise,.00135);
+    }
+    put('terrace',0x4e6866,x,high+rise*.41,front+.0006,.007,rise*.82,.0013);
+    if(order===1) return;
+    const r=w*.34,drum=top+.003;
+    put('turret',ivory,x,drum+.005,z,r,.011,r);
+    put('bazaarDome',order===3?gilt:0x5a9d98,x,drum+.01,z,r,r*.93,r);
+    put('turret',gilt,x,drum+.01+r,z,.001,.012,.001);
+    put('streetlight',0xffdc8c,x,drum+.016+r,z,.002,.002,.002);
+    for(let j=0;j<10;j++) {
+      const a=j*Math.PI*.2;
+      put('terrace',j%3?bronze:0xe9b468,x+r*sin(a),drum+.005,z+r*cos(a),.002,.006,.0013,a);
     }
   }
-  const marble=[0xd5cbb6,0xe4d9c4,0xc5baa6,0xbfb8ad];
-  for(let row=0;row<4;row++) {
-    for(let i=0;i<14;i++) {
-      const x=.009+i*.053+(row%2)*.014;
-      const z=[-.37,-.41,-.479,-.526][row]+random()*.007;
-      if(abs(x-.268)<.041 || random()<.18) continue;
-      const h=.015+.005*Math.floor(7*random());
-      building(x,z,.024+random()*.017,.023,h,marble[(i+row)%4]);
-      if(i%2===0) poplar(x+.024,z+.012,.019);
-    }
+  // Low villas and taller stepped towers behind the palace gardens.
+  for(let row=0;row<3;row++) for(let i=0;i<13;i++) {
+    const x=.023+i*.057+(row%2)*.016;
+    const z=[-.423,-.49,-.543][row]+random()*.007;
+    if(abs(x-.268)<(row===0?.1:.059) || random()<.2) continue;
+    const h=.018+.006*Math.floor(6*random())+(row===2?.017:0);
+    building(x,z,.028+random()*.016,.027,h,stone[(i+row)%4],(i+row)%4===0?1:0);
+    poplar(x+.026,z+.012,.019);
   }
-  building(.268,-.48,.051,.043,.047,0xe2d6c5,true);
+  building(.268,-.407,.069,.045,.059,0xeee1cb,3);
   for(const s of [-1,1]) {
-    building(.268+s*.03,-.483,.014,.038,.029,0xcdbda7);
-    for(let i=0;i<6;i++) {
-      const x=.268+s*.014,z=-.32-.022*i;
-      poplar(x,z,.019);
-      put('streetlight',0xe7b26a,x,height(x,z)+.008,z,.0017,.002,.0017);
-      put('terrace',0x947d65,x,height(x,z)+.004,z,.0007,.008,.0007);
+    building(.268+s*.052,-.405,.034,.036,.034,0xe0d2bd,1);
+    building(.268+s*.147,-.364,.049,.038,.039,0xeadcc0,2);
+    for(const offset of [.095,.198,.257]) {
+      building(.268+s*offset,-.364,.035,.032,.023,0xd9c9ad,1);
+    }
+    for(let i=0;i<8;i++) {
+      const x=.268+s*.022,z=-.315-.009*i;
+      poplar(x,z,.014+.006*random());
+      if(i%2===0) lamp(x-s*.005,z);
+    }
+    for(let j=0;j<2;j++) {
+      const x=.268+s*.047,z=-.357-.014*j;
+      put('terrace',0x799249,x,height(x,z),z,.033,.003,.011);
+      for(const a of [-1,1]) put('crown',0x5a7b3e,x+.012*a,height(x,z)+.003,z,.004,.004,.004);
+    }
+  }
+  // Planted promenade and shallow reflecting pools beside the approach.
+  for(let j=0;j<11;j++) {
+    const x=.053+j*.048, z=-.313+.026*(1-smoothstep(x,.146,.273));
+    if(abs(x-.268)<.02) continue;
+    lamp(x,z);
+    if(j<4) poplar(x-.012,z-.004,.021);
+    else {
+      put('terrace',ivory,x+.018,height(x+.018,z),z,.033,.002,.009);
+      put('terrace',0x609599,x+.018,height(x+.018,z)+.001,z,.03,.001,.006);
     }
   }
 }

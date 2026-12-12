@@ -2,6 +2,9 @@
 // footprint defines the local axes. Height and crown shapes are illustrative.
 const { sin, cos, atan2, abs, min, max, hypot, PI, round } = Math;
 const palettes = {
+  Tokyo: [0x446276,0x566b78,0x7f909b,0x3c4b73,0x505f6b],
+  Taipei: [0x52889b,0x427878,0x527182,0x829490,0x8f7f73],
+  Gulf: [0xbc985a,0x6998a4,0x447d8b,0x7599a9,0xbeac85],
   Dubai: [0x36647d, 0x759fab, 0x8299a5, 0x55838a, 0xbfa072],
   KL: [0x577c8a, 0x5b938e, 0x57949f, 0x3e606c, 0x627997],
   Astana: [0x6892ad, 0xc09a53, 0xabbbc6, 0x7696a8, 0x628987]
@@ -30,7 +33,7 @@ export function towerProfile(style, polygon, x, z, seed, top, ground) {
   const floors=round((top-podium)/.0065);
   const glass=palettes[style][Math.floor(89*seed)%5];
   const crown=style==='Astana'?0xe1c47b:style==='KL'?0xc6dcdf:0xdac3a4;
-  const index=style==='KL' ? [1,3,1,0][kind] : style==='Astana' ? [2,0,2,1][kind] : kind;
+  const index=style==='Tokyo' ? [0,1,1,0][kind] : style==='Taipei' ? [0,0,1,2][kind] : style==='KL' ? [1,3,1,0][kind] : style==='Astana' ? [2,0,2,1][kind] : kind;
   const sides=index===2?16:8;
   // Ring parameters are elevation, width, depth and rotation in radians.
   // Horizontal ledges connect setbacks without any open roof seams.

@@ -6,6 +6,8 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 
 const cities = {
+  shibuya:[35.6595,139.7005], taipei_101:[25.034,121.5645], kuwait_towers:[29.384,48.0005],
+  pristina:[42.657,21.1625], lviv_rynok:[49.842,24.031],
   prizren_bridge:[42.2094,20.7402], skopje_bridge:[41.9962,21.4337],
   chisinau_park:[47.026,28.832], nicosia_walls:[35.1725,33.3634],
   bangui_quay:[4.36,18.58], bissau:[11.861,-15.576],

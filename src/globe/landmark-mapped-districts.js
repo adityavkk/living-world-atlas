@@ -1,3 +1,5 @@
+import { streetLots } from './landmark-infill.js';
+import { frontage, shibuyaCrossing, taipeiQuarter, gulfCorniche } from './landmark-frontages.js';
 import { towerProfile } from './landmark-tower-profiles.js';
 import * as THREE from 'three';
 import data from '../data/districts.json' with { type: 'json' };
@@ -6,6 +8,8 @@ import data from '../data/districts.json' with { type: 'json' };
 // each district. The illustrated foreground has its own, larger scale.
 // Leave its quays, approach roads and market squares clear on all sides.
 const plans = {
+  shibuya:['Tokyo',.198],taipei_101:['Taipei',.215],kuwait_towers:['Gulf',.215],
+  pristina:['Pristina',.214],lviv_rynok:['Ruthenian',.183],
   prizren_bridge: ['Balkan',.53], skopje_bridge:['Macedonian',.54], chisinau_park:['Moldovan',.20],
   nicosia_walls:['Cypriot',.205], bangui_quay:['Equatorial',.38], bissau:['Guinean',.20],
   brandenburg_gate:['Berlin',.22], petronas_towers:['KL',.2], burj_khalifa:['Dubai',.215],
@@ -17,6 +21,11 @@ const plans = {
 // Wall finishes, roof finishes, typical number of storeys when OSM has
 // no height, and rise of the hipped roof. Flat roofs get parapets instead.
 const styles = {
+  Tokyo:[[0x547289,0x95a8aa,0x474969],[0x405c6e,0x9da1a8,0x606068],10,0],
+  Taipei:[[0x408586,0x839786,0xc58970],[0x606a7d,0xc8b589,0x71898a],8,0],
+  Gulf:[[0xd8b878,0x7aabad,0x818caa],[0xe5d4bc,0xc1905f,0x9e9874],12,0],
+  Pristina:[[0xb9784c,0xc9b79f,0xadaca8],[0x675853,0x957d72,0xad5237],5,.002],
+  Ruthenian:[[0xd9b379,0xc98f80,0xdad8b2],[0x784232,0x536958,0x383f4d],4,.008],
   Balkan: [[0xf4ecd9,0xdab797,0xe6daca],[0x824031,0x975841,0x635143],2,.008],
   Macedonian:[[0xffedd3,0xd79366,0xdfbc89],[0x846d53,0xad5033,0xa2784a],4,.005],
   Moldovan:[[0xe4d2ae,0xead6c7,0xfaf3e3],[0x627a86,0x557767,0x7f6257],4,.007],
@@ -35,6 +44,8 @@ const styles = {
 };
 
 export function districtKey(id, name) {
+  if (/Tokyo Imperial Palace/i.test(name)) return 'shibuya';
+  if (/Pristina National Library/i.test(name)) return 'pristina';
   if (plans[id]) return id;
   if (/bissau velho/i.test(name)) return 'bissau';
   if (/skanderbeg square/i.test(name)) return 'tirana';
@@ -63,10 +74,15 @@ function fabricMaterial(windows,glass,shutters) {
       vec2 wide=${glass?'vec2(.448,.39)':'vec2(.205,.257)'};
       vec2 pane=1.-smoothstep(wide-edge,wide+edge,uvWall);
       float mask=pane.x*pane.y*resolved;
-      float suite=floor(panes.x*.24);
+      float suite=floor(panes.x*.18);
       float floorId=floor(panes.y);
       float rand=fract(sin(dot(vec2(suite,floorId),vec2(8.14,4.31)))*4138.);
-      float tenancy=fract(sin(floorId*37.8+floor(suite*.05)*.71)*1257.);
+      // Keep contiguous floors at rest as the camera moves. Suites switch
+      // together, with dark spandrels around the smaller pools of light.
+      float tenancy=fract(sin(floorId*37.8+floor(suite*.055)*.71)*1257.);
+      float interior=smoothstep(.59,.72,tenancy)*smoothstep(.25,.43,rand);
+      float reveal=(1.-smoothstep(.16-edge.y,.29+edge.y,uvWall.y))*
+        (1.-smoothstep(.32-edge.x,.44+edge.x,uvWall.x));
       float strip=smoothstep(.26,.43,uvWall.y)*(1.-smoothstep(.39,.50,uvWall.y));
       float sill=1.-smoothstep(.32,.38,uvWall.y);
       vec3 wall=diffuseColor.rgb*(1.-resolved*.22*(1.-smoothstep(.0,2.,panes.y)));
@@ -77,10 +93,20 @@ function fabricMaterial(windows,glass,shutters) {
       vec3 wallNormal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
       float glint=.5+.5*cos(dot(wallNormal.xz,vec2(3.2,2.9))+.9);
       mirror*=.82+.57*glint;
+      mirror*=1.-.49*occupied;
+      float fin=smoothstep(.425-edge.x,.492+edge.x,uvWall.x);
+      wall*=1.-.48*occupied;
+      wall+=vec3(.08,.11,.14)*fin*resolved;
+      float rim=smoothstep(.34,.5,uvWall.y);
+      mirror*=1.-.32*rim;
       wall*=1.+resolved*.31*strip;
       `:''}
       diffuseColor.rgb=mix(wall, mirror*(.88+.16*rand),mask);
-      totalEmissiveRadiance+=occupied*mask*(.10+.43*smoothstep(.43,.79,tenancy))*(.11+.67*smoothstep(.14,.49,rand))*mix(vec3(1.,.39,.12),vec3(.89,.88,.64),rand);
+      float lowShop=(1.-step(1.,floorId))*smoothstep(.42,.57,rand);
+      float lights=max(interior,lowShop*.7);
+      vec3 lamp=mix(vec3(1.,.40,.11),vec3(1.,.79,.48),tenancy);
+      totalEmissiveRadiance+=occupied*lamp*lights*resolved*
+        (.69*reveal*mask+.032*(1.-uvWall.y));
     `);
   };
   return m;
@@ -89,24 +115,29 @@ function fabricMaterial(windows,glass,shutters) {
 export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,windows}) {
   const [style,inner]=plans[key];
   const [walls,roofs,storeys,roofRise]=styles[style];
-  const glass=['KL','Astana','Dubai'].includes(style);
+  const glass=['KL','Astana','Dubai','Tokyo','Taipei','Gulf'].includes(style);
   const {blocks,paths}=data.cities[key];
   const xyz=[], colors=[], uv=[], indices=[];
   const tint=new THREE.Color();
   function vertex(x,y,z,u=0,v=-1) {
     xyz.push(x,y,z); colors.push(tint.r,tint.g,tint.b); uv.push(u,v);
   }
+  if (style==='Gulf') gulfCorniche(put,height);
+  if (style==='Taipei') taipeiQuarter(put,height);
+  if (style==='Tokyo') shibuyaCrossing(put,height);
   const outer=quality===0?.83:1.13;
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || (sea && height(x,z)<seaLevel+.002)) return false;
+    if (key==='taipei_101' && abs(x)<.25 && abs(z)<.166) return false;
+    if (key==='shibuya' && abs(x)<.116 && z<-.182 && z>-.38) return false;
     if (key==='brandenburg_gate' && (abs(x)<.06 || museumIsland(x,z))) return false;
     return true;
   };
   // Draw only complete buildings. Anchor the lowest vertex to the slope,
   // and keep all roof vertices level. Each exposed elevation gets its own
   // whole number of window bays using the district's floor spacing.
-  for(const row of blocks) {
+  for(const row of streetLots(style,blocks,paths)) {
     const n=(row.length-1)/2;
     let x=0,z=0,low=Infinity,high=-Infinity;
     const polygon=[];
@@ -122,10 +153,11 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
     const seed=abs(sin(x*112+z*756));
     const r=hypot(x,z);
     const azimuth=Math.atan2(x,z);
-    const hint=row[0]>5 ? row[0]*unit : (.45+seed*.98)*storeys*.007;
+    const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
+    const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=glass && abs(azimuth)<.81 ? .036+.04*r : .3;
-    const bottom=low-.003, roof=high+max(.009,min(cap,skyline));
+    const cap=glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline));
     const tower=glass && towerProfile(style,polygon,x,z,seed,roof,high);
     const top=tower?.podium ?? roof;
     const floors=max(1,round((top-bottom)/.0067));
@@ -151,6 +183,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       for(const a of polygon)vertex(a.x,top,a.y);
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
+    frontage(style,polygon,top,high,seed,{put,quality,r});
     if(tower) tower.draw({vertex,indices,xyz,tint,put,phase});
     if(style==='Tunisian' && r<.70){
       // Whitewashed roof terraces and cobalt shutters along the cliff.

@@ -65,36 +65,88 @@ function erbil(ctx) {
   for(let j=0;j<24;j++)slab(0,85+j*2.32,11,20+j*.52,2.5,54-j*2.24,'travertineLt');
 }
 
+// Ridge, escarpment and bastions share the same crest. Fold the bedding
+// planes around outcrops and place the shrubs on the resulting ledges.
+function narikalaRidge(ctx) {
+  const {slab,roof,round,rock,tree}=waterside(ctx);
+  const n=ctx.hi ? 102 : 50;
+  const surface=terrainStrips(ctx,'narikalaLedges'+n);
+  const crown=x=>12+Math.max(0,1-(x/124)**2)*(69+9*cos(x*.052+1.2)+5*sin(x*.098));
+  const spine=x=>-59+5*sin(x*.07)+4*cos(x*.14);
+  let prev;
+  for(let i=0;i<=n;i++) {
+    const x=244*(i/n-.5), h=crown(x), z=spine(x);
+    const f=sin(x*.29)+.54*cos(x*.49)+.52*sin(x*.86);
+    const tilt=sin(x*.083)+.21*cos(x*.38);
+    const back=-107+36*(x/122)**2;
+    const shelf=-21+3*tilt+2*f;
+    const row=[[back,10],[back+5,34],[z-12,95],[z-4,100],[z+8,99],
+      [-40+3*f,91],[-39+4*f,81+3*tilt],[-35+3*f,78+3*tilt],
+      [-31+4*f,63+6*tilt],[shelf-4,59+6*tilt],[shelf-2,52+6*tilt],
+      [shelf+3,47+6*tilt],[shelf+5,33+4*tilt],[-6+3*f,24+3*tilt],[3,1]]
+      .map(([u,r])=>[x/1000,(10+(h-10)*r/100)/1000,u/1000]);
+    surface.join(prev,row,['olive','forestDark','olive','olive','olive',i%9<3?'cocoaHillLt':'adobe',
+      'cocoaHillLt','olive','steppeGrass','adobe','cocoaHillLt',i%7<2?'adobe':'olive','olive','forestDark']);
+    prev=row;
+    if(Math.abs(x)>112) continue;
+    const a=row[i%3===0?5:9];
+    if(i%3===0) rock(x,a[2]*1000,a[1]*1000,7,5,4,i%2?'cocoaHillLt':'adobe');
+    if(i%5) {
+      rock(x,a[2]*1000,a[1]*1000+1,4+2*cos(i),4,3+i%3,i%3?'forestDark':'emerald');
+      if(i%7===1) tree(x,a[2]*1000,a[1]*1000-3,'cypress',.28);
+    }
+  }
+  surface.finish();
+  for(let i=0;i<47;i++) {
+    const x=-115+5*i, z=spine(x), y=crown(x);
+    const a=atan2(spine(x-2.5)-spine(x+2.5),5);
+    const h=12+1.6*sin(i*.8)+2*cos(i*.34);
+    slab(x,z,y-15,7,9,h+15,'travertine',a);
+    slab(x,z,y+h,6.7,10,1.7,'adobe',a);
+    if(i%11>1) slab(x,z,y+h+1.7,3.3,8,3,'travertine',a);
+    if(ctx.hi) {
+      slab(x,z+4.4,y+3+i%4,4,2,2,i%2?'adobe':'sandstone',a);
+      if(i%3===1) slab(x,z+4.6,y+5,1.8,2,5,'woodDark',a);
+    }
+  }
+  for(const x of [-94,-59,-21,64,102]) {
+    const z=spine(x)+2, y=crown(x), h=x===-21?33:x===64?26:20;
+    const r=x===-21?12:9;
+    round(x,z,y-20,r,h+20,'adobe',r+3);
+    round(x,z,y+h-5,r+1,2,'travertine');
+    round(x,z,y+h,r+1,2,'sandstone');
+    round(x,z,y+h+2,r-1,.5,'cocoaHill');
+    for(let j=0;j<10;j++) {
+      const a=j*PI/5;
+      if(j%2) slab(x+r*sin(a),z+r*cos(a),y+h-13,1.8,2,5,'woodDark',a);
+      if(!(j===3 && x===-59)) slab(x+r*sin(a),z+r*cos(a),y+h+2,3.5,3,3+(j%3),'travertine',a);
+    }
+  }
+  // St Nicholas church, with a cross-gabled nave and a faceted drum.
+  const x=27,z=-57,y=crown(x)+15;
+  slab(x,z,y-29,32,18,30,'travertineLt');
+  slab(x,z,y-28,17,29,30,'travertineLt');
+  roof(x,z,y+1,35,20,9,'slateRoof');
+  roof(x,z,y+2,32,19,9,'slateRoof',PI/2);
+  round(x,z,y+4,8,18,'travertine',8.5);
+  for(let j=0;j<10;j++){
+    const a=j*PI/5;
+    slab(x+8*sin(a),z+8*cos(a),y+12,1.9,1,8,j%4?'archShadow':'windowAmber',a);
+  }
+  round(x,z,y+22,9,1.5,'limestone');
+  addCone(ctx,.010,.016,10,'slateRoof',x/1000,(y+23.5)/1000,z/1000);
+  slab(x,z,y+39,1,1,6,'gold');
+  slab(x,z,y+42,4,1,1,'gold');
+  addArchedWall(ctx,.011,.015,.003,.006,.011,'sandstone',x/1000,(y-13)/1000,(z+15)/1000);
+  slab(x,z+14.5,y-13,7,1,11,'woodDark');
+}
+
 // A ridge section, tiled balcony streets, and the sulphur baths on the
 // river terrace. Tower bases follow the same crest as the curtain wall.
 function narikala(ctx) {
   const {slab,roof,round,truss,tree}=waterside(ctx);
   addCyl(ctx,.149,.152,.012,44,'olive');
-  const spine=[[-116,30],[-98,55],[-76,69],[-53,80],[-31,85],[-8,99],[17,94],[43,76],[68,63],[94,50],[113,23]];
-  const hill=terrainStrips(ctx,'narikalaRidge');
-  let prev;
-  for(let i=0;i<spine.length;i++) {
-    const [x,h]=spine[i],z=-49+9*cos(i*1.3);
-    const row=[[-75,11],[-66,h*.54],[z-10,h],[z+10,h],[-11,h*.53],[8,12]].map(([u,y])=>[x/1000,y/1000,u/1000]);
-    hill.join(prev,row,['olive','limestone','olive',i%3?'sandstone':'graniteLt','olive']);
-    prev=row;
-    if(i===0)continue;
-    const [u,v]=spine[i-1],b=-49+9*cos((i-1)*1.3);
-    for(let j=0;j<5;j++){
-      const t=(j+.5)/5;
-      slab(u+(x-u)*t,b+(z-b)*t,v+(h-v)*t-12,6,9,26,'sandstone');
-      slab(u+(x-u)*t,b+(z-b)*t,v+(h-v)*t+14,3.6,8,3,'travertine');
-    }
-    if(i%2) {
-      round(x,z,h-15,9,37,'sandstone',11);
-      round(x,z,h+21,10,2,'travertine');
-      for(let j=0;j<9;j++)slab(x+8*sin(j*PI*2/9),z+8*cos(j*PI*2/9),h+23,3,3,4,'adobe');
-    }
-  }
-  hill.finish();
-  slab(32,-43,72,22,23,31,'travertine');
-  round(32,-43,103,8,14,'sandstone');
-  addCone(ctx,.0095,.018,10,'slateRoof',.032,.117,-.043);
+  narikalaRidge(ctx);
   for(let i=0;i<8;i++){
     const x=-102+24*i,z=11+9*sin(i*1.7),h=25+4*(i%4);
     const paint=['pastelBlue','pastelCoral','whitewash','emerald'][i%4];
@@ -105,19 +157,43 @@ function narikala(ctx) {
       slab(x,z+14,y,24,7,1.5,paint);
       slab(x,z+17,y+4,23,1.5,1.4,paint);
       for(const u of [-9,-3,3,9]) {
-        slab(x+u,z+12,y+1,3.2,1.1,8,j?'operaGlass':'woodDark');
+        slab(x+u,z+12,y+1,3.2,1.1,8,j ? ((u+i)%3 ? 'operaGlass':'windowAmber'):'woodDark');
         slab(x+u,z+17,y,1.1,1.1,h*.46,paint);
-        if(ctx.hi)truss([x+u,z+17,y+h*.46-4],[x+u+2,z+17,y+h*.46],.9,.9,paint);
+        if(ctx.hi) {
+          truss([x+u,z+17,y+h*.46-4],[x+u+2,z+17,y+h*.46],.9,.9,paint);
+          for(const v of [-1.5,1.5]) slab(x+u+v,z+17,y+.8,.55,.64,3.4,paint);
+        }
       }
     }
+  }
+  // The brick spring baths sit below a tiled entrance portal. Roof
+  // vents follow the crown of each drum rather than resting on top.
+  slab(91,17,12,33,22,21,'brick');
+  addArchedWall(ctx,.022,.034,.007,.013,.027,'faience',.091,.012,.030,0,1,1,1,{pointed:true});
+  slab(91,27,12,13,2,26,'woodDark');
+  for(const s of [-1,1]) {
+    slab(91+s*10,34,12,2,1,34,'marbleWarm');
+    round(91+s*14,29,12,2.4,27,'faience');
+    addDome(ctx,.003,1.4,8,4,'cobalt',.091+s*.014,.039,.029);
   }
   for(let i=0;i<6;i++) {
     const x=18+(i%3)*24,z=41+Math.floor(i/3)*22;
     round(x,z,12,11.5,4,'brick');
     addDome(ctx,.0115,.68,14,6,'terracottaDk',x/1000,.016,z/1000);
-    round(x,z,23,2.6,2,'limestone');
+    round(x,z,22.8,3.3,1.4,'brick');
+    round(x,z,24,2.4,1.4,'windowAmber');
+    round(x,z,25.4,2.8,1,'ironBronze');
+    if(ctx.hi) for(let j=0;j<8;j++) {
+      const a=j*PI/4;
+      slab(x+10*sin(a),z+10*cos(a),15,5,2,2,'brick',a);
+    }
   }
-  for(const x of [-110,-85,-24,-8,96]) tree(x,48,12,'broadleaf',.46);
+  for(const x of [-110,-85,-24,96]) tree(x,48,12,'broadleaf',.46);
+  for(const x of [-96,-62,-11,87]) {
+    round(x,62,12,.85,15,'ironDark');
+    round(x,62,27,1.6,3,'lanternWarm');
+    round(x,62,30,1.7,1,'ironDark');
+  }
   for(let j=0;j<11;j++){
     const z=78+j*6;
     slab(0,z,11,2*Math.sqrt(145**2-z*z),6.2,2,'turquoise').userData.quayWater=true;

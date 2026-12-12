@@ -249,6 +249,14 @@ function lviv(ctx) {
       const x=side?side*88:u, z=side?side*u:-91;
       p.roof(x,z,12+h,33,32,13,index%2?zinc:'terracottaDk',yaw);
       face(u,0,11+h,32,32,3,pale);
+      // Both street and courtyard elevations are visible from the orbit.
+      for(const dx of [-9,0,9])for(const y of [17,31,45]){
+        face(u+dx,-15,y,5,2,8,(y+index)%3?'operaGlass':'windowAmber');
+        face(u+dx,-16,y-1,7,3,1,pale);
+      }
+      for(const dx of [-16,16])for(const y of [28,42]){
+        face(u+dx,0,y,2,6,9,'windowAmber');
+      }
       face(u,15,12,11,2,14,'woodDark');
       for(const dx of [-9,0,9]) {
         face(u+dx,15,30,5,2,9,'windowAmber');
@@ -259,6 +267,13 @@ function lviv(ctx) {
         face(u,20,32,24,1,1.4,'gold');
         for(const dx of [-11,0,11]) face(u+dx,20,29,1,1,4,'ironDark');
       } else face(u,18,25,29,9,3,index%4?'crimson':'emerald');
+    }
+  }
+  for(const side of [-1,1]) {
+    for(const s of [-1,1]) for(const u of [-9,0,9])for(const y of [18,32,45]){
+      const x=88*s;
+      p.slab(x+u,side*82.6,y,5,2,8,y===32?'windowAmber':'archShadow');
+      p.slab(x+u,side*83.2,y-1,7,2,1.4,pale);
     }
   }
   p.slab(0,-9,12,94,53,40,'travertineLt');

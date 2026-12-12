@@ -189,6 +189,18 @@ function checkLandscape(landmark, country, model, label) {
     assert(index.array.every(k => k < attributes.position.count), label + ' invalid district face');
     for (const a of Object.values(attributes)) assert(a.array.every(Number.isFinite), label + ' invalid building data');
   }
+  if(landscape.mapped==='shibuya'){
+    assert(landscape.group.getObjectByName('signLight')?.count>=30,label+' missing scramble crossing signs');
+    assert(landscape.terrainHeight(0,-.274)>landscape.terrainHeight(0,.12)+.015,label+' missing moat');
+  }
+  if(model.modelId==='kuwait_towers'){
+    for(const z of [0,.08,.16,.24]) assert(landscape.terrainHeight(0,z)>.015,label+' detached point');
+    assert(landscape.terrainHeight(0,-.24)<0,label+' missing Gulf');
+  }
+  if(model.modelId==='bran_castle'){
+    assert(landscape.terrainHeight(0,0)>landscape.terrainHeight(0,.29)+.065,label+' missing ridge');
+    assert(landscape.group.getObjectByName('pine')?.count>200,label+' missing Carpathian woods');
+  }
   if(model.modelId==='brandenburg_gate'){
     const spree=landscape.group.getObjectByName('Spree');
     assert(spree && landscape.heightAt(-.49,-.407)>spree.position.y,label+' missing island');
@@ -485,7 +497,7 @@ for (const country of countries) {
           assert(!ray.intersectObject(built.group,true).length,label+' closed passage at '+x+'/'+y);
         }
       }
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ historic_hall: 11, fortress_castle: 13, adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ desert_arch_dunes: 6, historic_hall: 11, fortress_castle: 13, adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
       if (/hula valley|okavango/.test(name)) {
         assert.equal(info.variant, 'delta', label);
         assert.equal(built.form, name.includes('okavango') ? 7 : 6, label);
@@ -537,7 +549,7 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
-assert.equal(mappedSites.size, 18, 'Unexpected district coverage ' + [...mappedSites]);
+assert.equal(mappedSites.size, 23, 'Unexpected district coverage ' + [...mappedSites]);
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
   Math.max(...layouts.values()) + ' uses of the same layout and setting');

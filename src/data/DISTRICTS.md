@@ -13,5 +13,6 @@ builds use the committed extract and require no tile service at runtime.
 Coordinates are rounded local metres from the configured centre. Building
 rows start with a height in metres, followed by pairs of east and south
 offsets. Road rows start with an estimated width. The renderer supplies
-missing heights, stylizes materials and terrain, and leaves room around the
+missing heights and illustrative street frontage in sparse areas, stylizes
+materials and terrain, and leaves room around the
 enlarged focal landmark. The illustrations are unsuitable for navigation.

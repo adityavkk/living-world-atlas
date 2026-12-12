@@ -1092,7 +1092,13 @@ export const builders = {
       const y = 0.101 + i * 0.025;
       addCyl(ctx, 0.052, 0.041, 0.022, 4, 'verdigris', 0, y, 0, 0, Math.PI / 4);
       addBox(ctx, 0.076, 0.003, 0.076, 'slateRoof', 0, y + 0.022, 0);
-      if (ctx.hi) addBox(ctx, 0.068, 0.003, 0.068, 'glassSky', 0, y + 0.010, 0);
+      if (ctx.hi) for(let j=1;j<=4;j++) {
+        const w=.0585+.0032*j;
+        addBox(ctx,w,.0013,w,(i+j)%5===0?'windowAmber':'glassSky',0,y+.0043*j,0);
+      }
+      for(const s of [-1,1]) for(const t of [-1,1]){
+        addStrut(ctx,[s*.028,y,t*.028],[s*.036,y+.022,t*.036],.0024,.0024,'steel');
+      }
     }
     for (const side of [-1, 1]) {
       addTorus(ctx, 0.010, 0.003, 4, 10, 'gold', 0, 0.085, side * 0.038);

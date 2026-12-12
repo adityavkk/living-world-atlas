@@ -30,6 +30,7 @@ const forms = {
     [/ardouk/, 1], [/pico do fogo/, 2]
   ],
   desert_arch_dunes: [
+    [/lut desert|dasht-e lut|kaluts/, 6],
     [/miradouro da lua/, 0], [/makhtesh|dana biosphere/, 2], [/flaming cliffs/, 3],
     [/tsodilo/, 4], [/frankincense/, 1],
     [/ounianga/, 2], [/siwa/, 4], [/ubari/, 0], [/ahsa/, 1], [/al ain/, 5], [/liwa/, 3]

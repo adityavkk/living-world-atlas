@@ -9047,7 +9047,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-group button { padding-inline: 7px; }
 }
 @media (max-height: 560px) {
-  .lx-place { width: min(250px, 100% - 205px); padding: 15px 9px 4px; }
+  .lx-place { width: min(224px, 100% - 205px); padding: 15px 9px 4px; }
   .lx-place h2 { margin-block: 4px; }
   .lx-foot .lx-pager { margin-top: 2px; }
   .lx-foot .lx-nav button { padding-inline: 8px; }
@@ -9067,14 +9067,21 @@ html.keyboard-open .atlas-lens-legend {
   .lx-folded .lx-place {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 142px;
-    width: min(308px, 100% - 205px);
+    width: min(266px, 100% - 205px);
     margin: 0;
   }
   .lx-folded .lx-handle { width: calc(100% - 142px); right: auto; }
   .lx-folded .lx-place .lx-pager { display: flex; margin: 0; }
   .lx-place .lx-pager span { display: block; min-width: 41px; text-align: center; }
   .lx-folded .lx-pager [data-lx="info"] { display: none; }
-  .lx-folded .lx-place h2 { display: block; }
+  .lx-folded .lx-place h2 {
+    display: -webkit-box;
+    margin: 12px 0 0 8px;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 15px;
+    align-self: center;
+  }
 }
 .lx-announcement {
   position: absolute;

@@ -75,11 +75,35 @@ function tokyo(ctx) {
   addBox(ctx, 0.151, 0.029, 0.031, 'whitewash', 0.022, 0.053, -0.013);
   addBox(ctx, 0.032, 0.027, 0.035, 'woodDark', 0.052, 0.053, -0.013);
   addGableRoof(ctx, 0.161, 0.049, 0.018, 'slateRoof', 0.022, 0.082, -0.013);
+  // Nijūbashi parapets, lanterns and timber window bays.
+  for(const s of sides) for(let i=-9;i<=9;i++) {
+    const u=i*.011;
+    addBox(ctx,.0024,.008,.003,'graniteLt',u,.052,.067+s*.018);
+    if(i%4===0) {
+      addCyl(ctx,.001,.0018,.012,6,'ironDark',u,.059,.067+s*.018);
+      addBox(ctx,.005,.006,.005,'windowAmber',u,.071,.067+s*.018);
+      addCone(ctx,.004,.004,4,'slateRoof',u,.077,.067+s*.018);
+    }
+  }
+  for(let j=0;j<8;j++) {
+    const x=-.042+j*.018;
+    if(Math.abs(x-.052)<.019) continue;
+    addBox(ctx,.009,.012,.002,'woodDark',x,.063,.003);
+    addBox(ctx,.005,.009,.002,'windowAmber',x,.064,.0035);
+  }
   taper(ctx, 0.088, 0.072, 0.056, 'granite', -0.066, 0.014, 0.014);
   for (let i = 0; i < 2; i++) {
     const w = 0.067 - i * 0.018, y = 0.070 + i * 0.038;
     addBox(ctx, w, 0.029, w, 'whitewash', -0.066, y, 0.014);
     for (const s of sides) addBox(ctx, 0.008, 0.012, w + 0.001, 'woodDark', -0.066 + s * w * 0.26, y + 0.008, 0.014);
+    addBox(ctx,w+.002,.004,w+.002,'woodDark',-.066,y+.025,.014);
+    for(const s of sides) {
+      for(let j=-1;j<=1;j++) {
+        addBox(ctx,.007,.012,.0015,'windowAmber',-.066+j*w*.265,y+.008,.014+s*(w*.5+.001));
+        if(ctx.hi) addBox(ctx,.0015,.012,.0016,'woodDark',-.066+j*w*.265,y+.008,.014+s*(w*.5+.002));
+      }
+      addCyl(ctx,.001,.002,.008,5,'gold',-.066+s*w*.32,y+.055,.014);
+    }
     taper(ctx, w + 0.025, w * 0.63, 0.014, 'slateRoof', -0.066, y + 0.029, 0.014);
     addGableRoof(ctx, w * 0.65, w * 0.65, 0.017, 'slateRoof', -0.066, y + 0.042, 0.014);
   }

@@ -343,7 +343,7 @@ export class LandmarkWorld {
     }
     this.focusZ = 0;
     if (this.model.modelId === 'mosque_minaret' && this.model.form === 11) {
-      this.home = Math.max(this.home, 0.59);
+      this.home = Math.max(this.home, this.height < 460 && this.width > this.height ? .65 : .59);
       this.focusZ = 0.051;
     }
     if (this.model.modelId === 'mosque_minaret' && this.model.form === 6) {
@@ -515,6 +515,19 @@ export class LandmarkWorld {
     if (night && ['burj_khalifa','petronas_towers','bayterek'].includes(this.model.modelId)) {
       this.uplight.position.set(-.048,.112,.18);
       this.uplight.intensity=.115;
+    }
+    if (night && this.model.modelId==='bangui_quay') {
+      this.hemi.intensity=1.35;
+      this.uplight.intensity=.12;
+      this.uplight.position.set(-.018,.094,.152);
+    }
+    if (night && this.land.mapped==='kuwait_towers') {
+      this.uplight.position.set(-.048,.112,-.21);
+      this.uplight.intensity=.14;
+    }
+    if (night && this.land.mapped==='shibuya') {
+      this.uplight.position.set(-.02,.07,.166);
+      this.uplight.intensity=.086;
     }
     if (night && (gate || nisa)) {
       this.uplight.position.set(0,gate?.066:.135,.171);
@@ -745,7 +758,11 @@ export class LandmarkWorld {
       y + d * Math.sin(pitch), z + d * Math.cos(pitch) * Math.cos(yaw));
     if (!this.free && d < 1.8) {
       const floor = this.land.heightAt(camera.position.x, camera.position.z);
-      camera.position.y = Math.max(camera.position.y, floor + 0.009);
+      // Leave the Porto river channel open for the low bridge view, then
+      // rise smoothly over the deep tiers of roofs on the riverbanks.
+      const roofs = this.model.modelId==='porto_bridge'
+        ? .093*smoothstep(Math.abs(camera.position.x),.104,.18) : 0;
+      camera.position.y = Math.max(camera.position.y, floor + 0.009 + roofs);
     }
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();

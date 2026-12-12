@@ -47,6 +47,16 @@ export function mapType(host, world, countries) {
     host.style.opacity = String(alpha * (1 - MathUtils.smoothstep(distance, 4.6, 5.5)));
     host.hidden = false;
     earth.worldToLocal(eye.copy(camera.position));
+    // Reserve projected dots as well as their leader labels. All 988
+    // positions are cached per view by the same projection used for picking.
+    world.projectMarkers();
+    const points=world.projections;
+    const masked=world.dots.geometry.getAttribute('occluded').array;
+    const dots=[];
+    for(let i=0;i<masked.length;i++) {
+      const x=points[2*i], y=points[2*i+1];
+      if ((!masked[i] || i===world.index) && x>=0 && x<width && y>=0 && y<height) dots.push({x,y});
+    }
     const accepted = [];
     const small = width < 700, limit = small ? 5 : 18;
     function draw({ name, point, capital, water }) {
@@ -55,6 +65,7 @@ export function mapType(host, world, countries) {
       const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
       const w = Math.max(34, name.length * 4.3 + 11);
       if (x < w + 12 || x > width - w - 64 || y < 94 || y > height - (small ? 215 : 142)) return;
+      if (dots.some(o=>Math.abs(x-o.x)<w+15 && Math.abs(y-o.y)<24)) return;
       if (reserved?.some(o => Math.abs(x - o.x) < w + 98 && Math.abs(y - o.y + 33) < 58)) return;
       if (accepted.some(o => Math.abs(x - o.x) < o.w + w + 32 && Math.abs(y - o.y) < (small ? 65 : 57))) return;
       const i = accepted.length;
