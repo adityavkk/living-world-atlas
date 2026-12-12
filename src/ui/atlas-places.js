@@ -56,8 +56,8 @@ function markerLayer(globe, sites) {
       viewKey.copy(next);
       world.width = width;
       world.height = height;
-      world.topInset = width <= 860 ? 185 : 130;
-      world.bottomInset = 148;
+      world.topInset = width <= 600 ? 122 : width <= 860 ? 185 : 130;
+      world.bottomInset = 90;
       earth.worldToLocal(eye.copy(camera.position));
       world.distance = eye.length() - GLOBE_RADIUS;
       world.horizonPixels = height * camera.projectionMatrix.elements[5] * GLOBE_RADIUS /

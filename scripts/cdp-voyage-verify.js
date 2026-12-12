@@ -357,12 +357,14 @@ async function checkLandmarkExplorer(cdp, touch) {
   if (fps < 55 || p95 > 25) throw new Error('Explorer frame budget exceeded ' + JSON.stringify({ fps, p95 }));
   if ((await stats()).yaw === start.yaw) throw new Error('Scenic orbit did not move');
   await click('reset');
-  await click('nearby');
-  const nearby = await cdp.eval(`[...document.querySelectorAll('.lx-results small')].map(n => n.textContent)`);
+  await click('search');
+  await cdp.keyTap('ArrowDown', 'ArrowDown');
+  const nearby = await cdp.eval(`[...document.querySelectorAll('.v-place-search .v-gaz-sub')].map(n => n.textContent)`);
   if (!nearby.some(text => text.includes('Belgium') && text.includes('km'))) throw new Error('Missing nearby sites');
+  if (!touch) await cdp.screenshot('journey-nearby');
   for (const [key, edge] of [['End','last'],['Home','first']]) {
     await cdp.keyTap(key,key);
-    if (!await cdp.eval(`document.activeElement === document.querySelector('.lx-results button:${edge}-child')`)) {
+    if (!await cdp.eval(`document.activeElement === document.querySelector('.v-place-search button[data-visit-iso]:${edge}-of-type')`)) {
       throw new Error('Nearby keyboard navigation failed on ' + key);
     }
   }
@@ -525,6 +527,9 @@ async function checkLandmarkExplorer(cdp, touch) {
   await cdp.eval('document.querySelector(".v-place-search [data-visit-iso=VN]").click()');
   await sleep(2300);
   const next = await stats();
+  if (!await cdp.eval(`document.querySelector('[data-lx=globe] span').textContent === 'Journal'`)) {
+    throw new Error('Cross-country visit lost its return context');
+  }
   await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
   if (touch) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -571,6 +576,25 @@ async function checkAtlasPlaces(cdp) {
   await cdp.eval(`window.__voyageApp.closePort();
     window.__voyageApp.flySatelliteTo(47, 9, 29);
     window.__voyageApp.setPlacesLayer(true)`);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(450);
+  const toolbar = await cdp.eval(`(() => {
+    const visible = () => [...document.querySelectorAll('.v-orbital-strip button')]
+      .filter(el => el.offsetWidth).map(el => el.textContent.trim());
+    const closed = visible();
+    document.querySelector('.v-layers-toggle').click();
+    return { closed, open: visible() };
+  })()`);
+  if (toolbar.closed.join() !== 'Places,Layers' ||
+      !['Earth', 'Compare', 'Radio', 'Quests', 'Surprise'].every(name => toolbar.open.includes(name))) {
+    throw new Error('Phone map tools lost labels ' + JSON.stringify(toolbar));
+  }
+  await cdp.keyTap('Escape', 'Escape');
+  if (!await cdp.eval(`document.querySelector('.v-layers-toggle').getAttribute('aria-expanded') === 'false'`)) {
+    throw new Error('Escape did not dismiss map layers');
+  }
+  console.log('[Phone map tools]', toolbar);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
   await sleep(2000);
   // Hit an actual count on the settled globe, including across device
   // pixel ratios, and ensure every member is offered in the chooser.
@@ -601,6 +625,10 @@ async function checkAtlasPlaces(cdp) {
     return !!active && document.querySelector('#atlas-places-heading').textContent.startsWith(active.textContent+' ');
   })()`);
   if (!selected) throw new Error('Cluster highlight missing or mismatched');
+  if (!await cdp.eval(`['.v-arrival-pill', '.v-compass-bar'].every(s =>
+      getComputedStyle(document.querySelector(s)).visibility === 'hidden')`)) {
+    throw new Error('Unrelated country prompt above marker group');
+  }
   console.log('[Earth cluster]', { count: badge.n, offered, selected });
   await cdp.screenshot('explorer-cluster');
   await cdp.keyTap('Escape', 'Escape');

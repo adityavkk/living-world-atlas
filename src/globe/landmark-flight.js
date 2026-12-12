@@ -76,7 +76,9 @@ export class LandmarkFlight {
       renderer.shadowMap.enabled = false;
       if (!direct) {
         renderer.getDrawingBufferSize(this.size);
-        this.buffer.setSize(this.size.x, this.size.y);
+        if (this.buffer.width !== this.size.x || this.buffer.height !== this.size.y) {
+          this.buffer.setSize(this.size.x, this.size.y);
+        }
         renderer.setRenderTarget(this.buffer);
         this.layer.material.uniforms.weight.value = weight;
       }

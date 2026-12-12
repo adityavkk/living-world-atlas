@@ -94,11 +94,6 @@
 @media (max-width: 860px) {
   .atlas-places-picker { top: calc(max(10px, env(safe-area-inset-top)) + 176px); max-height: calc(100% - 350px); }
 }
-@media (max-width: 480px) {
-  .v-orbital-lenses .v-orbital-icon { display: none; }
-  .v-orbital-lenses .v-orbital-btn { padding-inline: 6px; }
-  .v-orbital-tools:has([data-atlas-places]:not([hidden])) .v-orbital-btn:not([data-atlas-places]) .v-orbital-label { display: none; }
-}
 @media (max-height: 520px) {
   .atlas-places-picker { top: 26%; max-height: 60%; }
 }
@@ -106,7 +101,14 @@
   .is-satellite-mode .v-topbar { display: flex; justify-content: space-between; }
   .is-satellite-mode .v-topbar .v-compass-bar { display: none; }
 }
-@media (max-width: 350px) {
-  .v-orbital-lenses .v-orbital-btn { padding-inline: 3px; font-size: 11px; }
-  .v-orbital-tools [data-atlas-places] .v-orbital-label { display: none; }
+
+/* While browsing a marker group, the vessel's position and its local
+   docking prompt do not describe the highlighted places. */
+body.atlas-places-active .v-arrival-pill,
+body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .atlas-places-picker { top: calc(max(10px, env(safe-area-inset-top)) + 118px); max-height: calc(100% - 232px); }
 }

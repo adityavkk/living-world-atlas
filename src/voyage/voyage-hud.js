@@ -5,7 +5,8 @@
  * Captain's Logbook, and Grand Voyages slide-over drawers.
  */
 
-import { searchKey, placeIndex, findPlaces, navigateResults, createPlaceSearch } from '../ui/place-search.js';
+import { orbitalToolbar, bindOrbitalToolbar } from './orbital-tools.js';
+import { searchKey, placeIndex, renderPlaceResults, navigateResults, createPlaceSearch } from '../ui/place-search.js';
 
 const COMPASS_PX_PER_DEG = 2.4;
 const COMPASS_MIN_DEG = -180;
@@ -440,6 +441,7 @@ export class VoyageHUD {
     this._el = {};
 
     this._mountHUD();
+    if (this._el.orbitalStrip) this._orbitalTools = bindOrbitalToolbar(this._el.orbitalStrip);
     this._bindEvents();
     this._observeCompassWidth();
     this.setRudderVisible(this._rudderVisible);
@@ -488,7 +490,7 @@ export class VoyageHUD {
                   <path d="M8 2 L12.2 12.8 L8 10.2 L3.8 12.8 Z" fill="currentColor"/>
                 </svg>
               </span>
-              <span data-role="wind-speed">12kt</span>
+              <span data-role="wind-speed">Wind 12 kt</span>
             </div>
           </div>
           <div class="v-location-line" data-role="location">Strait of Gibraltar · Living Earth</div>
@@ -507,49 +509,7 @@ export class VoyageHUD {
         </div>
       </header>
 
-      <div class="v-orbital-strip" data-role="orbital-strip" role="toolbar" aria-label="Orbital Data Lenses and Instruments">
-        <div class="v-orbital-group v-orbital-lenses" role="group" aria-label="Planetary Data Lenses">
-          <button type="button" class="v-orbital-btn is-active" data-lens="satellite" aria-pressed="true" title="Natural Satellite Earth">
-            <span class="v-orbital-icon" aria-hidden="true">🌍</span>
-            <span class="v-orbital-label">Earth</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-lens="political" aria-pressed="false" title="Political Borders Lens">
-            <span class="v-orbital-icon" aria-hidden="true">🗺️</span>
-            <span class="v-orbital-label">Political</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-lens="languages" aria-pressed="false" title="World Languages Lens">
-            <span class="v-orbital-icon" aria-hidden="true">🗣️</span>
-            <span class="v-orbital-label">Languages</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-lens="music" aria-pressed="false" title="World Music Traditions Lens">
-            <span class="v-orbital-icon" aria-hidden="true">🎵</span>
-            <span class="v-orbital-label">Music</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-lens="timezones" aria-pressed="false" title="Global Time Zones Lens">
-            <span class="v-orbital-icon" aria-hidden="true">🕒</span>
-            <span class="v-orbital-label">Time</span>
-          </button>
-        </div>
-        <span class="v-orbital-sep" aria-hidden="true"></span>
-        <div class="v-orbital-group v-orbital-tools" role="group" aria-label="Orbital Instruments">
-          <button type="button" class="v-orbital-btn" data-action="open-compare" title="Compare Two Nations side by side">
-            <span class="v-orbital-icon" aria-hidden="true">⚖️</span>
-            <span class="v-orbital-label">Compare</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-action="toggle-radio" aria-pressed="false" title="World Radio Spin — listen to regional music as you orbit">
-            <span class="v-orbital-icon" aria-hidden="true">📻</span>
-            <span class="v-orbital-label" data-role="radio-label">Radio</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-action="open-quests" title="Daily Challenge, Mystery Country, Border Hop &amp; Expeditions">
-            <span class="v-orbital-icon" aria-hidden="true">🎯</span>
-            <span class="v-orbital-label">Quests</span>
-          </button>
-          <button type="button" class="v-orbital-btn" data-action="surprise-destination" title="Fly to a Surprise Destination on Earth">
-            <span class="v-orbital-icon" aria-hidden="true">✨</span>
-            <span class="v-orbital-label">Surprise</span>
-          </button>
-        </div>
-      </div>
+      ${orbitalToolbar}
 
       <aside class="v-lens-legend" data-role="lens-legend" hidden aria-label="Active data lens legend"></aside>
 
@@ -1067,6 +1027,8 @@ export class VoyageHUD {
     }
     document.body?.classList.toggle('is-satellite-mode', isSatellite);
     if (changed) {
+      this.clearSighting();
+      this._orbitalTools?.close();
       this._lastWindSpeedText = '';
       this._lastWindTitle = '';
       this._lastArrivalKey = '';
@@ -1144,15 +1106,16 @@ export class VoyageHUD {
         this._el.windArrow.style.transform = `rotate(${windDeg}deg)`;
       }
       const windKt = Math.round(Number(wind?.speedKt ?? wind?.knots ?? wind?.speed ?? 12));
-      const windSpeedText = `${Math.max(0, windKt)}kt`;
+      const windSpeedText = `Wind ${Math.max(0, windKt)} kt`;
       if (this._el.windSpeed && windSpeedText !== this._lastWindSpeedText) {
         this._lastWindSpeedText = windSpeedText;
         this._el.windSpeed.textContent = windSpeedText;
       }
       const windBeltFull = senseState?.windBelt?.name || wind?.beltName || windBelt;
-      if (this._el.windChip && windBeltFull !== this._lastWindTitle) {
-        this._lastWindTitle = windBeltFull;
-        this._el.windChip.title = `${windBeltFull} · ${windSpeedText} (${degToCardinal(windDeg)})`;
+      const windTitle = `${windBeltFull} · ${windSpeedText} (${degToCardinal(windDeg)})`;
+      if (this._el.windChip && windTitle !== this._lastWindTitle) {
+        this._lastWindTitle = windTitle;
+        this._el.windChip.title = windTitle;
       }
     }
 
@@ -1353,7 +1316,7 @@ export class VoyageHUD {
       const craft = CRAFT_META.satellite;
       const actionIcon = senseState?.orbitalActionIcon || craft.actionIcon;
       const actionLabel = senseState?.orbitalActionLabel || craft.actionLabel;
-      const subText = senseState?.orbitalSubtitle || '🛰️ Tap any nation or press Enter to scan';
+      const subText = senseState?.orbitalSubtitle || 'Country journal';
 
       const arrivalKey = canScan ? `sat|1|${satIso2}|${satNation}|${subText}|${actionIcon}|${actionLabel}` : 'sat|0';
       if (arrivalKey === this._lastArrivalKey) return;
@@ -2121,7 +2084,7 @@ export class VoyageHUD {
     this._ensureAdmin1IndexLoaded();
     const { visitedSet, scannedSet } = this._normalizeLogbook(this._lastLogbook);
     this._placeSearch = createPlaceSearch(this._drawerRoot, initialQuery, {
-      render: (value, scope) => this._gazetteerResults(visitedSet, scannedSet, value, scope),
+      render: (value, scope) => this._gazetteerResults(visitedSet, scannedSet, value, scope, options.nearby),
       cancel: () => this.closeSearch(),
       choose: button => {
         this.closeSearch(false);
@@ -2677,108 +2640,12 @@ export class VoyageHUD {
     return this._gazetteerResults(visitedSet, scannedSet, value, value.trim() ? 'all' : 'countries').html;
   }
 
-  _gazetteerResults(visitedSet, scannedSet, value, scope) {
+  _gazetteerResults(visitedSet, scannedSet, value, scope, nearby) {
     this._placeIndex ??= placeIndex(this._countriesByIso);
-    const groups = findPlaces(this._placeIndex, this._admin1Index, value, scope, visitedSet, scannedSet);
-    const rows = key => groups.find(g => g.key === key)?.rows ?? [];
-    const filteredNations = rows('countries').map(row => row.country);
-    const matchedRegions = rows('regions');
-    const isSatellite = this._lastCraftId === 'satellite';
-    const navLabel = isSatellite ? 'Fly' : 'Chart';
-    const landmarkRows = rows('landmarks').map(({ iso, country, landmark, index }) => {
-      const context = [landmark.state, country.name].filter(Boolean).join(' · ');
-      return `
-        <button type="button" class="v-gaz-row is-landmark" data-visit-iso="${escapeHtml(iso)}" data-visit-index="${index}">
-          <span class="v-stamp-info">
-            <span class="v-gaz-name">${escapeHtml(landmark.name)}</span>
-            <span class="v-gaz-sub">${escapeHtml(context)}</span>
-          </span>
-          <span class="v-visit-action">Visit <span aria-hidden="true">↗</span></span>
-        </button>
-      `;
-    }).join('');
-
-    const nationRows = filteredNations
-      .map((c) => {
-        const iso = String(c.iso2 || '').toUpperCase();
-        const name = c.name || iso;
-        const isVisited = visitedSet.has(iso);
-        const isScanned = !isVisited && scannedSet.has(iso);
-        const sub = [c.capital, c.region].filter(Boolean).join(' · ');
-
-        const badgeSuffix = isVisited ? ' ✓' : isScanned ? ' · Scanned' : '';
-        const rowStateCls = isVisited ? 'is-visited' : isScanned ? 'is-scanned' : '';
-        const portBtnCls = isVisited
-          ? 'v-mini-btn is-accent'
-          : isScanned
-            ? 'v-mini-btn is-orbital'
-            : 'v-mini-btn';
-        const portBtnLabel = isSatellite ? 'Open' : isVisited
-          ? 'Journal'
-          : isScanned
-            ? 'Scan'
-            : 'Preview';
-        const portBtnTitle = isSatellite ? `Open ${name} on Earth` : isVisited
-          ? `Open Field-Stamped Journal for ${name}`
-          : isScanned
-            ? `Open Orbital Scan for ${name} (descend to earn Field Stamp)`
-            : `Preview ${name} (travel there to earn Field Stamp)`;
-        const navTitle = isSatellite ? `Fly orbital view to ${name}` : `Chart course to ${name}`;
-
-        return `
-          <div class="v-gaz-row ${rowStateCls}">
-            <div class="v-gaz-info">
-              <div class="v-gaz-flag">${renderFlagImg(this._flagsMap, iso, name)}</div>
-              <div class="v-stamp-info">
-                <div class="v-gaz-name">${escapeHtml(name)}${badgeSuffix}</div>
-                <div class="v-gaz-sub">${escapeHtml(sub || iso)}</div>
-              </div>
-            </div>
-            <div class="v-gaz-btns">
-              ${isSatellite ? '' : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(navTitle)}" title="${escapeHtml(navTitle)}">${navLabel}</button>`}
-              <button type="button" class="${portBtnCls}" data-port-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(portBtnTitle)}" title="${escapeHtml(portBtnTitle)}">${portBtnLabel}</button>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-
-    const regionRows = matchedRegions.length
-      ? `
-        ${matchedRegions.map((adm) => {
-          const hasCoords = Number.isFinite(adm.lat) && Number.isFinite(adm.lon);
-          const goBtn = hasCoords
-            ? `<button type="button" class="v-mini-btn" data-steer-lat="${adm.lat}" data-steer-lon="${adm.lon}" data-steer-label="${escapeHtml(`${adm.name}, ${adm.countryName}`)}" data-region-iso="${escapeHtml(adm.iso2)}" title="${escapeHtml(`${isSatellite ? 'Fly to' : 'Steer to'} ${adm.name}`)}">${isSatellite ? 'Fly' : 'Steer'}</button>`
-            : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(adm.iso2)}">${navLabel}</button>`;
-          return `
-            <div class="v-gaz-row is-region" role="group" aria-label="${escapeHtml(adm.name)}, ${escapeHtml(adm.countryName)}">
-              <div class="v-gaz-info">
-                <div class="v-gaz-flag">${renderFlagImg(this._flagsMap, adm.iso2, adm.countryName)}</div>
-                <div class="v-stamp-info">
-                  <div class="v-gaz-name">${escapeHtml(adm.name)}</div>
-                  <div class="v-gaz-sub">${escapeHtml(adm.type)} · ${escapeHtml(adm.countryName)}</div>
-                </div>
-              </div>
-              <div class="v-gaz-btns">
-                ${goBtn}
-                <button type="button" class="v-mini-btn" data-port-iso="${escapeHtml(adm.iso2)}" title="Open ${escapeHtml(adm.countryName)}">${escapeHtml(adm.iso2)}</button>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      `
-      : '';
-
-    const labels = { countries: 'Countries', landmarks: 'Landmarks', regions: 'Regions' };
-    const markup = { countries: nationRows, landmarks: landmarkRows, regions: regionRows };
-    const html = groups.map(({ key, total }) =>
-      `<div class="v-gaz-divider" role="heading" aria-level="3">${labels[key]} · ${total}</div>${markup[key]}`
-    ).join('') || '<div class="v-empty-vellum">No matching places. Try a different name or spelling.</div>';
-    return {
-      html,
-      count: groups.reduce((n, group) => n + group.rows.length, 0),
-      total: groups.reduce((n, group) => n + group.total, 0)
-    };
+    return renderPlaceResults(this._placeIndex, this._admin1Index, value, scope, visitedSet, scannedSet, {
+      nearby, isSatellite: this._lastCraftId === 'satellite', escapeHtml,
+      flag: (iso, name) => renderFlagImg(this._flagsMap, iso, name)
+    });
   }
 
   _renderChallengesTab() {
@@ -3205,6 +3072,7 @@ export class VoyageHUD {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._orbitalTools?.dispose();
     this.closeSearch(false);
 
     this._stopClimbHold();

@@ -185,39 +185,97 @@ export const builders = {
     const hi = ctx.hi;
     // Eleven points of Fort Wood, with a stepped granite pedestal.
     addCyl(ctx, 0.140, 0.148, 0.009, hi ? 32 : 16, 'oceanDeep');
-    addCyl(ctx, 0.090, 0.096, 0.016, 11, 'olive', 0, 0.009);
-    for (let i = 0; i < 11; i++) {
-      const a = i * 2 * Math.PI / 11;
-      addCyl(ctx, 0.034, 0.038, 0.017, 3, 'granite', 0.084 * Math.sin(a), 0.009, 0.084 * Math.cos(a), 0, a);
+    const star = r => Array.from({length:22},(_,i)=>{
+      const a=Math.PI*i/11, radius=i%2?r*.772:r;
+      return [radius*Math.sin(a),radius*Math.cos(a)];
+    });
+    shelf(ctx,'fort_wood',star(.119),.008,.016,'granite');
+    shelf(ctx,'fort_wood_rim',star(.1195),.024,.002,'travertine');
+    shelf(ctx,'fort_wood_lawn',star(.111),.026,.0008,'olive');
+    for (const [w,y,h,m] of [[.112,.026,.009,'travertine'],[.104,.035,.004,'marbleWarm'],
+        [.096,.039,.009,'limestone'],[.099,.048,.003,'marbleWarm'],[.085,.093,.005,'travertine'],
+        [.079,.098,.015,'archShadow'],[.089,.113,.004,'marbleWarm'],[.091,.117,.006,'travertine'],
+        [.077,.123,.005,'graniteLt'],[.069,.128,.004,'marbleWarm']]) addBox(ctx,w,h,w,m,0,y);
+    addCyl(ctx,.054,.065,.042,4,'limestone',0,.051,0,0,Math.PI/4);
+    for(const side of [-1,1]) {
+      for(let i=-3;i<=3;i++) {
+        const x=.012*i;
+        addBox(ctx,.006,.015,.006,'limestone',x,.098,side*.039);
+        if(Math.abs(i)<3)addBox(ctx,.006,.015,.006,'limestone',side*.039,.098,x);
+        if(hi && i<3){
+          addBox(ctx,.003,.008,.0008,'windowAmber',x+.006,.101,side*.0396);
+          addBox(ctx,.0008,.008,.003,'windowAmber',side*.0396,.101,x+.006);
+        }
+      }
+      if(hi)for(let i=-1;i<=1;i++){
+        addBox(ctx,.006,.014,.003,'archShadow',i*.014,.066,.042*side,-.17*side);
+        addBox(ctx,.003,.014,.006,'archShadow',.042*side,.066,i*.014,0,0,.17*side);
+      }
     }
-    addBox(ctx, 0.106, 0.016, 0.106, 'travertine', 0, 0.025);
-    addCyl(ctx, 0.049, 0.068, 0.063, 4, 'limestone', 0, 0.041, 0, 0, Math.PI / 4);
-    addBox(ctx, 0.082, 0.015, 0.082, 'ironBronze', 0, 0.104);
-    addBox(ctx, 0.094, 0.011, 0.094, 'marbleWarm', 0, 0.119);
-    if (hi) for (let i = -2; i <= 2; i++) {
-      addBox(ctx, 0.009, 0.012, 0.084, 'windowAmber', i * 0.015, 0.106);
+    // The standing knee draws folds diagonally across the skirt. The
+    // shoulder mantle returns across the chest and falls over the left arm.
+    const copper='verdigris';
+    const n=hi?56:28;
+    attachMesh(ctx,'liberty_toga',()=>facetedRows([
+      [.132,.036,.032,-.003,.00],[.143,.036,.031,-.002,.15],
+      [.174,.029,.025,.001,.51],[.197,.027,.022,.002,.86],
+      [.211,.022,.019,-.001,1.06],[.228,.024,.021,-.003,1.5],
+      [.243,.030,.018,-.003,1.9],[.251,.021,.015,-.004,2.2],
+      [.255,.010,.010,-.003,2.2]
+    ].map(([y,w,d,offset,t])=>Array.from({length:n},(_,i)=>{
+      const a=i*2*Math.PI/n, fold=1+.079*Math.sin(a*12+t)+.042*Math.cos(a*7-2*t);
+      const knee=.008*Math.exp(-((Math.cos(a-.48)-1)**2*47+((y-.174)/.024)**2));
+      return [offset+w*fold*Math.sin(a),y,d*fold*Math.cos(a)+knee];
+    })),true),copper);
+    function drape(x,y,z,u,v,t,r){
+      const a=new THREE.Vector3(x,y,z), b=new THREE.Vector3(u,v,t);
+      const mid=a.clone().lerp(b,.5), span=b.sub(a);
+      const limb=addSphere(ctx,r,hi?10:7,hi?8:5,copper,mid.x,mid.y,mid.z,1,span.length()/(2*r)+.47,1);
+      limb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),span.normalize());
     }
-    // Flowing verdigris oxidized copper statue gown + shoulder drape
-    addCyl(ctx, 0.022, 0.038, 0.128, hi ? 12 : 8, 'verdigris', 0, 0.130, 0);
-    addSphere(ctx, 0.018, hi ? 12 : 8, 8, 'verdigris', 0, 0.272, 0);
-    addPoly(ctx, 'icosa', 0.024, 'verdigris', 0, 0.241, 0, 1.45, 0.86, 1);
-    addTorus(ctx, 0.020, 0.004, 5, 12, 'verdigris', 0, 0.279, 0, HALF_PI - 0.22);
-    for (let i = -3; i <= 3; i++) {
-      const a = i * 0.47;
-      addCone(ctx, 0.0045, 0.024, 4, 'verdigris', Math.sin(a) * 0.017, 0.278 + Math.cos(a) * 0.009, 0, 0, 0, -a);
+    for(let i=0;i<4;i++)drape(-.022,.218+i*.005,.009,.021,.246+i*.002,.012,.0052);
+    drape(.023,.244,0,.034,.175,-.003,.011);
+    drape(.025,.244,.005,.041,.206,.017,.010);
+    drape(.041,.206,.017,.019,.213,.032,.007);
+    addBox(ctx,.025,.043,.008,copper,.026,.208,.024,-.18,.24,-.24);
+    addSphere(ctx,.006,8,6,copper,.021,.216,.031,.92,1.28,.76);
+    // Neck, swept hair, brow and profile.
+    addCyl(ctx,.008,.011,.017,10,copper,-.003,.247);
+    addSphere(ctx,.015,hi?18:10,10,copper,-.003,.271,.002,.89,1.18,.95);
+    addSphere(ctx,.015,10,8,copper,-.003,.273,-.006,1.11,1.14,.97);
+    if(hi){
+      drape(-.003,.274,.014,-.003,.266,.017,.0021);
+      drape(-.006,.263,.014,0,.263,.014,.0012);
+      for(const side of [-1,1]){
+        drape(-.003+side*.002,.273,.015,-.003+side*.0095,.274,.012,.00165);
+        drape(-.003+side*.013,.278,0,-.003+side*.012,.256,-.004,.0049);
+      }
     }
-    // Tablet tucked into her left arm, torch raised in her right.
-    addBox(ctx, 0.028, 0.045, 0.012, 'verdigris', 0.029, 0.202, 0.023, -0.14, 0.34, -0.24);
-    addStrut(ctx, [0.031, 0.239, 0], [0.042, 0.209, 0.027], 0.018, 0.018, 'verdigris');
-    addStrut(ctx, [0.044, 0.209, 0.027], [0.017, 0.217, 0.032], 0.012, 0.013, 'verdigris');
-    addCyl(ctx, 0.009, 0.016, 0.087, 7, 'verdigris', -0.023, 0.238, 0, 0, 0, 0.34);
-    addCyl(ctx, 0.015, 0.007, 0.027, 8, 'verdigris', -0.052, 0.312);
-    addCyl(ctx, 0.017, 0.017, 0.006, 10, 'gold', -0.052, 0.339);
-    addPoly(ctx, 'icosa', 0.012, 'torchGold', -0.052, 0.355, 0, 1, 1.3, 1);
-    addCone(ctx, 0.010, 0.022, 6, 'torchGold', -0.052, 0.36, 0, 0, 0, -0.35);
-    if (hi) for (let i = -2; i <= 2; i++) {
-      addStrut(ctx, [i * 0.012, 0.131, 0.036 - i*i*0.002], [0.014 + i * 0.005, 0.23, 0.019], 0.007, 0.008, 'verdigris');
+    addTorus(ctx,.016,.003,6,20,copper,-.003,.28,0,HALF_PI-.1);
+    addDome(ctx,.016,.58,14,5,copper,-.003,.28);
+    for(let i=-3;i<=3;i++){
+      const a=i*.486;
+      addCone(ctx,.0035,.021,5,copper,-.003+Math.sin(a)*.015,.279+Math.cos(a)*.008,0,0,0,-a);
     }
+    // A gathered sleeve, elbow, bare forearm and hand join the torch.
+    drape(-.021,.235,0,-.032,.258,.002,.013);
+    drape(-.033,.25,.002,-.043,.284,.004,.009);
+    drape(-.042,.28,.004,-.05,.314,.006,.007);
+    addSphere(ctx,.0068,9,7,copper,-.051,.314,.006,1,1.28,1);
+    const torch=(a,b,y,h,mat=copper)=>addCyl(ctx,a,b,h,12,mat,-.052,y,.006);
+    torch(.0045,.005,.303,.023);
+    torch(.012,.005,.326,.011);
+    torch(.015,.015,.337,.003,'gold');
+    torch(.009,.007,.34,.008);
+    torch(.015,.015,.348,.0017,'gold');
+    if(hi)for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      addCyl(ctx,.0008,.0008,.009,5,copper,-.052+.013*Math.sin(a),.339,.006+.013*Math.cos(a));
+    }
+    attachMesh(ctx,'liberty_flame',()=>facetedRows([
+      [.349,.006,0],[.356,.011,-.001],[.364,.008,.001],[.372,.004,.006],[.38,.0006,.007]
+    ].map(([y,r,x])=>Array.from({length:12},(_,i)=>[x+r*Math.sin(i*Math.PI/6),y,r*.78*Math.cos(i*Math.PI/6)])),true),
+      'torchGold',-.052,0,.006);
   },
 
   // 24. GOLDEN GATE BRIDGE (US)

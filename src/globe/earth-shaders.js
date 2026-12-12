@@ -148,6 +148,15 @@ export const EARTH_FRAG = /* glsl */ `
 
     // Sample Earth maps (uniform-gated fetches skip unused lens/fog lookups with zero quad divergence)
     vec3 dayTex = texture2D(uDayMap, uv).rgb;
+    // Restore local contrast at vessel height. Fade at grazing angles
+    // where one screen pixel already spans multiple ground samples.
+    vec2 footprint = fwidth(uv) * vec2(textureSize(uDayMap, 0));
+    float closeView = uCloseDetail * (1.0 - smoothstep(0.46, 1.45, max(footprint.x, footprint.y)));
+    if (closeView > 0.01 && uHasTextures > 0.99 && uLensOpacity < 0.1) {
+      vec3 localMean = textureLod(uDayMap, uv, 1.8).rgb;
+      vec3 contrast = clamp(dayTex - localMean, -0.09, 0.09);
+      dayTex = clamp(dayTex + 0.62 * closeView * contrast, 0.0, 1.0);
+    }
     float specTex = texture2D(uSpecMap, uv).r;
     vec3 normTex = texture2D(uNormalMap, uv).rgb;
     vec4 lensTex = (uLensOpacity > 0.001) ? texture2D(uLensMap, uv) : vec4(0.0);
@@ -259,6 +268,10 @@ export const EARTH_FRAG = /* glsl */ `
       microH = (h0 - 0.5) * 1.65 + fineGrain * 0.28;
       microSlope = (T * -dE + B * -dN) * closeMix * mix(1.0, 0.45, uLensOpacity);
       dayAlbedo *= 1.0 + microH * 0.042 * closeMix * mix(1.0, 0.35, uLensOpacity);
+      if (closeView > 0.01) {
+        float grain = noise3(p * 1850.0 + microH * 1.8);
+        dayAlbedo *= 1.0 + (grain - 0.5) * 0.24 * closeView * closeMix;
+      }
     }
 
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
@@ -532,6 +545,13 @@ export const EARTH_FRAG = /* glsl */ `
         float oceanFresnelSheen = pow(1.0 - ndvSpec, 4.2) * liquidMask * sunVisForSpec * mix(0.13, 0.03, uLensOpacity);
         vec3 oceanSheenTint = mix(vec3(0.95, 0.56, 0.32), vec3(0.28, 0.62, 0.94), smoothstep(-0.02, 0.36, ndlGeom));
         surfaceColor += oceanSheenTint * oceanFresnelSheen;
+        if (closeView > 0.01 && uLensOpacity < 0.1) {
+          // Cross-wind wavelets stay anchored to the globe while the ship turns.
+          float swell = noise3(p * 590.0 + vec3(0.0, 0.0, uTime * 0.29));
+          float crest = sin(dot(p, vec3(8100.0, 17800.0, 2700.0)) + swell * 9.0 + uTime * 1.3);
+          float foam = smoothstep(0.63, 1.0, crest) * smoothstep(0.51, 0.83, swell);
+          surfaceColor += vec3(0.035, 0.068, 0.077) * foam * closeView * liquidMask * sunVisForSpec;
+        }
       }
 
       // --- Soft Fresnel Atmospheric Horizon Sheen ---

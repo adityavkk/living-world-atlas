@@ -2,6 +2,7 @@ import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
 import { basaltBench, basaltCoast, cloudForest, forestEdge } from './landmark-montane.js';
 import { gardenGrounds } from './landmark-garden-valleys.js';
+import { newYorkHarbor } from './landmark-new-york.js';
 import { budapestGrounds } from './landmark-budapest.js';
 import { coralGrounds } from './landmark-coral-quarters.js';
 import { mountainGrounds } from './landmark-mountain-parks.js';
@@ -155,7 +156,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const victoria = modelId === 'victoria_iguazu_falls';
   const riseScale = victoria ? zambeziScale.y : 1;
   const level = disc ? riseScale * bounds.max.y * (foot.matrixAutoUpdate ? foot.scale.y : foot.matrix.elements[5]) * sculpture.scale.y : 0;
-  const setting = budapestGrounds(modelId,level) ?? coralGrounds(landmark.name,level) ??
+  const setting = newYorkHarbor(modelId,level) ?? budapestGrounds(modelId,level) ?? coralGrounds(landmark.name,level) ??
     gardenGrounds(landmark.name,level) ?? mountainGrounds(landmark.name,level) ?? sacredGrounds(landmark.name,level);
   const desert=desertHorizon(landmark.name);
   const island=islandCoast(country,landmark);

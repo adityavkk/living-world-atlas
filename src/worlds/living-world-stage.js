@@ -163,6 +163,8 @@ export class LivingWorldStage {
         else if (act === 'card-sound') this._playAudio(this._selectedVignette, true);
         else if (act === 'card-greet') this._country && this.speechEngine?.speak?.(this._country);
         else if (act === 'card-visit') {
+          // A touch activation doesn't reliably focus its button on WebKit.
+          actBtn.focus({ preventScroll: true });
           this.onVisitLandmark?.(this._country, this._selectedVignette?.landmarkIndex);
         } else if (act === 'card-inspect-3d') {
           this.setMode('3d');

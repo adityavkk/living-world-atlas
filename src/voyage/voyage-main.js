@@ -1026,7 +1026,7 @@ async function bootVoyageOdyssey() {
     };
     const handle = dossierUI.openExplorer(country, index, {
       backLabel: source === 'story' ? 'Story map' : source === '3d' ? 'Miniature' :
-        journal?.name || (isSatelliteMode() ? 'Earth' : 'Voyage'),
+        journal ? 'Journal' : isSatelliteMode() ? 'Earth' : 'Voyage',
       openSearch: options => hud.openSearch('', logbook.getSummary(), options),
       onSelect: (site, i) => { selectedPlace = { iso2: site.iso2, index: i }; },
       onLight: night => setSunMode(night ? 'night' : 'daylight'),
@@ -1564,10 +1564,7 @@ async function bootVoyageOdyssey() {
 
       if (prev !== 'satellite' && !opts.silent) {
         voyageAudio.playCraftSwitch?.('satellite');
-        hud?.showStatusWhisper?.(
-          'Tap a country or choose Places',
-          '🛰️'
-        );
+        if (innerWidth > 600) hud?.showStatusWhisper?.('Tap a country or choose Places', '');
       }
       return 'satellite';
     }

@@ -114,10 +114,11 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
   let scope = 'all';
   input.value = initialQuery || '';
   function refresh() {
-    const { html, count, total } = render(input.value, scope);
+    const { html, count, total, nearby } = render(input.value, scope);
     list.innerHTML = html;
     list.scrollTop = 0;
-    status.textContent = scope === 'all' && !input.value.trim() ? 'Search by name or choose a category to browse.' :
+    status.textContent = nearby ? count + ' nearby landmarks. Type to search worldwide.' :
+      scope === 'all' && !input.value.trim() ? 'Search by name or choose a category to browse.' :
       count < total ? 'Showing ' + count + ' of ' + total + ' matches' :
       count === 1 ? '1 result' : count + ' results';
   }
@@ -168,5 +169,121 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
       dialog.close();
       dialog.remove();
     }
+  };
+}
+
+// The empty search at ground level is the nearby list. As soon as the
+// traveller types, the same field and keyboard navigation search the atlas.
+function closestPlaces(index, origin) {
+  const rad = Math.PI / 180;
+  const rows = index.landmarks.filter(row => row.landmark !== origin).map(row => {
+    const { lat, lon } = row.landmark;
+    const h = Math.sin((lat - origin.lat) * rad / 2) ** 2 +
+      Math.cos(origin.lat * rad) * Math.cos(lat * rad) * Math.sin((lon - origin.lon) * rad / 2) ** 2;
+    return { ...row, km: Math.round(12742 * Math.asin(Math.min(1, Math.sqrt(h)))) };
+  }).sort((a, b) => a.km - b.km).slice(0, 12);
+  return [{ key: 'landmarks', rows, total: rows.length, nearby: true }];
+}
+
+export function renderPlaceResults(index, regions, value, scope, visitedSet, scannedSet,
+  { nearby, isSatellite, escapeHtml, flag }) {
+  const groups = nearby && !value.trim() && scope === 'all' ? closestPlaces(index, nearby) : findPlaces(index, regions, value, scope, visitedSet, scannedSet);
+  const rows = key => groups.find(g => g.key === key)?.rows ?? [];
+  const filteredNations = rows('countries').map(row => row.country);
+  const matchedRegions = rows('regions');
+  const navLabel = isSatellite ? 'Fly' : 'Chart';
+  const landmarkRows = rows('landmarks').map(({ iso, country, landmark, index, km }) => {
+    const context = [landmark.state, country.name, km == null ? '' : km.toLocaleString() + ' km'].filter(Boolean).join(' · ');
+    return `
+      <button type="button" class="v-gaz-row is-landmark" data-visit-iso="${escapeHtml(iso)}" data-visit-index="${index}">
+        <span class="v-stamp-info">
+          <span class="v-gaz-name">${escapeHtml(landmark.name)}</span>
+          <span class="v-gaz-sub">${escapeHtml(context)}</span>
+        </span>
+        <span class="v-visit-action">Visit <span aria-hidden="true">↗</span></span>
+      </button>
+    `;
+  }).join('');
+
+  const nationRows = filteredNations
+    .map((c) => {
+      const iso = String(c.iso2 || '').toUpperCase();
+      const name = c.name || iso;
+      const isVisited = visitedSet.has(iso);
+      const isScanned = !isVisited && scannedSet.has(iso);
+      const sub = [c.capital, c.region].filter(Boolean).join(' · ');
+
+      const badgeSuffix = isVisited ? ' ✓' : isScanned ? ' · Scanned' : '';
+      const rowStateCls = isVisited ? 'is-visited' : isScanned ? 'is-scanned' : '';
+      const portBtnCls = isVisited
+        ? 'v-mini-btn is-accent'
+        : isScanned
+          ? 'v-mini-btn is-orbital'
+          : 'v-mini-btn';
+      const portBtnLabel = isSatellite ? 'Open' : isVisited
+        ? 'Journal'
+        : isScanned
+          ? 'Scan'
+          : 'Preview';
+      const portBtnTitle = isSatellite ? `Open ${name} on Earth` : isVisited
+        ? `Open Field-Stamped Journal for ${name}`
+        : isScanned
+          ? `Open Orbital Scan for ${name} (descend to earn Field Stamp)`
+          : `Preview ${name} (travel there to earn Field Stamp)`;
+      const navTitle = isSatellite ? `Fly orbital view to ${name}` : `Chart course to ${name}`;
+
+      return `
+        <div class="v-gaz-row ${rowStateCls}">
+          <div class="v-gaz-info">
+            <div class="v-gaz-flag">${flag(iso, name)}</div>
+            <div class="v-stamp-info">
+              <div class="v-gaz-name">${escapeHtml(name)}${badgeSuffix}</div>
+              <div class="v-gaz-sub">${escapeHtml(sub || iso)}</div>
+            </div>
+          </div>
+          <div class="v-gaz-btns">
+            ${isSatellite ? '' : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(navTitle)}" title="${escapeHtml(navTitle)}">${navLabel}</button>`}
+            <button type="button" class="${portBtnCls}" data-port-iso="${escapeHtml(iso)}" aria-label="${escapeHtml(portBtnTitle)}" title="${escapeHtml(portBtnTitle)}">${portBtnLabel}</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  const regionRows = matchedRegions.length
+    ? `
+      ${matchedRegions.map((adm) => {
+        const hasCoords = Number.isFinite(adm.lat) && Number.isFinite(adm.lon);
+        const goBtn = hasCoords
+          ? `<button type="button" class="v-mini-btn" data-steer-lat="${adm.lat}" data-steer-lon="${adm.lon}" data-steer-label="${escapeHtml(`${adm.name}, ${adm.countryName}`)}" data-region-iso="${escapeHtml(adm.iso2)}" title="${escapeHtml(`${isSatellite ? 'Fly to' : 'Steer to'} ${adm.name}`)}">${isSatellite ? 'Fly' : 'Steer'}</button>`
+          : `<button type="button" class="v-mini-btn" data-chart-iso="${escapeHtml(adm.iso2)}">${navLabel}</button>`;
+        return `
+          <div class="v-gaz-row is-region" role="group" aria-label="${escapeHtml(adm.name)}, ${escapeHtml(adm.countryName)}">
+            <div class="v-gaz-info">
+              <div class="v-gaz-flag">${flag(adm.iso2, adm.countryName)}</div>
+              <div class="v-stamp-info">
+                <div class="v-gaz-name">${escapeHtml(adm.name)}</div>
+                <div class="v-gaz-sub">${escapeHtml(adm.type)} · ${escapeHtml(adm.countryName)}</div>
+              </div>
+            </div>
+            <div class="v-gaz-btns">
+              ${goBtn}
+              <button type="button" class="v-mini-btn" data-port-iso="${escapeHtml(adm.iso2)}" title="Open ${escapeHtml(adm.countryName)}">${escapeHtml(adm.iso2)}</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `
+    : '';
+
+  const labels = { countries: 'Countries', landmarks: groups[0]?.nearby ? 'Nearby' : 'Landmarks', regions: 'Regions' };
+  const markup = { countries: nationRows, landmarks: landmarkRows, regions: regionRows };
+  const html = groups.map(({ key, total }) =>
+    `<div class="v-gaz-divider" role="heading" aria-level="3">${labels[key]} · ${total}</div>${markup[key]}`
+  ).join('') || '<div class="v-empty-vellum">No matching places. Try a different name or spelling.</div>';
+  return {
+    html, nearby: groups[0]?.nearby,
+    count: groups.reduce((n, group) => n + group.rows.length, 0),
+    total: groups.reduce((n, group) => n + group.total, 0)
   };
 }
