@@ -614,6 +614,23 @@ async function checkJournalPicker(cdp) {
 
 async function checkAtlasPlaces(cdp) {
   await cdp.eval('window.__voyageApp.closePort()');
+  for (const width of [320, 360, 390]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height: 740, deviceScaleFactor: 2, mobile: true });
+    await sleep(400);
+    const dock = await cdp.eval(`[...document.querySelectorAll('.v-craft-btn')].map(button => {
+      const r = button.getBoundingClientRect();
+      const label = button.querySelector('.v-craft-label');
+      const text = label.getBoundingClientRect();
+      return { name: label.textContent, ok: r.width >= 44 && r.height >= 44 &&
+        text.left >= 0 && text.right <= innerWidth && text.width > 0 &&
+        label.scrollWidth <= label.clientWidth + 1 &&
+        button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)) };
+    })`);
+    console.log('[Phone craft dock]', width, dock);
+    if (dock.map(item => item.name).join() !== 'Caravel,Balloon,Seaplane,Satellite' || dock.some(item => !item.ok)) {
+      throw new Error('Clipped or unreachable craft control');
+    }
+  }
   for (const [width, height] of [[360, 740], [390, 844], [430, 932]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await sleep(300);

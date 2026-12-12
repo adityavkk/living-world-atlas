@@ -151,8 +151,13 @@ export const EARTH_FRAG = /* glsl */ `
     vec3 mean = textureLod(tile, q, max(lod + 1., 2.1)).rgb;
     float ratio = (dot(sampleRGB, vec3(.25,.6,.15)) + .022) /
                   (dot(mean, vec3(.25,.6,.15)) + .022);
-    float fade = smoothstep(.0, .035, inside) * cell.z;
-    return base * mix(1., clamp(ratio, .47, 1.78), fade);
+    // A narrow, mip-aware blend preserves the relief on either side
+    // of Greenwich and the equator. Limit local contrast in deep shade.
+    float fade = smoothstep(.0, .0035*exp2(lod), inside) * cell.z;
+    vec3 local = textureLod(tile, q, lod+.86).rgb;
+    float sharp = dot(sampleRGB - local, vec3(.25,.6,.15));
+    ratio += clamp(.52*sharp/(.045+dot(local,vec3(.25,.6,.15))),-.19,.19);
+    return base * mix(1., clamp(ratio, .43, 1.92), fade);
   }
 
   void main() {
@@ -296,8 +301,9 @@ export const EARTH_FRAG = /* glsl */ `
       microSlope = (T * -dE + B * -dN) * closeMix * mix(1.0, 0.45, uLensOpacity);
       dayAlbedo *= 1.0 + microH * 0.042 * closeMix * mix(1.0, 0.35, uLensOpacity);
       if (closeView > 0.01) {
-        float grain = noise3(p * 1850.0 + microH * 1.8);
-        dayAlbedo *= 1.0 + (grain - 0.5) * 0.24 * closeView * closeMix;
+        float grain = noise3(p * 3650.0 + microH * 1.8);
+        float fine = noise3(p * 9680.0 + grain * .82);
+        dayAlbedo *= 1.0 + ((grain - .5)*.26 + (fine - .5)*.17) * closeView * closeMix;
       }
     }
 
@@ -446,14 +452,12 @@ export const EARTH_FRAG = /* glsl */ `
                  0.505879 * p.x - 0.310617 * p.y + 0.804738 * p.z
               );
 
-              // Subtle low-warp arterial highways & city-block avenues (crisp roads, zero wavy caustic flames!)
-              float hwyA = smoothstep(0.91, 0.992, abs(cos(pRot.x * 420.0 + pRot.y * 155.0 + w * 0.42)));
-              float hwyB = smoothstep(0.91, 0.992, abs(cos(-pRot.x * 165.0 + pRot.z * 420.0 - w * 0.38)));
-              float hwyNet = clamp((hwyA + hwyB) * 0.62 + hwyA * hwyB * 1.15, 0.0, 1.30);
-
-              float blkA = smoothstep(0.84, 0.985, abs(cos(pRot.x * 1120.0 + pRot.z * 310.0 + w * 0.22)));
-              float blkB = smoothstep(0.84, 0.985, abs(cos(-pRot.y * 1120.0 + pRot.x * 310.0 - w * 0.20)));
-              float streetGrid = clamp((blkA + blkB) * 0.40 + blkA * blkB * 0.85, 0.0, 1.10) * smoothstep(0.14, 0.68, cityDensity);
+              // Interleaved pools of street lighting follow the underlying
+              // night photograph. A periodic road pattern projected through
+              // the sphere produces kilometre-wide bands at grazing angles.
+              float district = noise3(pRot*970. + 4.6*w);
+              float block = noise3(pRot*3100. + vec3(2.3,5.1,3.2)*district);
+              float frontage = smoothstep(.27,.78, .41*district + .59*block);
 
               // Dual-scale jittered 3D pinpoint streetlamps & suburban town constellations (0 extra noise3!)
               vec3 gA = pRot * 1380.0;
@@ -465,25 +469,18 @@ export const EARTH_FRAG = /* glsl */ `
                 hash31(idA + vec3(19.1, 7.3, 3.7)) - 0.5,
                 hash31(idA + vec3(5.2, 23.8, 11.4)) - 0.5
               ) * 0.52;
-              float dotA = smoothstep(0.32, 0.06, length(fA - jitA)) * smoothstep(0.56 - cityDensity * 0.50, 0.72 - cityDensity * 0.50, rA);
+              float dotA = (1. - smoothstep(0.06, 0.32, length(fA - jitA))) * smoothstep(0.56 - cityDensity * 0.50, 0.72 - cityDensity * 0.50, rA);
 
               vec3 gB = pRot.yzx * 2350.0;
               vec3 idB = floor(gB);
               vec3 fB = fract(gB) - 0.5;
               float rB = hash31(idB + vec3(41.0, 13.0, 29.0));
-              float dotB = smoothstep(0.34, 0.07, length(fB)) * smoothstep(0.62 - cityDensity * 0.52, 0.78 - cityDensity * 0.52, rB);
+              float dotB = (1. - smoothstep(0.07, 0.34, length(fB))) * smoothstep(0.62 - cityDensity * 0.52, 0.78 - cityDensity * 0.52, rB);
 
               float metroCore = pow(cityDensity, 1.65) * 0.48;
-              float filaments = clamp(
-                hwyNet * 0.78 +
-                streetGrid * 0.62 +
-                metroCore,
-                0.0, 1.30
-              );
-              float sparks =
-                dotA * 1.15 +
-                dotB * 1.35 * (0.45 + 0.55 * ultraCloseMix) +
-                hwyA * hwyB * 0.85;
+              float filaments = .19 + .54*frontage + metroCore*(.45 + .55*district);
+              float sparks = (.44 + .69*frontage) *
+                (dotA * 1.15 + dotB * 1.35 * (.45 + .55 * ultraCloseMix));
 
               float closeHalo = pow(cityDensity, 1.28) * 0.34 * mix(0.84, 1.14, w);
               float closeFilaments = pow(cityDensity, 0.80) * filaments * 0.96;

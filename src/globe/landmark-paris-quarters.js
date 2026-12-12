@@ -271,3 +271,58 @@ function lanes(put,height,x,z,plan) {
     }
   }
 }
+
+// Reserve the whole business district, including a margin for the widest
+// background lots. The promenade through the arch remains open at both ends.
+export function inBusinessQuarter(x,z) {
+  return Math.abs(x-.144)<.245 && Math.abs(z+1.265)<.18;
+}
+
+export function laDefense(put,height) {
+  const x=.155,z=-1.24,y=height(x,z);
+  const stone=0xdcded7,steel=0x889ba3,glass=0x304c62;
+  put('terrace',0xb5aa9a,x,y-.005,z,.159,.016,.149);
+  for(const s of [-1,1]) {
+    const u=x+s*.052;
+    put('block',glass,u,y+.061,z,.028,.13,.075);
+    for(const t of [-1,1]) {
+      put('terrace',stone,u,y+.063,z+t*.037,.028,.126,.004);
+      put('terrace',steel,x+s*.038,y+.063,z+t*.024,.002,.126,.003);
+    }
+    // Twin suspended lift shafts inside the opening.
+    put('terrace',steel,x+s*.007,y+.056,z,.003,.111,.003);
+  }
+  put('terrace',stone,x,y+.122,z,.132,.024,.078);
+  put('terrace',glass,x,y+.135,z,.118,.003,.069);
+
+  // Stagger the taller glass slabs in two rows. Keep the cluster low
+  // enough for the iron tower to dominate from the river and the garden.
+  const towers=[
+    [-.026,-1.241,.043,.106,0x547183],
+    [ .027,-1.205,.041,.143,0x3e6779],
+    [ .062,-1.291,.042,.189,0x394e66],
+    [ .005,-1.325,.048,.127,0x708b99],
+    [ .254,-1.204,.042,.099,0x67797e],
+    [ .274,-1.285,.049,.163,0x4e6777],
+    [ .319,-1.34, .038,.146,0x638a98],
+    [ .227,-1.346,.038,.114,0x506679]
+  ];
+  towers.forEach(([u,v,w,h,color],i)=>{
+    const b=height(u,v),d=w*.84;
+    put('block',color,u,b+h/2-.004,v,w,h+.008,d);
+    for(let k=1;k<4;k++)
+      put('terrace',steel,u,b+h*k/4,v,w+.002,.002,d+.002);
+    put('terrace',steel,u,b+h,v,w+.002,.003,d+.002);
+    if (i%3===1) {
+      put('block',glass,u,b+h+.008,v,w*.77,.015,d*.76);
+      put('terrace',steel,u,b+h+.016,v,w*.81,.003,d*.79);
+    } else if(i%3===2) {
+      for(const side of [-1,1]){
+        const a=u+side*w*.33;
+        put('terrace',steel,a,b+h*.51,v,.003,h*1.02,d+.003);
+      }
+      put('terrace',glass,u,b+h+.006,v,w*.68,.009,d*.93);
+      put('turret',steel,u,b+h+.018,v,.0009,.023,.0009);
+    }
+  });
+}

@@ -1236,8 +1236,6 @@ body.voyage-welcome-open .v-arrival-pill {
   align-items: center;
 }
 
-.v-craft-short { display: none; }
-
 .is-satellite-mode .v-compass-top { display: none; }
 .is-satellite-mode .v-compass-bar {
   width: fit-content;
@@ -2911,8 +2909,6 @@ body.voyage-mode .tour-card {
     min-width: 0;
   }
 
-  .v-craft-long { display: none; }
-  .v-craft-short { display: inline; }
   .v-craft-bar {
     width: min(385px, 100vw - 24px);
     border-radius: 23px;
@@ -3105,11 +3101,12 @@ body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker)
   .v-topbar .v-badge-pill { display: none; }
   .v-topbar [data-action="toggle-rudder"] { position: absolute; top: 50px; left: 0; }
   .v-topbar .v-compass-bar { justify-self: end; width: calc(100% - 50px); }
+  .v-craft-btn { font-size: 11px; }
 }
-
 
 @media (max-width: 350px) {
   .v-craft-btn { font-size: 10.5px; }
+  .v-telemetry-readout { flex-basis: 68px; }
 }
 
 @media (min-width: 561px) and (max-width: 640px) {

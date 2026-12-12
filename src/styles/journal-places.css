@@ -58,17 +58,27 @@
     [data-role="admin1-count-badge"], [data-dossier-panel="overview"] > :not(.diorama-showcase-card)
   ) { display: none; }
 
+  /* Place the grip over the photo and keep its touch area clear of the
+     photo credit, resize and close buttons on the right. */
+  .dossier-drawer.is-expanded .dossier-hero-banner {
+    padding-top: 16px;
+  }
+  .dossier-drawer.is-expanded .dossier-sheet-handle,
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-sheet-handle {
+    --header-controls: 156px;
     position: absolute;
-    inset: 0 146px auto 0;
+    inset: 0 var(--header-controls) auto 0;
     width: auto;
-    height: 100%;
-    max-height: 64px;
     z-index: 5;
   }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-sheet-handle {
+    --header-controls: 146px;
+    height: 64px;
+  }
+  .dossier-drawer.is-expanded .dossier-sheet-handle span,
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-sheet-handle span {
     position: absolute;
-    left: calc(50% + 73px);
+    left: calc((100% + var(--header-controls)) / 2);
     top: 6px;
     transform: translateX(-50%);
     width: 36px;

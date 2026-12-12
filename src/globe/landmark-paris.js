@@ -55,27 +55,66 @@ export function champDeMars(street) {
       put('turret',0xcde6db,s*.021,height(0,z)+.009,z,.0017,.009,.0017);
     }
   }
-  for(const side of [-1,1]) {
-    for(let i=0;i<11;i++){
-      const t=i/10, a=t*.84;
-      const x=side*(.061+.222*Math.sin(a)), z=-.66+.222*(1-Math.cos(a));
-      const top= i===0?.077:.055;
-      put('terrace',0xd2bd98,x,top*.44,z,.023,top*1.12,.042,-side*a);
-      put('terrace',0xbcb4a7,x,top+.001,z,.022,.003,.044,-side*a);
-      for(const u of [-.007,0,.007]) {
-        put('terrace',0x655c50,x+u*Math.cos(a)-side*.021*Math.sin(a),top-.019,z+.021*Math.cos(a)+u*side*Math.sin(a),.0035,.027,.002,-side*a);
-      }
-    }
-  }
+  chaillot(put,height,density);
   // A single narrow stone belfry beyond Chaillot. Keep the gold dome
   // of the Invalides distinct on the other bank of the river.
   const x=-.105,z=-1.09,y=height(x,z);
   put('block',0xd9bf97,x,y+.03,z,.04,.072,.036);
   put('terrace',0xffdfb6,x,y+.065,z,.044,.004,.04);
   put('house',0x927f6b,x,y+.079,z,.025,.025,.025);
+  for(const s of [-1,1])for(const t of [-1,1]){
+    put('terrace',0xeacfa7,x+s*.012,y+.079,z+t*.012,.003,.025,.003);
+    put('pine',0x445463,x+s*.012,y+.097,z+t*.012,.004,.014,.004);
+  }
+  put('terrace',0xffe1b7,x,y+.091,z,.029,.002,.029);
   put('pine',0x374656,x,y+.123,z,.021,.066,.021);
   put('turret',0x947643,x,y+.156,z,.001,.012,.001);
+}
 
+// Recess the glazing behind the limestone piers. The shorter inner arc
+// controls the spacing of the colonnade and its continuous roof terrace.
+function chaillot(put,height,density) {
+  const stone=0xd6be98,cream=0xf2ddba;
+  const grade=height(0,-.66);
+  for(let i=0;i<5;i++){
+    put('terrace',i%2?0xd3bd9a:0xe0caa9,0,grade-.004+i*.0009,-.613-i*.004,.101,.009,.005);
+  }
+  put('terrace',stone,0,grade-.002,-.652,.104,.012,.043);
+  // Plinths with paired bronze figures frame the open terrace.
+  for(const side of [-1,1]){
+    const x=side*.043;
+    put('terrace',cream,x,grade+.006,-.633,.009,.008,.01);
+    put('terrace',0x31544d,x,grade+.014,-.633,.0035,.009,.003);
+    put('crown',0x476a5f,x,grade+.02,-.633,.0017,.002,.0017);
+    put('terrace',0x476a5f,x+side*.002,grade+.017,-.633,.007,.0015,.002,0,side*.52);
+  }
+  for(const side of [-1,1])for(let i=0;i<=10;i++){
+    const a=side*i*.084,c=Math.cos(a),s=Math.sin(a);
+    const x=side*.061+.222*s,z=-.66+.222*(1-c);
+    const end=i===0 || i===10;
+    const top=grade+(i===0?.059:i===10?.048:.038);
+    const base=height(x,z)-.008;
+    const part=(color,u,v,y,w,h,d,kind='terrace')=>
+      put(kind,color,x+u*c-v*s,y,z+v*c+u*s,w,h,d,-a);
+    part(stone,0,-.004,(base+top)/2,.021,top-base,.033);
+    part(0x52565a,0,.013,(grade+top)/2,.017,top-grade-.009,.003,'block');
+    part(cream,0,.018,grade+.002,.018,.004,.012);
+    part(stone,0,.018,top-.005,.018,.007,.012);
+    part(cream,0,0,top,.021,.003,.048);
+    part(0x8d9492,0,-.002,top+.002,.021,.002,.037);
+    for(const u of [-.006,0,.006]){
+      part(cream,u,.019,(grade+top)/2,.0021,top-grade-.003,.007);
+    }
+    if(end){
+      part(stone,0,0,top+.004,.019,.005,.034);
+      part(cream,0,0,top+.007,.021,.002,.036);
+      part(0x916644,0,.024,top-.005,.012,.002,.001);
+      for(const t of [-1,1])part(stone,t*.009,.018,(base+top)/2,.003,top-base,.012);
+    } else if(density>.7 && i%3===0){
+      part(0x6a868c,0,0,top+.004,.014,.003,.017);
+      part(0xb6cccb,0,0,top+.006,.012,.001,.015);
+    }
+  }
 }
 
 // Beyond Chaillot the avenue meets a broad roundabout at the Arc.

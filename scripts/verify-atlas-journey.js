@@ -48,7 +48,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
 }
 
 for (const fps of [30, 60, 120]) {
-  // Even a fast hop needs a frame with only clouds between the two scales.
+  // Even a fast hop needs a sample inside the moving cloud front.
   const inCloud = d => d >= 1.84 && d <= 1.94;
   let ascent = .23, crossed = false;
   for (let frame = 0; frame < fps && ascent < 2.35; frame++) {

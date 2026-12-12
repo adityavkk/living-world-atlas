@@ -69,25 +69,28 @@ export function approachLayer(uniforms) {
         float depth=1.-transmission;
         vec3 color=scattered*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
         float fade=smoothstep(1.56,1.825,altitude)*(1.-smoothstep(2.09,2.35,altitude));
-        float alpha=depth*.91*fade*min(1.,approach*3.);
-        // The blue air below the cloud tops stays visible in the gaps
-        // while both geographic scales are out of sight.
-        vec3 haze=mix(vec3(.054,.139,.32),vec3(.29,.515,.76),
-          smoothstep(-.6,.15,ray.y+.82));
-        haze*=mix(vec3(1.),vec3(.065,.096,.18),night);
+        float alpha=depth*.76*fade*min(1.,approach*3.);
+        // The front crosses the field of view from near to far. Derive its
+        // billows from the same 3D field as the cloud above. At the crest
+        // the ray ends in vapour, so two scales can never bleed together.
+        vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
         if(surface>0.){
-          vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
-          vec3 sky=mix(haze,texture2D(atlas,uv).rgb,surface);
-          color=mix(sky,color,alpha);
-          alpha=1.;
-        } else {
-          // Clear air between cloud columns exposes the streets first.
-          // Dense banks linger and move out of the foreground independently.
-          float clear=-surface;
-          float local=smoothstep(.0,.86,clear+clear*(1.-clear)*(1.65-2.7*depth));
-          float mist=(1.-local)*(1.-alpha);
-          color=(color*alpha+haze*mist)/max(.0001,alpha+mist);
-          alpha+=mist;
+          vec3 map=texture2D(atlas,uv).rgb;
+          float crest=texture(grain,vec3(slope*.068+wind,.337)).r;
+          float boundary=.5+.58*(.5-uv.y)+.17*(crest-.5)+.12*(.5-depth);
+          float delta=surface-boundary;
+          float front=1.-smoothstep(.018,.23,abs(delta));
+          float frost=front*(1.-alpha);
+          vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
+          veil*=mix(vec3(1.),vec3(.055,.094,.174),night);
+          vec3 scatter=color*alpha+veil*frost;
+          alpha+=frost;
+          if(delta>0.){
+            color=scatter+map*(1.-alpha);
+            alpha=1.;
+          } else {
+            color=scatter/max(.0001,alpha);
+          }
         }
         gl_FragColor=vec4(color,alpha);
         #include <colorspace_fragment>

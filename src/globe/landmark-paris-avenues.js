@@ -67,6 +67,54 @@ export function inParisQuarter(x,z) {
 }
 
 export function buildAvenues({put,height,density,frontage}) {
+  // The larger right-bank plots alternate private hôtels with the
+  // narrower apartment buildings. Keep their garden wings on the same
+  // setback as the adjoining row, even on triangular lots.
+  function hotel(x,z,nx,nz,length,depth,seed) {
+    const yaw=Math.atan2(nx,nz), stone=seed<.5?0xe4c598:0xe7d5bd;
+    const zinc=seed<.5?0x3c495b:0x536d78, trim=0xffebc8;
+    const span=Math.min(.046,length*.34);
+    const wing=(length-span)/2;
+    const point=(u,v)=>[x+u*nz-v*nx,z-u*nx-v*nz];
+    const eaves=Math.max(...[-.5,0,.5].map(t=>height(...point(t*length,0))))+.033;
+    function part(color,u,v,y,w,h,d,kind='terrace') {
+      const [a,b]=point(u,v);
+      put(kind,color,a,y,b,w,h,d,yaw);
+    }
+    for(const s of [-1,0,1]){
+      const w=s?wing:span, u=s*(span+wing)*.5;
+      const top=eaves+(s?0:.012),d=s?depth*.81:depth;
+      const base=height(...point(u,0))-.009;
+      part(stone,u,0,(base+top)/2,w,top-base,d,'block');
+      part(trim,u,0,top,w,.003,d+.003);
+      part(0xa69a83,u,0,top-.011,w,.002,d+.002);
+      if(s){
+        part(zinc,u,0,top+.006,w,.01,d*.88);
+        part(0x8199a6,u,0,top+.011,w*.91,.002,d*.56);
+        const bays=Math.max(2,Math.round(w/.023));
+        for(let i=0;i<bays;i++) {
+          const a=u+w*((i+.5)/bays-.5);
+          part(trim,a,d*.43,top+.005,.007,.009,.006);
+          part(0x304153,a,d*.43+.003,top+.005,.004,.005,.001);
+        }
+        part(0x945448,u+s*w*.35,0,top+.013,.005,.012,.005);
+      } else {
+        const radius=Math.min(w,depth)*.71;
+        put('mansard',zinc,x,top+.01,z,radius,.019,radius,yaw+Math.PI/4);
+        part(0x353f48,0,0,top+.02,radius,.002,radius);
+        part(0x594338,0,depth/2,base+.015,.012,.016,.002);
+        part(trim,0,depth/2,base+.024,.018,.002,.007);
+        for(const t of [-1,1]){
+          part(trim,t*w*.44,depth/2,(base+top)/2,.003,top-base,.003);
+          part(trim,t*.008,depth/2,base+.015,.002,.017,.004);
+        }
+        if(seed>.48) {
+          put('bazaarDome',0x395c60,x,top+.021,z,.009,.012,.009);
+          put('turret',0xd1a452,x,top+.034,z,.001,.006,.001);
+        }
+      }
+    }
+  }
   function plane(x,z,index){
     const y=height(x,z),h=.02+.004*Math.sin(index*83);
     put('trunk',0x65452b,x,y+h*.37,z,.0026,h*.85,.0026);
@@ -109,12 +157,30 @@ export function buildAvenues({put,height,density,frontage}) {
       const mid=(lo+hi)*.5;
       const u=x+tx*mid+nx*depth*.5,v=z+tz*mid+nz*depth*.5;
       const t=Math.sin(seed*47+i*86)*22154.93;
-      frontage(u,v,run,depth,-Math.atan2(tz,tx),t-Math.floor(t),-1);
+      const lot=t-Math.floor(t);
+      if(v<-.5 && depth>.024 && run>.111 && (nz<-.7 || lot>.73)){
+        // Limit each mansion to a single plot on the longer boulevards.
+        const size=run>.215?.146:run;
+        hotel(u+tx*(size-run)/2,v+tz*(size-run)/2,nx,nz,size,depth,lot);
+        if(size<run)frontage(u+tx*size/2,v+tz*size/2,run-size,depth,-Math.atan2(tz,tx),lot,-1);
+      } else {
+        frontage(u,v,run,depth,-Math.atan2(tz,tx),lot,-1);
+      }
     }
     if(sum>.034) {
       const x=polygon.reduce((n,p)=>n+p[0],0)/polygon.length;
       const z=polygon.reduce((n,p)=>n+p[1],0)/polygon.length;
-      if(walls.every(w=>distance([x,z],w)>depth+.009))plane(x,z,seed);
+      const radius=Math.min(...walls.map(w=>distance([x,z],w)))-depth;
+      if(radius>.009)plane(x,z,seed);
+      if(radius>.026){
+        const r=Math.min(.051,radius-.004),y=height(x,z);
+        put('turret',0xdbc8a2,x,y-.003,z,r,.009,r);
+        put('turret',0x72933f,x,y-.002,z,r*.76,.009,r*.76);
+        for(let j=0;j<5;j++){
+          const a=2*Math.PI*j/5;
+          plane(x+.68*r*Math.cos(a),z+.68*r*Math.sin(a),seed+j);
+        }
+      }
     }
   }
 

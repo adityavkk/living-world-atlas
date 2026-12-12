@@ -36,6 +36,7 @@ const CRAFT_META = {
     icon: '⛵',
     name: 'Caravel',
     shortLabel: 'Caravel',
+    launchLabel: 'Sail the Caravel',
     actionIcon: '⚓',
     actionLabel: 'Drop Anchor',
   },
@@ -44,6 +45,7 @@ const CRAFT_META = {
     icon: '🎈',
     name: 'Montgolfier Balloon',
     shortLabel: 'Balloon',
+    launchLabel: 'Ride the Balloon',
     actionIcon: '🎈',
     actionLabel: 'Descend & Explore',
   },
@@ -52,6 +54,7 @@ const CRAFT_META = {
     icon: '✈️',
     name: 'Explorer Seaplane',
     shortLabel: 'Seaplane',
+    launchLabel: 'Fly the Seaplane',
     actionIcon: '✈️',
     actionLabel: 'Touch Down',
   },
@@ -551,27 +554,16 @@ export class VoyageHUD {
           </button>
         </div>
 
-        <nav class="v-craft-bar" aria-label="Exploration Vantage Switcher">
-          <div class="v-craft-segment" role="group" aria-label="Select exploration vantage">
-            <button type="button" class="v-craft-btn is-active" data-craft="ship" aria-pressed="true" title="Sailing Caravel (Key 1)">
-              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('ship', 18)}</span>
-              <span class="v-craft-label v-craft-long">Caravel</span>
-              <span class="v-craft-label v-craft-short">Ship</span>
-            </button>
-            <button type="button" class="v-craft-btn" data-craft="balloon" aria-pressed="false" title="Hot-Air Balloon (Key 2)">
-              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('balloon', 18)}</span>
-              <span class="v-craft-label">Balloon</span>
-            </button>
-            <button type="button" class="v-craft-btn" data-craft="plane" aria-pressed="false" title="Explorer Seaplane (Key 3)">
-              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('plane', 18)}</span>
-              <span class="v-craft-label v-craft-long">Seaplane</span>
-              <span class="v-craft-label v-craft-short">Plane</span>
-            </button>
-            <button type="button" class="v-craft-btn" data-craft="satellite" aria-pressed="false" title="Orbital Satellite View (Key 4)">
-              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('satellite', 18)}</span>
-              <span class="v-craft-label v-craft-long">Satellite</span>
-              <span class="v-craft-label v-craft-short">Orbit</span>
-            </button>
+        <nav class="v-craft-bar" aria-label="Travel controls">
+          <div class="v-craft-segment" role="group" aria-label="Choose a craft">
+            ${Object.values(CRAFT_META).map(({ id, shortLabel }, i) => `
+              <button type="button" class="v-craft-btn${id === 'ship' ? ' is-active' : ''}"
+                data-craft="${id}" aria-pressed="${id === 'ship'}"
+                aria-keyshortcuts="${i + 1}" title="${shortLabel} (Key ${i + 1})">
+                <span class="v-craft-icon" aria-hidden="true">${voyageIcon(id, 18)}</span>
+                <span class="v-craft-label">${shortLabel}</span>
+              </button>
+            `).join('')}
           </div>
           <span class="v-craft-sep" aria-hidden="true"></span>
           <div class="v-telemetry-readout" aria-live="off">
@@ -632,7 +624,7 @@ export class VoyageHUD {
           </div>
           <div class="v-welcome-hint">
             <span class="v-welcome-hint-desktop">WASD / Arrows steer · 1 2 3 4 switch vantage · Enter anchor or scan · Click Earth to explore</span>
-            <span class="v-welcome-hint-touch">Drag brass rudder or tap Earth to steer · Pinch to zoom · Tap Orbit for satellite view</span>
+            <span class="v-welcome-hint-touch">Drag the rudder or tap Earth to steer · Pinch to zoom · Tap Satellite to return to orbit</span>
           </div>
         </div>
       </div>
@@ -1929,10 +1921,8 @@ export class VoyageHUD {
               explicitCraft !== 'plane' &&
               LANDLOCKED_ISO2.has(iso2));
           const vehicle = CRAFT_META[explicitCraft === 'plane' ? 'plane' : isLandlocked ? 'balloon' : 'ship'];
-          this._el.portDescendBtn.innerHTML = `${voyageIcon(vehicle.id, 16)} Take ${vehicle.shortLabel}`;
-          this._el.portDescendBtn.title = isLandlocked
-            ? `Descend by Hot-Air Balloon over ${countryName || iso2}`
-            : `Descend from orbit to explore ${countryName || iso2}`;
+          this._el.portDescendBtn.innerHTML = `${voyageIcon(vehicle.id, 16)} ${vehicle.launchLabel}`;
+          this._el.portDescendBtn.title = `${vehicle.launchLabel} to explore ${countryName || iso2}`;
           this._el.portDescendBtn.hidden = false;
         } else {
           this._el.portDescendBtn.hidden = true;

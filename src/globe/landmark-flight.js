@@ -45,7 +45,9 @@ export class LandmarkFlight {
     const basis = frame.clone().invert();
     // Dive along the destination normal into the detailed regional map.
     // Both directions pass through the same geographic footprint.
-    const descent = 1 - smoothstep(local.position.length(), 1.94, 2.65);
+    const d = local.position.length();
+    const descent = 1 - smoothstep(d, 1.94, 2.65)
+      + .60 * (1 - smoothstep(d, 1.81, 2.04));
     camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * descent));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
@@ -71,9 +73,9 @@ export class LandmarkFlight {
   }
 
   draw(renderer, local, frame, distance, back) {
-    // Positive visibility is the live map, negative is the district.
-    // In between, neither surface contributes a pixel to the cloud deck.
-    this.surface.value = smoothstep(distance, 1.94, 2.07) + smoothstep(distance, 1.68, 1.84) - 1;
+    // Both views are available along the moving front of the cloud.
+    // Each ray reaches just one surface, depending on the cloud height.
+    this.surface.value = smoothstep(distance, 1.735, 2.035);
     if (this.surface.value <= 0) return false;
     this.pose(local, frame, back);
     // Only allocate an intermediate image in the cloud deck. High above
