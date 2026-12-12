@@ -355,9 +355,57 @@ async function checkLandmarkExplorer(cdp, touch) {
   }
   console.log('[Nearby keyboard] End, Home, Escape and focus restoration passed');
   if (touch) {
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:340,y:480,id:4}]});
-    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    // Drive real touch events through the canvas, including movement small
+    // enough to count as jitter but long enough in total to resemble a drag.
+    const stroke = async path => {
+      const point = (type, dx, dy) => cdp.send('Input.dispatchTouchEvent',
+        {type, touchPoints:[{x:340+dx, y:480+dy, id:4}]});
+      await point('touchStart',0,0);
+      for (const [x,y] of path) await point('touchMove',x,y);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    };
+    const jitter = [[6,4],[-7,-3],[8,5]];
+    const visible = () => cdp.eval("document.querySelector('.lx-foot').offsetWidth>0");
+    await sleep(720);
+    const initial = await stats();
+    await stroke(jitter);
+    await stroke([[4,-5],[-6,6]]);
+    await sleep(550);
+    const doubled = await stats();
+    if (doubled.distance >= .85*initial.distance || !await visible())
+      throw new Error('Double tap with finger drift failed to zoom or hid controls');
+    await click('reset');
+    await sleep(720);
+    await stroke([[18,0],[6,0],[0,0]]);
+    await sleep(410);
+    if (!await visible()) throw new Error('Returning drag mistaken for a tap');
+    await click('reset');
+    await sleep(720);
+    const beforeTap = await stats();
+    await cdp.eval(`(() => {
+      const stage = document.querySelector('.lx-stage');
+      const trace = window.__tapTrace = {travel:0, maxRadius:0};
+      let x = 340, y = 480;
+      const track = e => {
+        trace.travel += Math.hypot(e.clientX-x, e.clientY-y);
+        x = e.clientX;
+        y = e.clientY;
+        trace.maxRadius = Math.max(trace.maxRadius, Math.hypot(x-340,y-480));
+      };
+      stage.addEventListener('pointermove', track);
+      stage.addEventListener('pointerup', () => stage.removeEventListener('pointermove',track), {once:true});
+    })()`);
+    await stroke(jitter);
     await sleep(420);
+    const afterTap = await stats();
+    const trace = await cdp.eval('window.__tapTrace');
+    if (trace.maxRadius < 6 || trace.maxRadius > 10 || trace.travel < 15)
+      throw new Error('Touch jitter did not reach the canvas ' + JSON.stringify(trace));
+    if (['yaw','pitch','distance'].some(k => Math.abs(afterTap[k]-beforeTap[k])>.001))
+      throw new Error('Finger drift moved the camera or triggered inertia');
+    console.log('[Touch controls] Wobble, double tap and returning drag passed', {
+      ...trace, zoom: doubled.distance/initial.distance
+    });
   } else {
     const pointer = async delta => {
       const send = (type,x,buttons) => cdp.send('Input.dispatchMouseEvent',

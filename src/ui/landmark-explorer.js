@@ -199,7 +199,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
     const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','taj_mahal','odesa_opera','vigan_street','wat_arun','hagia_sophia','qaboos_mosque'].includes(world.model.modelId) || /Beirut Corniche/.test(landmark.name);
-    const scaleNote = composite ? 'This illustration brings separate sites together in one view.' : '';
+    const scaleNote = /^León Cathedral/.test(landmark.name)
+      ? 'This view brings together two separate World Heritage sites, León Cathedral and the ruins of León Viejo.'
+      : composite ? 'This illustration brings separate sites together in one view.' : '';
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
       landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
       .filter(Boolean).map(text => /[.!?]$/.test(text.trim()) ? text.trim() : text.trim() + '.').join(' ');
@@ -212,7 +214,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
     details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
-    if (composite && !world.land.mapped) details.append(' ' + scaleNote);
+    if (scaleNote && !world.land.mapped) details.append(' ' + scaleNote);
     if (world.land.mapped) {
       const note = document.createElement('p');
       note.textContent = (composite ? 'Composite view. ' : '') +
@@ -513,9 +515,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     zoom(Math.exp(THREE.MathUtils.clamp(pixels * (e.ctrlKey ? 0.012 : 0.0019), -0.6, 0.6)), e.clientX, e.clientY);
   }, { passive: false });
 
-  // Once a gesture moves the camera it must never count toward a tap,
-  // including the first half of double-click or double-tap zoom.
-  const tapSlop = 3;
+  // Finger jitter can trace a long path within a small circle. Track the
+  // furthest excursion from contact so a drag cannot turn back into a tap.
+  function trackMovement(finger, e) {
+    finger.moved = Math.max(finger.moved, Math.hypot(e.clientX - finger.startX, e.clientY - finger.startY));
+    if (finger.moved > finger.slop && lastTap) cancelTap();
+  }
   stage.addEventListener('pointerdown', e => {
     if (!panel.hidden) { hideList(); return; }
     world.impulse.set(0, 0);
@@ -524,7 +529,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     clearTimeout(tapTimer);
     stage.setPointerCapture(e.pointerId);
     world.spin = false;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0, pan: e.button !== 0 || e.shiftKey });
+    fingers.set(e.pointerId, {
+      x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY,
+      started: e.timeStamp, moved: 0, slop: e.pointerType === 'touch' ? 10 : 3,
+      pan: e.button !== 0 || e.shiftKey
+    });
     if (fingers.size > 1) {
       cancelTap();
       for (const finger of fingers.values()) finger.moved = Infinity;
@@ -551,8 +560,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     finger.last = e.timeStamp;
     finger.vx = dx * 16 / elapsed;
     finger.vy = dy * 16 / elapsed;
-    finger.moved += Math.hypot(dx, dy);
-    if (finger.moved > tapSlop && lastTap) cancelTap();
+    trackMovement(finger, e);
     if (fingers.size === 2) {
       const other = [...fingers.values()].find(p => p !== finger);
       const oldSpan = Math.hypot(finger.x - other.x, finger.y - other.y);
@@ -561,7 +569,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         world.pan(dx / 2, dy / 2);
         zoom(oldSpan / span, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
       }
-    } else if (fingers.size === 1 && finger.moved > tapSlop) {
+    } else if (fingers.size === 1 && finger.moved > finger.slop) {
       if (mode === 'pan' || finger.pan || e.shiftKey) world.pan(dx, dy);
       else world.orbit(dx, dy);
     }
@@ -573,15 +581,17 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   stage.addEventListener('pointerup', e => {
     const finger = fingers.get(e.pointerId);
     fingers.delete(e.pointerId);
-    if (finger && finger.moved > 6 && Number.isFinite(finger.moved) && e.timeStamp - finger.last < 65) {
+    if (!finger) return;
+    if (finger.moved > Math.max(6, finger.slop) && Number.isFinite(finger.moved) && e.timeStamp - finger.last < 65) {
       world.coast(finger.vx, finger.vy, mode === 'pan' || finger.pan || e.shiftKey);
     }
-    if (!finger || e.button !== 0) return;
-    if (finger.moved + Math.hypot(e.clientX-finger.x, e.clientY-finger.y) > tapSlop) {
+    trackMovement(finger, e);
+    if (e.button !== 0 || finger.moved > finger.slop || e.timeStamp - finger.started > 550) {
       cancelTap();
       return;
     }
-    const { clientX: x, clientY: y, timeStamp: t } = e;
+    const { startX: x, startY: y } = finger;
+    const t = e.timeStamp;
     if (world.orbital) {
       const group = clusters.pick(x, y, e.pointerType === 'touch');
       if (group) return toggleSearch('cluster', group);
@@ -591,7 +601,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       const current = nearest.index === world.index && nearest.d < 6 ** 2;
       if (!current && hits.length > 1 && hits[1].d < nearest.d + 12 ** 2) toggleSearch('cluster', hits);
       else showSite(nearest.index);
-    } else if (lastTap?.type === e.pointerType && t - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25) {
+    } else if (lastTap?.type === e.pointerType && finger.started - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25) {
       zoom(0.46, x, y);
       cancelTap();
     } else if (details.hidden && !world.flight) {
