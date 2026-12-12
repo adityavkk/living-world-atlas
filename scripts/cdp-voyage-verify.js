@@ -706,8 +706,27 @@ async function checkAtlasPlaces(cdp) {
     !document.querySelector('.v-bottom-dock').checkVisibility({opacityProperty:true})`)) {
     throw new Error('Search lost focus or left the voyage shortcut visible');
   }
+  // A late scene preparation must not open an abandoned result. A cold
+  // visit can be superseded by either a new query or closing the picker.
+  const preparing = await cdp.eval(`(() => {
+    if (!window.requestIdleCallback || navigator.deviceMemory <= 2) return false;
+    const dialog = document.querySelector('.v-place-search[open]');
+    const input = dialog.querySelector('input');
+    for (const term of ['Taj Mahal','Eiffel Tower']) {
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      dialog.querySelector('[data-visit-iso]').click();
+      if (!dialog.open) throw Error('Cold search was not cancellable');
+    }
+    return true;
+  })()`);
   await cdp.keyTap('Escape','Escape');
-  await sleep(180);
+  await sleep(preparing ? 750 : 180);
+  if (await cdp.eval(`!!document.querySelector('.v-place-search[open], .landmark-explorer[open]') ||
+    window.__voyageApp.getPlaceState().visiting`)) {
+    throw new Error('A cancelled search took over the voyage');
+  }
+  console.log('[Search] Restored voyage after closing', preparing ? 'two pending results' : 'search');
   // Start from a wide country view, then rotate into a phone sheet without
   // closing the journal. Both the controls and the selected place survive.
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });

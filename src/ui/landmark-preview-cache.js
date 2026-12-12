@@ -10,21 +10,26 @@ export function visitSites(countries) {
 // The journal owns at most one speculative scene. Navigation either takes
 // ownership of that exact scene (even mid-build) or cancels and releases it.
 export class JournalPreview {
-  schedule(globe, countries, country, index, night) {
+  schedule(globe, countries, country, index, night, search = false) {
     const site = country?.landmarks?.[index];
-    if (this.site === site) return;
+    if (this.site === site) return this.ready;
     this.clear();
     if (!site || !window.requestIdleCallback || !globe?.renderer || navigator.deviceMemory <= 2) return;
     this.site = site;
+    this.ready = new Promise(resolve => { this.notify = resolve; });
     const prepare = () => {
       const sites = visitSites(countries);
       const id = sites.findIndex(s => s.landmark === site);
-      if (id < 0) return;
+      if (id < 0) return this.clear();
       const world = this.world = new LandmarkWorld(globe, sites, night);
       const parts = world.siteSteps(id);
       world.preparing = { index:id, parts };
-      const advance = () => {
-        const step = parts.next();
+      const advance = deadline => {
+        // Search often has only a few idle frames before Enter. Use the
+        // available slice for geometry, but leave time for input and paint.
+        let step;
+        do { step = parts.next(); }
+        while (search && !step.done && deadline.timeRemaining() > 5);
         if (!step.done) return later(advance);
         world.preparing = null;
         world.cache.set(id, step.value);
@@ -34,9 +39,10 @@ export class JournalPreview {
           const stage = stages.shift();
           later(() => {
             primeView(globe.renderer, world, step.value, stage);
-            if (stages.length) warm(stages);
+            if (world.prepared) this.notify();
+            else if (stages.length) warm(stages);
             else if (stage === 'planet') {
-              this.timer = setTimeout(() => warm(['map', 'mirror', 'street']), 300);
+              this.timer = setTimeout(() => warm(['map', 'mirror', 'street']), search ? 0 : 300);
             }
           });
         };
@@ -48,13 +54,14 @@ export class JournalPreview {
       this.idle = requestIdleCallback(deadline => {
         if (this.site !== site) return;
         if (deadline.timeRemaining() < 5) return later(fn);
-        try { fn(); } catch (error) {
+        try { fn(deadline); } catch (error) {
           this.clear();
           console.warn('Could not prepare landmark in advance',error);
         }
       });
     };
-    this.timer = setTimeout(() => later(prepare), 320);
+    this.timer = setTimeout(() => later(prepare), search ? 0 : 320);
+    return this.ready;
   }
 
   take(site) {
@@ -65,6 +72,8 @@ export class JournalPreview {
   }
 
   clear() {
+    this.notify?.();
+    this.notify = this.ready = null;
     clearTimeout(this.timer);
     if (this.idle) cancelIdleCallback(this.idle);
     this.world?.dispose();

@@ -2717,7 +2717,9 @@ async function bootVoyageOdyssey() {
     hud?.dismissWelcome?.();
     if (compareUI?.isOpen?.()) compareUI.close();
     if (typeof hud?.openSearch === 'function') {
-      hud.openSearch('', logbook.getSummary());
+      hud.openSearch('', logbook.getSummary(), {
+        preview: (iso, index) => dossierUI?.prepareSearchResult(countryByIso2.get(iso), index)
+      });
     } else {
       hud?.openLogbook?.(logbook.getSummary(), countryByIso2);
     }

@@ -87,7 +87,7 @@ export function navigateResults(event, input, list) {
 
 // A native modal sits above either the globe or the local landmark. Closing
 // it restores the original view and focus without rebuilding that view.
-export function createPlaceSearch(root, initialQuery, { render, choose, cancel }) {
+export function createPlaceSearch(root, initialQuery, { render, choose, cancel, preview }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'v-place-search';
   dialog.setAttribute('aria-label', 'Find a place');
@@ -111,12 +111,37 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
   const list = dialog.querySelector('.v-gazetteer-list');
   const status = dialog.querySelector('[role="status"]');
   const tabs = dialog.querySelectorAll('[data-scope]');
-  let scope = 'all';
+  let scope = 'all', candidate, ready, pending;
+  // Keep Search responsive while the renderer finishes a cold scene.
+  // Edits, Escape and closing the dialog invalidate the pending choice.
+  async function selectResult(button) {
+    if (button === candidate && ready) {
+      if (pending) return;
+      pending = button;
+      const action = button.querySelector('.v-visit-action');
+      action.textContent = 'Opening…';
+      status.textContent = 'Opening ' + button.querySelector('.v-gaz-name').textContent;
+      let timer;
+      await Promise.race([ready, new Promise(resolve => { timer = setTimeout(resolve, 650); })]);
+      clearTimeout(timer);
+      if (!dialog.open || pending !== button) return;
+      pending = null;
+    }
+    candidate = null;
+    choose(button);
+  }
   input.value = initialQuery || '';
   function refresh() {
+    pending = null;
     const { html, count, total, nearby } = render(input.value, scope);
     list.innerHTML = html;
     list.scrollTop = 0;
+    if (preview) {
+      const row = total === 1 && list.querySelector('[data-visit-iso]');
+      if (row) ready = preview(row.dataset.visitIso, Number(row.dataset.visitIndex));
+      else if (candidate) preview();
+      candidate = row;
+    }
     status.textContent = nearby ? count + ' nearby landmarks. Type to search worldwide.' :
       scope === 'all' && !input.value.trim() ? 'Search by name or choose a category to browse.' :
       count < total ? 'Showing ' + count + ' of ' + total + ' matches' :
@@ -138,8 +163,9 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
       for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab === button));
       refresh();
       if (e.pointerType !== 'touch') input.focus({ preventScroll: true });
-    } else if (button && list.contains(button)) choose(button);
-    else if (e.target === dialog) {
+    } else if (button && list.contains(button)) {
+      selectResult(button);
+    } else if (e.target === dialog) {
       const r = dialog.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cancel();
     }
@@ -160,10 +186,12 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
     refreshRegions() {
       if (scope !== 'regions' && (scope !== 'all' || searchKey(input.value).length < 2)) return;
       // Never replace a focused result while keyboard navigation is underway.
-      if (!list.contains(document.activeElement)) refresh();
+      if (!pending && !list.contains(document.activeElement)) refresh();
     },
     focus: () => input.focus(),
     close() {
+      pending = null;
+      if (candidate) preview();
       viewport?.removeEventListener('resize', fit);
       viewport?.removeEventListener('scroll', fit);
       dialog.close();

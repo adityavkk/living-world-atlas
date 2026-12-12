@@ -1703,6 +1703,13 @@ export class DossierUI {
     }
   }
 
+  prepareSearchResult(country, index) {
+    if (this._explorer) return;
+    if (country) return this._preview.schedule(this.globe, this._allCountries, country, index, this._nightMode, true);
+    else if (this._open) this._prepareVisit();
+    else this._preview.clear();
+  }
+
   getExplorerStats() {
     return this._explorer?.getStats() ?? null;
   }

@@ -2112,6 +2112,7 @@ export class VoyageHUD {
     this._ensureAdmin1IndexLoaded();
     const { visitedSet, scannedSet } = this._normalizeLogbook(this._lastLogbook);
     this._placeSearch = createPlaceSearch(this._drawerRoot, initialQuery, {
+      preview: options.preview,
       render: (value, scope) => this._gazetteerResults(visitedSet, scannedSet, value, scope, options.nearby),
       cancel: () => this.closeSearch(),
       choose: button => {
