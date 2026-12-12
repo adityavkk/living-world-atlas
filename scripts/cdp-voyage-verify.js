@@ -263,6 +263,25 @@ async function checkLocationContrast(cdp) {
 
 // Exercise real mouse/touch input on the full-window canvas. Inspect the
 // camera as well as the buttons so a broken input binding fails verification.
+async function waitForVoyageReturn(cdp) {
+  // The night climb spends longer in cloud. Check the actual handoff,
+  // including ownership of the canvas, with a bounded animation deadline.
+  const elapsed = await cdp.eval(`new Promise(resolve => {
+    const start = performance.now();
+    function check() {
+      const ms = performance.now() - start;
+      if (ms > 2000) return resolve(null);
+      if (!window.__voyageApp.getPlaceState().visiting &&
+          document.querySelector('#globe-container > canvas') &&
+          !document.querySelector('.landmark-explorer')) return resolve(Math.round(ms));
+      requestAnimationFrame(check);
+    }
+    check();
+  })`);
+  if (elapsed === null) throw new Error('Voyage return did not finish within two seconds');
+  console.log('[Voyage canvas restored]', elapsed, 'ms');
+}
+
 async function checkLandmarkExplorer(cdp, touch) {
   const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
   const click = id => cdp.eval(`document.querySelector('[data-lx="${id}"]').click()`);
@@ -492,7 +511,7 @@ async function checkLandmarkExplorer(cdp, touch) {
   const zoomed = await stats();
   await click('reset');
   await click('globe');
-  await sleep(1250);
+  await waitForVoyageReturn(cdp);
   const earth = await cdp.eval(`(() => {
     const app = window.__voyageApp;
     return { sameCanvas: window.__atlasCanvas === document.querySelector('#globe-container > canvas'),
@@ -504,7 +523,7 @@ async function checkLandmarkExplorer(cdp, touch) {
       Math.abs(earth.camera.orbitDistance - before.camera.orbitDistance) > .01 ||
       Math.abs(earth.camera.viewCenter.lat - before.camera.viewCenter.lat) > .01 ||
       Math.abs(earth.camera.viewCenter.lon - before.camera.viewCenter.lon) > .01) {
-    throw new Error('Visit did not restore the voyage ' + JSON.stringify({from:before.camera,to:earth.camera}));
+    throw new Error('Visit did not restore the voyage ' + JSON.stringify({before, earth}));
   }
   await cdp.screenshot(touch ? 'journey-touch-journal' : 'journey-journal');
   await cdp.eval('document.querySelector(".diorama-explore").click()');
@@ -583,7 +602,7 @@ async function checkLandmarkExplorer(cdp, touch) {
     await sleep(300);
   }
   await cdp.keyTap('Escape', 'Escape');
-  await sleep(1280);
+  await waitForVoyageReturn(cdp);
   const restored = await cdp.eval(`Boolean(document.querySelector('#globe-container > canvas') &&
     !document.querySelector('.landmark-explorer') && window.__voyageApp.getDioramaStats().mounted)`);
   const ok = zoomed.distance < start.distance * 0.88 && zoomed.night !== start.night &&
@@ -841,7 +860,7 @@ async function checkConstrainedExplorer(cdp) {
       throw new Error('Constrained flight missed its budget: ' + JSON.stringify(flight));
     }
     await cdp.keyTap('Escape', 'Escape');
-    await sleep(1250);
+    await waitForVoyageReturn(cdp);
     return flight;
   } finally {
     await cdp.eval('delete navigator.deviceMemory');
