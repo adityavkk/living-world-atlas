@@ -1,5 +1,6 @@
 import { lutKaluts } from './lut-kaluts.js';
 import { forestCrossing } from './forest-crossings.js';
+import { rainforestDetails } from './rainforest-sites.js';
 import { waterfallCanyon, coastalLighthouse } from './nature-cliffs.js';
 import { desertArchDunes, saltFlatMirror, karstCaves, geothermalSprings } from './nature-geology.js';
 import { baobabSavanna, rainforestCanopy } from './nature-groves.js';
@@ -23,7 +24,8 @@ export const builders = {
   baobab_savanna: baobabSavanna,
   rainforest_canopy(ctx,options) {
     if (/nyungwe|lekki/i.test(ctx.landmark?.name)) return forestCrossing(ctx);
-    return rainforestCanopy(ctx,options);
+    rainforestCanopy(ctx,options);
+    rainforestDetails(ctx);
   },
   coastal_lighthouse: coastalLighthouse,
   terraced_hills: terracedHills,

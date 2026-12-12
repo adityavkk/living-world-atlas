@@ -1,3 +1,4 @@
+import { douroPlots } from '../src/globe/models/garden-valleys.js';
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
 import { spaceLandmarkPins } from '../src/globe/landmark-spacing.js';
@@ -323,6 +324,27 @@ function checkLandscape(landmark, country, model, label) {
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
   if (model.modelId==='belgrade_fort'||landscape.castle==='gauja') checkRiverViews(landscape,model,landmark.name);
   const ground = landscape.terrainHeight;
+  if (/^Alto Douro/.test(landmark.name)) {
+    const terrace=landscape.group.getObjectByName('Douro');
+    const probe=new Raycaster(new Vector3(),new Vector3(0,-1,0));
+    for(const {x,z,y,w,d} of douroPlots)for (const a of [-.5,0,.5])for (const b of [-.5,0,.5]) {
+      probe.ray.origin.set(x+a*w,.4,z+b*d);
+      const hit=probe.intersectObject(terrace,false)[0];
+      assert(hit && Math.abs(hit.point.y-y)<.00001,label+' unsupported terrace plot at '+x+','+z);
+    }
+  }
+  if (/^Mount Damavand/.test(landmark.name)) {
+    const rock=model.group.children.find(m=>m.material.name==='crag');
+    const {position}=rock.geometry.attributes;
+    let tested=0;
+    for (let k=0;k<position.count;k++) {
+      const y=position.getY(k);
+      if(y<.124)continue;
+      assert(ground(position.getX(k),position.getZ(k))<y,label+' ground breaks through summit');
+      tested++;
+    }
+    assert(tested>100,label+' summit missing');
+  }
   if (/^To-Sua/.test(landmark.name)) {
     assert(ground(.21,0)<.01 && Math.abs(landscape.heightAt(.21,0)-.01216)<1e-5, label+' Pacific missing');
     assert(ground(-.16,0)>.042,label+' lava shelf missing');
@@ -843,7 +865,7 @@ for (const country of countries) {
         previousParts = signature;
         previousName = label;
         land=checkLandscape(landmark, country, built, label);
-        if (/Sacred City of Kandy|Jesuit Missions of La Santísima Trinidad|Mount Damavand|Durmitor National Park|Bollenstreek Tulip|Alto Douro/.test(landmark.name)) {
+        if (/León Cathedral|Sacred City of Kandy|Jesuit Missions of La Santísima Trinidad|Mount Damavand|Durmitor National Park|Bollenstreek Tulip|Alto Douro/.test(landmark.name)) {
           assert(built.group.userData.localRelief && land.setting, label+' missing landscape or sculpture');
           for (const [x,z] of [[0,0],[-.14,.13],[.22,-.25]]) {
             assert(Number.isFinite(land.heightAt(x,z)),label+' invalid terrain height');
@@ -913,7 +935,7 @@ for(const species of ['orangutan','chimp','gorilla','indri','panda','gibbon','ca
     'elephant','hippo','bison','ibex','jaguar','okapi']) mammal(anatomy,species,0,0,0);
 for(const species of ['monarch','bat','hornbill','blackParrot','parrot']) flock(anatomy,species,0,0,0,4);
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,101);
+assert.equal(viewpoints.length,102);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);
@@ -940,7 +962,7 @@ assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift
 assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
 assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
 assert.deepEqual(reliefs.globe,reliefs.diorama);
-assert.equal(reliefs.globe.size,51,'Missing location-specific terrain');
+assert.equal(reliefs.globe.size,52,'Missing location-specific terrain');
 assert.equal(reliefGeometry.size,reliefs.globe.size,'Different sites share the same cached relief');
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +

@@ -35,9 +35,14 @@ export function mountainGrounds(name,level){
     }else{
       y=.04+roll+far*.67;
     }
-    const edge=fade(r,.121,.153);
+    const edge=fade(r,.114,.151);
     const cover=gorge ? .008*fade(abs(x-tara(z)),.014,.049) : .003;
-    return lerp(near+lerp(gorge ? -.017 : -.007,cover,edge),y,blend);
+    // The low-resolution grid cannot trace the narrow couloirs. Rejoin
+    // the model only at the foot, where there is no snow or steep relief.
+    return lerp(lerp(.004,near+cover,edge),y,blend);
+  }
+  function heightAt(x,z){
+    return hypot(x,z)<.156 ? site.height(x,z) : 0;
   }
   function tint(c,x,z,y){
     const r=hypot(x,z);
@@ -86,5 +91,5 @@ export function mountainGrounds(name,level){
     : {home:.413,yaw:.20,tilt:-4,focusX:0,focusY:.101,focusZ:-.015};
   const description = gorge ? 'The five concrete arches of the Đurđevića Tara Bridge span a turquoise river between forested limestone cliffs.' :
     'Snow traces the radial gullies of Mount Damavand above a steppe dotted with red poppies.';
-  return {sea:gorge,datum,terrain,tint,populate,description,...camera};
+  return {sea:gorge,datum,terrain,heightAt,tint,populate,description,...camera};
 }

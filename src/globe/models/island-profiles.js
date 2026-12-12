@@ -115,10 +115,10 @@ export function islandProfile(ctx){
         const [x,z]=at(r,y);
         return [Math.min(x,98+1.6*sin(z*.09)+.025*(r-110)),z,y];
       };
-      return [lawn(141,7),lawn(134,56-12*cos(a)),lawn(112,64-11*cos(a)),
+      return [lawn(141,7),lawn(134,56-12*cos(a)),lawn(119,62-11*cos(a)),lawn(112,64-11*cos(a)),
         at(86,h-2),at(68,h),at(61,h-4),at(59,h-10),at(61,h-16),
         at(58+sin(17*a),sill+5),at(57,sill),at(62+17*arch,sill-5),at(63+18*arch,7)];
-    },[dark,'emeraldLt','emeraldLt','emeraldLt',leaf,woods,dark,'volcanicAsh',dark,'archShadow','pitchTar']);
+    },[dark,dark,'emeraldLt','emeraldLt','emeraldLt',leaf,woods,dark,'volcanicAsh',dark,'archShadow','pitchTar']);
 
     // The upper lava flow breaks into a lower wave-cut bench, with
     // irregular channels and rock pools just above the reach of the surf.

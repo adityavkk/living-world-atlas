@@ -17,9 +17,16 @@ function streets(x,z) {
 
 export function sacredGrounds(name,level) {
   const kandy = /Sacred City of Kandy/i.test(name);
-  if (!kandy && !/Jesuit Missions.*Trinidad/i.test(name)) return null;
+  const leon = /^León Cathedral/.test(name);
+  if (!kandy && !leon && !/Jesuit Missions.*Trinidad/i.test(name)) return null;
   const datum = kandy ? level+.00015 : 0;
   function terrain(x,z,r,waves,y) {
+    if(leon) {
+      const u=x+.41,v=z+.87,d=hypot(u,v),a=Math.atan2(v,u);
+      const flank=max(0,1-max(0,d-.029)/.384);
+      const cone=flank**1.59*(.209+.023*sin(7*a+9*d)+.008*sin(18*a)+.012*waves);
+      return level+cone+smoothstep(r,.42,.87)*(.051+.026*waves);
+    }
     if(!kandy) return level + smoothstep(r,.255,.78)*(.009*waves+.72*y+.032);
     const hills = smoothstep(r,.338,1.14)*smoothstep(shore(x,z),.022,.36);
     const rise = .207+.071*sin(x*9+z*6)+.062*waves+.105*cos(z*7+x*3)**2;
@@ -27,7 +34,11 @@ export function sacredGrounds(name,level) {
   }
   function tint(color,x,z,y) {
     const r=hypot(x,z);
-    if(kandy) {
+    if(leon) {
+      const street=min(abs(x-.112*(Math.floor(x/.112)+.5)),abs(z-.107*(Math.floor(z/.107)+.5)));
+      color.setHex(r<.17 ? 0xd0b281 : street<.01 && r<.6 ? 0xa69787 : 0x81955a);
+      if(y>.084)color.setHex(y<.16 ? 0x44663f : y<.249 ? 0x5d5647 : 0x93705c);
+    } else if(kandy) {
       if(y<=datum) return;
       color.setHex(y>.055 ? 0x436d36 : 0x71974c);
       if(r<.4 && streets(x,z)<.011) color.setHex(0x827772);
@@ -73,6 +84,41 @@ export function sacredGrounds(name,level) {
       if(hypot(x,z)>.45)return;
       box(x,z+d/2+.002,y+.01,w+.002,.009,.0018,roof);
       for(const s of sides) shaft(x+s*w*.41,z+d/2+.005,y,.0008,.011,teak);
+    }
+    if(leon) {
+      // Low courtyard blocks and shaded portals around Parque Central.
+      for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
+        const x=i*.112,z=j*.107;
+        if(abs(x)<.125 && abs(z)<.123 || hypot(x,z)>.55 || abs(x)<.125 && z>.17 && z<.31)continue;
+        for(const side of sides)for(let bay=-1;bay<=1;bay++){
+          const u=x+bay*.03,v=z+side*.031;
+          if(hypot(u,v)>.39 && random()<.38)tree(u,v,.023+.028*random(),true);
+          else house(u,v,.030,.026,.012+random()*.013);
+          if(side>0 && bay===0 && random()<.58)tree(u+.015,v+.015,.026,true);
+        }
+        tree(x,z,.023+.016*random(),i%3===0);
+      }
+      for(const side of sides){
+        for(let i=0;i<11;i++){
+          const z=-.155+i*.029;
+          box(side*.099,z,level,.018,.028,.0007,0x957664);
+          if(i%2===0)tree(side*.111,z,.042,true);
+        }
+        for(let i=0;i<6;i++)house(side*.131,.096-i*.037,.041,.032,.012+.011*random());
+        for(let i=0;i<4;i++)tree(side*.092,-.08+.04*i,.033,true);
+        for(let i=0;i<11;i++)pedestrian(put,height,(random()-.5)*.12,.055+side*.008*random(),i);
+      }
+      for(let i=0;i<780*density;i++){
+        const x=.95*sin(i*4.13),z=.89*cos(i*3.29),r=hypot(x,z);
+        if(r<.52 || height(x,z)>.135)continue;
+        tree(x,z,.022+.022*random(),i%4===1);
+        put('rainCrown',i%3===0?0x47783f:0x50713a,x,height(x,z)-.004,z,.045,.025,.044,i);
+      }
+      // Fragments of the former settlement share a view of Momotombo.
+      for(let j=0;j<4;j++)for(let i=0;i<3;i++){
+        box(-.124+i*.032,-.164+j*.006,level,.021,.004,.002+random()*.012,clay);
+      }
+      return;
     }
     if(kandy) {
       // Palace promenade behind the white wall, facing the island in the lake.
@@ -137,6 +183,8 @@ export function sacredGrounds(name,level) {
       else tree(x,z,(.025+.044*random())*min(1.45,.64+r),r<.53 && i%4===0);
     }
   }
+  if(leon) return {sea:false,datum,terrain,tint,populate,yaw:.22,tilt:-6,focusY:.057,home:.43,
+    description:'The white roof vaults and twin bell towers face Parque Central. Beyond the streets are the León Viejo ruins and Momotombo volcano.'};
   return {sea:kandy,datum,terrain,tint,populate,
     yaw:kandy?.42:-.39,tilt:kandy?4:9,focusX:0,focusY:kandy?.059:.037,focusZ:0,home:kandy?.452:.434,
     description:kandy?'A white octagonal pavilion rises above the moat. The gold canopy of the relic shrine gleams against the wooded hills beyond Kandy Lake.':

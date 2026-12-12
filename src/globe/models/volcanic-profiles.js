@@ -13,7 +13,7 @@ const hill=(x,z)=>exp(-x*x-z*z);
 const tints={
   rum:[0xd79157,0xa85234,0xe19561],
   alma:[0xc6a175,0x8c6252,0xb49283],
-  pitons:[0x618c48,0x205441,0x736e58],
+  pitons:[0x618c48,0x185d39,0x656953],
   virunga:[0x729453,0x265c40,0x756d60]
 };
 export function tintSurface(geometry,id) {
@@ -33,7 +33,7 @@ export function tintSurface(geometry,id) {
       c.copy(base).lerp(wall,smooth((y-34)/34)).lerp(crest,smooth((y-66+5*n)/26));
     }else{
       c.copy(base).lerp(wall,smooth((y-13)/37)*.72+.23*slope);
-      const exposed=id==='pitons'?smooth((slope-.66)/.17):smooth((y-74+5*n)/36);
+      const exposed=id==='pitons'?smooth((slope-.63+.069*n)/.27):smooth((y-74+5*n)/36);
       c.lerp(crest,exposed*.83);
     }
     c.multiplyScalar(1+.05*n);
@@ -105,8 +105,11 @@ function virunga(x,z) {
 function piton(x,z,w,d,lean) {
   const u=(x+lean*z)/w,v=z/d,r=hypot(u,v),a=atan2(v,u);
   const ribs=.09*sin(4*a+r)+.055*sin(9*a-r*2)+.035*cos(16*a+r);
-  const radius=r*(1+ribs)+.08*sin(5*u+v)*sin(4*v);
-  return max(0,1-radius**1.64)**2.12;
+  const bench=.079*sin(4*u-2*v)+.044*cos(9*v+u)+.027*sin(19*u+12*v);
+  const radius=r*(1+1.26*ribs)+.08*sin(5*u+v)*sin(4*v);
+  const wall=max(0,1-radius**1.54)**1.79;
+  const ribsHigh=.08*cos(11*a+3*r)+.041*sin(23*a-4*r);
+  return wall*(1+bench+ribsHigh*smooth(r*5));
 }
 
 export function volcanicProfileId(landmark) {
@@ -135,7 +138,8 @@ export function volcanicProfile(ctx) {
         const petit=106*piton(x-59,z+38,49,68,-.28);
         const shoulder=53*piton(x+76,z-6,57,54,.24)+39*piton(x-79,z+9,43,62,-.2);
         const forest=28*hill(x/99,(z+49)/48)+17*hill((x+57)/50,(z-13)/51);
-        return hypot(gros,petit,shoulder)+forest-6+n*1.5;
+        const ridge=hypot(gros,petit,shoulder);
+        return ridge+forest-6+n*1.54+smooth(ridge/39)*(1.8*sin(x*.58+z*.22)+2.3*cos(x*.38-z*.49));
       }
       case 'bioko':case 'fako': {
         const ridge=id==='fako'?83*hill((x+31)/99,(z+46+.37*x)/50):
@@ -176,6 +180,35 @@ export function volcanicProfile(ctx) {
     return up<.44||n<-.83?'forestDark':n>.77?'emeraldLt':'emerald';
   }
   const ground=profileSurface(ctx,id,terrain,paint);
+  if(id==='pitons'){
+    // Stands of littoral woodland occupy the shoulders. Leave the
+    // exposed breccia gullies, saddle and beach clear of overhangs.
+    for(let i=0;i<(ctx.hi?1890:220);i++){
+      const x=122*sin(i*4.77)*cos(.71*i), z=75*cos(i*9.01)*sin(.87*i)-19;
+      if(hypot(x,z)>127)continue;
+      const y=ground(x,z);
+      if(y<16||y>106||abs(ground(x+1,z)-y)>1.08||abs(ground(x,z-1)-y)>1.25)continue;
+      if(y<22&&i%13===0)p.tree(x,z,y-1,'palm',.21);
+      else {
+        const w=1.79+.43*cos(13*i)+.52*wave(x,z);
+        p.rock(x,z,y-.7,w*1.27,w,w*1.21,i%4===1?'emerald':i%4?'forestDark':'olive');
+      }
+    }
+    // A Creole fishing skiff at anchor in the lee of the larger piton.
+    p.oval(15,64,12.5,14,4.4,3.4,'vermilion');
+    p.oval(15,64,14.8,13.6,4.5,1.55,'whitewash');
+    p.oval(15,64,15.2,12.5,3.5,1.51,'woodWarm');
+    p.slab(14,64,16,8,6,4,'whitewash');
+    p.slab(14,67,18,6,.45,1.65,'ironDark');
+    p.slab(14,64,20,10,7,.82,'turquoise');
+    p.round(14,64,20,.36,6,'steel');
+    for(let i=0;i<14;i++) {
+      const a=i*.17, x=-56-41*cos(a), z=41+20*sin(a);
+      p.rock(x,z,12,4,3,2.9+1.6*sin(5*i),'basalt');
+      p.oval(x,z+3,12.4,4,1.3,.42,'waterFoam',a*.21);
+    }
+    return true;
+  }
   if(id==='virunga'){
     // Let the inner crater slopes cut the shoreline out of a level lake.
     p.oval(-9,-4,ground(-9,-4)+6.4,16,12,.45,'turquoise');
@@ -216,7 +249,6 @@ export function volcanicProfile(ctx) {
   }
   for(let i=0;i<(ctx.hi?162:68);i++){
     const a=2.4*i,r=30+96*((i*.383)%1),x=cos(a)*r,z=sin(a)*r,y=ground(x,z);
-    if(id==='pitons'&&(y>58||abs(ground(x,z+2)-y)>2))continue;
     if(y<17||y>94||id==='soufriere'&&y>53)continue;
     if(island&&y<23&&i%3===1)p.tree(x,z,y-2,'palm',.27);
     else if(i%5===0)p.tree(x,z,y-2,'tropical',.22+.06*cos(i));
@@ -235,9 +267,9 @@ export function volcanicProfile(ctx) {
       p.slab(-64,72,y,5,3,10,'archShadow');
     }
   }
-  if(id==='mahe'||id==='pitons'||id==='fako'){
+  if(id==='mahe'||id==='fako'){
     p.canoe(-9,104,18,'vermilion');
-    if(id!=='pitons')for(let i=0;i<12;i++){
+    for(let i=0;i<12;i++){
       const x=48+i*5,z=63+12*sin(i*2.7);
       p.rock(x,z,max(11,ground(x,z))-1,8,6,5+i%4,'graniteLt');
     }

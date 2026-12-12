@@ -9,21 +9,30 @@ const { smoothstep } = MathUtils;
 export function forestEdge({put,height,random,quality,sea,seaLevel,island,volcanicId,plant,stand}) {
   const montane = volcanicId==='virunga';
   const orchard = island?.garden;
+  const pitons = volcanicId==='pitons';
   const leaf = montane ? [0x294e36,0x457548,0x48734e,0x668644] :
     orchard ? [0x2e6241,0x4c8241,0x78a741,0x33673c] : [0x285e34,0x467937,0x6b9139,0x317052];
   return (x,y,z,a,r,i) => {
     const grove = sin(24*x+sin(20*z))+cos(37*z-21*x)+.83*cos(57*x+32*z);
     if(orchard && (x>.08 || y<seaLevel+.033 || z>.104 && abs(x)<.094))return;
     if(montane && (y>.2+.021*grove || z>.08 && abs(x)<.075+.29*z))return;
+    if(pitons && (r>.65 || y>.107))return;
     if(grove < -.79 || abs(height(x+.004,z)-y)>.006)return;
     if(orchard && r<.48 && i%6===0 || sea && y<seaLevel+.016 && i%5===0) {
       plant(stand,x,y,z,.0035,a,r);
       return;
     }
-    const h=(orchard?.8:montane?.72:1)*(.008+.017*random()**2)*(.99+.18*grove);
+    const h=(orchard?.8:montane?.72:pitons?.68:1)*(.008+.017*random()**2)*(.99+.18*grove);
     const wide=i%5===1, tall=!wide && i%4===0;
     const w=h*(wide?.82:tall?.41:.64);
     const shade=leaf[(random()*4)|0];
+    if(pitons) {
+      // Root buttresses reach into the hillside, with shorter trees
+      // grouped on the windward shoulders above the bay.
+      put('rainCrown',shade,x,y+h*.17,z,w*1.67,h*.73,w*1.32,a);
+      if(r<.43 && quality)put('leafSprays',shade,x,y+h*.22,z,w*2,h*.89,w*1.69,a);
+      return;
+    }
     put('trunk',0x493826,x,y+h*.22,z,.001,h*.74,.001);
     put(wide?'umbrella':tall?'deciduous':'rainCrown',shade,x,y+h*.62,z,w,h*(wide?.55:tall?.72:.57),w*.9,a);
     if(r<.56 && quality>0) {
@@ -85,5 +94,26 @@ export function basaltCoast(terrain,colors,basalt,tint,seaLevel){
     const blend=stone*smoothstep(x,.025,.061);
     const stratum=1+.22*sin(490*y+37*z+19*x)+.27*cos(204*z-38*x);
     tint.fromArray(colors,i*3).lerp(basalt,blend).multiplyScalar(1+blend*(stratum-1)).toArray(colors,i*3);
+  }
+}
+
+// Continue the wave-cut bench beyond the model. Trace the actual water
+// contour rather than assuming the coastline runs parallel to the axis.
+export function basaltBench(put,height,datum,density) {
+  for(const side of [-1,1])for(let i=0;i<145*density;i++){
+    const z=side*(.097+.0045*i/density);
+    let a=.014,b=.211;
+    for(let j=0;j<9;j++) {
+      const x=(a+b)/2;
+      if(height(x,z)>datum+.007)a=x;
+      else b=x;
+    }
+    const span=.009+.005*sin(81*z)+.005*cos(226*z);
+    const upper=height(a-.012,z);
+    if(upper<datum+.008)continue;
+    const h=(upper-datum)*(.72+.17*sin(479*z));
+    put('rock',i%3?0x393943:0x50494d,a-.006,datum+h*.35,z,.012,h*.74,.009,i);
+    put('rock',i%4?0x38333b:0x574a46,a+.004,datum+.001,z,span,.006+.003*sin(857*z),.009,i);
+    put('rock',0xcceaf0,a+span+.004,datum-.00042,z,.003,.0015,.005,i);
   }
 }

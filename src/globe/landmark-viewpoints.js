@@ -2,6 +2,7 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['León Cathedral',.283,.098,.208,0,.057,.055],
  ['Sacred City of Kandy',.298,.129,.28,.012,.064,.024],
  ['Jesuit Missions of La Santísima Trinidad',.231,.14,-.24,0,.039,-.025],
  ['Mount Damavand',.39,.07,-.67,.008,.103,.012],
@@ -17,7 +18,7 @@ const views = [
  ['Atacama Desert',.261,.123,-.34,0,.054,.054],
  ['Wadi Rum',.337,.14,.27,-.006,.053,.054],
  ['To-Sua Ocean',.352,.724,.86,.03,.05,.014],
- ['Gros Piton & Petit Piton',.344,.18,-.34,0,.083,.015],
+ ['Gros Piton & Petit Piton',.412,.16,-.22,0,.057,.015],
  ['Petrovaradin Fortress',.56,.301,2.29,-.038,.046,.122],
  ['Guaita Fortress',.395,.13,-.61,-.018,.102,.026],
  ['Cesta Tower',.363,.18,.77,0,.082,.012],

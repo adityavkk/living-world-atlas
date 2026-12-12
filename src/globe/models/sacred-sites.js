@@ -1,3 +1,4 @@
+import { leonCathedral } from './leon.js';
 import { BoxGeometry, ExtrudeGeometry, Shape, Path } from 'three';
 import {
   addArchedWall, addBox, addCyl, addPoly, addStrut, addTorus, addTree, attachMesh
@@ -264,7 +265,8 @@ function trinidad(ctx) {
 }
 export function sacredSite(ctx) {
   const name = ctx.landmark?.name;
-  if (/Sacred City of Kandy/i.test(name)) kandy(ctx);
+  if (/^León Cathedral/i.test(name)) leonCathedral(ctx);
+  else if (/Sacred City of Kandy/i.test(name)) kandy(ctx);
   else if (/Jesuit Missions.*Trinidad/i.test(name)) trinidad(ctx);
   else return false;
   return true;

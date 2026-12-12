@@ -26,6 +26,7 @@ export const MATERIAL_SPECS = {
   furSlate:         { color: 0x565759, roughness: 0.96, metalness: 0 },
   furPearl:         { color: 0xc7c0b2, roughness: 0.96, metalness: 0 },
   furHoney:         { color: 0xcd8735, roughness: 0.96, metalness: 0 },
+  crag:            { color: 0xffffff, roughness: 0.94, metalness: 0 },
   bedrock:         { color: 0xffffff, roughness: 0.91, metalness: 0 },
   scrub:           { color: 0xffffff, roughness: 0.92, metalness: 0 },
   marble:          { color: 0xf7f3eb, roughness: 0.40, metalness: 0.04 },
@@ -143,6 +144,17 @@ const FINISH = {
     float nap=grain(p * vec3(1730., 480., 1670.));
     float fine=1.-smoothstep(.75, 2., length(fwidth(p))*1570.);
     diffuseColor.rgb *= 1.+.12*weather+.14*grit+.24*nap*fine;`,
+  crag: `
+    // Intersecting joint planes follow the actual rock in object space.
+    // Snow reflects diffuse skylight, so leave it almost free of fractures.
+    vec3 stone = p * vec3(178.,143.,201.);
+    float ridge = grain(stone + 1.8*weather);
+    float split = abs(grain(stone*1.77 + ridge*.65));
+    float fissure = 1.-smoothstep(.014,.067+fwidth(split),split);
+    float fade = 1.-smoothstep(.18,.83,length(fwidth(stone)));
+    float mineral = 1.-smoothstep(.56,.84,diffuseColor.b);
+    float fleck = grain(p*1354.)*(1.-smoothstep(.4,2.,length(fwidth(p))*1354.));
+    diffuseColor.rgb *= 1.+.045*weather + mineral*(.23*ridge+.17*grit+fade*(.32*fleck-.24*fissure));`,
   bedrock: `
     // Inclined strata and short weathered cracks in object space.
     float ledge = dot(p, vec3(-112., 1270., 73.)) + 2.2*weather + .36*grit;
@@ -188,7 +200,7 @@ FINISH.tile = courses(true);
 FINISH.masonry = courses(false);
 
 function applyStudioFinish(mat, key) {
-  const finish = key.startsWith('fur') ? 'pelage' : key === 'bedrock' || key === 'scrub' ? key : key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
+  const finish = key.startsWith('fur') ? 'pelage' : key === 'bedrock' || key === 'scrub' || key === 'crag' ? key : key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
     ROCK.has(key) ? 'rock' : LEAVES.has(key) ? 'leaf' : TILE.has(key) ? 'tile' :
     key === 'verdigris' ? 'copper' : METAL.has(key) ? 'metal' :
     key === 'marble' || key === 'marbleWarm' ? 'marble' : null;
