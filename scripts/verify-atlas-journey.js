@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { newYorkHarbor } from '../src/globe/landmark-new-york.js';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
 import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js';
@@ -193,8 +194,21 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       }
     }
   }
-  // Even with the optional map still pending the last stretch of the
-  // flight must have the same proportions as the archipelago.
+  // Independent control points sampled from the regional water polygons.
+  // Distances east and south of the statue are in kilometres.
+  const harbor = newYorkHarbor('statue_liberty',0);
+  const { km } = harbourOf('statue_liberty');
+  for (const [place,east,south,land] of [
+    ['Ellis Island',.42,-1.14,true], ['Governors Island',2.19,-.1,true],
+    ['Battery',2.58,-1.62,true], ['Brooklyn',4.65,-1.16,true],
+    ['Liberty State Park',-1.27,-1.14,true], ['Hudson',1.57,-2.41,false],
+    ['East River',4.94,-1.95,false], ['Buttermilk Channel',3.08,-.11,false],
+    ['Ferry approach',.86,-.72,false], ['Upper Bay',.69,2.01,false]
+  ]) {
+    const h = harbor.terrain(east/km,south/km,Math.hypot(east,south)/km,0);
+    assert.equal(h>0,land,'Wrong shore at '+place);
+  }
+  console.log('New York shorelines, islands, channels and ferry approach passed');
   // A tangent-plane point on the globe and its matching wharf in the
   // district must project to the same pixel throughout the shared zoom.
   for (const id of ['porto_bridge','statue_liberty']) {

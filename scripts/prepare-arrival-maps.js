@@ -133,7 +133,7 @@ async function draw(input) {
       trace('transportation',{motorway:['#f7d9a5',2],trunk:['#efd8ae',1.6],
         primary:['#f9eacb',1.3],secondary:['#f2dfbd',1.1],tertiary:['#e3ceb2',.93],
         minor:['#d9c6ae',.7],residential:['#d8c3a9',.66],rail:['#967966',.74]});
-      trace('waterway',{river:['#265d82',1.2]});
+      trace('waterway',{river:['#325872',.64]});
       trace('water',{other:'#245b81'});
     } else if (region.name === 'ha-long') {
       // At bay scale the shoreline and the islands carry the approach.
@@ -144,7 +144,10 @@ async function draw(input) {
       trace('transportation',{rail:['#726253',.8*pen],motorway:['#986e44',3.6*pen],trunk:['#986e44',2.3*pen]});
       trace('transportation',{motorway:['#ffe1a1',2.25*pen],trunk:['#ffdc97',1.45*pen],primary:['#fff0c9',1.4*pen],secondary:['#efe1c7',.95*pen]});
       trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});
-      trace('waterway',{river:region.name === 'agra' ? ['#407486',2.5] : ['#306895',3.1]});
+      // Only large rivers have mapped banks at z10. A hairline keeps
+      // smaller tributaries from growing into kilometre-wide channels.
+      const riverPen = region.detail ? ['#426478',.48] : region.name === 'agra' ? ['#407486',2.5] : ['#306895',3.1];
+      trace('waterway',{river:riverPen});
     }
     ctx.restore();
   }

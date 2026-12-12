@@ -137,7 +137,7 @@ export function approachLayer(uniforms) {
             // see the actual regional terrain, right up to the horizon.
             vec2 quay=eye.xz-slope*eye.y;
             float edge=length(quay)+.103*sin(8.*quay.x)*cos(11.*quay.y)+.11*(plume-.5);
-            float margin=smoothstep(.78,1.73,edge)*smoothstep(1.76,1.98,altitude);
+            float margin=smoothstep(.46,1.57,edge)*smoothstep(1.68,1.92,altitude);
             high=max(margin,smoothstep(2.115,2.232,altitude));
             fog*=.08;
           }

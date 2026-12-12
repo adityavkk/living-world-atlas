@@ -1,11 +1,12 @@
+import { kmPerUnit } from './new-york-shores.js';
 import { MathUtils, Quaternion, Vector3 } from 'three';
 
 // East is -Z in the Porto district. Its surveyed footprints use 0.00155
-// scene units per metre. New York uses the distance from Liberty Island
-// to the Battery (about 3 km) and enlarges the island for illustration.
+// scene units per metre. The New York terrain and quays share a
+// surveyed coordinate system with the regional water polygons.
 const ports = {
   porto_bridge: { lat: 41.1399, lon: -8.60945, yaw: Math.PI / 2, km: 1 / 1.55 },
-  statue_liberty: { lat: 40.68925, lon: -74.0445, yaw: 0, km: 5.7 }
+  statue_liberty: { lat: 40.68925, lon: -74.0445, yaw: 0, km: kmPerUnit }
 };
 export const harbourOf = model => ports[model] ?? null;
 

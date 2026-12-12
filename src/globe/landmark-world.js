@@ -1,4 +1,4 @@
-import { harbourFrame, harbourHeight, harbourOf } from './harbour-flight.js';
+import { harbourFrame, harbourOf } from './harbour-flight.js';
 import { positionEye } from './landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
@@ -10,8 +10,8 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from './river-courses.js';
-import { valleyScale, LandmarkFlight, floodplainLift, arrivalDistance, departureDistance } from './landmark-flight.js';
+import { flightProfile } from './flight-profile.js';
+import { LandmarkFlight, arrivalDistance, departureDistance } from './landmark-flight.js';
 import { landscapeSteps } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -303,7 +303,7 @@ export class LandmarkWorld {
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     const setting = this.land.setting;
     if (setting) {
-      this.home = Math.max(this.home, setting.home ?? 0);
+      this.home = Math.max(this.home * (setting.monumentScale ?? 1), setting.home ?? 0);
       this.focusX = setting.focusX ?? this.focusX;
       this.focusHeight = setting.focusY ?? this.focusHeight;
       this.focusZ = setting.focusZ ?? this.focusZ;
@@ -347,6 +347,10 @@ export class LandmarkWorld {
       monument.position.z = 0.185;
     }
     if (model.modelId === 'waterfall_canyon' && model.form === 8) monument.scale.x = semonkongWidth;
+    if (land.setting?.monumentScale) {
+      monument.scale.setScalar(land.setting.monumentScale);
+      monument.rotation.y = land.setting.yaw;
+    }
     if (land.district || land.castle) land.enclose(monument);
     return { model, land, root: new THREE.Group().add(land.group, monument) };
   }
@@ -428,6 +432,7 @@ export class LandmarkWorld {
   setLight(night) {
     this.night = night;
     this.uniforms.night.value = Number(night);
+    this.profile = flightProfile(this.port, this.uniforms.floodplain.value, night);
     const style=this.land.district;
     const [horizon,sky,cloudBase] = this.land.underwater || !style ? atmosphere(this.land.habitat)
       : style==='mansard' ? [0xb7c9d4,0x3377ac,.5]
@@ -472,6 +477,12 @@ export class LandmarkWorld {
     if (night && ['burj_khalifa','petronas_towers','bayterek'].includes(this.model.modelId)) {
       this.uplight.position.set(-.048,.112,.18);
       this.uplight.intensity=.115;
+    }
+    if (night && this.model.modelId==='statue_liberty') {
+      this.uplight.position.set(-.108,.123,.099);
+      this.uplight.intensity=.093;
+      this.hemi.intensity=1.14;
+      this.rim.intensity=.82;
     }
     if (night && this.land.mapped==='bissau') {
       this.hemi.intensity=1.42;
@@ -667,10 +678,7 @@ export class LandmarkWorld {
     this.focus.lerp(this.target, ease);
     if (this.returning || this.departure) {
       const trip = this.returning || this.departure;
-      // Let the night eye adjust from windows to the regional light field.
-      const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.15,2.32));
-      const crossing = this.port ? smoothstep(this.distance,1.36,1.79)*(1-smoothstep(this.distance,2.23,2.35)) : 0;
-      trip.elapsed += dt * (this.port ? 1-.49*crossing : this.night ? 1-.50*inCloud : 1);
+      trip.elapsed += dt * this.profile.ascentRate(this.distance);
       if (trip.from) {
         // Follow the launch arc in reverse, including a mid-flight return.
         this.launch = Math.min(1, this.launch + dt / .42);
@@ -693,11 +701,7 @@ export class LandmarkWorld {
       const turning = this.frame.angleTo(this.rotation) > 0.009;
       const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
       if (this.flight && !turning && desired < this.distance) {
-        const basin = u.floodplain.value && !this.night ?
-          smoothstep(this.distance,1.72,1.9) : 0;
-        const wide = basin * smoothstep(this.distance,2.185,2.24);
-        const port = this.port ? smoothstep(this.distance,1.37,1.84) : 0;
-        this.distance = arrivalDistance(this.distance, desired, dt*(1-.38*basin-.29*wide-.55*port));
+        this.distance = arrivalDistance(this.distance, desired, dt * this.profile.descentRate(this.distance));
       } else {
         const travel = this.flight ? 1 - Math.exp(-dt * 5.1) : ease;
         this.distance *= (desired / this.distance) ** travel;
@@ -711,17 +715,8 @@ export class LandmarkWorld {
     if (this.zoomNotice && (this.noticeTime -= dt) <= 0) this.zoomNotice = '';
     this.bounce *= Math.exp(-dt * 9);
     const d = this.distance * (1 + this.bounce);
-    // Keep the skyline in profile as the last clouds part, then ease
-    // into the local camera without changing the orbital projection.
-    const overhead = smoothstep(d, Math.max(1.06, this.home), this.port ? 1.94 : 2.04) ** 1.17;
-    // Bank through the cloud deck, returning to a geodetic nadir at
-    // orbital height. The terrain and the two cloud faces move in parallax.
-    const bank = this.port ? 0 : 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
-    const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead) - bank;
-    const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
-    const yaw = this.port
-      ? lerp(this.yaw, this.port.yaw, smoothstep(d,this.home,1.94))
-      : (this.yaw - 0.24 * arrival) * (1 - overhead);
+    const { overhead, pitch, yaw, lift, scale, valley:plain, showDistrict, sky } =
+      this.profile.pose(d, this.home, this.pitch, this.yaw, this.flight && !this.departure);
     const camera = this.camera;
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
@@ -736,12 +731,11 @@ export class LandmarkWorld {
     // horizon. The lower hemisphere meets the distant terrain at this colour.
     u.space.value = smoothstep(d, 1.69, 2.35);
     u.altitude.value = d;
-    const plain = u.floodplain.value && !this.night ? smoothstep(d,1.70,2.10) : 0;
-    u.valleyScale.value = plain ? valleyScale(d) : 1;
+    u.valleyScale.value = scale;
     u.cloudSteps.value = 4 + this.quality.level * 3;
     // The port pass samples the live chart even at night. Above its
     // first offscreen draw the buffer still holds the idle preview.
-    u.coverage.value = smoothstep(d, 2.04, this.night && !this.port ? 2.68 : 2.35);
+    u.coverage.value = smoothstep(d, 2.04, sky);
     u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     // Upload the district while holding the first globe frame. The first
@@ -772,14 +766,6 @@ export class LandmarkWorld {
       }
       return;
     }
-    // Start with a wider view of the floodplain. Keep the flight distance
-    // for the globe camera, then lift the local eye along the same sightline.
-    // The first roofs visible between the clouds are the actual scene,
-    // seen from farther away. No miniature garden symbols are needed.
-    // Continue the same zoom through the lit port. Begin far enough
-    // above the bridge or island to see the full width of both banks.
-    const portLift = this.port ? harbourHeight(d) - d : 0;
-    const lift = plain ? (d + floodplainLift(d)) * Math.min(MAX_VALLEY_SCALE, u.valleyScale.value) - d : portLift;
     // Preserve depth precision between garden paths and their terraces
     // while the camera is many district widths above the river.
     const near = Math.max(.002, .08*(lift-1.1));
@@ -794,8 +780,7 @@ export class LandmarkWorld {
       this.horizon.position.copy(camera.position);
       this.horizon.visible = false;
     }
-    this.site.visible = u.approach.value < 1 || (plain > 0 && d <= YAMUNA_REVEAL) ||
-      (!!this.port && d <= 2.25);
+    this.site.visible = u.approach.value < 1 || showDistrict;
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.

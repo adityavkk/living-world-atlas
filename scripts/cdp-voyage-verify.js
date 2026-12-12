@@ -748,13 +748,13 @@ async function checkAtlasPlaces(cdp) {
     const journal = await cdp.eval(`(() => {
       const drawer = document.querySelector('#dossier-root').getBoundingClientRect();
       const place = window.__voyageApp.projectPlace(36.1069, -112.1129);
-      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-craft-btn, .dossier-expand-btn')];
+      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-craft-picker, .dossier-expand-btn')];
       const clipped = targets.filter(el => {
         const r = el.getBoundingClientRect();
         return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
           r.right > innerWidth || r.bottom > innerHeight;
       }).map(el => el.className || el.tagName);
-      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left > button, .v-top-right > button')];
+      const nav = [...document.querySelectorAll('.v-craft-picker, .v-top-left > button, .v-top-right > button')];
       for (const el of nav) {
         const b = el.getBoundingClientRect();
         if (b.width < 44 || b.height < 44 || !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))) {
@@ -764,11 +764,21 @@ async function checkAtlasPlaces(cdp) {
       const sameNodes = ['.v-topbar','.v-craft-bar'].every((s,i) =>
         window.__atlasNav[i] && window.__atlasNav[i] === document.querySelector(s));
       return { sameNodes, coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
-        inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < document.querySelector('.v-craft-bar').getBoundingClientRect().top-22 };
+        inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < drawer.top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 11 || journal.nav !== 6 || journal.clipped.length || !journal.inFrame) {
+    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 8 || journal.nav !== 3 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
+    }
+    await expandCraftPicker(cdp);
+    const usable = await cdp.eval(`[...document.querySelectorAll('.v-craft-btn')].filter(button => {
+      const b=button.getBoundingClientRect();
+      return b.width>=44 && b.height>=44 && button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }).length`);
+    if (usable!==4) throw Error('Journal craft menu is obstructed');
+    await cdp.keyTap('Escape','Escape');
+    if (!await cdp.eval(`document.activeElement.matches('.v-craft-picker[aria-expanded="false"]')`)) {
+      throw Error('Journal craft menu lost focus');
     }
   }
   await cdp.eval(`document.querySelector('[data-action="open-living-world"]').click()`);

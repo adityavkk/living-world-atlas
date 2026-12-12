@@ -1,3 +1,4 @@
+import { financialDistrict, grid, islandScale, jersey, brooklyn, shoreDistance } from './new-york-shores.js';
 import { Color, MathUtils } from 'three';
 import { streetKit } from './landmark-city-squares.js';
 
@@ -25,19 +26,20 @@ export function newYorkHarbor(modelId,level) {
   if(modelId!=='statue_liberty')return null;
   const brick=new Color(0x987e6b), street=new Color(0x777977);
   const terrain=(x,z,r,waves)=>{
-    const north=smoothstep(-z,.67,1.65);
-    const tip=Math.min(shoreline(x)-z,.435-x+north*.084,x+.377-north*.16);
-    const mainland=Math.max(tip,x-.643-.05*sin(z*7),-x-.64+.04*sin(z*9),-z-1.62);
-    const u=(x-.015)/.158,v=(z+.05)/.187;
+    const mainland=shoreDistance(x/grid,z/grid);
+    const u=(x/islandScale-.015)/.158,v=(z/islandScale+.05)/.187;
     const island=islandRadius(Math.atan2(u,v))-hypot(u,v);
-    const park=lerp(level-.021,.015,smoothstep(island,-.046,.036));
+    const park=lerp(level-.021,.015*islandScale,smoothstep(island,-.046,.036));
     return Math.max(park,lerp(level-.021,quay+.012*waves*smoothstep(r,.9,1.7),smoothstep(mainland,-.02,.008)));
   };
   function populate({put,height,quality}){
     const kit=streetKit({put,height});
-    lowerManhattan(kit,quality);
+    lowerManhattan(streetKit({put:financialDistrict(put),height:()=>quay}),quality);
+    outerBoroughs(kit,quality);
     harborTraffic(kit,level);
-    libertyIsland(kit);
+    const islandPut=(kind,c,x,y,z,w,h,d,...angles)=>put(kind,c,x*islandScale,y*islandScale,z*islandScale,
+      w*islandScale,h*islandScale,d*islandScale,...angles);
+    libertyIsland(streetKit({put:islandPut,height:()=>.015}));
   }
   return {
     district:'harbor',terrain,populate,sea:true,datum:level,water:0x276780,
@@ -47,12 +49,12 @@ export function newYorkHarbor(modelId,level) {
       return color.setHex(0x738657).lerp(street,1-smoothstep(blocks,.85,1.75))
         .lerp(brick,.26+.2*sin(21*x+12*z));
     },
-    yaw:-.10,tilt:-6,focusY:.166,
+    yaw:-.78,tilt:-6,focusY:.166*islandScale,monumentScale:islandScale,
     description:'Fort Wood’s eleven points surround the pedestal on Liberty Island. Ferries cross the harbour toward Battery Park and the spire of One World Trade Center.'
   };
 }
 
-function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
+function lowerManhattan({put,box,shaft,lime,lamp},quality) {
   // Rising tiers from the old commercial waterfront to the glass towers.
   const tones=[0x899ca5,0x537b94,0x9baeb3,0xc6b79f,0x716f73,0xa9846f,0x6c899b];
   function tower(x,z,w,d,h,c,n) {
@@ -168,12 +170,16 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
   tower(.231,-.7,.053,.052,.205,0xb3a18d,5);
   put('roof',0x3e807b,.231,.248,-.7,.028,.048,.028,.785);
   shaft(.231,-.7,.27,.0016,.027,0x769087);
+}
+
+function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
   for(const side of [-1,1]){
     // The two shores have different street bearings. Follow the actual
     // quay with piers, then step down to masonry blocks and tree courts.
-    const edge=z=>side>0?.643+.05*sin(z*7):.64-.04*sin(z*9);
+    const edge=z=>grid*side*(side>0?brooklyn:jersey)(z/grid);
     for(let i=-16;i<=17;i++){
       const z=i*.065-.24, shore=edge(z);
+      if (shore>1.64) continue;
       if(i%3===0 && abs(z+.58)>.1){
         box(side*(shore-.026),z,.003,.082,.023,.007,concrete);
         box(side*(shore-.024),z,.01,.061,.014,.009,0x856453);
@@ -187,15 +193,17 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
         const n=i+36+row*17+side*3;
         const x=side*(shore+.06+.066*row);
         const v=z+.012*sin(row*.8+i*.31);
-        if(row<3 && abs(z+.58)<.046 && side>0)continue;
+        if (hypot(x,v)>1.68 || height(x,v)<.012 || side<0 && v>-.4 && x>-.57) continue;
         if(sin(n*7.3)>.83 || row>4 && cos(i*3.2+row*2)>.6){
           lime(x,v,n,1.6);
           lime(x+.021,v+.02,n+1,1.1);
           continue;
         }
         const cluster=.5+.5*cos(8*v+side*2+row*.7);
-        if(row<3 && cluster>.28){
-          tower(x,v,.043,.05,.039+.13*cluster*(.68+.31*sin(n*3.7)),tones[n%7],n);
+        if(row<3 && cluster>.28 && v<-.49){
+          const top=.05+.122*cluster*(.68+.31*sin(n*3.7));
+          box(x,v,.008,.042,.049,top,steel,bearing,'block');
+          box(x,v,.008+top,.029,.035,.027,concrete,bearing,'block');
           continue;
         }
         const y=height(x,v),h=.023+.032*cluster;
@@ -206,23 +214,48 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam,height},quality) {
       }
     }
   }
-  // Suspension span over the East River on the eastern horizon.
-  const z=-.58;
-  box(.563,z,.073,.404,.025,.007,0x878278);
-  for(const x of [.502,.634]){
+  // Liberty State Park, Ellis Island immigration hall and the lawns of
+  // Governors Island. Keep the ferry channel clear of buildings.
+  for(let i=0;i<98;i++){
+    const x=-.59+.041*(i%14)+.018*sin(19*i),z=-.32+.047*Math.floor(i/14)+.019*cos(27*i);
+    if(height(x,z)>.012)lime(x,z,i,1.5+.44*sin(i));
+  }
+  for(let i=0;i<52;i++){
+    const x=.39+.249*(.5+.5*sin(i*17)),z=-.18+.288*(.5+.5*cos(i*12));
+    if(height(x,z)>.012)lime(x,z,i,1.4);
+  }
+  box(.1,-.275,.013,.053,.027,.018,0xad6552,.32,'block');
+  for(const x of [.079,.121]){
+    const z=x<.1?-.268:-.282;
+    shaft(x,z,.019,.007,.02,ivory);
+    put('roof',0x57958a,x,.042,z,.009,.008,.009);
+  }
+  // Low brick barracks around Governors Island’s parade ground.
+  for(let i=0;i<5;i++) {
+    const x=.508+i*.027,z=.006-i*.031;
+    if(height(x,z)<.012)continue;
+    box(x,z,.017,.046,.021,.015,0x9e5744,-.65,'block');
+    box(x,z,.032,.048,.023,.003,0x595a63,-.65);
+  }
+  for(let i=0;i<3;i++)box(.074+.024*i,-.244-.006*i,.015,.019,.012,.013,0xa35d45,.29,'block');
+  beam(-.43,-.25,.02,-.096,-.32,.02,.009,concrete);
+  // Bridge to DUMBO above the narrow reach of the East River.
+  const z=-.548, west=.956, span=.61;
+  box(west+span/2,z,.073,span,.025,.007,0x878278);
+  for(const x of [west+span/4,west+span*.75]){
     for(const s of [-1,1])box(x,z+s*.012,.002,.019,.008,.137,concrete);
     for(const y of [.064,.124,.135])box(x,z,y,.021,.033,.006,concrete);
   }
-  for(const s of [-1,1])for(let i=0;i<22;i++){
-    const x=.436+.012*i, y=k=>.137-.048*abs(sin((k-5.5)*Math.PI/11));
+  for(const s of [-1,1])for(let i=0;i<24;i++){
+    const x=west+span*i/24, y=k=>.137-.048*abs(sin((k-6)*Math.PI/12));
     const a=z+s*.011;
-    beam(x,a,y(i),x+.012,a,y(i+1),.002,navy);
+    beam(x,a,y(i),x+span/24,a,y(i+1),.002,navy);
     box(x,a,.079,.0009,.0009,y(i)-.079,navy);
   }
 }
 
 function harborTraffic({put,box,shaft,beam},level){
-  for(const [x,z,c,s] of [[.147,-.226,0xee761b,1],[-.246,-.335,ivory,.7],[-.37,.175,0xe3a22b,.98]]){
+  for(const [x,z,c,s] of [[.21,-.181,0xee761b,1],[.33,-.335,ivory,.7],[-.245,.175,0xe3a22b,.98]]){
     const deck=level+.005*s;
     put('hull',navy,x,level+.0004,z,.058*s,.006*s,.014*s);
     for(let j=0;j<2;j++){
