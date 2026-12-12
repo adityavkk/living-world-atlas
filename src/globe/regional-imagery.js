@@ -12,6 +12,28 @@ export function regionalTiles(lat, lon) {
   return [first, second, first + columns, second + columns];
 }
 
+// Large, decoded WebP maps can still require a synchronous CPU copy
+// during texSubImage2D. Stage these opaque maps on a canvas so browsers
+// with accelerated 2D can hand WebGL the backing surface directly.
+function stageMap(bitmap) {
+  if (bitmap.width * bitmap.height <= 2048 ** 2 ||
+      typeof OffscreenCanvas === 'undefined' ||
+      !OffscreenCanvas.prototype.transferToImageBitmap) return bitmap;
+  try {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return bitmap;
+    ctx.drawImage(bitmap, 0, 0);
+    if (ctx.isContextLost?.()) return bitmap;
+    const staged = canvas.transferToImageBitmap();
+    bitmap.close();
+    return staged;
+  } catch {
+    // The decoded image is still usable if the surface cannot be allocated.
+    return bitmap;
+  }
+}
+
 // The camera can traverse several regions while a single tile downloads.
 // Cancel obsolete images and give the tile under the crosshair priority.
 function requestTile(url, ready, fail, priority) {
@@ -25,10 +47,11 @@ function requestTile(url, ready, fail, priority) {
     if (!response.ok) throw new Error(response.statusText);
     const source = await response.blob();
     if (signal.aborted) return;
-    const bitmap = await createImageBitmap(source, {
+    const decoded = await createImageBitmap(source, {
       imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'
     });
-    if (signal.aborted) return bitmap.close();
+    if (signal.aborted) return decoded.close();
+    const bitmap = stageMap(decoded);
     const texture = new Texture(bitmap);
     texture.flipY = false;
     texture.addEventListener('dispose', () => bitmap.close());
