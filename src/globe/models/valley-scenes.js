@@ -51,6 +51,34 @@ const sections = {
   ]
 };
 
+// A skirt of drooping leaves around the woody stem and a tall flower spike.
+function giantLobelia(ctx, [x,y,z], size, spike) {
+  addCyl(ctx, 0.0026*size, 0.0035*size, 0.021*size, 6, 'woodWarm', x, y-0.002, z);
+  const crown = y+0.017*size;
+  const count = ctx.hi ? 16 : 8;
+  for (let i = 0; i < count; i++) {
+    const angle = i*2.4;
+    attachMesh(ctx, 'lobeliaLeaf', () => {
+      const vertices = [];
+      let last;
+      for (const [r,h,w] of [[0,0,1],[5,6,2],[11,7,2.3],[15,3,1.5],[16,-2,0.1]]) {
+        const a = [r,h,-w], b = [r,h,w];
+        if (last) vertices.push(...last[0], ...last[1], ...a, ...a, ...last[1], ...b,
+          ...a, ...last[1], ...last[0], ...b, ...last[1], ...a);
+        last = [a,b];
+      }
+      const geo = new BufferGeometry();
+      geo.setAttribute('position', new Float32BufferAttribute(vertices,3));
+      geo.computeVertexNormals();
+      return geo.scale(0.001,0.001,0.001);
+    }, i%2 ? 'emerald' : 'olive', x, crown, z, 0, angle, -0.64+i/count, size, size, size);
+  }
+  if (spike) {
+    addCyl(ctx, 0.0012*size, 0.002*size, 0.013*size, 5, 'olive', x, crown, z);
+    addPoly(ctx, 'icosa', 0.0033*size, 'cocoaHill', x, crown+0.021*size, z, 1, 3.7, 1);
+  }
+}
+
 export function valleyScene(ctx, variant) {
   if (!Object.hasOwn(sections, variant)) return false;
   const valley = variant === 'alpine_valley', pass = variant === 'alpine_pass';
@@ -80,6 +108,7 @@ export function valleyScene(ctx, variant) {
   // Preserve the shared valley bed while giving each mountain belt its
   // own skyline. The tablelands have sheer edges and a much higher snowline.
   const form = ctx.form;
+  const simien = ridge && form === 1;
   const rows = !ridge ? sections[variant] : sections[variant].map(([x, center, width, bed, left, right]) => {
     if (Math.abs(x) >= 136) return [x, center, width, bed, left, right];
     const wave = Math.sin(0.079*x + form);
@@ -114,7 +143,7 @@ export function valleyScene(ctx, variant) {
       const bank = center + side * width;
       const fold = Math.sin(x * 0.074 + side) + 0.43 * Math.cos(x * 0.18);
       const rib = Math.sin(0.23 * x - side);
-      const crest = (side < 0 ? left : right) * (t ? 1 + 0.048 * rib : 1);
+      const crest = (side < 0 ? left : right) * (t && !simien ? 1 + 0.048 * rib : 1);
       const rise = crest - bed;
       const peak = 0.53 + 0.09 * fold + 0.044 * rib;
       const snow = crest > (ridge ? [167, 270, 200, 158, 129, 205][form] : 155);
@@ -127,6 +156,26 @@ export function valleyScene(ctx, variant) {
       const slope = (s, h) => point(x, bed + rise * h, bank + (side * edge - bank) * peak * s);
       const back = (s, h) => point(x, 10 + (crest - 10) * h,
         bank + (side * edge - bank) * (peak + (1 - peak) * s));
+      // The Simien plateau has a nearly level grass roof above stepped
+      // volcanic strata. Promontories project ahead of the central ravine.
+      if (simien && side < 0) {
+        const ledge = 0.51 + 0.094*fold + 0.04*rib;
+        const stage = (s,h) => point(x, bed+rise*h, bank-(edge+bank)*s);
+        const bench = [
+          point(x,bed,center), stage(0,0), stage(0.17,0.08), stage(ledge-0.15,0.27),
+          stage(ledge-0.12,0.49), stage(ledge-0.06,0.52), stage(ledge-0.04,0.74),
+          stage(ledge-0.02,0.79), stage(ledge,0.96), stage(ledge+0.04,0.99),
+          stage(0.79,1), stage(0.91,0.97), point(x,10,-edge)
+        ];
+        strip(previous, bench, side, ['olive','steppeGrass','olive','volcanicAsh',
+          'olive','basalt','volcanicAsh','basalt','steppeGrass','olive','olive','volcanicAsh']);
+        previous = bench;
+        if (!t && Math.abs(x)<106 && index%3 === 1) {
+          giantLobelia(ctx, bench[9], 0.57, index%2);
+          if (ctx.hi) giantLobelia(ctx, bench[10], 0.44, false);
+        }
+        continue;
+      }
       const row = [
         point(x, bed, center), point(x, bed, center + side * width * (0.46 + 0.16 * fold)), point(x, bed, bank),
         slope(0.23, 0.035), slope(0.46, 0.115 + 0.04 * rib), slope(0.62 + 0.065 * rib, 0.28 + 0.07 * fold),
@@ -154,7 +203,10 @@ export function valleyScene(ctx, variant) {
         addCyl(ctx, 0.0009, 0.0012, 0.006, 5, 'whitewash', px, py - 0.001, pz);
         addCyl(ctx, 0.0009, 0.0009, 0.002, 5, 'vermilion', px, py + 0.005, pz);
       }
-      if ((index + side) % 3 && bed < 45 && rise > 15 && t < 0.5 && (side < 0 || x < 65 || pass)) {
+      if (simien) {
+        if (!t && index%3 !== 0) giantLobelia(ctx, row[4], 0.81+0.21*rib, index%2);
+        if (ctx.hi && t > 0.5 && index%3 === 1) giantLobelia(ctx, row[5], 0.56, false);
+      } else if ((index + side) % 3 && bed < 45 && rise > 15 && t < 0.5 && (side < 0 || x < 65 || pass)) {
         const [px, py, pz] = row[t ? 4 : 3];
         addTree(ctx, 'pine', px, py - 0.002, pz, (t ? 0.26 : 0.43) + 0.09 * rib);
       } else if (ctx.hi && rise > 12 && rib > -0.2) {

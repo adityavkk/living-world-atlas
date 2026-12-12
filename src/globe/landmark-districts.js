@@ -21,6 +21,7 @@ export function districtStyle(country, landmark, id, biome) {
   if (id === 'mosque_minaret' && country.iso2 === 'IR') return 'persia';
   if (id === 'mosque_minaret' && country.iso2 === 'PK') return 'punjab';
   if (id === 'mosque_minaret' && /^(KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';
+  if (id === 'colonial_plaza' && country.iso2 === 'CU' && /Havana/i.test(landmark.name)) return 'havana';
   if (/Chefchaouen/.test(landmark.name)) return 'blue';
   if (/Shibam|Sana.a|Zabid/i.test(landmark.name)) return 'yemeni';
   if (/Jerusalem|Hebron/i.test(landmark.name)) return 'stone';
@@ -39,6 +40,7 @@ export function districtStyle(country, landmark, id, biome) {
 export function addDistrict(style, options) {
   const { put, pick, random, phase, height, sea, seaLevel, id, density } = options;
   if (id === 'eiffel_tower') return parisBlocks(options);
+  if (style === 'havana') return havanaBlocks(options);
   if (style === 'persia') return isfahanBlocks(options);
   const { walls, roofs, gap, rise, flat } = profiles[style];
   const spires = style === 'yemeni', modern = style === 'skyline';
@@ -156,27 +158,44 @@ function parisBlocks({ put, height, density }) {
   const limestone = profiles.mansard.walls;
   const extent = density < 0.7 ? 4 : 5;
   function frontage(x, z, length, depth, yaw, seed) {
-    const count = Math.max(1, Math.round(length / 0.055));
-    const span = length / count, roof = zinc[Math.floor(seed * zinc.length)];
+    const count = Math.max(1, Math.round(length / (0.043 + seed*0.023)));
+    const span = length / count;
     const dx = Math.cos(yaw), dz = -Math.sin(yaw);
-    const [base, grade] = foundation(height, x, z, yaw ? depth : length, yaw ? length : depth);
-    const top = grade + 0.034 + Math.round(seed * 1.6) * 0.005;
     for (let k = 0; k < count; k++) {
-      const t = (k + 0.5) * span - length / 2;
-      const wall = limestone[Math.floor(plotNoise(k, seed) * limestone.length)];
-      put('block', wall, x + dx*t, (base+top)/2, z + dz*t, span, top-base, depth, yaw);
-      if (density > 0.7 || k === 0) {
-        put('chimney', 0x986e5c, x + dx*t, top + 0.012, z + dz*t, 0.005, 0.014, 0.004, yaw);
+      const lot = plotNoise(k, seed);
+      const wall = limestone[Math.floor(lot * limestone.length)];
+      const t = (k+0.5)*span - length/2;
+      const u = x+dx*t, v = z+dz*t;
+      const [base, grade] = foundation(height, u, v, yaw ? depth : span, yaw ? span : depth);
+      const top = grade + 0.025 + 0.006 * Math.round(3*seed + 1.9*lot);
+      put('block', wall, u, (base+top)/2, v, span, top-base, depth, yaw);
+      put('terrace', 0xf6ecd7, u, top, v, span, 0.003, depth+0.003, yaw);
+      if (density > 0.7 && lot < 0.78) {
+        put('terrace', 0xb7a792, u, top-0.0115, v, span, 0.0016, depth+0.003, yaw);
       }
-    }
-    put('terrace', 0xf6ecd7, x, top, z, length, 0.003, depth+0.003, yaw);
-    if (density > 0.7) put('terrace', 0xb7a792, x, top-0.0115, z, length, 0.0016, depth+0.003, yaw);
-    // A continuous zinc cap and two steep pitches along the entire facade.
-    put('terrace', roof, x, top+0.006, z, length, 0.011, depth-0.009, yaw);
-    for (const side of [-1, 1]) {
-      const offset = side * (depth/2 - 0.0025);
-      put('terrace', roof, x - dz*offset, top+0.006, z + dx*offset,
-        0.003, 0.012, length, yaw+Math.PI/2, -side*0.49);
+
+      // Some lots have a recessed attic or a corner pavilion. On the other
+      // roofs only the two zinc pitches lean, keeping every facade vertical.
+      const roof = zinc[Math.floor(plotNoise(seed,k)*zinc.length)];
+      if (lot > 0.87 && k === 0) {
+        const radius = Math.min(span,depth)*0.68;
+        put('mansard', roof, u, top+0.010, v, radius, 0.021, radius, yaw+Math.PI/4);
+        put('turret', 0x606e71, u, top+0.022, v, 0.004, 0.009, 0.004);
+      } else if (lot < 0.14) {
+        put('house', wall, u, top+0.006, v, span*0.87, 0.011, depth*0.74, yaw);
+        put('terrace', roof, u, top+0.012, v, span*0.91, 0.003, depth*0.8, yaw);
+      } else {
+        put('terrace', roof, u, top+0.006, v, span, 0.011, depth-0.009, yaw);
+        for (const side of [-1,1]) {
+          const offset = side*(depth/2-0.0025);
+          put('terrace', roof, u-dz*offset, top+0.006, v+dx*offset,
+            0.003, 0.012, span, yaw+Math.PI/2, -side*0.49);
+        }
+        if (density > 0.7 || k === 0) {
+          const step = span*(lot-0.5)*0.7;
+          put('chimney', 0x986e5c, u+dx*step, top+0.012, v+dz*step, 0.005, 0.014, 0.004, yaw);
+        }
+      }
     }
   }
   for (let i = -extent; i < extent; i++) {
@@ -193,14 +212,23 @@ function parisBlocks({ put, height, density }) {
       if (j === -1) near = Math.max(near, river + 0.142);
       const d = far - near, z = (near + far)/2;
       if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
-      const wing = Math.min(0.038, d*0.31);
+      const plan = plotNoise(i,j);
+      const wing = Math.min(0.03 + 0.011*plan, d*0.31);
       if (d < 0.09) {
         frontage(x, z, w, 0.038, 0, plotNoise(i,j));
         continue;
       }
       for (const s of [-1, 1]) {
-        frontage(x, z+s*(d-wing)/2, w, wing, 0, plotNoise(i,j+s*0.2));
-        frontage(x+s*(w-wing)/2, z, d-2*wing, wing, Math.PI/2, plotNoise(i+s*0.2,j));
+        if (s < 0 || plan > 0.21) {
+          frontage(x, z+s*(d-wing)/2, w, wing, 0, plotNoise(i,j+s*0.2));
+        }
+        if (s > 0 || plan < 0.68) {
+          frontage(x+s*(w-wing)/2, z, d-2*wing, wing, Math.PI/2, plotNoise(i+s*0.2,j));
+        }
+      }
+      if (plan > 0.85) {
+        frontage(x, z, d-2*wing, wing*0.78, Math.PI/2, plotNoise(j,i));
+        continue;
       }
       put('trunk', 0x644531, x, height(x,z)+0.010, z, 0.004, 0.025, 0.004);
       put('crown', 0x547341, x, height(x,z)+0.027, z, 0.017, 0.023, 0.017);
@@ -224,6 +252,33 @@ function parisBlocks({ put, height, density }) {
       const y = height(x,z), h = 0.019 + 0.005*plotNoise(i+k,j);
       put('trunk', 0x644531, x, y+h*0.4, z, 0.0028, h, 0.0028);
       put('crown', k%2 ? 0x5f803e : 0x446939, x, y+h, z, 0.010, 0.012, 0.010);
+    }
+  }
+}
+
+// Low plaster houses follow the coast in short terraces. The lots step
+// independently in height so the buildings stay upright on the hillside.
+function havanaBlocks({ put, height, density, seaLevel }) {
+  const walls = [0xeba57f, 0xc6d9cc, 0xffdc98, 0xeec1aa, 0xf8eaca, 0x8eb6c3];
+  const extent = density < 0.7 ? 5 : 8;
+  for (let i = -extent; i <= extent; i++) for (let j = 1; j <= extent; j++) {
+    const z = -0.097*j - 0.041 + 0.018*Math.cos(i*1.38);
+    const x = 0.146*i + 0.025*Math.sin(j*1.07);
+    if (Math.hypot(x,z) > extent*0.14 || plotNoise(i,j) < 0.12) continue;
+    for (let k = -1; k <= 1; k++) {
+      const u = x+0.041*k;
+      const seed = plotNoise(i*3+k,j+0.5);
+      const [bottom,grade] = foundation(height, u, z, 0.041, 0.058);
+      if (bottom < seaLevel || grade-bottom > 0.034) continue;
+      const top = grade + 0.024 + 0.029*seed;
+      const plaster = walls[Math.floor(seed*walls.length)];
+      put('house', plaster, u, (top+bottom)/2, z, 0.041, top-bottom, 0.058);
+      put('terrace', 0xffefd4, u, top, z, 0.042, 0.004, 0.06);
+      put('terrace', 0xad8772, u, top+0.002, z, 0.037, 0.002, 0.054);
+      if (seed > 0.37) {
+        put('terrace', 0xf3dab2, u, top-0.019, z+0.033, 0.041, 0.002, 0.01);
+        put('terrace', 0x5c493d, u, top-0.015, z+0.037, 0.041, 0.007, 0.001);
+      }
     }
   }
 }
@@ -273,35 +328,4 @@ function isfahanBlocks({ put, height, density }) {
       put('crown', 0x367c81, u, roof+0.053, north, 0.006, 0.008, 0.006);
     }
   }
-}
-
-// Continue the forecourt past the miniature's footprint to the bazaar.
-// Two ranks of recessed shopfronts flank the gardens and pools.
-export function extendIsfahanSquare(put) {
-  const paving = 0xe3c39b, plaster = 0xf0d7a6, tile = 0x1c868b;
-  put('quay', paving, 0, 0.0068, 0.296, 0.213, 0.014, 0.374);
-  for (let j = 0; j < 4; j++) {
-    const z = 0.154 + 0.087 * j;
-    put('quay', 0x699941, 0, 0.014, z, 0.108, 0.002, 0.072);
-    put('quay', plaster, 0, 0.015, z, 0.055, 0.002, 0.067);
-    put('quay', 0x46b9bb, 0, 0.016, z, 0.046, 0.002, 0.061);
-  }
-  for (const s of [-1,1]) {
-    const x = s * 0.094;
-    put('quay', 0xcd9c66, x, 0.023, 0.286, 0.021, 0.038, 0.373);
-    for (const y of [0.026,0.041]) {
-      put('quay', plaster, x, y, 0.286, 0.026, 0.003, 0.376);
-      for (let i = 0; i < 20; i++) {
-        const z = 0.11 + i*0.0184;
-        put('quay', 0x754932, x-s*0.0106, y-0.0076, z, 0.001, 0.009, 0.011);
-        put('quay', 0x754932, x-s*0.0106, y-0.0035, z, 0.001, 0.003, 0.006);
-      }
-    }
-    for (let k = 0; k < 10; k++) {
-      put('crown', 0x295e42, s*0.053, 0.024, 0.128+k*0.034, 0.004, 0.014, 0.004);
-    }
-  }
-  put('quay', 0xd4ad7a, 0, 0.023, 0.467, 0.206, 0.032, 0.022);
-  put('quay', tile, 0, 0.034, 0.467, 0.05, 0.054, 0.028);
-  put('quay', 0x412c23, 0, 0.032, 0.482, 0.031, 0.036, 0.004);
 }

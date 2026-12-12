@@ -113,6 +113,57 @@ export function saltFlatMirror(ctx) {
   addSphere(ctx, 0.0065, 6, 4, 'beaconCyan', 0.006, 0.018, 0.064);
 }
 
+// Sweep a broken escarpment from the scree to the ridge. The galleries
+// step into the rock, with a shallow arch and a deeper, shadowed chamber.
+function caveGalleries(ctx) {
+  const n = ctx.hi ? 132 : 78;
+  const surface = terrainStrips(ctx, `galleries_${n}`);
+  let previous;
+  for (let i = 0; i <= n; i++) {
+    const t = 2 * i / n - 1, x = t * 141;
+    const seam = Math.sin(8 * t) + 0.38 * Math.sin(23 * t + 1);
+    const spur = Math.sin(11 * t) + 0.49 * Math.cos(27 * t) + 0.23 * Math.sin(63 * t);
+    const edge = Math.sqrt(150 ** 2 - x * x);
+    const taper = Math.min(1, (1 - Math.abs(t)) * 9);
+    const rise = (1 - t * t * 0.37 + 0.05 * seam) * taper;
+    const row = [], colors = [];
+    function point(y, z, color) {
+      if (row.length) colors.push(color);
+      row.push([x / 1000, (10 + y * rise) / 1000, z * Math.min(1, edge / 115) / 1000]);
+    }
+    point(0, 92);
+    point(12, 59 + 8 * spur, 'limestone');
+    for (let k = 0; k < 5; k++) {
+      const y = 19 + 36 * k + 3 * Math.sin(6 * t + k);
+      const z = 45 - 7 * k + 9 * spur + 4 * Math.sin(18 * t + 2 * k);
+      const u = t * (4.6 + 0.26 * k) + k * 0.43 + 0.087 * seam;
+      const bay = Math.round(u);
+      const phase = bay * 13 + 7 * k;
+      const d = Math.abs(u - bay) / (0.253 + 0.066 * Math.sin(phase));
+      const cut = d < 1 && Math.abs(t) < 0.87 && Math.cos(phase * 3.7) > -0.64;
+      const arch = cut ? Math.sqrt(1 - d * d) : 0;
+      const depth = cut ? 18 + 4 * arch : 0;
+      const h = 12 + arch * (8 + 4 * Math.sin(phase * 3));
+      point(y - 3, z + 4, 'adobe');
+      point(y, z + 6, 'limestone');
+      point(y + 1, z, 'travertine');
+      point(y + 2, z - depth, 'adobe');
+      point(y + h, z - depth, cut ? 'archShadow' : 'adobe');
+      point(y + h + 1, z + 1, 'adobe');
+      point(y + h + 5, z + 4, 'limestone');
+      point(y + 27, z - 1, 'sandstone');
+    }
+    point(204 + 4 * spur, 6 + 9 * spur, 'adobe');
+    point(218 + 8 * seam, -21 + 8 * spur, 'limestone');
+    point(210 + 11 * spur, -58, 'adobe');
+    point(159 + 9 * seam, -83, 'adobe');
+    point(0, -115, 'limestone');
+    surface.join(previous, row, colors, true);
+    previous = row;
+  }
+  surface.finish();
+}
+
 // Arch openings and limestone pinnacles above the cave roof.
 const caverns = [
   { width: 0.088, height: 0.082, peaks: [[-0.05, 0.044, 0.118], [0.048, 0.036, 0.094]] },
@@ -128,27 +179,7 @@ export function karstCaves(ctx, { variant, form = 0 } = {}) {
   const hi = ctx.hi;
   if (variant === 'inland') {
     addCyl(ctx, 0.144, 0.15, 0.012, hi ? 22 : 12, 'sandLight', 0, 0, 0);
-    if (form === 4) {
-      // Cliff settlements form long galleries pierced by human-scale doors.
-      for (let col = -4; col <= 4; col++) {
-        const x = col*0.026;
-        const levels = 4 - Math.floor(Math.abs(col)/2);
-        const front = 0.028 + 0.012*Math.sin(col*1.7);
-        const h = levels*0.033 + 0.023;
-        addPoly(ctx, 'dodeca', 0.037, col%2 ? 'sandstone' : 'limestone', x, h*0.43,
-          front-0.052, 0.76, h*17, 1.55);
-        for (let i = 0; i < levels; i++) {
-          const y = 0.012 + i*0.033, z = front - i*0.005;
-          addBox(ctx, 0.027, 0.035, 0.052, 'sandstone', x, y, z-0.026);
-          if ((col+i)%5 === 0) continue;
-          addArchedWall(ctx, 0.026, 0.025, 0.008, 0.012, 0.019, 'travertine', x, y+0.002, z+0.004);
-          addBox(ctx, 0.013, 0.018, 0.002, 'archShadow', x, y+0.002, z+0.0002);
-          addBox(ctx, 0.026, 0.003, 0.018, 'limestone', x, y, z+0.004);
-        }
-        addPoly(ctx,'dodeca',0.022,'sandstone',x,h-0.01,front-0.04,1.14,0.72,1.64);
-      }
-      return;
-    }
+    if (form === 4) return caveGalleries(ctx);
     addArchedWall(ctx, 0.166, 0.128, 0.104, width, height, 'sandstone', 0, 0.01, -0.012);
     addBox(ctx, width + 0.008, height, 0.012, 'archShadow', 0, 0.011, -0.055);
     // Overlapping ledges and fractured jambs break up the regular arch.

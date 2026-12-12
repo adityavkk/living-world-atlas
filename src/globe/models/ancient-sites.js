@@ -1,6 +1,34 @@
 import { ExtrudeGeometry, Shape } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addDome, addSphere, addTorus, addPoly, addStrut, addGableRoof, addArchedWall, addTree } from './primitives.js';
+import { terrainStrips } from './nature-relief.js';
 import { sides, taper, stairs } from './architecture-details.js';
+
+// Follow a section up the weathered shoulder, over the chipped lip and
+// down the inside. Adjacent cuts share the same tilt and tool marks.
+function stoneJar(ctx, x, z, r) {
+  const n = ctx.hi ? 24 : 14;
+  const shell = terrainStrips(ctx, `stoneJar_${n}_${Math.round(x * 1000)}`);
+  const lean = Math.sin(117 * x + 1);
+  const height = 2.34 + 0.29 * Math.cos(172 * z);
+  let previous;
+  for (let i = 0; i <= n; i++) {
+    const a = i * 2 * Math.PI / n;
+    const grain = 0.046 * Math.sin(4 * a + lean) + 0.027 * Math.cos(7 * a + z * 83);
+    const rim = 0.09 * Math.sin(a + lean * 4) + 0.036 * Math.cos(5 * a) + grain;
+    function point(width, t) {
+      const radius = width * r * (1 + grain + 0.037 * Math.sin(a * 3 + t * 9));
+      return [x + radius * Math.sin(a) + t * lean * r * 0.24,
+        0.011 + r * t * (height + rim), z + radius * Math.cos(a) * 0.93 + t * r * Math.sin(z * 116) * 0.22];
+    }
+    const row = [point(0.57, 0), point(0.81, 0.13), point(0.9, 0.49), point(0.86, 0.78),
+      point(0.73, 0.91), point(0.74, 0.97), point(0.68, 1), point(0.49, 0.995),
+      point(0.45, 0.95), point(0.48, 0.81), point(0.59, 0.61), point(0.46, 0.22), point(0, 0.2)];
+    shell.join(previous, row, ['granite', 'graniteLt', 'graniteLt', 'graniteLt',
+      'granite', 'graniteLt', 'graniteLt', 'graniteLt', 'granite', 'basalt', 'archShadow', 'archShadow'], true);
+    previous = row;
+  }
+  shell.finish();
+}
 
 // Build the seating and both storeys of arcades around the same ellipse.
 // The half-circle theatre has an open stage across the diameter.
@@ -266,10 +294,7 @@ export const ancientSites = {
         if (form === 3) {
           addSphere(ctx, r, n, n / 2, z > 0 ? 'graniteLt' : 'granite', x, 0.012 + r, z);
         } else {
-          const h = r * 2.45;
-          addCyl(ctx, r * 0.81, r * 0.72, h, n, 'graniteLt', x, 0.014, z);
-          addCyl(ctx, r * 0.66, r * 0.66, 0.001, n, 'archShadow', x, 0.014 + h, z);
-          addTorus(ctx, r * 0.73, r * 0.1, 5, n, 'travertine', x, 0.014 + h, z, HALF_PI);
+          stoneJar(ctx, x, z, r);
         }
       }
       for (const side of sides) addTree(ctx, 'tropical', side * 0.061, 0.014, -0.098, 0.89);

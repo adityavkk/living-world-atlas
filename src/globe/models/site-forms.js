@@ -30,7 +30,7 @@ const forms = {
     [/rhine|iron gates/, 1], [/saharna|kakadu/, 5]
   ],
   lake_wetland: [
-    [/kachikally/, 2], [/sary-chelek/, 0], [/issyk|sevan/, 1], [/khovsgol/, 2], [/baikal/, 3],
+    [/hula valley/, 6], [/okavango/, 7], [/kachikally/, 2], [/sary-chelek/, 0], [/issyk|sevan/, 1], [/khovsgol/, 2], [/baikal/, 3],
     [/almaty|morskie/, 4], [/rila glacial|tristaina|band-e-amir/, 5]
   ],
   alpine_peak: [

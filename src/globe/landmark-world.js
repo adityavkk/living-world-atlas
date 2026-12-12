@@ -4,7 +4,7 @@ import { createLandmarkModel } from './landmark-models.js';
 import { batchTurntable } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
-import { zambeziScale } from './landmark-waterways.js';
+import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -291,6 +291,14 @@ export class LandmarkWorld {
       this.home = Math.max(this.home, 0.75);
       this.focusHeight = 0.034;
     }
+    if (this.model.modelId === 'taj_mahal') {
+      this.home = Math.max(this.home, 0.59);
+      this.focusHeight = 0.048;
+    }
+    if (this.model.modelId === 'waterfall_canyon' && this.model.form === 8) {
+      this.home = Math.max(this.home, 0.59);
+      this.focusHeight = 0.126;
+    }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
@@ -303,6 +311,11 @@ export class LandmarkWorld {
     land.caps.length = 0;
     const monument = batchTurntable(model.group);
     if (model.modelId === 'victoria_iguazu_falls') monument.scale.copy(zambeziScale);
+    if (model.modelId === 'mosque_minaret' && model.form === 6) {
+      monument.scale.setScalar(2);
+      monument.position.z = 0.185;
+    }
+    if (model.modelId === 'waterfall_canyon' && model.form === 8) monument.scale.x = semonkongWidth;
     return { model, land, root: new THREE.Group().add(land.group, monument) };
   }
 
@@ -404,10 +417,10 @@ export class LandmarkWorld {
     this.spin = false;
     this.flight = false;
     this.yaw = this.land.bearing;
-    const pitch = { colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
+    const pitch = { taj_mahal: 17, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
     this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
     const square = this.model.modelId === 'mosque_minaret' && this.model.form === 6;
-    this.target.set(0, this.focusHeight, square ? 0.13 : 0);
+    this.target.set(0, this.focusHeight, square ? 0.17 : this.model.modelId === 'taj_mahal' ? 0.086 : 0);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;
@@ -422,6 +435,12 @@ export class LandmarkWorld {
     this.flight = false;
     this.departure = null;
     this.zoom = this.distance;
+  }
+
+  // Radius of the projected sphere at orbital pitch (perspective tangent).
+  get horizonPixels() {
+    const d = this.camera.position.y;
+    return this.height * RADIUS / (2 * HALF_HEIGHT * Math.sqrt(d * (2 * RADIUS + d)));
   }
 
   // Use the same projected point centers and horizon test as the GPU markers.

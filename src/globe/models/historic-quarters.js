@@ -1,5 +1,6 @@
 // Courtyard streets, coastal trading houses, and stepped hill settlements.
 // Each profile has a distinct footprint and roofline even on the globe.
+import { terrainStrips } from './nature-relief.js';
 import { addBox, addCyl, addCone, addDome, addTree, addArchedWall, addPoly } from './primitives.js';
 
 export function historicQuarter(ctx, variant) {
@@ -96,6 +97,33 @@ export function historicQuarter(ctx, variant) {
   }
 }
 
+function nisaColumns(ctx) {
+  const n = ctx.hi ? 40 : 24;
+  const stone = terrainStrips(ctx, `nisa_${n}`);
+  for (const side of [-1, 1]) for (const end of [-1, 1]) {
+    const x = -0.017 + side * 0.019, z = end * 0.017;
+    const intact = end < 0;
+    const top = intact ? 0.141 : 0.108 + 0.015 * side;
+    addBox(ctx, 0.021, 0.006, 0.021, 'limestone', x, 0.059, z);
+    addCyl(ctx, 0.008, 0.011, 0.007, 12, 'travertineLt', x, 0.065, z);
+    let previous;
+    for (let i = 0; i <= n; i++) {
+      const a = 2 * Math.PI * i / n;
+      const r = [0.0074, 0.00645, 0.0062, 0.00645][i % 4];
+      const point = (y, scale) => [x + scale * r * Math.sin(a), y, z + scale * r * Math.cos(a)];
+      const chip = intact ? 0 : 0.004 * Math.sin(a) + 0.001 * Math.cos(4 * a);
+      const row = [point(0.072, 1), point(top + chip, 0.83), point(top, 0)];
+      stone.join(previous, row, ['limestone', 'travertineLt'], true);
+      previous = row;
+    }
+    if (intact) {
+      addCyl(ctx, 0.011, 0.006, 0.007, 12, 'travertineLt', x, top, z);
+      addBox(ctx, 0.022, 0.005, 0.022, 'limestone', x, top + 0.007, z);
+    } else addPoly(ctx, 'dodeca', 0.009, 'limestone', x + 0.061, 0.064, z, 0.9, 0.76, 1.75, 1);
+  }
+  stone.finish();
+}
+
 export function excavation(ctx, cliffs) {
   addCyl(ctx, 0.14, 0.147, 0.012, 24, 'sandLight');
   if (!cliffs && ctx.form === 2) {
@@ -107,15 +135,29 @@ export function excavation(ctx, cliffs) {
         const h = 0.092 + 0.011 * Math.sin(i * 3.7 + side) - (side > 0 && i > 1 ? 0.04 : 0);
         addBox(ctx, 0.0195, h - 0.006, 0.013, 'sandstone', i * 0.019, 0.04, side * 0.046);
         addCyl(ctx, 0.009, 0.014, h, 9, 'adobe', i * 0.019, 0.035, side * 0.052);
-        if (i%2 && h > 0.065) addBox(ctx, 0.0035, 0.012, 0.005, 'archShadow', i*0.019, h+0.007, side*0.061);
+        const x = i * 0.019;
+        addPoly(ctx, 'dodeca', 0.009, 'adobe', x, h + 0.033, side * 0.051, 1, 0.56, 1.13, i);
+        if (i % 2 && h > 0.065) {
+          addBox(ctx, 0.004, 0.012, 0.002, 'archShadow', x, h + 0.006, side * 0.0624);
+          addArchedWall(ctx, 0.009, 0.017, 0.003, 0.004, 0.013, 'adobe', x, h + 0.005, side * 0.063);
+        }
 
       }
       for (let i = -2; i <= 2; i++) {
         addCyl(ctx, 0.01, 0.014, 0.079 - 0.012 * i, 9, 'adobe', side * 0.076, 0.036, i * 0.018);
       }
-      addBox(ctx, 0.009, 0.026, 0.094, 'sandstone', side * 0.025, 0.044, 0);
+      for (let j = -1; j <= 1; j++) {
+        addArchedWall(ctx, 0.029, 0.041 - 0.005 * j, 0.009, 0.014, 0.026, 'adobe',
+          side * 0.029, 0.044, j * 0.029, Math.PI / 2);
+      }
+      for (let j = 0; j < 6; j++) {
+        const r = 0.006 + 0.003 * Math.sin(j * 5 + side);
+        addPoly(ctx, 'dodeca', r, 'adobe', side * (0.024 + j * 0.0075), 0.044, 0.065 + r, 1.23, 0.86, 1.3, j);
+      }
     }
-    addArchedWall(ctx, 0.028, 0.047, 0.018, 0.012, 0.03, 'sandstone', 0, 0.044, 0.052);
+    addArchedWall(ctx, 0.03, 0.055, 0.018, 0.015, 0.035, 'sandstone', 0, 0.044, 0.052);
+    addArchedWall(ctx, 0.023, 0.044, 0.006, 0.015, 0.035, 'adobe', 0, 0.044, 0.063);
+    addBox(ctx, 0.033, 0.004, 0.022, 'terracottaDk', 0, 0.098, 0.053);
     for (let i = 0; i < 5; i++) addBox(ctx, 0.034, 0.0064 * (i + 1), 0.012, 'sandstone', 0, 0.012, 0.115 - i * 0.011);
     return;
   }
@@ -125,14 +167,18 @@ export function excavation(ctx, cliffs) {
     for (let i = 0; i < 12; i++) {
       const a = Math.PI * i / 6;
       const h = 0.033 - 0.017 * Math.cos(a);
-      if (i) addBox(ctx, 0.054, h, 0.012, 'adobe', 0.098 * Math.sin(a), 0.059, 0.098 * Math.cos(a), 0, a);
+      if (i) {
+        addBox(ctx, 0.055, h, 0.013, 'adobe', 0.098 * Math.sin(a), 0.059, 0.098 * Math.cos(a), 0, a);
+        addBox(ctx, 0.054, 0.0025, 0.014, 'sandstone', 0.098 * Math.sin(a), 0.059 + h, 0.098 * Math.cos(a), 0, a);
+      } else addArchedWall(ctx, 0.055, 0.028, 0.013, 0.023, 0.02, 'adobe', 0, 0.059, 0.098);
       addBox(ctx, 0.015, h + 0.012, 0.019, 'adobe', 0.1 * Math.sin(a + Math.PI / 12), 0.059, 0.1 * Math.cos(a + Math.PI / 12), 0, a);
     }
+    nisaColumns(ctx);
     for (const side of [-1, 1]) {
-      addBox(ctx, 0.084, 0.034, 0.012, 'sandstone', -0.017, 0.059, side * 0.038);
-      addBox(ctx, 0.01, 0.029, 0.066, 'sandstone', -0.017 + side * 0.037, 0.059, 0);
-      for (const end of [-1, 1]) addCyl(ctx, 0.005, 0.007, 0.062, 8, 'travertine', -0.017 + side * 0.017, 0.059, end * 0.017);
+      addBox(ctx, 0.012, 0.016, 0.086, 'sandstone', -0.017 + side * 0.039, 0.059, 0);
+      addBox(ctx, 0.026, 0.011, 0.011, 'sandstone', -0.017 + side * 0.026, 0.059, 0.038);
     }
+    addBox(ctx, 0.071, 0.025, 0.012, 'sandstone', -0.017, 0.059, -0.038);
     return;
   }
   if (cliffs) {

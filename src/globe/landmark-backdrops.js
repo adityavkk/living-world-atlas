@@ -51,15 +51,82 @@ export function harbourBridge(put) {
   }
 }
 
-export function agraRamparts(put) {
-  for (let i = 0; i < 12; i++) {
-    const x = -0.69 + i * 0.045, z = -0.56 + 0.18 * Math.abs(i - 6) * 0.045;
-    put('rampart', 0xb45839, x, 0.039, z, 0.052, 0.106, 0.072);
-    if (i % 3 === 0) {
-      put('turret', 0x913b22, x, 0.049, z + 0.037, 0.032, 0.134, 0.032);
-      put('turret', 0xe2bd95, x, 0.119, z + 0.037, 0.034, 0.009, 0.034);
+export function agraRamparts(put, height) {
+  // Continue the sculpture's marble channel through the four garden courts.
+  const marble = 0xf8e8cd, stone = 0xc98365, water = 0x49b5c6;
+  const pad = (color, x, z, w, d, top) => put('terrace', color, x, top-0.001, z, w, 0.002, d);
+  pad(stone, 0, 0.29, 0.439, 0.029, 0.0102);
+  pad(marble, 0, 0.29, 0.424, 0.016, 0.011);
+  pad(water, 0, 0.29, 0.399, 0.011, 0.0114);
+  pad(marble, 0, 0.296, 0.041, 0.373, 0.0112);
+  pad(water, 0, 0.296, 0.029, 0.374, 0.012);
+  pad(marble, 0, 0.29, 0.083, 0.076, 0.013);
+  pad(water, 0, 0.29, 0.065, 0.061, 0.0135);
+  for (let i = 0; i < 21; i++) {
+    const z = 0.115 + i*0.0175;
+    const h = i === 10 ? 0.014 : 0.005;
+    put('turret', 0xc8f5ff, 0, 0.012 + h/2, z, 0.001, h, 0.001);
+    put('turret', 0x98e3ed, 0, i === 10 ? 0.0136 : 0.0121, z, h*0.76, 0.0003, h*0.76);
+  }
+  for (const side of [-1, 1]) {
+    pad(stone, side*0.046, 0.297, 0.012, 0.375, 0.0108);
+    for (let i = 0; i < 24; i++) {
+      const z = 0.115 + i*0.0155;
+      if (Math.abs(z-0.29) < 0.04) continue;
+      put('crown', i%2 ? 0x16432d : 0x245d37, side*0.03, 0.021, z, 0.005, 0.015, 0.005);
     }
-    for (const off of [-0.015, 0, 0.015]) put('rampart', 0xb45839, x + off, 0.096, z + 0.032, 0.009, 0.009, 0.009);
+    for (const z of [0.191, 0.389]) {
+      const x = side*0.132;
+      pad(0x639848, x, z, 0.146, 0.151, 0.0096);
+      for (const edge of [-1, 1]) {
+        put('terrace', 0x305f32, x+edge*0.073, 0.012, z, 0.004, 0.007, 0.152);
+        put('terrace', 0x326635, x, 0.012, z+edge*0.075, 0.144, 0.007, 0.004);
+        for (let j = -2; j <= 2; j++) {
+          const u = x+edge*0.052, v = z+j*0.029;
+          put('trunk', 0x64412e, u, 0.018, v, 0.003, 0.02, 0.003);
+          put('crown', j%2 ? 0x387743 : 0x558841, u, 0.03, v, 0.014, 0.014, 0.015);
+        }
+      }
+      pad(0xe9c79c, x, z, 0.14, 0.006, 0.0101);
+      pad(0xe9c79c, x, z, 0.006, 0.145, 0.0102);
+    }
+    put('rampart', 0xa74732, side*0.223, 0.017, 0.19, 0.01, 0.023, 0.585);
+    for (const z of [-0.09, 0.29, 0.48]) {
+      put('turret', 0xb3492d, side*0.223, 0.025, z, 0.02, 0.04, 0.02);
+      put('turret', marble, side*0.223, 0.045, z, 0.022, 0.004, 0.022);
+      put('crown', marble, side*0.223, 0.048, z, 0.016, 0.013, 0.016);
+    }
+  }
+
+  // Carry each section of the fort down into the far bank of the Yamuna.
+  for (let i = 0; i < 12; i++) {
+    const x = -0.69 + i*0.045, z = -0.56 + 0.0081*Math.abs(i-6);
+    const y = height(x, z);
+    put('rampart', 0xb45839, x, y+0.014, z, 0.052, 0.14, 0.072);
+    if (i % 3 === 0) {
+      put('turret', 0x913b22, x, y+0.018, z+0.037, 0.032, 0.18, 0.032);
+      put('turret', 0xe2bd95, x, y+0.109, z+0.037, 0.034, 0.009, 0.034);
+    }
+    for (const off of [-0.015, 0, 0.015]) put('rampart', 0xb45839, x+off, y+0.087, z+0.032, 0.009, 0.009, 0.009);
+  }
+}
+
+export function mervEarthworks(put, height, random) {
+  // Broken mudbrick enclosures surrounding the corrugated Great Kyz Kala.
+  for (const [cx, cz, w, d] of [[-0.24,-0.13,0.09,0.15], [0.245,-0.095,0.102,0.117], [0.036,-0.339,0.237,0.061]]) {
+    for (const side of [-1, 1]) for (let j = -6; j <= 6; j++) {
+      const x = cx + j*w/6, z = cz + side*d;
+      const h = 0.022 + random()*0.028;
+      put('ruin', 0xbb7947, x, height(x,z), z, w*0.178, h, 0.016);
+      const u = cx+side*w, v = cz+j*d/6;
+      put('ruin', 0xd89e64, u, height(u,v), v, 0.019, h*1.2, d*0.176);
+      if (j%3 === 0) put('turret', 0xba7843, u, height(u,v), v, 0.014, h*1.68, 0.014);
+    }
+    const y = height(cx, cz);
+    put('ruin', 0xcf8b4b, cx, y+0.015, cz, 0.075, 0.067, 0.064);
+    for (let i = -3; i <= 3; i++) {
+      put('turret', 0xd29254, cx+i*0.011, y+0.017, cz+0.029, 0.006, 0.061, 0.006);
+    }
   }
 }
 

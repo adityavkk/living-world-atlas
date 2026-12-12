@@ -12,6 +12,7 @@ import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/regist
 import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
 import { batchTurntable } from '../src/globe/models/batching.js';
 import { LandscapeQuality } from '../src/globe/landmark-quality.js';
+import { semonkongWidth } from '../src/globe/landmark-waterways.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
@@ -122,8 +123,13 @@ function checkLandscape(landmark, country, model, label) {
   }
   if (/pula roman|byblos|kato paphos/i.test(label)) assert(landscape.seafront, label + ' missing sea');
   if (model.modelId === 'waterfall_canyon' && model.form === 8) {
-    assert(landscape.heightAt(0.145, 0) > 0.19, label + ' detached gorge wall');
+    assert(landscape.heightAt(semonkongWidth * 0.145, 0) > 0.19, label + ' detached gorge wall');
     assert(landscape.heightAt(0, 0) < 0.02, label + ' filled plunge pool');
+  }
+  if (model.modelId === 'taj_mahal') {
+    for (const z of [0.083, 0.22, 0.42]) {
+      assert(Math.abs(landscape.heightAt(0, z) - 0.0085) < 0.0005, label + ' buried garden');
+    }
   }
   if (/ancient merv|fortresses of nisa/i.test(label)) {
     assert(landscape.caps.some(mesh => mesh.userData.earthwork), label + ' turntable mound is exposed');
@@ -239,7 +245,11 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, pagoda_temple: 12, mosque_minaret: 7, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 7, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
+      if (/hula valley|okavango/.test(name)) {
+        assert.equal(info.variant, 'delta', label);
+        assert.equal(built.form, name.includes('okavango') ? 7 : 6, label);
+      }
       if (info.modelId === 'stepped_pyramid') assert.equal(built.form === 4, /askia/.test(name), label);
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
       if (detail === 'diorama') {

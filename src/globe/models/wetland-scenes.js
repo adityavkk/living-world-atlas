@@ -8,7 +8,7 @@ const WATER = 0.012;
 
 // Plan coordinates are thousandths of a model unit. Round each corner between
 // successive midpoints so the same shore stays legible at either resolution.
-function shore(ctx, id, outline, surface, top = 0.022) {
+function shore(ctx, id, outline, surface, top = 0.018) {
   const segments = ctx.hi ? 4 : 2;
   attachMesh(ctx, `wetland_${id}_${segments}`, () => {
     const shape = new THREE.Shape();
@@ -18,10 +18,49 @@ function shore(ctx, id, outline, surface, top = 0.022) {
       const [u, v] = outline[(i + 1) % outline.length];
       shape.quadraticCurveTo(x, -z, (x + u) / 2, -(z + v) / 2);
     });
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: (top - 0.01) * 1000, bevelEnabled: false, curveSegments: segments
-    });
-    return geo.scale(0.001, 0.001, 0.001).rotateX(-HALF_PI);
+    // Distance to the nearest bank gives even narrow channels a gradual
+    // slope. Stop the grid just below the waterline at the channel floor.
+    const loop = shape.getPoints(segments);
+    const box = new THREE.Box2().setFromPoints(loop);
+    const step = ctx.hi ? 5 : 8;
+    const vertices = [], indices = [];
+    let previous;
+    for (let z = -box.max.y-step; z <= -box.min.y+step; z += step) {
+      const row = [];
+      for (let x = box.min.x-step; x <= box.max.x+step; x += step) {
+        let inside = false, distance = 20;
+        for (let k = 1; k < loop.length; k++) {
+          const a = loop[k-1], b = loop[k], dx = b.x-a.x, dz = a.y-b.y;
+          const u = x-a.x, v = z+a.y;
+          if ((v > 0) !== (v > dz) && u < dx*v/dz) inside = !inside;
+          const t = THREE.MathUtils.clamp((u*dx+v*dz)/(dx*dx+dz*dz || 1), 0, 1);
+          distance = Math.min(distance, Math.hypot(u-t*dx,v-t*dz));
+        }
+        const height = inside ? 2+(top*1000-12)*Math.sin(distance*Math.PI/40) : 0;
+        const j = row.length, d = vertices.length/3;
+        row.push(d);
+        vertices.push(x,height,z);
+        if (previous && j) {
+          const a = previous[j-1], b = previous[j], c = row[j-1];
+          if (height || vertices[a*3+1] || vertices[b*3+1] || vertices[c*3+1]) {
+            indices.push(a,c,b,b,c,d);
+          }
+        }
+      }
+      previous = row;
+    }
+    const geo = new THREE.BufferGeometry();
+    const compact = [], used = new Map();
+    geo.setIndex(indices.map(k => {
+      if (!used.has(k)) {
+        used.set(k,compact.length/3);
+        compact.push(vertices[k*3],vertices[k*3+1],vertices[k*3+2]);
+      }
+      return used.get(k);
+    }));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(compact,3));
+    geo.computeVertexNormals();
+    return geo.scale(0.001,0.001,0.001);
   }, surface, 0, 0.01);
 }
 
@@ -121,7 +160,44 @@ function mangrove(ctx) {
   reeds(ctx, -0.052, 0.089, 0.04);
 }
 
+function hulaFlyway(ctx) {
+  // A broad, open roost ringed by papyrus and two low bars. Migrating
+  // cranes fly with necks outstretched and long feet trailing the wings.
+  shore(ctx, 'hulaWest', [[-125,63],[-143,4],[-92,-107],[-59,-118],[-78,-46],
+    [-43,4],[-89,9],[-76,61]], 'olive');
+  shore(ctx, 'hulaEast', [[-52,-111],[11,-143],[115,-68],[132,28],[94,54],
+    [68,-12],[84,-39],[31,-81]], 'emeraldLt');
+  for (let i = 0; i < 15; i++) {
+    const t = i/14;
+    reeds(ctx, -0.098+0.011*Math.sin(7*t), t*0.106-0.061, 0.019+0.008*Math.cos(i), 0.013);
+    reeds(ctx, 0.093-0.063*t*t, 0.021-0.12*t, 0.024+0.01*Math.sin(i), 0.013);
+  }
+  for (const [x,z,dir] of [[-0.057,0.068,1], [-0.029,0.089,1], [0.047,0.039,-1]]) egret(ctx,x,z,dir);
+  for (let i = -2; i <= 2; i++) {
+    const x = 0.054 - 0.053*Math.abs(i), z = i*0.043 - 0.015;
+    const y = 0.108 - 0.012*Math.abs(i), angle = 0.63*Math.cos(i*2.1);
+    addPoly(ctx, 'icosa', 0.004, 'graniteLt', x, y, z, 2.7, 0.75, 1);
+    addStrut(ctx, [x,y,z], [x+0.021,y+0.004,z], 0.002, 0.002, 'pitchTar');
+    addPoly(ctx, 'icosa', 0.0026, 'whitewash', x+0.021, y+0.004, z, 1.2, 1, 1);
+    addStrut(ctx, [x+0.022,y+0.004,z], [x+0.029,y+0.003,z], 0.001, 0.0008, 'ochrePlaza');
+    for (const side of [-1,1]) {
+      const shoulder = z + side*0.013;
+      addPoly(ctx, 'icosa', 0.005, 'graniteLt', x, y+0.001, z+side*0.008, 1.65, 0.35, 2.3);
+      for (let j = -2; j <= 2; j++) {
+        const length = 0.0115 - 0.0009*Math.abs(j);
+        const reach = angle + j*0.045;
+        const feather = addPoly(ctx, 'icosa', length, j === 2 ? 'granite' : 'pitchTar',
+          x-0.002+j*0.0026, y+0.001+length*0.76*Math.sin(reach),
+          shoulder+side*length*0.76*Math.cos(reach), 0.19, 0.085, 1.23, side*(0.12*j-0.18));
+        feather.rotation.x = -side*reach;
+      }
+      addStrut(ctx, [x-0.007,y,z], [x-0.024,y-0.002,z+side*0.002], 0.0008, 0.0008, 'woodDark');
+    }
+  }
+}
+
 function delta(ctx) {
+  if (ctx.form === 6) return hulaFlyway(ctx);
   // The channel winds behind the central bar and divides again at its toe.
   shore(ctx, 'west', [[-140, 12], [-121, -78], [-57, -123], [-35, -101], [-78, -54],
     [-93, -9], [-61, 31], [-66, 86], [-112, 71]], 'emerald');
@@ -130,12 +206,12 @@ function delta(ctx) {
     // A cross-cut separates the lower reed bed from the wooded island.
     shore(ctx, 'upperBar', [[-62,-55], [-4,-90], [22,-44], [-12,-9], [-25,14], [-79,-5]], 'emeraldLt');
     shore(ctx, 'lowerBar', [[-39,22], [-11,24], [9,48], [-28,113], [-42,86]], 'olive');
-    reeds(ctx, -0.027, 0.073, 0.044, 0.022);
+    reeds(ctx, -0.027, 0.073, 0.044, 0.014);
   } else if (channel === 2) {
     shore(ctx, 'forkBar', [[-62,-55], [-4,-90], [17,-36], [-16,0], [8,44], [-9,73],
       [-24,43], [-29,94], [-45,82], [-35,34], [-79,-5]], 'emeraldLt');
-    addTree(ctx, 'broadleaf', -0.015, 0.022, -0.056, 0.85);
-    addTree(ctx, 'broadleaf', -0.048, 0.022, -0.007, 0.72);
+    addTree(ctx, 'broadleaf', -0.015, 0.014, -0.056, 0.85);
+    addTree(ctx, 'broadleaf', -0.048, 0.014, -0.007, 0.72);
   } else {
     shore(ctx, 'bar', [[-62, -55], [-4, -90], [22, -44], [-16, 0], [10, 48], [-28, 113],
       [-42, 86], [-35, 34], [-79, -5]], 'emeraldLt');
@@ -146,11 +222,18 @@ function delta(ctx) {
     [12, 97], [53, 62]], 'emerald');
   for (const [x, z, s] of [[-0.102, -0.042, 1.15], [-0.085, -0.066, 0.86],
     [0.034, -0.096, 1.35], [0.069, -0.081, 0.95], [-0.034, -0.025, 1]]) {
-    addTree(ctx, 'broadleaf', x, 0.022, z, s);
+    addTree(ctx, 'broadleaf', x, 0.014, z, s);
   }
   for (const [x, z, h] of [[-0.096, 0.037, 0.049], [-0.083, 0.053, 0.034], [-0.019, 0.043, 0.032],
     [0.091, 0.023, 0.045], [0.074, 0.046, 0.033], [0.054, 0.069, 0.024]]) {
-    reeds(ctx, x, z, h, 0.022);
+    reeds(ctx, x, z, h, 0.014);
+  }
+  if (ctx.form === 7) {
+    // A mokoro in the main channel, with a long punting pole.
+    boat(ctx, 0.024, 0.042, 1.62);
+    addStrut(ctx,[0.032,0.012,0.073],[0.033,0.064,0.019],0.002,0.002,'woodDark');
+    egret(ctx, -0.055, 0.016, 1);
+    return;
   }
   egret(ctx, 0.024, 0.034, -1);
   egret(ctx, -0.002, 0.095, 1);
@@ -170,10 +253,10 @@ function confluence(ctx) {
   for (const [x, z, s] of [[-0.015, -0.099, 1.45], [0.017, -0.089, 1.04], [-0.007, -0.054, 0.88],
     [-0.097, -0.021, 1.18], [-0.08, 0.007, 1.42], [-0.093, 0.048, 0.92],
     [0.104, 0.009, 1.21], [0.083, 0.036, 1], [0.083, 0.072, 0.77]]) {
-    addTree(ctx, 'tropical', x, 0.022, z, s);
+    addTree(ctx, 'tropical', x, 0.014, z, s);
   }
-  reeds(ctx, -0.09, 0.073, 0.032, 0.022);
-  reeds(ctx, 0.07, 0.013, 0.024, 0.022);
+  reeds(ctx, -0.09, 0.073, 0.032, 0.014);
+  reeds(ctx, 0.07, 0.013, 0.024, 0.014);
   ripple(ctx, -0.042, 0.039, 0.027, WATER, -0.84);
   ripple(ctx, 0.025, -0.04, 0.023, 0.013);
 }

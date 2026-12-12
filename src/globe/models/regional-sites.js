@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Vector3 } from 'three';
 import {
   attachMesh, addBox, addCyl, addDome, addPoly, addTree, addArchedWall, addStrut, addTorus
 } from './primitives.js';
@@ -37,7 +37,9 @@ function contourBands(ctx, key, rows, materials) {
       const vertices = [];
       for (let i = 1; i < rows.length; i++) {
         const a = rows[i - 1], b = rows[i];
-        vertices.push(...a[j], ...b[j], ...a[j + 1], ...b[j], ...b[j + 1], ...a[j + 1]);
+        // A band of rock can taper to a point below the snow line.
+        if (a[j].some((v,k) => v !== a[j+1][k])) vertices.push(...a[j], ...b[j], ...a[j+1]);
+        if (b[j].some((v,k) => v !== b[j+1][k])) vertices.push(...b[j], ...b[j+1], ...a[j+1]);
       }
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new Float32BufferAttribute(vertices.map(n => n / 1000), 3));
@@ -226,67 +228,58 @@ export const builders = {
 
   saryChelek(ctx) {
     addCyl(ctx, 0.145, 0.151, 0.011, 32, 'olive');
-    // Traverse the headwall west to east. Each spur descends from a shared
-    // snow line to a different point on the wooded shore.
-    const ridge = [
-      [-134,-43,28,-12], [-120,-60,48,-4], [-108,-69,65,-18], [-94,-77,58,-30],
-      [-85,-72,87,-17], [-72,-82,113,-30], [-63,-77,142,-26], [-55,-83,127,-39],
-      [-44,-90,102,-42], [-31,-98,83,-51], [-18,-99,91,-57], [-9,-104,78,-56],
-      [4,-102,92,-48], [17,-91,114,-42], [26,-93,106,-52], [39,-86,71,-45],
-      [51,-79,67,-41], [66,-69,85,-29], [78,-74,94,-21], [87,-65,72,-27],
-      [102,-64,60,-12], [115,-49,46,5], [133,-37,27,-2]
-    ].map(([x,z,h,toe], i) => {
-      const back = -Math.sqrt(151 ** 2 - x ** 2);
-      const snow = Math.min(h, 82 + 7*Math.cos(i*3));
-      const shoulder = Math.min(snow-1, 49 + 11*Math.sin(i*2));
-      const face = y => [x,y,toe + (z-toe)*(y-10)/(h-10)];
-      return [[x,10,toe], face(shoulder), face(snow), [x,h,z],
-        [x,snow,z+(back-z)*(h-snow)/(h-10)], [x,10,back]];
-    });
-    for (const end of [ridge[0], ridge.at(-1)]) {
-      for (const point of end) point[1] = 10;
-    }
-    contourBands(ctx, 'saryRange', ridge, ['olive','granite','snow','snow','granite']);
-    // Each cross section places a pale shelf on both sides of the deep channel.
+    // Each section follows a bend in the lake, from the west divide to
+    // the east. The high spurs alternate sides down the length of the water.
     const rows = [
-      [-81,-21,-21], [-69,-42,-5], [-48,-54,28], [-35,-43,57],
-      [-20,-24,74], [2,-41,77], [18,-68,53], [39,-78,39],
-      [52,-61,51], [69,-27,69], [88,-21,75], [105,-8,60], [119,26,26]
-    ].map(([z, l, r], i) => {
+      [-124,-16,-16,63,59], [-115,-25,-4,89,76], [-104,-37,5,107,83],
+      [-91,-42,16,151,76], [-81,-38,26,129,93], [-68,-24,41,97,120],
+      [-57,-16,46,89,113], [-43,-22,43,103,132], [-34,-31,34,84,109],
+      [-21,-49,29,94,75], [-7,-53,35,121,64], [9,-46,49,93,81],
+      [22,-35,51,61,72], [36,-33,45,73,56], [49,-39,39,66,53],
+      [61,-41,43,57,67], [79,-27,52,46,54], [92,-14,46,52,43],
+      [109,-11,39,34,38], [121,2,27,32,26], [126,17,17,26,21]
+    ].map(([z,l,r,west,east], i) => {
       const edge = Math.sqrt(149 ** 2 - z ** 2);
-      const shelf = Math.min(7, (r - l) / 4);
-      const hill = 24 + (119 - z) * 0.11;
-      return [[-edge,10,z], [(l-edge)/2,hill + 8*Math.sin(i*2),z], [l-6,22,z],
-        [l,17,z], [l+shelf,17,z], [r-shelf,17,z], [r,17,z], [r+6,22,z],
-        [(r+edge)/2,hill + 9*Math.cos(i*2),z], [edge,10,z]];
+      function flank(x, height, side) {
+        const fold = Math.sin(i*2.1 + side);
+        const run = (side*edge - x)*(0.68 + 0.11*fold);
+        const snow = Math.min(height, 105 + 9*fold);
+        const rock = Math.min(snow, 80 + 7*fold);
+        const face = (y, offset) => [x+run*((y-17)/(height-17)+offset), y, z];
+        return [[x,17,z], [x+side*3,19,z], [x+run*0.32,23+(height-20)*0.13,z],
+          face(rock, -0.09 * Math.min(1, (snow-rock)/9)), face(snow, 0), [x+run,height,z],
+          [x+run+(side*edge-x-run)*0.32,snow*0.84,z], [side*edge,10,z]];
+      }
+      const shelf = Math.min(4, (r-l)/4);
+      return [...flank(l,west,-1).reverse(), [l+shelf,17,z], [r-shelf,17,z], ...flank(r,east,1)];
     });
-    // Close the ends of the valley below ground level.
-    rows.unshift(rows[0].map(([x]) => [x * 0.8, 10, -96]));
-    rows.push(rows.at(-1).map(([x]) => [x * 0.7, 10, 131]));
-    contourBands(ctx, 'saryLake', rows, ['olive','olive','graniteLt','turquoise',
-      'oceanDeep','turquoise','graniteLt','olive','olive']);
-    for (let i = 3; i < rows.length - 2; i++) {
-      for (const j of [1, 8]) {
+    rows.unshift(rows[0].map(([x]) => [x*0.76,10,-136]));
+    rows.push(rows.at(-1).map(([x]) => [x*0.68,10,136]));
+    const flankMaterials = ['graniteLt','olive','olive','granite','snow','olive','olive'];
+    contourBands(ctx, 'saryLake', rows, [...flankMaterials.slice().reverse(),
+      'turquoise','oceanDeep','turquoise', ...flankMaterials]);
+    for (let i = 3; i < rows.length - 3; i++) {
+      for (const j of [5, 12]) {
         const [x, y, z] = rows[i][j];
         const conifer = z < 0 || (i+j)%3 === 0;
-        const size = 0.42 + 0.09*Math.sin(i*5+j);
+        const size = 0.33 + 0.08*Math.sin(i*5+j);
         addTree(ctx, conifer ? 'pine' : 'broadleaf', x/1000, (y-2)/1000, z/1000, size);
         if (ctx.hi) {
-          const [u, v] = rows[i][j === 1 ? 2 : 7];
+          const [u, v] = rows[i][j === 5 ? 6 : 11];
           const tx = (x+2*u)/3000, ty = (y+2*v-4)/3000;
-          const scale = 0.34 + 0.08*Math.cos(i+j);
+          const scale = 0.27 + 0.06*Math.cos(i+j);
           addTree(ctx, 'broadleaf', tx, ty, z/1000, scale);
-          // Small clusters of red fruit around the lower canopy.
+          // Small clusters of green walnut husks around the lower canopy.
           if ((i+j)%3 === 1) for (let k = 0; k < 5; k++) {
             const a = k*2.4 + i;
-            addPoly(ctx, 'icosa', 0.0035*scale, k%2 ? 'terracotta' : 'vermilion',
+            addPoly(ctx, 'icosa', 0.0025*scale, k%2 ? 'olive' : 'cocoaHillLt',
               tx+0.021*scale*Math.cos(a), ty+(0.029+0.006*Math.sin(3*a))*scale,
               z/1000+0.021*scale*Math.sin(a));
           }
         }
       }
     }
-    for (const [x,z,r] of [[-21,-31,9], [32,-7,16], [10,4,7], [-39,32,13], [19,80,10]]) {
+    for (const [x,z,r] of [[-9,-31,9], [15,-7,11], [10,4,7], [-15,32,13], [19,80,10]]) {
       addPoly(ctx, 'icosa', 0.001, 'glacierDeep', x/1000, 0.0173, z/1000, r, 0.24, 1.2);
     }
   },
@@ -306,21 +299,27 @@ export const builders = {
         [53,59,72,67,0],[59,66,68,67,0]]
     ];
     flats.forEach((flat, i) => {
-      const rows = flat.map(([z,l,r,c,w], k) => {
-        const a = Math.min(13,(c-w-l)*0.36), b = Math.min(13,(r-c-w)*0.36);
-        const bed = Math.max(8,16-2*w);
-        return [[l,9,z], [l+a,15,z], [(l+c-w)/2,18+2*Math.sin(k),z],
-          [c-w-a,16,z], [c-w,bed,z], [c+w,bed,z], [c+w+b,16,z],
-          [(r+c+w)/2,18+2*Math.cos(k),z], [r-b,15,z], [r,9,z]];
+      const sections = flat.map(([z,l,r,c,w], k) => {
+        const a = Math.min(19,(c-w-l)*0.35), b = Math.min(19,(r-c-w)*0.35);
+        const bed = Math.max(10,15-1.3*w);
+        return [[l,10,z], [l+a,14,z], [(l+c-w)/2,15+Math.sin(k),z],
+          [c-w-a,14,z], [c-w,bed,z], [c+w,bed,z], [c+w+b,14,z],
+          [(r+c+w)/2,15+Math.cos(k),z], [r-b,14,z], [r,10,z]];
       });
-      for (const end of [rows[0], rows.at(-1)]) {
-        for (const point of end) point[1] = 9;
+      for (const end of [sections[0], sections.at(-1)]) {
+        for (const point of end) point[1] = 10;
       }
-      contourBands(ctx, 'bubiyanFlat' + i + '_', rows, ['cocoaHill','cocoaHillLt','adobe',
-        'cocoaHillLt','cocoaHill','cocoaHillLt','adobe','cocoaHillLt','cocoaHill']);
+      // Uniform knots keep all the strands of the creek at the same station.
+      const boundaries = sections[0].map((_, j) => new CatmullRomCurve3(
+        sections.map(row => new Vector3(...row[j])), false, 'catmullrom', 0.38));
+      const steps = (sections.length-1)*(ctx.hi ? 4 : 2);
+      const rows = Array.from({ length: steps+1 }, (_, k) =>
+        boundaries.map(curve => curve.getPoint(k/steps).toArray()));
+      contourBands(ctx, 'bubiyanFlat' + i + '_' + steps + '_', rows, ['cocoaHillLt','adobe','adobe',
+        'cocoaHillLt','cocoaHillLt','cocoaHillLt','adobe','adobe','cocoaHillLt']);
     });
-    for (const [x, z, bank, dir] of [[-83,-46,16,1],[-57,-62,16,-1],[-57,4,19,1],[-90,35,16,1],
-      [-8,61,15,-1],[24,-10,15,-1],[60,-35,17,-1],[82,23,17,1]]) {
+    for (const [x, z, bank, dir] of [[-83,-46,13,1],[-57,-62,13,-1],[-57,4,15,1],[-90,35,14,1],
+      [-8,61,13,-1],[24,-10,13,-1],[60,-35,14,-1],[82,23,14,1]]) {
       const point = (a,b,c = 0) => [(x + dir*a)/1000, (bank+b)/1000, (z+c)/1000];
       for (const side of [-1, 1]) {
         addStrut(ctx, point(side*2,0,side*1.5), point(0,10,side*1.5), 0.0009, 0.0009, 'slateRoof');
@@ -333,11 +332,11 @@ export const builders = {
         addPoly(ctx, 'icosa', 0.00075, 'pitchTar', ...point(6,18,side*3.2));
       }
     }
-    const crab = [0.061,0.018,0.016];
+    const crab = [0.061,0.0155,0.016];
     addPoly(ctx, 'dodeca', 0.0018, 'terracotta', ...crab, 1.5, 0.74, 1);
     for (const side of [-1, 1]) {
       for (let i = -1; i <= 1; i++) {
-        addStrut(ctx, crab, [0.061+side*0.004,0.016,0.016+i*0.002], 0.0005, 0.0005, 'brick');
+        addStrut(ctx, crab, [0.061+side*0.004,0.013,0.016+i*0.002], 0.0005, 0.0005, 'brick');
       }
       addPoly(ctx, 'icosa', 0.0012, 'vermilion', 0.061+side*0.0027, 0.019, 0.018);
     }

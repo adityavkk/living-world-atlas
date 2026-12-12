@@ -4,6 +4,7 @@ const { smoothstep, lerp } = THREE.MathUtils;
 const { abs, sin, max } = Math;
 // Open out the great curtain horizontally in the full-scale landscape.
 // The same local axes drive the sculpture, plateau, mist and upstream reach.
+export const semonkongWidth = 1.74;
 export const zambeziScale = new THREE.Vector3(2.55, 0.59, 1);
 
 // Two surfaces are needed at the falls. The low channel flows out through
@@ -24,6 +25,7 @@ export function fallsRelief(x, z, waves, ground, victoria, gorge, form) {
   if (!victoria && form === 8) {
     // Semonkong. Continue the amphitheatre lip into the highveld. The
     // northern shelf stays level with the stream feeding the single drop.
+    x /= semonkongWidth;
     const r = Math.hypot(x, z);
     const inset = smoothstep(r, 0.087, 0.119);
     const fringe = smoothstep(r, 0.13, 0.31);
@@ -154,6 +156,11 @@ export function harborFront(put, random, seaLevel) {
 // Braid broad spillways into the low floodplain around the wetland models.
 export function deltaRelief(x, z, waves, ground, form) {
   const r = Math.hypot(x,z);
+  if (form === 6) {
+    const bank = abs(x+0.036*waves) + 0.31*abs(z) - 0.178;
+    const ridge = smoothstep(abs(x), 0.33, 0.86);
+    return lerp(-0.018, 0.036+0.012*waves+ridge*(0.145+0.084*waves), smoothstep(bank,0,0.056));
+  }
   const bend = x + 0.11*sin(6*z + form) + 0.042*waves;
   const split = 0.19 + 0.084*sin(z*7 + form*1.4);
   const distance = Math.min(abs(bend)-0.065, abs(bend-split)-0.033,
