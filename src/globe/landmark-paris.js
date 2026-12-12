@@ -69,11 +69,11 @@ export function champDeMars(street) {
   }
   // A sequence of church roofs, lanterns and paired spires breaks the
   // silhouette of the distant limestone streets.
-  for(const [x,z,h] of [[-1.14,-.68,.134],[-.89,-.94,.149],[-.105,-1.09,.125],[.82,-.74,.124],[.7,.95,.138],[-.76,.63,.156]]) {
+  for(const [x,z,h] of [[-.89,-.94,.149],[-.105,-1.09,.125],[.82,-.74,.124],[.7,.95,.138]]) {
     const y=height(x,z);
     put('block',0xc7b59c,x,y+h*.27,z,.082,h*.57,.071);
     put('turret',0xe5d6b4,x,y+h*.57,z,.028,h*.18,.028);
-    put('bazaarDome',x<-.94?0xbe994a:0x4f6772,x,y+h*.66,z,.032,h*.28,.032);
+    put('bazaarDome',0x4f6772,x,y+h*.66,z,.032,h*.28,.032);
     put('turret',0xc5b18b,x,y+h*.99,z,.005,h*.13,.005);
     put('pine',0x4b535a,x,y+h*1.11,z,.006,h*.14,.006);
   }

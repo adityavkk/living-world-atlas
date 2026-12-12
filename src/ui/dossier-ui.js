@@ -32,6 +32,11 @@ function getViewportHeight() {
   return window.visualViewport?.height || window.innerHeight || 900;
 }
 
+function isPhoneScan() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches &&
+    document.body.classList.contains('is-satellite-mode');
+}
+
 const MUSIC_REGION_DISPLAY = {
   south_asian_raga: 'South Asian Raga',
   middle_east_maqam: 'Middle Eastern & Maghreb Maqam',
@@ -133,6 +138,9 @@ function getAdmin1Summary(country, admin1) {
     return { count: 0, label: '', unit: 'Regions', states: [] };
   }
   const iso2 = String(country?.iso2 || admin1?.iso2 || '').trim().toUpperCase();
+  if (iso2 === 'US' && count === 51) {
+    return { count, label: '50 states + DC', unit: 'States & federal district', states };
+  }
   // Issue #6: Spain comprises 17 Autonomous Communities + 2 Autonomous Cities (Ceuta & Melilla)
   if (iso2 === 'ES' && count === 19) {
     return {
@@ -1491,7 +1499,9 @@ export class DossierUI {
   }
 
   _getBottomSheetHeight(vh) {
-    const fallback = Math.round(vh * (this.sheetExpanded ? 0.78 : 0.46));
+    const fallback = isPhoneScan()
+      ? Math.round(this.sheetExpanded ? vh * 0.8 : Math.max(236, Math.min(300, vh * 0.33)))
+      : Math.round(vh * (this.sheetExpanded ? 0.78 : 0.46));
     if (!this._open || !this.rootEl) return fallback;
     if (!this._isSheetDragging && this._sheetSnapUntil && performance.now() < this._sheetSnapUntil) {
       return fallback;
@@ -1596,6 +1606,7 @@ export class DossierUI {
       this._admin1Data = resolvedAdmin1;
     }
 
+    if (!this._expanded && isPhoneScan()) this._activeTab = 'overview';
     this._renderAll({ deferDiorama: true });
     if (isNewCountry) {
       const sb = this.rootEl.querySelector('.dossier-scroll-body');
@@ -1706,6 +1717,7 @@ export class DossierUI {
     button.querySelector('span').textContent = this._inspecting ? 'Hide model' : 'Inspect model';
     stage.hidden = !this._inspecting;
     if (this._inspecting) {
+      if (isPhoneScan() && !this._expanded) this._setExpanded(true);
       this._mountOrUpdateDiorama({ animatePop: true });
       stage.scrollIntoView({ block: 'nearest' });
     } else {
@@ -2109,7 +2121,7 @@ export class DossierUI {
             </button>
             <button type="button" class="dossier-action-btn is-music" data-action="play-melody" title="${this._escapeHtml(musicTrack?.title || instruments[0]?.name || scaleInfo.name)}" aria-label="Play traditional music">
               <span class="action-icon" aria-hidden="true">🎵</span>
-              <span class="action-title" data-role="melody-btn-label">Music</span>
+              <span class="action-title" data-role="melody-btn-label">Play</span>
               <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
             </button>
             <button
@@ -3313,6 +3325,14 @@ export class DossierUI {
     const expanded = Boolean(nextExpanded);
     this._expanded = expanded;
     if (this.rootEl) {
+      if (!expanded && isPhoneScan()) {
+        if (this._inspecting) {
+          const inspector = this.rootEl.querySelector('#landmark-model-inspector');
+          const button = this.rootEl.querySelector('[data-action="inspect-model"]');
+          if (button && inspector) this._toggleInspection(button, inspector);
+        }
+        this.setActiveTab('overview');
+      }
       this.rootEl.classList.toggle('is-expanded', expanded);
       const handle = this.rootEl.querySelector('.dossier-sheet-handle');
       if (handle) {
@@ -3488,7 +3508,9 @@ export class DossierUI {
           const bannerBottom = br && br.height > 0 ? Math.ceil(br.bottom) : 256;
           maxDragH = Math.max(260, Math.min(defaultMax, curVh - bannerBottom - 86));
         }
-        const expandThreshold = Math.min(curVh * 0.60, Math.round((curVh * 0.46 + maxDragH) * 0.5));
+        const expandThreshold = isPhoneScan() && !this._expanded
+          ? drag.startHeight + Math.min(96, curVh * 0.12)
+          : Math.min(curVh * 0.60, Math.round((curVh * 0.46 + maxDragH) * 0.5));
         if (Number.isFinite(endEvt.clientY)) {
           const dy = endEvt.clientY - drag.startY;
           const dx = Number.isFinite(endEvt.clientX) ? endEvt.clientX - drag.startX : 0;
@@ -3998,7 +4020,7 @@ export class DossierUI {
     const recIcon = recBtn?.querySelector('.transport-icon');
 
     quickBtn?.classList.toggle('is-active', this._melodyPlaying);
-    if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop' : 'Music';
+    if (quickLbl) quickLbl.textContent = this._melodyPlaying ? 'Stop' : 'Play';
     studioBtn?.classList.toggle('is-playing', this._melodyPlaying);
     if (studioLbl) {
       studioLbl.textContent = track

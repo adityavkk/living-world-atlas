@@ -613,6 +613,29 @@ async function checkJournalPicker(cdp) {
 }
 
 async function checkAtlasPlaces(cdp) {
+  await cdp.eval('window.__voyageApp.closePort()');
+  for (const [width, height] of [[360, 740], [390, 844], [430, 932]]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+    await sleep(300);
+    if (width === 360) await cdp.eval("window.__voyageApp.openOrbitalScan('US'); true");
+    await sleep(width === 360 ? 2000 : 480);
+    const journal = await cdp.eval(`(() => {
+      const drawer = document.querySelector('#dossier-root').getBoundingClientRect();
+      const place = window.__voyageApp.projectPlace(36.1069, -112.1129);
+      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-port-descend-btn, .dossier-expand-btn')];
+      const clipped = targets.filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
+          r.right > innerWidth || r.bottom > innerHeight;
+      }).map(el => el.className || el.tagName);
+      return { coverage: drawer.height / innerHeight, controls: targets.length, clipped,
+        inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < drawer.top-22 };
+    })()`);
+    console.log('[Phone country journal]', width, journal);
+    if (journal.coverage > .38 || journal.controls < 8 || journal.clipped.length || !journal.inFrame) {
+      throw new Error('Country journal obscured the Grand Canyon or its controls');
+    }
+  }
   await cdp.eval(`window.__voyageApp.closePort();
     window.__voyageApp.flySatelliteTo(47, 9, 29);
     window.__voyageApp.setPlacesLayer(true)`);
@@ -747,7 +770,7 @@ async function checkConstrainedExplorer(cdp) {
         const state = window.__voyageApp.getLandmarkExplorerStats();
         if (!state || !state.flight || now - start > 4500) {
           const p95 = intervals.sort((a, b) => a - b)[Math.ceil(intervals.length * 0.95) - 1];
-          resolve({ fps: Math.round(frames * 1000 / (now - first)), p95, clouds, steps, startupMs: Math.round(first - start), arrived: state && !state.flight });
+          resolve({ fps: Math.round(frames * 1000 / (now - first)), p95, clouds, steps, quality: state?.quality, startupMs: Math.round(first - start), arrived: state && !state.flight });
           return;
         }
         if (state.opening) return requestAnimationFrame(measure);

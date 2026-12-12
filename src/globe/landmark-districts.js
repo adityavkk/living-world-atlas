@@ -1,4 +1,4 @@
-import { parisBoulevards, parisParcel, etoileCenter, avenue, crossStreet } from './landmark-paris-quarters.js';
+import { parisBoulevards, parisParcel, parisGrounds, etoileCenter, avenue, crossStreet } from './landmark-paris-quarters.js';
 import { operaDistrict } from './landmark-harbour-boulevard.js';
 import { pedestrian } from './landmark-pedestrians.js';
 // Group houses into short street frontages. Separate foundations let the
@@ -342,6 +342,7 @@ export const parisStreets = `
   float court = max(x-.119,abs(p.y)-.113);
   park = mix(vec3(.564,.496,.396),park,smoothstep(-.001,.004,court));
   diffuseColor.rgb = mix(diffuseColor.rgb,park,extent);
+  ${parisGrounds}
 `;
 
 // Keep plots, roof colours and heights independent of the terrain's random

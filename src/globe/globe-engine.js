@@ -50,13 +50,13 @@ const ENCLAVE_CALLOUT_OFFSETS = {
 };
 const DEFAULT_ENCLAVE_CALLOUT_OFFSET = [-22, -14];
 
-const BORDER_CASING_RADIUS = GLOBE_RADIUS + 0.014;
-const BORDER_RADIUS = GLOBE_RADIUS + 0.017;
-const DISPUTED_BORDER_CASING_RADIUS = GLOBE_RADIUS + 0.015;
-const DISPUTED_BORDER_RADIUS = GLOBE_RADIUS + 0.018;
-const ADMIN1_BORDER_RADIUS = GLOBE_RADIUS + 0.020;
-const HOVER_BORDER_RADIUS = GLOBE_RADIUS + 0.032;
-const SELECT_INNER_RADIUS = GLOBE_RADIUS + 0.036;
+// All map strokes follow the same shell. Even a few hundredths of a
+// world unit creates a visible second coastline when seen from a ship.
+const BORDER_RADIUS = GLOBE_RADIUS + 0.002;
+const DISPUTED_BORDER_RADIUS = BORDER_RADIUS;
+const ADMIN1_BORDER_RADIUS = BORDER_RADIUS;
+const HOVER_BORDER_RADIUS = BORDER_RADIUS;
+const SELECT_INNER_RADIUS = BORDER_RADIUS;
 const SELECT_OUTER_RADIUS = GLOBE_RADIUS + 0.058;
 const MICROSTATE_PIN_RADIUS = GLOBE_RADIUS + 0.034;
 const LANDMARK_PIN_BASE_RADIUS = GLOBE_RADIUS + 0.045;
@@ -2174,17 +2174,10 @@ export class GlobeEngine {
       appendPolygonsToSegments(geoRec.polygons, BORDER_RADIUS, coords);
     }
 
-    // 1. Subtle dark obsidian shadow-casing pass directly beneath ivory borders (R = 10.014)
-    //    so borders read crisply over bright Sahara, Arabian & Australian deserts in Satellite mode!
     const borderArr = new Float32Array(coords);
-    const casingScale = BORDER_CASING_RADIUS / BORDER_RADIUS;
-    const casingArr = new Float32Array(borderArr.length);
-    for (let i = 0; i < borderArr.length; i++) {
-      casingArr[i] = borderArr[i] * casingScale;
-    }
 
     const casingGeo = new THREE.BufferGeometry();
-    casingGeo.setAttribute('position', new THREE.BufferAttribute(casingArr, 3));
+    casingGeo.setAttribute('position', new THREE.BufferAttribute(borderArr, 3));
     const casingMat = new THREE.LineBasicMaterial({
       color: 0x0c1424,
       transparent: true,
@@ -2195,7 +2188,7 @@ export class GlobeEngine {
     this._bordersCasingMesh.renderOrder = 2.0;
     this.scene.add(this._bordersCasingMesh);
 
-    // 2. Crisp warm ivory sovereign country borders directly above shadow casing (R = 10.017)
+    // 2. Crisp warm ivory sovereign country borders directly above shadow casing
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(borderArr, 3));
     const mat = new THREE.LineBasicMaterial({
@@ -2217,14 +2210,8 @@ export class GlobeEngine {
       }
       if (dispCoords.length > 0) {
         const dispArr = new Float32Array(dispCoords);
-        const dispCasingScale = DISPUTED_BORDER_CASING_RADIUS / DISPUTED_BORDER_RADIUS;
-        const dispCasingArr = new Float32Array(dispArr.length);
-        for (let i = 0; i < dispArr.length; i++) {
-          dispCasingArr[i] = dispArr[i] * dispCasingScale;
-        }
-
         const dispCasingGeo = new THREE.BufferGeometry();
-        dispCasingGeo.setAttribute('position', new THREE.BufferAttribute(dispCasingArr, 3));
+        dispCasingGeo.setAttribute('position', new THREE.BufferAttribute(dispArr, 3));
         const dispCasingMat = new THREE.LineBasicMaterial({
           color: 0x0c1424,
           transparent: true,
@@ -2430,7 +2417,7 @@ export class GlobeEngine {
    */
   _updateAmbientLandmarks() {
     if (!this._ambientLandmarksGroup || this._ambientLandmarkItems.length === 0) return;
-    if (this.browsingPlaces || (this._customCameraPose && !this._customAllowAmbient) || this.camDist >= 24.5) {
+    if (this.browsingPlaces || this._detailIso2 || (this._customCameraPose && !this._customAllowAmbient) || this.camDist >= 24.5) {
       this._ambientLandmarksGroup.visible = false;
       return;
     }
@@ -2450,11 +2437,6 @@ export class GlobeEngine {
 
     for (let i = 0; i < this._ambientLandmarkItems.length; i++) {
       const item = this._ambientLandmarkItems[i];
-      // Seamless handoff: hide any ambient anchor belonging to the currently detailed country
-      if (this._detailIso2 && item.iso2 === this._detailIso2) {
-        item.group.visible = false;
-        continue;
-      }
       // Respect Fog-of-War discovery state
       if (this.fogOfWar && item.iso2 && !this.visitedSet.has(item.iso2)) {
         item.group.visible = false;
@@ -2695,7 +2677,7 @@ export class GlobeEngine {
       return;
     }
 
-    // Layered glowing gold-cyan extruded border crown
+    // A single warm line marks the selected country.
     const innerGeo = this._getCountryBorderGeo(iso2, SELECT_INNER_RADIUS);
     if (innerGeo) {
       const innerMat = new THREE.LineBasicMaterial({
@@ -2705,17 +2687,6 @@ export class GlobeEngine {
         depthWrite: false
       });
       this._selectGroup.add(new THREE.LineSegments(innerGeo, innerMat));
-    }
-
-    const outerGeo = this._getCountryBorderGeo(iso2, SELECT_OUTER_RADIUS);
-    if (outerGeo) {
-      const outerMat = new THREE.LineBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.72,
-        depthWrite: false
-      });
-      this._selectGroup.add(new THREE.LineSegments(outerGeo, outerMat));
     }
 
     const c = this.countryByIso.get(iso2);
@@ -3096,7 +3067,7 @@ export class GlobeEngine {
   }
 
   /**
-   * Build & attach single-draw-call Natural Earth Admin-1 state/province borders at R = 10.020.
+   * Build & attach single-draw-call Natural Earth Admin-1 state/province borders.
    * Cleanly replaces any prior Admin-1 border mesh without disturbing mounted 3D landmark models.
    */
   _attachAdmin1Lines(admin1) {
@@ -3166,7 +3137,7 @@ export class GlobeEngine {
     this._activeAdmin1 = admin1;
     this._detailVersion += 1;
 
-    // 1. Single-draw-call Natural Earth Admin-1 state/province/prefecture borders at R = 10.020
+    // 1. Single-draw-call Natural Earth Admin-1 state/province/prefecture borders
     this._attachAdmin1Lines(admin1);
 
     // 2. Sculpted 3D Miniature Landmark Models at R = 10.045
@@ -4018,6 +3989,7 @@ export class GlobeEngine {
 
   _computeLandmarkPinScale() {
     const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.25, 0.92);
+    if (this.journalFocus) return baseScale * .67;
     if (!this._customCameraPose || this._customAllowAmbient) return baseScale;
     return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.32, 0.82);
   }
@@ -7306,6 +7278,9 @@ export class GlobeEngine {
       const fadeT = clamp((nowMs - this._admin1FadeStartMs) / 350, 0, 1);
       const fadeEase = 1 - Math.pow(1 - fadeT, 3);
       const zoomVis = clamp((23.5 - this.camDist) / 3.5, 0.25, 1);
+      // Province data has its own, independently simplified shoreline.
+      // Keep the photographic journal to a single national outline.
+      this._admin1LinesMesh.visible = !this.journalFocus || this.lens !== 'satellite';
       this._admin1LinesMesh.material.opacity = 0.48 * fadeEase * zoomVis;
     }
     if (this._landmarkPinItems.length > 0) {
@@ -7413,7 +7388,7 @@ export class GlobeEngine {
       const dx = (tip.x - base.x) * this._width;
       const dy = (tip.y - base.y) * this._height;
       const spanSq = Math.max(dx * dx + dy * dy, 1e-6);
-      let obscured = false;
+      let obscured = this.journalFocus;
       for (const pin of this._landmarkPinItems) {
         if (!pin.group.visible) continue;
         const center = this._silProjVec.copy(pin.group.position)
@@ -7428,7 +7403,7 @@ export class GlobeEngine {
         }
       }
       this._beaconSpire.visible = this._beaconCore.visible = !obscured;
-      this._beaconGroup.scale.setScalar(beaconScale);
+      this._beaconGroup.scale.setScalar(this.journalFocus ? 0 : beaconScale);
       if (this._spireUniforms) {
         this._spireUniforms.uTime.value = this._elapsedSec;
       }

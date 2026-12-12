@@ -355,7 +355,7 @@ export class LandmarkWorld {
     if (this.reduced || this.orbital) return arrive();
     // Rise out of the current setting before replacing the terrain. Dragging
     // or zooming during departure keeps the traveler at the original site.
-    this.departure = arrive;
+    this.departure = { arrive, elapsed: 0, start: this.distance };
     this.zoom = 5;
     this.flight = true;
     this.needsNeighbors = false;
@@ -595,7 +595,7 @@ export class LandmarkWorld {
 
   draw(renderer, dt) {
     if (this.departure && this.orbital) {
-      const arrive = this.departure;
+      const { arrive } = this.departure;
       this.departure = null;
       arrive();
     }
@@ -627,14 +627,17 @@ export class LandmarkWorld {
       }
     }
     this.focus.lerp(this.target, ease);
-    if (this.returning) {
-      const trip = this.returning;
+    if (this.returning || this.departure) {
+      const trip = this.returning || this.departure;
       trip.elapsed += dt;
-      const next = lerp(trip.start, 2.35, smoothstep(trip.elapsed, 0, .52));
-      this.distance = departureDistance(this.distance, next, dt);
-      if (this.distance < 2.35) trip.elapsed = Math.min(trip.elapsed, .52);
-      this.launch = lerp(trip.from, 1, smoothstep(trip.elapsed, trip.from ? 0 : .52, trip.from ? .38 : 1.04));
-      if (this.launch >= 1) return trip.done();
+      if (trip.from || this.distance >= 2.35) {
+        // Follow the launch arc in reverse, including a mid-flight return.
+        this.launch = Math.min(1, this.launch + dt / .42);
+        this.distance = 2.35 + 1.13 * this.launch;
+        if (this.launch >= 1) return trip.done();
+      } else {
+        this.distance = departureDistance(trip.start, trip.elapsed);
+      }
     } else if (this.launch > 0) {
       // Ease the surface camera down as the eye swings over the target.
       // Keep some vertical speed at the handoff into the clouds.
@@ -644,12 +647,11 @@ export class LandmarkWorld {
       this.frame.slerp(this.rotation, ease);
       const turning = this.frame.angleTo(this.rotation) > 0.009;
       const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
-      if (this.flight && !this.departure && !turning && desired < this.distance) {
+      if (this.flight && !turning && desired < this.distance) {
         this.distance = arrivalDistance(this.distance, desired, dt);
       } else {
-        const travel = this.flight && !this.departure ? 1 - Math.exp(-dt * 5.1) : ease;
-        const next = this.distance * (desired / this.distance) ** travel;
-        this.distance = this.departure ? departureDistance(this.distance, next, dt) : next;
+        const travel = this.flight ? 1 - Math.exp(-dt * 5.1) : ease;
+        this.distance *= (desired / this.distance) ** travel;
       }
       if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
         this.distance = this.zoom;

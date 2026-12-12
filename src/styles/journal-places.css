@@ -17,7 +17,7 @@
     background: rgba(7,15,29,.74);
     border: 1px solid rgba(229,184,105,.35);
     border-radius: 14px;
-    min-height: 44px;
+    min-height: 46px;
     font: 600 .84rem var(--font-sans);
     position: relative;
     display: flex;
@@ -43,4 +43,108 @@
     cursor: pointer;
   }
   .journal-places label:focus-within { outline: 2px solid #a9fcf0; }
+
+  /* Satellite scan leaves the upper two thirds of the phone for the globe.
+     The header doubles as the drag surface. Expanding restores the journal. */
+  body.is-satellite-mode.dossier-open:not(.quest-active):not(.spotlight-open) {
+    --portrait-peek-h: clamp(236px, 33dvh, 300px);
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) :is(
+    .dossier-header-bar, .dossier-photo-credit-btn, .dossier-photo-credit-popover,
+    .dossier-region-eyebrow, .dossier-endonym, .admin1-states-preview,
+    [data-role="admin1-count-badge"], [data-dossier-panel="overview"] > :not(.diorama-showcase-card)
+  ) { display: none; }
+
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-sheet-handle {
+    position: absolute;
+    inset: 0 146px auto 0;
+    width: auto;
+    height: 100%;
+    max-height: 64px;
+    z-index: 5;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-sheet-handle span {
+    position: absolute;
+    left: calc(50% + 73px);
+    top: 6px;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-banner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 10px 7px 14px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-scrim {
+    background: linear-gradient(105deg, rgba(6,14,27,.84), rgba(6,14,27,.47));
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-top {
+    display: contents;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-top-left {
+    grid-column: 1;
+    z-index: 2;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-flag-crest {
+    width: 34px;
+    height: 24px;
+    flex-basis: 34px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-bottom {
+    grid-area: 1 / 2;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-title {
+    font-size: clamp(16px, 4.8vw, 20px);
+    text-wrap: balance;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-header-controls {
+    grid-area: 1 / 3;
+    z-index: 3;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-icon-btn {
+    min-width: 44px;
+    min-height: 46px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-expand-btn {
+    width: 83px;
+    gap: 5px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-expand-btn::before {
+    content: 'Journal';
+    font: 650 13px var(--font-sans);
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-scroll-body {
+    padding: 0 14px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .diorama-showcase-card {
+    padding: 0;
+    margin: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: calc(var(--portrait-peek-h) - 68px);
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .diorama-card-head {
+    padding-block: 6px;
+    gap: 8px;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .journal-places {
+    margin: 0;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .place-tools {
+    margin: 4px 0 0;
+    padding: 0;
+    justify-content: space-evenly;
+  }
+  .is-satellite-mode .dossier-drawer:not(.is-expanded) .place-tools button {
+    color: var(--ivory);
+    padding-inline: 5px;
+  }
 }

@@ -992,7 +992,7 @@ export class LabelEngine {
       `${activeLmKey}|${fogActive ? 1 : 0}:${visitedSet ? visitedSet.size : 0}|${camState.lens || ''}|${camState.sunMode || ''}|` +
       `${this.globe._comparisonBridge ? `${this.globe._comparisonBridge.isoA}-${this.globe._comparisonBridge.isoB}` : ''}|` +
       `${Math.round(sr.left)},${Math.round(sr.top)},${Math.round(sr.right)},${Math.round(sr.bottom)}|` +
-      `ui:${uiObs.sig}|` +
+      `ui:${uiObs.sig}:${this.globe.journalFocus ? 1 : 0}|` +
       `${this.globe._landmarkPinItems ? this.globe._landmarkPinItems.length : 0}:${this.globe._ambientLandmarksGroup?.visible ? 1 : 0}`;
     if (sig === this._lastRenderSignature) {
       return;
@@ -1033,6 +1033,14 @@ export class LabelEngine {
     });
 
     // -------------------------------------------------------------------------
+    // In the photographic journal, give every local landmark first
+    // claim to the map. The drawer already identifies the country.
+    if (this.globe.journalFocus && this.globe.lens === 'satellite' &&
+        detailActive && this._detailLandmarks.length) {
+      this._renderLandmarkBadges({ dist, camera, boxes: placedBoxes });
+      return;
+    }
+
     // PRIORITY 1: Selected Country (always claims screen space first!)
     // Enclave microstates render atomically (pearl + label); all countries are
     // 100% guaranteed to keep their own name via 3-tier own-territory fallback!

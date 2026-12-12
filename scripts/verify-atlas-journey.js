@@ -14,7 +14,7 @@ for (const fps of [30, 60, 120]) {
   const inCloud = d => d >= 1.84 && d <= 1.94;
   let ascent = .23, crossed = false;
   for (let frame = 0; frame < fps && ascent < 2.35; frame++) {
-    const next = departureDistance(ascent, 2.35, 1 / fps);
+    const next = departureDistance(.23, (frame + 1) / fps);
     assert(next > ascent && next <= 2.35);
     crossed ||= inCloud(next);
     ascent = next;

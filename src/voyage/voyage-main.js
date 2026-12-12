@@ -1417,6 +1417,19 @@ async function bootVoyageOdyssey() {
     }
   }
 
+  function frameCountryJournal(country) {
+    const distance = computeSmartOrbitalDist(country.iso2, country);
+    const { width, height } = getViewportSize();
+    // A continental country spans several phone screens. Open on the
+    // same landmark as the card, keeping enough context for nearby sites.
+    const first = country.landmarks?.[0];
+    if (width <= 600 && height > width && distance >= 16 && first) {
+      flySatelliteTo(first.lat, first.lon, 14.6);
+    } else {
+      flySatelliteTo(country.lat, country.lon, distance);
+    }
+  }
+
   function inspectCountryFromSatellite(iso2, { fly = true, silent = false } = {}) {
     const code = String(iso2 || '').trim().toUpperCase();
     const country = countryByIso2.get(code);
@@ -1425,10 +1438,7 @@ async function bootVoyageOdyssey() {
     if (!isSatelliteMode()) {
       selectCraft('satellite', { silent: true });
     }
-    if (fly) {
-      const targetDist = computeSmartOrbitalDist(code, country);
-      flySatelliteTo(country.lat, country.lon, targetDist);
-    }
+    if (fly) frameCountryJournal(country);
     return openPortJournal(country, { orbitalScan: true, silent });
   }
 
@@ -2055,8 +2065,7 @@ async function bootVoyageOdyssey() {
     }
 
     // 5. Fly Satellite smoothly over the picked country & open its full v14 Country Journal (orbital scan)
-    const targetDist = computeSmartOrbitalDist(code, country);
-    flySatelliteTo(country.lat, country.lon, targetDist);
+    frameCountryJournal(country);
     openPortJournal(country, { orbitalScan: true });
   }
 
@@ -2776,6 +2785,7 @@ async function bootVoyageOdyssey() {
     places.update(available, selectedPlace?.iso2, selectedPlace?.index);
     // The dot layer replaces both the centre reticle and the raised models.
     globe.browsingPlaces = craftFleet.browsingPlaces = places.active;
+    globe.journalFocus = isSatelliteMode() && dossierUI?.isOpen() && !compareUI?.isOpen();
   });
 
   const bootSummary = logbook.getSummary();

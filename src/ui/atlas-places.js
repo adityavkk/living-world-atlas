@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Points, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { GLOBE_RADIUS, latLonToVec3 } from '../globe/globe-engine.js';
+import { landmarkCaption } from '../globe/landmark-caption.js';
 import { globeClusters } from './landmark-clusters.js';
 import { regionLabels } from './landmark-region-labels.js';
 import { mapType } from './landmark-map-type.js';
@@ -163,7 +164,7 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
       const { lat, lon } = sites[index].landmark;
       return { index, km: anchor.angleTo(latLonToVec3(lat, lon, 1)) * 6371 };
     }).sort((a, b) => a.km - b.km);
-    find('h2').textContent = hits.length + (browse ? ' places in view' : ' places by distance');
+    find('h2').textContent = hits.length + (browse ? ' places in view' : ' places by distance from ' + landmarkCaption(origin.name.split(' — ')[0], 30));
     results.replaceChildren(...ordered.map(({ index, km }) => {
       const { country, landmark } = sites[index];
       const button = document.createElement('button');
@@ -171,7 +172,7 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
       button.dataset.place = index;
       button.textContent = landmark.name;
       const subtitle = document.createElement('small');
-      subtitle.textContent = country.name + (browse ? '' :
+      subtitle.textContent = country.name + (browse ? '' : index === hits[0].index ? ' · Starting point' :
         ' · ' + Math.round(km).toLocaleString() + ' km away');
       button.append(subtitle);
       return button;

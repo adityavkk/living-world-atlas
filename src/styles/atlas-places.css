@@ -135,3 +135,36 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
 }
 .v-orbital-tools .v-layers-toggle[aria-expanded="true"] { background: rgba(229,184,105,.15); }
 .v-orbital-tools .v-layers-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+
+/* The journal supplies the country title, close button and navigation.
+   Keep just the map actions on the open part of Earth. */
+.is-orbital-journal :is(.v-compass-bar, .v-top-right, .v-craft-bar,
+  .v-port-banner-text, .v-port-resume-btn, [data-action="toggle-fog"]) {
+  display: none;
+}
+.is-orbital-journal .v-port-banner.is-visible {
+  top: max(12px, env(safe-area-inset-top));
+  left: auto;
+  right: calc(var(--drawer-w, 410px) + 32px);
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  transform: none;
+  max-width: none;
+}
+.is-orbital-journal .v-port-descend-btn {
+  color: var(--ivory);
+  border-color: var(--v-border);
+  background: var(--v-glass-deep);
+  box-shadow: var(--v-shadow-soft);
+  gap: 8px;
+}
+@media (max-width: 860px), (orientation: portrait) and (max-width: 1080px) {
+  .is-orbital-journal .v-port-banner.is-visible {
+    right: max(14px, env(safe-area-inset-right));
+  }
+}
+@media (max-width: 740px) {
+  .is-orbital-journal .v-top-left [data-action="cycle-sun"] { display: none; }
+}

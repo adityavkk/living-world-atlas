@@ -1160,6 +1160,9 @@ export class VoyageHUD {
     }
     if (senseState) {
       if (senseState.locationTitle) {
+        // The arrival card gives the bearing to the destination. The
+        // instrument above it describes the current body of water only.
+        if (senseState.nearbyPort && (craftState?.isOverWater || senseState.waterBodyName === senseState.locationTitle)) return senseState.locationTitle;
         return senseState.locationSubtitle
           ? `${senseState.locationTitle} · ${senseState.locationSubtitle}`
           : String(senseState.locationTitle);
@@ -1406,7 +1409,7 @@ export class VoyageHUD {
         subText = `Near ${nearbyName}`;
       } else if (lmDistKm !== null && lmDistKm > 0) {
         const dir = lmCardinal ? ` ${lmCardinal}` : '';
-        subText = `Near ${nearbyName} · ${lmDistKm} km${dir}`;
+        subText = `${nearbyName} · ${lmDistKm} km${dir}`;
       } else {
         subText = `Near ${nearbyName}`;
       }
@@ -1863,6 +1866,7 @@ export class VoyageHUD {
 
   setDossierOpenUI(isOpen, portMeta = null) {
     this._dossierOpen = Boolean(isOpen);
+    this._hudRoot?.classList.toggle('is-orbital-journal', isOpen && portMeta?.mode === 'orbital');
     document.body?.classList.toggle('voyage-dossier-open', this._dossierOpen);
 
     if (this._dossierOpen) {

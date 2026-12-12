@@ -5,8 +5,7 @@ export const avenue = .213, crossStreet = .168;
 // are shared by the paving shader and building plots, so traffic on the
 // original cross streets still runs clear of the new pointed corner lots.
 export const cuts = [
-  [-1, 0, -5, 4], [-1, 4, -5, 0],
-  [1, 2, 3, 0], [1, 2, 5, 6]
+  [-1, 0, -3, 2], [1, 2, 3, 0]
 ];
 
 export function parisBoulevards(pitchX, pitchZ) {
@@ -52,6 +51,29 @@ export function parisParcel({ put, height, density, frontage, avenue, crossStree
     return true;
   }
   if (j<0 || j>5) return false;
+
+  // Larger public grounds cut through the local side streets. Reserve the
+  // full area for them, but build each complex only once, even on mobile.
+  if (i===3 && j<=2) {
+    if (j===0) invalides(put,height,x);
+    return true;
+  }
+  if ((i===-4 || i===-3) && (j===2 || j===3)) {
+    if (i===-3 && j===2) garden(put,height,density);
+    return true;
+  }
+  if (i===-2 && (j===1 || j===2)) {
+    if (j===1) exhibition(put,height,x);
+    return true;
+  }
+  if (i===-4 && j===1) {
+    circus(put,height,x,z);
+    return true;
+  }
+  if ((j===0 && (i===-3 || i===-4)) || (i===2 && (j===2 || j===3)) || (i===4 && j<3)) {
+    lanes(put,height,x,z,plan);
+    return true;
+  }
 
   // Shallow iron-and-glass market halls and awnings around an open forecourt.
   if (i===2 && j===1) {
@@ -99,4 +121,173 @@ export function parisParcel({ put, height, density, frontage, avenue, crossStree
     }
   }
   return true;
+}
+
+// A tree-shaded public garden with a winding footpath replaces two
+// intersections. The eastern esplanade is formal, with a straight axis.
+export const parisGrounds = `
+  vec2 jardin = p - vec2(-.639,.504);
+  vec2 jardins = abs(jardin)-vec2(.155,.113);
+  float border = length(max(jardins,vec2(0.))) + min(max(jardins.x,jardins.y),0.) - .037;
+  float loopPath = abs(length(jardin*vec2(.76,1.))-.098);
+  float streamPath = abs(jardin.y-.041*sin(jardin.x*23.));
+  vec3 lawnColor = mix(vec3(.083,.206,.048),vec3(.73,.61,.4),
+    1.-smoothstep(.004,.007,min(loopPath,streamPath)));
+  diffuseColor.rgb = mix(diffuseColor.rgb,lawnColor,1.-smoothstep(-.001,.003,border));
+  vec2 esplanade=vec2(abs(p.x-.7455),p.y);
+  float axisLawn=max(esplanade.x-.082,abs(esplanade.y-.129)-.109);
+  float axisPaths=min(abs(esplanade.x-.056),min(esplanade.x,abs(p.y-.13)));
+  vec3 turf=mix(vec3(.18,.315,.085),vec3(.73,.635,.504),1.-smoothstep(.005,.008,axisPaths));
+  diffuseColor.rgb=mix(diffuseColor.rgb,turf,1.-smoothstep(-.001,.001,axisLawn));
+`;
+
+function tree(put,height,x,z,h,colour) {
+  const y=height(x,z);
+  put('trunk',0x6b4f3b,x,y+h*.38,z,.0025,h*.86,.0025);
+  put('crown',colour,x,y+h*.87,z,h*.42,h*.53,h*.42);
+}
+
+function garden(put,height,density) {
+  const x=-.639,z=.504;
+  const leaf=[0x21462e,0x30532f,0x567a32,0x758e39,0x426e3d];
+  for (let i=0;i<195*density;i++) {
+    const a=i*2.39996;
+    const u=.174*Math.sin(a),v=.131*Math.cos(a*3.11);
+    if(Math.abs(v-.041*Math.sin(u*23))<.014 ||
+       Math.abs(Math.hypot(.76*u,v)-.098)<.013 || Math.hypot(u+.049,v-.049)<.044) continue;
+    tree(put,height,x+u,z+v,.032+.015*Math.sin(a*2.63),leaf[i%5]);
+  }
+  // Pool rim, water and a small bandstand on opposite sides of the path.
+  const y=height(x-.049,z+.049);
+  put('turret',0xdabb8d,x-.049,y-.005,z+.049,.043,.017,.031);
+  put('turret',0x508f96,x-.049,y+.004,z+.049,.038,.011,.028);
+  put('turret',0xd8d1bd,x-.049,y+.015,z+.049,.004,.014,.004);
+  const bx=x+.065,bz=z-.043,h=height(bx,bz);
+  put('turret',0xe6d2aa,bx,h,bz,.023,.009,.023);
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4;
+    put('terrace',0x314644,bx+.016*Math.sin(a),h+.016,bz+.016*Math.cos(a),.0018,.025,.0018);
+  }
+  put('pine',0x497264,bx,h+.034,bz,.024,.016,.024);
+}
+
+// The Invalides dome belongs on the same bank as the tower. The northern
+// esplanade leads to the two wings, courtyard and gilded lantern.
+function invalides(put,height,x) {
+  const stone=0xf1d4a9, slate=0x354459;
+  for(const side of [-1,1]) {
+    for(let i=0;i<13;i++)
+      tree(put,height,x+side*.069,.032+i*.016,.023,i%3 ? 0x486226:0x6c8339);
+    for(let i=0;i<5;i++)for(const v of [.077,.18]){
+      const u=x+side*(.016+i*.006);
+      put('terrace',i%2?0x5a782c:0x8fa542,u,height(u,v),v,.005,.003,.07);
+    }
+  }
+  function range(u,v,w,d,rise) {
+    const y=height(x+u,v);
+    put('block',stone,x+u,y+rise/2-.005,v,w,rise+.01,d);
+    put('terrace',0xffebcc,x+u,y+rise,v,w+.003,.002,d+.004);
+    put('terrace',slate,x+u,y+rise+.006,v,w,.011,d);
+  }
+  range(0,.25,.17,.031,.033);
+  for(const s of [-1,1]) {
+    range(s*.066,.327,.031,.133,.032);
+    range(s*.067,.253,.038,.043,.04);
+    range(s*.043,.45,.03,.064,.031);
+  }
+  range(0,.387,.16,.041,.033);
+  const z=.415,y=height(x,z);
+  put('terrace',stone,x,y+.024,z,.077,.06,.076);
+  for(let i=-3;i<=3;i++) {
+    put('turret',0xffefc8,x+i*.009,y+.023,z+.041,.0028,.048,.0028);
+    put('turret',0xffefc8,x+i*.009,height(x,.25)+.017,.231,.002,.037,.002);
+  }
+  for(const s of [-1,1])for(const t of [-1,1]) {
+    put('turret',stone,x+s*.03,y+.055,z+t*.03,.01,.019,.01);
+    put('bazaarDome',slate,x+s*.03,y+.064,z+t*.03,.011,.009,.011);
+  }
+  put('turret',stone,x,y+.064,z,.033,.029,.033);
+  put('turret',0x414753,x,y+.067,z,.031,.016,.031);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    put('turret',0xffebc1,x+.032*Math.sin(a),y+.067,z+.032*Math.cos(a),.002,.021,.002);
+  }
+  put('turret',0xb68635,x,y+.08,z,.035,.006,.035);
+  put('bazaarDome',0xefae25,x,y+.082,z,.034,.046,.034);
+  put('turret',0x895523,x,y+.133,z,.008,.014,.008);
+  put('bazaarDome',0xf8c357,x,y+.14,z,.009,.011,.009);
+  put('turret',0xe7b240,x,y+.155,z,.0011,.014,.0011);
+  put('terrace',0xe7b240,x,y+.158,z,.009,.0015,.0013);
+}
+
+// A long barrel-vaulted nave and lower side aisles. Panels and ribs share
+// the same arc so there are no gaps at the crown of the glazing.
+function exhibition(put,height,x) {
+  const z=.336, y=height(x,z), iron=0x335f58, glass=0x8cc4c5;
+  put('house',0xd7bc92,x,y+.008,z,.131,.03,.25);
+  for(const s of [-1,1]) {
+    put('terrace',0x587168,x+s*.052,y+.025,z,.032,.007,.25);
+    for(let j=-7;j<=7;j++){
+      const v=z+j*.016;
+      put('terrace',0xffe3b8,x+s*.066,y+.012,v,.005,.029,.005);
+    }
+  }
+  for(let k=-4;k<=4;k++){
+    const angle=k*.29,u=x+.039*Math.sin(angle),v=y+.023+.037*Math.cos(angle);
+    put('terrace',k%2?glass:0xabdcda,u,v,z,.012,.002,.248,0,-angle);
+    for(let i=-6;i<=6;i++)
+      put('terrace',iron,u,v+.001,z+i*.02,.012,.0028,.002,0,-angle);
+  }
+  for(const side of [-1,1]){
+    const v=z+side*.126;
+    put('terrace',0xdfc49d,x,y+.018,v,.086,.046,.006);
+    // Ribbed fanlight closes the end of the barrel vault.
+    for(let j=-5;j<=5;j++) {
+      const halfHeight=.018*Math.sqrt(1-(j/5.7)**2);
+      put('terrace',j%2?0x668e93:glass,x+.006*j,y+.04+halfHeight*.5,v,.006,halfHeight,.004);
+      put('terrace',iron,x+.006*j,y+.04+halfHeight*.5,v+side*.002,.001,halfHeight,.001);
+    }
+    put('terrace',iron,x,y+.017,v+side*.004,.067,.035,.002);
+    for(let i=-4;i<=4;i++)
+      put('turret',0xffebcc,x+.009*i,y+.017,v+side*.007,.002,.039,.002);
+    put('terrace',0xede1c5,x,y+.039,v+side*.005,.093,.006,.014);
+    for(let i=-2;i<=2;i++)
+      put('terrace',i%2?0xb88b52:0x467362,x+i*.018,y+.006,v+side*.018,.016,.008,.009);
+  }
+}
+
+function circus(put,height,x,z) {
+  const y=height(x,z);
+  for (let j=0;j<14;j++) {
+    if(j===3 || j===10)continue;
+    const a=j*Math.PI/7, u=x+.066*Math.sin(a),v=z+.054*Math.cos(a);
+    const b=height(u,v);
+    put('block',0xf3d6a4,u,b+.014,v,.027,.04,.019,a);
+    put('terrace',j%2?0x627787:0x495c72,u,b+.038,v,.028,.01,.021,a);
+    put('terrace',0xf5e8ce,u,b+.025,v,.028,.002,.024,a);
+  }
+  put('turret',0xe3cfba,x,y-.002,z,.036,.009,.036);
+  put('turret',0x699c9e,x,y+.003,z,.029,.003,.029);
+  put('turret',0xece0c8,x,y+.016,z,.005,.027,.005);
+  put('turret',0x528381,x,y+.029,z,.009,.008,.009);
+}
+
+function lanes(put,height,x,z,plan) {
+  for (const lane of [-1,0,1]) {
+    const count=lane===0?7:6;
+    for(let i=0;i<count;i++) {
+      const u=(i+.5-count/2)*.023;
+      const bend=plan*2.2+u*15;
+      const v=lane*.041+.011*Math.sin(bend);
+      const yaw=-Math.atan(.165*Math.cos(bend));
+      const y=height(x+u,z+v),h=.018+.004*((i+lane+1)%5);
+      const wall=[0xd2b899,0xf1d3a7,0xc69c78,0xe9dcc7][(i+lane+1)%4];
+      put('house',wall,x+u,y+h/2-.004,z+v,.023,h+.008,.028,yaw);
+      for (const s of [-1,1]) {
+        put('terrace',i%3?0x3d4b5e:0x6c7886,x+u+s*.0055,y+h+.005,z+v,
+          .016,.002,.03,yaw,-s*.65);
+      }
+      if (i%3===0)put('chimney',0x945747,x+u-.007,y+h+.01,z+v-.01,.003,.009,.003);
+    }
+  }
 }

@@ -21,66 +21,59 @@ export function noiseVolume() {
 // The cloud deck is composited directly over the live globe. It needs
 // no second atlas projection, and outlines stay registered at every pitch.
 export function approachLayer(uniforms) {
-  const plane = new THREE.PlaneGeometry(2, 2, 96, 96);
+  const plane = new THREE.PlaneGeometry(2, 2);
   const layer = new THREE.Mesh(plane, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
     uniforms,
     vertexShader: `
-      varying vec3 ground;
+      varying vec3 ray;
       void main(){
-        // Project the full viewport onto the undulating cloud deck. Even
-        // at a low pitch or on a very wide display it covers every corner.
-        vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);
-        vec3 slope=ray/min(-.18,ray.y);
-        vec2 p=cameraPosition.xz-slope.xz*cameraPosition.y;
-        float ridges=sin(p.x*17.+sin(p.y*13.))*cos(p.y*19.-p.x*6.);
-        float height=.028*ridges + .054*sin(p.x*4.7)*cos(p.y*7.);
-        ground=cameraPosition+slope*(height-cameraPosition.y);
+        ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
       uniform float seconds, night, approach, altitude, surface;
       uniform sampler2D atlas;
       uniform int cloudSteps;
-      varying vec3 ground;
+      varying vec3 ray;
       uniform highp sampler3D grain;
-      float field(vec3 p){
-        return dot(vec4(texture(grain,p).r, texture(grain,p*2.13).r,
-          texture(grain,p*4.37).r, texture(grain,p*9.1).r),vec4(.48,.28,.16,.08));
-      }
       void main(){
-        // March from the base to the sunlit crown of the cumulus deck.
-        // Perspective parallax separates wisps at different altitudes.
-        vec3 drift=vec3(seconds*.003,0.,seconds*.0015);
-        vec3 cloud=vec3(0.);
-        float transmittance=1.;
-        float cover=1.-smoothstep(.0,.21,abs(altitude-1.845));
-        float arrival=smoothstep(1.88,2.23,altitude);
-        float shadow=field(vec3((ground.xz-vec2(.035,.024))*.172,.34)+drift);
-
+        // Intersect each layer at its own height. Nearby billows rush past
+        // the camera and leave the ray as it descends below their tops.
+        vec2 slope=ray.xz/min(-.22,ray.y);
+        vec2 wind=vec2(.0019,-.0011)*seconds;
+        float above=smoothstep(1.9,2.3,altitude);
+        float stepSize=1./float(cloudSteps);
+        vec3 scattered=vec3(0.);
+        float transmission=1.;
         for(int i=0;i<10;i++){
           if(i>=cloudSteps) break;
-          float h=(float(i)+.5)/float(cloudSteps);
-          vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
-          float f=field(pt);
-          float density=smoothstep(.518,.747,f-.51*(h-.49)*(h-.49)+.029*cover-.087*arrival);
-          float opacity=1.-exp(-density*7.4/float(cloudSteps));
-          float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
-          float rim=clamp(.56+.9*(f-sun),.0,1.);
-          vec3 lit=mix(vec3(.34,.47,.62),vec3(1.,.99,.965),clamp(.91*h+.42*rim,.0,1.));
-          cloud=mix(cloud,lit,opacity);
-          transmittance*=1.-opacity;
+          float h=(float(i)+.5)*stepSize;
+          float range=cameraPosition.y-(.72+1.08*h);
+          vec2 xz=cameraPosition.xz-slope*range;
+          vec3 p=vec3(xz*.087+wind*(.5+.8*h),.31+.045*h);
+          // Broad cumulus lobes with finer erosion at their edges. The
+          // sample toward the sun shades the overlapping, leeward sides.
+          float lobe=texture(grain,p).r;
+          float f=.56*lobe+.25*texture(grain,p*2.19).r
+            +.13*texture(grain,p*4.43).r+.06*texture(grain,p*9.73).r;
+          float body=f-.65*(h-.51)*(h-.51)-.076*above;
+          float density=smoothstep(.445,.692,body)*smoothstep(.025,.29,range);
+          float opacity=1.-exp(-density*6.6*stepSize);
+          float sun=texture(grain,p+vec3(-.006,-.004,.005)).r;
+          float light=clamp(.12+.79*h+1.1*(lobe-sun),.0,1.);
+          vec3 lit=mix(vec3(.165,.255,.417),vec3(1.,.985,.947),light);
+          scattered=mix(scattered,lit,opacity);
+          transmission*=1.-opacity;
         }
-        cloud*=mix(vec3(1.),vec3(.53,.69,.87)+.36*shadow,cover);
-        float depth=1.-transmittance;
-        vec3 color=cloud*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
-        float fade=smoothstep(1.48,1.79,altitude)*(1.-smoothstep(2.09,2.35,altitude));
-        float alpha=depth*(.88-.07*cover)*fade*min(1.,approach*3.);
-        // Broad blue hollows under the brighter ray-marched cloud tops
-        // carry the parallax through the fully opaque part of the flight.
-        float hollow=texture(grain,vec3(ground.xz*.048,.337)+drift).r;
-        vec3 haze=mix(vec3(.095,.218,.44),vec3(.56,.74,.93),
-          smoothstep(.22,.8,.56*hollow+.44*shadow));
+        float depth=1.-transmission;
+        vec3 color=scattered*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
+        float fade=smoothstep(1.56,1.825,altitude)*(1.-smoothstep(2.09,2.35,altitude));
+        float alpha=depth*.91*fade*min(1.,approach*3.);
+        // The blue air below the cloud tops stays visible in the gaps
+        // while both geographic scales are out of sight.
+        vec3 haze=mix(vec3(.054,.139,.32),vec3(.29,.515,.76),
+          smoothstep(-.6,.15,ray.y+.82));
         haze*=mix(vec3(1.),vec3(.065,.096,.18),night);
         if(surface>0.){
           vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
@@ -88,8 +81,11 @@ export function approachLayer(uniforms) {
           color=mix(sky,color,alpha);
           alpha=1.;
         } else {
-          // Only the local scene can show through the retreating mist.
-          float mist=(1.+surface)*(1.-alpha);
+          // Clear air between cloud columns exposes the streets first.
+          // Dense banks linger and move out of the foreground independently.
+          float clear=-surface;
+          float local=smoothstep(.0,.86,clear+clear*(1.-clear)*(1.65-2.7*depth));
+          float mist=(1.-local)*(1.-alpha);
           color=(color*alpha+haze*mist)/max(.0001,alpha+mist);
           alpha+=mist;
         }

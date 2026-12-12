@@ -3,20 +3,27 @@ import { GLOBE_RADIUS } from './globe-engine.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
 
-// Match the speed of the launch arc through the clouds. Logarithmic zoom
-// alone would rush through the deck for sites with a close home camera.
+// Allow the camera to slow as it reaches the billows. The rate is in
+// world units per second so a close home view cannot rush through them.
 export function arrivalDistance(distance, target, dt) {
-  const next = distance * (target / distance) ** (1 - Math.exp(-dt * 5.5));
+  const next = distance * (target / distance) ** (1 - Math.exp(-dt * 5.8));
   if (distance <= 1.15 || next >= 2.35) return next;
-  const speed = lerp(5.5, 1.13 / .48, smoothstep(distance, 1.15, 1.65));
-  return Math.max(next, Math.min(distance, 2.35) - speed * Math.min(dt, .025));
+  const speed = 1.29 + 1.06 * smoothstep(distance, 2.04, 2.35)
+    + 4.47 * (1 - smoothstep(distance, 1.23, 1.68));
+  return Math.max(next, Math.min(distance, 2.35) - speed * Math.min(dt, .033));
 }
 
-// A short hop to another site has a much faster ascent than "back to
-// Earth". Both must cross at least one frame of the cloud-only interval.
-export function departureDistance(distance, next, dt) {
-  if (distance >= 2.1 || next <= 1.65) return next;
-  return Math.min(next, Math.max(1.65, distance) + 3.3 * Math.min(dt, .025));
+// Both exits take the same route up. The cubic lift from the user's
+// camera meets the constant climb through the deck at matching velocity.
+export function departureDistance(start, elapsed) {
+  const speed = 1.32;
+  const lift = Math.min(.235, Math.max(0, (1.62 - start) / speed));
+  if (elapsed < lift) {
+    const t = elapsed / lift;
+    return lerp(start, 1.62, smoothstep(t, 0, 1)) - speed * lift * t * t * (1 - t);
+  }
+  const d = Math.max(1.62, start) + speed * (elapsed - lift);
+  return Math.min(2.35, d + 4 * Math.max(0, d - 2.06) ** 2);
 }
 
 // Borrow the live voyage scene for the high part of a flight. Only the
