@@ -1,3 +1,7 @@
+import { wetlandScene } from './wetland-scenes.js';
+import { reefScene } from './reef-scenes.js';
+import { valleyScene } from './valley-scenes.js';
+import { forestScene } from './forest-scenes.js';
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { attachMesh, TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addAlpineMassifPeak, addGableRoof, addCactus, addTree } from './primitives.js';
 import { getAlpinePeakVariant, getTerracedHillsVariant, getGlacierFjordVariant } from './variants.js';
@@ -490,6 +494,7 @@ export const builders = {
   //     - 'tropical': Lush emerald-green granite island/jungle peaks rising from tropical vegetation (NO snow, NO chalet!)
   //     - 'snowy':    Crisp jagged granite massif with cascading snowfields, glacial tarn & alpine pines!
   alpine_peak(ctx, { biome, country, landmark, variant = getAlpinePeakVariant({ biome, country, landmark }) } = {}) {
+    if (valleyScene(ctx, variant)) return;
     const hi = ctx.hi;
 
 
@@ -638,6 +643,7 @@ export const builders = {
   },
 
   coral_atoll(ctx, { variant } = {}) {
+    if (reefScene(ctx, variant)) return;
     addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 26 : 14, 'oceanDeep');
     addCyl(ctx, 0.127, 0.134, 0.004, ctx.hi ? 24 : 14, 'turquoise', 0, 0.01, 0);
     if (variant === 'majuro') {
@@ -838,6 +844,7 @@ export const builders = {
   },
 
   rainforest_canopy(ctx, { variant } = {}) {
+    if (forestScene(ctx, variant)) return;
     const hi = ctx.hi;
     // Rolling mossy banks shared by both forest types.
     addCyl(ctx, 0.144, 0.150, 0.012, hi ? 22 : 12, 'forestDark', 0, 0, 0);
@@ -1151,6 +1158,7 @@ export const builders = {
 
   // 24. Serene Lake, Marsh & Reed Sanctuary (Uros, Inle Lake, Maracaibo, Turkana, Balaton, Okavango, Pantanal, Giethoorn!)
   lake_wetland(ctx, { variant, biome } = {}) {
+    if (wetlandScene(ctx, variant)) return;
     const hi = ctx.hi;
     const segs = hi ? 24 : 14;
 

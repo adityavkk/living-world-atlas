@@ -6,7 +6,7 @@ const profiles = {
   stone: { walls: [0xf2e1ba, 0xdac198, 0xdfcdaa], rise: 0.041, gap: 0.33, flat: true },
   coral: { walls: [0xf6e8cb, 0xe4d4b8, 0xeee5d7], rise: 0.027, gap: 0.48, flat: true },
   yemeni: { walls: [0xc99f72, 0xd5aa79, 0xa87552, 0xb88d68], rise: 0.105, gap: 0.23, flat: true },
-  mansard: { walls: [0xdbc6a9, 0xf2e9d7, 0xc7b9a7, 0xe6d7c0], roofs: [0x465061, 0x6b7989, 0x778189], rise: 0.03, gap: 0.16 },
+  mansard: { walls: [0xdbc6a9, 0xf2e9d7, 0xc7b9a7, 0xe6d7c0], roofs: [0x384760, 0x68788a, 0x8b9aab, 0x687f79, 0x59535c, 0x9e7058], rise: 0.03, gap: 0.16 },
   skyline: { walls: [0x668398, 0xaac4cd, 0x849ea9, 0xe1d4b9], rise: 0.14, gap: 0.29 },
   nordic: { walls: [0xa54937, 0xe9c588, 0xd6e1db, 0x718d94], roofs: [0x444a53, 0x703d35], rise: 0.04, gap: 0.32 },
   alpine: { walls: [0x97634b, 0xe2bf94, 0xeee5d8], roofs: [0x65473e, 0x51433c], rise: 0.025, gap: 0.63 },
@@ -47,7 +47,7 @@ export function addDistrict(style, { put, pick, random, phase, height, sea, seaL
     const y = height(x, z);
     if (sea && (y < seaLevel + 0.009 || height(x - 0.025, z) < seaLevel ||
         height(x + 0.025, z) < seaLevel || height(x, z - 0.025) < seaLevel || height(x, z + 0.025) < seaLevel)) continue;
-    const w = (spires ? 0.023 : 0.032) + 0.016 * random();
+    const w = (spires ? 0.023 : 0.027) + 0.021 * random();
     const h = ((spires ? 0.045 : 0.021) + random() * rise) * Math.min(1, r * 1.7);
     const yaw = curve * 4 * Math.cos(j * 0.38 + phase);
     const top = y + h;

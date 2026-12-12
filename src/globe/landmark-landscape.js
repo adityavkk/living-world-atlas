@@ -58,8 +58,15 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const waterBase = ['turquoise', 'oceanDeep', 'glacierDeep'].includes(material);
   const soil = ['emerald', 'olive', 'savannaGrass', 'sandLight', 'forestDark', 'steppeGrass', 'snow'].includes(material);
   const biome = resolveLandmarkPlinthBiome(landmark, country);
-  const seed = Math.round((landmark.lat + 90) * 10000 + (landmark.lon + 180) * 100);
+  let seed = Math.round((landmark.lat + 90) * 10000 + (landmark.lon + 180) * 100);
+  if (!model.isBespoke) {
+    for (const letter of landmark.name) seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619);
+  }
   const random = seededRandom(seed);
+  const bearing = model.isBespoke ? 0.38 : (random() < 0.5 ? -1 : 1) * (0.08 + random() * 0.65);
+  const tilt = model.isBespoke ? 0 : random() * 15 - 2;
+  const relief = model.isBespoke ? 1 : 0.74 + random() * 0.56;
+  const foliage = model.isBespoke ? 1 : 0.63 + random() * 0.47;
   const polar = /arctic|polar/.test(biome);
   const adobe = modelId === 'adobe_citadel';
   const dry = /desert|dunes/.test(biome) || (adobe && biome === 'alpine');
@@ -70,10 +77,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const canyon = modelId === 'grand_canyon';
   const atoll = waterBase && /atoll|barrier_reef|great_blue_hole|fongafale/.test(modelId) &&
     !/mountains|granite|jellyfish lake|lake tegano/i.test(landmark.name);
-  const port = adobe && /\bport\b|riverfront|pearling|beach|lamu|zanzibar|algiers|doha|jeddah/i.test(landmark.name);
+  const port = model.variant === 'quayside' || adobe && /\bport\b|riverfront|pearling|beach|lamu|zanzibar|algiers|doha|jeddah/i.test(landmark.name);
   const paris = modelId === 'eiffel_tower', sydney = modelId === 'sydney_opera', agra = modelId === 'taj_mahal';
   const coast = shoreline || waterBase || bridge || port;
-  const town = landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
+  const town = modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId)));
@@ -96,7 +103,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       + 0.08 * cos(83 * x - 31 * z);
     const foothills = smoothstep(r, 0.19, 0.64);
     const ridge = smoothstep(r, 0.43, 1.15);
-    let y = 0.0001 + foothills * (0.022 + 0.022 * waves)
+    let y = 0.0001 + foothills * (0.022 + 0.022 * waves * relief)
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
     if (style === 'blue') {
       y += (0.104 * smoothstep(-z, 0.1, 0.56) + 0.159 * ridge) * (0.92 + 0.34 * waves);
@@ -111,6 +118,11 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       y = lerp(-0.029, 0.024 + 0.53 * y, smoothstep(bay, 0, 0.173));
       y = max(y, 0.066 * smoothstep(abs(x + 0.374), 0.275, 0.406) *
         (1 - smoothstep(abs(z + 0.421), 0.036, 0.137)));
+      // Seat the two approaches on raised headlands all the way to the
+      // abutments. The cross-section smooths out into the surrounding hills.
+      const end = abs(abs(x + 0.374) - 0.444);
+      const promontory = (1 - smoothstep(end, 0.061, 0.157)) * (1 - smoothstep(abs(z + 0.421), 0.052, 0.142));
+      y = max(y, -0.029 + 0.1 * promontory);
     } else if (canyon) {
       const delta = abs(x - 0.066 * sin(10 * (z - Math.sign(z) * 0.154)) * smoothstep(r, 0.155, 0.32));
       // Continue the outward ledges into an undulating plateau while
@@ -152,6 +164,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
 
   const base = new THREE.Color(polar ? 0xb2d7ea : mountain ? 0x658373 : dry ? 0xd6a56c :
     savanna ? 0xbaa353 : biome === 'tropical' ? 0x397556 : 0x719651);
+  if (!model.isBespoke) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
   const high = new THREE.Color(mountain ? 0x677586 : dry ? 0xb36646 : savanna ? 0x907549 : 0x395e54);
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
   const tint = new THREE.Color();
@@ -240,16 +253,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
 
   backdrops[modelId]?.(put, height, seaLevel);
+  const forest = modelId === 'rainforest_canopy' || model.variant === 'mangrove';
   const pines = mountain || /boreal/.test(biome) || modelId === 'coastal_dunes';
   const greens = savanna ? [0x6d803f, 0x7f8b36, 0x455c2a] :
     [0x254c3a, 0x346d42, 0x579348, 0x437652, 0x719e4a];
   const pick = list => list[Math.floor(random() * list.length)];
-  for (let i = 0; i < 850 * density; i++) {
+  for (let i = 0; i < (forest ? 1350 : 850) * density * foliage; i++) {
     const a = random() * Math.PI * 2, r = 0.186 + random() ** 1.55 * 1.57;
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
     if (sea && y < seaLevel + 0.008) continue;
     if (r < 0.35 && (abs(x) < 0.077 || abs(z) < 0.063 || r < 0.207)) continue;
-    const size = (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
+    const size = (forest ? 1.78 : 1) * (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
     if (dry || polar || y > 0.215 || (mountain && random() < 0.21)) {
       put('rock', dry ? pick([0xae6d46, 0xc27b4a, 0xe9bf83]) : y > 0.31 || polar ? 0xe9f6ff : 0x78808a,
         x, y, z, size * 1.52, size * (0.56 + random()), size, a);
@@ -307,7 +321,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
 
   const birds = mountain || dry ? null : makeFlock();
   if (birds) group.add(birds.flock);
-  return { group, biome, district: town ? style : null, heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
+  return { group, biome, bearing, tilt, district: town ? style : null, heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
     update(seconds, night) {
       if (birds) {
         birds.flock.visible = !night;

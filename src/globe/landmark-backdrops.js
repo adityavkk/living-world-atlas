@@ -28,7 +28,10 @@ export function harbourBridge(put) {
       Math.hypot(x - u, y - v) + thickness / 2, thickness, thickness, 0, Math.atan2(v - y, u - x));
   }
   put('girder', iron, center, 0.066, z, 0.812, 0.012, 0.058);
+  // Sandstone abutments and approach viaducts bite into both headlands.
   for (const s of [-1, 1]) {
+    put('girder', 0xad997a, center + s * 0.387, 0.024, z, 0.074, 0.078, 0.078);
+    put('girder', 0xd6bf9d, center + s * 0.387, 0.061, z, 0.079, 0.009, 0.082);
     const depth = z + s * 0.023;
     for (const sign of [-1, 1]) {
       const x = center + sign * 0.27;

@@ -49,8 +49,9 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
     if (info.archetype === 'coastal_dunes') return 'dunes';
     if (info.archetype === 'lowland_palace') return 'park';
     if (info.archetype === 'coral_atoll') return 'island';
-    if (info.variant === 'snowy' || info.variant === 'alpine') return 'alpine';
-    if (info.variant === 'tropical') return 'tropical';
+    if (info.variant === 'snowy' || info.variant === 'alpine' || info.variant?.startsWith('alpine_')) return 'alpine';
+    if (info.variant === 'tropical' || ['walkway', 'palm_grove', 'mist_forest', 'botanic'].includes(info.variant)) return 'tropical';
+    if (info.variant === 'mangrove' && raw !== 'desert') return 'tropical';
     if (info.variant === 'arctic_cabin') return 'arctic';
     if (info.variant === 'blue_medina') return 'mediterranean';
     if (info.variant === 'old_town') return 'temperate';

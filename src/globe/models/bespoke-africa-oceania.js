@@ -107,8 +107,8 @@ export const builders = {
       addOperaSail(ctx, w, l, h * 0.77, 'operaSail', x, 0.032, z, dir * HALF_PI);
     for (const [z, scale] of [[-0.036, 1], [0.033, 0.82]]) {
       sail(-0.067, z, 0.066 * scale, 0.091 * scale, 0.079 * scale, -1);
-      sail(-0.031, z, 0.072 * scale, 0.117 * scale, 0.118 * scale, -1);
-      sail(0.010, z, 0.074 * scale, 0.13 * scale, 0.149 * scale, z > 0 ? 1 : -1);
+      sail(-0.026, z, 0.073 * scale, 0.121 * scale, 0.118 * scale, -1);
+      sail(0.006, z, 0.074 * scale, 0.13 * scale, 0.149 * scale, z > 0 ? 1 : -1);
       sail(0.040, z, 0.061 * scale, 0.089 * scale, 0.091 * scale, 1);
     }
     sail(0.076, 0.034, 0.044, 0.056, 0.046, 1);

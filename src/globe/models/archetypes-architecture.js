@@ -2,6 +2,8 @@ import { Shape, ExtrudeGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
 import { getTimberVillageVariant } from './variants.js';
 
+import { courtyardCastle, sanctuary } from './historic-stonework.js';
+import { merchantQuarter } from './merchant-quarter.js';
 import { historicQuarter, excavation } from './historic-quarters.js';
 
 const sides = [-1, 1];
@@ -271,6 +273,7 @@ export const builders = {
 
   // 6. Historic Colonial Plaza & Bell Tower (Colonia del Sacramento, Havana, Cartagena, Quito, Pelourinho)
   colonial_plaza(ctx, { biome, variant } = {}) {
+    if (variant === 'quayside' || variant === 'shophouses') return merchantQuarter(ctx, variant);
     const hi = ctx.hi;
     // Sun-warmed cobbled limestone town plaza
     addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 12, 'travertineLt', 0, 0, 0);
@@ -368,7 +371,8 @@ export const builders = {
     }
   },
 
-  cathedral_spire(ctx) {
+  cathedral_spire(ctx, { variant } = {}) {
+    if (variant) return sanctuary(ctx, variant);
     addBox(ctx, 0.178, 0.014, 0.214, 'limestone', 0, 0, 0);
     addBox(ctx, 0.070, 0.124, 0.158, 'travertine', 0, 0.014, -0.010);
     addGableRoof(ctx, 0.166, 0.082, 0.054, 'slateRoof', 0, 0.138, -0.010, HALF_PI);
@@ -500,6 +504,7 @@ export const builders = {
   },
 
   fortress_castle(ctx, { variant } = {}) {
+    if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return courtyardCastle(ctx, variant);
     if (variant === 'bastion' || variant === 'citadel') return stoneFort(ctx, variant === 'citadel');
     const n = ctx.hi ? 12 : 8;
     addCyl(ctx, 0.134, 0.148, 0.024, 14, 'emerald', 0, 0, 0);

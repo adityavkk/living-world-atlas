@@ -243,6 +243,7 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     group: outGroup,
     modelId: info.modelId,
     archetype: info.archetype,
+    variant: info.variant || null,
     label: info.label,
     isBespoke: info.isBespoke,
     topY: metrics.topY * scale,

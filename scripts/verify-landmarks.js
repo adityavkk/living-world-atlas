@@ -15,6 +15,17 @@ import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
 const expectedRoutes = [
+  [/sundarbans/, 'lake_wetland', 'mangrove'],
+  [/uros floating/, 'lake_wetland', 'reed_islands'],
+  [/okavango inland/, 'lake_wetland', 'delta'],
+  [/kakum national/, 'rainforest_canopy', 'walkway', 'tropical'],
+  [/singapore botanic/, 'rainforest_canopy', 'botanic'],
+  [/south tarawa lagoon/, 'coral_atoll', 'causeway'],
+  [/samana bay/, 'coral_atoll', 'whale_bay'],
+  [/malbork/, 'fortress_castle', 'brick_keep'],
+  [/hill of crosses/, 'cathedral_spire', 'crosses'],
+  [/hallstatt/, 'alpine_peak', 'alpine_lake', 'alpine'],
+  [/grossglockner high/, 'alpine_peak', 'alpine_pass', 'alpine'],
   [/chefchaouen/, 'adobe_citadel', 'blue_medina'],
   [/berbera|massawa|lamu old|stone town of zanzibar/, 'adobe_citadel', 'coral_port'],
   [/stone quarters of jerusalem|historic hebron/, 'adobe_citadel', 'stone_quarter'],

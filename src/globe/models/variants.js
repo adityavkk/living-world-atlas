@@ -106,6 +106,36 @@ export function getGlacierFjordVariant({ biome = 'temperate', country = null, la
 export function getArchetypeVariant(archetype, ctxInfo) {
   const name = stripDiacritics(ctxInfo.landmark?.name).toLowerCase();
   const iso = ctxInfo.country?.iso2 || ctxInfo.landmark?.iso2;
+  if (archetype === 'lake_wetland') {
+    if (/uros floating/.test(name)) return 'reed_islands';
+    if (/stilt village|kampong|tonle sap|inle lake|sepik river|kerala backwaters/.test(name)) return 'stilt_village';
+    if (/sundarbans|mangrove|tortuguero|zapata|pongara|sungei buloh|caroni|saloum|conkouati/.test(name)) return 'mangrove';
+    if (/meeting of waters|confluence/.test(name)) return 'confluence';
+    if (/mesopotamian marshes|okavango|pantanal|delta|sudd|wetland|flyway|djoudj|floodplain|inagua|river mouth|estuary|hula valley|korgalzhyn|rusizi|chitwan|kaziranga/.test(name)) return 'delta';
+  }
+  if (archetype === 'coral_atoll') {
+    if (/whale|humpback/.test(name)) return 'whale_bay';
+    if (/blowholes|coral pinnacles/.test(name)) return 'blowholes';
+    if (/tarawa|maneaba/.test(name)) return 'causeway';
+    if (/archipelago|cays|islands|raja ampat|marovo|poilao|rennell|m[oó]heli|skull island/.test(name)) return 'archipelago';
+    if (/reef|marine park|marine conservation|hanifaru|chuuk|molinere/.test(name)) return 'reef_shelf';
+  }
+  if (archetype === 'alpine_peak' && getAlpinePeakVariant(ctxInfo) === 'snowy') {
+    if (/lake|pleso|hallstatt|pokhara/.test(name)) return 'alpine_lake';
+    if (/highway|high alpine road|sani top|khinalug|deosai/.test(name)) return 'alpine_pass';
+    if (/corridor|valley|chamonix|triglav/.test(name)) return 'alpine_valley';
+    if (/mountains|peaks|andes|mavrovo|seoraksan|carpathian|eryri|olympus/.test(name)) return 'alpine_ridge';
+  }
+  if (archetype === 'rainforest_canopy') {
+    if (/canopy walk|lekki|ulu temburong/.test(name)) return 'walkway';
+    if (/palm|cocora/.test(name)) return 'palm_grove';
+    if (/cloud forest|bwindi|kahuzi|kibira|escarpment|voltzberg|monte alen|brownsberg|main ridge|madidi/.test(name)) return 'mist_forest';
+    if (/botanic|botanical/.test(name)) return 'botanic';
+  }
+  if (archetype === 'colonial_plaza') {
+    if (['VN','MY','PH','TL'].includes(iso)) return 'shophouses';
+    if (/bay|island|promenade|port |riverfront|rambla|grand-bassam|cartagena|bridgetown|havana|bolama|monrovia|valparaiso|casco viejo|paramaribo|levuka|togoville/.test(name)) return 'quayside';
+  }
   if (archetype === 'adobe_citadel') {
     if (/chefchaouen/.test(name)) return 'blue_medina';
     if (/port |shangani|stone town|lamu|jeddah|muharraq/.test(name)) return 'coral_port';
@@ -132,7 +162,17 @@ export function getArchetypeVariant(archetype, ctxInfo) {
     if (/erg chebbi|lut desert|atacama/.test(name)) return 'sand_sea';
     if (!/tassili|wadi rum|acacus/.test(name)) return 'badlands';
   }
+  if (archetype === 'cathedral_spire') {
+    if (/hill of crosses/.test(name)) return 'crosses';
+    if (/wooden|troodos|st. george.s/.test(name)) return 'timber_church';
+    if (/monaster|patriarchate|geghard|de[cč]ani|tatev/.test(name)) return 'cloister';
+    if (/basilica|sophia|chisinau|leon cathedral/.test(name)) return 'basilica';
+    if (/romanesque|bethlehem|trinidad de parana|sistine chapel/.test(name)) return 'chapel';
+  }
   if (archetype === 'fortress_castle') {
+    if (/malbork|mir castle|brest fortress|turaida|wawel/.test(name)) return 'brick_keep';
+    if (/guaita|cesta tower|spis castle|gjirokaster|vaduz|gutenberg|dinant|vianden|bock casemates|kamianets|hohensalzburg/.test(name)) return 'ridge_fort';
+    if (/soroca|kuressaare|gravensteen|chillon|kronborg|bratislava|sighisoara|tallinn/.test(name)) return 'stone_keep';
     if (/sea fortress|sea fort|grand harbour|suomenlinna|cape coast|brimstone|galle dutch|castillo|mutsamudu|kunta kinteh|citadelle laferriere|fort charlotte|queen's staircase|sans-souci/.test(name)
         || ['CA', 'GH', 'KN', 'GM', 'HT', 'CU', 'BS', 'KM', 'LK', 'TW'].includes(iso)) return 'bastion';
     if (['AZ', 'BD', 'IL', 'JO', 'KG', 'PS', 'SY', 'TJ', 'PE', 'GE', 'MG', 'CM', 'NG', 'BJ', 'RW'].includes(iso)) return 'citadel';
