@@ -1,3 +1,4 @@
+import { monteCarlo } from './ceremonial-facades.js';
 import { bissauVelho } from './bissau-velho.js';
 import { Shape, ExtrudeGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addSphere, addTorus, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
@@ -596,6 +597,7 @@ export const builders = {
 
     // 1. Warm sunlit limestone civic plaza & elevated classical stone podium
     addCyl(ctx, 0.144, 0.150, 0.014, segs, 'travertineLt', 0, 0, 0);
+    if (country?.iso2 === 'MC' && /place du casino/i.test(ctx.landmark?.name)) return monteCarlo(ctx);
     const site = civicSites[country?.iso2];
     if (site && (country.iso2 !== 'MC' || form === 5)) return site(ctx);
     if (form === 3 || form >= 6) return civicLandmark(ctx, form);

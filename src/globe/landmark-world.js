@@ -518,8 +518,8 @@ export class LandmarkWorld {
       this.uplight.intensity=.115;
     }
     if (night && this.model.modelId==='bangui_quay') {
-      this.hemi.intensity=1.35;
-      this.uplight.intensity=.12;
+      this.hemi.intensity=1.04;
+      this.uplight.intensity=.036;
       this.uplight.position.set(-.018,.094,.152);
     }
     if (night && this.land.mapped==='kuwait_towers') {
@@ -763,7 +763,8 @@ export class LandmarkWorld {
       // rise smoothly over the deep tiers of roofs on the riverbanks.
       const roofs = this.model.modelId==='porto_bridge'
         ? .093*smoothstep(Math.abs(camera.position.x),.104,.18) : 0;
-      camera.position.y = Math.max(camera.position.y, floor + 0.009 + roofs);
+      const clearance=this.land.clearance?.(camera.position.x,camera.position.z,x,z,y) ?? 0;
+      camera.position.y = Math.max(camera.position.y, floor + 0.009 + roofs, clearance);
     }
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();

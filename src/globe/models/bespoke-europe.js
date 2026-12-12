@@ -1,3 +1,4 @@
+import { amsterdam, hallgrimskirkja } from './northern-streets.js';
 import { brandenburgGate } from './brandenburg-gate.js';
 import { sanMarco } from './san-marco.js';
 import { eiffelTower } from './paris-ironwork.js';
@@ -265,31 +266,7 @@ export const builders = {
     }
   },
 
-  amsterdam_canals(ctx) {
-    addCyl(ctx, 0.149, 0.153, 0.012, 20, 'turquoise');
-    addBox(ctx, 0.232, 0.017, 0.11, 'graniteLt', 0, 0.01, -0.03);
-    const facades = ['brick', 'slateRoof', 'terracottaDk', 'ironDark', 'woodWarm'];
-    facades.forEach((wall, i) => {
-      const x = (i - 2) * 0.044, h = [0.109, 0.138, 0.122, 0.149, 0.116][i];
-      addBox(ctx, 0.043, h, 0.082, wall, x, 0.027, -0.034);
-      addGableRoof(ctx, 0.082, 0.043, 0.033, 'terracotta', x, h + 0.027, -0.034, HALF_PI);
-      for (let step = 0; step < 3; step++) {
-        const width = 0.043 - step * (i % 2 ? 0.014 : 0.011);
-        addBox(ctx, width, 0.012, 0.007, wall, x, h + 0.027 + step * 0.012, 0.009);
-        addBox(ctx, width + 0.002, 0.003, 0.009, 'whitewash', x, h + 0.037 + step * 0.012, 0.009);
-      }
-      const floors = ctx.hi ? 4 : 3;
-      for (let j = 0; j < floors; j++) windows(ctx, ctx.hi ? 3 : 2, 0.037, h / floors * 0.56, x,
-        0.03 + (j + 0.15) * h / floors, 0.007, j === 1 ? 'windowAmber' : 'pastelBlue');
-    });
-    arcade(ctx, 3, 0.198, 0.048, 0.034, 'brick', 0, 0.012, 0.079);
-    addBox(ctx, 0.205, 0.006, 0.038, 'limestone', 0, 0.06, 0.079);
-    if (ctx.hi) {
-      for (let i = -6; i <= 6; i++) addBox(ctx, 0.002, 0.013, 0.002, 'ironDark', i * 0.016, 0.066, 0.096);
-      addBox(ctx, 0.196, 0.003, 0.003, 'ironDark', 0, 0.078, 0.096);
-    }
-  },
-
+  amsterdam_canals: amsterdam,
 
   belem_tower(ctx) {
     addCyl(ctx, 0.149, 0.153, 0.013, 18, 'turquoise');
@@ -376,27 +353,7 @@ export const builders = {
   },
 
 
-  hallgrimskirkja(ctx) {
-    addCyl(ctx, 0.14, 0.15, 0.014, 12, 'graniteLt');
-    addBox(ctx, 0.076, 0.082, 0.151, 'whitewash', 0, 0.014, -0.024);
-    addGableRoof(ctx, 0.151, 0.078, 0.036, 'slateBlue', 0, 0.096, -0.024, HALF_PI);
-    const n = ctx.hi ? 13 : 8;
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      const h = 0.042 + 0.198 * (1 - t) ** 2;
-      for (const s of [-1, 1]) {
-        const x = s * (0.022 + t * 0.091);
-        addCyl(ctx, 0.058 / n, 0.058 / n, h, 6, 'marble', x, 0.014, 0.064 - t * 0.023);
-        addBox(ctx, 0.094 / n, h * 0.93, 0.042, 'limestone', x, 0.014, 0.041 - t * 0.023);
-      }
-    }
-    addBox(ctx, 0.047, 0.247, 0.056, 'whitewash', 0, 0.014, 0.043);
-    windows(ctx, 3, 0.034, 0.079, 0, 0.13, 0.071);
-    addTorus(ctx, 0.013, 0.003, 4, 12, 'ironDark', 0, 0.233, 0.073);
-    addPyramid(ctx, 0.026, 0.064, 'slateBlue', 0, 0.261, 0.043);
-    addBox(ctx, 0.024, 0.045, 0.009, 'archShadow', 0, 0.014, 0.075);
-    if (ctx.hi) addStrut(ctx, [0,0.241,0.075], [0,0.233,0.075], 0.003, 0.003, 'ironDark');
-  },
+  hallgrimskirkja,
 
   stari_most(ctx) {
     addCyl(ctx, 0.148, 0.154, 0.012, 18, 'turquoise');

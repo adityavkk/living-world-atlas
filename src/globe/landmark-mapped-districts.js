@@ -1,3 +1,5 @@
+import { townPlans, townStyles, townRoof } from './landmark-town-roofs.js';
+import { batuClearing } from './landmark-alpine-towns.js';
 import { streetLots } from './landmark-infill.js';
 import { frontage, shibuyaCrossing, taipeiQuarter, gulfCorniche } from './landmark-frontages.js';
 import { towerProfile } from './landmark-tower-profiles.js';
@@ -8,6 +10,7 @@ import data from '../data/districts.json' with { type: 'json' };
 // each district. The illustrated foreground has its own, larger scale.
 // Leave its quays, approach roads and market squares clear on all sides.
 const plans = {
+  ...townPlans,
   shibuya:['Tokyo',.198],taipei_101:['Taipei',.215],kuwait_towers:['Gulf',.215],
   pristina:['Pristina',.214],lviv_rynok:['Ruthenian',.183],
   prizren_bridge: ['Balkan',.53], skopje_bridge:['Macedonian',.54], chisinau_park:['Moldovan',.20],
@@ -21,6 +24,7 @@ const plans = {
 // Wall finishes, roof finishes, typical number of storeys when OSM has
 // no height, and rise of the hipped roof. Flat roofs get parapets instead.
 const styles = {
+  ...townStyles,
   Tokyo:[[0x547289,0x95a8aa,0x474969],[0x405c6e,0x9da1a8,0x606068],10,0],
   Taipei:[[0x408586,0x839786,0xc58970],[0x606a7d,0xc8b589,0x71898a],8,0],
   Gulf:[[0xd8b878,0x7aabad,0x818caa],[0xe5d4bc,0xc1905f,0x9e9874],12,0],
@@ -46,6 +50,16 @@ const styles = {
 export function districtKey(id, name) {
   if (/Tokyo Imperial Palace/i.test(name)) return 'shibuya';
   if (/Pristina National Library/i.test(name)) return 'pristina';
+  if (/historic canals & belfry of bruges/i.test(name)) return 'bruges';
+  if (/antwerp cathedral/i.test(name)) return 'antwerp';
+  if (/minsk upper town/i.test(name)) return 'minsk';
+  if (/trinity college.*dublin/i.test(name)) return 'dublin';
+  if (/vilnius baroque/i.test(name)) return 'vilnius';
+  if (/state hermitage/i.test(name)) return 'petersburg';
+  if (/monte-carlo/i.test(name)) return 'monte_carlo';
+  if (/sainte-anne.*brazzaville/i.test(name)) return 'brazzaville';
+  if (/thimphu tashichho/i.test(name)) return 'thimphu';
+  if (/piazza della libertà/i.test(name)) return 'san_marino';
   if (plans[id]) return id;
   if (/bissau velho/i.test(name)) return 'bissau';
   if (/skanderbeg square/i.test(name)) return 'tirana';
@@ -112,7 +126,7 @@ function fabricMaterial(windows,glass,shutters) {
   return m;
 }
 
-export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,windows}) {
+export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,group,windows}) {
   const [style,inner]=plans[key];
   const [walls,roofs,storeys,roofRise]=styles[style];
   const glass=['KL','Astana','Dubai','Tokyo','Taipei','Gulf'].includes(style);
@@ -129,6 +143,9 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || (sea && height(x,z)<seaLevel+.002)) return false;
+    if (key==='petronas_towers' && batuClearing(x,z)) return false;
+    if (key==='amsterdam_canals' && Math.abs(z-.066)<.069) return false;
+    if (key==='bruges' && Math.abs(z-.077)<.052 && abs(x)<.27)return false;
     if (key==='taipei_101' && abs(x)<.25 && abs(z)<.166) return false;
     if (key==='shibuya' && abs(x)<.116 && z<-.182 && z>-.38) return false;
     if (key==='brandenburg_gate' && (abs(x)<.06 || museumIsland(x,z))) return false;
@@ -149,6 +166,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       polygon.push(new THREE.Vector2(a,b));
     }
     if (polygon.length!==n || high-low>.041)continue;
+    if(key==='thimphu' && high>.074 || key==='hallgrimskirkja' && high>.09)continue;
     x/=n;z/=n;
     const seed=abs(sin(x*112+z*756));
     const r=hypot(x,z);
@@ -156,8 +174,11 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    const cap=style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
     const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline));
+    let w=0,d=0;
+    for(const a of polygon){w=max(w,abs(x-a.x));d=max(d,abs(z-a.y))}
+    districtLot(x,z,min(.055,w),min(.055,d),roof+roofRise);
     const tower=glass && towerProfile(style,polygon,x,z,seed,roof,high);
     const top=tower?.podium ?? roof;
     const floors=max(1,round((top-bottom)/.0067));
@@ -174,7 +195,10 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
     }
     tint.setHex(roofs[round(2*abs(cos(104*x+55*z)))]);
     const base=xyz.length/3;
-    if(roofRise && n===4 && abs(THREE.ShapeUtils.area(polygon))<.0023) {
+    if(townPlans[key]){
+      townRoof(key,polygon,top,high,seed,r,THREE.ShapeUtils.triangulateShape(polygon,[]),
+        {vertex,xyz,tint,indices,quality,put});
+    } else if(roofRise && n===4 && abs(THREE.ShapeUtils.area(polygon))<.0023) {
       for(const a of polygon)vertex(a.x,top,a.y);
       vertex(x,top+roofRise,z);
       for(let j=0;j<4;j++)indices.push(base+j,base+4,base+(j+1)%4);
@@ -183,7 +207,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       for(const a of polygon)vertex(a.x,top,a.y);
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
-    frontage(style,polygon,top,high,seed,{put,quality,r});
+    if (!townPlans[key]) frontage(style,polygon,top,high,seed,{put,quality,r});
     if(tower) tower.draw({vertex,indices,xyz,tint,put,phase});
     if(style==='Tunisian' && r<.70){
       // Whitewashed roof terraces and cobalt shutters along the cliff.
@@ -206,6 +230,7 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   function avenue(x,z,seed,park=false) {
     const cell=round(x*54)*300+round(z*54);
     if(style==='Berlin' && museumIsland(x,z))return;
+    if(key==='petronas_towers' && batuClearing(x,z))return;
     if(planted.has(cell) || (sea && height(x,z)<seaLevel+.001))return;
     planted.add(cell);
     const v=abs(sin(seed*383.21));
@@ -312,6 +337,39 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
       finish(count);
     }
   }
+  // Tile clipping can leave single road sections with no next section
+  // and rounded footprint points on a ridge can collapse to one vertex.
+  // Remove zero-area faces and unreferenced vertices from the batch.
+  let used=0, roadStart=0;
+  const live=new Uint8Array(xyz.length/3);
+  for(let i=0;i<indices.length;i+=3) {
+    if(i===streetStart)roadStart=used;
+    const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+    const ux=xyz[b]-xyz[a],uy=xyz[b+1]-xyz[a+1],uz=xyz[b+2]-xyz[a+2];
+    const vx=xyz[c]-xyz[a],vy=xyz[c+1]-xyz[a+1],vz=xyz[c+2]-xyz[a+2];
+    if((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2<1e-21)continue;
+    for(let j=0;j<3;j++){
+      const k=indices[i+j];
+      indices[used++]=k;
+      live[k]=1;
+    }
+  }
+  indices.length=used;
+  const remap=new Uint32Array(live.length);
+  used=0;
+  for(let i=0;i<live.length;i++) {
+    if(!live[i])continue;
+    remap[i]=used;
+    for(let j=0;j<3;j++){
+      xyz[3*used+j]=xyz[3*i+j];
+      colors[3*used+j]=colors[3*i+j];
+    }
+    uv[2*used]=uv[2*i];uv[2*used+1]=uv[2*i+1];
+    used++;
+  }
+  xyz.length=colors.length=3*used;
+  uv.length=2*used;
+  for(let i=0;i<indices.length;i++)indices[i]=remap[indices[i]];
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
   g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
@@ -319,8 +377,8 @@ export function mappedDistrict(key,{height,sea,seaLevel,quality,put,group,window
   g.setIndex(indices);g.computeVertexNormals();
   const district=new THREE.Mesh(g,fabricMaterial(windows,glass,key==='tunis'));
   district.name='mappedDistrict';
-  district.userData.facadeTriangles=streetStart/3;
-  district.userData.roadTriangles=(indices.length-streetStart)/3;
+  district.userData.facadeTriangles=roadStart/3;
+  district.userData.roadTriangles=(indices.length-roadStart)/3;
   district.receiveShadow=true;
   district.castShadow=quality>0;
   group.add(district);

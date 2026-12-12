@@ -1,3 +1,5 @@
+import { waterside } from './waterside-parts.js';
+import { terrainStrips } from './nature-relief.js';
 import { kunstmuseum } from './kunst-museum.js';
 import { skanderbeg } from './clock-square.js';
 import { CylinderGeometry } from 'three';
@@ -37,7 +39,41 @@ function alexandria(ctx) {
   }
 }
 
+// A screen of octagons and small connecting diamonds, joined by finish
+// so even the full lattice around the upper storeys needs few batches.
+function libraryScreen(ctx) {
+  const frame=terrainStrips(ctx,'pristinaWeave_'+ctx.detail);
+  function bay(dx,dz,x,z,y,lit) {
+    const pos=(u,v,d)=>[x+.001*(dz*u+dx*d),y+.001*v,z+.001*(dz*d-dx*u)];
+    const line=(u,v,a,b,m,w,d)=>{
+      const k=.5*w/Math.hypot(a-u,b-v);
+      const end=(x,y)=>[-1,1].map(s=>pos(x+s*(b-v)*k,y-s*(a-u)*k,d));
+      frame.join(end(u,v),end(a,b),[m]);
+    };
+    const n=ctx.hi?5:3, step=51/n;
+    for(let j=0;j<n;j++) {
+      const u=-25.5+step*(j+.5), r=step*.44;
+      line(u,2,u,19,lit && j%2?'windowAmber':'operaGlass',step*.85,.25);
+      if(ctx.hi)line(u,3,u,18,'ironDark',1,.48);
+      const rows=ctx.hi?2:1;
+      for(let k=0;k<rows;k++) {
+        const v=(k+.5)*21/rows;
+        const points=[[-1,-.4],[-.4,-1],[.4,-1],[1,-.4],[1,.4],[.4,1],[-.4,1],[-1,.4]];
+        for(let i=0;i<8;i++) {
+          const [a,b]=points[i], [c,d]=points[(i+1)%8];
+          line(u+a*r,v+b*r,u+c*r,v+d*r,'titanium',ctx.hi?.87:1.4,1);
+        }
+        if(ctx.hi) for(const s of sides) line(u,v+s*r,u,v+s*5.5,'titanium',1.5,1);
+      }
+    }
+    line(-25,1,25,1,'steel',2,1);
+    for(const s of sides) line(s*25,0,s*25,21,'steel',1.6,1);
+  }
+  return {bay, finish:frame.finish};
+}
+
 function pristina(ctx) {
+  const screen=libraryScreen(ctx);
   // Eleven interlocked volumes. Each carries nine translucent domes.
   const blocks = [[-1,-1,3],[0,-1,5],[1,-1,4],[-2,0,2],[-1,0,4],[0,0,6],
     [1,0,3],[2,0,2],[-1,1,2],[0,1,3],[1,1,2]];
@@ -52,16 +88,38 @@ function pristina(ctx) {
       const lower = blocks.find(([a,b])=>u+dx===a && v+dz===b)?.[2] || 0;
       for(let j=lower;j<floors;j++) {
         const y=0.014+0.021*j, fx=x+dx*0.026, fz=z+dz*0.026;
-        addBox(ctx, 0.051, 0.002, 0.002, 'titanium', fx, y, fz, 0, dx*HALF_PI);
-        if (ctx.hi) for (const s of sides) for (const k of sides) {
-          addStrut(ctx,[fx+s*dz*0.025,y,fz+s*dx*0.025],[fx,y+0.01+k*0.01,fz],0.0015,0.0015,'steel');
-        }
+        if (!u && v===1 && dz===1 && j===0) continue;
+        screen.bay(dx,dz,fx,fz,y,(u+v+j)%3===0);
       }
     }
   }
+  screen.finish();
   stairs(ctx,0.061,0.014,0.101,0.002,0.007,5);
   addBox(ctx,0.048,0.023,0.006,'glassSky',0,0.022,0.069);
   addBox(ctx,0.059,0.004,0.019,'titanium',0,0.045,0.075);
+  const p=waterside(ctx);
+  for(let i=-3;i<=3;i++) {
+    p.slab(i*7,72,24,6,2,19,i%3?'slateBlue':'windowAmber');
+    p.slab(i*7+3,73,24,1.1,1.6,20,'ironDark');
+  }
+  p.slab(0,74,39,46,1,1.6,'titanium');
+  for(const s of sides) p.round(s*25,81,21,1.6,24,'steel');
+  // The freestanding NEWBORN sculpture beside the library.
+  const glyphs=[
+    [[0,0],[0,10],[7,0],[7,10]],[[7,0],[0,0],[0,10],[7,10]],
+    [[0,10],[1,0],[3.5,6],[6,0],[7,10]],[[0,0],[0,10],[5,10],[7,8],[5,5],[0,5],[5,5],[7,2],[5,0],[0,0]],
+    [[0,0],[0,10],[7,10],[7,0],[0,0]],[[0,0],[0,10],[6,10],[7,7],[5,5],[0,5],[7,0]]
+  ];
+  glyphs.push(glyphs[0]);
+  p.slab(-69,89,14,75,8,1.5,'graniteLt');
+  for(const [i,letter] of glyphs.entries()) {
+    const x=-102+10*i;
+    for(let j=1;j<letter.length;j++) {
+      const [a,b]=letter[j-1],[c,d]=letter[j];
+      p.truss([x+a,89,b+15.5],[x+c,89,d+15.5],2.1,3,'gold');
+    }
+    if(i===1) p.slab(x+3,89,19.5,6,3,2,'gold');
+  }
 }
 
 function doha(ctx) {
@@ -321,6 +379,43 @@ function andorra(ctx) {
   addBox(ctx,0.078,0.005,0.076,'emeraldLt',0.063,0.014,0.072);
 }
 
+// The clock bezel, markers and hands sit proud of the masonry on all
+// four sides. Local coordinates follow the orientation of each dial.
+function towerClock(ctx,z,y,halfW,halfD,r,dark=false) {
+  const p=waterside(ctx), ink=dark?'gold':'ironDark';
+  for(let i=0;i<4;i++) {
+    const a=i*HALF_PI, dx=Math.sin(a), dz=Math.cos(a);
+    const pos=(u,v,d)=>[u*dz+dx*d,z-u*dx+dz*d,y+v];
+    const d=(i%2?halfW:halfD);
+    addCyl(ctx,r/1000,r/1000,.0022,24,dark?'ironDark':'marble',dx*d/1000,y/1000,(z+dz*d)/1000,HALF_PI,0,-a);
+    addTorus(ctx,r/1000,.001,5,24,dark?'gold':'ironDark',dx*(d+2)/1000,y/1000,(z+dz*(d+2))/1000,0,a);
+    for(let k=0;k<12;k++){
+      const b=k*Math.PI/6;
+      p.truss(pos(.68*r*Math.sin(b),.68*r*Math.cos(b),d+2.6),pos(.84*r*Math.sin(b),.84*r*Math.cos(b),d+2.6),1,1,ink);
+    }
+    p.truss(pos(0,0,d+3),pos(.45*r,.27*r,d+3),1.6,1.4,ink);
+    p.truss(pos(0,0,d+3),pos(-.6*r,.41*r,d+3),1.3,1.3,ink);
+  }
+}
+
+// Recessed sash windows along the return elevations of the quadrangles.
+function sideBays(ctx,x,z,w,d,n,floors,h) {
+  const p=waterside(ctx);
+  for(let j=0;j<n;j++) {
+    const u=z+(j-(n-1)/2)*d/n;
+    const span=d/n*.51;
+    for(let i=0;i<floors;i++) {
+      const y=14+(i+.22)*h/floors;
+      p.slab(x,u,y,w+2,span,h/floors*.53,(i+j)%4?'operaGlass':'windowAmber');
+      p.slab(x,u,y-1.8,w+4,span+2,2,'travertineLt');
+      if(ctx.hi) {
+        p.slab(x,u,y+h/floors*.32,w+3,span,1.2,'marbleWarm');
+        p.slab(x,u,y,w+3,1,h/floors*.52,'marbleWarm');
+      }
+    }
+  }
+}
+
 function dublin(ctx) {
   for(const s of sides) {
     facade(ctx,s*0.086,-0.024,0.043,0.119,0.074,'graniteLt',3,3);
@@ -332,8 +427,30 @@ function dublin(ctx) {
   addArchedWall(ctx,0.06,0.079,0.05,0.036,0.063,'limestone',0,0.014,0.029);
   for(const y of [0.09,0.123,0.176]) addBox(ctx,0.064,0.006,0.055,'marbleWarm',0,y,0.029);
   addBox(ctx,0.053,0.031,0.047,'graniteLt',0,0.094,0.029);
-  addCyl(ctx,0.011,0.011,0.051,16,'archShadow',0,0.109,0.0035,HALF_PI);
-  addCyl(ctx,0.009,0.009,0.052,16,'marble',0,0.109,0.003,HALF_PI);
+  towerClock(ctx,29,109,26.5,23.5,10);
+  const p=waterside(ctx);
+  for(const s of sides){
+    sideBays(ctx,s*86,-24,43,119,7,3,74);
+    for(const end of sides) {
+      const x=s*24,z=29+end*25;
+      p.round(x,z,14,3.6,74,'marbleWarm',4.5);
+      for(const y of [14,69,85]) p.slab(x,z,y,10,10,5,'travertineLt');
+      p.round(x,z,129,3,5,'limestone');
+      p.oval(x,z,138,3,3,6,'ironBronze');
+      p.oval(x,z,145,2,2,2,'ironBronze');
+    }
+    for(let j=-1;j<=1;j++) {
+      p.slab(s*86,-23+j*41,101,6,8,15,'brick');
+      p.slab(s*86,-23+j*41,115,8,10,2,'ironDark');
+    }
+    portal(ctx,s*.086,.014,.036,.016,.021,'limestone');
+    p.slab(s*86,41,24,1,14,8,'woodWarm');
+    p.slab(s*74,77,17,5,81,1,'limestone');
+  }
+  portal(ctx,0,.014,-.058,.026,.032,'limestone');
+  p.slab(0,-52,14,1.5,13,22,'woodWarm');
+  for(const s of sides) p.slab(s*30,29,35,2,22,29,'graniteLt');
+  p.round(0,29,175,28,5,'travertineLt');
   for(let i=0;i<8;i++) addCyl(ctx,0.003,0.004,0.047,6,'limestone',0.022*Math.cos(i*Math.PI/4),0.129,0.029+0.022*Math.sin(i*Math.PI/4));
   addCyl(ctx,0.008,0.015,0.017,8,'ironBronze',0,0.155,0.029);
   addDome(ctx,0.029,1.1,12,6,'verdigris',0,0.182,0.029);
@@ -431,8 +548,26 @@ function minsk(ctx) {
     addBox(ctx,0.08,0.007,0.04,'travertineLt',0.045*s,0.086,0.039);
     addGableRoof(ctx,0.044,0.083,0.023,'whitewash',0.045*s,0.093,0.039,HALF_PI);
   }
-  addCyl(ctx,0.015,0.015,0.046,12,'ironDark',0,0.145,-0.01,HALF_PI);
-  addCyl(ctx,0.013,0.013,0.047,12,'marble',0,0.145,-0.0105,HALF_PI);
+  const p=waterside(ctx);
+  towerClock(ctx,13,145,22,22,14);
+  sideBays(ctx,0,-22,174,91,5,2,79);
+  for (const y of [106,119,166]) p.slab(0,13,y,47,47,4,'marbleWarm');
+  portal(ctx,0,.019,.036,.030,.044,'travertineLt',false,'woodDark');
+  p.slab(0,43,19,1.2,12,29,'gold');
+  p.slab(0,48,48,22,1,2,'gold');
+  for(const s of sides) {
+    for(let i=0;i<4;i++) {
+      const x=s*(20+19*i);
+      p.slab(x,52,14,13,13,5,'limestone');
+      p.slab(x,52,81,12,12,5,'marbleWarm');
+    }
+    p.oval(45*s,62,101,5,1.6,5,'gold');
+    p.slab(17*s,35,65,3,3,38,'travertineLt');
+    p.slab(15*s,36,73,1.5,1.4,17,'operaGlass');
+    p.round(44*s,85,14,1.5,30,'ironDark');
+    p.oval(44*s,85,45,3,3,4,'lanternWarm');
+  }
+  stairs(ctx,.036,.014,.065,.0018,.006,3);
   addPyramid(ctx,0.027,0.047,'verdigris',0,0.171,0.013);
   addCone(ctx,0.003,0.036,6,'gold',0,0.218,0.013);
 }
@@ -443,22 +578,61 @@ export const civicSites = {
 };
 
 function bruges(ctx) {
-  addBox(ctx,0.204,0.003,0.053,'oceanDeep',0,0.014,0.077);
+  const p=waterside(ctx);
+  addBox(ctx,0.204,0.003,0.053,'oceanDeep',0,0.014,0.077).userData.quayWater=true;
   for(const s of sides) {
     addBox(ctx,0.204,0.01,0.005,'graniteLt',0,0.014,0.077+s*0.028);
     for(let i=0;i<2;i++) {
       const x=s*(0.053+i*0.042), h=0.082-i*0.018;
       facade(ctx,x,-0.022,0.041,0.077,h,i?'sandstone':'brick',2,2);
       addGableRoof(ctx,0.078,0.041,0.036,'slateRoof',x,h+0.018,-0.022,HALF_PI);
-      for(let j=0;j<4;j++) addBox(ctx,0.042-0.01*j,0.01,0.008,'brick',x,h+0.018+j*0.01,0.018);
+      for(let j=0;j<4;j++) {
+        addBox(ctx,0.042-0.01*j,0.01,0.008,'brick',x,h+0.018+j*0.01,0.018);
+        p.slab(x*1000,18,h*1000+27+j*10,43-10*j,9,1.5,'travertineLt');
+      }
+      if(i) sideBays(ctx,x*1000,-22,41,77,4,2,h*1000);
+      const u=x*1000;
+      p.slab(u,22,h*1000+20,6,2,11,'operaGlass');
+      p.slab(u,24,h*1000+32,2,10,2,'woodWarm');
+      portal(ctx,x,.014,.017,.016,.028,'travertineLt');
+      for(const sign of sides) {
+        p.slab(u+sign*10,18,19+h*250,11,1,1.4,'marbleWarm');
+        p.slab(u+sign*10,18,19+h*750,11,1,1.4,'marbleWarm');
+      }
     }
     addArchedWall(ctx,0.081,0.034,0.005,0.053,0.024,'limestone',s*0.019,0.014,0.077,HALF_PI);
   }
   addBox(ctx,0.042,0.004,0.085,'travertine',0,0.048,0.077);
   addBox(ctx,0.062,0.144,0.064,'brick',0,0.014,-0.027);
   for(const y of [0.067,0.117,0.154]) addBox(ctx,0.067,0.005,0.07,'travertineLt',0,y,-0.027);
-  addCyl(ctx,0.017,0.017,0.066,14,'ironDark',0,0.091,-0.06,HALF_PI);
-  addCyl(ctx,0.014,0.014,0.068,14,'gold',0,0.091,-0.061,HALF_PI);
+  towerClock(ctx,-27,91,31,32,15,true);
+  portal(ctx,0,.014,.006,.039,.046,'travertineLt',true,'woodDark');
+  for(let j=-1;j<=1;j++) {
+    const u=j*16;
+    portal(ctx,u/1000,.125,.006,.015,.024,'brick',true);
+    p.slab(0,u-27,126,64,6,20,'archShadow');
+    p.slab(0,u-27,124,66,9,2,'limestone');
+  }
+  for(const s of sides) {
+    p.slab(s*6,17,22,1.2,1.2,21,'ironBronze');
+    p.slab(30*s,-27,110,4,66,46,'travertine');
+    for(let j=0;j<8;j++){
+      const z=38+j*11;
+      p.slab(s*19,z,52,2,2,8,'ironDark');
+    }
+    p.slab(s*19,77,60,2,84,2,'ironDark');
+    p.slab(s*19,77,56,1,84,1,'ironDark');
+    p.round(s*19,39,58,1,9,'ironDark');
+    p.oval(s*19,39,68,2,2,3,'lanternWarm');
+    for(let j=0;j<7;j++) p.slab(0,77+s*(44+j*3),14,38,3.2,37-j*5.2,'limestone');
+  }
+  for(let j=0;j<8;j++) {
+    const a=(j+.5)*Math.PI/4;
+    const x=27.6*Math.sin(a),z=-27+27.6*Math.cos(a);
+    p.slab(x,z,174,1.7,2,34,'travertineLt',a);
+    p.slab(x,z,211,8,2,4,'ironBronze',a);
+    p.slab(x,z,234,12,7,2,'marbleWarm',a);
+  }
   addCyl(ctx,0.029,0.029,0.067,8,'limestone',0,0.159,-0.027);
   for(let i=0;i<8;i++) {
     const a=(i+0.5)*Math.PI/4;
@@ -505,6 +679,41 @@ function balkanSquare(ctx, tirana) {
       facade(ctx,-0.081,z,0.057,0.035,0.036,'woodWarm',3,1);
       addPyramid(ctx,0.021,0.016,'terracotta',-0.08,0.054,z);
     }
+    const p=waterside(ctx);
+    // Open copper-smithing workshops face the fountain. Sorrel and
+    // russet awnings shelter the counters on the edge of the square.
+    for(let i=-2;i<=2;i++){
+      const z=36*i;
+      p.slab(-52,z,14,2,25,27,'woodDark');
+      p.slab(-49,z,15,4,22,18,i%2?'operaGlass':'windowAmber');
+      p.slab(-47,z,14,7,26,8,'woodWarm');
+      p.slab(-45,z,22,11,27,2,'museumBrass');
+      for(const s of sides) {
+        p.slab(-41,z+13*s,14,1.7,1.7,25,'woodDark');
+        p.round(-46,z+s*6,24,2.7,4,'ironBronze',2);
+        p.round(-46,z+s*6,28,1.4,2,'gold');
+      }
+      for(let j=-2;j<=2;j++) p.slab(-46,z+5.6*j,37,16,5.6,2,j%2?'sandLight':'terracotta').rotation.z=-.24;
+    }
+    for(let j=-1;j<=1;j++) {
+      const z=-43+21*j;
+      p.slab(31,z,30,91,9,19,'operaGlass');
+      p.slab(31,z,29,94,12,2,'travertine');
+      p.slab(31,z,31,92,1,18,'limestone');
+      p.slab(31,z,41,92,9,1.4,'limestone');
+      p.slab(31,z,61,91,5,10,'windowAmber');
+    }
+    for(const s of sides) p.slab(x*1000+s*43,-43,16,4,87,6,'travertine');
+    portal(ctx,x,.014,.001,.018,.034,'travertineLt',true,'woodDark');
+    p.round(minaret*1000,-14,142,16,3,'marbleWarm');
+    for(let j=0;j<16;j++) {
+      const a=j*Math.PI/8, u=minaret*1000+14*Math.sin(a), z=-14+14*Math.cos(a);
+      p.slab(u,z,145,2,2,7,'marbleWarm',a);
+      p.slab(u,z,151,6,2,1.6,'marbleWarm',a);
+      if(j%2===0) p.slab(u-Math.sin(a)*4,z-Math.cos(a)*4,155,2,2,8,'archShadow',a);
+    }
+    p.round(minaret*1000,-14,224,.9,9,'gold');
+    p.oval(minaret*1000,-14,230,2,2,2,'gold');
     // The timber Sebilj fountain stands clear of the bazaar roofs.
     addCyl(ctx,0.023,0.026,0.009,8,'limestone',0,0.014,0.079);
     addCyl(ctx,0.013,0.016,0.049,8,'woodWarm',0,0.023,0.079);
@@ -518,7 +727,19 @@ function balkanSquare(ctx, tirana) {
       addBox(ctx,.003,.008,.003,'museumBrass',x,.033,z);
     }
     for(const y of [.027,.043,.069])addCyl(ctx,.018,.018,.002,8,'woodWarm',0,y,.079);
-    for(let j=0;j<3;j++)addDome(ctx,.012,.72,14,6,'slateRoof',x+.065,.065,-.075+j*.032);
+    // The small cupolas cover the porch on the bazaar side.
+    for(let j=-2;j<=2;j++){
+      addDome(ctx,.0093,.82,14,6,'slateRoof',x+j*.019,.061,.012);
+      addCyl(ctx,.0022,.0026,.034,8,'travertine',x+j*.019-.009,.014,.022);
+      addArchedWall(ctx,.015,.024,.002,.008,.017,'travertine',x+j*.016,.051,.0008);
+      addBox(ctx,.006,.011,.002,'operaGlass',x+j*.016,.056,.0012);
+    }
+    for(let j=0;j<12;j++){
+      const a=j*Math.PI/6;
+      addBox(ctx,.008,.012,.002,'operaGlass',x+.042*Math.sin(a),.081,-.043+.042*Math.cos(a),0,a);
+    }
+    addCyl(ctx,.0012,.0019,.012,8,'gold',x,.126,-.043);
+    for(const y of [.13,.145,.17])addCyl(ctx,.011,.011,.002,14,'travertine',minaret,y,-.014);
   }
 }
 

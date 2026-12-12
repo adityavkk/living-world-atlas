@@ -181,12 +181,15 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const { landmark, country: place } = site;
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
-    const composite = ['shibuya','taipei_101'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate'].includes(world.model.modelId);
+    const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate'].includes(world.model.modelId);
     const scaleNote = composite ? 'This illustration brings separate sites together in one view.' : '';
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
       landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
       .filter(Boolean).map(text => /[.!?]$/.test(text.trim()) ? text.trim() : text.trim() + '.').join(' ');
     stage.setAttribute('aria-describedby', 'lx-description');
+    stage.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Home G /'+(world.viewpoint?' V':''));
+    stage.setAttribute('aria-label','3D landmark. Arrows orbit, Shift and arrows pan, plus and minus zoom. Home resets, G switches to Earth, slash searches.'+
+      (world.viewpoint?' V moves to the scenic viewpoint.':''));
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
@@ -439,6 +442,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       else close();
       return;
     }
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!panel.hidden && e.target.closest('[data-site]') && ['Home','End'].includes(e.key)) {
+      e.preventDefault();
+      (e.key==='Home'?resultList.firstElementChild:resultList.lastElementChild)?.focus();
+      return;
+    }
     if (!panel.hidden && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
       const row = e.target.closest('[data-site]');
       const next = e.key === 'ArrowDown' ? (row ? row.nextElementSibling : find('.lx-results button')) :
@@ -451,6 +460,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       if (e.key === 'Enter') find('.lx-results button')?.click();
       return;
     }
+    if (!panel.hidden || !details.hidden) return;
     const keys = { '+': 'in', '=': 'in', '-': 'out', Home: 'reset', v: 'viewpoint', '/': 'search', g: 'globe' };
     const arrows = { ArrowLeft: [-26, 0], ArrowRight: [26, 0], ArrowUp: [0, -26], ArrowDown: [0, 26] };
     if (keys[e.key]) action(keys[e.key]);

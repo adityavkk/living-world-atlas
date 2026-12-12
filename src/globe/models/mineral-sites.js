@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { addCone, addCyl, addTree, attachMesh } from './primitives.js';
 import { terrainStrips } from './nature-relief.js';
 import { waterside } from './waterside-parts.js';
-import { mammal } from './forest-fauna.js';
+import { etoshaFauna } from './etosha-fauna.js';
 import { siteProportions } from './site-forms.js';
 
 const {PI,cos,sin}=Math;
@@ -100,22 +100,6 @@ function basin(ctx,x,z,y,w,d,h,brine,lip,outer) {
   },brine);
 }
 
-function rhino(ctx,p,x,z,y) {
-  const body=(u,v,h,w,d,r,mat='volcanicAsh')=>p.oval(x+u,z+v,y+h,w,d,r,mat);
-  body(0,0,20,23,12,13);
-  body(-12,0,22,13,12.3,14,'granite');
-  body(-26,0,16,14,9,9,'granite');
-  body(-35,0,12,7.6,7,5.5,'volcanicAsh');
-  for(const s of [-1,1]) {
-    for(const u of [-13,13])p.round(x+u,z+7*s,y,4.9,18,'volcanicAsh',4);
-    body(-28,7.8*s,19,1.28,1.28,1.1,'archShadow');
-    body(-20,5*s,25,2.2,1.9,4,'basalt');
-  }
-  for(const [u,h,r] of [[-36,13,3.5],[-30,7,2.5]])
-    addCone(ctx,r*.001,h*.001,8,'travertineLt',(x+u)*.001,(y+16+(u+36)*.54)*.001,z*.001,0,0,.34);
-  p.truss([x+20,z,y+24],[x+26,z,y+9],1.5,1.5,'woodDark');
-}
-
 export function saltFlatMirror(ctx) {
   const p=waterside(ctx);
   const name=ctx.landmark?.name||'';
@@ -124,11 +108,8 @@ export function saltFlatMirror(ctx) {
   basin(ctx,0,etosha?-45:-21,12,etosha?106:120,etosha?66:85,etosha?2:4,etosha||kubu?'saltCrust':pink?'cherryBlossom':/Assal/.test(name)?'turquoise':'saltMirror','saltCrust','travertine');
   if(etosha){
     for(const mesh of ctx.group.children.slice(1)) mesh.userData.mineralCap=true;
-    basin(ctx,-6,54,12,71,41,5,'verdigris','sandstone','steppeGrass');
-    mammal(p,'elephant',-67,10,12,1.04);
-    mammal(p,'elephant',-34,21,12,.55);
-    p.rock(71,38,12,30,21,3,'sandstone');
-    rhino(ctx,p,67,35,12.4);
+    basin(ctx,-6,54,12,71,41,3.7,'turquoise','sandstone','steppeGrass');
+    etoshaFauna(ctx);
     for(const [x,z] of [[-91,-35],[-62,-64],[78,-46],[101,-12]]) p.tree(x,z,12,'acacia',1.05+.15*sin(x));
     for(let i=0;i<19;i++)p.rock(69*cos(i*.31)-6,54+41*sin(i*.31),14,5+2*sin(i),3,3.8,'graniteLt');
     // Reeds and broken rock at the waterline.

@@ -6,6 +6,13 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 
 const cities = {
+  bruges:[51.2088,3.2249], antwerp:[51.2203,4.4015], amsterdam_canals:[52.366,4.889],
+  minsk:[53.904,27.556], tartu_university:[58.381,26.721], krumlov_castle:[48.8125,14.315],
+  rauma_town:[61.128,21.511], sighisoara:[46.2195,24.792], hallgrimskirkja:[64.142, -21.927],
+  dublin:[53.3445,-6.2575], vilnius:[54.6857,25.288], warsaw_castle:[52.248,21.015],
+  stockholm_palace:[59.327,18.071], petersburg:[59.939,30.315], monte_carlo:[43.739,7.427],
+  brazzaville:[-4.2695,15.289], thimphu:[27.49,89.636], san_marino:[43.936,12.447],
+  belgrade_fort:[44.822,20.451], bern_old_town:[46.948,7.451],
   shibuya:[35.6595,139.7005], taipei_101:[25.034,121.5645], kuwait_towers:[29.384,48.0005],
   pristina:[42.657,21.1625], lviv_rynok:[49.842,24.031],
   prizren_bridge:[42.2094,20.7402], skopje_bridge:[41.9962,21.4337],

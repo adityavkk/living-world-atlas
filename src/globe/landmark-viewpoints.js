@@ -1,6 +1,17 @@
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Amsterdam 17th',.256,.034,-.73,.012,.066,.018],
+ ['Historic Canals & Belfry',.354,.061,.49,0,.113,.01],
+ ['Thimphu Tashichho',.317,.075,-.27,.008,.085,0],
+ ['Basilique Sainte-Anne',.399,.015,-.45,0,.112,0],
+ ['Opéra & Place du Casino',.293,.037,.36,0,.064,0],
+ ['Reykjavík Old Harbour',.471,-.126,.34,0,.146,0],
+ ['Tokyo Imperial Palace',.288,.047,.44,.006,.061,.045],
+ ['Pristina National Library',.318,.057,.26,0,.059,.046],
+ ['Baščaršija Historic',.329,.063,-.32,.012,.099,.033],
+ ['Vaduz Städtle',.393,.164,-.33,.027,.084,-.031],
+ ['Bran Castle',.418,.135,.52,0,.115,0],
  ['Brandenburg Gate',.335,-.097,.02,0,.097,0],
  ['Kuala Lumpur Petronas',.536,-.136,-.33,0,.177,0],
  ['Burj Khalifa',.594,-.16,.33,-.009,.191,0],

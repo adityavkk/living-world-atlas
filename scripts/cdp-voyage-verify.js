@@ -309,7 +309,17 @@ async function checkLandmarkExplorer(cdp, touch) {
   await click('nearby');
   const nearby = await cdp.eval(`[...document.querySelectorAll('.lx-results small')].map(n => n.textContent)`);
   if (!nearby.some(text => text.includes('Belgium') && text.includes('km'))) throw new Error('Missing nearby sites');
+  for (const [key, edge] of [['End','last'],['Home','first']]) {
+    await cdp.keyTap(key,key);
+    if (!await cdp.eval(`document.activeElement === document.querySelector('.lx-results button:${edge}-child')`)) {
+      throw new Error('Nearby keyboard navigation failed on ' + key);
+    }
+  }
   await cdp.keyTap('Escape', 'Escape');
+  if (!await cdp.eval("document.activeElement.matches('.lx-stage[aria-keyshortcuts]')")) {
+    throw new Error('Explorer did not restore keyboard focus after Nearby');
+  }
+  console.log('[Nearby keyboard] End, Home, Escape and focus restoration passed');
   if (touch) {
     const gesture = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     await gesture('touchStart', [{ x: 300, y: 500, id: 1 }, { x: 450, y: 500, id: 2 }]);

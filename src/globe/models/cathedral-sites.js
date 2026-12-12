@@ -1,3 +1,4 @@
+import { sainteAnne } from './ceremonial-facades.js';
 import { HALF_PI, addBox, addCyl, addGableRoof, addCone, addDome,
   addStrut, addPyramid, addArchedWall, addTree } from './primitives.js';
 import { portal, sides } from './architecture-details.js';
@@ -60,24 +61,6 @@ function santiago(ctx) {
     addDome(ctx, 0.019, 1.4, 8, 6, 'granite', x, 0.222, 0.063);
     addCone(ctx, 0.006, 0.032, 6, 'gold', x, 0.247, 0.063);
     for (let i=0; i<6; i++) addBox(ctx, 0.055, 0.003*(i+1), 0.006, 'graniteLt', s*(0.056-i*0.006), 0.014, 0.116-i*0.005);
-  }
-}
-
-function brazzaville(ctx) {
-  plaza(ctx, 'sandLight');
-  addBox(ctx, 0.087, 0.051, 0.178, 'sandstone', -0.013, 0.014, -0.009);
-  addGableRoof(ctx, 0.185, 0.103, 0.094, 'emerald', -0.013, 0.065, -0.009, HALF_PI);
-  for (const side of sides) for (let i=0; i<8; i++) {
-    const z = 0.066 - i*0.023;
-    addBox(ctx, 0.091, 0.037, 0.009, 'operaGlass', -0.013, 0.02, z);
-    addStrut(ctx, [-0.013 + side*0.055,0.042,z], [-0.013,0.16,z], 0.003,0.003,'olive');
-  }
-  portal(ctx, -0.013, 0.014, 0.081, 0.046, 0.075, 'marbleWarm', true);
-  addCyl(ctx, 0.013, 0.034, 0.159, 4, 'marbleWarm', 0.049, 0.014, 0.067, 0, Math.PI/4);
-  addCone(ctx, 0.013, 0.098, 4, 'emerald', 0.049, 0.173, 0.067, 0, Math.PI/4);
-  for (let i=0; i<3; i++) {
-    addBox(ctx, 0.005, 0.042, 0.003, 'archShadow', 0.049+(i-1)*0.008, 0.116, 0.079, -0.09);
-    addTree(ctx, 'palm', 0.085, 0.014, 0.009-i*0.041, 0.92);
   }
 }
 
@@ -148,4 +131,4 @@ function skellig(ctx) {
   }
 }
 
-export const cathedralSites = { CO:zipaquira, CZ:kutnaHora, ES:santiago, CG:brazzaville, LT:vilnius, IE:skellig };
+export const cathedralSites = { CO:zipaquira, CZ:kutnaHora, ES:santiago, CG:sainteAnne, LT:vilnius, IE:skellig };

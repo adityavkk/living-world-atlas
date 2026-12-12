@@ -1,4 +1,5 @@
 import { MathUtils } from 'three';
+import { finishInlet, inletMiniature, inletRelief } from './khor-inlet.js';
 import { addCyl } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 import { addDune } from './nature-relief.js';
@@ -6,24 +7,18 @@ import { addDune } from './nature-relief.js';
 const { sin, cos, abs, hypot, max, min }=Math;
 const { smoothstep,lerp }=MathUtils;
 export const tidalStyles={
-  inland_sea:{water:0x00a6b9,sand:0xe9b873,yaw:.59,tilt:18},
+  inland_sea:{water:0x009fb1,sand:0xe8b874,yaw:.34,tilt:16,segments:q=>q===0?158:236,finish:finishInlet},
   turtle_beach:{water:0x267a8f,sand:0xd8ba89,yaw:-.31,tilt:4},
   sandbanks:{water:0x268982,sand:0xf3cb88,yaw:.27,tilt:17},
   fog:{water:0x235667,sand:0xd39753,yaw:.54,tilt:1}
 };
 
 export function tidalRelief(variant,x,z,waves,water) {
+  if(variant==='inland_sea')return inletRelief(x,z,water);
   const u=x+.022*sin(14*z),v=z+.024*cos(16*x);
   const slip=(t)=>1-Math.sqrt(.5+.5*cos(t));
   const rolls=.096*slip(36*v+sin(19*u)+waves)+.024*slip(23*x-17*z);
   const bed=water-.036;
-  if(variant==='inland_sea') {
-    const inlet=hypot((x+.016)/.174,(z-.01)/.10)+.19*waves+.08*cos(x*39+z*10);
-    const channel=abs(x-.063*sin(12*z)+.018*waves)-.047-.11*max(0,z);
-    const shore=min((inlet-1)*.13,max(channel,.014-z));
-    const ridges=rolls+.088*slip(34*x+16*z+waves)*smoothstep(abs(x),.06,.24);
-    return lerp(bed,.019+ridges*smoothstep(shore,0,.076),smoothstep(shore,-.019,.006));
-  }
   if(variant==='sandbanks') {
     const seam=z+.04*sin(x*10)+.012*waves;
     const islets=sin(38*seam+.48*waves)+.56*cos(17*x+2*waves);
@@ -53,13 +48,7 @@ function turtle(p,x,z,s) {
 export function tidalDunes(ctx,variant) {
   const p=waterside(ctx);
   addCyl(ctx,.146,.15,.012,ctx.hi?40:20,variant==='fog'?'oceanDeep':'turquoise');
-  if(variant==='inland_sea'){
-    for(let i=0;i<11;i++){
-      const a=.55+i*.51;
-      addDune(ctx,.092*sin(a),.095*cos(a),.054,.038+.03*abs(sin(a*5)),.05,a,i%2?'sandLight':'ochrePlaza');
-    }
-    return;
-  }
+  if(variant==='inland_sea')return inletMiniature(ctx);
   addDune(ctx,.003,-.071,.114,variant==='fog'?.124:.059,.052,.05,'sandstone');
   if(variant==='sandbanks'){
     for(let j=0;j<3;j++)p.oval((j-1)*24,24+j*28,10,80-j*9,16,6,'sandLight',.24);

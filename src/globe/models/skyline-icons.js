@@ -176,28 +176,122 @@ export function petronas(ctx) {
     const u=-101+6.8*i,v=51+61*sin(i*.154);
     p.tree(u,v,14,i%3?'tropical':'palm',.35+.09*cos(5*i));
   }
-  // A miniature limestone sanctuary and coloured flights represent the
-  // second destination in this paired view, northeast of the park.
-  for(const [x,z,h] of [[55,53,44],[77,51,60],[96,47,51],[109,63,31]]){
-    const ledge=(t,r)=>Array.from({length:13},(_,i)=>{
-      const a=tau*i/13;
-      const span=r*(.9+.09*sin(3*a+x)+.055*cos(5*a+t));
-      return [x+23*span*sin(a),z+20*span*cos(a),13+t*h*(1+.055*cos(4*a+x))];
-    });
-    const toe=ledge(0,1.14), bluff=ledge(.38,1.05), crown=ledge(.88,.78);
-    wall.shell('granite',toe,bluff);
-    wall.shell('graniteLt',bluff,crown);
-    wall.shell('olive',crown,ledge(1,.61),true);
-    p.oval(x,z,14+h*.91,18,16,h*.19,'emerald');
-  }
-  p.oval(74,67,45,14,6,18,'archShadow');
-  for(let i=0;i<18;i++)p.slab(74,110-i*2.38,14,22,2.5,1.74*(i+1),
-    ['crimson','terracotta','gold','emeraldLt','glassSky','slateBlue'][Math.floor(i/3)]);
-  for(const x of [62,86])p.truss([x,111,17],[x,67,49],1.8,1.8,'marbleWarm');
-  p.round(49,92,14,5,18,'gold',6);
-  p.oval(49,92,38,6,4,9,'gold');p.oval(49,92,49,3.9,3.9,4,'gold');
-  p.round(56,92,14,.65,42,'gold');
   wall.finish();
+  // The turntable has room for the two destinations in miniature.
+  // In the explorer the same sanctuary occupies its own wooded district.
+  const start=ctx.group.children.length;
+  batuTemple(ctx);
+  for(const mesh of ctx.group.children.slice(start)) {
+    mesh.position.multiplyScalar(.288);
+    mesh.scale.multiplyScalar(.288);
+    mesh.position.x+=.074;mesh.position.z+=.054;mesh.position.y+=.014;
+    mesh.userData.batuMini=true;
+  }
+}
+
+// Karst, entrance vestibule and flights all share a local coordinate frame.
+// The top landing is 90 above the plaza. Two irregular flanks surround the
+// vaulted mouth, leaving the actual recess clear behind the balustrades.
+export function batuTemple(ctx) {
+  const p=waterside(ctx),rock=cladding(ctx,'batu-limestone');
+  const gold='gold', deep='ironBronze', light='marbleWarm', sides=[-1,1];
+  const cones=[[-76,-32,54,60,152],[10,-51,79,58,207],[80,-20,50,59,171],
+    [-51,20,34,39,148],[50,16,32,39,144],[-101,35,29,44,89],[104,40,29,47,106]];
+  for(const [index,[x,z,w,d,h]] of cones.entries()) {
+    const n=ctx.hi?27:15;
+    const contour=(t,k)=>Array.from({length:n},(_,j)=>{
+      const a=tau*j/n, phase=a*5+index;
+      const r=k*(.92+.083*sin(phase)+.044*sin(a*9+7*t)+.071*cos(a*3+t));
+      return [x+w*r*sin(a)+t*4*cos(index),z+d*r*cos(a),
+        -4+t*(h+4)*(1+.039*sin(phase+4*t)+.05*cos(a*3+index))];
+    });
+    const rows=[[0,1.2],[.17,1.04],[.36,.96],[.6,1.05],[.77,.89],[.9,.78],[1,.49]];
+    let lower;
+    for(const [i,[t,k]] of rows.entries()) {
+      const next=contour(t,k);
+      if(lower) {
+        for(let j=0;j<n;j++) {
+          const l=(j+1)%n;
+          const tint=i===6?'emerald':i===1?'olive':(j+index)%7===2?'graniteLt':j%3?'granite':'volcanicAsh';
+          rock.polygon(tint,lower[j],lower[l],next[l],next[j]);
+          if(i===6)rock.polygon('forestDark',next[j],next[l],[x,z,h+3]);
+        }
+      }
+      lower=next;
+    }
+    // Tall jungle tufts and trailing vines partly expose the limestone.
+    for(let k=0;k<(ctx.hi?12:6);k++) {
+      const a=k*2.4+index, r=k%3===0?.19:.49;
+      p.rock(x+r*w*sin(a),z+r*d*cos(a),h*(.89+.08*sin(a*3)),13+w*.13,13+d*.11,13+h*.052,
+        ['emerald','forestDark','olive'][k%3]);
+    }
+  }
+  // A scalloped vault narrows toward a dark inner chamber.
+  const mouth=(a,t)=>[(25+18*t)*cos(a),55-30*t+2*cos(7*a),
+    88+(47+54*t)*sin(a)*(1+.05*cos(7*a+t))];
+  const n=ctx.hi?24:12;
+  for(let i=0;i<n;i++) {
+    const a=i*PI/n,b=(i+1)*PI/n;
+    const A=mouth(a,0),B=mouth(b,0),C=mouth(b,1),D=mouth(a,1);
+    const inner=([x,,y])=>[x*.82,6,88+(y-88)*.78];
+    rock.polygon(i%3?'granite':'graniteLt',A,D,C,B);
+    rock.polygon('basalt',A,B,inner(B),inner(A));
+    rock.polygon('archShadow',[0,5,88],inner(A),inner(B));
+    rock.polygon('forestDark',D,[D[0],-45,D[2]], [C[0],-45,C[2]],C);
+    if(ctx.hi&&i%3===0)p.rock(...D,9,12,9,'emerald');
+  }
+  p.slab(0,28,0,52,54,90,'granite');
+  p.slab(0,55,86,57,12,4,light);
+  // Three lanes of vividly painted risers with level rest stops.
+  const colours=['crimson','vermilion','ochrePlaza','gold','emeraldLt','emerald','turquoise','glassSky','cobalt','violetBloom','pastelCoral','crimson'];
+  const flights=ctx.hi?48:24;
+  for(let i=0;i<flights;i++) {
+    const t=(i+.5)/flights;
+    p.slab(0,182-122*t,-3,44,122/flights+.04,3+90*(i+1)/flights,colours[Math.floor(t*12)]);
+  }
+  for(const x of [-22,-7,7,22]) {
+    p.truss([x,183,3],[x,60,93],2,2,light);
+    if(ctx.hi||Math.abs(x)>10) for(let k=0;k<=6;k++) {
+      const z=182-122*k/6,y=90*k/6;
+      p.slab(x,z,y,3,3,7,'whitewash');
+      p.oval(x,z,y+8,1.8,1.8,1.8,gold);
+    }
+  }
+  // Gilded Murugan on a lotus plinth. Distinguish the crown, layered
+  // necklaces, hand at the hip and the draped folds of the garment.
+  const x=-55,z=157;
+  p.round(x,z,-4,16,9,'limestone',19);
+  p.round(x,z,5,14,5,gold,16);
+  p.round(x,z,10,7,30,gold,13);
+  p.round(x,z,40,12,23,gold,7);
+  p.oval(x,z,60,13,8,7,gold);
+  for(const s of sides) {
+    p.oval(x+6*s,z+8,12,4,7,2,gold);
+    p.truss([x+s*4,z+6,40],[x+s*9,z+9,12],2,2,deep);
+    p.truss([x+10*s,z,62],[x+16*s,z+1,50],5,6,gold);
+    p.truss([x+16*s,z+1,50],[x+s*(s<0?21:9),z+7,s<0?58:42],5,5,gold);
+    p.oval(x+s*6,z+3,71,1.7,1.5,3,gold);
+    if(ctx.hi) for(let k=0;k<3;k++)p.truss([x+s*8,z+6,63-k*2],[x,z+10,58-k*3],1,1,'museumBrass');
+  }
+  p.round(x,z,65,4,5,gold);
+  p.oval(x,z+1,73,6.3,6,7,gold);
+  p.oval(x,z+6.7,73,1.2,1.3,2,gold);
+  for(let k=0;k<4;k++)p.round(x,z,78+3*k,6-1.3*k,3.5,gold,7-1.3*k);
+  p.oval(x,z,91,1.8,1.8,2,gold);
+  p.round(x-21,z+7,1,.8,85,gold);
+  p.oval(x-21,z+7,87,2.4,1,6,gold);
+  // A stepped Dravidian gateway stands southeast of the staircase.
+  p.slab(60,142,-4,48,29,9,light);
+  for(const s of sides) p.slab(60+14*s,142,5,13,20,20,'faience');
+  for(let k=0;k<5;k++) {
+    const y=25+5*k,w=46-5*k;
+    p.slab(60,142,y,w,22-k*2,2,k%2?'pastelCoral':'turquoise');
+    p.slab(60,142,y+2,w-4,19-k*2,3,'slateBlue');
+    if(ctx.hi) for(const s of [-1,0,1])p.oval(60+s*w*.26,152-k,y+3,1.8,2,2,gold);
+  }
+  p.roof(60,142,50,23,14,6,'vermilion');
+  for(const k of [-1,0,1])p.round(60+k*8,142,55,1.2,4,gold);
+  rock.finish();
 }
 
 export function bayterek(ctx) {

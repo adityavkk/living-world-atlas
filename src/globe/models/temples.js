@@ -1,3 +1,4 @@
+import { thimphu } from './temple-cities.js';
 import { bukhara, yasawi, maleFridayMosque } from './mosque-landmarks.js';
 import { templeGrounds } from './temple-grounds.js';
 import { isfahan, badshahi } from './mosque-squares.js';
@@ -145,6 +146,7 @@ export const temples = {
 
   pagoda_temple(ctx, { variant, form = 0 } = {}) {
     if (form >= 6) return templeGrounds(ctx, form);
+    if (variant === 'dzong' && /thimphu/i.test(ctx.landmark?.name)) return thimphu(ctx);
     if (variant === 'dzong' || variant === 'temple_hall') {
       const dzong = variant === 'dzong';
       addCyl(ctx, 0.145, 0.15, 0.012, 18, dzong ? 'olive' : 'sandLight');

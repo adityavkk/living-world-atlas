@@ -1,5 +1,7 @@
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
+import { streetClearance } from '../src/globe/landmark-camera-clearance.js';
+import { scenicView } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { Raycaster, Vector3 } from 'three';
@@ -177,6 +179,15 @@ function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
   if (landscape.mapped) {
+    assert.equal(typeof landscape.clearance,'function',label+' missing camera clearance');
+    if(landscape.mapped==='amsterdam_canals'||landscape.mapped==='bruges'){
+      const z=landscape.mapped==='bruges'?.077:.066;
+      for(let i=-12;i<=12;i++){
+        const x=i*.015;
+        assert(landscape.terrainHeight(x,z)<landscape.heightAt(x,z)-.004,label+' land across canal');
+        assert(landscape.terrainHeight(x,z-.082)>landscape.heightAt(x,z),label+' missing quay');
+      }
+    }
     const city = landscape.group.getObjectByName('mappedDistrict');
     assert(city?.userData.facadeTriangles > 0 && city.userData.roadTriangles > 0, label + ' missing mapped streets or roofs');
     assert(!mappedSites.has(landscape.mapped), label + ' duplicate district');
@@ -255,9 +266,10 @@ function checkLandscape(landmark, country, model, label) {
     assert(!low.surface,label+' low quality must skip reflection pass');
   }
   if (model.variant==='inland_sea') {
-    for(const z of [-.04,0,.05,.10,.16,.2]) {
-      const centre=.063*Math.sin(12*z);
-      assert(landscape.terrainHeight(centre,z)<.01,label+' blocked tidal channel');
+    for(let i=0;i<=128;i++){
+      const z=-.04+i*.0025;
+      const centre=.083*Math.sin(z*12-.24)+.034*Math.sin(z*5+.24);
+      assert(landscape.terrainHeight(centre,z)<landscape.heightAt(centre,z)-.003,label+' blocked tidal channel');
       for (const x of [-.3,.3]) assert(landscape.terrainHeight(x,z)>.011,label+' missing flanking dune');
     }
   } else if(model.variant==='sandbanks') {
@@ -564,7 +576,16 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
-assert.equal(mappedSites.size, 23, 'Unexpected district coverage ' + [...mappedSites]);
+const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
+assert.equal(viewpoints.length,29);
+for(const view of viewpoints)assert(Object.values(view).every(Number.isFinite));
+const roofs=streetClearance();
+roofs.add(.18,.15,.013,.026,.083);
+const safeHeight=roofs.finish(new Map());
+assert(safeHeight(.18,.15,0,0,.035)>.083,'Camera must clear a building');
+assert(safeHeight(.13,.15,0,0,.035)<.083,'Camera can return to the street');
+assert.equal(safeHeight(0,.15,0,0,.035),0,'No camera lift away from buildings');
+assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
   Math.max(...layouts.values()) + ' uses of the same layout and setting');
