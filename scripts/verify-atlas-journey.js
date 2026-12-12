@@ -12,6 +12,7 @@ import { flightProfile } from '../src/globe/flight-profile.js';
 import { seine } from '../src/globe/landmark-districts.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { arrivalMaps } from '../src/globe/arrival-maps.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
@@ -213,6 +214,17 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const imagery = new RegionalMap({});
   imagery.destination = 'eiffel_tower';
   const port = harbourOf(imagery.destination);
+  // Keep the peripheral survey under the district until its last
+  // feathered edge. A crop here makes a visible ring on both journeys.
+  const { middle, detail } = arrivalMaps.eiffel_tower;
+  const lat=port.lat*Math.PI/180;
+  for (const [region,reach] of [[middle,12],[detail,4]]) {
+    const n=2**region.zoom;
+    const east=(.5+port.lon/360)*n-region.x;
+    const south=(.5-Math.asinh(Math.tan(lat))/(2*Math.PI))*n-region.y;
+    const km=Math.min(east,south,region.span-east,region.span-south)*40030*Math.cos(lat)/n;
+    assert(km>reach,'Paris survey does not cover the camera blend');
+  }
   const axes = harbourFrame(new Quaternion(),port);
   const survey = axes.clone().invert();
   const bridge = new Vector3(0,0,seine(0));

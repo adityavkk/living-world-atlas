@@ -145,9 +145,9 @@ vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
 }
 
 vec3 cropFields(vec2 p) {
-  vec2 warp=p+vec2(.031*sin(p.y*7.+p.x*2.),.054*cos(4.*p.x+2.*p.y));
+  vec2 warp=p+vec2(.008*sin(p.y*7.+p.x*2.),.012*cos(4.*p.x+2.*p.y));
   float belt=sin(2.1*p.x+1.21*p.y)+.48*cos(7.*p.y-3.*p.x);
-  warp+=.27*vec2(sin(.64*p.x+.4*p.y),cos(p.y-.51*p.x));
+  warp+=.046*vec2(sin(.64*p.x+.4*p.y),cos(p.y-.51*p.x));
   vec2 rows=mat2(.94,-.342,.342,.94)*warp;
   if (belt<-.15) rows=mat2(.72,.69,-.69,.72)*warp;
   if (belt>.78) rows=mat2(.98,.2,-.2,.98)*warp;

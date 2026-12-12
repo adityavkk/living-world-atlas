@@ -887,8 +887,8 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
     if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
-    if (flight && (modelId==='porto_bridge' || modelId==='statue_liberty')) {
-      harbourSurface(ground,water,flight,modelId==='porto_bridge');
+    if (flight && (paris || agra || modelId==='porto_bridge' || modelId==='statue_liberty')) {
+      harbourSurface(ground,water,flight,modelId);
     }
     if (halong) bayWater(water,windows);
     if (volcanicId==='pitons') reefShallows(water);

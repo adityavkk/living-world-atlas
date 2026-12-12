@@ -10,7 +10,7 @@ const { lerp, smoothstep } = THREE.MathUtils;
 // valley narrows. Beyond the visible reach the atlas fills the
 // viewport and the local camera can stay inside its normal depth budget.
 export function valleyScale(distance) {
-  return 2 ** (5.8 * smoothstep(distance, 2.01, 2.35) ** 2.2);
+  return 2 ** (5.8 * smoothstep(distance, 2.01, 2.35) ** 2.05);
 }
 
 export function floodplainLift(distance) {

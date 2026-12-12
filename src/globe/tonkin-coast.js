@@ -26,7 +26,10 @@ const arms=[
 ];
 export function shoreOffset(x,z) {
   const w=x+1.18-.34*(z-.75);
-  const catBa=.564-hypot(w, .89*(z-.77))+.058*sin(21*x+7*z)+.046*cos(29*z-4*x);
+  const catBa=max(.535-hypot(w,.92*(z-.77)),.23-hypot(x+1.04,.81*(z-.41)),
+    .15-hypot(x+.91,1.5*(z-.60)),.128-hypot(.75*(x+.64),z-.83))
+    -.09*max(0,1-hypot(x+.83,1.7*(z-.51))/.146)
+    +.019*sin(34*x+9*z)+.014*cos(51*z-13*x)+.009*sin(79*x+29*z);
   let shore=max(beach(x)-z,catBa);
   {
     const px=x+.021*sin(43*z)+.008*sin(106*z);
@@ -49,8 +52,11 @@ float tonkinShore(vec2 p){
     return `if(x<=${num(u)}) coast=${num(b)}+(x-(${num(a)}))*(${num((v-b)/(u-a))}); else `;
   }).join('')} coast=-1.06;
   coast+=.018*sin(33.*x)+.009*cos(71.*x)+.012*sin(17.*x);
-  float catBa=.564-length(vec2(x+1.18-.34*(z-.75),.89*(z-.77)))+
-    .058*sin(21.*x+7.*z)+.046*cos(29.*z-4.*x);
+  float catBa=max(max(.535-length(vec2(x+1.18-.34*(z-.75),.92*(z-.77))),
+    .23-length(vec2(x+1.04,.81*(z-.41)))),max(.15-length(vec2(x+.91,1.5*(z-.60))),
+    .128-length(vec2(.75*(x+.64),z-.83))))
+    -.09*max(0.,1.-length(vec2(x+.83,1.7*(z-.51)))/.146)
+    +.019*sin(34.*x+9.*z)+.014*cos(51.*z-13.*x)+.009*sin(79.*x+29.*z);
   float shore=max(coast-z,catBa);
   {
     float px=x+.021*sin(43.*z)+.008*sin(106.*z);
@@ -61,4 +67,47 @@ float tonkinShore(vec2 p){
     }`).join('')}
   }
   return shore;
+}`;
+
+// The partly submerged ridges run in groups along the coast. Keep a
+// lane to the junk from the south, and a second east-west ferry route.
+export const ridges=[
+  [-1.33,-.07,.11,.155],[-1.14,-.09,.068,.097],[-1.03,.045,.10,.086],
+  [-.92,.101,.06,.09],[-.85,.153,.048,.094],[-.77,.21,.041,.054],
+  [-.879,-.117,.059,.092],[-.64,-.102,.11,.149],[-.475,-.034,.043,.078],
+  [-.405,-.161,.067,.149],[-.30,-.14,.047,.083],[-.34,.009,.043,.047],
+  [-.785,.384,.054,.053],[-.669,.456,.051,.086],[-.604,.552,.068,.065],
+  [-.555,.648,.04,.048],[-.461,.605,.059,.069],[-.351,.748,.067,.09],
+  [-.479,.366,.074,.075],[-.354,.305,.059,.055],[-.282,.271,.036,.045],
+  [-.264,.53,.078,.069],[-.153,.639,.041,.043],[-.132,.849,.05,.078],
+  [-.063,.466,.034,.037],[-.036,.381,.027,.028],
+  [.292,-.266,.074,.15],[.435,-.331,.101,.181],[.579,-.39,.046,.083],
+  [.711,-.349,.082,.155],[.816,-.395,.039,.095],[.978,-.441,.053,.087],
+  [1.177,-.251,.12,.206],[1.039,-.158,.07,.157],[.904,-.053,.063,.109],
+  [.795,.046,.052,.07],[.651,.119,.07,.094],[.522,.107,.043,.05],
+  [.374,.155,.045,.042],[.448,.203,.027,.025],
+  [.477,.376,.054,.067],[.543,.469,.038,.042],[.59,.571,.07,.06],
+  [.731,.496,.057,.058],[.802,.402,.079,.078],[.91,.31,.066,.111],
+  [1.028,.201,.047,.073],[1.14,.123,.076,.094],[1.278,.142,.118,.149],
+  [.964,.74,.059,.077],[1.043,.813,.104,.118],[.436,.868,.062,.057]
+];
+
+// Print outlines of the same ridges on the airborne chart. Cull by
+// sector so the flight shader only visits the nearby tower silhouettes.
+const sectors = new Map();
+for (const [x,z,r] of ridges) {
+  if (shoreOffset(x,z)>-r*.68) continue;
+  const key=Math.floor(x*2);
+  if (!sectors.has(key)) sectors.set(key,[]);
+  sectors.get(key).push([x,z,r]);
+}
+
+export const bayChartGLSL=shoreGLSL+`
+float bayChart(vec2 p) {
+  float land=tonkinShore(p);
+  ${[...sectors].map(([i,group])=>`
+  if(abs(p.x-(${num(i*.5+.25)}))<.42) {
+    ${group.map(([x,z,r])=>`land=max(land,${num(r)}-length((p-vec2(${num(x)},${num(z)}))*vec2(1.,1.26)));`).join('\n    ')}
+  }`).join('')}
+  return land;
 }`;

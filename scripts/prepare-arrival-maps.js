@@ -8,7 +8,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import Pbf from 'pbf';
 
 const require = createRequire(new URL('../.cache/geo/', import.meta.url));
-const { createCanvas } = require('@napi-rs/canvas');
+const { createCanvas, Path2D } = require('@napi-rs/canvas');
 const sharp = require('sharp');
 const source = JSON.parse(fs.readFileSync('src/data/districts.json')).source;
 const requested = process.argv.slice(2);
@@ -52,7 +52,10 @@ async function draw(input) {
   const span = region.span ?? 5;
   // Keep the original Paris region at 1500 px beside the enlarged banks.
   const compact = region.detail && region.name !== 'paris';
-  const side = zoom>10 ? 1536/span : compact ? 192 : Math.min(300,Math.floor(2048/span));
+  // Resolve the actual courtyards on the last approach to Champ de Mars.
+  // Pack the intermediate survey above the regional map in the same texture.
+  const seine = zoom>10 && region.name === 'paris';
+  const side = seine ? (zoom === 12 ? 201 : 384) : zoom>10 ? 1536/span : compact ? 192 : Math.min(300,Math.floor(2048/span));
   const canvas = createCanvas(span*side,span*side), ctx = canvas.getContext('2d');
   ctx.fillStyle = region.name === 'agra' ? '#b9a46e' : '#88975d';
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -80,21 +83,34 @@ async function draw(input) {
         const style = styles[f.properties.class] ?? styles.other;
         if(!style || f.type===1)continue;
         const scale=side/layer.extent;
-        ctx.beginPath();
-        for (const line of f.loadGeometry()) {
+        const shape = new Path2D();
+        const lines = f.loadGeometry();
+        for (const line of lines) {
           for(let j=0;j<line.length;j++){
             const p=line[j];
-            if(j)ctx.lineTo(p.x*scale,p.y*scale);
-            else ctx.moveTo(p.x*scale,p.y*scale);
+            if(j)shape.lineTo(p.x*scale,p.y*scale);
+            else shape.moveTo(p.x*scale,p.y*scale);
           }
         }
         if (f.type===3) {
-          ctx.fillStyle=style;
-          ctx.fill('evenodd');
+          if (seine && name==='building') {
+            // The red channel encodes zinc roof pitches. A cool offset
+            // eave beneath each footprint gives the blocks relief even
+            // when the street is still only a few pixels across.
+            const p=lines[0][0];
+            const tone=Math.abs((p.x*23+p.y*47)%43);
+            ctx.save();
+            ctx.translate(2,1);
+            ctx.fillStyle='#503c34';
+            ctx.fill(shape,'evenodd');
+            ctx.restore();
+            ctx.fillStyle='rgb('+(131+tone)+',78,55)';
+          } else ctx.fillStyle=style;
+          ctx.fill(shape,'evenodd');
         } else {
           ctx.strokeStyle=style[0];
-          ctx.lineWidth=style[1];
-          ctx.stroke();
+          ctx.lineWidth=style[1]*(seine && zoom === 14 ? 1.28 : 1);
+          ctx.stroke(shape);
         }
       }
     }
@@ -183,6 +199,11 @@ async function draw(input) {
     dst.fillRect(0,0,image.width,image.height);
     dst.drawImage(canvas,0,district.height-canvas.height);
     dst.drawImage(district,canvas.width,0);
+    if (region.middle) {
+      const middle=await draw({name:region.name,...region.middle});
+      if (middle.height+canvas.height!==image.height) throw Error('Invalid arrival map packing');
+      dst.drawImage(middle,0,0);
+    }
   }
   const quality = compact ? 77 : region.name === 'agra' ? 73 : 85;
   await sharp(image.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));

@@ -1,4 +1,4 @@
-import { shoreGLSL } from './tonkin-coast.js';
+import { bayChartGLSL } from './tonkin-coast.js';
 import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL, yamunaGLSL, yamunaFields } from './river-courses.js';
 import * as THREE from 'three';
 
@@ -41,7 +41,7 @@ export function approachLayer(uniforms) {
       uniform highp sampler3D grain;
       ${yamunaGLSL}
       ${yamunaFields}
-      ${shoreGLSL}
+      ${bayChartGLSL}
       // The farm and orchard pattern remains available before any regional
       // texture arrives. Sample at the river's scale so the land and water
       // move together as the camera passes through the cloud deck.
@@ -60,8 +60,8 @@ export function approachLayer(uniforms) {
       vec3 tonkinMoonlight(float coast,vec2 bay) {
         float shelf=smoothstep(-.32,.012,coast);
         float ridge=texture(grain,vec3(.047*bay,.48)).r;
-        vec3 channel=vec3(.006,.033,.077)+vec3(.004,.039,.021)*shelf;
-        vec3 cape=vec3(.054,.112,.066)*(.67+.81*ridge);
+        vec3 channel=vec3(.006,.042,.103)+vec3(.006,.049,.020)*shelf;
+        vec3 cape=vec3(.087,.157,.09)*(.54+.97*ridge);
         return mix(channel,cape,smoothstep(-.007,.024,coast));
       }
       float moonlitCoast(float height){
@@ -157,13 +157,15 @@ export function approachLayer(uniforms) {
             if (paris>.5) {
               // Retain the actual gardens and bridges. Only their outer
               // blocks meet the chart until they subtend a few pixels.
-              float district=length(quay*vec2(1.39,1.05))+.078*(plume-.5);
+              float district=length(quay*vec2(1.39,1.05));
+              // Let individual streets reach into the next quarter.
+              district+=.17*(texture(grain,vec3(quay*2.6,.48)).r-.5);
               // At Alma the mapped Seine starts curling east. Meet it
               // upstream of the turn, before it enters at the top edge.
               float alma=smoothstep(.35,.62,quay.x)*(1.-smoothstep(.02,.48,quay.y));
               float border=1.29*(1.-smoothstep(1.735,1.845-.076*alma,altitude));
               float distant=smoothstep(1.889,1.986,altitude);
-              high=smoothstep(.79+border,1.09+border,district+1.14*distant);
+              high=smoothstep(.69+border,1.15+border,district+1.26*distant);
             } else {
               float edge=length(quay)+.07*(plume-.5);
               float margin=smoothstep(1.12,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);
@@ -173,14 +175,14 @@ export function approachLayer(uniforms) {
           }
           if(limestoneBay>.5) {
             vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
-            float coast=tonkinShore(bay);
+            float coast=bayChart(bay);
             // Use one broad land/sea blend. Revealing a narrow strip of
             // terrain early produces a bright fringe around the shoreline.
-            high=smoothstep(1.76+rim,2.018+rim,altitude);
+            high=smoothstep(1.81+rim,2.04+rim,altitude);
             float shallows=smoothstep(-.33,.08,coast);
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
-            vec3 cape=mix(sea,land,smoothstep(-.058,.072,coast));
+            vec3 cape=mix(sea,land,smoothstep(-.012,.032,coast));
             cape=mix(cape,tonkinMoonlight(coast,bay),night);
             float relief=mix(.79*(1.-smoothstep(1.93,2.01,altitude)),moonlitCoast(altitude),night);
             map=mix(map,cape,relief);
@@ -214,10 +216,10 @@ export function approachLayer(uniforms) {
             // can resolve. A missing inset uses exactly the same course.
             float reveal=1.-smoothstep(2.314,${YAMUNA_APPROACH},altitude);
             float width=.074+.012*sin(x*13.)+.008*cos(x*22.)+.005*sin(x*34.);
-            width+=.0043*(scale-1.);
+            width+=.0036*(scale-1.);
             float blur=max(.006+.002*scale,.54*fwidth(lot.y-trunk));
             float channel=1.-smoothstep(width-blur,width+blur,bank);
-            float inner=1.-smoothstep(2.29,2.386,altitude);
+            float inner=1.-smoothstep(2.301,2.396,altitude);
             vec3 valley=alluvium(lot,bank);
             vec3 water=mix(vec3(.028,.129,.164),vec3(.063,.223,.233),smoothstep(.0,width,bank));
             // Keep relief and soil tones from the satellite at the outer
@@ -245,7 +247,7 @@ export function approachLayer(uniforms) {
         if (night>.5 && limestoneBay>.5 && surface>=1.) {
           vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
           float moon=moonlitCoast(altitude)*(1.-alpha);
-          vec3 lit=tonkinMoonlight(tonkinShore(bay),bay);
+          vec3 lit=tonkinMoonlight(bayChart(bay),bay);
           color=(color*alpha+lit*moon)/max(.0001,alpha+moon);
           alpha+=moon;
         }
@@ -253,7 +255,7 @@ export function approachLayer(uniforms) {
         // just the remaining scene contribution, leaving the globe and
         // the cloud lighting alone on both the descent and the return.
         float shade=night*(1.-alpha)*mix(.36*smoothstep(0.,.4,approach)
-            *(1.-smoothstep(1.82,1.97,altitude)),.31*smoothstep(1.08,1.93,altitude),bayOpening)*(1.-.83*harbour);
+            *(1.-smoothstep(1.82,1.97,altitude)),.15*smoothstep(1.08,1.93,altitude),bayOpening)*(1.-.83*harbour);
         color=(color*alpha+vec3(.003,.008,.022)*shade)/max(.0001,alpha+shade);
         gl_FragColor=vec4(color,alpha+shade);
         #include <colorspace_fragment>

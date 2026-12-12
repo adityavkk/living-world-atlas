@@ -355,7 +355,7 @@ export const EARTH_FRAG = /* glsl */ `
       float width = float(packedPort ? dims.x-dims.y : dims.x);
       if (packedPort && abs(uHarbour.z)>.0001) {
         if (uHarbour.w>.5) {
-          if (uHarbour.w<36.) districtInk=parisChart(harbourKm,vec2(dims));
+          if (uHarbour.w<85.) districtInk=parisChart(harbourKm,vec2(dims));
         } else {
           vec2 pos = vec2(harbourUV.x,north+.5)*1024.;
           vec2 spanKm=uHarbour.z>0. ? vec2(.0072) : vec2(.0193);
@@ -676,12 +676,22 @@ export const EARTH_FRAG = /* glsl */ `
           vec3 lamps=mix(vec3(.78,.37,.13),vec3(.61,.52,.37),parcel)
             *(boulevard+quarter+windows);
           vec3 slate=mix(vec3(.014,.029,.047),vec3(.039,.042,.064),district);
+          // Keep blue ambient light on the same roofs as they recede.
+          // Reserve amber for the windows instead of tinting entire wards.
+          if (uHarbour.w>.5) {
+            slate=mix(vec3(.011,.023,.046),vec3(.015,.032,.067),district);
+            lamps*=mix(.48,1.,road);
+          }
           moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
           cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);
         }
         // Gently damp cold moonlight blue floor under luminous city glow so warm amber outskirts stay rich
         float coolDamp = 1.0 - cityCover * 0.52 * (1.0 - uLensOpacity);
         float greenDamp = 1.0 - cityCover * 0.22 * (1.0 - uLensOpacity);
+        if (uHarbour.w>.5) {
+          coolDamp=mix(coolDamp,1.,mapInset.a);
+          greenDamp=mix(greenDamp,1.,mapInset.a);
+        }
         vec3 nightSide =
           moonlitTerrain * vec3(1.0, greenDamp, coolDamp) +
           cityLights * mix(1.0, 0.40, uLensOpacity);
