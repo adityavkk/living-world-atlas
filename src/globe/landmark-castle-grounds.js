@@ -1,3 +1,4 @@
+import { gaujaBluffs, gaujaBed } from './landmark-gauja.js';
 import { MathUtils } from 'three';
 const {sin,cos,abs,min,max,hypot,PI}=Math;
 const {smoothstep,lerp}=MathUtils;
@@ -5,14 +6,32 @@ const sites=[
   [/kuressaare/i,'saare',.36,13], [/ambohimanga/i,'rova',-.42,7],
   [/gravensteen/i,'ghent',-.41,11], [/malbork/i,'nogat',.48,9],
   [/kronborg/i,'sound',.36,14], [/mir castle/i,'mir',.42,15],
-  [/turaida/i,'gauja',-.31,6]
+  [/turaida/i,'gauja',.59,17]
 ];
+const descriptions={
+  sound:'Copper spires overlook the strait. A bridge crosses the moat to a gateway framed by stone scrolls.',
+  saare:'A narrow watchtower rises above the broad defence tower. Beyond the moat, three windmills stand against the sea.',
+  ghent:'The Lieve curves around a crenellated keep. A wooden footbridge leads to the stepped gables on the opposite quay.',
+  gauja:'The castle stands on a wooded ridge. Canoes pass the exposed bands of red sandstone on the opposite bank.',
+  mir:'Five patterned brick towers frame a courtyard. A lakeside path leads past an orchard to the chapel.',
+  rova:'A stone disc rests beside the gate. The path climbs through trees to two steeply roofed royal houses.',
+  nogat:'A covered passage leads away from the brick cloister. Beyond the bridge, tiled houses follow the Nogat.'
+};
 const stone=0xd6c8ac, wood=0x704d34,ivory=0xf2dfbf,iron=0x3f505b;
 
 // The moats use a softened, diagonally clipped square. Following the
 // same contour for walls and water keeps masonry out of the channel.
 function rampart(x,z){
-  return max(abs(x),abs(z),.62*(abs(x)+abs(z)));
+  const u=max(abs(x),abs(z)),v=min(abs(x),abs(z));
+  // The curtain steps into the flank before projecting to a sharp salient.
+  return u-.047*smoothstep(v,.077,.161);
+}
+function outerCanal(x,z) {
+  const east=abs(x-.236-.015*sin(9*z))-.049;
+  const south=abs(z-.212+.014*cos(6*x))-.043;
+  // A narrower arm of the Lieve passes behind the castle.
+  const moat=max(abs(hypot(x*1.03,z)-.18)-.027,min(x-.005,z+.017));
+  return min(east,south,moat);
 }
 export function castleGrounds(name,level){
   const result=sites.find(([re])=>re.test(name));
@@ -31,13 +50,12 @@ export function castleGrounds(name,level){
     }
     let edge, grade=bank;
     if(id==='gauja'){
-      edge=abs(z+.425+.12*sin(6*x+.3))-.065;
-      grade=bank-.093*smoothstep(hypot(x*.47,z),.147,.31)+max(0,.58*y+.041*waves)*smoothstep(r,.45,.96);
+      ({edge,grade}=gaujaBed(x,z,bank,y,waves));
     } else if(id==='nogat'){
       edge=abs(x+.277+.051*sin(z*4))-.078;
       grade+=smoothstep(r,.165,.86)*(.016+.012*waves);
     } else if(id==='ghent'){
-      edge=min(abs(x-.236-.015*sin(9*z))-.049,abs(z-.212+.014*cos(6*x))-.043);
+      edge=outerCanal(x,z);
     } else if(id==='mir'){
       edge=hypot(x*.76,z+.457)-.281+.018*waves;
       grade+=.26*y*smoothstep(r,.2,.75);
@@ -49,7 +67,8 @@ export function castleGrounds(name,level){
     }
     return lerp(datum-.018,grade,smoothstep(edge,-.01,.011));
   }
-  function draw({put,height,box,shaft,beam,lamp,lime,crowd,house},density){
+  function draw({put,height,box,shaft,beam,lamp,lime,crowd,house},density,group){
+    if(id==='gauja')gaujaBluffs(group,height,datum,put,density);
     const pine=(x,z,i,h)=>{
       const y=height(x,z);
       shaft(x,z,y-.001,.0018,h*.73,wood);
@@ -70,22 +89,34 @@ export function castleGrounds(name,level){
       for(const s of [-1,1])box(x+s*v*w*.48,z+s*u*w*.48,level+.016,.0018,len,.0016,wood,u*PI/2);
     };
     if(id==='saare'||id==='sound'){
-      const vertices=[[.098,.159],[.143,.166],[.166,.143],[.159,.098],[.148,.084],[.148,-.084]];
+      const vertices=[[.088,.175],[.181,.181],[.175,.088],[.151,.092],[.143,.078],[.143,-.078]];
       for(let i=0;i<4;i++){
         const a=i*PI/2;
         const pts=vertices.map(([x,z])=>[x*cos(a)+z*sin(a),z*cos(a)-x*sin(a)]);
-        pts.push([.159*cos(a)-.098*sin(a),-.098*cos(a)-.159*sin(a)]);
-        for(let j=0;j<6;j++){
+        pts.push([.151*cos(a)-.092*sin(a),-.092*cos(a)-.151*sin(a)],
+          [.175*cos(a)-.088*sin(a),-.088*cos(a)-.175*sin(a)]);
+        for(let j=0;j<pts.length-1;j++){
           const [x,z]=pts[j],[u,v]=pts[j+1];
           if(i===3&&j===4){
-            for(const s of [-1,1])box(.05*s,.148,level,.066,.007,.017,stone);
+            for(const s of [-1,1])box(.048*s,.143,level,.063,.007,.017,stone);
             continue;
           }
-          for(let k=0;k<4;k++){
-            const t=1-.008*k;
-            beam(x*t,z*t,level+.003+.004*k,u*t,v*t,level+.003+.004*k,.006,k===3?0x799446:stone);
+          for(let k=0;k<5;k++){
+            const t=1-.014*k;
+            beam(x*t,z*t,level+.003+.004*k,u*t,v*t,level+.003+.004*k,.009,k===4?0x799446:stone);
           }
         }
+      }
+      for(const s of [-1,1])for(const t of [-1,1]){
+        const x=s*.138,z=t*.138;
+        box(x,z,level,.055,.055,.011,0x809c50);
+        shaft(x,z,level+.01,.012,.016,0x9b9486);
+        shaft(x,z,level+.026,.013,.0027,stone);
+        for(let j=0;j<9;j++){
+          const a=j*2*PI/9;
+          box(x+.011*sin(a),z+.011*cos(a),level+.028,.004,.004,.004,stone,a);
+        }
+        lamp(x-.02*s,z-.02*t);
       }
       bridge(0,.193,.027,.139);
       for(let i=0;i<18;i++){
@@ -143,7 +174,8 @@ export function castleGrounds(name,level){
       for(let j=0;j<16;j++){
         const z=-.475+.038*j;
         const x=.328;
-        const w=.035,h=.04+.029*abs(cos(j*17));
+        const w=.035,h=.029+.018*abs(cos(j*17));
+        if(outerCanal(x,z)<.025)continue;
         house(x,z,-PI/2,w,.046,h,[0xb06745,0xf0ce94,0xa3573e,0xebdeba][j%4],iron,3,j,true);
         for(let k=0;k<4;k++)box(x-.022,z,height(x,z)+h+.002+k*.004,w-.008*k,.006,.005,j%2?stone:0xb57144,PI/2);
         lamp(.293,z);
@@ -162,9 +194,9 @@ export function castleGrounds(name,level){
       for(let j=0;j<15;j++)for(let i=-16;i<17;i++){
         const x=.051*i+.009*sin(4*j),z=.318-j*.077;
         if(abs(x)<.17 && abs(z)<.185 || abs(x-.326)<.039 || abs(x)<.035 && z>.19 || abs(z)<.036 && x>.18) continue;
-        if(abs(x-.236-.015*sin(9*z))<.081 || abs(z-.212+.014*cos(6*x))<.078)continue;
+        if(outerCanal(x,z)<.039)continue;
         if(abs(x)<.072 && abs(z+.364)<.069)continue;
-        const h=.024+.028*abs(sin(i*4.7+j));
+        const h=.017+.017*abs(sin(i*4.7+j));
         const y=height(x,z);
         box(x,z,y-.003,.047,.052,h+.003,[0xc9af92,0xdb9574,0x9e5e42,0xe3c7ab][abs(i+j)%4],0,'block');
         for(const s of [-1,1])
@@ -319,10 +351,11 @@ export function castleGrounds(name,level){
       const y=height(x,z);
       if(id==='mir' && x<-.185 && z<0 && z>-.12 || id==='ghent' && (z<.3 || x>.184) || id==='nogat' && z>0 && abs(x)<.11) continue;
       if((sea&&y<datum+.004) || abs(x)<.048 && z>0 || id==='ghent'&&x>.26 || (z<-.251 && z>-.62 && abs(x)<.49 && id!=='gauja' && id!=='mir' && !red))continue;
-      const scale=(z>.12 && r<.32?.58:1)*(.95+1.18*noise(i+282));
+      if(id==='gauja' && z<-.11 && (abs(y-height(x,z-.012))>.009 || abs(y-height(x,z+.01))>.01))continue;
+      const scale=(z>.12 && r<.32?.58:1)*(.95+1.18*noise(i+282))*(id==='gauja'&&z<-.11?.6:1);
       if(!red && id!=='ghent' && i%3===2)pine(x,z,i,scale*.043);
       else lime(x,z,i,scale*(red?1.52:1.21));
     }
   }
-  return {id,sea,datum,terrain,draw,yaw,tilt};
+  return {id,sea,datum,terrain,draw,yaw,tilt,description:descriptions[id]};
 }

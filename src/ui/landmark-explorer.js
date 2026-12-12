@@ -181,7 +181,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const { landmark, country: place } = site;
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
-    const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','vigan_street','wat_arun','hagia_sophia','qaboos_mosque'].includes(world.model.modelId) || /Beirut Corniche/.test(landmark.name);
+    const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','taj_mahal','odesa_opera','vigan_street','wat_arun','hagia_sophia','qaboos_mosque'].includes(world.model.modelId) || /Beirut Corniche/.test(landmark.name);
     const scaleNote = composite ? 'This illustration brings separate sites together in one view.' : '';
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
       landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
@@ -189,7 +189,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     stage.setAttribute('aria-describedby', 'lx-description');
     stage.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Home G /'+(world.viewpoint?' V':''));
     stage.setAttribute('aria-label','3D landmark. Arrows orbit, Shift and arrows pan, plus and minus zoom. Home resets, G switches to Earth, slash searches.'+
-      (world.viewpoint?' V moves to the scenic viewpoint.':''));
+      (world.viewpoint?' V switches between the scenic viewpoint and your previous view.':''));
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
@@ -334,7 +334,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         else { world.zoom = world.far; world.spin = false; }
         break;
       case 'viewpoint': world.goToViewpoint(); mode = 'orbit'; break;
-      case 'reset': world.reset(); mode = 'orbit'; break;
+      case 'reset': world.reset(true); mode = 'orbit'; break;
       case 'play': world.spin = !world.spin; break;
       case 'orbit': case 'pan': mode = id; world.spin = false; break;
     }
@@ -370,10 +370,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
     const closeUp = !orbital && world.distance < world.home * 0.79;
-    const state = [orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, panel.hidden].join();
+    const state = [orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, panel.hidden, !!world.beforeScenic].join();
     if (state === lastState) return;
     lastState = state;
-    control('viewpoint').hidden = !world.viewpoint || orbital || world.flight;
+    const scenic = control('viewpoint');
+    scenic.hidden = !world.viewpoint || orbital || world.flight;
+    scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
+    scenic.title = world.beforeScenic ? 'Restore previous view (V)' : 'Scenic viewpoint (V)';
     find('.lx-map-credit').hidden = !world.land.mapped || orbital || !panel.hidden;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
     if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);

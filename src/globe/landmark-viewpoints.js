@@ -2,10 +2,17 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
- ['Odesa Opera Theatre',.363,.201,.2,.008,.059,.017],
+ ['Kuressaare Episcopal',.369,.265,-.24,0,.075,.032],
+ ['Kronborg Castle',.373,.226,-.218,.004,.063,.04],
+ ['Gravensteen Castle',.373,.195,.71,.037,.055,.019],
+ ['Gauja National Park',.539,.18,2.36,-.02,.041,-.131],
+ ['Mir Castle Complex',.364,.374,-2.88,.02,.044,-.031],
+ ['Malbork Teutonic',.467,.19,-1.12,-.02,.067,.012],
+ ['Royal Hill of Ambohimanga',.294,.286,.057,0,.048,.033],
+ ['Odesa Opera Theatre',.598,.37,.31,.024,.036,.073],
  ['Ségou Niger Riverfront',.305,.082,.39,.01,.051,.037],
  ['Taipei 101',.215,.059,0,-.17,.056,.041],
- ['Venetian Walls & Old Town of Nicosia',.298,.284,-.45,.003,.047,-.014],
+ ['Venetian Walls & Old Town of Nicosia',.164,.345,-.454,.003,.046,-.011],
  ['Maputo Central Railway',.33,.058,.18,0,.067,.01],
  ['Lekki Conservation Centre',.257,.068,-.48,.011,.055,.012],
  ['Chișinău Cathedral Park',.291,.19,-.316,0,.063,.018],
@@ -29,7 +36,7 @@ const views = [
  ['Prizren Old Stone',.298,.103,.045,.01,.069,.014],
  ['Skopje Old Bazaar',.36,.095,-.175,.015,.057,.018],
  ['Zadar Sea Organ',.388,.088,-.52,.006,.07,.011],
- ['Belgrade Fortress',.41,.245,-.17,.012,.112,.023],
+ ['Belgrade Fortress',.599,.39,-2.39,-.081,.069,-.074],
  ['Gardens by the Bay',.452,.055,.46,0,.123,0],
  ['Old Rauma',.293,.111,-.43,0,.064,.026],
  ['Art Nouveau District of Riga',.358,.136,-.33,.002,.083,0],

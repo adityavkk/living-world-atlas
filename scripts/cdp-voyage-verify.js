@@ -292,9 +292,36 @@ async function checkLandmarkExplorer(cdp, touch) {
   }
   if (Math.abs(scenic.pitch + .085) > .004 || Math.abs(scenic.target[1] - .142) > .001 ||
       scenic.distance >= start.distance) throw new Error('Scenic viewpoint failed ' + JSON.stringify(scenic));
+  // Check the visitor can restore a personal camera position after a
+  // scenic detour, even if they pan while at the alternate viewpoint.
+  const key = async (key,shiftKey=false) => {
+    const event={key,code:key==='v'?'KeyV':key,modifiers:shiftKey?8:0};
+    await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',...event});
+    await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',...event});
+  };
+  const pressed = () => cdp.eval(`document.querySelector('[data-lx="viewpoint"]').getAttribute('aria-pressed')`);
+  if(await pressed()!=='true')throw new Error('Scenic selection not announced');
+  await key('v');
+  await sleep(750);
+  await key('ArrowRight');
+  await key('ArrowUp',true);
+  await click('in');
+  await sleep(780);
+  const personal=await stats();
+  await click('viewpoint');
+  await sleep(580);
+  await key('ArrowLeft',true);
+  await click('viewpoint');
+  await sleep(770);
+  const restoredCamera=await stats();
+  if (await pressed()!=='false' || Math.abs(personal.yaw-start.yaw)<.01 ||
+      Math.abs(restoredCamera.pitch-personal.pitch)>.003 || Math.abs(restoredCamera.yaw-personal.yaw)>.003 ||
+      Math.abs(restoredCamera.distance-personal.distance)>.003 ||
+      restoredCamera.target.some((p,i)=>Math.abs(p-personal.target[i])>.0001))
+    throw new Error('Lost user framing '+JSON.stringify({personal,restoredCamera}));
   await click('reset');
   await sleep(720);
-  console.log('[Scenic viewpoint]', { touch, pitch: scenic.pitch, distance: scenic.distance });
+  console.log('[Scenic viewpoint]', { touch, pitch: scenic.pitch, distance: scenic.distance, restored:true });
   await click('play');
   const { fps, p95 } = await cdp.eval(`new Promise(resolve => {
     const frames = [];

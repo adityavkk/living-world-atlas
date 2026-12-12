@@ -217,13 +217,24 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     x/=n;z/=n;
     const seed=abs(sin(x*112+z*756));
     const r=hypot(x,z);
+    if(style==='Cypriot'){
+      // Leave courtyards and citrus gardens beyond the moat and break
+      // up the scale of block footprints next to the old neighbourhoods.
+      if(seed<.34)continue;
+      for(const v of polygon){
+        v.x=x+(v.x-x)*.51;
+        v.y=z+(v.y-z)*.51;
+      }
+    }
     const azimuth=Math.atan2(x,z);
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=key==='nicosia_walls'?.008+.012*seed:key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
-    const offset=style==='Pristina' && z<-.16 && seed>.82 ? (seed-.82)*.39 : 0;
-    const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline+offset));
+    const cap=key==='nicosia_walls'?.003+.005*seed:key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    // Mostly 3–6 storeys around the campus. Reserve the tallest accents
+    // for a few detached sites so the cathedral remains the skyline anchor.
+    const limit=style==='Pristina' ? .025+.019*seed+.031*seed**24 : cap;
+    const bottom=min(low,height(x,z))-.004, roof=high+max(style==='Cypriot'?.003:.009,min(limit,skyline));
     let w=0,d=0;
     for(const a of polygon){w=max(w,abs(x-a.x));d=max(d,abs(z-a.y))}
     districtLot(x,z,min(.055,w),min(.055,d),roof+roofRise);

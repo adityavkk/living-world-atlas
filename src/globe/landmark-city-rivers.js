@@ -13,9 +13,9 @@ const views = {
   doha_museum:[-.37,9], dili_statue:[-.32,8], segou_town:[.24,8], victoria_clock:[-.27,9],
   porto_bridge:[.075,3], ljubljana_bridge:[-.13,7], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
   bern_old_town:[-.29,16], krumlov_castle:[.29,13], warsaw_castle:[-.24,10],
-  belgrade_fort:[2.53,12], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
+  belgrade_fort:[2.69,16], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
   nyhavn:[-.51,7], bryggen_wharf:[-.39,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
-  zadar_forum:[.34,15], hanoi_lake:[-.25,8], odesa_opera:[.16,15],
+  zadar_forum:[.34,15], hanoi_lake:[-.25,8], odesa_opera:[.19,18],
   valletta:[.41,7], tartu_university:[.074,11], taipei_101:[.28,2]
 };
 
@@ -44,7 +44,7 @@ export function citySite(id,iso,variant) {
     if(id==='belgrade_fort')return kalemegdanGround(x,z,plain,bed);
     if(id==='odesa_opera' && z<-.042){
       const bluff=(1-smoothstep(abs(x-.086),.024,.043))*smoothstep(-z,.043,.075)*(1-smoothstep(-z,.08,.15));
-      return lerp(plain,.039,bluff);
+      return lerp(plain,.073,bluff);
     }
     if(id==='nyhavn'){
       // Canal head and turning basin meet the masonry quays. Do not

@@ -213,8 +213,8 @@ function checkFlock(land, model) {
   const birds = land.group.getObjectByName('gliding-birds');
   const camera = new PerspectiveCamera(46,390/844,.002,175);
   const target = new Vector3(0,.048,.086);
-  positionEye(camera.position,target,Math.max(.59,model.radius*3.24/camera.aspect),
-    17*Math.PI/180,land.bearing,land,model.modelId,camera.aspect);
+  positionEye(camera.position,target,Math.max(.68,model.radius*3.24/camera.aspect),
+    20*Math.PI/180,land.bearing,land,model.modelId,camera.aspect);
   camera.lookAt(target);
   camera.updateMatrixWorld();
   const p = new Vector3(), mat = new Matrix4();
@@ -267,12 +267,20 @@ function checkLandscape(landmark, country, model, label) {
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
   const ground = landscape.terrainHeight;
   if (model.modelId === 'odesa_opera') {
-    assert(ground(.086,-.07) > .03 && ground(.086,.17) > .006 && ground(.086,.27) < 0,
+    assert(ground(.086,-.07) - ground(.086,.108) > .047 && ground(.086,.17) > .006 && ground(.086,.27) < 0,
       label+' must descend from the boulevard to the harbour');
   }
   if (model.modelId === 'belgrade_fort') {
     assert(ground(0,0) > .063 && ground(-.27,0) < 0 && ground(0,.202) > .06,
       label+' missing cliff or dry approach above the confluence');
+  }
+  if(model.modelId==='belgrade_fort'){
+    // Trace the lower Sava to the main stem. Both banks must still exist.
+    for(let j=0;j<=40;j++){
+      const z=.19-j*.0105,x=-.296-.063*Math.sin(z*6);
+      assert(ground(x,z)<0,label+' discontinuous confluence');
+      if(z>-.09)assert(ground(x-.13,z)>0 && ground(x+.13,z)>0,label+' missing Sava bank');
+    }
   }
   const grounds = [
     [/kuressaare/i,'saare',0,.202], [/kronborg/i,'sound',0,.202],
@@ -283,6 +291,9 @@ function checkLandscape(landmark, country, model, label) {
   if (grounds) {
     const [,id,x,z] = grounds;
     assert.equal(landscape.castle,id,label+' missing castle setting');
+    if (id==='gauja')assert(landscape.group.getObjectByName('GaujaSandstone'),label+' missing river bluffs');
+    if (id==='ghent')for(const [a,b] of [[-.187,0],[0,-.18],[0,.202]])
+      assert(ground(a,b)<0,label+' interrupted moat');
     if (id === 'rova') assert(ground(0,0) - ground(0,.34) > .08,label+' missing ridge');
     else {
       const water = landscape.surface.lake.position.y;
@@ -568,6 +579,12 @@ function checkLandscape(landmark, country, model, label) {
     assert(landscape.heightAt(0, 0) < 0.02, label + ' filled plunge pool');
   }
   if (model.modelId === 'taj_mahal') {
+    // Follow the same riverbank all the way from the Taj to the Red Fort.
+    for(let i=0;i<=32;i++){
+      const t=i/32;
+      assert(Math.abs(ground(-.436*t,-.294*t)-.0085)<.0005,label+' fort across water or unsupported');
+      assert(ground(-.436*t,-.35-.139*Math.sin(.436*t*2.9))<0,label+' missing Yamuna');
+    }
     for (const z of [0.083, 0.22, 0.42]) {
       assert(Math.abs(landscape.heightAt(0, z) - 0.0085) < 0.0005, label + ' buried garden');
     }
@@ -773,7 +790,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,74);
+assert.equal(viewpoints.length,81);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);

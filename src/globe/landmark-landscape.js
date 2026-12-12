@@ -555,8 +555,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       y = lerp(level-0.014,level+0.006+0.017*waves*smoothstep(r,0.13,0.32)+max(0,y),smoothstep(bank,width-0.011,width+0.05));
     }
     if (agra) {
-      const edge = max(abs(x) - 0.26, z - 0.53, -z - 0.13);
-      y = lerp(0.0085, y, smoothstep(edge, 0, 0.06));
+      // The river curves around the western fort, leaving both monuments
+      // on the southern alluvial plain. The opposite bank is garden land.
+      const edge=abs(z+.35-.139*sin(x*2.9));
+      y=lerp(-.022,.0085+.12*max(0,y)*smoothstep(r,.85,1.86),smoothstep(edge,.081,.116));
     } else if (simien || sary) {
       y = highlandTerrain(simien, x, z, waves, y, level);
     } else if (nisa) {
@@ -656,7 +658,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       tint.lerp(rainforest, .65*(1-smoothstep(r,.24,.37)));
     }
     if (mapped==='brandenburg_gate' && z<-.108 && abs(x)>.047) tint.set(0x6d874c);
-    if (agra && abs(x) < 0.235 && z > -0.115 && z < 0.51) tint.set(0x668441);
+    if (agra && y>.004 && abs(x)<.85 && z>-.39 && z<.92) {
+      tint.setHex(abs(x)<.235 && z>-.115 && z<.51 ? 0x668441 : 0xcaa576);
+    }
     tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
     if (kl && batuClearing(x,z)) tint.setHex(0x537440);
     if(mapped==='rauma_town'||mapped==='sighisoara') tint.setHex(0x7c965b);
@@ -930,7 +934,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (shaki && r < 0.34) continue;
     if (yerevan && abs(x)<0.1 && z < 0.345) continue;
     if (bukhara && r < 0.52 || brunei && z < -0.23 || nisa && r < 0.38) continue;
-    if (agra && abs(x) < 0.27 && z > -0.17 && z < 0.56) continue;
+    if (agra && abs(x)<.85 && z>-.39 && z<.92) continue;
     if (simien || highveld || galleries && r < 0.34) {
       if (highveld && hypot(x / semonkongWidth, z) < 0.15) continue;
       const s = 0.004 + random() * 0.011;
@@ -993,7 +997,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
 
   const layers = new Map();
   const street = { districtLot, quality, windows, group, put, height, style, density, seaLevel, sea, paris, paved, random, phase, country, landmark, kinds };
-  if (castle) castle.draw(streetKit(street),density);
+  if (castle) castle.draw(streetKit(street),density,group);
   if (mapped && !monaco) {
     campus(mapped,street);
     citySquares(mapped,street);
@@ -1146,11 +1150,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (winter) startYaw=.23;
   if (beirut) startYaw=-.41;
   if (mapped==='rauma_town') startYaw=.195;
-  if (mapped==='nicosia_walls') startYaw=.16;
+  if (mapped==='nicosia_walls') startYaw=.24;
   const startTilt = castle ? castle.tilt : mapped==='rauma_town' ? 6 : mapped==='nicosia_walls' ? 29 : winter ? 4 : beirut ? 9 : royal ? (modelId==='phnom_penh_palace' ? 11 : 5) : palace ? 14 : monaco ? 12 : modelId==='doha_museum' ? 2 : mountainTown ? (bran?9:5) : townWater.has(mapped) ? 10 : tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
-  const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
+  const description = castle ? castle.description :
+    mapped==='nicosia_walls' ? 'Eleven pointed bastions surround a dense patchwork of tiled roofs, minarets and the arcades of Büyük Han.' :
+    mapped==='rauma_town' ? 'Narrow cobbled lanes run between painted timber shops and open onto a market square beneath the clock tower.' :
+    modelId==='odesa_opera' ? 'The broad stairway descends from a tree-lined boulevard to the passenger terminal and the Black Sea.' :
+    modelId==='belgrade_fort' ? 'The Sava joins the Danube below the limestone bluff. Across the water, the towers of New Belgrade rise behind the quays.' :
+    mapped==='pristina' ? 'The library’s domes and metal lattice face the cathedral across a tree-lined campus.' :
+    modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
-    agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :
+    agra ? 'The mosque and guest hall flank the white mausoleum. The reflecting pool runs between lines of cypress. Agra Fort stands upstream along the same riverbank.' :
     brunei ? 'A ceremonial barge on the lagoon, with Kampong Ayer’s stilt houses along the river.' :
     bukhara ? 'Kalyan Minaret, Lyabi-Hauz pool and the Ark citadel beyond the bazaar.' :
     shaki ? 'Lattice windows and painted panels beneath a wide roof in the palace garden.' :

@@ -1,4 +1,5 @@
 import { seine } from './landmark-districts.js';
+import { tajGanj } from './landmark-agra.js';
 
 // Secondary landmarks are drawn with the landscape's shared instance batches.
 // Their coordinates are local to the composition, in the sculptors' units.
@@ -94,11 +95,21 @@ export function agraRamparts(put, height) {
     for (const z of [-0.09, 0.29, 0.48]) {
       put('turret', 0xb3492d, side*0.223, 0.025, z, 0.02, 0.04, 0.02);
       put('turret', marble, side*0.223, 0.045, z, 0.022, 0.004, 0.022);
-      put('crown', marble, side*0.223, 0.048, z, 0.016, 0.013, 0.016);
+      put('bazaarDome', marble, side*0.223, 0.047, z, 0.016, 0.013, 0.016);
+      put('turret', 0xdb9937, side*0.223, 0.062, z, .0013,.006,.0013);
     }
   }
 
-  // The ramparts follow two arms of the far bank. Each bastion covers
+  tajGanj(put,height);
+  // Keep the river terrace on the same low floodplain as the Taj, west
+  // of the gardens and in front of the outer bend of the Yamuna.
+  const sx=x=>-.436+.77*(x+.444),sz=z=>-.294+.77*(z+.56);
+  agraFort((kind,color,x,y,z,w,h,d,a,b)=>put(kind,color,sx(x),.0085+.77*(y-.0085),sz(z),
+    .77*w,.77*h,.77*d,a,b),(x,z)=>.0085+(height(sx(x),sz(z))-.0085)/.77,marble);
+}
+
+function agraFort(put,height,marble) {
+  // The ramparts follow two arms of the near bank. Each bastion covers
   // a change in grade, with one level parapet between successive towers.
   const red=0xa94025, russet=0x87351f, rose=0xce704a, gold=0xe7ab49, shade=0x522823;
   const bank=x=>-.56+.18*Math.abs(x+.42);
@@ -130,6 +141,9 @@ export function agraRamparts(put, height) {
       put(kind,color,x+u*c+v*s,y,z-u*s+v*c,w,h,d,angle);
     facade(i%2?red:0xb54d31,(base+top)/2,width,top-base,.07,0,0);
     facade(russet,top-.031,width,.006,.073,0,0);
+    facade(russet,.019,width,.021,.075,0,0);
+    facade(rose,.029,width,.003,.077,0,0);
+    for(const u of [-.035,0,.035])facade(shade,.049,.004,.008,.003,u,.035);
     facade(rose,top-.012,width,.003,.076,0,0);
     facade(0xe5a579,top-.005,width,.0025,.074,0,0);
     for(let j=-4;j<=4;j++) {
@@ -181,10 +195,12 @@ export function agraRamparts(put, height) {
   put('rampart',red,gx,(base+lintel)/2,gz,.064,lintel-base,.032);
   put('rampart',marble,gx,lintel,gz,.068,.003,.034);
   put('rampart',rose,gx,lintel+.004,gz,.069,.005,.037);
-  put('rampart',shade,gx,.082,gz+.016,.035,.049,.002);
+  put('rampart',shade,gx,.057,gz+.016,.035,.099,.002);
+  put('rampart',russet,gx,.028,gz+.017,.029,.04,.001);
+  put('rampart',rose,gx,.029,gz+.018,.001,.041,.001);
   put('rampart',shade,gx,.106,gz+.016,.024,.024,.002,0,Math.PI/4);
   for(const side of [-1,1]) {
-    put('rampart',0xffdfb1,gx+side*.019,.083,gz+.017,.002,.049,.002);
+    put('rampart',0xffdfb1,gx+side*.019,.058,gz+.017,.002,.099,.002);
     put('rampart',0xffdfb1,gx+side*.0095,.116,gz+.017,.027,.002,.002,0,-side*.7854);
     put('streetlight',0xffba5c,gx+side*.024,.102,gz+.018,.003,.005,.002);
   }

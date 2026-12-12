@@ -10,10 +10,46 @@ export function portBoulevard({height,box,put,shaft,beam,crowd,lime,lamp}) {
     for(const s of [-1,1]){
       box(axis+.026*s,z,y+.0006,.001,.0061,.0006,0xa6784a);
       if(i%3===1)lamp(axis+.023*s,z);
-      if(i%4===0)lime(axis+.032*s,z,i,1);
+      if(i===5||i===10)lime(axis+.035*s,z,i,.81);
     }
   }
   crowd(axis,.145,20,.019,.029);
+  // Passenger terminal on its own projecting quay. Glazed promenades,
+  // a cantilevered observation deck, signal mast and pennants sit well
+  // to the west of the stair axis, leaving the full descent in view.
+  const tx=-.126,tz=.218;
+  box(tx,tz,-.012,.135,.118,.023,0x867b6d);
+  box(tx,tz,.011,.138,.12,.003,0xbfb7a2);
+  box(tx,tz,.014,.105,.047,.006,0xc3a887);
+  for(let j=0;j<2;j++){
+    const y=.020+j*.012,w=.111+j*.007;
+    box(tx,tz,y,w,.046,.011,0x356076);
+    box(tx,tz,y+.01,w+.011,.056,.0027,cream);
+    for(let i=-8;i<=8;i++){
+      const u=tx+.0065*i;
+      box(u,tz,y,.001,.047,.011,0xdeddd0);
+      if((i+3*j)%5===0)box(u+.003,tz,y+.001,.0046,.0464,.007,0xffd695,0,'signLight');
+    }
+  }
+  box(tx,tz,.045,.041,.021,.007,0x385568);
+  box(tx,tz,.052,.045,.025,.002,cream);
+  shaft(tx,tz,.054,.0008,.04,iron);
+  for(const sign of [-1,1]){
+    beam(tx+sign*.044,tz,.045,tx,tz,.088,.00065,iron);
+    for(let i=0;i<8;i++){
+      const v=i*.005;
+      box(tx+sign*(.042-v),tz,.044+v,.004,.0009,.0035,[0xe05d40,0x477bd2,0xf4c845,cream][i%4]);
+    }
+    for(let i=-4;i<=4;i++){
+      const x=tx+i*.013;
+      shaft(x,tz+.034*sign,.014,.0013,.008,iron);
+      if(i%2===0)box(x,tz+.034*sign,.022,.0026,.0026,.002,cream,0,'streetlight');
+    }
+  }
+  for(let j=0;j<4;j++)box(tx,tz-.029-j*.002,.014,.043,.002,.005-j*.001,cream);
+  // Low concrete apron and passenger gangway align the launches with
+  // the port station, without blocking the lower end of the stairs.
+  box(-.205,.202,.008,.027,.019,.005,0xbcbab1);
   // Mooring platforms with fenders and passenger launches.
   for(const [j,u] of [-.212,.111,.275].entries()){
     const z=.233+.025*j;

@@ -184,55 +184,60 @@ function portal(ctx,p){
 // Ten flights descend independently from the boulevard and Richelieu
 // monument to the quay. The converging edges change width on every tread.
 function potemkin(ctx,p){
-  const x=86;
+  const x=86,crest=74,quay=12;
   const steps=terrainStrips(ctx,'odesaStair'+ctx.detail);
-  let prev,z=106,y=12,w=27;
-  function row(){
+  let prev,z=106,y=quay,w=27;
+  function row(material){
     const next=[[(x-w)/1000,y/1000,z/1000],[(x+w)/1000,y/1000,z/1000]];
-    steps.join(prev,next,['limestone']);
+    steps.join(prev,next,[material]);
     prev=next;
   }
   row();
   for(let i=0;i<10;i++){
+    // Dark stone risers, pale tread faces and wide granite landings read
+    // separately even when the individual treads fall below one pixel.
     const n=ctx.hi?(i===0||i===9?20:19):5;
     for(let j=0;j<n;j++){
-      y+=2.8/n;
-      row();
-      z-=8.9/n;
+      y+=(crest-quay)/(10*n);
+      row(j%4===0?'granite':'graniteLt');
+      z-=8.05/n;
       w-=1.05/n;
-      row();
+      row('marbleWarm');
     }
-    z-=2.3;
-    row();
+    z-=3.15;
+    row('graniteLt');
     for(const s of signs){
-      const u=x+s*(w+2.35),v=z+5.6;
-      p.slab(u,v,12,4.4,11.45,y-10,'travertine',s*.094);
-      p.slab(u,v,y+2,5.3,11.4,1.25,white,s*.094);
-      if(i===0||i===4||i===9)p.lamp(u,v,y+3.25);
+      const u=x+s*(w+2.15),v=z+5.6;
+      p.slab(u,v,quay,4.2,11.44,y-quay+1.5,'travertine',s*.094);
+      p.slab(u,v,y+1.5,4.8,11.4,1.1,white,s*.094);
+      if(i===0||i===4||i===9)p.lamp(u,v,y+2.6);
       if(i<2)continue;
-      const t=u+7.5*s;
-      p.slab(t,v,12,11,11.23,y-13,'olive',s*.094);
-      if(i%2===0)p.tree(t,v,y-1,'broadleaf',.41+.016*i);
-      else p.oval(t,v,y,5,5.4,3.2,'emerald');
+      const t=u+8.2*s;
+      p.slab(t,v,quay,12.4,11.3,y-quay-4,'limestone',s*.094);
+      p.slab(t,v,y-4,12.4,11.3,2.4,'olive',s*.094);
+      p.oval(t,v,y-1,4.8,5.8,3.2,i%2?'emerald':'forestDark');
+      if(i===3||i===7)p.tree(t+s*2,v,y-1.6,'broadleaf',.32);
     }
   }
   steps.finish();
-  p.slab(x,-41.5,12,53,71,26,'travertine');
-  p.slab(x,-41.5,38,54,71,2,'limestone');
+  p.slab(x,-41.5,quay,53,71,crest-quay-2,'travertine');
+  p.slab(x,-41.5,crest-2,54,71,2,'limestone');
   for(const s of signs){
-    p.slab(x+s*30,-41.5,12,8,71,20,'olive');
-    p.slab(x+s*23,-41.5,40,7,71,.8,'olive');
+    p.slab(x+s*30,-41.5,quay,8,71,crest-quay-9,'travertine');
+    p.slab(x+s*30,-41.5,crest-9,9,71,2,'olive');
+    p.slab(x+s*23,-41.5,crest,7,71,.8,'olive');
     for(let i=0;i<4;i++){
       const z=-16-i*17;
-      p.tree(x+s*25,z,40,'broadleaf',.38+.08*(i%2));
-      if(i%2===0)p.lamp(x+s*17,z,40);
+      p.tree(x+s*25,z,crest,'broadleaf',.37+.06*(i%2));
+      if(i%2===0)p.lamp(x+s*17,z,crest);
+      p.slab(x+s*34,z,quay,2,5,crest-quay-8,stucco);
     }
   }
-  p.slab(x,-22,40,16,16,2,'granite');
-  p.slab(x,-22,42,12,12,3,'graniteLt');
-  p.slab(x,-22,45,9,9,10,'granite');
-  p.slab(x,-22,55,10,10,1.8,'ironBronze');
-  statue(p,x,-22,56.8,1.27,'ironBronze');
+  p.slab(x,-22,crest,16,16,2,'granite');
+  p.slab(x,-22,crest+2,12,12,3,'graniteLt');
+  p.slab(x,-22,crest+5,9,9,10,'granite');
+  p.slab(x,-22,crest+15,10,10,1.8,'ironBronze');
+  statue(p,x,-22,crest+16.8,1.27,'ironBronze');
 }
 
 export function odesaOpera(ctx,p){

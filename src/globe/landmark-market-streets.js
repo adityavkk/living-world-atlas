@@ -344,7 +344,7 @@ function ledra(kit){
       strip(.177,.005,.0144,.001,0xf2dfae);
     }
     if(i%3===0)lamp(...polar(a,.166),.01266);
-    if(i%6===1||i%6===4)lime(...polar(a,.17),i,.46+.13*sin(i*57));
+    if(i%6===1||i%6===4)lime(...polar(a,.17),i,.29+.08*sin(i*57));
     if(i%6===2||i%6===3) {
       const [x,z]=polar(a,.17);
       put('crown',i%2?0x637c2d:0x425e39,x,.014,z,.008,.0038,.004,a);
@@ -373,9 +373,7 @@ function ledra(kit){
     }
     crowd(...polar(a,.204),j===0?13:6,.008,.009);
   }
-  // Rows of tiled houses step back from the moat. Lot widths increase
-  // gradually into the newer blocks. Long streets break through at the
-  // three gate axes, with a second row turned into the side streets.
+  // The villas beyond the moat are the same scale as the town houses.
   const plaster=[0xe2c397,0xf9dfae,0xfff1d0,0xe7b385,0xf6e9d7,0xdfad8e];
   const clay=[0xb6553b,0xb97154,0x9b4532,0xc75f42,0xb25d3a];
   function shop(x,z,a,w,d,h,i,near){
@@ -384,61 +382,71 @@ function ledra(kit){
     const roof=clay[(i*11)%5],wall=plaster[(i*13)%6];
     part(0,0,-.0025,w,d,h+.0025,wall);
     if(i%6===0){
-      part(0,0,h,w+.0007,d+.0006,.0011,ivory);
-      part(.001,0,h+.001,w*.6,d*.59,.0019,stone);
+      part(0,0,h,w+.00024,d+.00023,.0005,ivory);
+      part(.0003,0,h+.0005,w*.6,d*.59,.0006,stone);
     } else {
       part(0,0,h,w*.54,d,w*.135,wall);
       if(near)part(0,0,h+w*.135,w*.24,d,w*.072,wall);
       for(const t of sides)put('tiles',roof,x+c*w*.246*t,y+h+w*.134,z-s*w*.246*t,
-        w*.61,.00095,d+.001,a,-t*.48);
+        w*.61,.00039,d+.00032,a,-t*.48);
     }
     // Two runs of windows, including the rear elevation facing the city.
     const lit=i%4===0;
-    for(const t of sides)part(t*w*.23,0,h*.49,w*.18,d+.0006,h*.34,
+    for(const t of sides)part(t*w*.23,0,h*.49,w*.18,d+.00026,h*.34,
       lit&&t>0?0xffd093:glass,lit&&t>0?'streetlight':'terrace');
     if(near||i%3===0) {
-      part(0,0,.0002,w*.2,d+.0008,h*.43,0x5d4032);
+      part(0,0,.0002,w*.2,d+.00034,h*.43,0x5d4032);
       if(i%3===1) {
         part(0,d/2,h*.41,w*.78,d*.32,h*.51,0x905938);
-        part(0,d*.65,h*.5,w*.61,.0008,h*.32,glass);
-        part(0,d*.58,h*.92,w*.88,d*.3,.0008,roof);
-      } else part(0,0,h*.54,w+.0005,d*.41,h*.3,glass);
+        part(0,d*.65,h*.5,w*.61,.00035,h*.32,glass);
+        part(0,d*.58,h*.92,w*.88,d*.3,.00036,roof);
+      } else part(0,0,h*.54,w+.00024,d*.41,h*.3,glass);
     }
-    if(i%7===1)part(0,-d*.26,h,.0018,.002,w*.45,wall);
+    if(i%7===1)part(0,-d*.26,h,.0008,.0008,w*.45,wall);
   }
-  for(let row=0;row<3;row++){
-    const step=.0088+row*.00135,depth=.0093+row*.0012;
-    const n=26+row*3;
-    for(let k=0;k<n;k++){
-      const i=k+row*29, a=(k+.33*row)*2*PI/n;
-      const r=.214+row*.036+.006*sin(i*83);
-      const [x,z]=polar(a,r);
-      const angle=a+.18*sin(i*14), c=cos(angle),s=sin(angle);
-      const count=3+i%3;
-      for(let j=0;j<count;j++){
-        const u=step*(j-(count-1)*.5);
-        const v=.0011*sin(j*18);
-        const dx=x+c*u+s*v,dz=z-s*u+c*v;
-        const corner=j===count-1&&i%3===0;
-        if(gates.some(g=>cos(g*sector)*dz+sin(g*sector)*dx>0&&
-          abs(dx*cos(g*sector)-dz*sin(g*sector))<.018))continue;
-        const h=.006+.0013*row+.00145*(1+cos(i*57+j*41));
-        shop(dx,dz,angle+PI+(corner?PI*.5:0),corner?depth:step-.00065,
-          corner?step-.00065:depth,h,i*5+j,row===0);
+  // A few market streets extend beyond each portal. Leave the orchards
+  // open between them instead of encircling the ramparts with suburbs.
+  function ribbon(x,z,a,count,index){
+    const c=cos(a),s=sin(a),pitch=.00465;
+    for(let j=0;j<count;j++){
+      const u=(j-(count-1)*.5)*pitch,v=.00046*sin(j*39+index);
+      const h=.0033+.00165*(.5+.5*sin(j*7+index));
+      shop(x+c*u+s*v,z-s*u+c*v,a,pitch-.00037,.00452,h,index*11+j,j%3===0);
+    }
+  }
+  for(const j of gates){
+    const a=j*sector;
+    for(const s of sides){
+      const yaw=a-s*PI/2;
+      for(let i=0;i<3;i++){
+        const r=.211+.0325*i+.004*s, u=s*(.0135+.002*sin(i*12+j));
+        const x=r*sin(a)+u*cos(a),z=r*cos(a)-u*sin(a);
+        ribbon(x,z,yaw+.07*sin(i+j),4+(i+j)%3,7*i+3*j+s+2);
+        if(i===0||i===2)ribbon(x+s*.009*cos(a),z-s*.009*sin(a),yaw+PI,3,i+11*j+4);
+        lime(x+s*.006*cos(a),z-s*.006*sin(a),i,.29);
       }
-      const [u,v]=polar(a,r-.014);
-      if(row===0&&k%4===1){
-        // Produce stalls with striped canvas, set into the arcades.
-        const h=height(u,v),color=i%2?0x2b7367:0xba6136;
-        box(u,v,h,.012,.006,.0035,0x755039,a);
-        for(const t of sides)box(u+t*.005*cos(a),v-t*.005*sin(a),h,.0006,.0008,.0075,0x643f29,a);
-        for(let j=-2;j<=2;j++)box(u+j*.0027*cos(a),v-j*.0027*sin(a),h+.0075,
-          .00273,.0076,.00095,j%2?ivory:color,a);
+    }
+  }
+  // Short, angled farmsteads, vineyards and scattered olive trees.
+  for(let i=0;i<43;i++){
+    const a=i*PI*2/43;
+    if(gates.some(j=>cos(a-j*sector)>.983))continue;
+    const r=.216+.041*(.5+.5*sin(i*37.2));
+    const [x,z]=polar(a,r);
+    if(i%5===1){
+      ribbon(x,z,a-.44,4,29+i);
+      ribbon(x+.01*cos(a),z-.01*sin(a),a+1.13,2,i+14);
+    }
+    for(let k=0;k<5;k++){
+      const b=a+.042*sin(3*k+i),v=r+.011+k*.006;
+      const [u,w]=polar(b,v);
+      lime(u,w,i+k,.22+.14*(.5+.5*sin(k*5+i)));
+    }
+    if(i%3===0){
+      for(let k=0;k<6;k++){
+        const [u,v]=polar(a,.199+k*.0032);
+        box(u,v,height(u,v)-.0015,.019,.0018,.0035,k%2?0x888d37:0x688346,a);
       }
-      if(gates.some(g=>cos(a-g*sector)>.995))continue;
-      if((k+row)%4===0)lamp(u,v);
-      if(i%2)lime(...polar(a+.093,r),i,.47+.07*row);
-      else if(row===1)put('pine',0x3c5e30,u,height(u,v)+.0075,v,.002,.016,.002);
     }
   }
 }

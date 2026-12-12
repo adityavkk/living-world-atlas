@@ -1,0 +1,211 @@
+// The mosque faces east across the west court. Its jawab reflects the
+// silhouette to the east, with a geometric paving pattern of its own.
+const sides=[-1,1],marble=0xf6e9d4,red=0xb44930,rose=0xd67b51,umber=0x763122;
+const gold=0xdda54b, shadow=0x412720, amber=0xffd290;
+const {PI,sin,cos,floor}=Math;
+
+export function tajGanj(put,height) {
+  const box=(color,x,z,y,w,d,h,yaw=0,kind='terrace',roll=0)=>
+    put(kind,color,x,y+h/2,z,w,h,d,yaw,roll);
+  const post=(color,x,z,y,r,h)=>put('turret',color,x,y+h/2,z,r,h,r);
+  function dome(x,z,y,r) {
+    post(marble,x,z,y,r*.89,r*.3);
+    post(0xd2b590,x,z,y+r*.23,r*.99,r*.1);
+    put('bazaarDome',marble,x,y+.31*r,z,r,1.08*r,r);
+    post(gold,x,z,y+1.36*r,r*.11,r*.09);
+    post(gold,x,z,y+1.43*r,r*.042,r*.32);
+  }
+  function chhatri(x,z,y,r) {
+    post(marble,x,z,y,r*1.18,.002);
+    for(let i=0;i<6;i++){
+      const a=i*PI/3;
+      post(rose,x+.78*r*cos(a),z+.78*r*sin(a),y,r*.12,r*1.22);
+    }
+    box(amber,x,z,y+.003,.0015,.0015,.003,0,'streetlight');
+    post(red,x,z,y+r*1.16,r*1.25,.0015);
+    dome(x,z,y+r*1.23,r);
+  }
+  for(const s of sides){
+    const x=s*.189,z=-.022;
+    // The floor and parapet extend the mausoleum's existing terrace.
+    box(rose,s*.16,z,.006,.116,.167,.007);
+    box(marble,s*.16,z,.013,.116,.166,.0014);
+    box(red,s*.16,-.105,.014,.114,.005,.006);
+    box(s>0?0xc16f51:0xd39472,s*.133,z,.0144,.051,.138,.0008);
+    for(let i=-6;i<=6;i++) {
+      box(marble,s*.133,z+i*.0106,.0152,.049,.0008,.0005);
+      if(s>0)box(umber,s*.133,z+i*.0106+.004,.0152,.003,.003,.0005,PI/4);
+    }
+    for(let i=-2;i<=2;i++)box(marble,s*(.133+i*.01),z,.0152,.0007,.137,.0005);
+    for(let j=0;j<3;j++)box(rose,s*(.155+j*.002),z,.0155,.004,.128,.0016*(j+1));
+    box(red,x,z,.014,.055,.138,.044);
+    for(const y of [.022,.051,.056])box(y===.051?rose:marble,x,z,y,.057,.14,.0015);
+    // A projecting pishtaq with pointed intrados and pale inlay bands.
+    function arch(v,w,h,depth) {
+      const u=s*depth;
+      box(shadow,u,v,.021,.002,w,h);
+      box(shadow,u,v,.021+h-w*.35355,w*.707,.002,w*.707,PI/2,'terrace',PI/4);
+      for(const side of sides){
+        box(marble,u-s*.001,v+side*w*.52,.021,.0015,.0015,h);
+        box(marble,u-s*.001,v+side*w*.26,.021+h+.227*w-.0008,.75*w,.0015,.0015,
+          PI/2,'terrace',side*PI/4);
+      }
+    }
+    box(red,s*.163,z,.019,.018,.047,.054);
+    box(marble,s*.162,z,.072,.022,.05,.002);
+    arch(z,.029,.032,.1535);
+    for(const t of sides){
+      arch(z+t*.036,.013,.019,.161);
+      arch(z+t*.054,.013,.019,.161);
+      box(marble,s*.154,z+t*.021,.021,.003,.002,.05);
+      post(rose,s*.155,z+t*.022,.071,.0017,.01);
+      for(const i of sides) {
+        const u=x+i*.024,v=z+t*.066;
+        post(umber,u,v,.014,.0068,.05);
+        post(marble,u,v,.062,.0078,.002);
+        chhatri(u,v,.064,.0062);
+      }
+      for(const i of [-1,0,1]){
+        box(shadow,x+i*.013,z+t*.069,.027,.007,.0015,.014);
+        box(marble,x+i*.013,z+t*.069,.041,.009,.0015,.0014);
+      }
+    }
+    dome(x,z,.058,.023);
+    for(const t of sides)dome(x,z+t*.042,.058,.0168);
+  }
+
+  // The bazaar streets run alongside the garden wall, leaving the whole
+  // central axis open, even from the low garden view. Projecting jharokhas,
+  // rooftop rooms, parapets and hand-dyed awnings mark the street frontage.
+  const plaster=[0xc9844c,0xc27551,0xd6995c,0xe9bc83,0xa75839,0xdb9167,0xf0d3a1];
+  const cloth=[0x206960,0xc03b33,0xd9942d,0x34597a,0xf3dab0];
+  let seed=21577;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const pick=a=>a[floor(rand()*a.length)];
+  function townhouse(x,z,w,d,h,s,shop){
+    const y=height(x,z);
+    if(y<.007 || height(x,z-d/2)<.006 || height(x-.5*w,z)<.006 || height(x+.5*w,z)<.006)return;
+    const wall=pick(plaster),top=y+h,face=x-s*.5*w;
+    box(wall,x,z,y-.004,w,d,h+.004);
+    box(0xecc391,x,z,top,w+.002,d+.002,.002);
+    const near=Math.abs(x)<.457 && z<.55, pattern=floor(rand()*7);
+    const shutter=pick([0x5e3d2f,0x3e5953,0x803f27,0x305468]);
+    const stone=pick([0xf7d7a2,0xe0a368,0xd9b887,0xedb378]);
+    // Both street and courtyard elevations have a shaded ground floor
+    // entry and upper openings. Perpendicular bays look down the alleys.
+    for(const a of sides) {
+      const u=x+a*w*.5,v=z+a*d*.5;
+      box(umber,x-.21*w,v,y,.006,.0012,.011);
+      box(shutter,u,z+.19*d,top-.013,.0013,.0055,.007);
+      box(0x5e3f2a,u,z-.16*d,y,.0013,.006,.011);
+      for(const b of sides) {
+        box(shutter,x+b*w*.21,v,top-.013,w*.133,.0012,.007);
+        if(near)box(stone,x+b*w*.21,v,top-.0055,w*.22,.004,.001);
+      }
+      if(near&&h>.033) {
+        box(rose,u,z,y+.014,.003,d+.001,.0016);
+        box(stone,x,v,y+.014,w+.001,.003,.0016);
+        box(0x644334,x+w*.19,v,y+.005,.006,.0013,.005);
+      }
+    }
+    const roofY=top+.002,rx=x+s*w*.16,rz=z-d*.17;
+    // Some houses have a stair head, others an open pavilion, shaded
+    // verandah or wash line. Behind the shops the roofscape steps up.
+    if(near && pattern===1) {
+      chhatri(rx,rz,roofY,.0075);
+    } else if(near && pattern===3) {
+      const dye=pick(cloth);
+      for(const i of sides)for(const j of sides)post(umber,rx+i*.009,rz+j*.008,roofY,.0006,.009);
+      box(dye,rx,rz,roofY+.0085,.024,.02,.0016);
+      for(const i of sides)box(stone,rx+i*.006,rz,roofY+.0101,.002,.02,.0004);
+    } else if(pattern!==4 && pattern!==6) {
+      const rise=.006+rand()*.009;
+      box(wall,rx,rz,roofY,w*.52,d*.41,rise);
+      box(shutter,rx,rz+d*.204,roofY,.005,.0013,.005);
+      box(stone,rx,rz,roofY+rise,w*.54,d*.44,.0015);
+    }
+    if(!near)return;
+    // Short runs of pierced jali screens with a coping and spaced piers.
+    const span=d*.8;
+    box(stone,face,z,roofY+.0038,.002,span,.0011);
+    for(let i=-3;i<=3;i++)box(stone,face,z+i*span/6,roofY,.0018,.0018,.004);
+    for(const a of sides)box(stone,x,z+a*d*.477,roofY,w,.0018,.0028);
+    if(pattern%2===0){
+      // Cloth drapes over the screen, one end resting on the roof.
+      box(pick(cloth),face-s*.001,z+.002,top-.004,.0016,.009,.011);
+      box(pick(cloth),face-s*.001,z-.007,top-.002,.0015,.005,.009);
+    }
+    if(pattern!==2){
+      const u=x-s*w*.22,v=z+.25*d;
+      post(0x93462b,u,v,roofY,.003,.004);
+      put('crown',0x47713e,u,roofY+.006,v,.004,.004,.004);
+      if(pattern===6||pattern===0)put('crown',0xcd3959,u-.002,roofY+.009,v,.003,.002,.003);
+    }
+    if(!shop)return;
+    box(0x763b28,face,z,y,.002,d*.69,.012);
+    box(pick(cloth),face-s*.005,z,y+.011,.014,d*.81,.0016,0,'terrace',s*.21);
+    box(rose,face-s*.004,z,y+.001,.008,d*.62,.003);
+    for(const t of sides){
+      box(amber,face-s*.001,z+t*d*.23,y+.018,.0013,.005,.006,0,rand()<.35?'streetlight':'terrace');
+      box(umber,face-s*.009,z+t*d*.39,y,.001,.001,.011);
+    }
+    box(0xecba85,face-s*.002,z,y+.016,.006,d*.75,.002);
+    box(0x96392e,face-s*.002,z,y+.024,.006,d*.78,.0015);
+    for(let j=-1;j<=1;j++)box(pick(cloth),face-s*.006,z+j*.004,y+.004,.0026,.003,.0023);
+  }
+  function shadeTree(x,z,k,flower=false) {
+    const y=height(x,z);
+    if(y<.007)return;
+    post(0x724332,x,z,y-.001,.002,k);
+    put('crown',pick([0x486b30,0x688932,0x3d773c]),x,y+k,z,k*.66,k*.68,k*.77);
+    if(flower) {
+      const bloom=pick([0xc13427,0xfcbb37,0xdb5361,0xf59464]);
+      for(let i=0;i<5;i++) {
+        const a=i*2.4,r=k*(.4+.18*sin(i));
+        const u=x+cos(a)*r,v=z+sin(a)*r,h=y+k*(1.21+.13*cos(a*1.8));
+        put('crown',0x447436,u,h,v,.009,.008,.009,a);
+        put('crown',bloom,u,h+.005,v,.007,.005,.007,a);
+      }
+    }
+  }
+  for(const s of sides){
+    box(0xdcbc86,s*.265,.204,.0083,.045,.65,.0007);
+    for(let row=0;row<8;row++){
+      const x=.305+row*.059+.007*sin(row*4);
+      let z=-.146+.029*rand(),last=0;
+      for(let j=0;j<17;j++) {
+        const d=.032+rand()*.02,w=.036+rand()*.013;
+        z+=(d+last)/2+.003+(j%5===0?.012:0);
+        last=d;
+        if((j+row*2+(s<0?1:0))%5===2){
+          shadeTree(s*x,z,.023+.011*rand(),row<3);
+          continue;
+        }
+        const h=(row===0?.027:.021)+rand()*(z<.04?.017:.029);
+        townhouse(s*(x+.004*sin(j*3)),z,w,d,h,s,row===0);
+      }
+    }
+    for(let i=0;i<13;i++){
+      const x=.252*s,z=-.073+i*.046;
+      if(i%2)shadeTree(x,z,.013+.005*rand(),i%4===1);
+      else {
+        post(0x644434,x,z,.008,.0009,.017);
+        box(amber,x,z,.024,.0025,.0025,.004,0,'streetlight');
+      }
+      for(let j=0;j<3;j++) {
+        const u=x+s*(.009+.01*rand()),v=z+.032*rand();
+        box(pick(cloth),u,v,.0085,.0022,.002,.0046);
+        box(0x744329,u,v,.0131,.0015,.0015,.0016);
+      }
+    }
+    // South of the gate the neighbourhood closes around the two bazaars.
+    for(let i=0;i<4;i++)for(let j=1;j<=4;j++) {
+      townhouse(s*(.039+j*.048),.553+i*.061+.013*rand(),.041,.047,.021+.016*rand(),s,false);
+    }
+  }
+  for(let i=-12;i<=12;i++) {
+    const x=.061*i;
+    const z=-.35+.139*sin(x*2.9)-.157;
+    for(let j=0;j<3;j++)shadeTree(x+j*.017,z-.045*rand(),.016+.023*rand());
+  }
+}

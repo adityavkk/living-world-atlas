@@ -330,7 +330,7 @@ export class LandmarkWorld {
     if (this.model.modelId==='wat_arun'||this.model.modelId==='hagia_sophia') {
       this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
     }
-    if (this.land.castle) this.home=Math.max(this.home,this.land.castle==='rova'?.51:.613);
+    if (this.land.castle) this.home=Math.max(this.home,this.land.castle==='gauja'?.764:this.land.castle==='rova'||this.land.castle==='ghent'?.51:.613);
     if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
     if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
     if (this.model.modelId==='phnom_penh_palace') this.home = Math.max(this.home,.498);
@@ -360,11 +360,13 @@ export class LandmarkWorld {
       this.focusZ=-.026;
     }
     if (this.model.modelId==='odesa_opera') {
-      this.home=Math.max(this.home,.55);
+      this.home=Math.max(this.home,.609);
+      this.focusZ=.055;
+      this.focusHeight=.042;
     }
     if (this.land.mapped==='nicosia_walls') {
-      this.home=Math.max(.432,this.home*.93);
-      this.focusZ=.024;
+      this.home=Math.max(.403,this.home*.85);
+      this.focusZ=.012;
       this.focusHeight=.025;
     }
     if (this.model.modelId==='juba_nile') {
@@ -385,7 +387,7 @@ export class LandmarkWorld {
       this.focusHeight = 0.034;
     }
     if (this.model.modelId === 'taj_mahal') {
-      this.home = Math.max(this.home, 0.59);
+      this.home = Math.max(this.home, 0.68);
       this.focusHeight = 0.048;
       this.focusZ = 0.086;
     }
@@ -406,7 +408,7 @@ export class LandmarkWorld {
       this.home = Math.max(this.home,0.46);
       this.focusZ = -0.027;
     }
-    if (this.land.district && this.model.modelId!=='eiffel_tower') this.home = Math.max(this.home,0.462);
+    if (this.land.district && this.land.mapped!=='nicosia_walls' && this.model.modelId!=='eiffel_tower') this.home = Math.max(this.home,0.462);
     if (this.model.modelId==='brandenburg_gate') {
       this.home = Math.max(this.home,.665);
       this.focusHeight=.081;
@@ -602,16 +604,25 @@ export class LandmarkWorld {
 
   goToViewpoint() {
     if (!this.viewpoint || this.orbital || this.flight) return;
-    const { distance, x, y, z } = this.viewpoint;
+    // A second press restores the visitor's own framing, including any pan.
+    // Store the zoom relative to home so rotating the screen still fits.
+    const previous = this.beforeScenic;
+    const pose = previous || this.viewpoint;
+    this.beforeScenic = previous ? null : {
+      yaw: this.yaw, pitch: this.pitch, zoomRatio: this.zoom / this.home,
+      x: this.target.x, y: this.target.y, z: this.target.z
+    };
     this.spin = false;
     this.impulse.set(0, 0);
     this.zoomNotice = '';
-    this.target.set(x, y, z);
-    this.zoom = distance * Math.min(1.34, Math.max(1, .62 / this.camera.aspect));
-    this.framing = true;
+    this.target.set(pose.x, pose.y, pose.z);
+    this.zoom = previous ? clamp(pose.zoomRatio * this.home, this.minZoom, 1.54)
+      : pose.distance * Math.min(1.34, Math.max(1, .62 / this.camera.aspect));
+    this.framing = pose;
   }
 
-  reset() {
+  reset(animate = false) {
+    this.beforeScenic = null;
     this.framing = false;
     this.zoomNotice = '';
     this.departure = null;
@@ -619,9 +630,11 @@ export class LandmarkWorld {
     this.impulse.set(0, 0);
     this.spin = false;
     this.flight = false;
-    this.yaw = this.land.bearing;
-    const pitch = { eiffel_tower: 8.5, taj_mahal: 17, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
-    this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
+    const yaw = this.land.bearing;
+    const pitch = { eiffel_tower: 8.5, taj_mahal: 20, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
+    const elevation = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
+    if (animate && !this.reduced && !this.orbital) this.framing = { yaw, pitch: elevation };
+    else { this.yaw = yaw; this.pitch = elevation; }
     this.target.set(0, this.focusHeight, this.focusZ);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
@@ -786,12 +799,16 @@ export class LandmarkWorld {
     if (!this.reduced) u.seconds.value += dt;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
     if (this.framing) {
-      const { yaw, pitch } = this.viewpoint;
+      const { yaw, pitch } = this.framing;
       const arc = yaw - this.yaw;
       const delta = Math.atan2(Math.sin(arc), Math.cos(arc));
       this.pitch = lerp(this.pitch, pitch, ease);
       this.yaw += delta * ease;
-      if (Math.abs(delta) + Math.abs(pitch - this.pitch) < .0002) this.framing = false;
+      if (Math.abs(delta) + Math.abs(pitch - this.pitch) < .0002) {
+        this.yaw = yaw;
+        this.pitch = pitch;
+        this.framing = false;
+      }
     }
     this.focus.lerp(this.target, ease);
     if (!this.free) this.earth.quaternion.slerp(this.rotation, ease);

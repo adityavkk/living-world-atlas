@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Path, Shape, ShapeGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, ExtrudeGeometry, Path, Shape, ShapeGeometry } from 'three';
 import { addArchedWall, addCone, addCyl, addDome, attachMesh } from './primitives.js';
 import { addRelief } from './nature-relief.js';
 import { waterside } from './waterside-parts.js';
@@ -277,7 +277,7 @@ function nicosia(ctx) {
       return new ExtrudeGeometry(wall,{depth:h/1000,curveSegments:15,bevelEnabled:false}).rotateX(-PI/2);
     },key,0,y/1000,0);
   }
-  p.round(0,0,11,93,ground-11,'travertine');
+  p.round(0,0,11,93,ground-7,'travertine');
   belt(11,6,2.4,'adobe');
   belt(17,9,1.4,'sandstone');
   belt(26,8,.45,'sandstone');
@@ -357,6 +357,7 @@ function nicosia(ctx) {
 
   // Büyük Han. The two-storey arcades wrap the court rather than being
   // printed onto a flat facade. A domed mescit sits above the fountain.
+  const cityStart=ctx.group.children.length;
   const hx=-25,hz=22;
   // Scale the two ensembles around their own courts, leaving the streets
   // and adjacent roof lines enough room to continue on all four sides.
@@ -400,7 +401,7 @@ function nicosia(ctx) {
   p.round(hx,hz,40,5,6,'limestone');
   addDome(ctx,.006,.72,10,4,zinc,hx/1000,.046,hz/1000);
 
-  fitQuarter(hx,hz,.77);
+  fitQuarter(hx,hz,.445);
   // Selimiye's former Gothic cathedral: pointed clerestory, paired
   // buttresses, polygonal apse and two pencil minarets on the west front.
   p.slab(20,-41,ground,55,28,26,'travertine');
@@ -432,70 +433,7 @@ function nicosia(ctx) {
   p.oval(-8,-41,54,1,4.6,4.6,'operaGlass');
   for(const a of [0,PI/3,-PI/3])p.truss([-9,-41+4*sin(a),54+4*cos(a)],[-9,-41-4*sin(a),54-4*cos(a)],.65,.7,pale);
 
-  fitQuarter(20,-41,.82);
-  // Preserve the irregular street frontages. Each row follows a lane,
-  // with changing eaves, shallow projecting cumba bays and timber shutters.
-  const plaster=[pale,'travertineLt','ochrePlaza','whitewash','travertine','adobe'];
-  const tiles=['terracotta','terracottaDk','roseStone','terracotta','terracottaDk'];
-  let lot=0;
-  function row(x,z,yaw,n,pitch=8,d=7){
-    for(let k=0;k<n;k++){
-      const i=lot++,u=(k-(n-1)/2)*pitch, v=.34*sin(i*31);
-      const [dx,dz]=along(yaw,u,v), a=x+dx,b=z+dz;
-      if(Math.hypot(a,b)>82)continue;
-      const f=p.elevation(a,b,yaw);
-      const w=pitch-.4,h=8+(i*37%6)*.85;
-      f(0,0,ground,w,d,h,plaster[(i*11+k%3)%6]);
-      if(i%7===0) {
-        f(0,0,ground+h,w+.3,d+.5,.7,'limestone');
-        f(.6,0,ground+h+.7,w*.54,d*.64,1.4,'travertine');
-      } else p.roof(a,b,ground+h,w+.35,d+.7,2.2+i%3*.28,tiles[i%5],yaw);
-      if(!ctx.hi)continue;
-      const bay=i%4===1;
-      const upper=ground+h-4.6;
-      const reveal=d/2+(bay?1.8:0);
-      if(bay){
-        f(0,d/2+.8,upper-.5,w*.86,2,5,'woodWarm');
-        f(0,d/2+.9,upper+4.5,w*.98,2.6,.55,'terracottaDk');
-      }
-      f(0,d/2,ground,1.7,.65,3.9,'woodDark');
-      for(const s of [-1,1]) {
-        f(w*.215*s,reveal,upper,1.6,.5,3,(i+s)%4?'operaGlass':'windowAmber');
-        if(i%3===0)f(w*.215*s+.99*s,reveal,upper,.68,.55,3,'verdigris');
-      }
-      if(k===0||k===n-1)f((k?w:-w)/2,0,upper,.55,2.4,3,i%2?shadow:'windowAmber');
-      if(i%3===1)f(-w*.31,0,ground+h+1,1.25,1.25,2.85,'travertine');
-    }
-  }
-  // Paving makes the three approaches legible from above. The small
-  // differences in height keep junctions clean during a low orbit.
-  function lane(x,z,u,v,w,grade=0){
-    p.slab((x+u)/2,(z+v)/2,ground,Math.hypot(u-x,v-z)+1,w,.2+grade*.09,
-      grade?'sandLight':'limestone',Math.atan2(z-v,u-x));
-  }
-  lane(0,87,6,47,6,1); lane(6,47,6,-14,6,2);
-  lane(-87,-13,77,-14,5); lane(-21,-13,-21,-84,4.5,1);
-  lane(-69,48,68,48,4.5); lane(54,48,54,-16,4,1);
-  lane(54,-14,70,-57,4.4,2); lane(-53,-13,-53,50,4,1);
-  lane(-28,49,-23,82,3.8,1); lane(-17,-61,54,-61,3.6,2);
-  lane(4,12,51,12,4); lane(-66,-47,-24,-46,3.6,2);
-  // Neighbourhoods around the han and the two sides of the bazaar.
-  row(-62,15,PI/2,6,8,8); row(-73,13,PI/2+.05,5);
-  row(-81,-1,PI/2,2,7,5);
-  row(-25,-5,PI,6,8,6); row(-25,-21,0,6,8,6);
-  row(-60,-22,0,3,7); row(-71,-34,.47,2,7.5,7);
-  row(-43,-31,.06,4,8); row(-44,-40,0,5,8);
-  row(-42,-53,.04,5,7.5); row(-37,-62,-.11,4,7); row(-31,-71,-.22,3,7);
-  row(13,-68,0,8,8); row(2,-78,0,6,7);
-  row(23,-21,PI,5,8,5); row(69,-28,.97,3,7,6);
-  row(31,-5,PI,5,8); row(31,4,0,5,8);
-  row(67,-5,PI,3,7); row(62,22,-PI/2,5); row(73,19,-PI/2+.12,5);
-  row(14,29,-PI/2,4,7,6); row(47,30,PI/2,4,7,6);
-  row(32,41,0,3,7,6);
-  // Broken streets on the southern arc let the roofs follow the rampart.
-  row(-49,56,.01,4,8); row(-42,66,.07,3,7);
-  row(-14,56,.04,3,7); row(-13,66,.09,2,7); row(-11,77,.12,2,7);
-  row(39,56,0,7,8); row(31,66,.1,6,7); row(21,76,.12,3,7);
+  fitQuarter(20,-41,.54);
   // The ochre episcopal courtyard. Its Venetian gallery has three
   // open bays on each floor and two projecting, tiled end pavilions.
   p.slab(31,20,ground,23,7,15,'travertine');
@@ -521,17 +459,124 @@ function nicosia(ctx) {
   p.round(31,31,ground,3.7,1.4,'travertineLt');
   p.round(31,31,32.4,3,.33,'verdigris');
   p.round(31,31,32.7,.75,2.8,pale);
-  for(const [x,z] of [[-51,-31],[-59,-32],[49,-63],[56,-18],[66,-15],
-    [64,43],[-3,60],[-44,-67],[53,4],[-31,75],[-58,46],[-52,1],[-17,-76],[-17,-28]]){
-    p.tree(x,z,ground,Math.abs(x)%2?'broadleaf':'cypress',.18);
+  fitQuarter(31,25,.62);
+  // Parcel boundaries are shared in plan space. Warp the corners together,
+  // then pull only the street-facing edges back to form winding alleys.
+  // Each material has one triangle buffer for the entire residential city.
+  const batches=new Map();
+  function face(mat,a,b,c,d){
+    let data=batches.get(mat);
+    if(!data)batches.set(mat,data=[]);
+    data.push(...a,...b,...c);
+    if(d)data.push(...a,...c,...d);
   }
-  if(ctx.hi)for(const [x,z] of [[-3,81],[6,68],[3,53],[9,45],[3,33],[9,16],[3,5],[-3,-11],
-    [-16,-16],[-23,-29],[-18,-44],[-23,-60],[-52,-11],[-66,-15],[-78,-10],
-    [22,-16],[40,-11],[52,-16],[60,-23],[65,-39],[56,12],[52,39],[31,50],[-26,46],[-51,49]]){
-    p.slab(x,z,ground,.55,.55,6,'ironDark');
-    p.slab(x,z,37,1.2,1.2,1.9,'lanternWarm');
-    p.slab(x,z,38.9,1.6,1.6,.45,'ironDark');
+  function warp(x,z){
+    return [x+2.7*sin(.07*z)+.83*sin(.096*x+.10*z),
+      z+2.75*sin(.08*x)-.77*sin(.15*z-.07*x)];
   }
+  const vertex=([x,z],h)=>[x/1000,(ground+h)/1000,z/1000];
+  function garden(x,z,r){
+    p.oval(x,z,ground+.2,r,r*.83,.36,'olive');
+    p.tree(x,z,ground,'cypress',.085+r*.013);
+  }
+  function avenue(x,z,u,v,width,material,h){
+    const n=Math.ceil(Math.hypot(x-u,z-v)/3);
+    const edge=(i,s)=>vertex(warp(x+(u-x)*i/n+(z-v)*s*width/Math.hypot(x-u,z-v),
+      z+(v-z)*i/n+(u-x)*s*width/Math.hypot(x-u,z-v)),h);
+    for(let i=0;i<n;i++)face(material,edge(i,1),edge(i+1,1),edge(i+1,-1),edge(i,-1));
+  }
+  avenue(0,-84,0,87,1.55,'limestone',.12);
+  avenue(-86,-12,83,-12,1.5,'sandLight',.18);
+  avenue(-72,44,71,44,1.13,'limestone',.22);
+  avenue(48,-57,48,64,1.04,'sandLight',.16);
+  avenue(48,-12,65,-57,1.1,'limestone',.23);
+
+  const mosques=[[-47,-34,26],[-13,60,21],[58,6,24]];
+  // Town hall, han, Selimiye and the small mosque forecourts.
+  const squares=[[hx,hz,14,15],[22,-41,21,11],[31,25,9,7],
+    ...mosques.map(([x,z])=>[x,z,6.8,6.5])];
+  const plaster=[pale,'travertineLt','ochrePlaza','whitewash','travertine','adobe','limestone'];
+  const tiles=['terracotta','terracottaDk','roseStone','terracotta','terracottaDk','adobe'];
+  const pitch=4;
+  const setback=(k,main)=>main?1.52:k%4===0?.74:.105;
+  for(let j=-22;j<22;j++)for(let i=-22;i<22;i++){
+    const id=(i+23)*1777+(j+23)*853;
+    const ax=i*pitch+setback(i,i===0||i===12);
+    const bx=(i+1)*pitch-setback(i+1,i===-1||i===11);
+    const az=j*pitch+setback(j,j===-3||j===11);
+    const bz=(j+1)*pitch-setback(j+1,j===-4||j===10);
+    const [x,z]=warp((ax+bx)/2,(az+bz)/2);
+    if(Math.hypot(x,z)>84.4||squares.some(([u,v,w,d])=>Math.abs(x-u)<w+2&&Math.abs(z-v)<d+2))continue;
+    if(j<-3&&j>=-15&&Math.abs((ax+bx)/2-48+((az+bz)/2+12)*17/45)<2.7)continue;
+    // A private open yard inside each cluster. Some have a courtyard tree.
+    const block=Math.floor(i/4)*5+Math.floor(j/4)*17+200;
+    if(((i+24)%4===1+block%2&&(j+24)%4===1+(block%3===0?1:0))||id%41===0){
+      if((block%4!==0&&ctx.hi)||id%7===0)garden(x,z,1.65);
+      continue;
+    }
+    const plan=[warp(ax,bz),warp(bx,bz),warp(bx,az),warp(ax,az)];
+    // Change the ridge direction along north-south streets.
+    if((i%4===0||i%4===-1||id%6===0)&&j%4!==0)plan.push(plan.shift());
+    const h=3.05+(id%7)*.39+.28*sin(id);
+    const stone=plaster[(id+block)%plaster.length],roof=tiles[(id+block*5)%tiles.length];
+    const foot=plan.map(v=>vertex(v,0)),top=plan.map(v=>vertex(v,h));
+    for(let k=0;k<4;k++){
+      const l=(k+1)%4;
+      face(stone,foot[k],foot[l],top[l],top[k]);
+    }
+    if(id%8===0){
+      face('travertineLt',...top);
+    }else{
+      const ridge=(a,b)=>vertex([(a[0]+b[0])/2,(a[1]+b[1])/2],h+.86+(id%5)*.11);
+      const west=ridge(plan[0],plan[3]),east=ridge(plan[1],plan[2]);
+      face(roof,top[0],top[1],east,west);
+      face(roof,top[2],top[3],west,east);
+      face(stone,top[1],top[2],east);
+      face(stone,top[3],top[0],west);
+    }
+    if(!ctx.hi&&id%5)continue;
+    // Flush openings on each facade. The tiny reveal follows the actual
+    // distorted edge normal, so no shutter clips through its neighbours.
+    function pane(k,u,w,y,t,key){
+      const a=plan[k],b=plan[(k+1)%4],dx=b[0]-a[0],dz=b[1]-a[1];
+      const at=(s,v)=>vertex([a[0]+dx*s-dz*.021,a[1]+dz*s+dx*.021],v);
+      face(key,at(u,y),at(u+w,y),at(u+w,y+t),at(u,y+t));
+    }
+    const front=id%2?0:2;
+    pane(front,.17,.21,h*.52,h*.32,id%5===0?'windowAmber':shadow);
+    if(ctx.hi){
+      pane(front,.62,.21,h*.52,h*.32,id%7===0?'windowAmber':'operaGlass');
+      pane(front,.415,.2,0,h*.44,'woodDark');
+      pane((front+2)%4,.21,.23,h*.48,h*.33,id%9===0?'windowAmber':shadow);
+      if(i%4===0||j%4===0)pane(1,.32,.3,h*.55,h*.28,id%3?'woodDark':'windowAmber');
+    }
+  }
+  for(const [key,data] of batches){
+    attachMesh(ctx,'ledra-lanes-'+key+'-'+ctx.hi,()=>{
+      const geometry=new BufferGeometry();
+      geometry.setAttribute('position',new Float32BufferAttribute(data,3));
+      geometry.computeVertexNormals();
+      return geometry;
+    },key);
+  }
+  // Domed prayer halls and slender minarets break the roofline without
+  // competing with the two higher towers of the old Gothic cathedral.
+  for(const [x,z,h] of mosques){
+    p.slab(x,z,ground,10,9,6.5,'travertine');
+    p.round(x,z,ground+6.5,4.6,1.9,'limestone');
+    addDome(ctx,.0046,.74,12,5,zinc,x/1000,(ground+8.4)/1000,z/1000);
+    for(const s of [-1,0,1]){
+      p.slab(x+s*3.2,z+4.5,ground+.5,1.9,.7,3.9,s===0?'woodDark':'windowAmber');
+      p.arch(x+s*3.2,z+5.4,ground,3.2,5,1,'limestone');
+    }
+    const u=x-5,v=z-2;
+    p.round(u,v,ground,1.28,h-5,'travertineLt',1.72);
+    p.round(u,v,ground+h-10,2.1,1.7,pale,1.35);
+    p.spire(u,v,ground+h-5,1.7,6,zinc,10);
+    p.round(u,v,ground+h,.26,2,'gold');
+  }
+
+  for(const mesh of ctx.group.children.slice(cityStart))mesh.position.y+=.004;
 }
 
 function lviv(ctx) {

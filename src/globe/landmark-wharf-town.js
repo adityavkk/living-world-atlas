@@ -377,8 +377,8 @@ function nyhavnBasin(put,ground,water,busy) {
 // The terrain shader and the survey for each frontage share the same bends.
 // Coordinates in this plan, including the GLSL, are in thousandths.
 const raumaLanes=[
-  [0,24,.012,-.6],[-141,23,.011,.2],[148,21,.014,.6],
-  [-289,26,.012,-.7],[304,31,.011,1.3],[-434,19,.012,.8]
+  [0,15,.016,-.6],[-126,16,.014,.2],[142,16,.014,.6],
+  [-237,17,.013,-.7],[256,19,.012,1.3],[-351,15,.013,.8],[366,14,.015,.8]
 ];
 export const raumaPaving=`
   {
@@ -395,8 +395,8 @@ export const raumaPaving=`
     float stairs=max(abs(q.x)-55.,abs(q.y+83.)-28.);
     float plaza=min(fair,stairs);
     float px=clamp(length(fwidth(q))*.54,.4,3.);
-    float road=1.-smoothstep(9.-px,11.+px,lane);
-    float edge=1.-smoothstep(13.-px,15.+px,lane);
+    float road=1.-smoothstep(7.-px,9.+px,lane);
+    float edge=1.-smoothstep(10.-px,13.+px,lane);
     float market=1.-smoothstep(-px,px,plaza);
     float moss=.5+.25*sin(q.x*.034+sin(q.y*.033))+.25*cos(q.y*.042);
     vec3 gardens=mix(vec3(.095,.19,.032),vec3(.262,.386,.119),moss);
@@ -428,85 +428,129 @@ function raumaGardens(put,ground,plan,noise,busy,fine){
       part(i%9?0x759c47:0xeabdc6,4,y+h*.79,2,h*.36,h*.37,h*.29,'crown');
     }
   }
-  // Pick up both ends against the ground, even around the rising churchyard.
-  function fence(x,z,u,v,color){
-    const a=ground(x,z),b=ground(u,v),len=hypot(u-x,v-z);
-    const turn=Math.atan2(z-v,u-x), slope=Math.atan2(b-a,len);
-    const part=localFrame(put,(x+u)/2,(z+v)/2,turn);
-    part(color,0,(a+b)/2+3,0,len,8,1.25,'terrace',0,slope);
-    part(ivory,0,(a+b)/2+7,0,len+.3,.9,1.8,'terrace',0,slope);
-    for(const t of [-1,1])part(ivory,t*len/2,(t<0?a:b)+4,0,1.7,11,1.7);
+  // High painted double doors join neighbouring façades. Follow the two
+  // surveyed endpoints, so the lintel and verge turn with a curving street.
+  function gate([x,z],[u,v],i){
+    const w=hypot(u-x,v-z),h=ground(x,z),k=ground(u,v);
+    if(w<2||w>24)return;
+    const part=localFrame(put,(x+u)/2,(z+v)/2,Math.atan2(z-v,u-x));
+    const base=min(h,k),trim=shutters[i%4];
+    part(trim,0,base+5.5,0,w+.6,13,1.7);
+    part(ivory,0,base+12,0,w+1,1.7,2.3);
+    part(metal,0,base+13.5,0,w+2,1.5,4);
+    if(w<4)return;
+    part(wood,0,base+5.5,0,.55,12,1.9);
+    for(const sign of [-1,1]){
+      part(ivory,sign*(w/2-.75),base+6,0,1.6,14,2.7);
+      if(busy)part(ivory,sign*w*.23,base+6,0,1,9,1.9,'terrace',0,sign*.32);
+    }
+  }
+  // Timber casements face the lane. The projecting signboard and the
+  // scalloped shopfront awning break up a long frontage at eye level.
+  const lots=[];
+  function shop(x,z,yaw,w,d,i,core=false){
+    const part=localFrame(put,x,z,yaw),c=cos(yaw),s=sin(yaw);
+    const point=(a,b)=>[x+c*a+s*b,z-s*a+c*b];
+    const near=core||hypot(x,z)<295;
+    const face=d/2,trim=shutters[i%4],seed=noise(i,18);
+    let low=Infinity,high=-Infinity;
+    for(const a of [-w/2,0,w/2])for(const b of [-face,face]){
+      const [u,v]=point(a,b);
+      if(reserved(u,v)||!core&&hypot(u,v)<146)return;
+      const h=ground(u,v);
+      low=min(h,low);high=max(h,high);
+    }
+    if(high-low>9)return;
+    // Separate the eaves of the two lanes where their bends converge.
+    for(const lot of lots){
+      const dx=x-lot.x,dz=z-lot.z;
+      if(hypot(dx,dz)>56)continue;
+      const C=abs(c*lot.c+s*lot.s),S=abs(c*lot.s-s*lot.c);
+      if(2*abs(dx*c-dz*s)<w+C*lot.w+S*lot.d+2&&
+         2*abs(dx*s+dz*c)<d+C*lot.d+S*lot.w+2&&
+         2*abs(dx*lot.c-dz*lot.s)<lot.w+C*w+S*d+2&&
+         2*abs(dx*lot.s+dz*lot.c)<lot.d+C*d+S*w+2)return;
+    }
+    lots.push({x,z,c,s,w,d});
+    house('rauma_town',plan,part,{w,d,low,grade:high,seed,index:i,close:near||busy,detail:fine&&near,level:1});
+    if(near||fine){
+      const f=high+1;
+      for(const a of [-.32*w,-.065*w]){
+        const glow=(i+(a<-.2*w?1:0))%4===0;
+        part(ivory,a,f+9,face+.55,7.8,10,.95);
+        part(glow?0xffda94:0x345368,a,f+9,face+1.18,6.4,8.5,.75,glow?'signLight':'terrace');
+        part(ivory,a,f+9,face+1.7,.64,9,.49);
+        part(ivory,a,f+10.5,face+1.7,7,.72,.49);
+        for(const side of [-1,1])part(trim,a+4.2*side,f+9,face+.8,1.15,9.8,1.4);
+      }
+      part(0xa9a497,w*.19,high,face+3,10,2,6);
+      part(ivory,w*.19,f+8,face+1.5,3,2.8,.44);
+      if(i%3!==1){
+        const a=-.19*w;
+        for(let j=-2;j<=2;j++)part(j%2?ivory:trim,a+j*w*.114,f+14,face+3.6,6.9,1,w*.115,'terrace',PI/2,.31);
+        part(trim,a,f+12.6,face+6.9,w*.57,1.9,1);
+      }
+      if(core||busy){
+        part(metal,w*.36,f+16,face+4,.8,.8,8);
+        part(trim,w*.36,f+12.8,face+5,1.2,5.6,5.8);
+        part(0xfbd888,w*.36,f+12.8,face+5,1.5,2.5,2.5,'terrace',0,PI/4);
+        for(const side of [-1,1]){
+          part(ivory,side*w/2,f+9,0,1.3,9,7);
+          part(0x33465a,side*(w/2+.6),f+9,0,.7,7,5);
+          part(ivory,side*(w/2+.9),f+9,0,.4,7,.7);
+          part(ivory,side*(w/2+.9),f+10,0,.4,.65,5);
+        }
+      }
+    }
+    return {left:point(-w/2,face),right:point(w/2,face)};
+  }
+  // Continue the central pair of rows into the lanes by the town hall
+  // and around the two open sides of the market square.
+  for(const sign of [-1,1]){
+    let last;
+    for(const [j,z] of [-95,-54,-13,28,69].entries()){
+      const x=sign*(sign>0?133:126)+5*sin(z*.019);
+      const yaw=-sign*PI/2+.09*cos(z*.019);
+      const lot=shop(x,z,yaw,34,20,34+j+(sign+1)*4,true);
+      if(last&&lot)gate(last,sign>0?lot.left:lot.right,j);
+      last=lot&&(sign>0?lot.right:lot.left);
+    }
+    last=null;
+    for(let j=0;j<4;j++){
+      const lot=shop(sign*(182+3*sin(j)),90+39*j,-sign*PI/2,34,24,j+44+(sign+1)*3,true);
+      if(last&&lot)gate(last,sign>0?lot.left:lot.right,j+2);
+      last=lot&&(sign>0?lot.right:lot.left);
+    }
+    shop(81*sign,-98,.07*sign,32,21,sign+72,true);
+    shop(81*sign,73,.05*sign,24,20,sign+76,true);
   }
   for(const [row,lane] of raumaLanes.entries())for(const side of [-1,1]){
-    // Gate and house share a long, narrow plot. Their gables face a
-    // grass yard with fruit trees, sheds and painted wooden enclosures.
-    const start=(noise(row,side)-.5)*45;
-    for(let i=-8;i<=8;i++){
-      const u=i*54+start, seed=noise(i+side*17,row), index=Math.floor(9147*seed);
+    const start=(noise(row,side)-.5)*28;
+    let last;
+    for(let i=-10;i<=10;i++){
+      const u=i*43+start,seed=noise(i+side*17,row),index=Math.floor(9147*seed);
       const yaw=-Math.atan((road(u+1,lane)-road(u-1,lane))/2)+(side>0?PI:0);
-      const c=cos(yaw),s=sin(yaw);
-      const w=34+8*seed,d=23+3*noise(i,side);
-      const front=17+d/2;
-      const x=u-s*front,z=road(u,lane)-c*front,r=hypot(x,z);
+      const c=cos(yaw),s=sin(yaw),w=31+4*seed,d=22+4*noise(i,side);
+      const x=u-s*(13+d/2),z=road(u,lane)-c*(13+d/2),r=hypot(x,z);
       const point=(a,b)=>[x+c*a+s*b,z-s*a+c*b];
-      if(r<164 || r>428 || (z>75&&z<250&&abs(x)<183))continue;
-      if(abs(abs(x+19*sin(z*.012))-273)<34||abs(x-13*sin(z*.034))<34)continue;
-      if(z>185&&abs(x*.981-z*.194)<52)continue;
-      let low=Infinity,high=-Infinity,clear=true;
-      for(const dx of [-23,0,23])for(const dz of [-30,15]){
-        const [xx,zz]=point(dx,dz);
-        if(reserved(xx,zz)||hypot(xx,zz)<148)clear=false;
-        const h=ground(xx,zz);
-        low=min(low,h); high=max(high,h);
-      }
-      if(!clear)continue;
-      const near=r<338;
-      if(index%9===0||high-low>10){
-        plantAt(x,z,index);
-        plantAt(...point(-14,-11),index+5,.8);
-        fence(...point(-24,d/2),...point(23,d/2),0x893c2e);
-        continue;
-      }
-      const part=localFrame(put,x,z,yaw);
-      house('rauma_town',plan,part,{w,d,low,grade:high,seed,index,close:busy||near,detail:fine&&near,level:1});
-      const color=index%2?0x9b4a39:0xc49c55;
-      const fenceRun=(a,b,out,end)=>fence(...point(a,b),...point(out,end),color);
-      fenceRun(-25,-34,-25,d/2);
-      fenceRun(-25,-34,18,-34);
-      if(near||fine)fenceRun(25,-32,25,d/2);
-      if(index%4===2){
-        const [tx,tz]=point(-11,-24),base=ground(tx,tz);
-        const shed=localFrame(put,tx,tz,yaw);
-        shed(0xa34c38,0,base+5,0,17,12,11);
-        pitchRoof(shed,17,11,base+11,5,metal,0x863c35,false);
-        shed(wood,0,base+4,6,5,9,1);
-      }
-      plantAt(...point(11,-24),index,.84);
-      if((busy||near)&&index%3!==2)plantAt(...point(-13,-23),index+1,.74);
+      if(r<153||r>425||(z>74&&z<250&&abs(x)<198))continue;
+      if(abs(abs(x+19*sin(z*.012))-273)<28||abs(x-13*sin(z*.034))<28)continue;
+      if(z>185&&abs(x*.981-z*.194)<68)continue;
+      const lot=shop(x,z,yaw,w,d,index);
+      if(!lot)continue;
+      if(last)gate(last,side>0?lot.right:lot.left,index);
+      last=side>0?lot.left:lot.right;
       if(index%3===0){
-        const [lx,lz]=point(-22,d/2+5),y=ground(lx,lz);
-        lamp((color,a,h,b,...args)=>part(color,a,y+h,b,...args),-22,d/2+5);
+        const [lx,lz]=point(-w*.44,d/2+4),y=ground(lx,lz);
+        const part=localFrame(put,lx,lz,yaw);
+        lamp((color,a,h,b,...args)=>part(color,a,y+h,b,...args),0,0);
       }
-      if(!fine&&!near)continue;
-      // Casement frames, a painted transom and the porch stair.
-      for(const a of [-.33*w,-.06*w,.375*w]){
-        part(ivory,a,high+10,d/2+.55,5.7,9,.7);
-        part(index%4===0?0xffdd90:0x445665,a,high+10,d/2+1,4.3,7.6,.5,index%4===0?'streetlight':'terrace');
-        part(ivory,a,high+10,d/2+1.4,.65,8,.45);
-        part(ivory,a,high+11,d/2+1.4,4.6,.65,.45);
-      }
-      part(0xa9a497,w*.19,high,d/2+3,10,2,6);
     }
   }
-  // Small gardens frame the exposed yard ends at the market. Leave
-  // the pedestrian axis and the portico of the town hall unobstructed.
-  for(const s of [-1,1]){
-    for(const [x,z] of [[113,62],[123,-46],[125,-9],[67,104],[95,-93],[169,140],[181,182],[164,213]]) {
-      plantAt(x*s,z,x,s>0?.65:.74);
-    }
-    fence(s*110,42,s*110,92,0xa64236);
-    fence(s*110,92,s*78,92,0xa64236);
-    fence(s*128,-54,s*128,28,0x977849);
-    fence(s*86,-105,s*120,-75,0x977849);
+  for(const [i,lot] of lots.entries()){
+    if(i%2&&!busy)continue;
+    const x=lot.x-26*lot.s,z=lot.z-26*lot.c;
+    if(hypot(x,z)<152||z>64&&z<260&&abs(x)<183||lots.some(l=>hypot(x-l.x,z-l.z)<24))continue;
+    plantAt(x,z,i,.79);
   }
 }

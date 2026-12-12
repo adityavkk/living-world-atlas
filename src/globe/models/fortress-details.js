@@ -200,18 +200,36 @@ function kuressaare(ctx,p) {
         p.slab(i*11,35*s,31,5,2,17,'woodDark');
       }
     }
-    const x=s*49,z=49,h=s===1?112:89;
-    p.slab(x,z,12,33,34,h-12,rock);
-    for(let j=0;j<3;j++){
-      p.slab(x,z,h-26+8*j,34+j,35+j,2,trim);
-      p.slab(x,z,h-23+8*j,34,3,4,'archShadow');
-      p.slab(x,z,h-23+8*j,3,35,4,'archShadow');
+    // The narrow watchtower and the wider, lower defence tower have
+    // different roof pitches. The machicolations sit below the eaves.
+    const watch=s===1, x=s*49,z=49,h=watch?131:106,w=watch?24:36, rise=watch?37:29;
+    p.slab(x,z,12,w,w,h-12,rock);
+    for(let j=-1;j<=1;j++){
+      const a=j*w*.27;
+      for(const t of sides){
+        p.slab(x+a,z+t*w*.5,h-22,2.2,1.3,9,'archShadow');
+        p.slab(x+t*w*.5,z+a,h-22,1.3,2.2,9,'archShadow');
+        p.slab(x+a,z+t*w*.51,h-10,4,4,8,trim);
+        p.slab(x+t*w*.51,z+a,h-10,4,4,8,trim);
+      }
     }
-    p.slab(x,z,h-3,38,39,4,trim);
-    addPyramid(ctx,.03,.041,tile,x/1000,h/1000,z/1000);
-    p.round(x,z,h+40,.8,17,'ironDark');
-    p.slab(x+6,z,h+50,12,1,7,'brick');
+    for(const y of [h-26,h-12,h-3])p.slab(x,z,y,w+3,w+3,2,trim);
+    p.slab(x,z,h-1,w+6,w+6,2,'woodDark');
+    addPyramid(ctx,(w+6)/2000,rise/1000,tile,x/1000,(h+1)/1000,z/1000);
+    p.round(x,z,h+rise,.8,14,'ironDark');
+    p.oval(x,z,h+rise+2,2.3,2.3,2.3,'gold');
+    if(watch) p.slab(x+6,z,h+rise+7,12,1,6,'brick');
+    // Low arcade and slit windows below the eaves of each range.
+    for(let i=-4;i<=4;i++){
+      p.slab(i*10,62*s,65,4,2,4,'archShadow');
+      p.slab(s*64,i*10,65,2,4,4,'archShadow');
+      if(ctx.hi){
+        p.slab(i*10,62*s,63,6,3,1.2,trim);
+        p.slab(s*64,i*10,63,3,6,1.2,trim);
+      }
+    }
   }
+  portal(ctx,0,.012,.063,.019,.025,trim,true);
   p.slab(0,63,12,14,5,22,'woodDark');
   for(const s of sides)p.slab(s*9,64,12,4,6,24,trim);
   p.slab(0,64,35,22,6,4,trim);
