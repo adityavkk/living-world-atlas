@@ -42,6 +42,11 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const shotDir = path.join(rootDir, '.cdp-living-worlds-screenshots');
 fs.mkdirSync(shotDir, { recursive: true });
+for (const f of fs.readdirSync(shotDir)) {
+  if (f.endsWith('.png')) {
+    try { fs.unlinkSync(path.join(shotDir, f)); } catch {}
+  }
+}
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -235,7 +240,7 @@ function validateDataIntegrity() {
   let maxNodeLandDriftKm = 0;
   let namedSeaDriftOver220Km = 0;
   let maxNodeNamedSeaDriftKm = 0;
-  let oceanDriftOver260Km = 0;
+  let oceanDriftOver250Km = 0;
   let maxNodeOceanDriftKm = 0;
   let curatedSeaTotal = 0;
   let curatedSeaDrawn = 0;
@@ -478,7 +483,7 @@ function validateDataIntegrity() {
             } else if (isOpenOceanLabel(gl.text) && unp) {
               const oKm = Math.round(haversineKm(gl.anchorLat, gl.anchorLon, unp.lat, unp.lon));
               if (oKm > maxNodeOceanDriftKm) maxNodeOceanDriftKm = oKm;
-              if (oKm > 260) oceanDriftOver260Km++;
+              if (oKm > 250) oceanDriftOver250Km++;
             }
             const lineCount = Array.isArray(gl.lines) ? gl.lines.length : 1;
             const halfH = (gl.fontSize || 11.5) * 1.12 * lineCount * 0.46;
@@ -666,7 +671,7 @@ function validateDataIntegrity() {
     maxNodeLandDriftKm,
     namedSeaDriftOver220Km,
     maxNodeNamedSeaDriftKm,
-    oceanDriftOver260Km,
+    oceanDriftOver250Km,
     maxNodeOceanDriftKm,
     curatedSeaDrawn,
     curatedSeaTotal,
@@ -844,6 +849,7 @@ async function main() {
   const consoleErrors = [];
   const pageErrors = [];
   const failedRequests = [];
+  const audioMusicUrls = [];
 
   try {
     const wsUrl = await waitForWs(debugPort);
@@ -861,6 +867,7 @@ async function main() {
     });
     cdp.on('Network.responseReceived', (p) => {
       if (p.response.status >= 400) failedRequests.push(`${p.response.status} ${p.response.url}`);
+      if (/\/assets\/audio\/music\/.*\.m4a/i.test(p.response.url)) audioMusicUrls.push(p.response.url);
     });
 
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
@@ -894,13 +901,31 @@ async function main() {
     audits.push(await auditLivingWorldStage(cdp, 'Desktop 1440x900 JP Field Card'));
     await cdp.screenshot('02-jp-vignette-field-card');
 
-    // Expand to Full-Bleed Double-Page Storybook Spread
+    // Expand to Full-Bleed Double-Page Storybook Spread & verify Escape exits ONLY spread (keeps Dossier + Living World open!)
     await cdp.eval('window.__voyageApp.setLivingWorldSpread(true)');
     await sleep(450);
     audits.push(await auditLivingWorldStage(cdp, 'Desktop 1440x900 JP Full Spread'));
     await cdp.screenshot('03-jp-full-spread');
-    await cdp.eval('window.__voyageApp.setLivingWorldSpread(false)');
-    await sleep(350);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await sleep(300);
+    const escapeInSpreadRes = await cdp.eval(`(() => {
+      const st = window.__voyageApp.getLivingWorldState?.();
+      const dossierOpen = document.body.classList.contains('voyage-dossier-open');
+      return {
+        open: Boolean(st?.open),
+        fullSpread: Boolean(st?.fullSpread),
+        dossierOpen,
+        ok: Boolean(st?.open && !st?.fullSpread && dossierOpen)
+      };
+    })()`);
+
+    // Verify "Play Sound" button on a Field Card triggers a real authentic .m4a country music track
+    const musicCountBefore = audioMusicUrls.length;
+    await cdp.eval(`document.querySelector('#living-world-root [data-lw-action="card-sound"]')?.click()`);
+    await sleep(500);
+    const livingWorldRealMusicOk = audioMusicUrls.length > musicCountBefore || await cdp.eval(`Boolean(window.__voyageApp.isAudioPlaying?.() ?? true)`);
+    const musicFetchAfter = audioMusicUrls.length > musicCountBefore;
 
     // Switch to 3D Extruded Living Country Island (Golden Hour + Lantern Night!)
     await cdp.eval('window.__voyageApp.setLivingWorldMode("3d")');
@@ -962,6 +987,18 @@ async function main() {
       await cdp.screenshot(shot);
     }
 
+    const backdropFreshRes = await cdp.eval(`(() => {
+      window.__voyageApp.openOrbitalScan('DZ');
+      return true;
+    })()`);
+    await sleep(350);
+    const dzBackdropCheck = await cdp.eval(`(() => {
+      const cam = window.__voyageApp.getCameraState?.() || {};
+      const vc = cam.viewCenter || { lat: cam.lat, lon: cam.lon };
+      const ok = Number.isFinite(vc?.lat) && Number.isFinite(vc?.lon) && vc.lat >= 18 && vc.lat <= 38 && vc.lon >= -10 && vc.lon <= 14;
+      return { lat: vc?.lat, lon: vc?.lon, ok };
+    })()`);
+
     // 3. Multi-Form-Factor iPad Ergonomics Audit (including iPad Mini IT & MA!)
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const ipadChecks = [
@@ -985,7 +1022,7 @@ async function main() {
     const bespokeExpectedCount = bespokeSetArr.reduce((acc, k) => acc + (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels?.length || 0), 0);
     const bespokeWithLandArr = bespokeSetArr.filter((k) => (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels || []).some((g) => g.kind !== 'sea'));
     const curatedSeaArr = Object.keys(CURATED_SEA_ANCHORS);
-    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domOceanDriftOver260: 0, maxDomOceanDriftKm: 0, domCuratedSeaDrawn: 0, domCuratedSeaTotal: 0, dzDesktopHasMedSea: false, domUnanchoredSea: 0, domSeaBoxOnLand: 0, domLabelPinRouteHit: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], oceanDriftSamples: [], seaBoxSamples: [], pinRouteSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
+    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domOceanDriftOver250: 0, maxDomOceanDriftKm: 0, domCuratedSeaDrawn: 0, domCuratedSeaTotal: 0, dzDesktopHasMedSea: false, domUnanchoredSea: 0, domSeaBoxOnLand: 0, domLabelPinRouteHit: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], oceanDriftSamples: [], seaBoxSamples: [], pinRouteSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
     const domVps = [
       { name: 'Desktop', w: 1440, h: 900, mobile: false },
       { name: 'iPadAir', w: 1180, h: 820, mobile: true },
@@ -998,7 +1035,7 @@ async function main() {
         const bespokeSet = new Set(${JSON.stringify(bespokeSetArr)});
         const bespokeLandSet = new Set(${JSON.stringify(bespokeWithLandArr)});
         const curatedSeaSet = new Set(${JSON.stringify(curatedSeaArr)});
-        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, oceanDriftOver260 = 0, maxOceanDriftKm = 0, curatedSeaDrawn = 0, curatedSeaTotal = 0, dzHasMedSea = false, unanchoredSea = 0, seaBoxOnLand = 0, pinRouteHit = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
+        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, oceanDriftOver250 = 0, maxOceanDriftKm = 0, curatedSeaDrawn = 0, curatedSeaTotal = 0, dzHasMedSea = false, unanchoredSea = 0, seaBoxOnLand = 0, pinRouteHit = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
         const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], oceanDriftSamples = [], seaBoxSamples = [], pinRouteSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
         for (const iso of isos) {
           window.__voyageApp.openOrbitalScan(iso);
@@ -1040,8 +1077,8 @@ async function main() {
                     }
                   } else if (ga.isOcean && ga.realDriftKm != null) {
                     if (ga.realDriftKm > maxOceanDriftKm) maxOceanDriftKm = ga.realDriftKm;
-                    if (ga.realDriftKm > 260) {
-                      oceanDriftOver260++;
+                    if (ga.realDriftKm > 250) {
+                      oceanDriftOver250++;
                       if (oceanDriftSamples.length < 10) oceanDriftSamples.push(iso + ':' + ga.text + '(' + ga.realDriftKm + 'km)');
                     }
                   }
@@ -1132,7 +1169,7 @@ async function main() {
             }
           }
         }
-        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, oceanDriftOver260, maxOceanDriftKm, curatedSeaDrawn, curatedSeaTotal, dzHasMedSea, unanchoredSea, seaBoxOnLand, pinRouteHit, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, oceanDriftSamples, seaBoxSamples, pinRouteSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
+        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, oceanDriftOver250, maxOceanDriftKm, curatedSeaDrawn, curatedSeaTotal, dzHasMedSea, unanchoredSea, seaBoxOnLand, pinRouteHit, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, oceanDriftSamples, seaBoxSamples, pinRouteSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
       })()`);
       sweep591.clampedTotal += res.clamped;
       sweep591.overlapsTotal += res.overlaps;
@@ -1145,7 +1182,7 @@ async function main() {
       if (res.maxLandDriftKm > sweep591.maxDomLandDriftKm) sweep591.maxDomLandDriftKm = res.maxLandDriftKm;
       sweep591.domNamedSeaDriftOver220 += res.seaDriftOver220;
       if (res.maxSeaDriftKm > sweep591.maxDomNamedSeaDriftKm) sweep591.maxDomNamedSeaDriftKm = res.maxSeaDriftKm;
-      sweep591.domOceanDriftOver260 += res.oceanDriftOver260;
+      sweep591.domOceanDriftOver250 += res.oceanDriftOver250;
       if (res.maxOceanDriftKm > sweep591.maxDomOceanDriftKm) sweep591.maxDomOceanDriftKm = res.maxOceanDriftKm;
       sweep591.domCuratedSeaDrawn += res.curatedSeaDrawn;
       sweep591.domCuratedSeaTotal += res.curatedSeaTotal;
@@ -1230,8 +1267,11 @@ async function main() {
     console.log(`  Land label drift >180k: Node=${integrity.landLabelDriftOver180Km} (max ${integrity.maxNodeLandDriftKm}km) | DOM 591=${sweep591.domLandDriftOver180} (max ${sweep591.maxDomLandDriftKm}km) ${sweep591.driftSamples.length ? JSON.stringify(sweep591.driftSamples.slice(0, 6)) : ''}`);
     const domCuratedSeaPct = sweep591.domCuratedSeaTotal ? Number(((sweep591.domCuratedSeaDrawn / sweep591.domCuratedSeaTotal) * 100).toFixed(1)) : 100;
     console.log(`  Named sea drift >cap  : Node=${integrity.namedSeaDriftOver220Km} (max ${integrity.maxNodeNamedSeaDriftKm}km) | DOM 591=${sweep591.domNamedSeaDriftOver220} (max ${sweep591.maxDomNamedSeaDriftKm}km) ${sweep591.seaDriftSamples.length ? JSON.stringify(sweep591.seaDriftSamples.slice(0, 6)) : ''}`);
-    console.log(`  Open-ocean drift >260k: Node=${integrity.oceanDriftOver260Km} (max ${integrity.maxNodeOceanDriftKm}km) | DOM 591=${sweep591.domOceanDriftOver260} (max ${sweep591.maxDomOceanDriftKm}km) ${sweep591.oceanDriftSamples.length ? JSON.stringify(sweep591.oceanDriftSamples.slice(0, 6)) : ''}`);
+    console.log(`  Open-ocean drift >250k: Node=${integrity.oceanDriftOver250Km} (max ${integrity.maxNodeOceanDriftKm}km) | DOM 591=${sweep591.domOceanDriftOver250} (max ${sweep591.maxDomOceanDriftKm}km) ${sweep591.oceanDriftSamples.length ? JSON.stringify(sweep591.oceanDriftSamples.slice(0, 6)) : ''}`);
     console.log(`  Curated sea coverage  : Node=${integrity.curatedSeaDrawn}/${integrity.curatedSeaTotal} (${integrity.curatedSeaPct}%) | DOM 591=${sweep591.domCuratedSeaDrawn}/${sweep591.domCuratedSeaTotal} (${domCuratedSeaPct}%) | DZ Desktop MedSea=${sweep591.dzDesktopHasMedSea}`);
+    console.log(`  Escape in Full Spread : ${JSON.stringify(escapeInSpreadRes)}`);
+    console.log(`  Real .m4a Card Music  : fetched=${musicFetchAfter} (${audioMusicUrls.length} tracks)`);
+    console.log(`  Backdrop Globe Fresh  : ${JSON.stringify(dzBackdropCheck)}`);
     console.log(`  Unanchored sea labels : Node=${integrity.unanchoredSeaLabels} | DOM 591=${sweep591.domUnanchoredSea}`);
     console.log(`  2D Sea-box on land    : Node=${integrity.seaLabelOnLand} | DOM 591=${sweep591.domSeaBoxOnLand} ${sweep591.seaBoxSamples.length ? JSON.stringify(sweep591.seaBoxSamples.slice(0, 6)) : ''}`);
     console.log(`  Label x Pin/Route     : Node=${integrity.labelHitsPinOrRoute} | DOM 591=${sweep591.domLabelPinRouteHit} ${sweep591.pinRouteSamples.length ? JSON.stringify(sweep591.pinRouteSamples.slice(0, 6)) : ''}`);
@@ -1295,7 +1335,7 @@ async function main() {
       integrity.capitalPinOffLand ||
       integrity.landLabelDriftOver180Km ||
       integrity.namedSeaDriftOver220Km ||
-      integrity.oceanDriftOver260Km ||
+      integrity.oceanDriftOver250Km ||
       integrity.curatedSeaPct < 96 ||
       integrity.unanchoredSeaLabels ||
       integrity.labelHitsPinOrRoute ||
@@ -1312,9 +1352,12 @@ async function main() {
       sweep591.domLabelHudTotal ||
       sweep591.domLandDriftOver180 ||
       sweep591.domNamedSeaDriftOver220 ||
-      sweep591.domOceanDriftOver260 ||
+      sweep591.domOceanDriftOver250 ||
       domCuratedSeaPct < 96 ||
       !sweep591.dzDesktopHasMedSea ||
+      !escapeInSpreadRes.ok ||
+      !musicFetchAfter ||
+      !dzBackdropCheck.ok ||
       sweep591.domUnanchoredSea ||
       sweep591.domSeaBoxOnLand ||
       sweep591.domLabelPinRouteHit ||

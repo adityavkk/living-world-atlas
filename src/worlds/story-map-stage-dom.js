@@ -73,6 +73,10 @@ export function playVignetteTone(ethnoAudio, country, vignette, { muted, isStill
   try {
     ethnoAudio.unlock?.();
     if (forceMusic || vignette.category === 'music') {
+      if (typeof ethnoAudio.playCountryMusic === 'function') {
+        ethnoAudio.playCountryMusic(country, { loop: false });
+        return;
+      }
       [0, 2, 4].forEach((pad, i) => {
         setTimeout(() => {
           if (isStillOpen()) ethnoAudio.playScalePad?.(country, pad, 0);

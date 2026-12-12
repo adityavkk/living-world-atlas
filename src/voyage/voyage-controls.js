@@ -386,7 +386,11 @@ export class VoyageControls {
     // Escape always works (including while paused / viewing Dossier or Drawers)
     if (code === 'Escape' || e.key === 'Escape') {
       if (!e.repeat) {
-        this.callbacks.onEscape?.();
+        const consumed = this.callbacks.onEscape?.();
+        if (consumed) {
+          if (e.cancelable) e.preventDefault();
+          e.stopImmediatePropagation?.();
+        }
       }
       return;
     }

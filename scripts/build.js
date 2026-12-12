@@ -341,6 +341,7 @@ async function build() {
   console.log(`  voyage.bundle.js: ${formatBytes(voyageBundleSize)}`);
   console.log(`  atlas.css       : ${formatBytes(cssSize)}`);
   console.log(`  voyage.css      : ${formatBytes(voyageCssSize)}`);
+  console.log(`  living-worlds.css: ${formatBytes(livingWorldsCssSize)}`);
   console.log(`  data/*.json     : ${formatBytes(dataBytes)} (${requiredDataFiles.length} files)`);
   console.log(`  admin1/*.json   : ${formatBytes(admin1.bytes)} (${admin1.count} files)`);
   console.log(`  audio (music)   : ${formatBytes(audioMusic.bytes)} (${audioMusic.count} files)`);

@@ -949,6 +949,27 @@ async function bootVoyageOdyssey() {
     return cached && typeof cached.then !== 'function' ? cached : null;
   }
 
+  function snapBackdropGlobeToCountry(country) {
+    if (!country) return;
+    const code = String(country.iso2 || '').trim().toUpperCase();
+    if (
+      isSatelliteMode() &&
+      livingWorldStage?.isOpen?.() &&
+      livingWorldStage.getMode?.() !== 'globe' &&
+      Number.isFinite(country.lat) &&
+      Number.isFinite(country.lon)
+    ) {
+      const curHdg = physics.getState().headingDeg;
+      const targetDist = computeSmartOrbitalDist(code, country);
+      physics.teleportTo(country.lat, country.lon, { headingDeg: curHdg, craft: 'satellite' });
+      craftFleet.resetTrails();
+      voyageCamera.resetOrbitOffset?.();
+      voyageCamera.setOrbitDistance?.(targetDist);
+      voyageCamera.update(physics.getState(), 0.016, { immediate: true });
+    }
+    globe.requestBackgroundRefresh?.(2);
+  }
+
   function applyCountryDetailAsync(country) {
     if (!country) return;
     const code = country.iso2;
@@ -1095,6 +1116,7 @@ async function bootVoyageOdyssey() {
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
       applyCountryDetailAsync(fullCountry);
+      snapBackdropGlobeToCountry(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1144,6 +1166,7 @@ async function bootVoyageOdyssey() {
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
       applyCountryDetailAsync(fullCountry);
+      snapBackdropGlobeToCountry(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1190,6 +1213,7 @@ async function bootVoyageOdyssey() {
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
       applyCountryDetailAsync(fullCountry);
+      snapBackdropGlobeToCountry(fullCountry);
 
       const summary = logbook.getSummary();
       hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -1270,6 +1294,7 @@ async function bootVoyageOdyssey() {
     });
     livingWorldStage?.open?.(fullCountry, { mode: 'story' });
     applyCountryDetailAsync(fullCountry);
+    snapBackdropGlobeToCountry(fullCountry);
 
     const summary = logbook.getSummary();
     hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -2735,33 +2760,35 @@ async function bootVoyageOdyssey() {
     onEscape: () => {
       if (hud?.isWelcomeVisible?.()) {
         hud.dismissWelcome();
-        return;
+        return true;
       }
       if (passportQuests?.isModalOpen?.()) {
         passportQuests.closeModal();
         syncControlsPausedState();
-        return;
+        return true;
       }
       if (hud?.isDrawerOpen?.()) {
         hud.closeDrawer();
-        return;
+        return true;
       }
       if (compareUI?.isOpen?.()) {
         compareUI.close();
-        return;
+        return true;
       }
       if (livingWorldStage?.isFullSpread?.()) {
         livingWorldStage.setFullSpread(false);
-        return;
+        return true;
       }
       if (dossierUI?.isOpen?.()) {
         closePortJournal();
-        return;
+        return true;
       }
       if (physics.getState().autopilot?.active) {
         physics.clearAutopilot();
         hud?.showStatusWhisper?.('Autopilot cleared', '🧭');
+        return true;
       }
+      return false;
     },
     onSatelliteTapGlobe: (clientX, clientY, isTouch) => {
       onSatelliteTapGlobe(clientX, clientY, isTouch);

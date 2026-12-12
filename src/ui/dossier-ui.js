@@ -4566,12 +4566,13 @@ export class DossierUI {
         document.querySelector('.atlas-lightbox-backdrop') ||
         document.querySelector('.atlas-modal-backdrop') ||
         document.querySelector('.compare-panel.is-open') ||
-        document.body.classList.contains('spotlight-open')
+        document.body.classList.contains('spotlight-open') ||
+        document.body.classList.contains('living-world-spread')
       )
     );
 
     if (e.key === 'Escape') {
-      if (!modalOpen) {
+      if (!modalOpen && !e.defaultPrevented) {
         this._closeInternal(true);
       }
       return;
