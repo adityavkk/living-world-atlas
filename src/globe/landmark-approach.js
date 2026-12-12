@@ -1,3 +1,4 @@
+import { paris as parisFlight } from './harbour-flight.js';
 import { bayChartGLSL } from './tonkin-coast.js';
 import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL, yamunaGLSL, yamunaFields } from './river-courses.js';
 import * as THREE from 'three';
@@ -59,10 +60,12 @@ export function approachLayer(uniforms) {
 
       vec3 tonkinMoonlight(float coast,vec2 bay) {
         float shelf=smoothstep(-.32,.012,coast);
-        float ridge=texture(grain,vec3(.047*bay,.48)).r;
+        float ridge=texture(grain,vec3(.27*bay,.48)).r;
         vec3 channel=vec3(.006,.042,.103)+vec3(.006,.049,.020)*shelf;
         vec3 cape=vec3(.087,.157,.09)*(.54+.97*ridge);
-        return mix(channel,cape,smoothstep(-.007,.024,coast));
+        float rim=smoothstep(-.011,.005,coast)*(1.-smoothstep(.005,.023,coast));
+        cape+=vec3(.087,.096,.086)*rim*(.27+.73*ridge);
+        return mix(channel,cape,smoothstep(-.006,.012,coast));
       }
       float moonlitCoast(float height){
         return .90*(1.-smoothstep(1.963,2.135,height));
@@ -164,8 +167,12 @@ export function approachLayer(uniforms) {
               // upstream of the turn, before it enters at the top edge.
               float alma=smoothstep(.35,.62,quay.x)*(1.-smoothstep(.02,.48,quay.y));
               float border=1.29*(1.-smoothstep(1.735,1.845-.076*alma,altitude));
-              float distant=smoothstep(1.889,1.986,altitude);
-              high=smoothstep(.69+border,1.15+border,district+1.26*distant);
+              float edge=smoothstep(.68+border,1.23+border,district);
+              // Retire all local detail over the same log-scale interval.
+              // Moving a narrow radial boundary across the gardens
+              // instead makes the tower vanish in just a few frames.
+              float distant=smoothstep(${parisFlight.fadeStart},${parisFlight.fadeEnd},altitude);
+              high=mix(edge,1.,distant);
             } else {
               float edge=length(quay)+.07*(plume-.5);
               float margin=smoothstep(1.12,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);

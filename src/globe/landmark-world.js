@@ -1,3 +1,4 @@
+import { agraPlan } from './agra-plan.js';
 import { harbourFrame, harbourOf, paris } from './harbour-flight.js';
 import { positionEye } from './landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
@@ -129,7 +130,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
-      floodplain: { value: 0 }, valleyScale: { value: 1 },
+      agraStreets: { value: null }, floodplain: { value: 0 }, valleyScale: { value: 1 },
       limestoneBay: { value: 0 }, harbourRadius: { value: 0 }, paris: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
@@ -323,6 +324,7 @@ export class LandmarkWorld {
     const { country, landmark } = this.sites[index];
     const model = createLandmarkModel(landmark, country, { detail: 'diorama' });
     yield;
+    if (model.modelId==='taj_mahal') this.uniforms.agraStreets.value ??= agraPlan();
     const land = yield* landscapeSteps(landmark, country, model, this.quality.level, this.uniforms);
     yield;
     for (const cap of land.caps) model.group.remove(cap);
@@ -826,6 +828,7 @@ export class LandmarkWorld {
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
+    this.uniforms.agraStreets.value?.dispose();
     if (this.model && this.route.imagery) this.route.imagery.destination = null;
     this.route.dispose();
     release(this.scene);

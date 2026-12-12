@@ -12,6 +12,10 @@ export function flightProfile(port, river, night) {
   const plain = river && !night;
   return {
     ascentRate(d) {
+      // Spend more of the pullback over the quays, where a small
+      // step in distance spans an entire neighbourhood.
+      if (port===paris) return 1-.60*smoothstep(d,1.43,1.76)
+        +.15*smoothstep(d,1.92,2.075)+.45*smoothstep(d,2.23,2.35);
       if (port) return 1-.49*smoothstep(d,1.36,1.79)*(1-smoothstep(d,2.23,2.35));
       if (night) return 1-.50*smoothstep(d,1.60,1.78)*(1-smoothstep(d,2.15,2.32));
       return 1;

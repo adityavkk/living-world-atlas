@@ -12,6 +12,7 @@ import { flightProfile } from '../src/globe/flight-profile.js';
 import { seine } from '../src/globe/landmark-districts.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { agraPlan } from '../src/globe/agra-plan.js';
 import { arrivalMaps } from '../src/globe/arrival-maps.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
@@ -207,6 +208,20 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   console.log('Asynchronous tile orientation, cancellation and bitmap disposal passed');
 }
 
+// The offline map carries the same streets to both render passes.
+// The historic city must extend west of the Taj; a circular filler
+// centred on the monument would give roughly equal cover on both sides.
+{
+  const plan=agraPlan();
+  const {width,height,data}=plan.image;
+  const cover=[0,0];
+  for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
+    if (data[y*width+x]>105) cover[Number(x>=width/2)]++;
+  }
+  assert(cover[0]>cover[1]*1.3 && cover[1]>data.length*.02, 'Agra wards lost their mapped footprint');
+  plan.dispose();
+}
+
 // Paris previously dissolved a kilometre of streets over tens of kilometres
 // of regional meanders. Exercise the actual return clock and the matrix sent
 // to the shader, including a tilted, panned start and a missing arrival map.
@@ -239,7 +254,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     for (const [width,height] of [[390,844],[1280,800]]) {
       const local = new PerspectiveCamera(46,width/height);
       const home = Math.max(.684,.471/local.aspect);
-      let d=home, elapsed=0, last=0, lastEye=0, frames=0, target=null;
+      let d=home, elapsed=0, last=0, lastEye=0, frames=0, fading=0, target=null;
       const renderer = {
         shadowMap:{enabled:true}, getRenderTarget:()=>target, setRenderTarget:t=>{target=t;},
         getDrawingBufferSize:size=>size.set(width,height),
@@ -268,6 +283,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
         elapsed+=profile.ascentRate(d)/60;
         d=departureDistance(home,elapsed,true);
         if (d<1.4 || d>=2.35) continue;
+        if (d>=port.fadeStart && d<=port.fadeEnd) fading++;
         const {pitch,yaw,overhead,lift}=profile.pose(d,home,.15,.78);
         const focus=new Vector3(.13,.159,-.04).multiplyScalar(1-overhead);
         local.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(focus);
@@ -285,6 +301,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
         assert(flight.range>last && (!last || flight.range<1.21*last), 'Paris ascent stalled or jumped at '+d);
         last=flight.range;
       }
+      assert(fading>=15, "Paris street detail retired too quickly");
       assert(frames>24 && last>1.15,'Paris ascent skipped the district or regional view');
     }
   }

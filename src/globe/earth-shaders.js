@@ -348,7 +348,11 @@ export const EARTH_FRAG = /* glsl */ `
       float north = asinh(tan((harbourUV.y-.5)*3.14159265))/6.28318531;
       vec2 inset = (vec2(harbourUV.x,north+.5)*1024.-uArrivalTile.xy)/uArrivalSpan;
       vec2 edge = min(inset,1.-inset);
-      float coverage = smoothstep(.0,.28,min(edge.x,edge.y));
+      // No map sheet has a visible boundary on the night side. Fade
+      // within the inscribed circle, retaining the globe's terrain
+      // between settlements as the street grid becomes visible.
+      float radius = length(inset-.5);
+      float coverage = 1.-smoothstep(.14,.49,radius);
       float ratio = max(footprint.x,footprint.y);
       ivec2 dims = textureSize(uArrival,0);
       bool packedPort = dims.x > dims.y;
@@ -681,6 +685,11 @@ export const EARTH_FRAG = /* glsl */ `
           if (uHarbour.w>.5) {
             slate=mix(vec3(.011,.023,.046),vec3(.015,.032,.067),district);
             lamps*=mix(.48,1.,road);
+            float region=smoothstep(35.,145.,uHarbour.w);
+            slate=mix(slate,moonlitTerrain,region*(1.-.32*district));
+            // Beyond individual roofs the lights of whole blocks merge.
+            // Retain the mapped settlement pattern through that octave.
+            lamps+=vec3(.063,.047,.031)*district*region*(.38+.86*shops);
           }
           moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
           cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);

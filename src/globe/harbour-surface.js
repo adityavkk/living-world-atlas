@@ -56,7 +56,7 @@ export function harbourSurface(ground, water, uniforms, id) {
   `);
   patch(water,id,`
     vec3 chartWater=mix(${paris ? 'vec3(.011,.127,.159)' : porto ? 'vec3(.025,.119,.158)' : 'vec3(.018,.113,.183)'},
-      vec3(.004,.016,.048),harbourNight);
+      ${porto ? 'vec3(.009,.045,.087)' : 'vec3(.004,.016,.048)'},harbourNight);
     float overhead=${porto || paris ? 'max(mapped,harbourNight*smoothstep(.82,1.8,harbourAltitude))' : 'mapped'};
     outgoingLight=mix(outgoingLight,chartWater,overhead*.96);
   `);

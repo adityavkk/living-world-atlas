@@ -3,7 +3,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 
 // The journal coordinate is rounded to two decimals. Use the centre
 // of the tower here, with -Z pointing along Pont d'Iéna to Chaillot.
-export const paris = { lat: 48.8583, lon: 2.2945, yaw: -.82, km: .72 };
+export const paris = { lat: 48.8583, lon: 2.2945, yaw: -.82, km: .72, fadeStart: 1.847, fadeEnd: 2.025 };
 
 // East is -Z in the Porto district. Its surveyed footprints use 0.00155
 // scene units per metre. The New York terrain and quays share a

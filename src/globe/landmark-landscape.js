@@ -1,3 +1,4 @@
+import { agraPlan } from './agra-plan.js';
 import { harbourSurface } from './harbour-surface.js';
 import { douroHalfWidth, yamuna, yamunaWidth, yamunaFields } from './river-courses.js';
 import { halongSeascape, bayTerrain, bayWater, bayShore } from './landmark-ha-long.js';
@@ -816,6 +817,8 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
   const titano = mapped === 'san_marino';
   const quays = castle?.id==='ghent';
   ground.material.customProgramCacheKey = () => halong ? 'tonkin-headlands' : agra ? 'yamuna' : quays ? 'ghent' : mapped==='rauma_town' ? 'rauma' : titano ? 'titano' : precinct ? 'precinct' : paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
+  const streetPlan=agra && (flight?.agraStreets || { value:agraPlan() });
+  if (agra && !flight?.agraStreets) ground.material.addEventListener('dispose',()=>streetPlan.value.dispose());
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.plan={value:plan};
     if (paris) {
@@ -823,6 +826,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
       shader.fragmentShader = 'uniform float parisNight;\n' + shader.fragmentShader;
     }
     if (agra) {
+      shader.uniforms.agraStreets=streetPlan;
       shader.vertexShader = 'attribute float farmland; varying float fieldMix;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfieldMix = farmland;');
       shader.fragmentShader = 'varying float fieldMix;\n' + yamunaFields + '\n' + shader.fragmentShader;

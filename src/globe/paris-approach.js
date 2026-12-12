@@ -41,8 +41,8 @@ vec4 parisChart(vec2 km, vec2 dims) {
   float detail=smoothstep(.01,.18,min(edge.x,edge.y))*(1.-smoothstep(1.75,5.2,length(km)));
   vec2 uv=vec2(1.-(1.-q.x)*dims.y/dims.x,q.y);
   vec2 suburbs=vec2(0.,1.)+(mid-vec2(0.,1.))*side/dims;
-  float lod=max(0.,log2(max(.001,length(fwidth(q))*dims.y*.707)));
-  float midLod=max(0.,log2(max(.001,length(fwidth(mid))*side*.707)));
+  float lod=max(0.,log2(max(.001,length(fwidth(q))*dims.y*.53)));
+  float midLod=max(0.,log2(max(.001,length(fwidth(mid))*side*.56)));
   vec3 ink=mix(textureLod(uArrival,suburbs,midLod).rgb,textureLod(uArrival,uv,lod).rgb,detail);
   edge=min(mid,1.-mid);
   float coverage=smoothstep(.01,.2,min(edge.x,edge.y))*(1.-smoothstep(4.,12.,length(km)));

@@ -1,3 +1,4 @@
+import { widthKm } from '../data/agra-plan.js';
 import { MathUtils } from 'three';
 
 const { smoothstep } = MathUtils;
@@ -82,10 +83,9 @@ export const yamunaGLSL=`float yamuna(float x) {
 // river coordinates. Screen-space derivatives soften narrow irrigation
 // channels as parcels shrink to less than a pixel.
 export const yamunaFields = `
-// An overhead view needs the same hierarchy as the valley floor. Join the
-// bazaars to suburban ribbons along the Delhi, Jaipur and Kanpur roads.
-// Keep intersections in terrain coordinates so the lanes carry through
-// onto the mesh and remain visible offline without a second streets tile.
+// The packed map is available before the optional regional image.
+// Both passes sample the same roads and wards, centred on the Taj.
+uniform sampler2D agraStreets;
 float parcelSeed(vec2 k) {
   vec3 h=fract(k.xyx*vec3(.1031,.11369,.13787));
   h+=dot(h,h.yzx+19.19);
@@ -93,33 +93,15 @@ float parcelSeed(vec2 k) {
 }
 
 vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
-  float radius=length((p+vec2(.48,-.12))*vec2(.84,1.15));
-  vec2 a=p+vec2(.20*sin(p.y*.92)+.056*cos(p.y*3.),.21*sin(p.x*1.31)+.076*sin(3.95*p.x));
-  float west=abs(a.y-.38*a.x-.35);
-  float south=abs(a.x+.53*a.y+.54);
-  float east=abs(a.y+.31*a.x-.41);
-  float road=min(min(west,east),min(south,abs(a.x-.71*a.y-.25)));
-  // A curving bypass around the old quarters, broken by orchards.
-  float arc=abs(length((a+vec2(.46,.16))*vec2(.68,.95))-2.33);
-  road=min(road,arc);
-  vec2 tile=mat2(.89,.45,-.45,.89)*a;
-  vec2 node=tile/2.95;
-  float seed=parcelSeed(floor(node));
-  vec2 centre=fract(node)-vec2(.31+.38*seed,.33+.34*fract(seed*7.2));
-  float hamlet=length(centre*vec2(2.1,3.45));
-  float lane=min(road,abs(centre.y+.13*sin(centre.x*7.))*3.45);
-  float noise=sin(4.4*p.x+1.3*p.y)*cos(5.9*p.y)+.42*sin(13.*p.y-9.*p.x);
-  float ring=1.-smoothstep(1.06,2.90,radius+.43*noise-.46*cos(1.7*p.x+p.y));
-  float fringe=(1.-smoothstep(.10,.74,road+.14*noise))*(1.-smoothstep(1.6,5.6,radius));
-  float villages=1.-smoothstep(.04,.19+.31*seed,hamlet+.033*noise);
-  // Larger market towns gather where the arterial roads meet the
-  // local lanes. Scatter small compounds along their approach roads.
-  float junction=min(length(a-vec2(-6.46,-2.1)),length(a-vec2(5.12,2.31)));
-  junction=min(junction,min(length(a-vec2(-3.59,5.79)),length(a-vec2(7.16,-1.81))));
-  junction=min(junction,min(length(a-vec2(-9.5,3.36)),length(a-vec2(12.2,4.99))));
-  float borough=1.-smoothstep(.21,1.19,junction+.22*noise+.32*min(1.,road));
-  float ribbon=(1.-smoothstep(.02,.32,road))*(.45+.45*sin(4.2*a.x+a.y*1.4));
-  float density=max(max(borough,ribbon),max(villages,max(ring,fringe)));
+  vec2 uv=.5+p*(2.45/${widthKm.toFixed(1)});
+  float ink=texture2D(agraStreets,uv).r;
+  float edge=1.-smoothstep(.41,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
+  // The lower mip records the connected wards even when the streets
+  // themselves have dwindled to the width of a single pixel.
+  float built=texture2D(agraStreets,uv,2.).r;
+  float density=max(smoothstep(.28,.56,ink),smoothstep(.14,.49,built));
+  float road=smoothstep(.62,.95,ink);
+  vec2 tile=mat2(.89,.45,-.45,.89)*p;
   // Group small sun-baked roofs into wards before they fall below a pixel.
   vec2 blocks=tile+vec2(.02*sin(p.y*13.),.02*cos(p.x*18.));
   float ward=parcelSeed(floor(blocks*vec2(7.,9.)));
@@ -135,13 +117,10 @@ vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
   town*=mix(vec3(.83,.82,.73),vec3(1.13,.97,.88),parcelSeed(floor(tile*2.7)));
   float green=1.-smoothstep(.05,.12,ward+.09*(roof-.5));
   town=mix(town,vec3(.085,.141,.049),green*.86);
-  float suburb=smoothstep(.13,.69,density+.27*(ward-.5));
+  float suburb=smoothstep(.10,.91,density+.22*(ward-.5));
   vec3 ground=mix(soil,town,suburb);
-  float avenue=1.-smoothstep(.008,.026+pixel,road);
-  float track=1.-smoothstep(.003,.012+pixel*.6,lane);
-  float line=max(avenue,.62*track);
-  ground*=1.-.24*(1.-smoothstep(.019,.059+pixel,lane));
-  return mix(ground,vec3(.692,.528,.323),line*.79/(1.+pixel*9.));
+  ground=mix(ground,vec3(.77,.617,.405),road*.83);
+  return mix(soil,ground,edge);
 }
 
 vec3 cropFields(vec2 p) {
