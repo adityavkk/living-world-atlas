@@ -6965,10 +6965,27 @@ export class GlobeEngine {
   // Animation Loop
   // ---------------------------------------------------------------------------
 
+  setBackgroundThrottle(throttled, graceFrames = 0) {
+    this._backgroundThrottle = Boolean(throttled);
+    this._bgGraceFrames = this._backgroundThrottle ? Math.max(0, Math.round(graceFrames || 0)) : 0;
+  }
+
+  requestBackgroundRefresh(frames = 2) {
+    this._bgGraceFrames = Math.max(this._bgGraceFrames || 0, Math.max(0, Math.round(frames || 0)));
+  }
+
   _scheduleNextFrame() {
     if (this._disposed) return;
     this._rafId = requestAnimationFrame((nowMs) => {
       if (this._disposed) return;
+      if (this._backgroundThrottle && !this._flyAnim) {
+        if ((this._bgGraceFrames || 0) > 0) {
+          this._bgGraceFrames -= 1;
+        } else {
+          this._scheduleNextFrame();
+          return;
+        }
+      }
       this._renderFrame(nowMs);
       this._scheduleNextFrame();
     });

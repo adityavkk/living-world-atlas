@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
   './voyage.bundle.js',
   './atlas.css',
   './voyage.css',
+  './living-worlds.css',
   './manifest.json',
   './icon-180.png',
   './icon-192.png',

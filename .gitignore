@@ -3,6 +3,7 @@ dist/
 .cache/
 .cdp-screenshots/
 .cdp-voyage-screenshots/
+.cdp-living-worlds-screenshots/
 .DS_Store
 *.log
 __pycache__/

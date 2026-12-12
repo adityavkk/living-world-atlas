@@ -387,6 +387,8 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
     return 'pagoda_temple';
   }
 
+  if (/\bbelem\s+tower\b/.test(name)) return 'fortress_castle';
+
   // 2e. Cathedral / Basilica / Basilique / Church / Abbey / Christian Monastery / Sacred Pilgrimage Sanctuary
   if (/\b(cathedral|basilica|basilique|church|churches|abbey|chapel|duomo|minster|notre[-\s]dame|dom\b|stave|convent|lavra|santuario|santiago\s+de\s+compostela|monastery|monasteries|meteora|lalibela|jesuit\s+missions|patriarchate|hill\s+of\s+crosses|skellig\s+michael)\b/.test(name)
       || /kirkja\b/.test(name)) {

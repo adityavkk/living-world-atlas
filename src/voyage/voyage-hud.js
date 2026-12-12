@@ -1191,6 +1191,11 @@ export class VoyageHUD {
   }
 
   _resolveLocationLine(craftState, senseState) {
+    if (this._dossierOpen && this._dossierCountry?.name) {
+      const c = this._dossierCountry;
+      const detail = c.capital || c.subregion || c.region || 'Living World';
+      return `${c.name} · ${detail}`;
+    }
     if (senseState) {
       if (senseState.locationTitle) {
         return senseState.locationSubtitle
@@ -1907,6 +1912,13 @@ export class VoyageHUD {
       const resolved = countryObj || (iso2 ? this._countriesByIso.get(iso2) : null);
       const countryName = portMeta?.countryName || resolved?.name || portMeta?.name || '';
       this._dossierCountryIso2 = iso2 || null;
+      this._dossierCountry = resolved || (countryName ? { name: countryName, iso2 } : null);
+      if (this._dossierCountry?.name && this._el.location) {
+        const detail = this._dossierCountry.capital || this._dossierCountry.subregion || this._dossierCountry.region || 'Living World';
+        const locLine = `${this._dossierCountry.name} · ${detail}`;
+        this._lastLocationText = locLine;
+        this._el.location.textContent = locLine;
+      }
 
       if (this._el.portBannerText) {
         if (mode === 'orbital') {
@@ -1973,6 +1985,8 @@ export class VoyageHUD {
       this._el.portBanner?.classList.add('is-visible');
     } else {
       this._dossierCountryIso2 = null;
+      this._dossierCountry = null;
+      this._lastLocationText = '';
       if (this._el.portDescendBtn) {
         this._el.portDescendBtn.hidden = true;
       }
