@@ -4,7 +4,11 @@
 
 ## Explore a landmark in 3D
 
-Open a country journal, select a landmark and choose **Explore 3D**. In Satellite mode you can also tap a sculpture on the globe.
+Choose **Search**, type a landmark name and select **Visit**. You can do this mid-voyage. Your craft stays where you left it, and a visit earns no travel stamp.
+
+To browse on the globe, switch to **Satellite** and turn on **Places**. Zoom in to see names, or select a numbered group to see its landmarks. Pick one to open the country journal, then choose **Visit**. You can also zoom in on a selected landmark to fly down to it.
+
+**Inspect model** opens a turntable in the journal. **Story map** and **Miniature** offer another way to browse the country. A **Visit** button on a story card takes you to that landmark and brings you back to the same card when you leave.
 
 | Action | Mouse or touch | Keyboard |
 | --- | --- | --- |
@@ -12,14 +16,15 @@ Open a country journal, select a landmark and choose **Explore 3D**. In Satellit
 | Pan | Drag with two fingers, Shift-drag or choose **Pan** | Shift + arrow keys |
 | Zoom | Scroll, pinch or double-tap a detail | + and − |
 | Frame the landmark again | Select the house icon | Home |
-| Pull back to Earth | Select **Earth**, drag the globe and choose a dot | G |
-| Find a different place | Use the search button | / then type a name and press Enter |
-| Return to the journal | Select × | Escape |
+| Switch to the scenic viewpoint and back, where available | Select the camera icon | V |
+| Find another place | Select **Search** | / then type a name and press Enter |
+| Hide or restore controls | Tap the scene on a touchscreen | H |
+| Return to where you started | Zoom out or select the back arrow | G or Escape |
 
-Zoom over Earth to see regional labels. A number beside a label tells you how many other sites are close by. On touchscreens, use the sliders button for the compass and zoom controls. Press and hold an icon to see its name.
+During a visit, **Search** shows the 12 closest landmarks across borders. Type to search worldwide. Use the arrows beside the name to step through landmarks in the same country.
 
-Select **Nearby** to compare distances to the 12 closest landmarks across borders. When several dots overlap, pick a name from the list. On phones, drag the information panel by its handle or tap the handle to fold it away.
+On phones, **Layers** holds the satellite map options. During a visit, use the sliders button for the compass and zoom controls. Press and hold an icon to see its name. Drag or tap the information panel's handle to fold it away.
 
-The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. Close-up views use illustrated terrain, buildings and vegetation. They show the character of a setting and do not reproduce surveyed street layouts. Exploring a different site leaves your voyage position and journal selection intact.
+The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. Close-up views use illustrated terrain, buildings and vegetation. Some city scenes use mapped streets and simplify distances to show related sites together. Open the information panel for details and credits.
 
 Created in [T3 Code](https://t3.codes).
