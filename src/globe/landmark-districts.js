@@ -104,6 +104,11 @@ export function addDistrict(style, options) {
       put('terrace', tuff ? 0x977465 : flat ? 0xb99872 : 0x998d76,
         a,(base+grade)/2,b,width,grade-base+0.003,d+0.014,facing);
       put(flat && !tuff ? 'house' : 'block',wall,a,(bottom+top)/2,b,w,top-bottom,d,facing);
+      // Front doors face the inner streets. Leave the opposite faces clear
+      // for courtyards and preserve the house/retaining wall footprint.
+      const yaw = facing + ((turn ? a : b) > 0 ? Math.PI : 0);
+      const near = detailRange(density, r, seed);
+      if (near) streetFacade(put, style, a, b, yaw, w, d, grade, top, seed, near);
       if (flat) {
         const rim = spires || style === 'blue' ? 0xffefdb : tuff ? 0xe9b49d : 0xeacfaa;
         put('terrace',rim,a,top,b,w+0.001,spires ? 0.007 : 0.003,d+0.002,facing);
@@ -116,9 +121,6 @@ export function addDistrict(style, options) {
           put('terrace',wall,a,top+0.008,b,w*0.55,0.013,d*0.43,facing);
         }
         if (style === 'stone' && seed < 0.28) put('crown',0xf4e7cd,a,top,b,w*0.46,0.014,d*0.46,facing);
-        if (detailed && (style === 'blue' || style === 'coral')) {
-          put('door',style === 'blue' ? 0x205595 : 0x673e27,a+(turn ? d/2 : 0),grade+0.008,b+(turn ? 0 : d/2),0.009,0.015,0.003,facing);
-        }
       } else if (modern) {
         put('terrace',0x546b7b,a,top,b,w+0.001,0.002,d+0.001,facing);
         if (seed > 0.29) {
@@ -130,14 +132,14 @@ export function addDistrict(style, options) {
         const mansard = style === 'mansard', east = style === 'courtyard';
         const eave = east || style === 'veranda' ? 0.86 : 0.738;
         const roof = roofs[Math.floor(plotNoise(j+k,i+phase)*roofs.length)];
-        const rise = style === 'alpine' || danube ? 0.019 : 0.012;
+        const rise = (style === 'alpine' || danube || style === 'nordic' ? 0.019 : east ? 0.009 : 0.012) * (0.86 + seed*0.29);
         if (detailed || mansard || baixa) put('terrace',0xf5e4cb,a,top,b,w+0.001,0.003,d+0.003,facing);
         // A square pyramid over a rectangular footprint leaves the eaves
         // askew. Two pitches instead meet at a ridge parallel to the street.
         if (style === 'alpine') {
           put('terrace',0x593323,a,top-0.009,b,w+0.002,0.005,d+0.009,facing);
         }
-        if (danube || baixa || style === 'alpine' || (detailed && !mansard && !east && seed > 0.39)) {
+        if (danube || baixa || style === 'alpine' || style === 'nordic' || (detailed && !mansard && (east || seed > 0.39))) {
           const run = d/2+(style === 'alpine' ? 0.008 : 0.003);
           for (const side of [-1,1]) {
             const dz = side*run/2;
@@ -149,8 +151,12 @@ export function addDistrict(style, options) {
           const edge = Math.max(w,d)*eave;
           put(mansard ? 'mansard' : 'roof',roof,a,top+rise*0.45,b,edge,rise,edge,facing+Math.PI/4);
         }
-        if (detailed && east) put('terrace',0x353e49,a,top+rise,b,w*0.8,0.004,0.006,facing);
-        else if (detailed && !baixa && style !== 'veranda' && seed>0.53) {
+        if (detailed && east) {
+          put('terrace',0x353e49,a,top+rise,b,w*1.03,0.003,0.005,facing);
+          if (near === 2) for (const s of [-1,1]) {
+            put('terrace',0x353e49,a+(turn ? 0 : s*w*0.45),top+rise+0.001,b-(turn ? s*w*0.45 : 0),w*0.17,0.002,0.004,facing,s*0.46);
+          }
+        } else if (detailed && !baixa && style !== 'veranda' && seed>0.53) {
           put('terrace',0x947066,a+(turn ? 0 : w*0.28),top+rise,b-(turn ? w*0.28 : 0),0.005,0.018,0.005);
         }
       }
@@ -297,10 +303,10 @@ function foundation(height, x, z, w, d) {
 }
 
 function parisBlocks({ put, height, density }) {
-  const zinc = [0x475569, 0x677684, 0x76838d, 0x536171];
+  const zinc = [0x475569, 0x677684, 0x76838d, 0x536171, 0x455466, 0x899ca6, 0x758689, 0x65646e];
   const limestone = profiles.mansard.walls;
   const extent = density < 0.7 ? 4 : 5;
-  function frontage(x, z, length, depth, yaw, seed) {
+  function frontage(x, z, length, depth, yaw, seed, side=1) {
     const count = Math.max(1, Math.round(length / (0.043 + seed*0.023)));
     const span = length / count;
     const dx = Math.cos(yaw), dz = -Math.sin(yaw);
@@ -311,6 +317,9 @@ function parisBlocks({ put, height, density }) {
       const u = x+dx*t, v = z+dz*t;
       const [base, grade] = foundation(height, u, v, yaw ? depth : span, yaw ? span : depth);
       const top = grade + 0.025 + 0.006 * Math.round(3*seed + 1.9*lot);
+      const near = detailRange(density, Math.hypot(u,v), lot);
+      const front = yaw + (side < 0 ? Math.PI : 0);
+      if (near) streetFacade(put,'paris',u,v,front,span,depth,grade,top,lot,near);
       put('block', wall, u, (base+top)/2, v, span, top-base, depth, yaw);
       put('terrace', 0xf6ecd7, u, top, v, span, 0.003, depth+0.003, yaw);
       if (density > 0.7 && lot < 0.78) {
@@ -334,9 +343,26 @@ function parisBlocks({ put, height, density }) {
           put('terrace', roof, u-dz*offset, top+0.006, v+dx*offset,
             0.003, 0.012, span, yaw+Math.PI/2, -side*0.49);
         }
+        if (near) {
+          const place = onLot(put,u,v,front);
+          // Zinc cheeks frame the attic lights. Recess the back edges
+          // into the inclined roof plane and stagger neighbouring stacks.
+          const count = near===2 && span>0.05 ? 3 : 2;
+          for(let i=0; i<count; i++) {
+            const offset = (i+0.5-count/2)*span/count;
+            place(0xc4cbd0,offset,top+0.005,depth/2-0.003,0.007,0.009,0.007);
+            place(0x314253,offset,top+0.005,depth/2+0.0006,0.004,0.005,0.001);
+            if(near===2) place(roof,offset,top+0.010,depth/2-0.002,0.0085,0.0015,0.007);
+          }
+          if (lot<0.49) place(0x9cb5bc,0,top+0.0125,0,span*0.32,0.002,depth*0.22);
+        }
         if (density > 0.7 || k === 0) {
           const step = span*(lot-0.5)*0.7;
           put('chimney', 0x986e5c, u+dx*step, top+0.012, v+dz*step, 0.005, 0.014, 0.004, yaw);
+          if (near===2) {
+            put('terrace',0xc6b297,u+dx*step,top+0.019,v+dz*step,0.007,0.002,0.005,yaw);
+            for (const end of [-1,1]) put('chimney',0xb76948,u+dx*(step+end*0.0017),top+0.021,v+dz*(step+end*0.0017),0.002,0.003,0.002,yaw);
+          }
         }
       }
     }
@@ -363,10 +389,10 @@ function parisBlocks({ put, height, density }) {
       }
       for (const s of [-1, 1]) {
         if (s < 0 || plan > 0.21) {
-          frontage(x, z+s*(d-wing)/2, w, wing, 0, plotNoise(i,j+s*0.2));
+          frontage(x, z+s*(d-wing)/2, w, wing, 0, plotNoise(i,j+s*0.2),s);
         }
         if (s > 0 || plan < 0.68) {
-          frontage(x+s*(w-wing)/2, z, d-2*wing, wing, Math.PI/2, plotNoise(i+s*0.2,j));
+          frontage(x+s*(w-wing)/2, z, d-2*wing, wing, Math.PI/2, plotNoise(i+s*0.2,j),s);
         }
       }
       if (plan > 0.85) {
@@ -418,7 +444,9 @@ function havanaBlocks({ put, height, density, seaLevel }) {
       put('house', plaster, u, (top+bottom)/2, z, 0.041, top-bottom, 0.058);
       put('terrace', 0xffefd4, u, top, z, 0.042, 0.004, 0.06);
       put('terrace', 0xad8772, u, top+0.002, z, 0.037, 0.002, 0.054);
-      if (seed > 0.37) {
+      const near = detailRange(density,Math.hypot(u,z),seed);
+      if(near) streetFacade(put,'havana',u,z,0,0.041,0.058,grade,top,seed,near);
+      if (seed > 0.37 && (!near || top-grade>0.035)) {
         put('terrace', 0xf3dab2, u, top-0.019, z+0.033, 0.041, 0.002, 0.01);
         put('terrace', 0x5c493d, u, top-0.015, z+0.037, 0.041, 0.007, 0.001);
       }
@@ -451,7 +479,24 @@ function isfahanBlocks({ put, height, density }) {
     const high = 0.020 + 0.011*seed;
     const north = z - (d-wing)/2;
     const roof = room(x, north, w, wing, high);
-    room(x, z+(d-wing)/2, w, wing, seed < 0.4 ? 0.007 : 0.014);
+    const south = z+(d-wing)/2;
+    const gate = room(x, south, w, wing, seed < 0.4 ? 0.007 : 0.014);
+    const near = detailRange(density,r,seed);
+    if (near) {
+      const courtyard = onLot(put,x,south,0);
+      courtyard(0xd4a272,0,gate+0.001,wing*0.32,0.022,0.015,0.015);
+      courtyard(0x2e817f,0,gate+0.009,wing*0.32,0.024,0.002,0.016);
+      courtyard(0x50362b,0,gate,wing*0.32+0.008,0.011,0.012,0.002);
+      if (near===2) {
+        const porch=onLot(put,x,north,0);
+        arcade(porch,roof-high,wing/2,w*0.76,0xefd2a2);
+        if(seed>0.68) {
+          porch(0xe1bf8d,-0.028,roof+0.013,0,0.013,0.028,0.014);
+          porch(0xf3d8ac,-0.028,roof+0.027,0,0.016,0.003,0.017);
+          for(const dx of [-0.003,0.003]) porch(0x674934,-0.028+dx,roof+0.019,0.007,0.003,0.011,0.001);
+        }
+      }
+    }
     for (const side of [-1, 1]) {
       room(x+side*(w-wing)/2, z, wing, d-2*wing, 0.013+0.011*plotNoise(i+side,j));
     }
@@ -470,5 +515,108 @@ function isfahanBlocks({ put, height, density }) {
       put('turret', 0x347175, u, roof+0.045, north, 0.008, 0.005, 0.008);
       put('crown', 0x367c81, u, roof+0.053, north, 0.006, 0.008, 0.006);
     }
+  }
+}
+
+// A plot has one stable detail threshold. Stagger the transition between
+// streets, retaining the same architecture when a lower tier is selected.
+function detailRange(density,r,seed) {
+  const distance = r + 0.07*(seed-0.5);
+  if (density < 0.7) return distance < 0.37 ? 1 : 0;
+  if (density < 1) return distance < 0.39 ? 2 : distance < 0.5 ? 1 : 0;
+  return distance < 0.51 ? 2 : distance < 0.62 ? 1 : 0;
+}
+
+// Local X runs along a facade and positive Z points into the street.
+// Cornices, window hoods, timberwork and stairs share the terrace instance.
+function onLot(put,x,z,yaw) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return (color,u,y,v,w,h,d,turn=0,roll=0,kind='terrace') =>
+    put(kind,color,x+c*u+s*v,y,z-s*u+c*v,w,h,d,yaw+turn,roll);
+}
+
+function arcade(place,grade,face,w,stone) {
+  const bay = w/3, radius = Math.min(0.0055,bay*0.4);
+  place(stone,0,grade+0.013,face+0.003,w,0.002,0.008);
+  for (const i of [-1,0,1]) {
+    place(0x574237,i*bay,grade+0.004,face+0.0006,2*radius,0.008,0.0015);
+    // The end face of the horizontal drum makes a rounded transom in
+    // the recessed wall. The free-standing piers support the gallery.
+    place(0x574237,i*bay,grade+0.007,face+0.0006,0.005,0.0014,radius,Math.PI/2,Math.PI/2,'turret');
+  }
+  for (const i of [-1.5,-0.5,0.5,1.5]) {
+    place(stone,i*bay,grade+0.005,face+0.005,0.002,0.015,0.002);
+  }
+}
+
+function streetFacade(put,style,x,z,yaw,w,d,grade,top,seed,near) {
+  const place=onLot(put,x,z,yaw), face=d/2, close=near===2;
+  const pale=0xf6ead0, timber=0x60402d, iron=0x39404a;
+  const paris=style==='paris', east=style==='courtyard';
+  const coastal=style==='veranda' || style==='baixa' || style==='havana' || style==='coral';
+  const balcony=(level,color,rail,span) => {
+    place(color,0,level,face+0.002,span,0.0016,0.005);
+    place(rail,0,level+0.004,face+0.004,span,0.001,0.001);
+    for(const i of [-1,0,1]) place(rail,span*0.48*i,level+0.002,face+0.004,0.001,0.004,0.001);
+  };
+  const canopy=(color,width) => {
+    place(color,0,grade+0.011,face+0.003,0.008,0.0013,width,Math.PI/2,0.31);
+    place(color,0,grade+0.0095,face+0.0065,width,0.003,0.001);
+    if(close) for(const side of [-1,1]) {
+      place(pale,side*width*0.25,grade+0.0118,face+0.003,0.008,0.00055,width*0.09,Math.PI/2,0.31);
+    }
+  };
+  if (style==='skyline' || style==='pristina') {
+    // Lobby glazing, a service plant and a side lift core. The fins run
+    // to the podium even on blocks with multiple setbacks.
+    place(0x345362,0,grade+0.006,face+0.001,w*0.78,0.012,0.003);
+    place(0xced4cf,0,grade+0.013,face+0.004,w*0.84,0.002,0.01);
+    if (close || seed<0.55) for(const i of [-1,1]) {
+      place(0xc0cbd2,i*w*0.41,(grade+top)/2,face,0.0025,top-grade,0.003);
+    }
+    if(seed<0.29) place(0x788893,w*0.2,top+0.004,0,w*0.29,0.008,d*0.38);
+    return;
+  }
+  if (style==='yemeni') {
+    for (let y=top-0.019; y>grade+0.008; y-=0.021) place(pale,0,y,0,w+0.001,0.0014,d+0.001);
+    for (const i of [-1,1]) place(pale,i*w*0.45,top+0.006,face*0.8,0.003,0.007,0.004);
+    return;
+  }
+  if (style==='medina' || style==='stone' || style==='blue' || style==='punjab') {
+    const accent=style==='blue'?0x134c90:style==='punjab'?0xb16042:0x306f70;
+    place(pale,-w*0.12,grade+0.0065,face+0.0006,0.012,0.014,0.002);
+    place(accent,-w*0.12,grade+0.005,face+0.0017,0.008,0.011,0.001);
+    if (close && seed<0.56) {
+      for(const i of [-1,1]) place(timber,i*w*0.33,top+0.007,face*0.72,0.0015,0.013,0.0015);
+      place(seed<0.3?0xd39852:accent,0,top+0.013,face*0.46,w*0.78,0.0015,d*0.44);
+    }
+    if(style==='punjab' && seed>0.45) balcony(top-0.013,0xe1b684,timber,w*0.81);
+    return;
+  }
+  if ((coastal && seed<0.66) || (style==='tile' && seed<0.24)) {
+    if (close) arcade(place,grade,face,w*0.91,pale);
+    else canopy(style==='coral'?timber:0x377260,w*0.9);
+    if (top-grade>0.035 && style!=='havana') balcony(top-0.012,pale,timber,w*0.87);
+    return;
+  }
+  if (east) {
+    place(timber,0,grade+0.006,face+0.001,w*0.85,0.012,0.002);
+    place(0x40454d,0,grade+0.013,face+0.003,w,0.002,0.009);
+    for(const i of [-1,1]) place(0x803a2c,i*w*0.40,grade+0.006,face+0.006,0.002,0.015,0.002);
+    if(close) for(let i=-2;i<=2;i++) place(0xe7bd85,i*w*0.12,grade+0.006,face+0.002,0.001,0.01,0.001);
+    return;
+  }
+  const chalet=style==='alpine' || style==='nordic';
+  if (chalet || (paris && close) || seed>0.62) balcony(top-0.0114,chalet?timber:pale,chalet?timber:iron,w*0.93);
+  if (chalet) {
+    for (const side of [-1,1]) place(timber,side*w*0.44,(top+grade)/2,face,0.002,top-grade,0.003);
+    return;
+  }
+  if (seed<0.44 || style==='tuff') {
+    place(0x354346,0,grade+0.005,face+0.001,w*0.77,0.011,0.002);
+    canopy(seed<0.16?0x7c2530:seed<0.3?0x216159:0xc77b38,w*0.83);
+  } else {
+    place(0xcfb691,-w*0.21,grade+0.006,face+0.0009,0.011,0.013,0.002);
+    place(timber,-w*0.21,grade+0.005,face+0.002,0.008,0.011,0.001);
   }
 }

@@ -1,5 +1,5 @@
 import { addBox, addCone, addCyl, addPoly, addStrut, addTree } from './primitives.js';
-import { addBluff, addDune } from './nature-relief.js';
+import { addBluff, addDune, terrainStrips } from './nature-relief.js';
 
 // Cross sections use the same [brink, height, run, channels] stations as
 // river-landforms. Each named catchment has its own split and rejoin pattern.
@@ -40,8 +40,35 @@ export const profiles = {
 export function billabong(ctx) {
   for (const [x, z, r, h] of [[-0.075, -0.027, 0.052, 0.099], [-0.014, -0.066, 0.066, 0.131],
     [0.062, -0.056, 0.052, 0.09], [0.093, 0.001, 0.041, 0.05]]) {
-    addBluff(ctx, x, z, r, h, x * 13, 'terracottaDk', 'sandstone', 'roseStone');
+    addBluff(ctx, x, z, r, h, x * 13, 'cocoaHill', 'cocoaHillLt', 'roseStone');
   }
+  // A recessed sandstone shelter faces the billabong. Draw an original
+  // ochre fish study with spine and ribs on its planar inner face.
+  const shelter = terrainStrips(ctx,'ubirr_shelter');
+  let previous;
+  for (let i=-8;i<=8;i++) {
+    const x=i*0.006-0.013, h=0.006*Math.sin(i*2.5)+0.003*Math.cos(i);
+    const row=[[x,0.014,-0.015],[x,0.027,0.009+h],[x,0.04,0.006],
+      [x,0.079,0.006],[x,0.084+h*0.36,0.018+h],[x,0.093+h,-0.004],[x,0.101+h,-0.044]];
+    shelter.join(previous,row,['cocoaHill','roseStone','cocoaHillLt','cocoaHill','roseStone','cocoaHillLt'],true);
+    previous=row;
+  }
+  shelter.finish();
+  const ink = (x,y,u,v,w=0.0013) => {
+    const mark=addStrut(ctx,[x,y,0.00645],[u,v,0.00645],w,0.0009,'marbleWarm');
+    mark.userData.feature='ochreFish';
+  };
+  ink(-0.039,0.06,0.016,0.06);
+  for (const s of [-1,1]) {
+    ink(-0.039,0.06,-0.022,0.06+0.011*s);
+    ink(-0.022,0.06+0.011*s,-0.005,0.06+0.009*s);
+    ink(-0.005,0.06+0.009*s,0.011,0.06+0.002*s);
+    ink(0.011,0.06+0.002*s,0.024,0.06+s*0.01);
+    ink(0.024,0.06+s*0.01,0.02,0.06);
+    if(ctx.hi) for(let i=0;i<6;i++)
+      ink(-0.024+i*0.005,0.06,-0.02+i*0.005,0.06+s*(0.01-0.0009*i),0.00085);
+  }
+  addPoly(ctx,'icosa',0.00195,'woodDark',-0.031,0.062,0.007);
   for (const side of [-1, 1]) {
     const x = side * 0.085;
     addPoly(ctx, 'dodeca', 0.043, 'olive', x, 0.011, 0.049, 0.82, 0.34, 1.27);

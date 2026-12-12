@@ -42,7 +42,7 @@ export function baobabSavanna(ctx, { landmark, variant, form = 0 } = {}) {
   const plains = dry || variant === 'grassland';
   const trees = stands[form];
   const side = trees[0][0] < 0 ? 1 : -1;
-  addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 24 : 14, dry ? 'sandLight' : 'savannaGrass');
+  addCyl(ctx, 0.144, 0.15, 0.014, ctx.hi ? 24 : 14, dry ? 'sandLight' : /Gishora|Chobe/.test(landmark?.name) ? 'olive' : 'savannaGrass');
   if (savannaSite(ctx, landmark?.name, addBaobab)) return;
   if (!dry) {
     const px = side * 0.039, pz = 0.078, yaw = 0.32 * side;

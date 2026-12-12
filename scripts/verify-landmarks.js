@@ -20,7 +20,7 @@ import { stripDiacritics } from '../src/globe/models/variants.js';
 // One pixel per degree makes sphere orientation and date-line wrap explicit.
 {
   const box = (x,y,d) => ({ unwrapped: [[x,y],[x+d,y],[x+d,y+d],[x,y+d],[x,y]] });
-  const polygons = [{ rings:[box(-20,30,20),box(-15,35,5)] }, { rings:[box(175,-20,10)] }];
+  const polygons = [{ rings:[box(-20,30,20),box(-15,35,5)] }, { rings:[box(175,-20,10)] }, { rings:[box(60.5,40.5,3)] }];
   const mask = coastMask(new Map([['test',{ polygons }]]),360);
   const sample = (x,y) => mask.image.data[(y+90)*360+x+180];
   assert.equal(sample(-16,35),255);
@@ -29,6 +29,8 @@ import { stripDiacritics } from '../src/globe/models/variants.js';
   assert.equal(sample(178,-17),255);
   assert.equal(sample(-179,-17),255);
   assert.equal(sample(0,-17),0,'Antimeridian island stretched around the globe');
+  assert.equal(sample(60,40),64,'Quarter-texel island corner');
+  assert.equal(sample(60,41),128,'Half-covered coastline');
   mask.dispose();
   assert.equal(coastMask(null,360),null);
 }
@@ -51,6 +53,8 @@ const mixedSites = [
 ];
 
 const expectedRoutes = [
+  [/sindou|isalo/, 'alpine_peak', 'savanna_massif', 'savanna'],
+  [/sulaiman-too/, 'alpine_peak', 'steppe_ridge', 'steppe'],
   [/taj mahal/, 'taj_mahal', null, 'park'],
   [/simien mountains/, 'alpine_peak', 'alpine_ridge', 'alpine'],
   [/fortresses of nisa/, 'adobe_citadel', 'excavation'],
@@ -149,6 +153,29 @@ function checkLandscape(landmark, country, model, label) {
     const layer = landscape.group.getObjectByName(name);
     assert(layer?.isInstancedMesh && layer.count > 0, label + ' missing ' + name);
     return layer.count;
+  }
+  if (/eiffel tower/i.test(label)) {
+    for (const kind of ['leaves','traffic','trafficLight','streetlight']) instances(kind);
+    const vehicle = landscape.group.getObjectByName('traffic').instanceMatrix.array;
+    const x = vehicle[12], z = vehicle[14];
+    const lamp = landscape.group.getObjectByName('streetlight').material;
+    const day = lamp.emissiveIntensity;
+    landscape.update(2, true);
+    assert(Math.hypot(vehicle[12]-x,vehicle[14]-z)>0.001,'Stationary Paris traffic');
+    assert(lamp.emissiveIntensity>day,'Night lamps did not light');
+    const terrain = landscape.group.children.find(e=>e.geometry?.attributes.occlusion);
+    assert(terrain.geometry.attributes.occlusion.array.some(v=>v>0.2),'No urban ground contact shading');
+  }
+  if (/skellig michael/i.test(label)) {
+    assert.equal(landscape.habitat,'atlantic');
+    assert(!landscape.group.getObjectByName('trunk'),label + ' unexpected wooded shore');
+    for (const x of [-1,-0.5,0.5,1]) assert(landscape.heightAt(x,0)<0.02,label + ' blocked ocean');
+  }
+  if (/chobe riverfront/i.test(label)) assert.equal(landscape.habitat,'floodplain');
+  if (/gishora royal/i.test(label)) assert.equal(landscape.habitat,'highland');
+  if (/kakadu national/i.test(label)) assert(parts('ochreFish').length,label + ' missing art');
+  if (/galle dutch fort|historic district of old québec|mutsamudu citadel/i.test(label)) {
+    assert(landscape.caps.some(mesh => mesh.userData.earthwork),label + ' exposed platform');
   }
   if (/historic centre of bukhara/i.test(label)) {
     for (const feature of ['kalyanShaft', 'bukharaIwan', 'lyabiHauz']) assert(parts(feature).length, label + ' missing ' + feature);

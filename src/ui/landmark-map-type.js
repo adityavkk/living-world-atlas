@@ -3,6 +3,21 @@ import { latLonToVec3 } from '../globe/globe-engine.js';
 
 // The administrative index is part of the atlas's offline cache. Labels
 // stay vector sharp as the camera moves beyond the imagery's native scale.
+// A sparse set of water labels fills the gaps between regional names.
+// They share the same projection, horizon test and exclusion boxes as cities.
+const waters = [
+  ['English Channel',50.02,-1.93],['North Sea',56,3],['Bay of Biscay',45.4,-5.4],
+  ['Mediterranean Sea',36.3,18.4],['Baltic Sea',57,19.9],['Adriatic Sea',42.5,16.3],
+  ['Black Sea',43.1,34.7],['Caspian Sea',41.5,50.8],['Red Sea',20.7,38.3],
+  ['Arabian Sea',14,65],['Bay of Bengal',14,89],['South China Sea',14,114],
+  ['Philippine Sea',20,132],['Sea of Japan',40,135],['Coral Sea',-17,155],
+  ['Tasman Sea',-38,160],['Arafura Sea',-9,136],['Java Sea',-5,112],
+  ['Caribbean Sea',15,-75],['Gulf of Mexico',24,-90],['Gulf of Alaska',55,-146],
+  ['Hudson Bay',59,-86],['Labrador Sea',58,-54],['Norwegian Sea',67,2],
+  ['Bering Sea',57,-177],['North Pacific',29,-155],['South Pacific',-26,-130],
+  ['North Atlantic',36,-38],['South Atlantic',-22,-15],['Indian Ocean',-17,78],
+  ['Gulf of Guinea',1,2],['Andaman Sea',10,96],['Barents Sea',75,40]
+].map(([name,lat,lon])=>({name,point:latLonToVec3(lat,lon,10),water:true}));
 let index;
 function subdivisions() {
   if (!index) index = fetch('./data/admin1-index.json').then(r => r.ok ? r.json() : []).then(rows =>
@@ -34,7 +49,7 @@ export function mapType(host, world, countries) {
     earth.worldToLocal(eye.copy(camera.position));
     const accepted = [];
     const small = width < 700, limit = small ? 5 : 18;
-    function draw({ name, point, capital }) {
+    function draw({ name, point, capital, water }) {
       if (point.dot(eye) < 100.1 || !name || name.length > 23) return;
       p.copy(point).applyMatrix4(view);
       const x = (p.x + 1) * width / 2, y = (1 - p.y) * height / 2;
@@ -45,10 +60,14 @@ export function mapType(host, world, countries) {
       const i = accepted.length;
       const label = pool[i] ??= host.appendChild(document.createElement('span'));
       if (label.textContent !== name) label.textContent = name;
-      label.className = capital ? 'lx-capital' : '';
+      label.className = capital ? 'lx-capital' : water ? 'lx-water' : '';
       label.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%)';
       label.hidden = false;
       accepted.push({ x, y, w });
+    }
+    for (const water of waters) {
+      draw(water);
+      if (accepted.length === (small ? 1 : 3)) break;
     }
     for (const city of capitals) {
       draw(city);

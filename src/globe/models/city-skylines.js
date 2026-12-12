@@ -126,20 +126,71 @@ function asmara(ctx) {
 }
 
 function whiteCity(ctx) {
-  for(const [x,z,n] of [[-0.064,-0.043,4],[0.049,-0.042,5],[0.006,0.052,3]]) {
-    for(let i=0;i<n;i++) {
-      const y=0.014+i*0.029;
-      addBox(ctx,0.071,0.029,0.055,'whitewash',x-0.009,y,z);
-      addCyl(ctx,0.0275,0.0275,0.029,16,'whitewash',x+0.025,y,z);
-      addCyl(ctx,0.028,0.028,0.012,16,'slateRoof',x+0.025,y+0.008,z);
-      addBox(ctx,0.066,0.012,0.056,'slateRoof',x-0.007,y+0.008,z);
-      addCyl(ctx,0.031,0.031,0.005,16,'marble',x+0.025,y+0.003,z);
-      addBox(ctx,0.065,0.005,0.062,'marble',x-0.007,y+0.003,z);
-    }
-    addBox(ctx,0.019,0.014+n*0.029,0.06,'marbleWarm',x-0.033,0.014,z);
-    addBox(ctx,0.007,n*0.029,0.061,'glassSky',x-0.033,0.02,z);
+  // Rounded corner balconies, vertical stairwell glazing and a rooftop
+  // pergola. Glazing sits behind the pale balcony edge so it casts a shadow.
+  const n=ctx.hi?28:14;
+  const x=-0.056, z=-0.048;
+  for(let i=0;i<4;i++) {
+    const y=0.014+i*0.027;
+    addBox(ctx,0.067,0.027,0.049,'marble',x-0.017,y,z);
+    addCyl(ctx,0.0245,0.0245,0.027,n,'marble',x+0.016,y,z);
+    addCyl(ctx,0.025,0.025,0.013,n,'slateRoof',x+0.016,y+0.009,z);
+    addBox(ctx,0.063,0.013,0.05,'slateRoof',x-0.013,y+0.009,z);
+    addCyl(ctx,0.031,0.031,0.006,n,'whitewash',x+0.016,y+0.002,z);
+    addBox(ctx,0.065,0.006,0.062,'whitewash',x-0.016,y+0.002,z);
+    for (let j=-2;j<3;j++) addBox(ctx,0.0018,0.013,0.051,'titanium',x+j*0.012,y+0.009,z);
   }
-  for(const s of sides) addTree(ctx,'palm',s*0.091,0.014,0.059,0.84);
+  addBox(ctx,0.019,0.128,0.062,'marbleWarm',-0.098,0.014,z);
+  addBox(ctx,0.008,0.11,0.063,'glassSky',-0.098,0.021,z);
+  for (const side of sides) for (let i=0;i<4;i++) {
+    addCyl(ctx,0.0015,0.0015,0.017,6,'marble',-0.081+0.016*i,0.122,z+side*0.02);
+  }
+  for(let i=0;i<8;i++) addBox(ctx,0.005,0.002,0.046,'marble',-0.081+0.007*i,0.139,z);
+
+  // The second block rises on slender pilotis, with a recessed corner,
+  // a service tower and full-length sunshades beside a line of portholes.
+  addBox(ctx,0.038,0.121,0.052,'marble',0.088,0.014,-0.033);
+  for(let i=0;i<5;i++) {
+    addCyl(ctx,0.0045,0.0045,0.002,12,'slateRoof',0.089,0.026+0.022*i,-0.007,HALF_PI);
+    addTorus(ctx,0.005,0.001,4,12,'whitewash',0.089,0.026+0.022*i,-0.004);
+  }
+  for(const s of sides) for(let i=0;i<4;i++)
+    addCyl(ctx,0.002,0.0024,0.022,6,'whitewash',0.023+0.016*i,0.014,-0.045+s*0.019);
+  for(let i=0;i<4;i++) {
+    const base=0.036+i*0.023;
+    addBox(ctx,0.065,0.023,0.048,'whitewash',0.046,base,-0.046);
+    addBox(ctx,0.057,0.011,0.049,'operaGlass',0.045,base+0.006,-0.046);
+    addBox(ctx,0.069,0.003,0.06,'marble',0.045,base,-0.046);
+    for (let j=0;j<5;j++) addBox(ctx,0.002,0.011,0.051,'marble',0.026+j*0.01,base+0.006,-0.046);
+  }
+  addBox(ctx,0.067,0.004,0.056,'marble',0.046,0.128,-0.046);
+  addBox(ctx,0.036,0.014,0.032,'marbleWarm',0.058,0.132,-0.054);
+  // A broad cinema frontage with scalloped balconies and a projecting
+  // marquee faces the palm-lined square. Leave an open lane to the sea.
+  addBox(ctx,0.121,0.069,0.043,'marbleWarm',0,0.014,0.051);
+  for(let i=-2;i<=2;i++) {
+    const u=i*0.022;
+    addBox(ctx,0.016,0.021,0.044,'operaGlass',u,0.014,0.051);
+    addBox(ctx,0.001,0.02,0.045,'gold',u,0.014,0.051);
+  }
+  for(let i=0;i<2;i++) {
+    const base=0.039+i*0.022;
+    for(const s of sides) {
+      const u=s*0.036;
+      addCyl(ctx,0.023,0.023,0.015,n,'slateRoof',u,base,0.069).scale.z=0.52;
+      addCyl(ctx,0.025,0.025,0.006,n,'marble',u,base,0.069).scale.z=0.75;
+      addBox(ctx,0.034,0.011,0.002,'slateRoof',u,base+0.005,0.029);
+    }
+  }
+  addBox(ctx,0.022,0.055,0.02,'marble',0,0.038,0.071);
+  for(let i=-1;i<=1;i++) addBox(ctx,0.003,0.044,0.002,'glassSky',i*0.005,0.043,0.081);
+  addBox(ctx,0.116,0.004,0.024,'marble',0,0.035,0.082);
+  addBox(ctx,0.111,0.002,0.003,'windowAmber',0,0.033,0.091);
+  for(const s of sides) {
+    addTree(ctx,'palm',s*0.095,0.014,0.056,0.86);
+    addTree(ctx,'palm',s*0.077,0.014,0.095,0.66);
+    addBox(ctx,0.014,0.002,0.063,'olive',s*0.078,0.014,0.065);
+  }
 }
 
 function vaduz(ctx) {

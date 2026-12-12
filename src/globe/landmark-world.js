@@ -5,6 +5,7 @@ import { batchTurntable } from './models/batching.js';
 import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
+import { atmosphere } from './landmark-habitats.js';
 import { coastMask } from './landmark-coast-mask.js';
 import { makeLandscape } from './landmark-landscape.js';
 
@@ -12,7 +13,6 @@ const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
 const RADIUS = 10;
 const FOV = 46;
 const HALF_HEIGHT = Math.tan(degToRad(FOV / 2));
-const DAY_HAZE = new THREE.Color(0xc2e2ec);
 const NIGHT_HAZE = new THREE.Color(0x23365a);
 
 // Rotate the geographic surface under a local camera. East is +X, the local
@@ -45,7 +45,8 @@ function skyDome(uniforms) {
       }`,
     fragmentShader: `
       varying vec3 ray;
-      uniform float night, space, seconds, dive;
+      uniform float night, space, seconds, dive, cloudBase;
+      uniform vec3 daySky, dayHorizon;
       float hash(vec2 p){
         vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
         q+=dot(q,q.yzx+19.19);
@@ -60,13 +61,13 @@ function skyDome(uniforms) {
       void main(){
         vec3 n=normalize(ray);
         float h=max(0.,n.y);
-        vec3 horizon=mix(vec3(.761,.886,.925),vec3(.137,.212,.353),night);
-        vec3 zenith=mix(vec3(.09,.41,.78),vec3(.014,.028,.094),night);
+        vec3 horizon=mix(dayHorizon,vec3(.137,.212,.353),night);
+        vec3 zenith=mix(daySky,vec3(.014,.028,.094),night);
         vec3 col=mix(horizon,zenith,1.-exp(-h*6.4));
         vec2 p=n.xz*2.45/(h+.09)+vec2(seconds*.016,0.);
         float clouds=.58*noise(p)+.26*noise(2.7*p)+.16*noise(5.6*p);
         col=mix(col,mix(vec3(1.,.985,.94),vec3(.24,.31,.46),night),
-          smoothstep(.53,.76,clouds)*smoothstep(.012,.15,h)*.76);
+          smoothstep(cloudBase,cloudBase+.23,clouds)*smoothstep(.012,.15,h)*.76);
         float sun=max(0.,dot(n,normalize(vec3(-.54,.31,-.86))));
         col+=vec3(1.,.87,.63)*(.36*pow(sun,22.)+smoothstep(.99916,.9994,sun))*(1.-night);
         // The sun bloom extends below the geometric horizon. Fade it
@@ -135,15 +136,19 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
           // Blend the photographic globe into a shaded relief map. Use
           // the vector coastline at regional scale, retaining polar ice.
           float land=texture2D(landMask,vUv).r;
-          float coast=smoothstep(.34,.66,land);
+          // Reconstruct the coastline from fractional rather than binary
+          // coverage. Keep the transition close to one display pixel.
+          float aa=clamp(fwidth(land)*.74,.046,.42);
+          float coast=smoothstep(.5-aa,.5+aa,land);
           float value=dot(day,vec3(.2126,.7152,.0722));
           float desert=smoothstep(.018,.19,day.r-day.b)*smoothstep(-.015,.08,day.r-day.g);
           vec3 ground=mix(vec3(.135,.253,.115),vec3(.56,.363,.175),desert);
-          ground=mix(ground,day,.37)*(.81+value*.57);
+          ground=mix(ground,day,.22)*(.83+value*.61);
           ground*=clamp(1.+dot(relief.xy,vec2(-1.2,.98))+.16*a+.24*b+.13*c,.49,1.54);
           ground=mix(ground,vec3(.82,.88,.87),smoothstep(.52,.84,value));
           vec3 sea=mix(vec3(.012,.068,.165),vec3(.039,.263,.343),clamp(.25+land+.23*a+.14*b,0.,1.));
-          vec3 atlas=mix(sea,ground,coast);
+          float surf=1.-smoothstep(.01,.29,abs(land-.5));
+          vec3 atlas=mix(sea,ground,coast)+vec3(.07,.084,.063)*surf;
           float cartography=hasMask*(1.-smoothstep(1.05,3.24,altitude))*smoothstep(.018,.088,vUv.y);
           terrain=mix(terrain,atlas,cartography);
           terrain=mix(terrain,vec3(.81,.92,1.),guide*.054);
@@ -203,7 +208,7 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
       vertexShader: `
         varying float facing;
         void main(){
-          vec4 p=modelViewMatrix*vec4(normalize(position)*10.,1.);
+          vec4 p=modelViewMatrix*vec4(normalize(position)*${RADIUS.toFixed(1)},1.);
           facing=dot(normalize(normalMatrix*position),normalize(-p.xyz));
           gl_Position=projectionMatrix*p;
         }`,
@@ -228,8 +233,9 @@ export class LandmarkWorld {
     this.night = night;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.002, 175);
-    this.scene.fog = new THREE.Fog(DAY_HAZE, 0.4, 2.1);
+    this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.uniforms = {
+      daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
       dive: { value: 0 }, grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
       approach: { value: 0 }, altitude: { value: 0 },
@@ -326,6 +332,7 @@ export class LandmarkWorld {
       this.home = Math.max(this.home, 0.59);
       this.focusHeight = 0.126;
     }
+    if (this.land.habitat === 'atlantic') this.home = Math.max(this.home,0.51);
     if (this.land.channel && this.land.wildlife) {
       this.focusZ = 0.067;
       this.focusHeight = 0.019;
@@ -428,12 +435,20 @@ export class LandmarkWorld {
   setLight(night) {
     this.night = night;
     this.uniforms.night.value = Number(night);
-    this.scene.fog.color.copy(night ? NIGHT_HAZE : DAY_HAZE);
+    const [horizon,sky,cloudBase] = atmosphere(this.land.habitat);
+    this.scene.fog.color.setHex(horizon);
+    this.uniforms.dayHorizon.value.copy(this.scene.fog.color).convertLinearToSRGB();
+    this.uniforms.daySky.value.setHex(sky).convertLinearToSRGB();
+    this.uniforms.cloudBase.value = cloudBase;
+    if (night) this.scene.fog.color.copy(NIGHT_HAZE);
     this.sun.color.set(night ? 0x9fbfff : 0xffebc9);
-    this.sun.intensity = night ? 1.55 : 2.52;
+    const urban = !!this.land.district;
+    this.sun.position.set(urban ? -0.83 : -0.62, urban ? 0.84 : 1, 0.52);
+    this.sun.intensity = urban ? (night ? 0.94 : 2.88) : (night ? 1.55 : 2.52);
     this.hemi.color.set(night ? 0x9cb2e5 : 0xf4faff);
     this.hemi.groundColor.set(night ? 0x544c78 : 0xe3c292);
-    this.hemi.intensity = night ? 1.14 : 1.53;
+    this.hemi.intensity = urban ? (night ? 0.84 : 1.10) : (night ? 1.14 : 1.53);
+    this.rim.intensity = urban ? (night ? 0.39 : 0.84) : 1;
     this.rim.color.set(night ? 0x789cff : 0xffebbf);
     this.uniforms.dive.value = Number(!!this.land.underwater);
     if (this.land.underwater) {
@@ -442,7 +457,9 @@ export class LandmarkWorld {
       this.hemi.groundColor.set(night ? 0x11518c : 0x469da4);
       this.rim.color.set(0x8ceefd);
     }
-    this.uplight.intensity = night && this.model.nightMaterials.length ? 0.046 : 0;
+    const tower = this.model.modelId === 'eiffel_tower';
+    this.uplight.position.set(tower ? 0.024 : 0.072, tower ? 0.088 : 0.038, 0.18);
+    this.uplight.intensity = night && (tower || this.model.nightMaterials.length) ? (tower ? 0.13 : 0.046) : 0;
     for (const mat of this.model.nightMaterials) {
       mat.emissiveIntensity = night ? mat.userData.nightEmissive : mat.userData.dayEmissive;
     }

@@ -8923,7 +8923,7 @@ html.keyboard-open .atlas-lens-legend {
   font: 16px var(--font-sans);
 }
 .lx-search input::placeholder { color: #cad5df; }
-.lx-results { margin-top: 8px; max-height: 50dvh; overflow: auto; overscroll-behavior: contain; }
+.lx-results { scrollbar-color: #638b99 transparent; scrollbar-width: thin; margin-top: 8px; max-height: 50dvh; overflow: auto; overscroll-behavior: contain; }
 .lx-results.lx-more { mask-image: linear-gradient(black calc(100% - 29px), transparent); }
 .lx-results button { display: block; text-align: left; width: 100%; border-radius: 10px; padding: 11px; }
 .lx-results small { display: block; margin-top: 4px; color: var(--teal); }
@@ -9047,7 +9047,10 @@ html.keyboard-open .atlas-lens-legend {
   .lx-group button { padding-inline: 7px; }
 }
 @media (max-height: 560px) {
-  .lx-place { width: min(310px, 100% - 205px); padding: 22px 11px 7px; }
+  .lx-place { width: min(282px, 100% - 205px); padding: 17px 10px 5px; }
+  .lx-place h2 { margin-block: 4px; }
+  .lx-foot .lx-pager { margin-top: 2px; }
+  .lx-foot .lx-nav button { padding-inline: 8px; }
   .lx-right { flex-direction: row-reverse; }
   .lx-right .lx-group { flex-direction: row; }
   .lx-place h2 { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -9064,7 +9067,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-folded .lx-place {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 142px;
-    width: min(420px, 100% - 205px);
+    width: min(342px, 100% - 205px);
     margin: 0;
   }
   .lx-folded .lx-handle { width: calc(100% - 142px); right: auto; }
@@ -9109,6 +9112,11 @@ html.keyboard-open .atlas-lens-legend {
   letter-spacing: .045em;
   white-space: nowrap;
   text-shadow: 0 1px 2px #122331, 0 0 4px #071b2c, 0 0 9px #071b2c;
+}
+.lx-map-type .lx-water {
+  color: #c7f4ff;
+  font-size: 14px;
+  letter-spacing: .11em;
 }
 .lx-map-type .lx-capital {
   color: #fff;

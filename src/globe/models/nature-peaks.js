@@ -1,3 +1,4 @@
+import { alpineSite } from './alpine-sites.js';
 import { valleyScene } from './valley-scenes.js';
 import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addAlpineMassifPeak, addGableRoof, addTree } from './primitives.js';
 import { getAlpinePeakVariant, getGlacierFjordVariant } from './variants.js';
@@ -151,7 +152,7 @@ function addRange(ctx, form, kind, elevation, colors) {
 }
 
 export function alpinePeak(ctx, { biome, country, landmark, form = 0, variant = getAlpinePeakVariant({ biome, country, landmark }) } = {}) {
-  if (valleyScene(ctx, variant)) return;
+  if (alpineSite(ctx, landmark?.name) || valleyScene(ctx, variant)) return;
   const hi = ctx.hi;
 
   if (variant === 'highland') {

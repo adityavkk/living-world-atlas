@@ -181,13 +181,13 @@ function shakiPalace(ctx) {
   addCyl(ctx,0.002,0.004,0.009,8,'limestone',0,0.021,0.064);
   addDome(ctx,0.009,0.4,12,4,'turquoise',0,0.029,0.064);
   for (const side of sides) {
-    const x=side*0.105, z=side>0 ? 0.043 : 0.046;
-    addCyl(ctx,0.005,0.009,0.067,8,'woodWarm',x,0.014,z);
+    const x=side*0.115, z=side>0 ? 0.027 : 0.034;
+    addCyl(ctx,0.003,0.006,0.049,8,'woodWarm',x,0.014,z);
     for (let i=0;i<5;i++) {
       const a=i*Math.PI*0.4+side;
-      const crown=[x+0.018*Math.sin(a),0.089+0.013*Math.sin(3*a),z+0.017*Math.cos(a)];
+      const crown=[x+0.012*Math.sin(a),0.065+0.009*Math.sin(3*a),z+0.011*Math.cos(a)];
       addStrut(ctx,[x,0.05,z],crown,0.004,0.004,'woodWarm');
-      addPoly(ctx,'icosa',0.018,i%2?'emeraldLt':'olive',...crown,1,1.16,1,a);
+      addPoly(ctx,'icosa',0.012,i%2?'emeraldLt':'olive',...crown,1,1.16,1,a);
     }
   }
 }

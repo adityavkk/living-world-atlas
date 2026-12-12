@@ -225,9 +225,30 @@ function galle(ctx) {
   foundation(ctx);
   const edge = [[-112,-11],[-81,53],[-44,50],[8,70],[68,70],[98,39],[78,11],[98,-47]];
   const headland = [...edge,[49,-86],[-47,-93]];
-  terrace(ctx,headland,12,22,'basalt');
-  terrace(ctx,headland,34,4,'olive');
-  course(ctx,edge,38,6,7,'graniteLt');
+  // In the explorer the peninsula continues inland into the old town.
+  // Only the ocean-facing scarp and its weathered stones remain visible.
+  terrace(ctx,headland,12,26,'olive').userData.earthwork=true;
+  course(ctx,edge,12,26,9,'basalt');
+  course(ctx,edge,32,5,10,'granite');
+  course(ctx,edge,37,6,7,'graniteLt');
+  for (let j=1;j<edge.length;j++) {
+    const [x,z]=edge[j-1], [u,v]=edge[j];
+    const span=Math.hypot(x-u,z-v);
+    const count=Math.ceil(span/11);
+    for(let i=0;i<count;i++) {
+      const t=(i+0.5)/count, r=0.007+0.003*Math.sin(i*5+j);
+      const a=(x+(u-x)*t-8*(v-z)/span)/1000;
+      const b=(z+(v-z)*t+8*(u-x)/span)/1000;
+      addPoly(ctx,'dodeca',r,i%3?'granite':'basalt',a,0.014,b,1.28,0.83,1,j-i);
+      if (ctx.hi) addPoly(ctx,'icosa',r*0.47,'graniteLt',a,0.014+r*0.89,b,1.03,0.75,1,i);
+    }
+  }
+  // Coral gatehouse and a covered passage into the old quarter.
+  block(ctx,-91,37,-10,23,29,24,'limestone');
+  block(ctx,-91,66,-10,27,4,26,'whitewash');
+  portal(ctx,-0.091,0.038,0.003,0.022,0.027,'whitewash');
+  block(ctx,4,38,-31,19,1.2,91,'travertineLt');
+  block(ctx,25,38,12,64,1.2,12,'travertineLt');
   gallery(ctx,-37,38,-35,95,46,2,7,'whitewash','terracotta');
   gallery(ctx,44,38,-48,51,34,1,4,'sandLight','terracottaDk');
   for(let i=0;i<6;i++) portal(ctx,-0.074+i*0.015,0.038,-0.008,0.015,0.025,'whitewash');
@@ -235,7 +256,19 @@ function galle(ctx) {
   const x=0.047,z=0.026;
   addCyl(ctx,0.022,0.026,0.014,12,'limestone',x,0.038,z);
   addCyl(ctx,0.013,0.021,0.107,16,'whitewash',x,0.052,z);
-  for (let i=0;i<4;i++) block(ctx,47,61+i*23,46-i*1.7,5,9,3,'archShadow');
+  portal(ctx,x,0.039,0.05,0.015,0.024,'limestone');
+  for (let i=0;i<4;i++) {
+    const zFace=46-i*1.7;
+    block(ctx,47,61+i*23,zFace,5,9,3,'archShadow');
+    block(ctx,47,60+i*23,zFace,8,1.6,4,'limestone');
+  }
+  if (ctx.hi) {
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      addCyl(ctx,0.0005,0.0005,0.009,4,'ironDark',x+0.018*Math.sin(a),0.164,z+0.018*Math.cos(a));
+    }
+    addCyl(ctx,0.0183,0.0183,0.001,16,'ironDark',x,0.173,z,0,0,0,true);
+  }
   for(const y of [0.15,0.16]) addCyl(ctx,0.019,0.016,0.004,16,'limestone',x,y,z);
   addCyl(ctx,0.012,0.012,0.016,12,'windowAmber',x,0.164,z);
   for(let j=0;j<10;j++) {
@@ -249,7 +282,11 @@ function galle(ctx) {
     addBox(ctx,0.017,0.002,0.003,'woodWarm',u,0.037,v);
     addSphere(ctx,0.0038,7,5,'vermilion',u+0.005,0.043,v,0.87,1.42,0.83);
     addSphere(ctx,0.003,7,5,'woodWarm',u+0.005,0.05,v);
+    addCyl(ctx,0.002,0.005,0.002,8,'sandLight',u+0.005,0.052,v);
     addStrut(ctx,[u+0.005,0.044,v],[u+0.024,0.053,v+0.012],0.0008,0.0008,'woodDark');
+    addStrut(ctx,[u+0.024,0.053,v+0.012],[u+0.026,0.013,v+0.015],0.0003,0.0003,'ironDark');
+    addStrut(ctx,[u+0.005,0.041,v],[u+0.01,0.03,v+0.005],0.003,0.003,'woodWarm');
+    addStrut(ctx,[u+0.005,0.041,v],[u+0.003,0.032,v+0.006],0.003,0.003,'woodWarm');
   }
 }
 

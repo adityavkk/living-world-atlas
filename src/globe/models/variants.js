@@ -22,12 +22,15 @@ export function getAlpinePeakVariant({ biome = 'temperate', country = null, land
   const rawLat = landmark?.lat ?? country?.lat;
   const latAbs = Number.isFinite(Number(rawLat)) ? Math.abs(Number(rawLat)) : 45;
 
+  if (/sindou|isalo/.test(name)) return 'savanna_massif';
+  if (/sulaiman-too/.test(name)) return 'steppe_ridge';
+
   // Explicit snowy/glacial high-mountain exceptions even inside arid/tropical countries
   // (e.g., Cradle Mountain Tasmania, Tien Shan/Alatau KZ/UZ, Mount Kenya, Rwenzori, Mérida Andes Pico Bolívar, Mount Wilhelm)
   const isExplicitSnowAlpine = /\b(toubkal|hkakabo razi|damavand|cotopaxi|chimborazo|cradle\s+mountain|snowy\s+mountains|kosciuszko|glacier|glacial|snow-capped|snow-frosted|snow\s+leopard|tien\s+shan|alatau|chimgan|pamir|altai|rwenzori|mount\s+kenya|pico\s+bolivar|merida\s+andes|mount\s+wilhelm|aconcagua|everest|annapurna|matterhorn|mont\s+blanc|grossglockner|torres\s+del\s+paine|tatras|triglav|kirkjufell|aoraki|mount\s+cook|phobjikha)\b/.test(text);
 
   // 1. Arid / Desert / Dry-Savanna Sandstone & Ochre Rocky Massifs (NO snow, NO pine, NO chalet!)
-  const isNamedAridPeak = /\b(sinai|hoggar|ennedi|spitzkoppe|barkal|air\s+mountain|air\s+mountains|tibesti|tassili|wadi|desert|mesa|butte|jebel|gebel|sindou|isalo|sibebe|zuma\s+rock|humahuaca|seven-color|nemrut|sulaiman-too)\b/.test(name);
+  const isNamedAridPeak = /\b(sinai|hoggar|ennedi|spitzkoppe|barkal|air\s+mountain|air\s+mountains|tibesti|tassili|wadi|desert|mesa|butte|jebel|gebel|sibebe|zuma\s+rock|humahuaca|seven-color|nemrut)\b/.test(name);
   const isAridRegion = b === 'desert' || (ARID_PEAK_ISOS.has(iso) && (b === 'desert' || b === 'savanna'));
   if (!isExplicitSnowAlpine && (isNamedAridPeak || isAridRegion)) {
     return 'arid';

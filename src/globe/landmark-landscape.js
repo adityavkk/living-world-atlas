@@ -1,11 +1,17 @@
 // An illustrated setting for the sculptures. Heights are in the same local
 // units as the builders, not surveyed elevations or real building footprints.
+import { habitatFor, plant } from './landmark-habitats.js';
+import { anjouanHill } from './models/anjouan-hill.js';
 import { promenade } from './landmark-promenades.js';
 import { addWildlife } from './landmark-wildlife.js';
 import { deltaRelief, fallsMist, fallsRelief, semonkongWidth, zambezi, zambeziScale, harborFront } from './landmark-waterways.js';
 import { underwaterSetting } from './landmark-underwater.js';
 import { siteProportions } from './models/site-forms.js';
 import { addFjordCliffs, laoValley, alongMekong, norwegianCoast } from './landmark-valleys.js';
+import { cityEdge } from './landmark-city-edge.js';
+import { streetCanopy, cityFacade, pavingDetail, lampGlow } from './landmark-city-light.js';
+import { streetLife } from './landmark-street-life.js';
+import { waterfrontLife } from './landmark-quays.js';
 import { districtStyle, addDistrict, seine, parisStreets } from './landmark-districts.js';
 import { bandarRelief, kampongAyer, kopetDag, nisaFoothills } from './landmark-river-village.js';
 import { bukharaDistrict } from './landmark-silk-road.js';
@@ -90,6 +96,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const channelScale = channel && siteProportions(modelId,model.form);
   const cristales = /caño cristales/i.test(landmark.name);
   const quebec = /old québec/i.test(landmark.name);
+  const skellig = /skellig michael/i.test(landmark.name);
+  const kakadu = /kakadu/i.test(landmark.name);
+  const darkView = /dark view falls/i.test(landmark.name);
+  const anjouan = /mutsamudu/i.test(landmark.name);
+  const peak = modelId === 'alpine_peak';
+  const coastalPeak = peak && /piton|le morne|morne seychellois|command ridge|mahale/i.test(landmark.name);
   const galle = model.variant === 'bastion' && country.iso2 === 'LK';
   const morro = /san pedro de la roca/i.test(landmark.name);
   const mine = /salt cathedral of zipaquir/i.test(landmark.name);
@@ -158,7 +170,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const coast = falls || shoreline || waterBase || bridge || port;
   const urbanMosque = modelId === 'mosque_minaret' && !/minaret of jam|kunya-urgench/i.test(landmark.name);
   const remoteChurch = /skellig michael|salt cathedral of zipaquir/i.test(landmark.name);
-  const town = !remoteChurch && (quebec || modern || modelId === 'goree' || harbor || urbanMosque || modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
+  const town = !remoteChurch && (/sulaiman-too/i.test(landmark.name) || quebec || modern || modelId === 'goree' || harbor || urbanMosque || modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId))));
@@ -166,10 +178,11 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     /temple|mahal|mosque|pagoda|plaza|parthenon/.test(modelId));
   const seaLevel = channel ? level-0.0004 : waterBase ? level + 0.00016 : 0.0003;
   const phase = random() * Math.PI * 2;
+  const habitat = habitatFor(landmark,country,model,biome,phase);
   const group = new THREE.Group();
   const river = soroca || bratislava || paris || agra || /giza_pyramids|karnak_temple|abu_simbel|st_basils/.test(modelId);
   const bay = /christ_redeemer|statue_liberty|golden_gate|table_mountain/.test(modelId);
-  const sea = !!channel || brunei || mekong || coast || canyon || river || bay;
+  const sea = coastalPeak || skellig || !!channel || brunei || mekong || coast || canyon || river || bay;
   const density = [0.48, 0.8, 1][quality];
   const style = quebec ? 'mansard' : brunei ? 'kampong' : bukhara ? 'bukhara' : nisa ? 'kopet_dag' : districtStyle(country, landmark, modelId, biome);
   const windows = { value: 0 };
@@ -183,11 +196,14 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     const ridge = smoothstep(r, 0.43, 1.15);
     let y = 0.0001 + foothills * (0.022 + 0.022 * waves * relief)
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
+    if (!town && !plaza && !canyon && !norwegian && !simien && !sary) {
+      y = habitat.relief(x,z,r,waves,y);
+    }
     // Build the populated valley floor out to the last city blocks.
     // Keep the steep mountain relief beyond the suburbs.
     if (bratislava || yerevan || modern || style==='baixa') y *= lerp(0.2, 1, smoothstep(r,0.66,1.2));
     if (town && mountain) y *= lerp(0.105, 1, smoothstep(r, 0.84, 1.48));
-    if (paris) y *= 0.145;
+    if (paris || style === 'baixa') y *= 0.145;
     if (urbanMosque) y *= dry ? 0.51 : 0.14;
     if (urbanMosque && model.form >= 8 && model.form <= 10) {
       y = lerp(0.0145, y, smoothstep(r, 0.144, 0.26));
@@ -257,6 +273,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
         const d = hypot((x - bank.x) / bank.rx, (z - bank.z) / bank.rz);
         y = max(y, lerp(bank.top, -0.012, smoothstep(d, 0.44, 1.69)));
       }
+    } else if (kakadu) {
+      const channel = abs(x + 0.106*sin(z*9)*smoothstep(z,0.11,0.42));
+      const shore = smoothstep(channel,0.049,0.098);
+      const rim = smoothstep(-z,0.015,0.13);
+      const shelf = 0.038 + 0.017*waves+0.024*smoothstep(waves,0.04,0.23);
+      y = lerp(lerp(-0.01,0.025+y*0.36,shore),shelf,rim);
     } else if (falls) {
       y = fallsRelief(x, z, waves, y, victoria, model.variant === 'gorge', model.form);
     } else if (galle || model.variant === 'bastion' && country.iso2 === 'GH') {
@@ -304,11 +326,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (alpine && !seafront) {
       // Slopes continue out of the former turntable rim. Preserve the
       // central valley floor and blend into the distant ridges unevenly.
-      const apron = smoothstep(r + 0.015 * waves, 0.089, 0.151);
+      const apron = smoothstep(r + 0.015 * waves, waterBase ? 0.127 : 0.089, 0.151);
       const saddle = level + 0.037 * apron * (1 + 0.44 * waves);
       y = lerp(saddle, y, smoothstep(r, 0.17, 0.39));
     } else if (mekong) {
       y = lerp(level, y, smoothstep(r, 0.127, 0.169));
+    } else if (galle) {
+      const edge = 0.052+0.018*smoothstep(x,-0.045,0.014)-0.019*smoothstep(abs(x),0.076,0.13);
+      const point = lerp(0.038,-0.014,smoothstep(z,edge-0.011,edge+0.008));
+      y = lerp(point,y,smoothstep(r,0.13,0.255));
+    } else if (anjouan) {
+      y = lerp(anjouanHill(x/0.94,z),y,smoothstep(r,0.147,0.29+0.031*waves));
     } else if (mound) {
       const rim = Math.hypot(x, z*0.87) + 0.014*waves;
       const apron = smoothstep(rim, 0.136, 0.294);
@@ -329,6 +357,15 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       const along = abs(z + 0.372 - 0.064*sin(-0.281*4));
       const abutment = smoothstep(along,0.119,0.151)*(1-smoothstep(along,0.17,0.248));
       y = lerp(y,0.049,road*abutment);
+    }
+    if (skellig) return -0.05;
+    if (coastalPeak) y=lerp(y,-0.06,smoothstep(z+0.024*waves,0.098,0.187));
+    if (darkView) {
+      const gorge = smoothstep(abs(x+0.013*sin(25*z)),0.061,0.145);
+      const back = smoothstep(-z,0.063,0.114);
+      const side = smoothstep(-z, -0.17,0.073);
+      const lip = 0.164+0.029*waves+0.009*cos(53*x);
+      y = lerp(y,max(y,lip*max(back,gorge*side)),smoothstep(r,0.075,0.144)*(1-smoothstep(r,0.28,0.64)));
     }
     if (channel) {
       const u = x/channelScale.width;
@@ -367,10 +404,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
 
   const wetland = model.variant === 'delta';
-  const base = new THREE.Color(wetland ? 0x779746 : highveld ? 0x808e49 : sary ? 0x788d41 : polar ? 0xb2d7ea : mountain ? 0x658373 : dry ? 0xd6a56c :
-    savanna ? 0xbaa353 : biome === 'tropical' ? 0x397556 : 0x719651);
+  const base = new THREE.Color(wetland ? 0x779746 : highveld ? 0x808e49 : sary ? 0x788d41 : habitat.soil);
   if (!model.isBespoke && !highveld) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
-  const high = new THREE.Color(highveld ? 0x76914c : mountain ? 0x677586 : dry ? 0xb36646 : savanna ? 0x907549 : 0x395e54);
+  const high = new THREE.Color(highveld ? 0x76914c : habitat.high);
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
   const segments = quality === 0 && !canyon && !falls ? 128 : 180;
@@ -389,15 +425,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       tint.lerp(rainforest, 1 - smoothstep(r, 0.21, 0.57));
     }
     if (mountain && !highveld) tint.lerp(snow, smoothstep(y + 0.028 * sin(28 * x + 13 * z), polar ? 0.02 : 0.23, polar ? 0.15 : 0.34));
-    if (sea && !norwegian && !wetland) {
+    if (sea && !norwegian && !wetland && !channel) {
       const shore = seaLevel + (paris || agra ? 0.004 : 0.01);
       const fade = 1 - smoothstep(y, seaLevel - 0.009, shore + 0.006);
       tint.lerp(sand, (mekong ? 0.38 : 0.84) * fade);
     }
-    if (soil && !mekong && (!sea || y > seaLevel)) {
+    if (soil && !mekong && !channel && (!sea || y > seaLevel)) {
       const falloff = r + sin(x * 33 + phase) * cos(z * 51) * 0.028;
       tint.lerp(foot.material.color, 1 - smoothstep(falloff, 0.086, 0.29));
     }
+    if (channel) tint.lerp(rainforest,0.71*(1-smoothstep(y,level,level+0.006)));
+    if (kakadu) tint.lerp(high,smoothstep(y,0.041,0.059));
     if (sary) {
       tint.lerp(base,0.47);
       tint.lerp(high,smoothstep(y,0.095,0.16));
@@ -436,14 +474,16 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
   terrain.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrain.computeVertexNormals();
+  const shade = new Float32Array(p.count);
+  terrain.setAttribute('occlusion', new THREE.BufferAttribute(shade, 1));
   const ground = new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }));
   // Evaluate paths per fragment so they stay smooth even grazing the ground.
   const paved = bratislava || yerevan || modern || style === 'baixa';
-  ground.material.customProgramCacheKey = () => paved ? 'city-blocks' : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
+  ground.material.customProgramCacheKey = () => paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
   ground.material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz;');
-    shader.fragmentShader = 'varying vec2 terrainXZ;\n' + shader.fragmentShader.replace(
+    shader.vertexShader = 'attribute float occlusion; varying float contactShade; varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz; contactShade = occlusion;');
+    shader.fragmentShader = 'varying float contactShade; varying vec2 terrainXZ;\n' + shader.fragmentShader.replace(
       '#include <color_fragment>', `#include <color_fragment>
       vec2 p = terrainXZ;
       float r = length(p);
@@ -462,6 +502,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
         float paint=max(max(square,access),tile*.74)*(1.-smoothstep(.44,.83,r));
         diffuseColor.rgb=mix(diffuseColor.rgb,paving,paint);` : ''}
       ${paris ? parisStreets : ''}
+      ${paved || paris ? pavingDetail : ''}
+      diffuseColor.rgb *= 1.-contactShade;
       float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
       float grit = fract(sin(dot(floor(p*680.),vec2(13.14,94.23)))*1635.51)-.5;
       diffuseColor.rgb *= .98 + .042*detail + .14*grit*(1.-smoothstep(.0004,.002,length(fwidth(p))));`);
@@ -476,7 +518,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const time = { value: 0 };
   if (sea) {
     const water = new THREE.MeshStandardMaterial({
-      color: canyon ? 0x29acb1 : biome === 'island' || modelId === 'ha_long_bay' ? 0x1aabb2 : 0x217fa6,
+      color: canyon ? 0x29acb1 : modelId === 'ha_long_bay' ? 0x1aabb2 : habitat.water,
       roughness: 0.26, metalness: 0.12
     });
     water.onBeforeCompile = shader => {
@@ -506,6 +548,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const kinds = new Map();
   const dummy = new THREE.Object3D();
   function put(kind, color, x, y, z, w, h, d, yaw = 0, roll = 0) {
+    if (town && kind === 'crown' && w>0.007 && h>0.006 && x*x+z*z<0.55 && quality>0) {
+      kind = 'leaves';
+      yaw += Math.sin(x*912+z*81)*3.14;
+    }
     dummy.position.set(x, y, z);
     dummy.rotation.set(0, yaw, roll);
     dummy.scale.set(w, h, d);
@@ -629,15 +675,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       put('turret', 0xf2cc97, x, height(x,z), z, 0.005, 0.025 + random() * 0.08, 0.005);
     }
   }
-  const forest = modelId === 'rainforest_canopy' || model.variant === 'mangrove';
-  const pines = mountain || /boreal/.test(biome) || modelId === 'coastal_dunes';
-  const greens = savanna ? [0x6d803f, 0x7f8b36, 0x455c2a] :
-    [0x254c3a, 0x346d42, 0x579348, 0x437652, 0x719e4a];
+  const forest = modelId === 'rainforest_canopy' || model.variant === 'mangrove' || darkView;
   const pick = list => list[Math.floor(random() * list.length)];
-  for (let i = 0; i < (forest ? 1350 : 850) * density * foliage; i++) {
-    const a = random() * Math.PI * 2, r = 0.186 + random() ** 1.55 * 1.57;
+  const stand = {put,pick,random,habitat};
+  const attempts = skellig ? 0 : forest ? 1820 : channel ? 1260 : 880;
+  for (let i = 0; i < attempts * density * foliage; i++) {
+    const a = random() * Math.PI * 2, r = (forest?0.158:0.18) + random() ** 1.34 * 1.57;
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
-    if (sea && y < seaLevel + 0.008) continue;
+    if (sea && y < seaLevel + (channel ? 0.00038 : 0.0035)) continue;
+    if (darkView && z>0 && abs(x)<0.17 && r<0.9) continue;
+    if (sary && (y>0.074 || r>0.44)) continue;
+    if (galle && z<0 && r<0.4 && x>0.02 && x<0.094) continue;
     if ((shaki || soroca) && (r > 0.73 || y > 0.074)) continue;
     if (shaki && r < 0.34) continue;
     if (yerevan && abs(x)<0.1 && z < 0.345) continue;
@@ -657,25 +705,20 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
     if (paris || isfahan && abs(x) < 0.165 && z < 0.525 || modelId === 'bubiyan' && random() < 0.9) continue;
     if (victoria && abs(x / zambeziScale.x + 0.038 * sin(z * 12)) < 0.15 && z < 0.145) continue;
-    if (r < 0.35 && (abs(x) < 0.077 || abs(z) < 0.063 || r < 0.207)) continue;
-    const size = (forest ? 1.78 : 1) * (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
-    if ((dry && !urbanMosque && !wetland) || polar || y > 0.215 || (mountain && random() < 0.21)) {
-      // Avoid isolated specks along distant skylines. Partially bury
-      // scree on the near slopes so the visible mass follows the grade.
+    if (r<0.39 && abs(x)<0.145 && z>0 && !forest) continue;
+    const grove = sin(24*x+phase+sin(13*z)) + cos(15*z+8*x+phase) + 0.47*sin(45*x-32*z);
+    const scale = (darkView ? 1.27 : forest ? 1.78 : channel ? 1.27 : 1) * (0.007+0.012*random());
+    const size = scale * (0.88+0.12*grove) * lerp(1,0.59,smoothstep(r,0.33,1.14));
+    if (!habitat.line || y > habitat.line || (mountain && random() < 0.18)) {
       if (town || nisa || sary || r > 0.69 || y > 0.22) continue;
-      put('rock', dry ? pick([0xae6d46, 0xc27b4a, 0xe9bf83]) : y > 0.31 || polar ? 0xe9f6ff : 0x78808a,
-        x, y - size*0.28, z, size * 1.52, size * (0.64 + random()*0.55), size, a);
-    } else if ((!dry || r < 0.28) && !(town && r > 0.32 && style !== 'blue') && (!savanna || random() < 0.27)) {
-      const h = size * (savanna ? 1.65 : 2.15);
-      put('trunk', 0x60432c, x, y + h * 0.32, z, size * 0.17, h, size * 0.17);
-      if (pines && (!sary || random() < 0.45)) {
-        put('pine', 0x1e483a, x, y + h * 0.72, z, size * 0.72, h * 1.13, size * 0.72);
-        put('pine', 0x34684c, x, y + h * 1.06, z, size * 0.5, h, size * 0.5);
-      } else {
-        const w = savanna ? 1.55 : 1;
-        put('crown', pick(greens), x, y + h, z, size * w, size / w, size * w, a);
-        put('crown', pick(greens), x + size * 0.6, y + h * 0.89, z, size * 0.74, size * 0.63, size * 0.76, a);
-      }
+      put('rock',dry ? pick([0xae6d46,0xc27b4a,0xe9bf83]) : polar ? 0xe9f6ff : 0x78808a,
+        x,y-size*0.28,z,size*1.52,size*(0.64+random()*0.55),size,a);
+    } else {
+      if (town && r>0.32 && style!=='blue') continue;
+      if (grove < (forest ? -0.95 : channel ? -0.26 : savanna ? 0.95 : 0.1)) continue;
+      if (forest && r<0.84 && (z*cos(bearing)+x*sin(bearing))>0 &&
+          abs(x*cos(bearing)-z*sin(bearing))<0.16+0.13*r) continue;
+      plant(stand,x,y,z,size,a,r);
     }
   }
 
@@ -684,9 +727,15 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   else if (nisa) nisaFoothills(put, height, random);
   else if (town) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density });
 
+  const layers = new Map();
+  const street = { put, height, style, density, seaLevel, sea, paris, paved, random, phase, country, landmark, kinds };
+  if (town) cityEdge(street);
+  const traffic = town ? streetLife(street) : null;
+  if (town && sea) waterfrontLife(street);
+  const lamps = lampGlow(group, kinds.get('streetlight'), height, sea ? seaLevel : -Infinity, time);
+
   // Bake soft contact shading into the ground at building and tree bases.
   // This also grounds the distant neighbourhoods outside the sun shadow map.
-  const shade = new Float32Array(p.count);
   for (const name of ['house','block','trunk']) {
     for (const [matrix] of kinds.get(name) || []) {
       const e = matrix.elements;
@@ -702,11 +751,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       }
     }
   }
-  for (let k=0;k<p.count;k++) if (shade[k]) {
-    for (let i=0;i<3;i++) colors[k*3+i] *= 1-shade[k];
-  }
   for (const [kind, parts] of kinds) {
-    const geometry = kind === 'pine' ? new THREE.ConeGeometry(1, 1, 7) :
+    const geometry = kind === 'leaves' ? streetCanopy() :
+      kind === 'pine' ? new THREE.ConeGeometry(1, 1, 7) :
       kind === 'sail' ? new THREE.ConeGeometry(1, 1, 3) :
       kind === 'bazaarDome' ? new THREE.SphereGeometry(1, 14, 6, 0, Math.PI*2, 0, Math.PI/2) :
       kind === 'hull' || kind === 'barge' ? new THREE.DodecahedronGeometry(1, 0) :
@@ -715,29 +762,16 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       kind === 'roof' ? new THREE.CylinderGeometry(0.33, 1, 1, 4) :
       kind === 'rock' || kind === 'crown' ? new THREE.IcosahedronGeometry(1, 0) :
       new THREE.BoxGeometry();
-    const material = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.89 });
-    if (kind === 'block' || kind === 'house') {
-      const historic = kind === 'house';
-      material.customProgramCacheKey = () => kind;
-      // Scale the window grid with the building. Only the lit panes emit at night.
-      material.onBeforeCompile = shader => {
-        shader.uniforms.lit = windows;
-        shader.vertexShader = 'varying vec3 facade;\n' + shader.vertexShader.replace(
-          '#include <begin_vertex>', `#include <begin_vertex>
-          facade = vec3(uv.x*${historic ? '2.' : '4.'}, (uv.y-1.)*length(instanceMatrix[1].xyz)*${historic ? '48.' : '87.'}, instanceMatrix[3].x*41.);`);
-        shader.fragmentShader = 'varying vec3 facade; uniform float lit;\n' + shader.fragmentShader.replace(
-          '#include <color_fragment>', `#include <color_fragment>
-          vec2 grid = abs(fract(facade.xy)-.5);
-          vec2 aa = min(fwidth(facade.xy),vec2(.22));
-          vec2 pane = 1.-smoothstep(vec2(${historic ? '.095,.13' : '.2,.25'})-aa,vec2(${historic ? '.095,.13' : '.2,.25'})+aa,grid);
-          float mask = pane.x*pane.y;
-          diffuseColor.rgb *= 1.-.76*mask;
-          float on = step(.52,fract(sin(dot(floor(facade),vec3(3.71,14.13,51.25)))*234.87));
-          totalEmissiveRadiance += mask*on*lit*vec3(1.,.54,.19);`);
-      };
+    const material = new THREE.MeshStandardMaterial({ vertexColors: kind === 'leaves', flatShading: true, roughness: 0.89 });
+    if (kind === 'block' || kind === 'house') cityFacade(material, kind === 'house', windows);
+    if (kind === 'streetlight' || kind === 'trafficLight') {
+      material.emissive.setHex(0xffac48);
+      material.emissiveIntensity = 0;
     }
     const mesh = new THREE.InstancedMesh(geometry, material, parts.length);
     mesh.name = kind;
+    layers.set(kind, mesh);
+    if (kind === 'traffic' || kind === 'trafficLight') mesh.frustumCulled = false;
     parts.forEach(([matrix, color], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, color); });
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
@@ -747,7 +781,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (birds) group.add(birds.flock);
   // Open along the main sightline of each landscape.
   let startYaw = bearing;
-  if (galle) startYaw = -0.44;
+  if (peak && !simien) startYaw = 0.13+0.02*model.form;
+  else if (kakadu) startYaw = 0.11;
+  else if (darkView) startYaw = -0.16;
+  else if (galle) startYaw = -0.44;
   else if (mine) startYaw = 0.04;
   else if (morro) startYaw = 0.55;
   else if (quebec) startYaw = -0.32;
@@ -768,7 +805,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   else if (mekong) startYaw = 0.36;
   else if (isfahan) startYaw = 0.45;
   else if (falls && model.form === 6) startYaw = 0.14;
-  const startTilt = mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 16 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  const startTilt = skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? -1 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
   const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
     agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :
@@ -779,7 +816,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     soroca ? 'Circular limestone fortress beside a bend of the Dniester.' :
     nisa ? 'Earthen ramparts on the open slopes below the Kopet Dag mountains.' :
     simien ? 'Green Afroalpine escarpments, steep ravines and low highland vegetation.' : null;
-  return { group, caps, biome, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, bearing: startYaw, tilt: startTilt,
+  return { group, caps, biome, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, bearing: startYaw, tilt: startTilt,
     seafront, district: town ? style : null,
     heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
     update(seconds, night) {
@@ -790,6 +827,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       if (spray) spray(seconds);
       time.value = seconds;
       windows.value = Number(night);
+      if (lamps) lamps.visible = night;
+      traffic?.(seconds, layers);
+      for (const name of ['streetlight', 'trafficLight']) {
+        const mesh = layers.get(name);
+        if (mesh) mesh.material.emissiveIntensity = night ? 2.15 : 0.055;
+      }
     }
   };
 }

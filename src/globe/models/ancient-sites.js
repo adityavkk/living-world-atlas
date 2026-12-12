@@ -1,5 +1,6 @@
 import { ExtrudeGeometry, Shape } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addDome, addSphere, addTorus, addPoly, addStrut, addGableRoof, addArchedWall, addTree } from './primitives.js';
+import { rockSanctuaries } from './rock-sanctuaries.js';
 import { terrainStrips } from './nature-relief.js';
 import { sides, taper, stairs } from './architecture-details.js';
 
@@ -259,7 +260,9 @@ export const ancientSites = {
     taper(ctx, 0.056, 0.043, 0.014, 'travertine', 0, y + h + 0.009, -0.006);
   },
 
-  megalith_monoliths(ctx, { form = 0 } = {}) {
+  megalith_monoliths(ctx, { form = 0, country } = {}) {
+    const sanctuary = rockSanctuaries[country?.iso2];
+    if (sanctuary) return sanctuary(ctx);
     const n = ctx.hi ? 18 : 10;
     const dry = form === 0 || form === 5;
     addCyl(ctx, 0.144, 0.15, 0.014, n + 6, dry ? 'sandLight' : 'olive');

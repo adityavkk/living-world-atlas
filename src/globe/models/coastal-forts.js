@@ -1,5 +1,8 @@
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { portal } from './architecture-details.js';
+import { anjouanHill } from './anjouan-hill.js';
 import { maritimeBastions } from './maritime-bastions.js';
-import { addBox, addCone, addCyl, addGableRoof, addPyramid, addTree } from './primitives.js';
+import { attachMesh, addPoly, addBox, addCone, addCyl, addGableRoof, addPyramid } from './primitives.js';
 
 // Each row is seated on its own terrace. The through-windows are visible
 // on the rear elevation too, including on the low-detail rotating globe.
@@ -10,16 +13,57 @@ function bays(ctx, x, y, z, width, depth, n, rows) {
   }
 }
 
+// A continuous landform for the smaller standalone models. The landscape
+// replaces this mesh with its own hills, sampled from the same heights.
+function headland(ctx, key, height) {
+  const rings=ctx.hi?24:12, count=ctx.hi?54:30;
+  const earth=attachMesh(ctx,'headland_'+key+rings,()=>{
+    const p=[0,height(0,0),0], indices=[];
+    for (let j=1;j<=rings;j++) for (let i=0;i<count;i++) {
+      const t=i*2*Math.PI/count;
+      const radius=0.144*j/rings;
+      const x=radius*Math.cos(t), z=radius*Math.sin(t);
+      const y=height(x,z);
+      p.push(x,0.013+(y-0.013)*Math.min(1,(0.144-radius)/0.011),z);
+      const a=1+(j-1)*count+i, b=1+(j-1)*count+(i+1)%count;
+      if(j===1) indices.push(0,b,a);
+      else indices.push(a-count,b-count,a,a,b-count,b);
+    }
+    const mesh=new BufferGeometry();
+    mesh.setAttribute('position',new Float32BufferAttribute(p,3));
+    mesh.setIndex(indices);
+    mesh.computeVertexNormals();
+    return mesh;
+  },'olive');
+  earth.userData.earthwork=true;
+}
+
 function frontenac(ctx) {
-  addCyl(ctx,0.142,0.15,0.013,24,'olive');
-  addCyl(ctx,0.122,0.139,0.024,10,'graniteLt',0,0.012,-0.006);
-  // Dufferin Terrace curves around the foot of the château.
-  for (let i=-6;i<=6;i++) {
-    const a=i*0.17,x=0.122*Math.sin(a),z=0.122*Math.cos(a);
-    addBox(ctx,0.023,0.026,0.021,'granite',x,0.012,z,0,a);
-    addBox(ctx,0.023,0.004,0.023,'woodWarm',x,0.038,z,0,a);
-    if (ctx.hi) addCyl(ctx,0.001,0.001,0.01,5,'ironDark',x*1.065,0.042,z*1.065);
+  addCyl(ctx,0.144,0.15,0.013,32,'olive');
+  headland(ctx,'capDiamant',()=>0.036);
+  // The broad promenade is offset towards one end of the hotel, with
+  // iron railings, lampposts and an octagonal copper-roofed belvedere.
+  for(const s of [-1,1]) addBox(ctx,0.009,0.024,0.017,'granite',s*0.101,0.012,0.083);
+  addBox(ctx,0.21,0.003,0.019,'woodWarm',0,0.036,0.083);
+  addBox(ctx,0.098,0.002,0.053,'limestone',0,0.036,0.053);
+  addBox(ctx,0.21,0.001,0.001,'ironDark',0,0.048,0.092);
+  for(let i=-8;i<=8;i++) {
+    const x=i*0.013;
+    addCyl(ctx,0.0008,0.001,0.01,5,'ironDark',x,0.039,0.092);
+    if(i%4===0) {
+      addCyl(ctx,0.001,0.0015,0.021,6,'ironDark',x,0.039,0.091);
+      addPoly(ctx,'icosa',0.0029,'lanternWarm',x,0.061,0.091);
+    }
   }
+  addCyl(ctx,0.016,0.018,0.006,8,'woodWarm',-0.057,0.034,0.103);
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4;
+    addCyl(ctx,0.0009,0.0011,0.024,5,'whitewash',0.014*Math.sin(a)-0.057,0.04,0.014*Math.cos(a)+0.103);
+  }
+  addCone(ctx,0.02,0.015,8,'verdigris',-0.057,0.064,0.103);
+  addCyl(ctx,0.001,0.002,0.01,5,'gold',-0.057,0.078,0.103);
+  for (let i=-2;i<=2;i++) portal(ctx,i*0.014,0.038,0.031,0.014,0.019,'travertineLt');
+  addBox(ctx,0.087,0.003,0.018,'verdigris',0,0.057,0.039);
   for (const side of [-1,1]) {
     const x=side*0.068;
     addBox(ctx,0.066,0.063,0.059,'brick',x,0.036,-0.009);
@@ -27,6 +71,13 @@ function frontenac(ctx) {
     addGableRoof(ctx,0.069,0.063,0.036,'verdigris',x,0.099,-0.009);
     addBox(ctx,0.04,0.053,0.089,'roseStone',x,0.036,0.022);
     addGableRoof(ctx,0.094,0.044,0.03,'verdigris',x,0.089,0.022,Math.PI/2);
+    for(let i=0;i<4;i++) {
+      const z=0.005+i*0.014;
+      for(let j=0;j<(ctx.hi?3:2);j++)
+        addBox(ctx,0.041,0.009,0.005,(i+j)%4?'operaGlass':'windowAmber',x,0.045+j*0.014,z);
+      addBox(ctx,0.013,0.012,0.007,'limestone',x+side*0.018,0.089,z);
+      addPyramid(ctx,0.006,0.009,'verdigris',x+side*0.018,0.101,z);
+    }
     for (const dz of [-0.052,0.066]) {
       const u=x+0.014*side;
       addCyl(ctx,0.016,0.017,0.075,10,'brick',u,0.036,dz);
@@ -45,7 +96,16 @@ function frontenac(ctx) {
   bays(ctx,0,0.042,-0.004,0.074,0.069,ctx.hi ? 7 : 5,8);
   addBox(ctx,0.062,0.027,0.056,'brick',0,0.158,-0.004);
   bays(ctx,0,0.163,-0.004,0.057,0.056,5,2);
-  addGableRoof(ctx,0.068,0.062,0.05,'verdigris',0,0.185,-0.004);
+  addGableRoof(ctx,0.074,0.062,0.05,'verdigris',0,0.185,-0.004);
+  for(const side of [-1,1]) {
+    addBox(ctx,0.014,0.048,0.014,'brick',side*0.025,0.182,-0.022);
+    addBox(ctx,0.017,0.004,0.017,'limestone',side*0.025,0.23,-0.022);
+    for (const i of [-1,0,1]) {
+      addBox(ctx,0.009,0.015,0.011,'limestone',i*0.016,0.186,side*0.025-0.004);
+      addBox(ctx,0.005,0.009,0.012,'operaGlass',i*0.016,0.188,side*0.025-0.004);
+      addPyramid(ctx,0.006,0.009,'verdigris',i*0.016,0.201,side*0.025-0.004);
+    }
+  }
   for(const x of [-0.034,0.034]) for (const z of [-0.03,0.022]) {
     addCyl(ctx,0.011,0.011,0.032,8,'roseStone',x,0.158,z);
     addCone(ctx,0.014,0.041,10,'verdigris',x,0.19,z);
@@ -87,30 +147,59 @@ function elMorro(ctx) {
 
 function mutsamudu(ctx) {
   addCyl(ctx,0.144,0.15,0.013,24,'emerald');
-  for (let j=0;j<5;j++) {
-    const r=0.122-0.013*j;
-    addCyl(ctx,r-0.006,r,0.016,13,j%2?'olive':'emerald',0,0.013+0.016*j,-0.01-j*0.008);
-    for (let i=-3;i<=3;i++) {
-      const a=i*0.42 + 0.19*j;
-      addTree(ctx,'broadleaf',Math.sin(a)*(r-0.009),0.026+j*0.016,Math.cos(a)*(r-0.009)-0.01-j*0.008,0.215);
+  headland(ctx,'anjouan',anjouanHill);
+  // Volcanic masonry enclosing an irregular courtyard with flanking
+  // bastions. The gateway looks down the valley between two orchards.
+  const corners=[[-54,-22],[-47,-69],[15,-86],[54,-50],[40,-3],[-16,11]];
+  for (let i=0;i<corners.length;i++) {
+    const [a,b]=corners[i], [c,d]=corners[(i+1)%corners.length];
+    const yaw=Math.atan2(b-d,c-a), x=(a+c)*0.0005, z=(b+d)*0.0005;
+    const w=Math.hypot(a-c,b-d)/1000;
+    const h=i<3?0.038:0.029;
+    const wall=addBox(ctx,w+0.006,h+0.005,0.012,'basalt',x,0.09,z,0,yaw);
+    if (!i) wall.userData.feature='citadel';
+    addBox(ctx,w+0.005,0.003,0.014,'granite',x,0.095+h,z,0,yaw);
+    for (let j=1;j<=4;j++) {
+      const u=(a+(c-a)*j/5)/1000,v=(b+(d-b)*j/5)/1000;
+      addBox(ctx,0.006,0.007,0.014,'archShadow',u,0.086+h,v,0,yaw);
+    }
+    if(i%2===0) {
+      addCyl(ctx,0.013,0.016,0.053,8,'basalt',a/1000,0.086,b/1000);
+      addCyl(ctx,0.014,0.014,0.003,8,'granite',a/1000,0.139,b/1000);
+      addBox(ctx,0.004,0.008,0.027,'archShadow',a/1000,0.127,b/1000);
     }
   }
-  addCyl(ctx,0.06,0.069,0.034,6,'basalt',0,0.09,-0.042).userData.feature='citadel';
-  addCyl(ctx,0.041,0.044,0.002,6,'sandLight',0,0.124,-0.042);
-  for (let j=0;j<6;j++) {
-    const a=j*Math.PI/3,x=0.055*Math.sin(a),z=0.055*Math.cos(a)-0.042;
-    addCyl(ctx,0.013,0.019,0.043,7,'granite',x,0.088,z);
-    addCyl(ctx,0.014,0.014,0.004,7,'graniteLt',x,0.131,z);
-    addBox(ctx,0.052,0.007,0.005,'granite',0.05*Math.sin(a+Math.PI/6),0.124,0.05*Math.cos(a+Math.PI/6)-0.042,0,a+Math.PI/6);
+  portal(ctx,0.003,0.095,0.013,0.021,0.025,'graniteLt');
+  addBox(ctx,0.056,0.042,0.026,'travertineLt',-0.007,0.095,-0.05);
+  bays(ctx,-0.007,0.124,-0.05,0.046,0.026,4,1);
+  addGableRoof(ctx,0.061,0.031,0.013,'terracotta',-0.007,0.137,-0.05);
+  // Ylang-ylang trees are kept short and spreading for picking. Plant
+  // staggered contours across the natural slope, leaving the path open.
+  for (const s of [-1,1]) for (let j=0;j<4;j++) {
+    const r=0.079+0.0145*j;
+    for(let i=0;i<6;i++) {
+      const t=0.22+0.255*i+0.095*(j%2);
+      const x=r*s*Math.sin(t)-0.005,z=r*Math.cos(t)-0.029+0.005*Math.sin(i+j);
+      const base=anjouanHill(x,z);
+      const h=0.011+0.004*Math.cos(9*i-j);
+      addCyl(ctx,0.0014,0.002,h+0.006,5,'woodWarm',x,base-0.006,z);
+      addPoly(ctx,'icosa',0.009,i%2?'emerald':'forestDark',x,base+h,z,1.31,0.64,1.08,i);
+      if (ctx.hi) addPoly(ctx,'icosa',0.0046,'emeraldLt',x+0.004,base+h+0.003,z+0.002,1.31,0.67,1);
+    }
   }
-  addBox(ctx,0.039,0.017,0.022,'whitewash',0,0.126,-0.058);
-  addGableRoof(ctx,0.043,0.025,0.012,'terracotta',0,0.143,-0.058);
-  for(let i=-4;i<=4;i++) {
-    const x=i*0.023,z=0.116-i*i*0.00255,y=0.013;
-    const h=0.016+0.007*(i%2===0);
-    addBox(ctx,0.021,h,0.024,i%2?'whitewash':'travertineLt',x,y,z);
-    addGableRoof(ctx,0.022,0.025,0.008,i%3?'terracotta':'slateRoof',x,y+h,z);
-    bays(ctx,x,y+0.005,z,0.019,0.024,2,1);
+  const path=ctx.hi?26:14;
+  for(let i=0;i<path;i++) {
+    const t=i/(path-1), z=0.018+0.112*t,x=0.003+0.009*Math.sin(7*t);
+    const y=anjouanHill(x,z);
+    addBox(ctx,0.011,0.009,0.119/path,'travertine',x,y-0.007,z);
+  }
+  for(const [x,z] of [[-0.066,0.103],[-0.042,0.119],[-0.025,0.111],[0.032,0.112],[0.055,0.104]]) {
+    const y=anjouanHill(x,z);
+    const foot=Math.max(0.01,y-0.012);
+    addBox(ctx,0.0145,y-foot,0.0125,'granite',x,foot,z);
+    addBox(ctx,0.014,0.011,0.012,'whitewash',x,y-0.001,z);
+    addGableRoof(ctx,0.016,0.014,0.005,'terracotta',x,y+0.01,z);
+    addBox(ctx,0.003,0.006,0.013,'woodDark',x,y,z);
   }
 }
 
