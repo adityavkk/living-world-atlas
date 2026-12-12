@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { visitSites } from './landmark-preview-cache.js';
 import { LandmarkWorld } from '../globe/landmark-world.js';
 
 const paths = {
@@ -79,13 +80,13 @@ function coordinates(lm) {
   return `${Math.abs(lm.lat).toFixed(2)}°${lm.lat < 0 ? 'S' : 'N'}  ${Math.abs(lm.lon).toFixed(2)}°${lm.lon < 0 ? 'W' : 'E'}`;
 }
 
-export function openLandmarkExplorer(globe, countries, country, index, night, onExit, hooks = {}) {
-  const sites = countries.flatMap(c => (c.landmarks || []).map((landmark, i) => ({
-    country: c, landmark, i
-  })));
+export function openLandmarkExplorer(globe, countries, country, index, night, onExit, hooks = {}, prepared = null) {
+  const sites = prepared?.sites || visitSites(countries);
   const start = sites.findIndex(site => site.country.iso2 === country.iso2 && site.i === index);
   if (start < 0) { onExit(); return null; }
-  const world = new LandmarkWorld(globe, sites, Boolean(night));
+  const world = prepared || new LandmarkWorld(globe, sites, Boolean(night));
+  world.night = Boolean(night);
+  world.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dialog = document.createElement('dialog');
   dialog.className = 'landmark-explorer lx-arriving';
   dialog.setAttribute('aria-labelledby', 'lx-name');
@@ -509,6 +510,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       neighbors: world.cache.size,
       flight: world.flight,
       opening: world.opening > 0,
+      prepared: !!world.prepared,
       approach: world.uniforms.approach.value,
       cloudSteps: world.uniforms.cloudSteps.value,
       shadowSize: world.quality.shadowSize,

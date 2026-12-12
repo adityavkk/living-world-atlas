@@ -11,6 +11,7 @@ import {
 import { phoneLandmarks, bindJournalPlaces } from './journal-places.js';
 import { AudioVisualizer } from './audio-visualizer.js';
 import { SCALES } from '../audio/ethno-audio.js';
+import { JournalPreview } from './landmark-preview-cache.js';
 import { openLandmarkExplorer } from './landmark-explorer.js';
 import { getSharedLandmarkDiorama } from './landmark-diorama.js';
 
@@ -1221,6 +1222,7 @@ export class DossierUI {
   } = {}) {
     this.rootEl = rootEl;
     this.globe = globe;
+    this._preview = new JournalPreview();
     this.flagsMap = flagsMap || {};
     this.geoData = geoData;
     this.ethnoAudio = ethnoAudio;
@@ -1623,6 +1625,7 @@ export class DossierUI {
     document.body.classList.toggle('dossier-expanded', this._expanded);
 
     if (this.isInspectingModel()) this._mountOrUpdateDiorama({ animatePop: isNewCountry });
+    this._prepareVisit();
   }
 
   setNightMode(isNight) {
@@ -1689,6 +1692,13 @@ export class DossierUI {
     return selected?.index >= 0 ? { iso2: this._country.iso2, index: selected.index } : null;
   }
 
+  _prepareVisit() {
+    if (this._open && !this._explorer) {
+      this._preview.schedule(this.globe, this._allCountries, this._country,
+        this._selectedLandmark()?.index, this._nightMode);
+    }
+  }
+
   getExplorerStats() {
     return this._explorer?.getStats() ?? null;
   }
@@ -1702,7 +1712,7 @@ export class DossierUI {
         this._explorer = null;
         hooks?.onExit?.(...args);
         if (this.isInspectingModel()) this._mountOrUpdateDiorama();
-      }, hooks);
+      }, hooks, this._preview.take(country.landmarks[selected]));
     return this._explorer;
   }
 
@@ -1791,6 +1801,7 @@ export class DossierUI {
   setActiveLandmark(index) {
     const i = Number(index);
     this._activeLandmarkIndex = Number.isInteger(i) && this._country?.landmarks?.[i] ? i : -1;
+    this._prepareVisit();
     const active = this._selectedLandmark();
     if (!active) return;
     this.rootEl?.querySelectorAll('[data-landmark-index]').forEach((btn) => {
@@ -1905,6 +1916,7 @@ export class DossierUI {
   }
 
   _closeInternal(userInitiated) {
+    this._preview.clear();
     this._cancelSheetDrag();
     if (this._sheetSnapTimer) {
       clearTimeout(this._sheetSnapTimer);

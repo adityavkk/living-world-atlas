@@ -1726,7 +1726,7 @@ async function bootVoyageOdyssey() {
           targetLat = Number(country.lat || targetLat);
           targetLon = Number(country.lon || targetLon);
         }
-        whisper = `${country.name} is landlocked — descending by 🎈 Balloon`;
+        whisper = `${country.name} is landlocked — descending by Balloon`;
       }
     } else {
       const useCap = globe.pickCountryAtLatLon(targetLat, targetLon) === code;
@@ -1734,7 +1734,8 @@ async function bootVoyageOdyssey() {
         targetLat = Number(country.lat || targetLat);
         targetLon = Number(country.lon || targetLon);
       }
-      whisper = `Descending by ${CRAFT_LABELS[targetCraft]} over ${country.name}`;
+      const craftName = targetCraft === 'balloon' ? 'Balloon' : 'Seaplane';
+      whisper = `${craftName} descending over ${country.name}`;
     }
 
     selectCraft(targetCraft, {

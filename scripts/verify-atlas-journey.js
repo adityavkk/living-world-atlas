@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { PerspectiveCamera } from 'three';
+import { LandmarkWorld } from '../src/globe/landmark-world.js';
+import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
@@ -10,6 +13,42 @@ import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
 
 assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');
 assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathedral');
+
+// Open in the middle of terrain construction, then cancel a second preview
+// while the first visit still owns the Paris overlay.
+{
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.devicePixelRatio = 1;
+  const sites = visitSites(countries);
+  const index = sites.findIndex(s => s.country.iso2 === 'FR' && s.i === 0);
+  const { landmark } = sites[index];
+  const regionalImagery = { inParis: false, focus() {} };
+  const globe = { getWorldRefs: () => ({ camera: new PerspectiveCamera(), regionalImagery }) };
+  const preview = new JournalPreview();
+  function begin() {
+    preview.site = landmark;
+    const world = preview.world = new LandmarkWorld(globe, sites, false);
+    const parts = world.siteSteps(index);
+    world.preparing = { index, parts };
+    for (let k = 0; k < 4; k++) assert.equal(parts.next().done, false);
+    return parts;
+  }
+  const parts = begin();
+  const visit = preview.take(landmark);
+  visit.select(index, true);
+  assert.equal(parts.next().done, true);
+  assert.equal(visit.model.modelId, 'eiffel_tower');
+  assert.equal(preview.world, null);
+  const cancelled = begin();
+  assert.equal(preview.take(sites[index + 1].landmark), null);
+  assert.equal(cancelled.next().done, true);
+  assert.equal(regionalImagery.inParis, true);
+  visit.dispose();
+  assert.equal(regionalImagery.inParis, false);
+  delete globalThis.matchMedia;
+  delete globalThis.devicePixelRatio;
+  console.log('Journal scene handoff and cancellation passed');
+}
 
 // Cross the date line in both directions, then simulate an old download
 // arriving after the user has already moved to another continent.

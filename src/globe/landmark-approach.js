@@ -79,10 +79,14 @@ export function approachLayer(uniforms) {
           float radius=length((uv-.5)*vec2(1.16,1.));
           float t=surface+.18*(radius-.38)+.36*(crest-.5)+.12*(depth-.5);
           float fog=1.-smoothstep(.035,.32,abs(t-.5));
-          float high=smoothstep(.39,.61,t);
+          // At night the change from lit windows to the wider road
+          // network happens behind an unbroken layer of moonlit cloud.
+          float cover=1.-smoothstep(.12,.44,abs(surface-.5));
+          fog=mix(fog,max(cover,fog),night);
+          float high=smoothstep(.39,.61,mix(t,surface,night));
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174),night);
-          float frost=(1.-alpha)*fog*.77;
+          float frost=(1.-alpha)*fog*mix(.77,1.,night);
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

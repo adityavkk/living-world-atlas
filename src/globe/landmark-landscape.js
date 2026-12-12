@@ -116,7 +116,16 @@ function makeFlock(town) {
 // Share the same continuous relief between the ground and the scenery placed
 // on it. Builders seat their terrain on a thin, wide cylinder. Continue its
 // surface into the surroundings while keeping masonry steps above ground.
-export function makeLandscape(landmark, country, model, quality = 2) {
+export function makeLandscape(...args) {
+  const parts = landscapeSteps(...args);
+  let step;
+  do { step = parts.next(); } while (!step.done);
+  return step.value;
+}
+
+// The journal can generate the same deterministic mesh a few strips at a
+// time. Direct visits finish the iterator synchronously on demand.
+export function* landscapeSteps(landmark, country, model, quality = 2) {
   const { modelId, group: sculpture } = model;
   const pacific = pacificSite(modelId);
   const vigan = modelId === 'vigan_street';
@@ -658,6 +667,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const outer = (1-inner)/2.8;
   const warp = a => a * (inner + outer * abs(a));
   for (let i = 0; i < p.count; i++) {
+    if ((i & 4095) === 0) yield;
     const x = warp(p.getX(i)), z = warp(p.getZ(i)), r = hypot(x, z);
     const y = reliefAt(x, z);
     p.setXYZ(i, x, y, z);
@@ -840,6 +850,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
 
   // Scatter repeated geometry as instances, with individual scales and tints.
+  yield;
   const kinds = new Map();
   const dummy = new THREE.Object3D();
   function put(kind, color, x, y, z, w, h, d, yaw = 0, roll = 0) {
@@ -1064,6 +1075,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   tidal?.populate?.({put,height,seaLevel,density,group});
   mineral?.populate({put,height,density,random,group,time});
   if (mapped==='brandenburg_gate') berlinDistrict({put,height,quality,group,windows});
+  yield;
   const skyline = town || castle || setting?.district ? streetClearance() : null;
   // Reuse the ground's ambient term for neighbourhoods beyond the
   // directional shadow camera. Sample the same building bounds as navigation.
@@ -1090,6 +1102,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   else if (mapped) corridors=mappedDistrict(mapped, {districtLot,height, sea, seaLevel, quality, put, group, windows});
   else if (town && !customCoast && !lekki) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
 
+  yield;
   const layers = new Map();
   const street = { districtLot, quality, windows, group, put, height, style, density, seaLevel, sea, paris, paved, random, phase, country, landmark, kinds };
   if (castle) castle.draw(streetKit(street),density,group);
@@ -1123,6 +1136,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (forest || kakadu || /gishora/i.test(landmark.name)) understory({...street,habitat});
   const lamps = lampGlow(group, kinds.get('streetlight'), height, sea ? seaLevel : -Infinity, time);
 
+  yield;
   // Bake soft contact shading into the ground at building and tree bases.
   // This also grounds the distant neighbourhoods outside the sun shadow map.
   for (const name of ['house','block','trunk']) {

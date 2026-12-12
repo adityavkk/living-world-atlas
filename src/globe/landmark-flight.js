@@ -29,8 +29,9 @@ export function departureDistance(start, elapsed) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [], regionalImagery }) {
+  constructor({ scene, camera, mapSymbols = [], regionalImagery, earthMesh }) {
     this.imagery = regionalImagery;
+    this.earthMesh = earthMesh;
     this.scene = scene;
     this.mapSymbols = mapSymbols;
     this.origin = camera;

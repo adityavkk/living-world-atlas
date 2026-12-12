@@ -324,6 +324,21 @@ export const EARTH_FRAG = /* glsl */ `
       }
     }
 
+    vec4 mapInset = vec4(0.);
+    // Match the Web Mercator extent of tiles 516..520, 350..354
+    // at z10. Keep the broad-scale map outside the feathered inset.
+    if (uParisFade>0. && abs(uv.y-.7715)<.004) {
+      float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
+      vec2 inset = (vec2(uv.x,north+.5)*1024.-vec2(516.,669.))/5.;
+      vec2 edge = min(inset,1.-inset);
+      float coverage = smoothstep(.0,.23,min(edge.x,edge.y));
+      float ratio = max(footprint.x,footprint.y);
+      float insetLod = max(0.,log2(max(.001,ratio)*37.5));
+      vec3 city = textureLod(uParis,inset,insetLod).rgb;
+      float zoom = 1.-smoothstep(.055,.19,ratio);
+      mapInset = vec4(city,coverage*zoom*uParisFade);
+    }
+
     // Natural Earth coverage channels are linear, independent of the night
     // lights. Keep the river over the urban silhouette even through a city.
     if(detail>.02 && uLensOpacity<.01 && dayBoostClamped>.02 && landMask>.3 && texMix>.99) {
@@ -345,19 +360,7 @@ export const EARTH_FRAG = /* glsl */ `
       vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
       atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
       atlas = mix(atlas, vec3(.018,.105,.188), .91*smoothstep(.09,.85,chart.b));
-      // Match the Web Mercator extent of tiles 516..520, 350..354
-      // at z10. Keep the broad-scale map outside the feathered inset.
-      if (uParisFade>0. && abs(uv.y-.7715)<.004) {
-        float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
-        vec2 inset = (vec2(uv.x,north+.5)*1024.-vec2(516.,669.))/5.;
-        vec2 edge = min(inset,1.-inset);
-        float coverage = smoothstep(.0,.23,min(edge.x,edge.y));
-        float ratio = max(footprint.x,footprint.y);
-        float insetLod = max(0.,log2(max(.001,ratio)*37.5));
-        vec3 city = textureLod(uParis,inset,insetLod).rgb;
-        float zoom = 1.-smoothstep(.055,.19,ratio);
-        atlas = mix(atlas,city,coverage*zoom*uParisFade*.94);
-      }
+      atlas = mix(atlas,mapInset.rgb,mapInset.a*.94);
       dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
     }
 
@@ -530,6 +533,11 @@ export const EARTH_FRAG = /* glsl */ `
               haloAmt = mix(haloAmt, closeHalo, closeNightMix);
               coreAmt = mix(coreAmt, closeFilaments + closeSparks * 0.55, closeNightMix);
               sparkAmt = mix(sparkAmt, closeSparks, closeNightMix);
+              // Subpixel street lighting merges into diffuse glow on
+              // approach. Do not magnify synthetic sparks into buildings.
+              float localScale = 1.-smoothstep(.045,.31,max(footprint.x,footprint.y));
+              coreAmt = mix(coreAmt,.23*orbitalGlow+.14*frontage*cityDensity,localScale);
+              sparkAmt *= 1.-.96*localScale;
             }
 
             // Soft-shoulder ACESFilmic-calibrated true rich warm golden-amber linear chroma:
@@ -546,6 +554,19 @@ export const EARTH_FRAG = /* glsl */ `
           }
         }
 
+        if (mapInset.a>.001) {
+          // The same projected avenues guide both legs of the flight.
+          // Street lamps trace pale paving while parks and water stay dark.
+          vec3 ink = mapInset.rgb;
+          float water = smoothstep(.01,.14,ink.b-ink.r);
+          float built = smoothstep(-.05,.13,ink.r-ink.g);
+          float road = smoothstep(.56,.94,ink.r);
+          float district = smoothstep(.20,.54,ink.r)*built;
+          vec3 lamps = vec3(.82,.21,.042)*(.23*district + .06*cityCover)
+            + vec3(1.15,.56,.145)*road*(.45+.55*cityCover);
+          cityLights = mix(cityLights, lamps*(1.-water), mapInset.a);
+          moonlitTerrain = mix(moonlitTerrain,vec3(.012,.034,.068),water*mapInset.a);
+        }
         // Gently damp cold moonlight blue floor under luminous city glow so warm amber outskirts stay rich
         float coolDamp = 1.0 - cityCover * 0.52 * (1.0 - uLensOpacity);
         float greenDamp = 1.0 - cityCover * 0.22 * (1.0 - uLensOpacity);

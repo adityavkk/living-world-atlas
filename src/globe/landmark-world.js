@@ -10,7 +10,7 @@ import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
 import { LandmarkFlight, arrivalDistance, departureDistance } from './landmark-flight.js';
-import { makeLandscape } from './landmark-landscape.js';
+import { landscapeSteps } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
 const FOV = 46;
@@ -299,9 +299,19 @@ export class LandmarkWorld {
   }
 
   buildSite(index) {
+    const parts = this.preparing?.index === index ? this.preparing.parts : this.siteSteps(index);
+    this.preparing = null;
+    let step;
+    do { step = parts.next(); } while (!step.done);
+    return step.value;
+  }
+
+  *siteSteps(index) {
     const { country, landmark } = this.sites[index];
     const model = createLandmarkModel(landmark, country, { detail: 'diorama' });
-    const land = makeLandscape(landmark, country, model, this.quality.level);
+    yield;
+    const land = yield* landscapeSteps(landmark, country, model, this.quality.level);
+    yield;
     for (const cap of land.caps) model.group.remove(cap);
     land.caps.length = 0;
     const monument = batchTurntable(model.group);
@@ -631,7 +641,9 @@ export class LandmarkWorld {
     this.focus.lerp(this.target, ease);
     if (this.returning || this.departure) {
       const trip = this.returning || this.departure;
-      trip.elapsed += dt;
+      // Let the night eye adjust from windows to the regional light field.
+      const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.04,2.29));
+      trip.elapsed += dt * (this.night ? 1-.50*inCloud : 1);
       if (trip.from || this.distance >= 2.35) {
         // Follow the launch arc in reverse, including a mid-flight return.
         this.launch = Math.min(1, this.launch + dt / .42);
@@ -693,13 +705,14 @@ export class LandmarkWorld {
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     // Upload the district while holding the first globe frame. The first
     // sight of the streets should not pay for geometry and shader setup.
-    if (this.opening === 3) {
+    if (this.opening === 3 && !this.prepared) {
       const old = renderer.getScissor(new THREE.Vector4());
       const enabled = renderer.getScissorTest();
       try {
         renderer.setScissorTest(true);
         renderer.setScissor(0,0,1,1);
         this.site.visible = true;
+        this.mirror.draw(renderer, this.scene, camera, this.land.surface, this.quality.level);
         renderer.render(this.scene,camera);
       } finally {
         renderer.setScissor(old);
@@ -741,11 +754,13 @@ export class LandmarkWorld {
 
   dispose() {
     if (this.idle) cancelIdleCallback(this.idle);
+    this.preparing?.parts.return();
+    this.preparing = null;
     for (const entry of this.cache.values()) release(entry.root);
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
-    if (this.route.imagery) this.route.imagery.inParis = false;
+    if (this.model && this.route.imagery) this.route.imagery.inParis = false;
     this.route.dispose();
     release(this.scene);
   }

@@ -171,11 +171,35 @@ export function buildAvenues({put,height,density,frontage}) {
       const x=polygon.reduce((n,p)=>n+p[0],0)/polygon.length;
       const z=polygon.reduce((n,p)=>n+p[1],0)/polygon.length;
       const radius=Math.min(...walls.map(w=>distance([x,z],w)))-depth;
-      if(radius>.009)plane(x,z,seed);
+      // Align a covered market with the longest street on large parcels.
+      // The envelope fits inside the court even on the wedge-shaped lots.
+      if(radius>.029 && seed%3===1){
+        const {nx,nz}=walls.reduce((a,b)=>a.len>b.len?a:b);
+        const yaw=Math.atan2(nx,nz),r=Math.min(radius,.066), y=height(x,z);
+        const span=1.64*r, width=.88*r, h=.018;
+        put('house',0xc7ad8b,x,y+h*.42,z,span,h*1.16,width,yaw);
+        for(const s of [-1,1]){
+          const a=x+nx*s*width/4,b=z+nz*s*width/4;
+          const pitch=-s*Math.atan2(width/2,.009), slope=Math.hypot(width/2,.009);
+          put('terrace',0x92c4c6,a,y+h+.004,b,.002,slope,span,yaw+Math.PI/2,pitch);
+          for(let j=-3;j<=3;j++){
+            const t=j*span/6;
+            put('terrace',0x35535a,a+nz*t,y+h+.004,b-nx*t,.003,slope,.0015,yaw+Math.PI/2,pitch);
+          }
+        }
+        put('terrace',0x37565c,x,y+h+.009,z,span,.002,.002,yaw);
+        return;
+      }
+      if(radius>.009 && (radius<=.026 || seed%2))plane(x,z,seed);
       if(radius>.026){
         const r=Math.min(.051,radius-.004),y=height(x,z);
         put('turret',0xdbc8a2,x,y-.003,z,r,.009,r);
         put('turret',0x72933f,x,y-.002,z,r*.76,.009,r*.76);
+        if(seed%2===0) {
+          put('turret',0xebe0c3,x,y+.007,z,r*.44,.004,r*.44);
+          put('turret',0x518a90,x,y+.009,z,r*.36,.002,r*.36);
+          put('turret',0xdde8dc,x,y+.014,z,.002,.01,.002);
+        }
         for(let j=0;j<5;j++){
           const a=2*Math.PI*j/5;
           plane(x+.68*r*Math.cos(a),z+.68*r*Math.sin(a),seed+j);
