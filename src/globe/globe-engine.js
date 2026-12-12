@@ -5061,8 +5061,9 @@ export class GlobeEngine {
 
   // A full-screen landmark temporarily owns the existing context and frame
   // loop. The voyage camera, simulation and controls resume at the same pose.
-  setLandmarkPresentation(draw) {
+  setLandmarkPresentation(draw, pixelRatio = 1.5) {
     this._landmarkPresentation = draw;
+    this._landmarkPixelRatio = pixelRatio;
     this.resize();
   }
 
@@ -7557,7 +7558,7 @@ export class GlobeEngine {
     const rect = this.containerEl?.getBoundingClientRect?.();
     const w = Math.max(1, Math.round(rect?.width || window.innerWidth || 1280));
     const h = Math.max(1, Math.round(rect?.height || window.innerHeight || 800));
-    const dpr = Math.min(window.devicePixelRatio || 1, this._landmarkPresentation ? 1.35 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this._landmarkPresentation ? this._landmarkPixelRatio : 2);
     const canvasDom = this.renderer.domElement;
     const targetCanvasW = Math.round(w * dpr);
     const targetCanvasH = Math.round(h * dpr);

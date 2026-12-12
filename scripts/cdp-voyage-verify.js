@@ -188,7 +188,27 @@ async function checkLandmarkExplorer(cdp, touch) {
   await sleep(1500);
   const start = await stats();
   if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
-  const fps = await measureFps(cdp, 1050);
+  await click('play');
+  const { fps, p95 } = await cdp.eval(`new Promise(resolve => {
+    const frames = [];
+    let last;
+    function sample(now) {
+      if (last != null) frames.push(now - last);
+      last = now;
+      if (frames.length < 72) return requestAnimationFrame(sample);
+      const fps = Math.round(1000 * frames.length / frames.reduce((a, b) => a + b));
+      const p95 = frames.sort((a, b) => a - b)[Math.ceil(frames.length * .95) - 1];
+      resolve({ fps, p95: Number(p95.toFixed(2)) });
+    }
+    requestAnimationFrame(sample);
+  })`);
+  if (fps < 55 || p95 > 25) throw new Error('Explorer frame budget exceeded ' + JSON.stringify({ fps, p95 }));
+  if ((await stats()).yaw === start.yaw) throw new Error('Scenic orbit did not move');
+  await click('reset');
+  await click('nearby');
+  const nearby = await cdp.eval(`[...document.querySelectorAll('.lx-results small')].map(n => n.textContent)`);
+  if (!nearby.some(text => text.includes('Belgium') && text.includes('km'))) throw new Error('Missing nearby sites');
+  await cdp.keyTap('Escape', 'Escape');
   if (touch) {
     const gesture = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     await gesture('touchStart', [{ x: 300, y: 500, id: 1 }, { x: 450, y: 500, id: 2 }]);
@@ -210,24 +230,60 @@ async function checkLandmarkExplorer(cdp, touch) {
   await sleep(730);
   const earth = await stats();
   if (!touch) {
+    // Belgian markers overlap at this scale. Offer a choice without moving
+    // the camera, then make sure Escape dismisses just the chooser.
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await cdp.send('Input.dispatchMouseEvent', { type, x: 730, y: 433, button: 'left', clickCount: 1 });
+    }
+    if (!await cdp.eval(`document.querySelectorAll('.lx-search:not([hidden]) .lx-results button').length > 1`)) {
+      throw new Error('No marker disambiguation at Belgium');
+    }
+    await cdp.screenshot('explorer-cluster');
+    await cdp.keyTap('Escape', 'Escape');
     // The selected site's dot should be at the center of the globe.
     for (const type of ['mousePressed', 'mouseReleased']) {
       await cdp.send('Input.dispatchMouseEvent', { type, x: 720, y: 450, button: 'left', clickCount: 1 });
     }
+    const approached = await cdp.eval(`new Promise(resolve => {
+      let frames = 0;
+      function check() {
+        if (window.__voyageApp.getLandmarkExplorerStats().approach > .7) return resolve(true);
+        if (++frames > 90) return resolve(false);
+        requestAnimationFrame(check);
+      }
+      requestAnimationFrame(check);
+    })`);
+    if (!approached) throw new Error('Skipped the regional approach');
+    await cdp.screenshot('explorer-approach');
     await sleep(1200);
     const picked = await stats();
     if (picked.orbital || picked.modelId !== start.modelId) throw new Error('Earth marker did not return to the landmark');
   }
   await click('search');
+  if (await cdp.eval('document.querySelectorAll(".lx-results button").length') !== start.total) {
+    throw new Error('Incomplete accessible site list');
+  }
   await cdp.eval(`(() => {
     const input = document.querySelector('.lx-search input');
     input.value = 'Ha Long Bay';
     input.dispatchEvent(new Event('input'));
     document.querySelector('.lx-results button').click();
   })()`);
-  await sleep(1900);
+  await sleep(2300);
   const next = await stats();
   await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
+  if (touch) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 2, mobile: true });
+    await sleep(550);
+    await cdp.screenshot('explorer-mobile-landscape');
+    const fits = await cdp.eval(`[...document.querySelectorAll('.landmark-explorer button')].every(button => {
+      const r = button.getBoundingClientRect();
+      return !r.width || (r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight);
+    })`);
+    if (!fits) throw new Error('Landscape controls are clipped or too small');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 744, height: 1133, deviceScaleFactor: 2, mobile: true });
+    await sleep(300);
+  }
   await cdp.keyTap('Escape', 'Escape');
   await sleep(150);
   const restored = await cdp.eval(`Boolean(document.querySelector('#globe-container > canvas') &&
@@ -236,7 +292,7 @@ async function checkLandmarkExplorer(cdp, touch) {
     zoomed.target.some((n, i) => Math.abs(n - start.target[i]) > 0.001) &&
     (touch || (zoomed.yaw !== start.yaw && zoomed.pitch !== start.pitch)) &&
     earth.orbital && next.modelId === 'ha_long_bay' && !next.orbital && restored;
-  console.log('[Landmark explorer]', { touch, fps, ok });
+  console.log('[Landmark explorer]', { touch, fps, p95, ok });
   if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
 }
 

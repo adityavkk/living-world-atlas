@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { LandmarkWorld } from '../globe/landmark-world.js';
 
 const paths = {
+  nearby: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM17 6l-3 8-8 4 4-9Z',
+  tools: 'M3 8h8m4 0h6M3 16h3m4 0h11M15 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2.3 5.7L22 22',
   close: 'M5 5l14 14M5 19 19 5',
   light: 'M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
@@ -30,17 +32,21 @@ function markup() {
   return `
     <div class="lx-stage" tabindex="0" role="application" aria-label="3D landmark. Drag to orbit, Shift drag to pan. Use plus and minus to zoom, arrows to rotate, Home to reset."></div>
     <span class="lx-marker" hidden></span>
+    <div class="lx-limit" role="status" hidden>Choose a dot to explore its landscape</div>
     <div class="lx-top">
       ${button('search', 'Find a landmark', 'Find a landmark')}
+      ${button('nearby', 'Landmarks nearby', 'Nearby')}
       ${button('surprise', 'Surprise me')}
       ${button('light', 'Night view')}
       ${button('close', 'Return to journal')}
     </div>
     <aside class="lx-search" hidden>
+      <div class="lx-list-title"></div>
       <input type="search" placeholder="Landmark or country" aria-label="Landmark or country" autocomplete="off">
-      <div class="lx-results"></div>
+      <div class="lx-results" aria-label="Landmarks"></div>
     </aside>
     <div class="lx-right">
+      ${button('tools', 'Zoom and compass controls')}
       <button type="button" data-lx="north" title="Face north" aria-label="Face north">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke="#ffffff6b" stroke-dasharray="1 3.19" fill="none"/>
         <path d="M22 5 29 22 22 19 15 22Z" fill="#ff8169"/><path d="M22 39 29 22 22 25 15 22Z" fill="white"/></svg>
@@ -50,6 +56,7 @@ function markup() {
     </div>
     <div class="lx-foot">
       <div class="lx-place" aria-live="polite">
+        <button type="button" class="lx-handle" aria-label="Collapse place information" aria-expanded="true"></button>
         <div class="lx-kicker"></div>
         <h2 id="lx-name"></h2>
         <p class="lx-line"></p>
@@ -67,6 +74,7 @@ function markup() {
         <small class="lx-hint"></small>
       </div>
     </div>
+    <span id="lx-description" hidden></span>
     <span class="lx-credit">Illustrated 3D · NASA Earth</span>`;
 }
 
@@ -91,7 +99,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   dialog.innerHTML = markup();
   const find = selector => dialog.querySelector(selector);
   const control = id => find(`[data-lx="${id}"]`);
-  const marker = find('.lx-marker');
+  const marker = find('.lx-marker'), limit = find('.lx-limit');
+  control('tools').setAttribute('aria-expanded', 'false');
+  function toggleTools(open) {
+    dialog.classList.toggle('lx-tools', open);
+    control('tools').setAttribute('aria-expanded', String(open));
+  }
+  const title = find('.lx-list-title'), handle = find('.lx-handle');
   const stage = find('.lx-stage'), panel = find('.lx-search'), input = find('input');
   const details = find('.lx-details'), compass = find('[data-lx="north"] svg');
   const canvas = globe.renderer.domElement;
@@ -101,6 +115,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   const previousShadow = { enabled: shadows.enabled, type: shadows.type };
   const prior = document.activeElement;
   const fingers = new Map();
+  let listMode = '', choices = [];
   let mode = 'orbit', closed = false, lastState = '', lastTap;
   const resize = () => world.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
   const observer = new ResizeObserver(resize);
@@ -119,7 +134,22 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     onExit();
   }
 
+  function collapse(folded) {
+    dialog.classList.toggle('lx-folded', folded);
+    handle.setAttribute('aria-expanded', String(!folded));
+    handle.setAttribute('aria-label', (folded ? 'Show' : 'Collapse') + ' place information');
+  }
+
   function showSite(id, initial = false) {
+    if (!panel.hidden) hideList();
+    if (initial) arrive(id, true);
+    else world.flyTo(() => arrive(id, false));
+  }
+
+  function arrive(id, initial) {
+    collapse(false);
+    toggleTools(false);
+    control('nearby').setAttribute('aria-expanded', 'false');
     panel.hidden = details.hidden = true;
     control('info').setAttribute('aria-expanded', 'false');
     control('search').setAttribute('aria-expanded', 'false');
@@ -129,53 +159,89 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const { landmark, country: place } = site;
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
+    find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
+      landmark.tagline, 'Illustrated ' + world.land.biome + ' landscape.'].filter(Boolean).join('. ');
+    stage.setAttribute('aria-describedby', 'lx-description');
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
-    stage.focus({ preventScroll: true });
+    if (panel.hidden) stage.focus({ preventScroll: true });
   }
 
   function results() {
     const query = searchKey(input.value.trim());
     const list = find('.lx-results');
-    list.replaceChildren();
-    sites.forEach((site, i) => {
-      if (query ? !site.key.includes(query) : site.country !== sites[world.index].country) return;
+    const rows = document.createDocumentFragment();
+    for (const { index, km } of choices) {
+      const site = sites[index];
+      if (query && !site.key.includes(query)) continue;
       const row = document.createElement('button');
       row.type = 'button';
-      row.dataset.site = i;
+      row.dataset.site = index;
       row.textContent = site.landmark.name;
       const caption = document.createElement('small');
-      caption.textContent = site.country.name;
+      caption.textContent = site.country.name + (km == null ? '' : ' · ' + km.toLocaleString() + ' km');
       row.append(caption);
-      list.append(row);
-    });
+      rows.append(row);
+    }
+    list.replaceChildren(rows);
     if (!list.children.length) list.textContent = 'No matching landmarks';
     list.scrollTop = 0;
   }
 
-  function toggleSearch() {
-    panel.hidden = !panel.hidden;
-    control('search').setAttribute('aria-expanded', String(!panel.hidden));
-    if (panel.hidden) stage.focus({ preventScroll: true });
-    else {
-      input.value = '';
-      results();
-      input.focus();
+  function hideList() {
+    panel.hidden = true;
+    control('search').setAttribute('aria-expanded', 'false');
+    control('nearby').setAttribute('aria-expanded', 'false');
+    stage.focus({ preventScroll: true });
+  }
+
+  function toggleSearch(kind = 'search', hits) {
+    if (world.departure) world.stopFlight();
+    if (!panel.hidden && listMode === kind) return hideList();
+    details.hidden = true;
+    control('info').setAttribute('aria-expanded', 'false');
+    marker.hidden = true;
+    listMode = kind;
+    panel.hidden = false;
+    for (const key of ['search', 'nearby']) control(key).setAttribute('aria-expanded', String(kind === key));
+    input.value = '';
+    input.hidden = kind !== 'search';
+    if (kind === 'cluster') {
+      title.textContent = 'Choose a landmark here';
+      choices = hits;
+    } else if (kind === 'nearby') {
+      title.textContent = 'Near ' + sites[world.index].landmark.name;
+      const positions = world.dots.geometry.attributes.position;
+      const origin = new THREE.Vector3().fromBufferAttribute(positions, world.index);
+      const point = new THREE.Vector3();
+      choices = sites.map((site, index) => ({
+        index, km: Math.round(origin.angleTo(point.fromBufferAttribute(positions, index)) * 6371)
+      })).filter(hit => hit.index !== world.index).sort((a, b) => a.km - b.km).slice(0, 12);
+    } else {
+      title.textContent = 'All landmarks · ' + sites.length;
+      choices = sites.map((site, index) => ({ index }));
     }
+    results();
+    (input.hidden ? find('.lx-results button') : input)?.focus({ preventScroll: true });
   }
 
   function zoom(factor, x, y) {
+    world.impulse.set(0, 0);
     const next = world.zoomBy(factor, x, y);
     if (next != null) showSite(next);
   }
 
   function action(id) {
     const site = sites[world.index], count = site.country.landmarks.length;
+    world.impulse.set(0, 0);
+    if (id !== 'nearby' && id !== 'search' && !panel.hidden) hideList();
     switch (id) {
       case 'close': return close();
-      case 'search': return toggleSearch();
+      case 'tools': return toggleTools(!dialog.classList.contains('lx-tools'));
+      case 'search': case 'nearby': return toggleSearch(id);
       case 'info':
+        collapse(false);
         details.hidden = !details.hidden;
         control('info').setAttribute('aria-expanded', String(!details.hidden));
         return;
@@ -209,13 +275,19 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   }
 
   function draw(renderer, dt) {
+    if (world.adapt(renderer, dt)) globe.setLandmarkPresentation(draw, world.quality.pixelRatio);
     world.draw(renderer, dt);
+    limit.hidden = !world.atZoomLimit;
     const orbital = world.orbital && !world.flight;
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
-    const state = [orbital, world.spin, world.night, mode].join();
+    const closeUp = !orbital && world.distance < world.home * 0.79;
+    const state = [orbital, world.spin, world.night, mode, closeUp].join();
     if (state === lastState) return;
     lastState = state;
+    if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
+    if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(false);
+    dialog.classList.toggle('lx-closeup', closeUp);
     dialog.classList.toggle('lx-orbital', orbital);
     dialog.classList.toggle('lx-panning', mode === 'pan');
     for (const id of ['orbit', 'pan']) control(id).setAttribute('aria-pressed', String(mode === id));
@@ -226,6 +298,20 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom · Two fingers to pan' : 'Scroll to zoom · Shift + drag to pan';
   }
 
+  let dragStart, swiped = false;
+  handle.addEventListener('pointerdown', e => {
+    dragStart = e.clientY;
+    swiped = false;
+    handle.setPointerCapture(e.pointerId);
+  });
+  handle.addEventListener('pointerup', e => {
+    const dy = e.clientY - dragStart;
+    if (Math.abs(dy) > 9) { collapse(dy > 0); swiped = true; }
+  });
+  handle.addEventListener('click', e => {
+    if (!e.detail || !swiped) collapse(!dialog.classList.contains('lx-folded'));
+    swiped = false;
+  });
   dialog.addEventListener('click', e => {
     const btn = e.target.closest('button');
     if (btn?.dataset.site != null) showSite(Number(btn.dataset.site));
@@ -237,8 +323,18 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();
-      if (!panel.hidden) toggleSearch();
+      if (!panel.hidden) hideList();
+      else if (!details.hidden) action('info');
+      else if (dialog.classList.contains('lx-tools')) toggleTools(false);
       else close();
+      return;
+    }
+    if (!panel.hidden && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+      const row = e.target.closest('[data-site]');
+      const next = e.key === 'ArrowDown' ? (row ? row.nextElementSibling : find('.lx-results button')) :
+        row?.previousElementSibling || (input.hidden ? null : input);
+      next?.focus();
+      e.preventDefault();
       return;
     }
     if (e.target === input) {
@@ -264,8 +360,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   }, { passive: false });
 
   stage.addEventListener('pointerdown', e => {
-    if (!panel.hidden) { toggleSearch(); return; }
+    if (!panel.hidden) { hideList(); return; }
+    world.impulse.set(0, 0);
     marker.hidden = true;
+    toggleTools(false);
     stage.setPointerCapture(e.pointerId);
     world.spin = false;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0, pan: e.button !== 0 || e.shiftKey });
@@ -286,6 +384,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       return;
     }
     const dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+    const elapsed = Math.max(8, e.timeStamp - (finger.last ?? e.timeStamp - 16));
+    finger.last = e.timeStamp;
+    finger.vx = dx * 16 / elapsed;
+    finger.vy = dy * 16 / elapsed;
     finger.moved += Math.hypot(dx, dy);
     if (fingers.size === 2) {
       const other = [...fingers.values()].find(p => p !== finger);
@@ -307,11 +409,18 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   stage.addEventListener('pointerup', e => {
     const finger = fingers.get(e.pointerId);
     fingers.delete(e.pointerId);
+    if (finger && finger.moved > 6 && Number.isFinite(finger.moved) && e.timeStamp - finger.last < 65) {
+      world.coast(finger.vx, finger.vy, mode === 'pan' || finger.pan || e.shiftKey);
+    }
     if (!finger || finger.moved > 6 || e.button !== 0) return;
     const { clientX: x, clientY: y, timeStamp: t } = e;
     if (world.orbital) {
-      const next = world.pick(x, y);
-      if (next >= 0) showSite(next);
+      const hits = world.hits(x, y, e.pointerType === 'touch');
+      if (!hits.length) return;
+      const nearest = hits[0];
+      const current = nearest.index === world.index && nearest.d < 6 ** 2;
+      if (!current && hits.length > 1 && hits[1].d < nearest.d + 12 ** 2) toggleSearch('cluster', hits);
+      else showSite(nearest.index);
     } else if (lastTap && t - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25) {
       zoom(0.46, x, y);
       lastTap = null;
@@ -328,9 +437,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     resize();
     observer.observe(stage);
     showSite(start, true);
-    shadows.enabled = true;
+    shadows.enabled = world.sun.castShadow = world.quality.level > 0;
     shadows.type = THREE.PCFSoftShadowMap;
-    globe.setLandmarkPresentation(draw);
+    globe.setLandmarkPresentation(draw, world.quality.pixelRatio);
   } catch (error) {
     close();
     throw error;
@@ -341,6 +450,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       modelId: world.model.modelId,
       country: sites[world.index].country.iso2,
       total: sites.length,
+      neighbors: world.cache.size,
+      flight: world.flight,
+      approach: world.uniforms.approach.value,
+      shadowSize: world.quality.shadowSize,
+      quality: world.quality.level,
       distance: world.distance,
       yaw: world.yaw,
       pitch: world.pitch,

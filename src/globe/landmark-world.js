@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
 import { createLandmarkModel } from './landmark-models.js';
 import { batchTurntable } from './models/batching.js';
+import { LandscapeQuality } from './landmark-quality.js';
+import { approachLayer } from './landmark-approach.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -56,7 +58,7 @@ function skyDome(uniforms) {
       void main(){
         vec3 n=normalize(ray);
         float h=max(0.,n.y);
-        vec3 horizon=mix(vec3(.76,.888,.93),vec3(.135,.21,.35),night);
+        vec3 horizon=mix(vec3(.761,.886,.925),vec3(.137,.212,.353),night);
         vec3 zenith=mix(vec3(.09,.41,.78),vec3(.014,.028,.094),night);
         vec3 col=mix(horizon,zenith,1.-exp(-h*6.4));
         vec2 p=n.xz*2.45/(h+.09)+vec2(seconds*.016,0.);
@@ -153,9 +155,17 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(DAY_HAZE, 0.4, 2.1);
     this.uniforms = {
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
+      approach: { value: 0 }, altitude: { value: 0 },
       coverage: { value: 0 }, dotSize: { value: 8 }, selected: { value: 0 }
     };
     const { earthMesh } = globe.getWorldRefs();
+    this.approach = approachLayer(earthMesh, this.uniforms);
+    this.scene.add(this.approach);
+    this.cache = new Map();
+    this.projections = new Float32Array(sites.length * 2);
+    this.viewKey = new THREE.Matrix4();
+    this.screenKey = new THREE.Matrix4();
+    this.impulse = new THREE.Vector2();
     this.sky = skyDome(this.uniforms);
     const { planet, dots } = earthView(earthMesh, this.uniforms, sites);
     this.earth = planet;
@@ -164,7 +174,9 @@ export class LandmarkWorld {
     this.sun.position.set(-0.62, 1, 0.52);
     this.sun.castShadow = true;
     const shadow = this.sun.shadow;
-    shadow.mapSize.set(1024, 1024);
+    this.quality = new LandscapeQuality(navigator, matchMedia('(pointer: coarse)').matches, devicePixelRatio);
+    const size = this.quality.shadowSize || 512;
+    shadow.mapSize.set(size, size);
     Object.assign(shadow.camera, { left: -0.45, right: 0.45, bottom: -0.45, top: 0.58, near: 0.16, far: 2.8 });
     shadow.camera.updateProjectionMatrix();
     shadow.normalBias = 0.00052;
@@ -189,6 +201,7 @@ export class LandmarkWorld {
   resize(width, height) {
     this.width = width;
     this.height = height;
+    this.projected = false;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.far = RADIUS * (1 / Math.sin(Math.atan(0.78 * HALF_HEIGHT * Math.min(1, this.camera.aspect))) - 1);
@@ -201,19 +214,71 @@ export class LandmarkWorld {
 
   fit() {
     const { radius, topY } = this.model;
-    this.home = Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39);
+    this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
 
-  select(index, initial = false) {
+  buildSite(index) {
     const { country, landmark } = this.sites[index];
+    const model = createLandmarkModel(landmark, country, { detail: 'diorama' });
+    const land = makeLandscape(landmark, country, model, this.quality.level);
+    return { model, land, root: new THREE.Group().add(land.group, batchTurntable(model.group)) };
+  }
+
+  // Keep at most the active sculpture and its two pager neighbors in memory.
+  // Prepare one per idle period, outside the flight and input handlers.
+  warmNeighbors() {
+    const { country, i } = this.sites[this.index];
+    const n = country.landmarks.length;
+    const wanted = [-1, 1].map(step => this.index - i + (i + n + step) % n);
+    for (const [index, entry] of this.cache) {
+      if (wanted.includes(index)) continue;
+      release(entry.root);
+      this.cache.delete(index);
+    }
+    if (!window.requestIdleCallback) return;
+    const prepare = () => {
+      const index = wanted.pop();
+      if (index !== this.index && !this.cache.has(index)) this.cache.set(index, this.buildSite(index));
+      if (wanted.length) this.idle = requestIdleCallback(prepare);
+    };
+    this.idle = requestIdleCallback(prepare);
+  }
+
+  flyTo(arrive) {
+    this.stopFlight();
+    this.spin = false;
+    this.impulse.set(0, 0);
+    if (this.reduced || this.orbital) return arrive();
+    // Rise out of the current setting before replacing the terrain. Dragging
+    // or zooming during departure keeps the traveler at the original site.
+    this.departure = arrive;
+    this.zoom = 5;
+    this.flight = true;
+    this.needsNeighbors = false;
+    if (this.idle) cancelIdleCallback(this.idle);
+  }
+
+  select(index, initial = false) {
+    if (this.idle) cancelIdleCallback(this.idle);
+    const { landmark } = this.sites[index];
+    if (this.model && this.index !== index) {
+      this.site.remove(this.active.root);
+      this.cache.set(this.index, this.active);
+    }
+    if (!this.model || this.index !== index) {
+      this.active = this.cache.get(index) || this.buildSite(index);
+      this.cache.delete(index);
+      this.model = this.active.model;
+      this.land = this.active.land;
+      this.site.add(this.active.root);
+    }
     this.index = index;
+    this.needsNeighbors = true;
     this.uniforms.selected.value = index;
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
-    release(this.site);
-    this.model = createLandmarkModel(landmark, country, { detail: 'diorama' });
-    this.land = makeLandscape(landmark, country, this.model);
-    this.site.add(this.land.group, batchTurntable(this.model.group));
+    this.approach.material.uniforms.localToEarth.value.setFromMatrix4(
+      new THREE.Matrix4().makeRotationFromQuaternion(this.rotation)).transpose();
     this.fit();
     this.reset();
     this.flight = !this.reduced;
@@ -223,7 +288,7 @@ export class LandmarkWorld {
       this.distance = this.reduced ? this.home : this.far;
     } else {
       const arc = this.earth.quaternion.angleTo(this.rotation);
-      this.distance = Math.max(this.distance, Math.min(this.far, 3.3 + arc * 9));
+      this.cruise = Math.min(this.far, 3.3 + arc * 9);
     }
     this.setLight(this.night);
   }
@@ -245,10 +310,14 @@ export class LandmarkWorld {
   }
 
   reset() {
+    this.atZoomLimit = false;
+    this.departure = null;
+    this.cruise = 3.3;
+    this.impulse.set(0, 0);
     this.spin = false;
     this.flight = false;
     this.yaw = 0.38;
-    this.pitch = degToRad(this.model.topY < 0.17 ? 19 : 14);
+    this.pitch = degToRad(this.model.modelId === 'colosseum' ? 28 : this.model.topY < 0.17 ? 19 : 14);
     this.target.set(0, this.model.topY * 0.44, 0);
     this.zoom = this.home;
     this.free = false;
@@ -261,23 +330,45 @@ export class LandmarkWorld {
   stopFlight() {
     if (!this.flight) return;
     this.flight = false;
+    this.departure = null;
     this.zoom = this.distance;
   }
 
   // Use the same projected point centers and horizon test as the GPU markers.
-  pick(x, y) {
-    const p = new THREE.Vector3();
-    const pos = this.dots.geometry.attributes.position;
-    let nearest = -1, best = 22 ** 2;
-    for (let i = 0; i < pos.count; i++) {
-      p.fromBufferAttribute(pos, i).applyQuaternion(this.earth.quaternion);
-      if (p.dot(this.camera.position) + p.y * RADIUS < p.lengthSq()) continue;
-      p.y -= RADIUS;
-      p.project(this.camera);
-      const d = ((p.x + 1) * this.width / 2 - x) ** 2 + ((1 - p.y) * this.height / 2 - y) ** 2;
-      if (d < best) { nearest = i; best = d; }
+  hits(x, y, touch = false) {
+    const view = this.viewKey.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+      .multiply(this.earth.matrixWorld);
+    if (!this.projected || !view.equals(this.screenKey)) {
+      this.screenKey.copy(view);
+      this.projected = true;
+      const p = new THREE.Vector3(), eye = this.earth.worldToLocal(this.camera.position.clone());
+      const pos = this.dots.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i);
+        const side = p.dot(eye) - p.lengthSq();
+        if (side <= 0.01 * p.length() * p.distanceTo(eye)) {
+          this.projections[2 * i] = Infinity;
+          continue;
+        }
+        p.applyMatrix4(view);
+        this.projections[2 * i] = (p.x + 1) * this.width / 2;
+        this.projections[2 * i + 1] = (1 - p.y) * this.height / 2;
+      }
     }
-    return nearest;
+    const radius = (touch ? 22 : 10) + 6 * (1 - smoothstep(this.distance, 2.4, 24));
+    const hits = [];
+    for (let i = 0; i < this.sites.length; i++) {
+      const d = (this.projections[2*i] - x) ** 2 + (this.projections[2*i + 1] - y) ** 2;
+      if (d < radius * radius) hits.push({ index: i, d });
+    }
+    return hits.sort((a, b) => a.d - b.d);
+  }
+
+  pick(x, y) { return this.hits(x, y)[0]?.index ?? -1; }
+
+  coast(dx, dy, pan) {
+    if (!this.reduced) this.impulse.set(dx, dy).clampLength(0, 24);
+    this.inertialPan = pan;
   }
 
   orbit(dx, dy) {
@@ -288,11 +379,12 @@ export class LandmarkWorld {
       const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * step, 0, -dx * step));
       this.earth.quaternion.premultiply(turn).normalize();
       this.free = true;
+      this.atZoomLimit = false;
       this.zoom = Math.max(2.4, this.zoom);
       return;
     }
     this.yaw -= dx * 5 / this.height;
-    this.pitch = clamp(this.pitch + dy * 3 / this.height, 0.055, 1.54);
+    this.pitch = clamp(this.pitch + dy * 3 / this.height, -0.22, 1.54);
   }
 
   pan(dx, dy) {
@@ -306,14 +398,20 @@ export class LandmarkWorld {
   }
 
   boundTarget() {
-    this.target.x = clamp(this.target.x, -0.32, 0.32);
-    this.target.z = clamp(this.target.z, -0.32, 0.32);
+    // Progressively resist the edge of the illustrated area.
+    const r = Math.hypot(this.target.x, this.target.z);
+    if (r > 0.42) {
+      const ratio = (0.42 + 0.14 * Math.tanh((r - 0.42) / 0.14)) / r;
+      this.target.x *= ratio;
+      this.target.z *= ratio;
+    }
     this.target.y = clamp(this.target.y, 0.004, this.model.topY * 1.08);
   }
 
   zoomBy(factor, x = this.width / 2, y = this.height / 2) {
     this.spin = false;
     this.stopFlight();
+    this.atZoomLimit = false;
     const next = clamp(this.zoom * factor, this.minZoom, this.far);
     if (this.orbital && factor < 1 && (x !== this.width / 2 || y !== this.height / 2)) {
       if (next < 2.4) {
@@ -327,6 +425,7 @@ export class LandmarkWorld {
       // navigable until the user picks a visible site or returns to the model.
       const index = this.pick(this.width / 2, this.height / 2);
       if (index >= 0) return index;
+      this.atZoomLimit = true;
       this.zoom = 2.4;
       return;
     }
@@ -342,14 +441,32 @@ export class LandmarkWorld {
   }
 
   draw(renderer, dt) {
+    if (this.departure && this.orbital) {
+      const arrive = this.departure;
+      this.departure = null;
+      arrive();
+    }
+    if (this.needsNeighbors && !this.flight) {
+      this.needsNeighbors = false;
+      this.warmNeighbors();
+    }
     const u = this.uniforms;
+    if (this.impulse.lengthSq() > 0.02) {
+      const decay = Math.exp(-dt * 9);
+      const step = (1 - decay) * 60 / 9;
+      const { x, y } = this.impulse;
+      if (this.inertialPan) this.pan(step * x, step * y);
+      else this.orbit(step * x, step * y);
+      this.impulse.multiplyScalar(decay);
+    }
     if (!this.reduced) u.seconds.value += dt;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
     this.focus.lerp(this.target, ease);
     if (!this.free) this.earth.quaternion.slerp(this.rotation, ease);
     const turning = !this.free && this.earth.quaternion.angleTo(this.rotation) > 0.009;
-    const desired = turning ? Math.max(this.zoom, 3.3) : this.zoom;
-    const travel = this.flight ? 1 - Math.exp(-dt * 4.7) : ease;
+    const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
+    const inCloud = this.distance > 1.55 && this.distance < 2.5;
+    const travel = this.departure ? ease : this.flight ? 1 - Math.exp(-dt * (inCloud ? 3.5 : 5.1)) : ease;
     this.distance *= (desired / this.distance) ** travel;
     if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
       this.distance = this.zoom;
@@ -357,27 +474,58 @@ export class LandmarkWorld {
     }
     if (this.spin) this.yaw = (this.yaw + dt * 0.16) % (Math.PI * 2);
     const d = this.distance;
-    const overhead = smoothstep(d, Math.max(0.95, this.home), 2.12);
+    const overhead = smoothstep(d, Math.max(0.95, this.home), 2.02);
     const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead);
-    const yaw = this.yaw * (1 - overhead);
+    const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
+    const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
     const camera = this.camera;
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
     camera.position.set(x + d * Math.cos(pitch) * Math.sin(yaw),
       y + d * Math.sin(pitch), z + d * Math.cos(pitch) * Math.cos(yaw));
+    if (d < 1.8) {
+      const floor = this.land.heightAt(camera.position.x, camera.position.z);
+      camera.position.y = Math.max(camera.position.y, floor + 0.009);
+    }
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
     u.space.value = smoothstep(d, 1.1, 2.35);
-    u.coverage.value = smoothstep(d, 1.55, 2.35);
+    u.altitude.value = d;
+    u.coverage.value = smoothstep(d, 2.04, 2.35);
+    u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
+    this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     u.dotSize.value = renderer.getPixelRatio() * (6 + 7 * (1 - smoothstep(d, 2, 24)));
     this.earth.visible = u.coverage.value > 0;
-    this.site.visible = u.coverage.value < 1;
+    this.site.visible = u.approach.value < 1;
     this.land.update(u.seconds.value, this.night);
     this.scene.fog.near = Math.max(0.04, d - 0.14);
-    this.scene.fog.far = d + 1.68;
+    this.scene.fog.far = Math.min(2.28, d + 1.68);
     renderer.render(this.scene, camera);
   }
 
-  dispose() { release(this.scene); }
+  adapt(renderer, dt) {
+    if (this.flight || this.orbital || !this.quality.sample(dt)) return false;
+    const shadow = this.sun.shadow;
+    renderer.shadowMap.enabled = this.sun.castShadow = this.quality.level > 0;
+    if (shadow.map) {
+      shadow.map.dispose();
+      shadow.map = null;
+    }
+    if (this.quality.shadowSize) shadow.mapSize.setScalar(this.quality.shadowSize);
+    // Existing instance buffers are retained. Subsequent settings are built
+    // at the new density without interrupting the user's current gesture.
+    if (this.idle) cancelIdleCallback(this.idle);
+    for (const entry of this.cache.values()) release(entry.root);
+    this.cache.clear();
+    this.needsNeighbors = true;
+    return true;
+  }
+
+  dispose() {
+    if (this.idle) cancelIdleCallback(this.idle);
+    for (const entry of this.cache.values()) release(entry.root);
+    this.cache.clear();
+    release(this.scene);
+  }
 }

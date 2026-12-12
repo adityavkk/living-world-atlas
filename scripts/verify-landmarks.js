@@ -10,10 +10,18 @@ import { BESPOKE_RULES } from '../src/globe/models/classifier.js';
 import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/registry.js';
 import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
 import { batchTurntable } from '../src/globe/models/batching.js';
+import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
 const expectedRoutes = [
+  [/chefchaouen/, 'adobe_citadel', 'blue_medina'],
+  [/berbera|massawa|lamu old|stone town of zanzibar/, 'adobe_citadel', 'coral_port'],
+  [/stone quarters of jerusalem|historic hebron/, 'adobe_citadel', 'stone_quarter'],
+  [/shibam|old city of sana/, 'adobe_citadel', 'tower_houses'],
+  [/mohenjo-daro/, 'adobe_citadel', 'excavation'],
+  [/bamiyan/, 'adobe_citadel', 'cliff_niches'],
+  [/majuro atoll/, 'coral_atoll', 'majuro'],
   [/curonian spit/, 'coastal_dunes', 'baltic', 'dunes'],
   [/lencois maranhenses/, 'coastal_dunes', 'lagoon', 'dunes'],
   [/skeleton coast/, 'coastal_dunes', 'fog', 'dunes'],
@@ -74,6 +82,10 @@ function checkGeometry(group, label, limit) {
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
+  if (landmark.kind === 'city') assert(landscape.district, label + ' missing regional style');
+  for (const angle of [0, 1.4, 3, 4.7]) {
+    assert(Number.isFinite(landscape.heightAt(Math.sin(angle) * .35, Math.cos(angle) * .35)), label);
+  }
   landscape.group.traverse(mesh => {
     if (!mesh.isMesh) return;
     const attributes = [...Object.values(mesh.geometry.attributes), mesh.instanceMatrix, mesh.instanceColor];
@@ -85,6 +97,17 @@ function checkLandscape(landmark, country, model, label) {
     }
   });
 }
+
+assert.equal(new LandscapeQuality({ deviceMemory: 2 }, false, 1).shadowSize, 0);
+assert.equal(new LandscapeQuality({}, true, 2).shadowSize, 512);
+const budget = new LandscapeQuality({ hardwareConcurrency: 8 }, false, 2);
+for (let i = 0; i < 120; i++) budget.sample(1 / 60);
+assert.equal(budget.level, 2);
+for (let i = 0; i < 65; i++) budget.sample(1 / 30);
+assert.equal(budget.level, 1);
+for (let i = 0; i < 65; i++) budget.sample(1 / 30);
+assert.equal(budget.shadowSize, 0);
+assert.equal(budget.pixelRatio, 1);
 
 assert.equal(countries.length, 197);
 for (const country of countries) {
