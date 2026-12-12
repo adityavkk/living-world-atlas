@@ -18,7 +18,7 @@ async function draw(region) {
   fs.mkdirSync(cache,{recursive:true});
   const side = 300;
   const canvas = createCanvas(5*side,5*side), ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#88975d';
+  ctx.fillStyle = region.name === 'agra' ? '#b9a46e' : '#88975d';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.lineJoin = ctx.lineCap = 'round';
 

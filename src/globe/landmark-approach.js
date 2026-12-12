@@ -70,13 +70,13 @@ export function approachLayer(uniforms) {
         vec3 color=scattered*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
         float clearSky=smoothstep(mix(2.09,2.,night),mix(2.35,2.68,night),altitude);
         float fade=smoothstep(1.56,1.825,altitude)*(1.-clearSky);
-        float alpha=depth*.76*fade*min(1.,approach*3.);
+        float alpha=depth*.60*fade*min(1.,approach*3.);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
-        if(surface>0.){
-          vec2 uv=night>.5 ? vec2(.5) : gl_FragCoord.xy/vec2(textureSize(atlas,0));
-          vec3 map=night>.5 ? vec3(0.) : texture2D(atlas,uv).rgb;
+        if(surface>0. && (night<.5 || surface<1.)){
+          vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
+          vec3 map=texture2D(atlas,uv).rgb;
           // Three applies the display tone curve when drawing the planet
           // to the canvas, but skips it for an intermediate render target.
           #ifdef TONE_MAPPING
@@ -84,12 +84,10 @@ export function approachLayer(uniforms) {
           #endif
           float crest=texture(grain,vec3(slope*.068+wind,.337)).r;
           float radius=length((uv-.5)*vec2(1.16,1.));
-          float t=surface+.18*(radius-.38)+.36*(crest-.5)+.12*(depth-.5);
+          float t=surface+.11*(radius-.38)+.22*(crest-.5)+.09*(depth-.5);
           float fog=1.-smoothstep(.035,.32,abs(t-.5));
-          // At night the change from lit windows to the wider road
-          // network happens behind an unbroken layer of moonlit cloud.
-          // Ramp in world space. Applying another smoothstep to the
-          // eased surface value compressed the last billows into one frame.
+          // Keep the road network visible through moving gaps in the
+          // cloud. Ramp in world space to avoid easing the altitude twice.
           vec3 curl=vec3(slope*.093+wind+vec2(altitude*.19,-.095*altitude),.41+altitude*.09);
           float plume=.62*texture(grain,curl).r+.27*texture(grain,curl*2.1).r+
             .11*texture(grain,curl*4.7).r;
@@ -97,10 +95,11 @@ export function approachLayer(uniforms) {
           float cover=smoothstep(1.738+rim,1.879,altitude)*
             (1.-smoothstep(1.891,2.007+rim,altitude));
           fog=mix(fog,cover,night);
-          float high=night>.5 ? 0. : smoothstep(.39,.61,t);
+          float high=mix(smoothstep(.51,.66,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
-          float frost=(1.-alpha)*fog*mix(.77,1.,night);
+          float crossing=4.*high*(1.-high);
+          float frost=(1.-alpha)*fog*mix(.44+.29*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

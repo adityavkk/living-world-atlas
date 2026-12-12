@@ -94,15 +94,12 @@ export class LandmarkFlight {
     // Both views are available along the moving front of the cloud.
     // Each ray reaches just one surface, depending on the cloud height.
     this.surface.value = smoothstep(distance, 1.735, 2.035);
-    // At night the cloud entirely obscures both scales at its crest.
-    // Switch under full cover and keep the same canvas colour pipeline
-    // for the entire climb, including the handoff to the journal camera.
-    if (this.surface.value <= 0 || (night && distance < 1.885)) return false;
+    if (this.surface.value <= 0) return false;
     this.pose(local, frame, back, night);
     this.range = this.camera.position.length() - GLOBE_RADIUS;
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
-    const direct = night || distance >= 2.35;
+    const direct = night ? this.surface.value === 1 : distance >= 2.35;
     const shadows = renderer.shadowMap.enabled;
     const target = renderer.getRenderTarget();
     const symbols = this.mapSymbols.flatMap(group => group.children.filter(item => item.isGroup && item.visible));

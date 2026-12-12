@@ -331,11 +331,11 @@ export const EARTH_FRAG = /* glsl */ `
       float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
       vec2 inset = (vec2(uv.x,north+.5)*1024.-uArrivalTile.xy)/5.;
       vec2 edge = min(inset,1.-inset);
-      float coverage = smoothstep(.0,.23,min(edge.x,edge.y));
+      float coverage = smoothstep(.0,.28,min(edge.x,edge.y));
       float ratio = max(footprint.x,footprint.y);
       float insetLod = max(0.,log2(max(.001,ratio)*37.5));
       vec3 city = textureLod(uArrival,inset,insetLod).rgb;
-      float zoom = 1.-smoothstep(.055,.19+.16*nightModeMask,ratio);
+      float zoom = 1.-smoothstep(.07+.035*nightModeMask,.28+.18*nightModeMask,ratio);
       mapInset = vec4(city,coverage*zoom*uArrivalTile.z);
     }
 
@@ -568,8 +568,17 @@ export const EARTH_FRAG = /* glsl */ `
         // Suppress the broad satellite halo before switching to the
         // finer street network. Pale roads keep individual light points.
         float streets = smoothstep(.0,.65,mapInset.a);
+        // Attenuate the satellite halo across the entire view, including
+        // neighbouring cities outside the detailed approach map. Use the
+        // projected texel size since the craft can be parked far away.
+        if (cityCover>.001 && detail>.001) {
+          float district = noise3(p*2200.);
+          float windows = smoothstep(.53,.83,noise3(p*8700.+district*1.6));
+          vec3 pools = vec3(.31,.175,.078)*cityCover*(.08+.92*windows)*district;
+          cityLights = mix(cityLights,cityLights*vec3(.085,.13,.19)+pools,detail);
+        }
         cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
-        cityLights += vec3(.45,.212,.062)*detail*roads*(.08+.92*cityCover);
+        cityLights += vec3(.28,.163,.075)*detail*roads*(.08+.92*cityCover);
         cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.

@@ -103,15 +103,32 @@ export function bridgeTown(id,street) {
     if (high-low>.003) {
       part('terrace',0x9b8268,0,(high+base)/2,0,d+.002,high-base+.002,w+.001);
     }
-    const run=d/2+.002, rise=run*(lj ? .49+.22*seed : .65);
+    const roof=sample(z*61,x*47);
+    const run=d/2+.002, rise=run*(lj ? .49+.22*seed : porto ? .32+.43*roof : .65);
     if (rich || front) part('terrace',cream,0,top,0,d+.003,.002,w+.002);
-    // Two roof planes meet along a terrace. A smaller solid attic seals
-    // the end gables, especially at the interrupted corners of each block.
-    part('terrace',tile,0,top+rise*.25,0,d*.61,rise*.52,w);
-    for(const k of [-1,1]) {
-      part('tiles',tile,k*run/2,top+rise/2,0,hypot(run,rise)+.0006,.0025,w+.001,-k*Math.atan2(rise,run));
+    if(porto && roof<.18) {
+      // Enclosed roof terraces and small, set-back whitewashed penthouses.
+      part('terrace',0xc79a76,0,top+.001,0,d,.002,w);
+      for(const k of [-1,1]){
+        part('terrace',cream,k*(d-.002)/2,top+.003,0,.002,.006,w);
+        part('terrace',cream,0,top+.003,k*(w-.002)/2,d,.006,.002);
+      }
+      part('block',cream,side*d*.21,top+.007,0,d*.48,.012,w*.68);
+      part('tiles',tile,side*d*.21,top+.014,0,d*.55,.002,w*.75,side*.14);
+    } else {
+      // Two roof planes meet along a terrace. A smaller solid attic seals
+      // the end gables, especially at the interrupted corners of each block.
+      part('terrace',tile,0,top+rise*.25,0,d*.61,rise*.52,w);
+      for(const k of [-1,1]) {
+        part('tiles',tile,k*run/2,top+rise/2,0,hypot(run,rise)+.0006,.0025,w+.001,-k*Math.atan2(rise,run));
+      }
+      if(seed>.5 && rich) part('terrace',0x9a5a43,side*d*.14,top+rise*.88,w*.25,.004,.012,.005);
+      if(porto && roof>.63 && (front || rich)) {
+        const attic=top+rise*.76;
+        part('block',cream,face*.53,attic,0,d*.32,.01,w*.44);
+        part('tiles',tile,face*.53,attic+.006,0,d*.39,.002,w*.51,side*.19);
+      }
     }
-    if(seed>.5 && rich) part('terrace',0x9a5a43,side*d*.14,top+rise*.88,w*.25,.004,.012,.005);
     if (lj) {
       // Pale bands, projecting bays and small copper lanterns along the
       // Ljubljanica. Vary cornice height without breaking the shared eave.
@@ -131,6 +148,13 @@ export function bridgeTown(id,street) {
     const door=face-side*.0008;
     part('terrace',0x493932,door,high+.005,0,.002,.01,w*.37);
     if (porto) {
+      if (seed<.33 || seed>.81) {
+        const blue=seed<.33 ? 0x29608d : 0x32848a;
+        for(let j=2;j<floors;j++) {
+          part('terrace',blue,door,high+j*site.floor,0,.002,.003,w);
+          part('terrace',cream,door,high+j*site.floor+.002,0,.003,.001,w);
+        }
+      }
       part('terrace',cream,door,high+.016,0,.005,.0016,w*.8);
       part('terrace',iron,door-side*.002,high+.019,0,.001,.0013,w*.8);
       if(rich) for(const k of [-1,1]) part('terrace',iron,door-side*.002,high+.017,k*w*.35,.001,.004,.001);

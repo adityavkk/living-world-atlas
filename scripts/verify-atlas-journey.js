@@ -140,6 +140,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     ['statue_liberty',40.69,-74.04,'new-york',299,636],
     ['porto_bridge',41.14,-8.61,'porto',485,638],
     ['statue_liberty',40.69,-74.04,'new-york',299,636],
+    ['taj_mahal',27.18,78.04,'agra',731,590],
     ['ha_long_bay',20.91,107.18,'ha-long',814,570]
   ];
   for (const [i,[id,lat,lon,name,x,y]] of sites.entries()) {
@@ -159,7 +160,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   layers.update(.1,true);
   assert.equal(layers.uniforms.uArrivalTile.value.z,0);
   layers.dispose();
-  assert.equal(released,4);
+  assert.equal(released,5);
   console.log('Arrival chart projection, rapid switching and late texture disposal passed');
 }
 
@@ -210,6 +211,26 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     if (d===3.48) break;
   }
   assert(Math.abs(previous-2.16)<1e-6);
+  // Both surfaces must be available throughout the cloud crossing. A
+  // direct render in the middle would replace the district in one frame.
+  const canvas = {};
+  let target = canvas;
+  const renderer = {
+    shadowMap: { enabled: true },
+    getRenderTarget: () => target,
+    setRenderTarget: next => { target = next; },
+    getDrawingBufferSize: size => size.set(390,844),
+    render: () => assert.equal(target,flight.buffer)
+  };
+  for (const night of [true,false]) {
+    for (const d of [1.79,1.84,1.885,1.93,2]) {
+      local.position.set(0,d,0);
+      assert.equal(flight.draw(renderer,local,frame,d,0,night),false);
+      assert(flight.surface.value>0 && flight.surface.value<1);
+      assert.equal(target,canvas);
+      assert.equal(renderer.shadowMap.enabled,true);
+    }
+  }
   flight.dispose();
   console.log('Night zoom and near-plane clearance passed at three aspect ratios');
 }
