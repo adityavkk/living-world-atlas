@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { regionLabels } from './landmark-region-labels.js';
 import { LandmarkWorld } from '../globe/landmark-world.js';
 
 const paths = {
@@ -31,6 +32,7 @@ function button(id, label, text = '') {
 function markup() {
   return `
     <div class="lx-stage" tabindex="0" role="application" aria-label="3D landmark. Drag to orbit, Shift drag to pan. Use plus and minus to zoom, arrows to rotate, Home to reset."></div>
+    <div class="lx-regions" hidden></div>
     <span class="lx-marker" hidden></span>
     <div class="lx-limit" role="status" hidden>Choose a dot to explore its landscape</div>
     <div class="lx-top">
@@ -42,6 +44,7 @@ function markup() {
     </div>
     <aside class="lx-search" hidden>
       <div class="lx-list-title"></div>
+      <span class="lx-announcement" role="status" aria-live="polite"></span>
       <input type="search" placeholder="Landmark or country" aria-label="Landmark or country" autocomplete="off">
       <div class="lx-results" aria-label="Landmarks"></div>
     </aside>
@@ -99,6 +102,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   dialog.innerHTML = markup();
   const find = selector => dialog.querySelector(selector);
   const control = id => find(`[data-lx="${id}"]`);
+  const labelRegions = regionLabels(find('.lx-regions'), world, sites);
   const marker = find('.lx-marker'), limit = find('.lx-limit');
   control('tools').setAttribute('aria-expanded', 'false');
   function toggleTools(open) {
@@ -123,6 +127,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   function close() {
     if (closed) return;
     closed = true;
+    clearTimeout(holdTimer);
     observer.disconnect();
     globe.setLandmarkPresentation(null);
     Object.assign(shadows, previousShadow);
@@ -185,6 +190,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       rows.append(row);
     }
     list.replaceChildren(rows);
+    find('.lx-announcement').textContent = title.textContent + '. ' + list.children.length + ' results';
     if (!list.children.length) list.textContent = 'No matching landmarks';
     list.scrollTop = 0;
   }
@@ -277,8 +283,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   function draw(renderer, dt) {
     if (world.adapt(renderer, dt)) globe.setLandmarkPresentation(draw, world.quality.pixelRatio);
     world.draw(renderer, dt);
-    limit.hidden = !world.atZoomLimit;
+    limit.hidden = !world.zoomNotice;
+    if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital && !world.flight;
+    labelRegions(orbital && world.distance < 8 && panel.hidden);
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
     const closeUp = !orbital && world.distance < world.home * 0.79;
@@ -298,6 +306,21 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       matchMedia('(pointer: coarse)').matches ? 'Pinch to zoom · Two fingers to pan' : 'Scroll to zoom · Shift + drag to pan';
   }
 
+  // Give icon-only controls a touch equivalent of desktop hover help.
+  let holdTimer, heldButton;
+  dialog.addEventListener('pointerdown', e => {
+    clearTimeout(holdTimer);
+    heldButton = null;
+    const button = e.target.closest('button[title]');
+    if (e.pointerType !== 'touch' || !button) return;
+    holdTimer = setTimeout(() => {
+      heldButton = button;
+      world.notifyLimit(button.title, 0);
+    }, 550);
+  });
+  for (const name of ['pointerup', 'pointercancel', 'pointermove']) {
+    dialog.addEventListener(name, () => clearTimeout(holdTimer));
+  }
   let dragStart, swiped = false;
   handle.addEventListener('pointerdown', e => {
     dragStart = e.clientY;
@@ -314,7 +337,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   });
   dialog.addEventListener('click', e => {
     const btn = e.target.closest('button');
-    if (btn?.dataset.site != null) showSite(Number(btn.dataset.site));
+    if (btn && btn === heldButton) { heldButton = null; return; }
+    if (btn?.dataset.region != null) {
+      const i = Number(btn.dataset.region);
+      const hits = world.hits(world.projections[2 * i], world.projections[2 * i + 1], true);
+      if (hits.length > 1) toggleSearch('cluster', hits);
+      else showSite(i);
+    } else if (btn?.dataset.site != null) showSite(Number(btn.dataset.site));
     else if (btn?.dataset.lx) action(btn.dataset.lx);
   });
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });

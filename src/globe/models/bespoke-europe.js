@@ -644,24 +644,25 @@ export const builders = {
       addBox(ctx, 0.066, 0.005, 0.005, 'travertine', 0, 0.020, -0.020);
     }
 
-    // Concentric stepped inner cavea seating rings (visible inside the open bowl!)
-    const caveaSteps = hi ? 4 : 2;
-    for (let s = 0; s < caveaSteps; s++) {
-      const rOuter = 0.090 + s * 0.0095;
-      const hStep = 0.027 + s * 0.022;
-      const ring = addCyl(ctx, rOuter, rOuter - 0.008, hStep, hi ? 38 : 18, s % 2 === 0 ? 'travertine' : 'marbleWarm', 0, 0.014, 0, 0, 0, 0, true);
-      ring.scale.set(1.06, 1, 0.86);
+    // One continuous lathed strip closes both the vertical risers and
+    // horizontal treads so orbiting never exposes the backs of the seats.
+    const steps = hi ? 10 : 5;
+    const seats = attachMesh(ctx, 'rome_cavea_' + steps, () => {
+      const profile = [new THREE.Vector2(0.077, 0.015)];
+      for (let i = 1; i <= steps; i++) {
+        const y = 0.021 + i * 0.091 / steps;
+        profile.push(new THREE.Vector2(0.077 + (i - 1) * 0.043 / steps, y),
+          new THREE.Vector2(0.077 + i * 0.043 / steps, y));
+      }
+      profile.push(new THREE.Vector2(0.12, 0.014));
+      // The profile runs from the outer aisle back down to the arena.
+      return new THREE.LatheGeometry(profile.reverse(), hi ? 76 : 36).toNonIndexed();
+    }, 'travertine');
+    seats.scale.set(1.068, 1, 0.864);
+    for (let i = 0; i < 12; i++) {
+      const a = i * TWO_PI / 12;
+      addBox(ctx, 0.006, 0.021, 0.006, 'windowAmber', 0.126 * Math.sin(a), 0.022, 0.103 * Math.cos(a));
     }
-
-    // Recessed dark vaulted inner ambulatory drum (creates deep dark arch silhouettes!)
-    const darkCore = addCyl(ctx, 0.113, 0.116, hi ? 0.099 : 0.135, hi ? 38 : 18, 'archShadow', 0, 0.014, 0, 0, 0, 0, true);
-    darkCore.scale.set(1.05, 1, 0.86);
-
-    // Warm golden inner Roman night-glow galleries visible right THROUGH the real open arches!
-    const glow1 = addCyl(ctx, 0.1165, 0.1165, 0.022, hi ? 18 : 10, 'windowAmber', 0, 0.026, 0, 0, 0, 0, true);
-    glow1.scale.set(1.05, 1, 0.86);
-    const glow2 = addCyl(ctx, 0.115, 0.115, 0.020, hi ? 18 : 10, 'windowAmber', 0, 0.080, 0, 0, 0, 0, true);
-    glow2.scale.set(1.05, 1, 0.86);
 
     // Build 3 stacked arched colonnade tiers + taller northern 4th-tier attic wall with stepped ruin!
     const tierH = hi ? 0.052 : 0.072;

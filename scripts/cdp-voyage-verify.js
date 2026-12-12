@@ -296,6 +296,44 @@ async function checkLandmarkExplorer(cdp, touch) {
   if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
 }
 
+// Exercise reduced motion and the actual low-cost renderer after closing and
+// reopening the journal preview. Restore every emulation override afterward.
+async function checkConstrainedExplorer(cdp) {
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  try {
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await cdp.eval(`Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 2 });
+      document.querySelector('.diorama-explore').click()`);
+    await sleep(500);
+    const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
+    const start = await stats();
+    if (start.quality !== 0 || start.shadowSize !== 0 || start.flight || start.orbital) {
+      throw new Error('Low-memory or reduced-motion mode was ignored');
+    }
+    await cdp.eval(`document.querySelector('[data-lx="next"]').click()`);
+    await sleep(360);
+    const next = await stats();
+    if (next.modelId === start.modelId || next.flight || next.orbital) throw new Error('Reduced-motion navigation failed');
+    await cdp.eval(`document.querySelector('[data-lx="globe"]').click()`);
+    await sleep(200);
+    await cdp.eval(`for(let i = 0; i < 6; i++) document.querySelector('[data-lx="in"]').click()`);
+    await sleep(400);
+    const region = await stats();
+    const labels = await cdp.eval(`document.querySelectorAll('.lx-regions:not([hidden]) button:not([hidden])').length`);
+    if (!region.orbital || region.distance >= 2.35 || !labels) throw new Error('Missing regional zoom and labels');
+    await cdp.screenshot('explorer-regional');
+    await cdp.eval(`document.querySelector('[data-lx="reset"]').click()`);
+    await sleep(350);
+    const fps = await measureFps(cdp, 1200);
+    console.log('[Explorer 4x CPU throttle, 2 GB, reduced motion]', { fps, quality: start.quality, labels });
+    await cdp.keyTap('Escape', 'Escape');
+  } finally {
+    await cdp.eval('delete navigator.deviceMemory');
+    await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  }
+}
+
 async function auditLayout(cdp, label) {
   return cdp.eval(`(() => {
     const vw = window.innerWidth;
@@ -880,6 +918,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
     await sleep(300);
     await checkLandmarkExplorer(cdp, false);
+    await checkConstrainedExplorer(cdp);
     await cdp.keyTap('Escape', 'Escape');
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);

@@ -1,0 +1,57 @@
+// Sample only while the regional camera moves. Reserve room for controls
+// and show one clickable label per area, with a count for overlapping sites.
+export function regionLabels(host, world, sites) {
+  let last = 0;
+  const camera = world.camera;
+  const inverse = camera.matrixWorldInverse.clone();
+  const projection = camera.projectionMatrix.clone();
+  const rotation = world.earth.quaternion.clone();
+  const pool = [];
+  return (visible) => {
+    if (!visible) { host.hidden = true; return; }
+    const now = performance.now();
+    if (!host.hidden && (now - last < 75 || (inverse.equals(camera.matrixWorldInverse) &&
+        projection.equals(camera.projectionMatrix) && rotation.equals(world.earth.quaternion)))) return;
+    host.hidden = false;
+    last = now;
+    inverse.copy(camera.matrixWorldInverse);
+    projection.copy(camera.projectionMatrix);
+    rotation.copy(world.earth.quaternion);
+    const { width, height } = world;
+    world.projectMarkers();
+    const candidates = [];
+    const w = width < 700 ? 128 : 176;
+    for (let i = 0; i < sites.length; i++) {
+      const x = world.projections[2 * i], y = world.projections[2 * i + 1];
+      if (x < w / 2 || x > width - w / 2 - 62 || y < 135 || y > height - (width < 700 ? 195 : 142)) continue;
+      candidates.push({ x, y, i, distance: (x - width / 2) ** 2 + (y - height / 2) ** 2 });
+    }
+    const accepted = [];
+    candidates.sort((a, b) => a.distance - b.distance);
+    for (const c of candidates) {
+      if (accepted.some(o => Math.abs(o.x - c.x) < w + 8 && Math.abs(o.y - c.y) < 72)) continue;
+      const index = accepted.length;
+      if (!pool[index]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        host.append(button);
+        pool.push(button);
+      }
+      const button = pool[index];
+      const hits = world.hits(c.x, c.y, true);
+      const site = sites[c.i];
+      const count = hits.length > 1 ? ' +' + (hits.length - 1) : '';
+      const name = site.landmark.name.split(/ & | \(/)[0];
+      const limit = width < 700 ? 14 : 20;
+      button.textContent = (name.length > limit ? name.slice(0, limit - 1) + '…' : name) + count;
+      button.setAttribute('aria-label', site.landmark.name + ', ' + site.country.name + count);
+      button.dataset.region = c.i;
+      button.style.left = c.x + 'px';
+      button.style.top = c.y + 'px';
+      button.hidden = false;
+      accepted.push(c);
+      if (accepted.length >= (width < 700 ? 3 : 7)) break;
+    }
+    for (let i = accepted.length; i < pool.length; i++) pool[i].hidden = true;
+  };
+}

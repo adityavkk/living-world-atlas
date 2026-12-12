@@ -42,17 +42,19 @@ export function approachLayer(earthMesh, uniforms) {
         vec3 color=mix(day*mix(1.05,.84+.46*dot(n,normalize(vec3(-.6,1.,.3))),land),
           .065*day+dark*1.65+vec3(.004,.012,.037),night);
         vec2 p=ground.xz*(3.2+altitude*2.)+vec2(seconds*.048,0.);
-        mat2 twist=mat2(.8,.6,-.6,.8);
-        p+=.45*vec2(noise(p*1.6),noise(p*1.8+16.));
-        float cloud=0., weight=.467;
-        for(int i=0;i<6;i++){
-          cloud+=weight*noise(p);
-          p=twist*p*2.12+3.4;
-          weight*=.55;
-        }
-        float opacity=smoothstep(.31,.76,cloud)*smoothstep(0.,.55,approach);
-        float vapor=1.-smoothstep(.01,.38,abs(altitude-1.87));
-        color=mix(color,mix(vec3(.86,.94,1.),vec3(.10,.145,.24),night),min(.97,opacity*.86+vapor*.19));
+        // A simplified land cover palette takes over as imagery runs out
+        // of resolution. Broad cloud banks drift below the brighter clouds.
+        vec3 landTint=mix(vec3(.08,.24,.106),vec3(.51,.391,.175),smoothstep(.09,.37,day.r));
+        vec3 tint=mix(vec3(.035,.146,.235),landTint,land);
+        tint*=.84+.28*noise(ground.xz*39.)+.17*noise(ground.zx*123.);
+        color=mix(color,tint,(1.-night)*.63*(1.-smoothstep(1.74,2.4,altitude)));
+        vec2 low=ground.xz*3.5+vec2(seconds*.014,-.2*altitude);
+        float bank=.72*noise(low)+.28*noise(low*2.3);
+        float puff=.56*noise(p)+.26*noise(p*2.1)+.13*noise(p*4.3)+.05*noise(p*9.5);
+        float edge=smoothstep(.45,.62,puff);
+        float opacity=(.32*smoothstep(.44,.64,bank)+.83*edge)*smoothstep(.36,.97,approach);
+        float shade=clamp(.89+.34*(puff-.5)+.18*(puff-noise(p+vec2(.06,.11))),.69,1.);
+        color=mix(color,mix(vec3(.94,.97,1.),vec3(.105,.15,.25),night)*shade,min(.98,opacity));
         gl_FragColor=vec4(color,approach);
         #include <colorspace_fragment>
       }`

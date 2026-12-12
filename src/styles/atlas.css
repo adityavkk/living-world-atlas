@@ -9047,3 +9047,26 @@ html.keyboard-open .atlas-lens-legend {
   .lx-foot { align-items: end; }
   .lx-folded .lx-place { margin: 0; }
 }
+.lx-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.lx-regions button {
+  position: absolute;
+  transform: translate(-50%, -120%);
+  min-height: 44px;
+  padding: 0 12px;
+  max-width: 176px;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+  background: #071b2cdb;
+}
+.lx-regions button[hidden] { display: none; }
+.lx-regions button:active { transform: translate(-50%, -120%) scale(.96); }
+@media (max-width: 700px) {
+  .lx-regions button { max-width: 128px; }
+}

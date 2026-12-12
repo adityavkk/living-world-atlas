@@ -52,6 +52,7 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
     if (info.variant === 'snowy' || info.variant === 'alpine') return 'alpine';
     if (info.variant === 'tropical') return 'tropical';
     if (info.variant === 'arctic_cabin') return 'arctic';
+    if (info.variant === 'blue_medina') return 'mediterranean';
     if (info.variant === 'old_town') return 'temperate';
     if (info.variant === 'temperate') return 'temperate';
     if (info.variant === 'dry_scrub') return 'desert';

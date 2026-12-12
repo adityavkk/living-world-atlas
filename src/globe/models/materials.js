@@ -122,6 +122,10 @@ float grain(vec3 p) {
 `;
 
 const FINISH = {
+  sandstone: `
+    float course = p.y * 263.;
+    float joint = 1. - smoothstep(.01,.06 + fwidth(course),abs(fract(course+.5)-.5));
+    diffuseColor.rgb *= .997 + .096*weather + .046*grit - .097*joint*(1.-smoothstep(.24,.82,fwidth(course)));`,
   rock: `
     float bed = p.y * 726. + 5. * weather + 1.6 * grit;
     float bands = sin(bed) * (1. - smoothstep(1., 3., fwidth(bed)));
@@ -154,7 +158,7 @@ FINISH.tile = courses(true);
 FINISH.masonry = courses(false);
 
 function applyStudioFinish(mat, key) {
-  const finish = WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
+  const finish = key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
     ROCK.has(key) ? 'rock' : LEAVES.has(key) ? 'leaf' : TILE.has(key) ? 'tile' :
     key === 'verdigris' ? 'copper' : METAL.has(key) ? 'metal' :
     key === 'marble' || key === 'marbleWarm' ? 'marble' : null;

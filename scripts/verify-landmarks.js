@@ -108,6 +108,10 @@ assert.equal(budget.level, 1);
 for (let i = 0; i < 65; i++) budget.sample(1 / 30);
 assert.equal(budget.shadowSize, 0);
 assert.equal(budget.pixelRatio, 1);
+for (let i = 0; i < 650; i++) budget.sample(1 / 60);
+assert.equal(budget.level, 1);
+for (let i = 0; i < 650; i++) budget.sample(1 / 60);
+assert.equal(budget.level, 2);
 
 assert.equal(countries.length, 197);
 for (const country of countries) {

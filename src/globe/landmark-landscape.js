@@ -77,7 +77,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId)));
-  const plaza = !coast && !dry && !mountain && !savanna && (town ||
+  const plaza = !adobe && !coast && !dry && !mountain && !savanna && (town ||
     /temple|mahal|mosque|pagoda|plaza|parthenon/.test(modelId));
   const seaLevel = waterBase ? level + 0.00016 : 0.0003;
   const phase = random() * Math.PI * 2;
@@ -98,7 +98,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     const ridge = smoothstep(r, 0.43, 1.15);
     let y = 0.0001 + foothills * (0.022 + 0.022 * waves)
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
-    if (river) {
+    if (style === 'blue') {
+      y += (0.104 * smoothstep(-z, 0.1, 0.56) + 0.159 * ridge) * (0.92 + 0.34 * waves);
+    } else if (river) {
       const offset = paris || agra ? 0.315 : modelId === 'st_basils' ? 0.415 : 0.327;
       const bank = abs(z + offset - 0.052 * sin(x * 4));
       y = lerp(-0.031, y + 0.016, smoothstep(bank, 0.058, 0.087));
@@ -251,7 +253,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (dry || polar || y > 0.215 || (mountain && random() < 0.21)) {
       put('rock', dry ? pick([0xae6d46, 0xc27b4a, 0xe9bf83]) : y > 0.31 || polar ? 0xe9f6ff : 0x78808a,
         x, y, z, size * 1.52, size * (0.56 + random()), size, a);
-    } else if (!(town && r > 0.32) && (!savanna || random() < 0.27)) {
+    } else if (!(town && r > 0.32 && style !== 'blue') && (!savanna || random() < 0.27)) {
       const h = size * (savanna ? 1.65 : 2.15);
       put('trunk', 0x60432c, x, y + h * 0.32, z, size * 0.17, h, size * 0.17);
       if (pines) {

@@ -358,28 +358,45 @@ export const builders = {
 
   // 21. JAPANESE MULTI-TIERED PAGODA (JP — Fushimi Inari & Ancient Kyoto)
   japanese_pagoda(ctx) {
-    const hi = ctx.hi;
-    addBox(ctx, 0.164, 0.020, 0.164, 'granite', 0, 0, 0);
-    const tiers = [
-      { w: 0.084, h: 0.048, rRoof: 0.098, y: 0.020 },
-      { w: 0.068, h: 0.044, rRoof: 0.082, y: 0.078 },
-      { w: 0.054, h: 0.040, rRoof: 0.066, y: 0.132 },
-      { w: 0.040, h: 0.036, rRoof: 0.052, y: 0.180 }
-    ];
-    for (const t of tiers) {
-      addBox(ctx, t.w, t.h, t.w, 'vermilion', 0, t.y, -0.012);
-      addBox(ctx, t.w * 0.56, t.h * 0.48, t.w * 1.04, 'windowAmber', 0, t.y + t.h * 0.22, -0.012);
-      addPyramid(ctx, t.rRoof * 0.74, 0.032, 'slateRoof', 0, t.y + t.h - 0.004, -0.012);
+    // A stepped torii walk rising into the wooded slope. Its path tangent
+    // sets each lintel's bearing so the gates form a continuous passage.
+    addCyl(ctx, 0.137, 0.146, 0.012, 32, 'olive');
+    // Wooded embankments follow the stone stair, leaving the central
+    // walking surface and the lanterns clear.
+    const n = ctx.hi ? 29 : 14;
+    const path = t => 0.007 + 0.046 * Math.sin(t * 5 - 0.3);
+    for (let j = 0; j < n; j++) {
+      const t = j / (n - 1), z = 0.109 - t * 0.216, x = path(t);
+      const yaw = -Math.atan(0.23 * Math.cos(t * 5 - 0.3) / 0.216);
+      const h = 0.014 + 0.081 * t;
+      addBox(ctx, 0.043, h, 0.028, j % 2 ? 'graniteLt' : 'granite', x, 0, z, 0, yaw);
+      addMiniTorii(ctx, x, h - 0.002, z, j === 0 ? 0.96 : 0.61, yaw);
+      if (j % 2 === 0 && j > 1) {
+        addPoly(ctx, 'dodeca', 0.033, j % 4 ? 'olive' : 'forestDark', x, h * 0.43, z,
+          1.37, h * 15, 0.75, yaw);
+      }
+      if (j % (ctx.hi ? 3 : 2) === 0) {
+        const side = j % 2 ? -1 : 1;
+        addBox(ctx, 0.004, 0.024, 0.004, 'ironDark', x + side * 0.024, h - 0.009, z);
+        addSphere(ctx, 0.004, 6, 4, 'lanternWarm', x + side * 0.024, h + 0.015, z);
+      }
     }
-    addCyl(ctx, 0.003, 0.006, 0.068, 6, 'gold', 0, 0.244, -0.012);
-    addSphere(ctx, 0.009, 6, 5, 'gold', 0, 0.262, -0.012);
-    // Row of miniature Fushimi Inari vermilion Torii arches leading up!
-    addMiniTorii(ctx, 0, 0.018, 0.084, 0.88, 0);
-    if (hi) {
-      addMiniTorii(ctx, 0, 0.018, 0.062, 0.82, 0);
-      addTree(ctx, 'sakura', -0.072, 0.018, 0.058, 0.85);
-      addTree(ctx, 'sakura',  0.072, 0.018, 0.054, 0.80);
+    for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
+      const z = 0.086 - 0.022 * i, x = side * (0.089 + 0.013 * Math.sin(i * 2));
+      if (i > 4 && side > 0) continue;
+      const y = 0.02 + i * 0.007;
+      addPoly(ctx, 'dodeca', 0.027, i % 2 ? 'olive' : 'forestDark', x, y * 0.47, z, 1.21, y * 24, 1.0);
+      addTree(ctx, i % 4 ? 'pine' : 'sakura', x, y * 0.86, z, 0.83 + i * 0.052);
     }
+    // Secondary Kyoto skyline beyond the gates.
+    addBox(ctx, 0.072, 0.07, 0.073, 'granite', 0.069, 0, -0.061);
+    for (let i = 0; i < 3; i++) {
+      const w = 0.042 - i * 0.006, y = 0.07 + i * 0.034;
+      addBox(ctx, w, 0.026, w, 'vermilion', 0.069, y, -0.061);
+      addBox(ctx, w * 0.64, 0.016, w + 0.001, 'windowAmber', 0.069, y + 0.005, -0.061);
+      addPyramid(ctx, w * 0.85, 0.018, 'slateRoof', 0.069, y + 0.024, -0.061);
+    }
+    addCyl(ctx, 0.001, 0.003, 0.037, 6, 'gold', 0.069, 0.18, -0.061);
   },
 
   angkor_wat(ctx) {

@@ -166,6 +166,8 @@ export class LandmarkWorld {
     this.viewKey = new THREE.Matrix4();
     this.screenKey = new THREE.Matrix4();
     this.impulse = new THREE.Vector2();
+    this.bounce = 0;
+    this.zoomNotice = '';
     this.sky = skyDome(this.uniforms);
     const { planet, dots } = earthView(earthMesh, this.uniforms, sites);
     this.earth = planet;
@@ -215,6 +217,7 @@ export class LandmarkWorld {
   fit() {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
+    if (this.model.modelId === 'colosseum') this.home = Math.max(this.home, 0.531);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
 
@@ -273,6 +276,7 @@ export class LandmarkWorld {
       this.land = this.active.land;
       this.site.add(this.active.root);
     }
+    if (this.free) this.distance = Math.max(this.distance, 2.36);
     this.index = index;
     this.needsNeighbors = true;
     this.uniforms.selected.value = index;
@@ -310,7 +314,7 @@ export class LandmarkWorld {
   }
 
   reset() {
-    this.atZoomLimit = false;
+    this.zoomNotice = '';
     this.departure = null;
     this.cruise = 3.3;
     this.impulse.set(0, 0);
@@ -319,11 +323,12 @@ export class LandmarkWorld {
     this.yaw = 0.38;
     this.pitch = degToRad(this.model.modelId === 'colosseum' ? 28 : this.model.topY < 0.17 ? 19 : 14);
     this.target.set(0, this.model.topY * 0.44, 0);
+    if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;
   }
 
-  get orbital() { return this.distance > 2.35; }
+  get orbital() { return this.free || this.distance > 2.35; }
 
   // Controls remain live during the descent. A drag immediately takes over
   // at the current scale instead of fighting the last programmed destination.
@@ -335,7 +340,7 @@ export class LandmarkWorld {
   }
 
   // Use the same projected point centers and horizon test as the GPU markers.
-  hits(x, y, touch = false) {
+  projectMarkers() {
     const view = this.viewKey.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
       .multiply(this.earth.matrixWorld);
     if (!this.projected || !view.equals(this.screenKey)) {
@@ -355,6 +360,10 @@ export class LandmarkWorld {
         this.projections[2 * i + 1] = (1 - p.y) * this.height / 2;
       }
     }
+  }
+
+  hits(x, y, touch = false) {
+    this.projectMarkers();
     const radius = (touch ? 22 : 10) + 6 * (1 - smoothstep(this.distance, 2.4, 24));
     const hits = [];
     for (let i = 0; i < this.sites.length; i++) {
@@ -379,8 +388,8 @@ export class LandmarkWorld {
       const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(dy * step, 0, -dx * step));
       this.earth.quaternion.premultiply(turn).normalize();
       this.free = true;
-      this.atZoomLimit = false;
-      this.zoom = Math.max(2.4, this.zoom);
+      this.zoomNotice = '';
+      this.zoom = Math.max(0.85, this.zoom);
       return;
     }
     this.yaw -= dx * 5 / this.height;
@@ -408,27 +417,30 @@ export class LandmarkWorld {
     this.target.y = clamp(this.target.y, 0.004, this.model.topY * 1.08);
   }
 
+  notifyLimit(message, direction) {
+    this.zoomNotice = message;
+    this.noticeTime = 1.8;
+    if (!this.reduced) this.bounce = direction * 0.027;
+  }
+
   zoomBy(factor, x = this.width / 2, y = this.height / 2) {
     this.spin = false;
     this.stopFlight();
-    this.atZoomLimit = false;
+    this.zoomNotice = '';
     const next = clamp(this.zoom * factor, this.minZoom, this.far);
+    if (this.orbital && !this.flight) this.free = true;
     if (this.orbital && factor < 1 && (x !== this.width / 2 || y !== this.height / 2)) {
-      if (next < 2.4) {
-        const hit = this.pick(x, y);
-        if (hit >= 0) return hit;
-      }
       this.orbit((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
     }
-    if (this.free && next < 2.4) {
-      // A disconnected location has no detailed terrain. Keep the globe
-      // navigable until the user picks a visible site or returns to the model.
-      const index = this.pick(this.width / 2, this.height / 2);
+    if (this.free && next < 0.85) {
+      const index = this.pick(x, y);
       if (index >= 0) return index;
-      this.atZoomLimit = true;
-      this.zoom = 2.4;
+      this.notifyLimit('Choose a dot to explore its landscape', -1);
+      this.zoom = 0.85;
       return;
     }
+    if (factor < 1 && next === this.minZoom) this.notifyLimit('Closest view', -1);
+    if (factor > 1 && next === this.far) this.notifyLimit('Full Earth view', 1);
     if (!this.orbital && factor < 1) {
       this.ray.setFromCamera({ x: x * 2 / this.width - 1, y: 1 - y * 2 / this.height }, this.camera);
       const hit = this.ray.intersectObject(this.model.group, true)[0];
@@ -473,8 +485,10 @@ export class LandmarkWorld {
       this.flight = false;
     }
     if (this.spin) this.yaw = (this.yaw + dt * 0.16) % (Math.PI * 2);
-    const d = this.distance;
-    const overhead = smoothstep(d, Math.max(0.95, this.home), 2.02);
+    if (this.zoomNotice && (this.noticeTime -= dt) <= 0) this.zoomNotice = '';
+    this.bounce *= Math.exp(-dt * 9);
+    const d = this.distance * (1 + this.bounce);
+    const overhead = this.free ? 1 : smoothstep(d, Math.max(0.95, this.home), 2.02);
     const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead);
     const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
     const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
@@ -483,17 +497,17 @@ export class LandmarkWorld {
     const { x, y, z } = camera.position;
     camera.position.set(x + d * Math.cos(pitch) * Math.sin(yaw),
       y + d * Math.sin(pitch), z + d * Math.cos(pitch) * Math.cos(yaw));
-    if (d < 1.8) {
+    if (!this.free && d < 1.8) {
       const floor = this.land.heightAt(camera.position.x, camera.position.z);
       camera.position.y = Math.max(camera.position.y, floor + 0.009);
     }
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
-    u.space.value = smoothstep(d, 1.1, 2.35);
+    u.space.value = this.free ? 1 : smoothstep(d, 1.1, 2.35);
     u.altitude.value = d;
-    u.coverage.value = smoothstep(d, 2.04, 2.35);
-    u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
+    u.coverage.value = this.free ? 1 : smoothstep(d, 2.04, 2.35);
+    u.approach.value = this.free ? 1 : smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     u.dotSize.value = renderer.getPixelRatio() * (6 + 7 * (1 - smoothstep(d, 2, 24)));
     this.earth.visible = u.coverage.value > 0;

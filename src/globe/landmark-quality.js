@@ -4,20 +4,28 @@ export class LandscapeQuality {
   constructor({ deviceMemory, hardwareConcurrency }, coarse, dpr) {
     this.level = deviceMemory <= 2 || hardwareConcurrency <= 2 ? 0 :
       coarse || deviceMemory <= 4 || hardwareConcurrency <= 4 || dpr > 2 ? 1 : 2;
-    this.elapsed = this.frames = this.slow = this.strikes = 0;
+    this.ceiling = this.level;
+    this.elapsed = this.frames = this.slow = this.strikes = this.stable = 0;
   }
 
   get pixelRatio() { return [1, 1.25, 1.5][this.level]; }
   get shadowSize() { return [0, 512, 1024][this.level]; }
 
   sample(dt) {
-    if (!this.level) return false;
     this.elapsed += dt;
     this.frames++;
     if (dt > 0.025) this.slow++;
     if (this.elapsed < 1) return false;
     this.strikes = this.slow > this.frames * 0.05 ? this.strikes + 1 : 0;
+    this.stable = !this.slow && this.frames / this.elapsed >= 57 ? this.stable + 1 : 0;
     this.elapsed = this.frames = this.slow = 0;
+    // Recover one step at a time, never exceeding the device's initial budget.
+    if (this.stable >= 10 && this.level < this.ceiling) {
+      this.level++;
+      this.stable = 0;
+      return true;
+    }
+    if (!this.level) return false;
     if (this.strikes < 2) return false;
     this.strikes = 0;
     this.level--;

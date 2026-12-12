@@ -84,6 +84,7 @@ export const builders = {
     const spGroup = new THREE.Group();
     spGroup.position.set(spX, 0.012, spZ);
     spGroup.rotation.y = spRot;
+    spGroup.scale.set(0.64, 0.34, 0.59);
     const sCtx = { ...ctx, group: spGroup };
     // Reclining lion body & sculpted haunches
     addBox(sCtx, 0.056, 0.020, 0.022, 'travertine', -0.008, 0, 0);

@@ -16,6 +16,8 @@ Open a country journal, select a landmark and choose **Explore 3D**. In Satellit
 | Find a different place | Use the search button | / then type a name and press Enter |
 | Return to the journal | Select × | Escape |
 
+Zoom over Earth to see regional labels. A number beside a label tells you how many other sites are close by. On touchscreens, use the sliders button for the compass and zoom controls. Press and hold an icon to see its name.
+
 Select **Nearby** to compare distances to the 12 closest landmarks across borders. When several dots overlap, pick a name from the list. On phones, drag the information panel by its handle or tap the handle to fold it away.
 
 The globe uses NASA imagery and the atlas coordinates for all 988 landmarks. Close-up views use illustrated terrain, buildings and vegetation. They show the character of a setting and do not reproduce surveyed street layouts. Exploring a different site leaves your voyage position and journal selection intact.

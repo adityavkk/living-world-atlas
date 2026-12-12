@@ -1,6 +1,6 @@
 // Courtyard streets, coastal trading houses, and stepped hill settlements.
 // Each profile has a distinct footprint and roofline even on the globe.
-import { addBox, addCyl, addCone, addDome, addTree, addGableRoof, addArchedWall, addPoly } from './primitives.js';
+import { addBox, addCyl, addCone, addDome, addTree, addArchedWall, addPoly } from './primitives.js';
 
 export function historicQuarter(ctx, variant) {
   const blue = variant === 'blue_medina', reef = variant === 'coral_port';
@@ -40,8 +40,7 @@ export function historicQuarter(ctx, variant) {
       addBox(ctx, w, h, depth, color, x, base, z);
       if (tower) addBox(ctx, w + 0.0006, 0.034, depth + 0.0006, 'whitewash', x, top - 0.034, z);
       addBox(ctx, w + 0.004, 0.003, depth + 0.004, blue ? 'whitewash' : trim, x, top, z);
-      if (blue) addGableRoof(ctx, w + 0.005, depth + 0.006, 0.012, 'terracotta', x, top + 0.003, z);
-      else if (reef) {
+      if (blue || reef) {
         addBox(ctx, w, 0.004, depth, 'travertineLt', x, top + 0.003, z);
         for (const s of [-1, 1]) {
           addBox(ctx, w, 0.007, 0.002, 'whitewash', x, top + 0.006, z + s * (depth / 2 - 0.001));
