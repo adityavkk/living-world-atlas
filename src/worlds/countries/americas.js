@@ -29,7 +29,7 @@ export const AMERICAS_WORLDS = {
       { text: 'Rocky Mountains', lat: 41.5, lon: -107.5, x: 0.30, y: 0.44, kind: 'range', rotate: -18 },
       { text: 'Mississippi River', lat: 34.5, lon: -91, x: 0.60, y: 0.54, kind: 'river', rotate: 12 },
       { text: 'Atlantic Ocean', lat: 35.5, lon: -71.5, x: 0.90, y: 0.62, kind: 'sea', rotate: -24 },
-      { text: 'Pacific Ocean', lat: 37, lon: -127.5, x: 0.10, y: 0.60, kind: 'sea', rotate: 22 }
+      { text: 'Pacific Ocean', lat: 34.5, lon: -124.2, x: 0.10, y: 0.60, kind: 'sea', rotate: 22 }
     ],
     terrainFeatures: [
       { kind: 'mountain_chain', lat: 40.34, lon: -105.68, scale: 1.25 },
@@ -676,7 +676,7 @@ export const AMERICAS_WORLDS = {
     geographyLabels: [
       { text: 'Amazon Basin', lat: -3.5, lon: -62, x: 0.36, y: 0.28, kind: 'river', rotate: -6 },
       { text: 'Pantanal Wetlands', lat: -17.5, lon: -56.5, x: 0.42, y: 0.62, kind: 'region', rotate: 0 },
-      { text: 'Atlantic Ocean', lat: -15, lon: -32, x: 0.86, y: 0.54, kind: 'sea', rotate: -30 }
+      { text: 'Atlantic Ocean', lat: -16.5, lon: -35.0, x: 0.86, y: 0.54, kind: 'sea', rotate: -30 }
     ],
     terrainFeatures: [
       { kind: 'forest_cluster', lat: -3.12, lon: -60.02, scale: 1.35 },

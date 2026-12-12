@@ -123,18 +123,18 @@ export function findHeroLabelSlot(gl, {
 
   const hasGeoAnchor = Number.isFinite(gl.lat) && Number.isFinite(gl.lon);
   const maxKm = isOpenOcean
-    ? Infinity
+    ? (gl.maxDriftKm ?? 250)
     : isSea
       ? (gl.maxDriftKm ?? 200)
       : (gl.maxDriftKm ?? 165);
   const maxR = isOpenOcean
-    ? (110 + extraRadius)
+    ? (84 + extraRadius)
     : isSea
       ? 48
       : isArchipelago
         ? 48
         : 40;
-  const stepR = isOpenOcean ? 9 : 6;
+  const stepR = isOpenOcean ? 8 : 6;
 
   for (const v of variants) {
     const maxLineW = Math.max(...v.lines.map((ln) => measureWidth(ln) * v.scale));

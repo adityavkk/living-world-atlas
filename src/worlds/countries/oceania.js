@@ -29,7 +29,7 @@ export const OCEANIA_WORLDS = {
       { text: 'CORAL SEA', lat: -17.5, lon: 152, x: 0.84, y: 0.22, kind: 'sea', rotate: 12 },
       { text: 'GREAT DIVIDING RANGE', lat: -31.5, lon: 150.5, x: 0.78, y: 0.62, kind: 'range', rotate: -68 },
       { text: 'MURRAY–DARLING BASIN', lat: -33.5, lon: 144.5, x: 0.68, y: 0.72, kind: 'river', rotate: -14 },
-      { text: 'INDIAN OCEAN', lat: -25, lon: 108, x: 0.12, y: 0.54, kind: 'sea', rotate: -18 }
+      { text: 'INDIAN OCEAN', lat: -23.5, lon: 110.2, x: 0.12, y: 0.54, kind: 'sea', rotate: -18 }
     ],
     terrainFeatures: [
       { kind: 'sand_dunes', lat: -24.8, lon: 137.0, scale: 1.15 },

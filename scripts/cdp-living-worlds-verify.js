@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ART_KEYS, STRICT_SEA_ART_KEYS, STRICT_LAND_ART_KEYS } from '../src/worlds/art-library.js';
 import { BESPOKE_COUNTRY_WORLDS } from '../src/worlds/country-registry.js';
+import { CURATED_SEA_ANCHORS } from '../src/worlds/curated-sea-anchors.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import {
   ringIndexOf,
@@ -234,6 +235,10 @@ function validateDataIntegrity() {
   let maxNodeLandDriftKm = 0;
   let namedSeaDriftOver220Km = 0;
   let maxNodeNamedSeaDriftKm = 0;
+  let oceanDriftOver260Km = 0;
+  let maxNodeOceanDriftKm = 0;
+  let curatedSeaTotal = 0;
+  let curatedSeaDrawn = 0;
   let unanchoredSeaLabels = 0;
   let labelHitsPinOrRoute = 0;
   const zeroLandBespokeDesktop = [];
@@ -447,6 +452,10 @@ function validateDataIntegrity() {
             zeroLandBespokeDesktop.push(c.iso2);
           }
         }
+        if (CURATED_SEA_ANCHORS[c.iso2]) {
+          curatedSeaTotal++;
+          if (labels.geoLabels.some((g) => g.kind === 'sea')) curatedSeaDrawn++;
+        }
         for (const gl of labels.geoLabels) {
           if (leaderSegs.some(([a, b, c2, d]) => segmentIntersectsRect(a, b, c2, d, gl.rect))) {
             leaderCrossHero++;
@@ -466,6 +475,10 @@ function validateDataIntegrity() {
               if (sKm > maxNodeNamedSeaDriftKm) maxNodeNamedSeaDriftKm = sKm;
               const capKm = gl.maxDriftKm ? Math.min(220, gl.maxDriftKm + 6) : 220;
               if (sKm > capKm) namedSeaDriftOver220Km++;
+            } else if (isOpenOceanLabel(gl.text) && unp) {
+              const oKm = Math.round(haversineKm(gl.anchorLat, gl.anchorLon, unp.lat, unp.lon));
+              if (oKm > maxNodeOceanDriftKm) maxNodeOceanDriftKm = oKm;
+              if (oKm > 260) oceanDriftOver260Km++;
             }
             const lineCount = Array.isArray(gl.lines) ? gl.lines.length : 1;
             const halfH = (gl.fontSize || 11.5) * 1.12 * lineCount * 0.46;
@@ -653,6 +666,11 @@ function validateDataIntegrity() {
     maxNodeLandDriftKm,
     namedSeaDriftOver220Km,
     maxNodeNamedSeaDriftKm,
+    oceanDriftOver260Km,
+    maxNodeOceanDriftKm,
+    curatedSeaDrawn,
+    curatedSeaTotal,
+    curatedSeaPct: curatedSeaTotal ? Number(((curatedSeaDrawn / curatedSeaTotal) * 100).toFixed(1)) : 100,
     unanchoredSeaLabels,
     labelHitsPinOrRoute,
     zeroLandBespokeDesktop,
@@ -966,7 +984,8 @@ async function main() {
     const bespokeSetArr = Object.keys(BESPOKE_COUNTRY_WORLDS);
     const bespokeExpectedCount = bespokeSetArr.reduce((acc, k) => acc + (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels?.length || 0), 0);
     const bespokeWithLandArr = bespokeSetArr.filter((k) => (BESPOKE_COUNTRY_WORLDS[k]?.geographyLabels || []).some((g) => g.kind !== 'sea'));
-    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domUnanchoredSea: 0, domSeaBoxOnLand: 0, domLabelPinRouteHit: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], seaBoxSamples: [], pinRouteSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
+    const curatedSeaArr = Object.keys(CURATED_SEA_ANCHORS);
+    const sweep591 = { clampedTotal: 0, overlapsTotal: 0, mtRegTotal: 0, clippedTotal: 0, domLabelVigTotal: 0, domLabelHudTotal: 0, paintedCapOffTotal: 0, domLandDriftOver180: 0, maxDomLandDriftKm: 0, domNamedSeaDriftOver220: 0, maxDomNamedSeaDriftKm: 0, domOceanDriftOver260: 0, maxDomOceanDriftKm: 0, domCuratedSeaDrawn: 0, domCuratedSeaTotal: 0, dzDesktopHasMedSea: false, domUnanchoredSea: 0, domSeaBoxOnLand: 0, domLabelPinRouteHit: 0, domZeroLandDesktop: [], domSurfaceViolTotal: 0, miniVis: 0, miniTot: 0, clampedSamples: [], overlapSamples: [], labelVigSamples: [], labelHudSamples: [], driftSamples: [], seaDriftSamples: [], oceanDriftSamples: [], seaBoxSamples: [], pinRouteSamples: [], surfaceSamples: [], domGeoRates: {}, domGeoLow: 0, domGeoZero: 0 };
     const domVps = [
       { name: 'Desktop', w: 1440, h: 900, mobile: false },
       { name: 'iPadAir', w: 1180, h: 820, mobile: true },
@@ -978,8 +997,9 @@ async function main() {
         const isos = ${JSON.stringify(allIso2s)};
         const bespokeSet = new Set(${JSON.stringify(bespokeSetArr)});
         const bespokeLandSet = new Set(${JSON.stringify(bespokeWithLandArr)});
-        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, unanchoredSea = 0, seaBoxOnLand = 0, pinRouteHit = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
-        const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], seaBoxSamples = [], pinRouteSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
+        const curatedSeaSet = new Set(${JSON.stringify(curatedSeaArr)});
+        let clamped = 0, overlaps = 0, mtReg = 0, clipped = 0, domLabelVig = 0, domLabelHud = 0, paintedCapOff = 0, landDriftOver180 = 0, maxLandDriftKm = 0, seaDriftOver220 = 0, maxSeaDriftKm = 0, oceanDriftOver260 = 0, maxOceanDriftKm = 0, curatedSeaDrawn = 0, curatedSeaTotal = 0, dzHasMedSea = false, unanchoredSea = 0, seaBoxOnLand = 0, pinRouteHit = 0, surfaceViol = 0, vis = 0, tot = 0, bespokeGeoDrawn = 0;
+        const clampedSamples = [], overlapSamples = [], labelVigSamples = [], labelHudSamples = [], driftSamples = [], seaDriftSamples = [], oceanDriftSamples = [], seaBoxSamples = [], pinRouteSamples = [], surfaceSamples = [], zeroGeoBespoke = [], zeroLandBespoke = [];
         for (const iso of isos) {
           window.__voyageApp.openOrbitalScan(iso);
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1018,6 +1038,12 @@ async function main() {
                       seaDriftOver220++;
                       if (seaDriftSamples.length < 10) seaDriftSamples.push(iso + ':' + ga.text + '(' + ga.realDriftKm + 'km)');
                     }
+                  } else if (ga.isOcean && ga.realDriftKm != null) {
+                    if (ga.realDriftKm > maxOceanDriftKm) maxOceanDriftKm = ga.realDriftKm;
+                    if (ga.realDriftKm > 260) {
+                      oceanDriftOver260++;
+                      if (oceanDriftSamples.length < 10) oceanDriftSamples.push(iso + ':' + ga.text + '(' + ga.realDriftKm + 'km)');
+                    }
                   }
                 } else if (ga.realDriftKm != null) {
                   if (ga.realDriftKm > maxLandDriftKm) maxLandDriftKm = ga.realDriftKm;
@@ -1031,6 +1057,12 @@ async function main() {
                   if (pinRouteSamples.length < 10) pinRouteSamples.push(iso + ':' + ga.text + '(' + (ga.hitsPin ? 'pin' : 'route') + ')');
                 }
               }
+            }
+            if (curatedSeaSet.has(iso)) {
+              curatedSeaTotal++;
+              const hasSea = (st.drawnGeoLabelRects || []).some(g => g.kind === 'sea');
+              if (hasSea) curatedSeaDrawn++;
+              if (iso === 'DZ' && (st.drawnGeoLabels || []).some(t => /Mediterranean Sea/i.test(t))) dzHasMedSea = true;
             }
             if (bespokeSet.has(iso)) {
               const cnt = (st.drawnGeoLabels || []).length;
@@ -1100,7 +1132,7 @@ async function main() {
             }
           }
         }
-        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, unanchoredSea, seaBoxOnLand, pinRouteHit, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, seaBoxSamples, pinRouteSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
+        return { clamped, overlaps, mtReg, clipped, domLabelVig, domLabelHud, paintedCapOff, landDriftOver180, maxLandDriftKm, seaDriftOver220, maxSeaDriftKm, oceanDriftOver260, maxOceanDriftKm, curatedSeaDrawn, curatedSeaTotal, dzHasMedSea, unanchoredSea, seaBoxOnLand, pinRouteHit, surfaceViol, vis, tot, clampedSamples, overlapSamples, labelVigSamples, labelHudSamples, driftSamples, seaDriftSamples, oceanDriftSamples, seaBoxSamples, pinRouteSamples, surfaceSamples, bespokeGeoDrawn, zeroGeoBespoke, zeroLandBespoke };
       })()`);
       sweep591.clampedTotal += res.clamped;
       sweep591.overlapsTotal += res.overlaps;
@@ -1113,6 +1145,12 @@ async function main() {
       if (res.maxLandDriftKm > sweep591.maxDomLandDriftKm) sweep591.maxDomLandDriftKm = res.maxLandDriftKm;
       sweep591.domNamedSeaDriftOver220 += res.seaDriftOver220;
       if (res.maxSeaDriftKm > sweep591.maxDomNamedSeaDriftKm) sweep591.maxDomNamedSeaDriftKm = res.maxSeaDriftKm;
+      sweep591.domOceanDriftOver260 += res.oceanDriftOver260;
+      if (res.maxOceanDriftKm > sweep591.maxDomOceanDriftKm) sweep591.maxDomOceanDriftKm = res.maxOceanDriftKm;
+      sweep591.domCuratedSeaDrawn += res.curatedSeaDrawn;
+      sweep591.domCuratedSeaTotal += res.curatedSeaTotal;
+      if (vp.name === 'Desktop') sweep591.dzDesktopHasMedSea = Boolean(res.dzHasMedSea);
+      sweep591.oceanDriftSamples.push(...res.oceanDriftSamples.map((s) => `${vp.name}/${s}`));
       sweep591.domUnanchoredSea += res.unanchoredSea;
       sweep591.domSeaBoxOnLand += res.seaBoxOnLand;
       sweep591.domLabelPinRouteHit += res.pinRouteHit;
@@ -1190,7 +1228,10 @@ async function main() {
     console.log(`  Bespoke Geo (Node)    : ${JSON.stringify(integrity.bespokeGeoRates)}`);
     console.log(`  Bespoke Geo (DOM 591) : ${JSON.stringify(sweep591.domGeoRates)}`);
     console.log(`  Land label drift >180k: Node=${integrity.landLabelDriftOver180Km} (max ${integrity.maxNodeLandDriftKm}km) | DOM 591=${sweep591.domLandDriftOver180} (max ${sweep591.maxDomLandDriftKm}km) ${sweep591.driftSamples.length ? JSON.stringify(sweep591.driftSamples.slice(0, 6)) : ''}`);
+    const domCuratedSeaPct = sweep591.domCuratedSeaTotal ? Number(((sweep591.domCuratedSeaDrawn / sweep591.domCuratedSeaTotal) * 100).toFixed(1)) : 100;
     console.log(`  Named sea drift >cap  : Node=${integrity.namedSeaDriftOver220Km} (max ${integrity.maxNodeNamedSeaDriftKm}km) | DOM 591=${sweep591.domNamedSeaDriftOver220} (max ${sweep591.maxDomNamedSeaDriftKm}km) ${sweep591.seaDriftSamples.length ? JSON.stringify(sweep591.seaDriftSamples.slice(0, 6)) : ''}`);
+    console.log(`  Open-ocean drift >260k: Node=${integrity.oceanDriftOver260Km} (max ${integrity.maxNodeOceanDriftKm}km) | DOM 591=${sweep591.domOceanDriftOver260} (max ${sweep591.maxDomOceanDriftKm}km) ${sweep591.oceanDriftSamples.length ? JSON.stringify(sweep591.oceanDriftSamples.slice(0, 6)) : ''}`);
+    console.log(`  Curated sea coverage  : Node=${integrity.curatedSeaDrawn}/${integrity.curatedSeaTotal} (${integrity.curatedSeaPct}%) | DOM 591=${sweep591.domCuratedSeaDrawn}/${sweep591.domCuratedSeaTotal} (${domCuratedSeaPct}%) | DZ Desktop MedSea=${sweep591.dzDesktopHasMedSea}`);
     console.log(`  Unanchored sea labels : Node=${integrity.unanchoredSeaLabels} | DOM 591=${sweep591.domUnanchoredSea}`);
     console.log(`  2D Sea-box on land    : Node=${integrity.seaLabelOnLand} | DOM 591=${sweep591.domSeaBoxOnLand} ${sweep591.seaBoxSamples.length ? JSON.stringify(sweep591.seaBoxSamples.slice(0, 6)) : ''}`);
     console.log(`  Label x Pin/Route     : Node=${integrity.labelHitsPinOrRoute} | DOM 591=${sweep591.domLabelPinRouteHit} ${sweep591.pinRouteSamples.length ? JSON.stringify(sweep591.pinRouteSamples.slice(0, 6)) : ''}`);
@@ -1254,6 +1295,8 @@ async function main() {
       integrity.capitalPinOffLand ||
       integrity.landLabelDriftOver180Km ||
       integrity.namedSeaDriftOver220Km ||
+      integrity.oceanDriftOver260Km ||
+      integrity.curatedSeaPct < 96 ||
       integrity.unanchoredSeaLabels ||
       integrity.labelHitsPinOrRoute ||
       integrity.zeroLandBespokeDesktop.length ||
@@ -1269,6 +1312,9 @@ async function main() {
       sweep591.domLabelHudTotal ||
       sweep591.domLandDriftOver180 ||
       sweep591.domNamedSeaDriftOver220 ||
+      sweep591.domOceanDriftOver260 ||
+      domCuratedSeaPct < 96 ||
+      !sweep591.dzDesktopHasMedSea ||
       sweep591.domUnanchoredSea ||
       sweep591.domSeaBoxOnLand ||
       sweep591.domLabelPinRouteHit ||

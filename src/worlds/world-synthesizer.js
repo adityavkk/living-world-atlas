@@ -7,6 +7,7 @@ import { getBiomeStoryTheme } from './art-bible.js';
 import { resolveArtKey } from './art-library.js';
 import { getBespokeCountryWorld } from './country-registry.js';
 import { getCuratedCountrySpec } from './curated/index.js';
+import { getAnchoredCuratedSea } from './curated-sea-anchors.js';
 
 function cleanStr(val) {
   return String(val || '').replace(/\s+/g, ' ').trim();
@@ -273,6 +274,12 @@ function buildCuratedWorld(country, spec) {
       }]
     : [];
 
+  const baseGeoLabels = Array.isArray(spec?.geographyLabels) ? [...spec.geographyLabels] : [];
+  if (!baseGeoLabels.some((g) => g.kind === 'sea')) {
+    const seaAnchor = getAnchoredCuratedSea(country);
+    if (seaAnchor) baseGeoLabels.push(seaAnchor);
+  }
+
   return {
     iso2,
     isBespoke: false,
@@ -294,7 +301,7 @@ function buildCuratedWorld(country, spec) {
       skyMood: theme.skyMood,
       clouds: 3
     },
-    geographyLabels: Array.isArray(spec?.geographyLabels) ? spec.geographyLabels : [],
+    geographyLabels: baseGeoLabels,
     terrainFeatures: [],
     livingRoutes,
     tabletop3d: {

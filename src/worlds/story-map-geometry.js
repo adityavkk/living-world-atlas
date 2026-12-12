@@ -384,12 +384,14 @@ export function buildStoryMapProjection(country, geoEntry, geoData, width, heigh
   const largest = scored[0];
   const mainSpan = Math.max(1.2, largest.maxX - largest.minX, largest.maxY - largest.minY);
   // Keep major islands (Galapagos, Sicily, Sardinia, Hokkaido, Crete, Bahamas) while preventing tiny far-out
-  // Atlantic dots (Azores, Madeira, Canaries) from shrinking mainland Portugal/Spain, AND frame the
-  // contiguous US cleanly (all 12 US vignettes & 4 US labels are in the contiguous 48 states!).
+  // Atlantic dots (Azores, Madeira, Canaries) from shrinking mainland Portugal/Spain, frame the contiguous
+  // US cleanly (all 12 US vignettes & 4 US labels are in the 48 states), and exclude far-Arctic Svalbard (>74°N)
+  // so mainland Norway (58°N–71°N, Lofoten to Finnmark) fills the storybook canvas without vertical squishing.
   const kept = scored
     .filter((r, idx) => {
       if (idx === 0) return true;
       if (curIso === 'US') return false;
+      if (curIso === 'NO' && (r.minY + refLat) > 74) return false;
       if (r.area < largest.area * 0.0018) return false;
       const isMajorIsland = r.area >= largest.area * 0.012;
       const reach = isMajorIsland ? Math.max(mainSpan * 2.4, 30) : Math.max(mainSpan * 1.35, 6.2);

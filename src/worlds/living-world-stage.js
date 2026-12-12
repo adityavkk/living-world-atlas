@@ -490,7 +490,7 @@ export class LivingWorldStage {
       return { left: er.left - rect.left - padPx, top: er.top - rect.top - padPx, right: er.right - rect.left + padPx, bottom: er.bottom - rect.top + padPx };
     };
 
-    const filterRect = toLocalRect(this._el.filterStrip, compact ? 8 : 14);
+    const filterRect = toLocalRect(this._el.filterStrip, compact ? 8 : 10);
     const cartoucheRect = toLocalRect(this.rootEl.querySelector('[data-role="cartouche"]'), compact ? 8 : 12);
     this._keepOutRects = [
       toLocalRect(this.rootEl.querySelector('.lw-toolbar'), compact ? 6 : 8),
