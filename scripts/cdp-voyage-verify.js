@@ -280,14 +280,23 @@ async function checkLandmarkExplorer(cdp, touch) {
   await sleep(730);
   const earth = await stats();
   if (!touch) {
-    // Belgian markers overlap at this scale. Offer a choice without moving
-    // the camera, then make sure Escape dismisses just the chooser.
+    // Hit an actual count on the settled globe, including across device
+    // pixel ratios, and ensure every member is offered in the chooser.
+    await sleep(400);
+    const badge = await cdp.eval(`(() => {
+      const counts = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
+      return counts.map(el => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width/2, y: r.y + r.height/2, n: Number(el.textContent) };
+      }).filter(p => Math.hypot(p.x-720,p.y-450) < 180).sort((a,b) => b.n-a.n)[0];
+    })()`);
+    if (!(badge?.n > 1)) throw new Error('Missing globe clusters');
     for (const type of ['mousePressed', 'mouseReleased']) {
-      await cdp.send('Input.dispatchMouseEvent', { type, x: 730, y: 433, button: 'left', clickCount: 1 });
+      await cdp.send('Input.dispatchMouseEvent', { type, x: badge.x, y: badge.y, button: 'left', clickCount: 1 });
     }
-    if (!await cdp.eval(`document.querySelectorAll('.lx-search:not([hidden]) .lx-results button').length > 1`)) {
-      throw new Error('No marker disambiguation at Belgium');
-    }
+    const offered = await cdp.eval(`document.querySelectorAll('.lx-search:not([hidden]) .lx-results button').length`);
+    if (offered !== badge.n) throw new Error('Marker count and chooser disagree ' + JSON.stringify({badge, offered}));
+    console.log('[Earth cluster]', { count: badge.n, offered });
     await cdp.screenshot('explorer-cluster');
     await cdp.keyTap('Escape', 'Escape');
     // The selected site's dot should be at the center of the globe.
@@ -345,6 +354,7 @@ async function checkLandmarkExplorer(cdp, touch) {
     earth.orbital && next.modelId === 'ha_long_bay' && !next.orbital && restored;
   console.log('[Landmark explorer]', { touch, fps, p95, ok });
   if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
+  return { fps, p95 };
 }
 
 // Exercise reduced motion and the actual low-cost renderer after closing and
@@ -414,6 +424,7 @@ async function checkConstrainedExplorer(cdp) {
       throw new Error('Constrained flight missed its budget: ' + JSON.stringify(flight));
     }
     await cdp.keyTap('Escape', 'Escape');
+    return flight;
   } finally {
     await cdp.eval('delete navigator.deviceMemory');
     await cdp.send('Emulation.setEmulatedMedia', { features: [] });
@@ -1001,11 +1012,11 @@ async function main() {
     console.log('[Layout iPad Mini Satellite]', JSON.stringify(satMiniLayout));
     await cdp.eval("window.__voyageApp.openOrbitalScan('FR'); true");
     await sleep(650);
-    await checkLandmarkExplorer(cdp, true);
+    const explorerTouch = await checkLandmarkExplorer(cdp, true);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
     await sleep(300);
-    await checkLandmarkExplorer(cdp, false);
-    await checkConstrainedExplorer(cdp);
+    const explorerDesktop = await checkLandmarkExplorer(cdp, false);
+    const flight = await checkConstrainedExplorer(cdp);
     await cdp.keyTap('Escape', 'Escape');
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);
@@ -1099,6 +1110,9 @@ async function main() {
     console.log(`  P1-5 Pos Restore : ${p15ReloadCheck.ok} (${p15ReloadCheck.lat}, ${p15ReloadCheck.lon})`);
     console.log(`  P2-6 Offline PE  : ${p26OfflineCountry.ok} (${p26OfflineCountry.speechMode})`);
     console.log(`  16px input OK    : ${drawerChecks.inputOk} (${drawerChecks.fontSizePx}px)`);
+    console.log(`  Explorer desktop : ${explorerDesktop.fps} FPS, p95 ${explorerDesktop.p95} ms`);
+    console.log(`  Explorer touch   : ${explorerTouch.fps} FPS, p95 ${explorerTouch.p95} ms`);
+    console.log(`  Explorer flight  : ${flight.fps} FPS, p95 ${flight.p95.toFixed(1)} ms (4x CPU, 2 GB emulated)`);
     console.log(`  Desktop FPS      : ${fpsDaylight} / ${fpsFog} / ${fpsNight}`);
     console.log(`  iPad Pro 13 FPS  : Night ${fpsIpadProNight} / Fog ${fpsIpadProFog}`);
     console.log(`  Satellite Uber   : ${satFeatures.ok} (3D landmarks=${satFeatures.landmarks3d}, descend=${satFeatures.descendedCraft}/${satFeatures.descendedLoc})`);

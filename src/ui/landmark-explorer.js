@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mapType } from './landmark-map-type.js';
+import { globeClusters } from './landmark-clusters.js';
 import { regionLabels } from './landmark-region-labels.js';
 import { LandmarkWorld } from '../globe/landmark-world.js';
 
@@ -34,6 +35,7 @@ function markup() {
   return `
     <div class="lx-stage" tabindex="0" role="application" aria-label="3D landmark. Drag to orbit, Shift drag to pan. Use plus and minus to zoom, arrows to rotate, Home to reset."></div>
     <div class="lx-map-type" hidden aria-hidden="true"></div>
+    <div class="lx-counts" hidden aria-hidden="true"></div>
     <div class="lx-regions" hidden></div>
     <span class="lx-marker" hidden></span>
     <div class="lx-limit" role="status" hidden>Choose a dot to explore its landscape</div>
@@ -105,6 +107,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   const find = selector => dialog.querySelector(selector);
   const control = id => find(`[data-lx="${id}"]`);
   const labelMap = mapType(find('.lx-map-type'), world, countries);
+  const clusters = globeClusters(find('.lx-counts'), world);
   const labelRegions = regionLabels(find('.lx-regions'), world, sites);
   const marker = find('.lx-marker'), limit = find('.lx-limit');
   control('tools').setAttribute('aria-expanded', 'false');
@@ -316,7 +319,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     limit.hidden = !world.zoomNotice;
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital && !world.flight;
-    const occupied = labelRegions(orbital && world.distance < 8 && panel.hidden);
+    const regional = orbital && world.distance < 8 && panel.hidden;
+    if (regional) clusters.draw(false);
+    const occupied = labelRegions(regional);
+    if (!regional) clusters.draw(orbital && world.distance >= 8);
     labelMap(panel.hidden, occupied);
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
@@ -438,10 +444,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const finger = fingers.get(e.pointerId);
     if (!finger) {
       if (world.orbital && !world.flight && e.pointerType === 'mouse') {
-        const i = world.pick(e.clientX, e.clientY);
+        const group = clusters.pick(e.clientX, e.clientY, false);
+        const i = group ? group[0].index : world.pick(e.clientX, e.clientY);
         marker.hidden = i < 0;
         if (i >= 0) {
-          marker.textContent = sites[i].landmark.name;
+          marker.textContent = group ? group.length + ' landmarks · Click to choose' : sites[i].landmark.name;
           marker.style.left = Math.max(8, Math.min(world.width - marker.offsetWidth - 8, e.clientX + 14)) + 'px';
           marker.style.top = Math.max(8, e.clientY - marker.offsetHeight - 9) + 'px';
         }
@@ -480,6 +487,8 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (!finger || finger.moved > 6 || e.button !== 0) return;
     const { clientX: x, clientY: y, timeStamp: t } = e;
     if (world.orbital) {
+      const group = clusters.pick(x, y, e.pointerType === 'touch');
+      if (group) return toggleSearch('cluster', group);
       const hits = world.hits(x, y, e.pointerType === 'touch');
       if (!hits.length) return;
       const nearest = hits[0];
