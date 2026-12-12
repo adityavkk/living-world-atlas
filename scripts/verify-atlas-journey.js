@@ -5,7 +5,8 @@ import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js'
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
-import { arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
+import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
@@ -218,6 +219,17 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       assert(Math.abs(km / (d + floodplainLift(d)) - 2.45) < .001, 'Agra projection moved under the river');
     }
   }
+  // The ground camera must never hit its depth cap with the town in view.
+  // In that range, the field shader projects at precisely the eye height.
+  let height = Infinity;
+  for (let d = YAMUNA_REVEAL; d >= 2; d -= .001) {
+    const scale = valleyScale(d);
+    const next = (d + floodplainLift(d)) * scale;
+    assert(scale <= MAX_VALLEY_SCALE, 'Agra buildings slipped relative to the river');
+    assert(next < height, 'Valley zoom reversed while approaching the Taj');
+    height = next;
+  }
+  assert.equal(valleyScale(2), 1);
   regionalImagery.destination=undefined;
   delete regionalImagery.uniforms.uArrivalSpan;
   // The local camera continues moving during the last arc. The globe

@@ -513,19 +513,32 @@ export function tajGanj(place,height) {
   // The river garden opposite the Taj has a pool on the central axis
   // and four orchard quadrants separated by raised walks.
   const axis=-.731;
-  box(0xc28554,0,axis,.007,.23,.194,.005);
-  for(const s of sides)for(const t of sides){
-    const x=.056*s,z=axis+.047*t;
-    box(0x598240,x,z,.012,.092,.076,.002);
-    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)
-      shadeTree(x+i*.028,z+j*.023,.014+.005*rand(),i===0 && j===0);
-    post(red,.11*s,axis+.092*t,.009,.008,.021);
-    chhatri(.11*s,axis+.092*t,.03,.006);
+  // A sandstone enclosure with planted walks, a recessed octagonal
+  // pool and a gate on the line of sight across the river.
+  box(0xb98556,0,axis,.007,.336,.27,.005);
+  for(const s of sides) {
+    box(red,.166*s,axis,.012,.005,.27,.012);
+    box(rose,0,axis+.132*s,.012,.334,.005,.009);
+    box(0x489693,.07*s,axis,.013,.124,.005,.001);
+    box(0x489693,0,axis+.052*s,.013,.005,.086,.001);
+    for(const t of sides) {
+      const x=.082*s,z=axis+.065*t;
+      box(s*t>0?0x557737:0x738547,x,z,.012,.143,.109,.002);
+      for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++)
+        shadeTree(x+i*.026,z+j*.032,.02+.011*rand(),i===0);
+      post(red,.16*s,axis+.125*t,.012,.012,.028);
+      chhatri(.16*s,axis+.125*t,.04,.009);
+    }
+    for(let i=-3;i<=3;i++) {
+      if(i)shadeTree(s*.151,axis+i*.031,.03+.003*i);
+    }
   }
-  box(0xba8955,0,axis,.012,.009,.182,.001);
-  box(0xba8955,0,axis,.012,.216,.008,.001);
-  post(rose,0,axis+.062,.013,.027,.001);
-  post(0x4eb2ac,0,axis+.062,.014,.022,.001);
+  post(rose,0,axis+.093,.014,.036,.004);
+  post(0x42878b,0,axis+.093,.018,.029,.001);
+  box(red,0,axis-.124,.015,.048,.024,.033);
+  box(shadow,0,axis-.111,.015,.017,.003,.022);
+  box(marble,0,axis-.124,.048,.053,.028,.003);
+  chhatri(0,axis-.124,.051,.011);
   // Small walled orchards and irrigation channels on the far bank.
   // A dirt lane follows the grove edge, interrupted at the central axis.
   for(let i=-32;i<=32;i++) {
@@ -538,6 +551,7 @@ export function tajGanj(place,height) {
     box(0xddba81,x,z-.16,y,len+.002,.009,.001,yaw);
     if(i%3===0 && Math.abs(i)>4) {
       const v=z-.305;
+      if(Math.abs(x)<.24 && Math.abs(v-axis)<.19)continue;
       box(0x6c9143,x,v,height(x,v),.112,.081,.001);
       box(0xb88656,x,v+.041,height(x,v+.041),.113,.004,.009);
       box(0x3e8a83,x,v,height(x,v)+.001,.006,.082,.001);
@@ -552,7 +566,7 @@ export function tajGanj(place,height) {
     for(let j=0;j<4;j++) {
       if(Math.abs(i)<2 && j<3 || Math.abs(i)>20+rand()*20)continue;
       const v=z-.129-j*.041-.021*rand();
-      if(Math.abs(x)<.132 && Math.abs(v-axis)<.115)continue;
+      if(Math.abs(x)<.18 && Math.abs(v-axis)<.15)continue;
       shadeTree(x+.018*rand(),v,.018+.017*rand(),j===1&&i%5===0);
     }
   }

@@ -1,4 +1,4 @@
-import { douroHalfWidth, yamuna, yamunaWidth } from './river-courses.js';
+import { douroHalfWidth, yamuna, yamunaWidth, yamunaFields } from './river-courses.js';
 import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
@@ -657,7 +657,6 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   if (!model.isBespoke && !highveld) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
   const high = new THREE.Color(highveld ? 0x76914c : habitat.high);
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
-  const baseCrop = new THREE.Color();
   const ochre = new THREE.Color(0xc5a375), schist = new THREE.Color(0x986f56);
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
   const basaltEdge = island?.garden && new THREE.Color(0x302f35);
@@ -668,6 +667,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
   const colors = new Float32Array(p.count * 3);
+  const farmland = agra ? new THREE.BufferAttribute(new Float32Array(p.count), 1) : null;
   // Concentrate samples near the site, keeping the distant peaks inexpensive.
   // The Yamuna has tight bends near the outer edge as well as at the Taj.
   const inner = agra ? .72 : waterways || island?.garden ? .146 : .28;
@@ -741,11 +741,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       // Orchards and tilled strips on the opposite bank. The floodplain
       // colours follow the waterline out to the low horizon.
       const fields=smoothstep(-bank,.102,.166)+smoothstep(reach,.82,1.32);
-      const band=sin(13*x+6*z);
-      const field=Math.floor(8*x+z*3+band*.27)+31*Math.floor(15*z-5*x+.42*band);
-      const crop=sin(field*25.7);
-      baseCrop.setHex(crop<-.54?0x6b8546:crop<.17?0x909449:crop<.63?0xc09953:0x607637);
-      tint.lerp(baseCrop,Math.min(1,fields)*.77*smoothstep(abs(bank),.09,.123));
+      farmland.setX(i,Math.min(1,fields)*.93*smoothstep(abs(bank),.09,.123));
       if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
     }
     if (modelId==='porto_bridge' && y>seaLevel) {
@@ -803,6 +799,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     return u + v <= 1 ? p.getY(a) * (1 - u - v) + p.getY(d) * u + p.getY(b) * v :
       p.getY(c) * (u + v - 1) + p.getY(b) * (1 - u) + p.getY(d) * (1 - v);
   }
+  if (farmland) terrain.setAttribute('farmland', farmland);
   terrain.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrain.computeVertexNormals();
   if (island?.garden) basaltCoast(terrain,colors,basaltEdge,tint,seaLevel);
@@ -815,9 +812,14 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const plan = new THREE.Vector4(...precinctPlan(modelId,style,landmark,phase));
   const titano = mapped === 'san_marino';
   const quays = castle?.id==='ghent';
-  ground.material.customProgramCacheKey = () => quays ? 'ghent' : mapped==='rauma_town' ? 'rauma' : titano ? 'titano' : precinct ? 'precinct' : paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
+  ground.material.customProgramCacheKey = () => agra ? 'yamuna' : quays ? 'ghent' : mapped==='rauma_town' ? 'rauma' : titano ? 'titano' : precinct ? 'precinct' : paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.plan={value:plan};
+    if (agra) {
+      shader.vertexShader = 'attribute float farmland; varying float fieldMix;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfieldMix = farmland;');
+      shader.fragmentShader = 'varying float fieldMix;\n' + yamunaFields + '\n' + shader.fragmentShader;
+    }
     shader.vertexShader = 'attribute float occlusion; varying float contactShade; varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz; contactShade = occlusion;');
     shader.fragmentShader = 'uniform vec4 plan; varying float contactShade; varying vec2 terrainXZ;\n' + shader.fragmentShader.replace(
@@ -839,6 +841,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
         vec3 paving=mix(vec3(.35,.295,.233),vec3(.55,.49,.41),max(square,access));
         float paint=max(max(square,access),tile*.74)*(1.-smoothstep(.44,.83,r));
         diffuseColor.rgb=mix(diffuseColor.rgb,paving,paint);` : ''}
+      ${agra ? 'diffuseColor.rgb = mix(diffuseColor.rgb,cropFields(p),fieldMix);' : ''}
       ${paris ? parisStreets : ''}
       ${paved || paris || precinct || quays ? pavingDetail : ''}
       ${precinct || paved ? squareInlay : ''}
@@ -870,7 +873,9 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     const lake = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), water);
     lake.rotation.x = -Math.PI / 2;
     lake.position.y = canyon ? 0.0136 : seaLevel;
-    lake.receiveShadow = true;
+    // The compressed fort would cast a block of black shadow across
+    // the bend. Keep its reflection while leaving the water sunlit.
+    lake.receiveShadow = !agra;
     if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);

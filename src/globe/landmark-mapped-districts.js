@@ -1,4 +1,3 @@
-import { DISTRICT_SCALE, AGRA_ORIGIN } from './agra-street-plan.js';
 import { douro, douroHalfWidth, yamuna } from './river-courses.js';
 import { northernLot } from './landmark-northern-streets.js';
 import { reservedQuarter } from './landmark-market-streets.js';
@@ -169,7 +168,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const [style,inner]=plans[key];
   // Keep the lower houses beyond the Nicosia ramparts in the same
   // scale as the lanes inside. Roads and footprints share this scale.
-  const unit=key==='nicosia_walls'?.00103:DISTRICT_SCALE;
+  const unit=key==='nicosia_walls'?.00103:.00155;
   const [walls,roofs,storeys,roofRise]=styles[style];
   const glass=['KL','Astana','Dubai','Tokyo','Taipei','Gulf'].includes(style);
   // The bridge spans the river from north to south along the model X
@@ -183,7 +182,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const source=data.cities[key];
   const blocks=porto?source.blocks.map(orient):source.blocks;
   const paths=porto?source.paths.map(orient):source.paths;
-  const offset=agra ? AGRA_ORIGIN : 0;
+  const offset=agra ? .54 : 0;
   const xyz=[], colors=[], uv=[], indices=[];
   const tint=new THREE.Color();
   function vertex(x,y,z,u=0,v=-1) {
