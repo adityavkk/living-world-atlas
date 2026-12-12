@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-d575224a';
+const CACHE_NAME = 'lwa-cache-17cfe64d';
 
 const PRECACHE_URLS = [
   './',
@@ -34,6 +34,7 @@ const PRECACHE_URLS = [
 const PRECACHE_MEDIA_URLS = [
   "./data/audio-music.json",
   "./data/audio-greetings.json",
+  "./data/districts.json",
   "./assets/audio/greetings/greet_ad.m4a",
   "./assets/audio/greetings/greet_ae.m4a",
   "./assets/audio/greetings/greet_af.m4a",
