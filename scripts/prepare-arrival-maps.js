@@ -50,19 +50,17 @@ async function draw(input) {
   const cache = '.cache/geo/'+region.name+(zoom === 10 ? '' : '-'+zoom);
   fs.mkdirSync(cache,{recursive:true});
   const span = region.span ?? 5;
-  // Keep the original Paris region at 1500 px beside the enlarged banks.
   const compact = region.detail && region.name !== 'paris';
-  // Resolve the actual courtyards on the last approach to Champ de Mars.
-  // Pack the intermediate survey above the regional map in the same texture.
   const seine = zoom>10 && region.name === 'paris';
-  const side = seine ? (zoom === 12 ? 201 : 384) : zoom>10 ? 1536/span : compact ? 192 : Math.min(300,Math.floor(2048/span));
-  const canvas = createCanvas(span*side,span*side), ctx = canvas.getContext('2d');
+  const pixels = region.pixels ?? span*Math.min(300,Math.floor(2048/span));
+  const side = pixels/span;
+  const canvas = createCanvas(pixels,pixels), ctx = canvas.getContext('2d');
   ctx.fillStyle = region.name === 'agra' ? '#b9a46e' : '#88975d';
   ctx.fillRect(0,0,canvas.width,canvas.height);
   if(region.name==='agra') farmland(ctx,canvas.width);
   ctx.lineJoin = ctx.lineCap = 'round';
 
-  for (let y=region.y;y<region.y+span;y++) for(let x=region.x;x<region.x+span;x++) {
+  for (let y=Math.floor(region.y);y<region.y+span;y++) for(let x=Math.floor(region.x);x<region.x+span;x++) {
     const file = cache+'/'+x+'-'+y+'.pbf';
     if (!fs.existsSync(file)) {
       const url = source.replace('{z}',zoom).replace('{x}',x).replace('{y}',y);
@@ -74,7 +72,7 @@ async function draw(input) {
     ctx.save();
     ctx.translate((x-region.x)*side,(y-region.y)*side);
     ctx.beginPath();
-    ctx.rect(0,0,side,side);
+    ctx.rect(-.45,-.45,side+.9,side+.9);
     ctx.clip();
     function trace(name,styles) {
       const layer = layers[name];
@@ -100,16 +98,22 @@ async function draw(input) {
             const p=lines[0][0];
             const tone=Math.abs((p.x*23+p.y*47)%43);
             ctx.save();
-            ctx.translate(2,1);
+            ctx.translate(2.3*side/384,1.5*side/384);
             ctx.fillStyle='#503c34';
             ctx.fill(shape,'evenodd');
             ctx.restore();
             ctx.fillStyle='rgb('+(131+tone)+',78,55)';
+            if (side>600) {
+              // Alternate zinc ridges and warm eaves, following each parcel.
+              ctx.strokeStyle='#70412d';
+              ctx.lineWidth=1.45;
+              ctx.stroke(shape);
+            }
           } else ctx.fillStyle=style;
           ctx.fill(shape,'evenodd');
         } else {
           ctx.strokeStyle=style[0];
-          ctx.lineWidth=style[1]*(seine && zoom === 14 ? 1.28 : 1);
+          ctx.lineWidth=style[1]*(seine && zoom===14 ? side/300 : region.name==='porto' ? .68 : 1);
           ctx.stroke(shape);
         }
       }
@@ -146,6 +150,12 @@ async function draw(input) {
       }
     }
     if (zoom > 10) {
+      // Where individual roof polygons end, street frontage still
+      // locates the dense terracotta terraces above the Douro.
+      if (region.name==='porto' && zoom===12) {
+        const row=['#a55e42a0',5.2];
+        trace('transportation',{minor:row,residential:row,tertiary:row,secondary:row,primary:row});
+      }
       trace('park',{other:'#517542'});
       trace('building',{other:'#995735'});
       trace('transportation',{motorway:['#f7d9a5',2],trunk:['#efd8ae',1.6],
@@ -158,7 +168,7 @@ async function draw(input) {
       // Use the mapped estuaries without widening them into inland stripes.
       trace('water',{ocean:'#205373',sea:'#205373',river:'#356c79',lake:'#407878',pond:'#407878'});
     } else {
-      const pen = region.name === 'paris' ? 1 : .66;
+      const pen = region.name === 'paris' ? 1 : region.name==='porto' ? .46 : .66;
       trace('transportation',{rail:['#726253',.8*pen],motorway:['#986e44',3.6*pen],trunk:['#986e44',2.3*pen]});
       trace('transportation',{motorway:['#ffe1a1',2.25*pen],trunk:['#ffdc97',1.45*pen],primary:['#fff0c9',1.4*pen],secondary:['#efe1c7',.95*pen]});
       trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});
@@ -188,24 +198,21 @@ async function draw(input) {
     ctx.putImageData(image,0,0);
   }
   if (zoom>10) return canvas;
-  // Pack both charts into the same request so the regional-to-quay
-  // transition cannot race a second download. Origins are bottom-left.
   let image=canvas;
   if (region.detail) {
-    const district=await draw({name:region.name, ...region.detail});
-    image=createCanvas(canvas.width+district.width,district.height);
+    const levels=[region.detail,region.middle,region.core].filter(Boolean);
+    const extent=axis=>Math.max(pixels,...levels.map(l=>l.offset[axis]+l.pixels));
+    image=createCanvas(extent(0),extent(1));
     const dst=image.getContext('2d');
     dst.fillStyle='#225577';
     dst.fillRect(0,0,image.width,image.height);
-    dst.drawImage(canvas,0,district.height-canvas.height);
-    dst.drawImage(district,canvas.width,0);
-    if (region.middle) {
-      const middle=await draw({name:region.name,...region.middle});
-      if (middle.height+canvas.height!==image.height) throw Error('Invalid arrival map packing');
-      dst.drawImage(middle,0,0);
+    dst.drawImage(canvas,0,image.height-pixels);
+    for(const level of levels) {
+      const layer=await draw({name:region.name,...level});
+      dst.drawImage(layer,level.offset[0],image.height-level.offset[1]-level.pixels);
     }
   }
-  const quality = compact ? 77 : region.name === 'agra' ? 73 : 85;
+  const quality = region.name==='porto' ? 84 : compact ? 77 : region.name === 'agra' ? 73 : 85;
   await sharp(image.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));
   console.log(region.name);
 }

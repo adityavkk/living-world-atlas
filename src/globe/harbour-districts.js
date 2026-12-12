@@ -1,4 +1,4 @@
-import { arrivalMaps } from './arrival-maps.js';
+import { arrivalMaps, chartSample } from './arrival-maps.js';
 
 function extent({detail}) {
   const factor=2 ** (detail.zoom-10);
@@ -10,13 +10,20 @@ function extent({detail}) {
 // water in blue and roads in ivory. Resolve windows and tiles within
 // those surveyed blocks as the ground sample distance falls.
 export const harbourDistricts = /* glsl */ `
-vec4 innerChart(vec2 position, bool porto, float lod) {
+vec4 innerChart(vec2 position, bool porto, vec2 dims) {
   vec3 rect=porto ? ${extent(arrivalMaps.porto_bridge)} : ${extent(arrivalMaps.statue_liberty)};
   vec2 q=(position-rect.xy)/rect.z;
   vec2 edge=min(q,1.-q);
   float coverage=smoothstep(.015,.24,min(edge.x,edge.y));
-  vec2 uv=vec2(mix(960./2496.,1.,q.x),q.y);
-  return vec4(textureLod(uArrival,uv,lod).rgb,coverage);
+  vec3 detail=${chartSample(arrivalMaps.porto_bridge.detail,'q')};
+  if (!porto) return vec4(detail,coverage);
+  vec3 estuary=${extent({detail:arrivalMaps.porto_bridge.middle})};
+  vec2 middle=(position-estuary.xy)/estuary.z;
+  vec3 streets=${chartSample(arrivalMaps.porto_bridge.middle,'middle')};
+  float reach=max(abs(q.x-.5),abs(q.y-.5));
+  float variation=noise3(vec3(q*8.,.61))-.5;
+  float district=1.-smoothstep(.12,.493,reach+variation*.12);
+  return vec4(mix(streets,detail,district),1.-smoothstep(.18,.49,length(middle-.5)));
 }
 
 vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
@@ -28,9 +35,9 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
   // Keep their orientation at river level. Resolve just the lamps within
   // those lots, without bending a second grid of roofs across the town.
   if(porto){
-    float roof=brick*(1.-smoothstep(.375,.69,ink.r));
+    float roof=smoothstep(.13,.205,ink.r-ink.g)*(1.-smoothstep(.345,.505,ink.r));
     float trees=smoothstep(.007,.08,ink.g-ink.r);
-    float road=smoothstep(.65,.94,ink.r);
+    float road=smoothstep(.519,.846,ink.r);
     vec2 lamps=km*vec2(108.,90.);
     float grain=hash31(vec3(floor(lamps),1.8));
     float clear=1.-smoothstep(.38,1.22,length(fwidth(lamps)));
@@ -40,12 +47,12 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
       float terraces=noise3(vec3(km*19.,.27));
       float bulb=mix(.056,.016+.105*grain*grain,clear)*(.51+.98*terraces);
       vec3 walls=mix(vec3(.038,.054,.081),vec3(.012,.033,.052),trees);
-      walls=mix(walls,vec3(.071,.027,.023),roof);
-      walls+=vec3(.82,.44,.14)*(road*(.042+.075*terraces)+bulb*(.54*roof+.44*road+.12));
+      walls=mix(walls,vec3(.057,.038,.039),roof);
+      walls+=vec3(.82,.44,.14)*(road*(.044+.075*terraces)+bulb*(.71*roof+.44*road+.12));
       return mix(walls,vec3(.009,.045,.087),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);
-    walls=mix(walls,vec3(.395,.122,.058)*(.91+.18*mix(.5,grain,clear)),roof);
+    walls=mix(walls,vec3(.326,.177,.119)*(.91+.18*mix(.5,grain,clear)),roof);
     walls=mix(walls,vec3(.52,.425,.29),road);
     return mix(walls,vec3(.025,.119,.158),water);
   }

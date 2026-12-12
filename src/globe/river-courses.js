@@ -1,4 +1,4 @@
-import { widthKm } from '../data/agra-plan.js';
+import { widthKm, regionKm } from '../data/agra-plan.js';
 import { MathUtils } from 'three';
 
 const { smoothstep } = MathUtils;
@@ -94,6 +94,8 @@ float parcelSeed(vec2 k) {
 
 vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
   vec2 uv=.5+p*(2.45/${widthKm.toFixed(1)});
+  vec2 outer=.5+p*(2.45/${regionKm.toFixed(1)});
+  float wide=texture2D(agraStreets,outer).g;
   float ink=texture2D(agraStreets,uv).r;
   float edge=1.-smoothstep(.41,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
   // The lower mip records the connected wards even when the streets
@@ -120,7 +122,10 @@ vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
   float suburb=smoothstep(.10,.91,density+.22*(ward-.5));
   vec3 ground=mix(soil,town,suburb);
   ground=mix(ground,vec3(.77,.617,.405),road*.83);
-  return mix(soil,ground,edge);
+  float outlying=1.-smoothstep(.38,.5,length(outer-.5));
+  vec3 plain=mix(soil,town,smoothstep(.06,.59,wide)*outlying);
+  plain=mix(plain,vec3(.694,.534,.322),smoothstep(.66,.98,wide)*outlying);
+  return mix(plain,ground,edge);
 }
 
 vec3 cropFields(vec2 p) {
@@ -150,11 +155,14 @@ vec3 cropFields(vec2 p) {
   vec2 farms=valley*vec2(1.19,1.86);
   if (sin(valley.x*.53-.21*valley.y)+.62*cos(valley.y*.64)<0.)
     farms=mat2(.52,-.854,.854,.52)*farms;
+  // Offset the lengths and boundaries of each irrigation strip.
+  farms.x += parcelSeed(vec2(floor(farms.y),19.))*.86;
   float farm=parcelSeed(floor(farms));
+  farm=.57*farm+.43*parcelSeed(floor(mat2(.37,.23,-.23,.37)*valley+vec2(.2,.7)));
   vec3 straw=mix(vec3(.145,.192,.073),vec3(.48,.353,.168),farm);
   float canal=min(abs(fract(farms.x)-.5),abs(fract(farms.y)-.5));
   straw*=.82+.18*smoothstep(.0,.038+pixel,canal);
-  float beltTint=parcelSeed(floor(rows*.48));
+  float beltTint=.5+.25*sin(valley.x*1.25+.3*valley.y)+.25*sin(.43*valley.x-.51*valley.y);
   straw=mix(straw,vec3(.51,.416,.24),.09+.32*beltTint);
   soil=mix(soil,straw,smoothstep(.001,.068,pixel));
   return valleyOutskirts(p,soil,pixel);

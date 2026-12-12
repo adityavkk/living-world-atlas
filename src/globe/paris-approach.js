@@ -1,4 +1,4 @@
-import { arrivalMaps } from './arrival-maps.js';
+import { arrivalMaps, chartSample } from './arrival-maps.js';
 import { paris } from './harbour-flight.js';
 
 // In the packed chart the right-hand square is the high-resolution
@@ -32,21 +32,19 @@ vec2 seineBanks(vec2 km) {
 
 vec4 parisChart(vec2 km, vec2 dims) {
   km=seineBanks(km);
-  // Three co-registered surveys, packed together. Sample at the
-  // footprint of a screen pixel, with a soft overlap before each edge.
+  // The central survey resolves individual eaves until the 3D
+  // facades and their shadows take over. Keep lights and street
+  // lines on the same plot across all three resolutions.
   vec2 q=${survey(arrivalMaps.eiffel_tower.detail)};
   vec2 mid=${survey(arrivalMaps.eiffel_tower.middle)};
-  float side=2.*dims.y-dims.x;
-  vec2 edge=min(q,1.-q);
-  float detail=smoothstep(.01,.18,min(edge.x,edge.y))*(1.-smoothstep(1.75,5.2,length(km)));
-  vec2 uv=vec2(1.-(1.-q.x)*dims.y/dims.x,q.y);
-  vec2 suburbs=vec2(0.,1.)+(mid-vec2(0.,1.))*side/dims;
-  float lod=max(0.,log2(max(.001,length(fwidth(q))*dims.y*.53)));
-  float midLod=max(0.,log2(max(.001,length(fwidth(mid))*side*.56)));
-  vec3 ink=mix(textureLod(uArrival,suburbs,midLod).rgb,textureLod(uArrival,uv,lod).rgb,detail);
-  edge=min(mid,1.-mid);
-  float coverage=smoothstep(.01,.2,min(edge.x,edge.y))*(1.-smoothstep(4.,12.,length(km)));
-  return vec4(ink,coverage*(1.-smoothstep(20.,85.,uHarbour.w)));
+  vec2 core=${survey(arrivalMaps.eiffel_tower.core)};
+  float inner=1.-smoothstep(.59,1.37,length(km));
+  float detail=1.-smoothstep(1.75,4.08,length(km));
+  vec3 roofs=mix(${chartSample(arrivalMaps.eiffel_tower.detail,'q')},
+      ${chartSample(arrivalMaps.eiffel_tower.core,'core')},inner);
+  vec3 ink=mix(${chartSample(arrivalMaps.eiffel_tower.middle,'mid')},roofs,detail);
+  float coverage=1.-smoothstep(3.,12.,length(km));
+  return vec4(ink,coverage*(1.-smoothstep(14.,112.,uHarbour.w)));
 }
 
 // Keep the central reach and its street scale while the optional chart
@@ -101,7 +99,7 @@ vec3 parisLights(vec2 km, vec3 ink, float night) {
     return mix(ground,mix(vec3(.005,.028,.067),vec3(.004,.015,.042),rise),river);
   }
   // Match the limestone, zinc and shaded courtyards of the meshes.
-  vec3 zinc=mix(vec3(.123,.142,.16),vec3(.374,.363,.327),zincTone);
+  vec3 zinc=mix(vec3(.086,.109,.143),vec3(.381,.374,.36),zincTone);
   vec3 blocks=mix(vec3(.438,.377,.298),zinc,roof);
   blocks=mix(blocks,vec3(.074,.073,.068),shadow);
   blocks=mix(blocks,vec3(.423,.363,.273),.68*rise);

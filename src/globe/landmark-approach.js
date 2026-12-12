@@ -1,5 +1,5 @@
 import { paris as parisFlight } from './harbour-flight.js';
-import { bayChartGLSL } from './tonkin-coast.js';
+import { shoreGLSL } from './tonkin-coast.js';
 import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL, yamunaGLSL, yamunaFields } from './river-courses.js';
 import * as THREE from 'three';
 
@@ -42,7 +42,7 @@ export function approachLayer(uniforms) {
       uniform highp sampler3D grain;
       ${yamunaGLSL}
       ${yamunaFields}
-      ${bayChartGLSL}
+      ${shoreGLSL}
       // The farm and orchard pattern remains available before any regional
       // texture arrives. Sample at the river's scale so the land and water
       // move together as the camera passes through the cloud deck.
@@ -60,15 +60,15 @@ export function approachLayer(uniforms) {
 
       vec3 tonkinMoonlight(float coast,vec2 bay) {
         float shelf=smoothstep(-.32,.012,coast);
-        float ridge=texture(grain,vec3(.27*bay,.48)).r;
+        float ridge=texture(grain,vec3(.14*bay,.48)).r;
         vec3 channel=vec3(.006,.042,.103)+vec3(.006,.049,.020)*shelf;
-        vec3 cape=vec3(.087,.157,.09)*(.54+.97*ridge);
+        vec3 cape=vec3(.087,.157,.09)*(.73+.62*ridge);
         float rim=smoothstep(-.011,.005,coast)*(1.-smoothstep(.005,.023,coast));
         cape+=vec3(.087,.096,.086)*rim*(.27+.73*ridge);
         return mix(channel,cape,smoothstep(-.006,.012,coast));
       }
       float moonlitCoast(float height){
-        return .90*(1.-smoothstep(1.963,2.135,height));
+        return .66*(1.-smoothstep(2.005,2.15,height));
       }
 
       void main(){
@@ -182,16 +182,16 @@ export function approachLayer(uniforms) {
           }
           if(limestoneBay>.5) {
             vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
-            float coast=bayChart(bay);
+            float coast=tonkinShore(bay);
             // Use one broad land/sea blend. Revealing a narrow strip of
             // terrain early produces a bright fringe around the shoreline.
-            high=smoothstep(1.81+rim,2.04+rim,altitude);
+            high=smoothstep(1.865+rim,2.153+rim,altitude);
             float shallows=smoothstep(-.33,.08,coast);
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
             vec3 cape=mix(sea,land,smoothstep(-.012,.032,coast));
             cape=mix(cape,tonkinMoonlight(coast,bay),night);
-            float relief=mix(.79*(1.-smoothstep(1.93,2.01,altitude)),moonlitCoast(altitude),night);
+            float relief=mix(.58*(1.-smoothstep(1.98,2.098,altitude)),moonlitCoast(altitude),night);
             map=mix(map,cape,relief);
             fog*=.34;
           }
@@ -248,15 +248,6 @@ export function approachLayer(uniforms) {
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);
           alpha=sky+backdrop;
-        }
-        // Continue the same lift when the globe renders directly to
-        // the canvas above the shared pass. Ease out in orbit.
-        if (night>.5 && limestoneBay>.5 && surface>=1.) {
-          vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
-          float moon=moonlitCoast(altitude)*(1.-alpha);
-          vec3 lit=tonkinMoonlight(bayChart(bay),bay);
-          color=(color*alpha+lit*moon)/max(.0001,alpha+moon);
-          alpha+=moon;
         }
         // Adapt to moonlight as the local shoreline emerges. Attenuate
         // just the remaining scene contribution, leaving the globe and

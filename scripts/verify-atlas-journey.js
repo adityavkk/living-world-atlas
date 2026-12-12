@@ -158,6 +158,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     assert.equal(pending[i].url,'assets/textures/'+name+'-arrival.webp');
     assert.deepEqual(layers.uniforms.uArrivalTile.value.toArray(),[x,y,0]);
     assert.equal(layers.uniforms.uArrivalSpan.value,span);
+    assert.equal(layers.uniforms.uArrivalWidth.value,arrivalMaps[id].pixels ?? 0);
     if (i === 0) continue;
     const image = texture();
     pending[i].ready(image);
@@ -216,10 +217,25 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const {width,height,data}=plan.image;
   const cover=[0,0];
   for (let y=0;y<height;y++) for (let x=0;x<width;x++) {
-    if (data[y*width+x]>105) cover[Number(x>=width/2)]++;
+    if (data[2*(y*width+x)]>105) cover[Number(x>=width/2)]++;
   }
-  assert(cover[0]>cover[1]*1.3 && cover[1]>data.length*.02, 'Agra wards lost their mapped footprint');
+  assert(cover[0]>cover[1]*1.3 && cover[1]>width*height*.02, 'Agra wards lost their mapped footprint');
   plan.dispose();
+}
+
+// Each detail level must have its own non-overlapping texel range.
+// The globe and the local projection share these offsets.
+for (const chart of Object.values(arrivalMaps)) {
+  if (!chart.detail) continue;
+  const placed=[{offset:[0,0],pixels:chart.pixels}];
+  for (const level of [chart.detail,chart.middle,chart.core].filter(Boolean)) {
+    const {offset:[x,y],pixels:n}=level;
+    assert(n>0 && x>=0 && y>=0 && Math.max(x,y)+n<=4096);
+    for (const {offset:[u,v],pixels:m} of placed) {
+      assert(x+n<=u || u+m<=x || y+n<=v || v+m<=y,chart.name+' surveys overlap');
+    }
+    placed.push(level);
+  }
 }
 
 // Paris previously dissolved a kilometre of streets over tens of kilometres
@@ -231,9 +247,9 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const port = harbourOf(imagery.destination);
   // Keep the peripheral survey under the district until its last
   // feathered edge. A crop here makes a visible ring on both journeys.
-  const { middle, detail } = arrivalMaps.eiffel_tower;
+  const { middle, detail, core } = arrivalMaps.eiffel_tower;
   const lat=port.lat*Math.PI/180;
-  for (const [region,reach] of [[middle,12],[detail,4]]) {
+  for (const [region,reach] of [[middle,12],[detail,4],[core,1.36]]) {
     const n=2**region.zoom;
     const east=(.5+port.lon/360)*n-region.x;
     const south=(.5-Math.asinh(Math.tan(lat))/(2*Math.PI))*n-region.y;
@@ -407,6 +423,9 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   }
   console.log('Porto and Liberty north and scale aligned across 496 harbour camera poses');
   regionalImagery.destination='ha_long_bay';
+  const crossing=flightProfile(null,false,true,true).pose(2.06,.71,.35,.1,true);
+  assert(crossing.showDistrict && crossing.pitch<1.45,'Hạ Long must show the cliffs from above the bay');
+
   const eye = new PerspectiveCamera(46,1.6);
   for (const night of [true,false]) for (const loaded of [0,1]) {
     regionalImagery.uniforms.uArrivalTile.value.z=loaded;

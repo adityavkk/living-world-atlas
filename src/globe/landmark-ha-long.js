@@ -104,14 +104,14 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
   shoreVillage(put,height,seaLevel);
   const {sin, cos, PI} = Math;
   const positions=[], colors=[], indices=[], color=new Color();
-  const profile=[[-.14,.83],[.035,.78],[.086,1],[.34,.93],[.59,.85],[.71,.78],[.80,.69],[.97,.37],[1,0]];
+  const profile=[[-.14,.83],[.035,.78],[.086,1],[.34,.93],[.59,.90],[.71,.86],[.80,.76],[.97,.38],[1,0]];
   function tower(x,z,r,h,seed) {
     const steps=r<.04?8:r<.08?12+quality*2:18+quality*5;
-    const lean=.45*sin(seed*21), aspect=.71+.28*cos(seed*4);
+    const lean=.27*sin(seed*21), aspect=.71+.28*cos(seed*4);
     for(let i=0;i<steps;i++){
       const angle=i*2*PI/steps;
       const crag=1+.16*sin(3*angle+seed)+.12*cos(5*angle-seed)+.061*sin(11*angle+seed);
-      const ridge=.61+.25*sin(2*angle+seed)+.127*cos(7*angle);
+      const ridge=.72+.18*sin(2*angle+seed)+.098*cos(7*angle);
       const stratum=sin(13*angle+seed)*.075;
       const start=positions.length/3;
       for(let j=0;j<profile.length;j++) {
@@ -141,7 +141,7 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
   let count=0;
   function islet(x,z,r,h,seed) {
     if(shoreOffset(x,z)>-r*.68)return;
-    tower(x,z,r,h,seed);
+    tower(x,z,r,h*1.42,seed);
     count++;
   }
   ridges.forEach(([x,z,r,h],i)=>{

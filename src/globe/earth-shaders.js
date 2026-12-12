@@ -84,7 +84,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform vec3 uChartCell[4];
   uniform sampler2D uArrival;
   uniform vec3 uArrivalTile;
-  uniform float uArrivalSpan;
+  uniform float uArrivalSpan, uArrivalWidth;
   uniform vec4 uHarbour;
   uniform mat3 uHarbourPlane;
   uniform vec3 uTile[4];
@@ -182,6 +182,10 @@ export const EARTH_FRAG = /* glsl */ `
     return base * mix(1., clamp(ratio, .43, 1.92), fade);
   }
 
+  vec3 surveyInk(vec2 q,vec2 origin,float side,vec2 dims) {
+    float lod=max(0.,log2(max(.001,length(fwidth(q))*side*.54)));
+    return textureLod(uArrival,(origin+clamp(q,0.,1.)*side)/dims,lod).rgb;
+  }
   ${harbourDistricts}
   ${parisDistrict}
   void main() {
@@ -355,16 +359,14 @@ export const EARTH_FRAG = /* glsl */ `
       float coverage = 1.-smoothstep(.14,.49,radius);
       float ratio = max(footprint.x,footprint.y);
       ivec2 dims = textureSize(uArrival,0);
-      bool packedPort = dims.x > dims.y;
-      float width = float(packedPort ? dims.x-dims.y : dims.x);
+      bool packedPort = uArrivalWidth > 0.;
+      float width = packedPort ? uArrivalWidth : float(dims.x);
       if (packedPort && abs(uHarbour.z)>.0001) {
         if (uHarbour.w>.5) {
           if (uHarbour.w<85.) districtInk=parisChart(harbourKm,vec2(dims));
         } else {
           vec2 pos = vec2(harbourUV.x,north+.5)*1024.;
-          vec2 spanKm=uHarbour.z>0. ? vec2(.0072) : vec2(.0193);
-          float lod=max(0.,log2(max(.001,length(fwidth(harbourKm)/spanKm)*.707)));
-          districtInk = innerChart(pos,uHarbour.z>0.,lod);
+          districtInk = innerChart(pos,uHarbour.z>0.,vec2(dims));
         }
       }
       if (packedPort) inset*=vec2(width)/vec2(dims);
@@ -685,7 +687,7 @@ export const EARTH_FRAG = /* glsl */ `
           if (uHarbour.w>.5) {
             slate=mix(vec3(.011,.023,.046),vec3(.015,.032,.067),district);
             lamps*=mix(.48,1.,road);
-            float region=smoothstep(35.,145.,uHarbour.w);
+            float region=smoothstep(15.,218.,uHarbour.w);
             slate=mix(slate,moonlitTerrain,region*(1.-.32*district));
             // Beyond individual roofs the lights of whole blocks merge.
             // Retain the mapped settlement pattern through that octave.

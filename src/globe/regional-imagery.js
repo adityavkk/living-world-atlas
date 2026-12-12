@@ -178,6 +178,7 @@ export class RegionalMap {
     this.uniforms = {
       uArrival: { value: base },
       uArrivalTile: { value: new Vector3() },
+      uArrivalWidth: { value: 0 },
       uArrivalSpan: { value: 5 },
       uHarbour: { value: new Vector4(0,0,0,0) },
       uHarbourPlane: { value: new Matrix3() },
@@ -200,6 +201,7 @@ export class RegionalMap {
       this.active = region;
       const ticket = this.ticket = {};
       const span = region.span ?? 5;
+      this.uniforms.uArrivalWidth.value = region.pixels ?? 0;
       this.uniforms.uArrivalSpan.value = span;
       this.uniforms.uArrivalTile.value.set(region.x,1024-region.y-span,0);
       this.cancelInset = this.chart.loader.load(arrivalURL(region), texture => {

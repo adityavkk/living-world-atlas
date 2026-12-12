@@ -84,7 +84,7 @@ export class LandmarkFlight {
     const regionalRange = d * 1.16 * Math.exp(-1.45 * (descent + dive));
     // Keep one map scale while the silhouettes resolve into limestone.
     const bay = this.imagery?.destination === 'ha_long_bay';
-    const approach = bay ? 1 - smoothstep(d,1.978,night ? 2.15 : 2.12) : 0;
+    const approach = bay ? 1 - smoothstep(d,2.07,2.26) : 0;
     const range = lerp(regionalRange,d*BAY_KM_PER_UNIT*GLOBE_RADIUS/6371,approach);
 
     // The regional lights have a coarser footprint than the local street maps.
@@ -142,7 +142,10 @@ export class LandmarkFlight {
   draw(renderer, local, frame, distance, back, night) {
     // Both views are available along the moving front of the cloud.
     // Each ray reaches just one surface, depending on the cloud height.
-    this.surface.value = smoothstep(distance, 1.735, 2.035);
+    // Let the real karst towers break through as soon as the globe
+    // reaches the scale of the bay, on the same tilted camera.
+    const bay = this.imagery?.destination === 'ha_long_bay';
+    this.surface.value = smoothstep(distance, 1.735, bay ? 2.17 : 2.035);
     if (this.surface.value <= 0) return false;
     this.pose(local, frame, back, night);
     this.range = this.camera.position.length() - GLOBE_RADIUS;

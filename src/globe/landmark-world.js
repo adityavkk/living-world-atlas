@@ -435,7 +435,7 @@ export class LandmarkWorld {
   setLight(night) {
     this.night = night;
     this.uniforms.night.value = Number(night);
-    this.profile = flightProfile(this.port, this.uniforms.floodplain.value, night);
+    this.profile = flightProfile(this.port, this.uniforms.floodplain.value, night, this.uniforms.limestoneBay.value);
     const style=this.land.district;
     const [horizon,sky,cloudBase] = this.land.underwater || !style ? atmosphere(this.land.habitat)
       : style==='mansard' ? [0xb7c9d4,0x3377ac,.5]

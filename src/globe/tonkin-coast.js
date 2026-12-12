@@ -91,29 +91,3 @@ export const ridges=[
   [1.028,.201,.047,.073],[1.14,.123,.076,.094],[1.278,.142,.118,.149],
   [.964,.74,.059,.077],[1.043,.813,.104,.118],[.436,.868,.062,.057]
 ];
-
-// Print outlines of the same ridges on the airborne chart. Cull by
-// sector so the flight shader only visits the nearby tower silhouettes.
-const sectors = new Map();
-for (const [i,[x,z,r]] of ridges.entries()) {
-  if (shoreOffset(x,z)>-r*.68) continue;
-  const key=Math.floor(x*2);
-  if (!sectors.has(key)) sectors.set(key,[]);
-  const group=sectors.get(key);
-  group.push([x,z,r,.71+.28*Math.cos((i+1)*4)]);
-  if (r>.05) group.push([x+1.02*r*cos(i*2.4),z+.94*r*sin(i*2.4),r*.59,.71+.28*cos((i+3.6)*4)]);
-}
-
-export const bayChartGLSL=shoreGLSL+`
-float bayChart(vec2 p) {
-  float land=tonkinShore(p);
-  // Fracture each chain along its own coves and saddles. The outer
-  // lobes follow the same companion crags as the local relief.
-  vec2 q=p+.012*sin(p.yx*79.+p*21.)+.006*cos(p*173.-p.yx*102.);
-  float stone=-1.;
-  ${[...sectors].map(([i,group])=>`
-  if(abs(p.x-(${num(i*.5+.25)}))<.52) {
-    ${group.map(([x,z,r,aspect])=>`stone=max(stone,${num(r)}-length((q-vec2(${num(x)},${num(z)}))*vec2(1.,${num(1/aspect)})));`).join('\n    ')}
-  }`).join('')}
-  return max(land,stone);
-}`;
