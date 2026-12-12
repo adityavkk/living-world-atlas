@@ -10,6 +10,7 @@
 
 import http from 'node:http';
 import fs from 'node:fs';
+import { waitForWs } from '../scripts/chrome-endpoint.js';
 import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
@@ -153,22 +154,6 @@ class CDPClient {
   close() {
     try { this.ws?.close(); } catch {}
   }
-}
-
-async function waitForWs(port, timeoutMs = 15000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
-      if (res.ok) {
-        const list = await res.json();
-        const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
-        if (page) return page.webSocketDebuggerUrl;
-      }
-    } catch {}
-    await sleep(150);
-  }
-  throw new Error('Timed out waiting for Chrome DevTools');
 }
 
 async function measureFps(cdp, durationMs = 1400) {
@@ -828,13 +813,12 @@ async function main() {
   await sleep(350);
   const chromePath = findChrome();
   const { server, port } = await startServer(distDir);
-  const debugPort = 9522 + Math.floor(Math.random() * 350);
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-cdp-'));
   const isHeadlessShell = chromePath.endsWith('chrome-headless-shell');
 
   const chrome = spawn(chromePath, [
     ...(isHeadlessShell ? [] : ['--headless=new']),
-    `--remote-debugging-port=${debugPort}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${userDataDir}`,
     '--use-gl=angle',
     '--use-angle=metal',
@@ -852,7 +836,7 @@ async function main() {
   const audioMusicUrls = [];
 
   try {
-    const wsUrl = await waitForWs(debugPort);
+    const wsUrl = await waitForWs(userDataDir);
     const cdp = new CDPClient(wsUrl);
     await cdp.connect();
     await cdp.send('Page.enable');
