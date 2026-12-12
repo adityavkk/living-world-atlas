@@ -18,7 +18,13 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   assert.deepEqual(regionalTiles(90, 0), [7, 8, 23, 24]);
   assert.deepEqual(regionalTiles(-90, 0), [103, 104, 119, 120]);
   const pending = [], base = {}, imagery = new RegionalImagery(base);
-  imagery.loader.load = (url, ready) => pending.push(ready);
+  let cancelled = 0;
+  const primary = [];
+  imagery.loader.load = (url, ready, fail, priority) => {
+    if (priority === 'high') primary.push(url);
+    pending.push(ready);
+    return () => cancelled++;
+  };
   let live = 0;
   const finish = () => {
     for (const ready of pending.splice(0).reverse()) {
@@ -27,6 +33,9 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     }
   };
   imagery.focus(51, 0, true);
+  assert.deepEqual(primary, ['assets/textures/relief/august-024.webp']);
+  imagery.focus(-45, 168, true);
+  assert.equal(cancelled, 4, 'Old neighbourhood downloads were not cancelled');
   for (const country of countries) {
     for (const { lat, lon } of country.landmarks) {
       imagery.focus(lat, lon, true);

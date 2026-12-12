@@ -307,6 +307,23 @@ export const EARTH_FRAG = /* glsl */ `
       }
     }
 
+    // Metropolitan footprints from the globe's city-light map help carry
+    // dense settlements through regional daylight zoom. Apply only on land
+    // below roughly one source texel per pixel, keeping thematic maps clear.
+    if(detail>.02 && uLensOpacity<.01 && dayBoostClamped>.02 && landMask>.3 && texMix>.99) {
+      vec3 light = textureLod(uNightMap,uv,0.).rgb;
+      float built = smoothstep(.025,.52, light.r - .45*light.b);
+      if (built>.001) {
+        float district = noise3(p*955.+vec3(11.1,2.7,.5));
+        float roofs = noise3(p*5230.+district*1.3);
+        float grain = noise3(p*16300.);
+        float density = smoothstep(.14,.76,built+.48*(district-.5)+.31*(roofs-.5));
+        vec3 town = vec3(.27,.242,.215)*(.57+.53*roofs+.32*grain);
+        town = mix(town,vec3(.108,.137,.145),.75*smoothstep(.73,.89,district));
+        dayAlbedo = mix(dayAlbedo,town, .77*detail*density*dayBoostClamped*landMask);
+      }
+    }
+
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
     vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength + microSlope * 0.28);
     // Blend water shading normal smoothly toward exact analytical sphere normal p
@@ -459,24 +476,11 @@ export const EARTH_FRAG = /* glsl */ `
               float block = noise3(pRot*3100. + vec3(2.3,5.1,3.2)*district);
               float frontage = smoothstep(.27,.78, .41*district + .59*block);
 
-              // Dual-scale jittered 3D pinpoint streetlamps & suburban town constellations (0 extra noise3!)
-              vec3 gA = pRot * 1380.0;
-              vec3 idA = floor(gA);
-              vec3 fA = fract(gA) - 0.5;
-              float rA = hash31(idA);
-              vec3 jitA = vec3(
-                rA - 0.5,
-                hash31(idA + vec3(19.1, 7.3, 3.7)) - 0.5,
-                hash31(idA + vec3(5.2, 23.8, 11.4)) - 0.5
-              ) * 0.52;
-              float dotA = (1. - smoothstep(0.06, 0.32, length(fA - jitA))) * smoothstep(0.56 - cityDensity * 0.50, 0.72 - cityDensity * 0.50, rA);
-
-              vec3 gB = pRot.yzx * 2350.0;
-              vec3 idB = floor(gB);
-              vec3 fB = fract(gB) - 0.5;
-              float rB = hash31(idB + vec3(41.0, 13.0, 29.0));
-              float dotB = (1. - smoothstep(0.07, 0.34, length(fB))) * smoothstep(0.62 - cityDensity * 0.52, 0.78 - cityDensity * 0.52, rB);
-
+              // Sample a continuous light field instead of points on a
+              // projected grid. Cell positions never form rows at low orbit.
+              vec3 warped = pRot*6280. + vec3(block,district,w)*1.63;
+              float dotA = smoothstep(.64,.88,noise3(warped));
+              float dotB = smoothstep(.68,.91,noise3(warped.zxy*1.67 + 3.4));
               float metroCore = pow(cityDensity, 1.65) * 0.48;
               float filaments = .19 + .54*frontage + metroCore*(.45 + .55*district);
               float sparks = (.44 + .69*frontage) *

@@ -1965,7 +1965,7 @@ export class GlobeEngine {
     const phCloud = makeSolidTexture(0, 0, 0, 255);
     this._placeholderTextures.push(phDay, phNight, phSpec, phNorm, phCloud);
 
-    this.regionalImagery = new RegionalImagery(phDay);
+    this.regionalImagery = new RegionalImagery(phDay, this.containerEl);
     const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 256, 128);
     this._earthUniforms = {
       ...this.regionalImagery.uniforms,
@@ -7034,10 +7034,11 @@ export class GlobeEngine {
   _renderFrame(nowMs) {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this._lastFrameMs) / 1000));
     this._lastFrameMs = nowMs;
-    if (!this._landmarkPresentation && this.camDist < 16 && this.lens === 'satellite') {
+    const regional = !this._landmarkPresentation && this.camDist < 16 && this.lens === 'satellite';
+    if (regional) {
       this.regionalImagery?.focus(this.camLat, this.camLon);
     }
-    this.regionalImagery?.update(dt);
+    this.regionalImagery?.update(dt, regional);
     if (this._landmarkPresentation) {
       // Lighting is shared with the district even while navigation is paused.
       this._updateSunUniforms(1 - Math.exp(-5 * dt));

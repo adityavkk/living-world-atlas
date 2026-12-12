@@ -1,5 +1,6 @@
 import { petronas, bayterek } from './skyline-icons.js';
 import * as THREE from 'three';
+import { halongIslands } from './halong-islands.js';
 import { waterside } from './waterside-parts.js';
 
 import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree, addMiniTorii } from './primitives.js';
@@ -74,33 +75,6 @@ function crag(ctx, x, z, radius, height, seed, terrain, foliage) {
         0.010 + dy * height, z + dz * radius, 1.2, 1.7, 1, seed);
     }
   }
-}
-
-// Share normals around the limestone flutes, including the closing seam. Wet
-// rock fades into pale calcite above the notch cut by the tide.
-function halongCliff(rings, seed) {
-  const count = rings[0].length;
-  const xyz = [], tint = [], triangles = [];
-  const wet = new THREE.Color(0x607681), dry = new THREE.Color(0xc9c8bf);
-  const stone = new THREE.Color();
-  rings.forEach((ring, row) => ring.forEach(([x, y, z], i) => {
-    const a = TWO_PI * i / count;
-    const streak = Math.sin(11 * a + seed + y) + 0.6 * Math.sin(6 * a - seed + 2 * y);
-    const seam = Math.sin(37 * y + 2 * x - z + seed);
-    stone.copy(wet).lerp(dry, THREE.MathUtils.smoothstep(y, 0.025, 0.24))
-      .multiplyScalar(0.93 + 0.12 * streak + 0.07 * seam);
-    xyz.push(x, y, z);
-    tint.push(stone.r, stone.g, stone.b);
-    if (row === 0) return;
-    const u = row * count + i, v = row * count + (i + 1) % count;
-    triangles.push(u - count, v - count, u, u, v - count, v);
-  }));
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(xyz, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-  geo.setIndex(triangles);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 export const builders = {
@@ -1418,64 +1392,7 @@ export const builders = {
   ha_long_bay(ctx) {
     const { hi } = ctx;
     addCyl(ctx, 0.148, 0.152, 0.012, hi ? 64 : 32, 'turquoise');
-    // Sea caves at the waterline undercut the foot of the fluted limestone.
-    // Adjacent bands share every vertex, including the irregular forest edge.
-    // Each stack has a distinct summit offset and shoulder width.
-    const islands = [[-0.082, -0.028, 0.047, 0.140, -0.32, 1.17], [-0.035, -0.077, 0.045, 0.211, 0.20, 0.77],
-      [0.022, -0.087, 0.034, 0.113, 0.21, 0.92], [0.083, -0.017, 0.046, 0.172, 0.36, 1.08],
-      [-0.104, 0.047, 0.024, 0.068, -0.23, 0.91], [0.051, -0.019, 0.024, 0.085, -0.33, 0.81],
-      [0.093, 0.040, 0.021, 0.054, 0.17, 1.22]];
-    islands.forEach(([x, z, r, h, offset, shoulder], index) => {
-      const seed = index * 2.6 + 1;
-      const count = hi ? 56 : 24;
-      const wall = [[0, 0.81], [0.038, 0.78], [0.092, 1], [0.15, 0.95],
-        [0.23, 0.98], [0.31, 0.92], [0.34, 0.96], [0.44, 0.93], [0.52, 0.86],
-        [0.56, 0.91], [0.64, 0.83], [0.70, 0.81], [0.77, 0.75]];
-      const crown = wall.length - 1;
-      const profile = wall.concat([[0.85, 0.65], [0.91, 0.54], [0.97, 0.35], [1, 0.14]]);
-      const rings = profile.map(([t, width]) => Array.from({ length: count }, (_, i) => {
-        const a = TWO_PI * i / count;
-        const ridge = Math.sin(3 * a + seed) * 0.15 + Math.cos(5 * a - seed + t) * 0.085
-          + 0.068 * Math.sin(9 * a + 3 * t) + 0.036 * Math.sin(16 * a + seed + 6 * t);
-        const taper = 1 + (shoulder - 1) * THREE.MathUtils.smoothstep(t, 0.24, 0.88);
-        const radius = width * taper * (1 + ridge + 0.056 * Math.sin(4 * a + 17 * t + seed));
-        const lean = t * (offset + 0.10 * Math.sin(t * 5 + seed));
-        const treeLine = Math.min(0.55 * t, 1.04 - t) * (0.21 * Math.sin(3 * a + seed + t)
-          + 0.075 * Math.sin(7 * a + seed) + 0.18 * Math.cos(a - seed));
-        return [radius * Math.sin(a) + lean, t + treeLine,
-          radius * Math.cos(a) * 0.84 + t * 0.17 * Math.sin(seed)];
-      }));
-      attachMesh(ctx, 'halong_cliff_' + index + '_' + count,
-        () => halongCliff(rings.slice(0, crown + 1), seed), 'bedrock', x, 0.012, z, 0, 0, 0, r, h, r);
-      for (const [start, end, mat] of [[crown, crown + 2, 'forestDark'], [crown + 2, crown + 4, 'emerald']]) {
-        attachMesh(ctx, 'halong_' + index + '_' + start + '_' + count,
-          () => loft(rings.slice(start, end + 1), end === profile.length - 1), mat, x, 0.012, z, 0, 0, 0, r, h, r);
-      }
-      // Drapes of vegetation follow the rock contours down from the canopy.
-      for (let j = 0; j < (hi ? 5 : 3); j++) {
-        const k = (Math.floor((index * 0.38 + j * 0.39) * count)) % count;
-        const foot = crown - 2 - (j + index) % 3;
-        const strip = rings.slice(foot, crown + 2).map((ring, level) => {
-          const [dx, dy, dz] = ring[(k + level % 2) % count];
-          const width = Math.min(0.18, 0.074 + level * 0.048);
-          if (level < 2) addPoly(ctx, 'icosa', r * width * 1.3, level ? 'emerald' : 'forestDark',
-            x + dx * r, 0.012 + dy * h, z + dz * r, 1.1, 1.25, 1, k);
-          return Array.from({ length: 6 }, (_, m) => [dx + width * Math.sin(m * TWO_PI / 6), dy,
-            dz + width * Math.cos(m * TWO_PI / 6)]);
-        });
-        attachMesh(ctx, 'halong_drape_' + index + '_' + j + '_' + count,
-          () => loft(strip, true, true), j % 2 ? 'emerald' : 'forestDark', x, 0.012, z, 0, 0, 0, r, h, r);
-      }
-      for (let i = 0; i < (hi ? 42 : 14); i++) {
-        const row = crown + i % 5;
-        const [dx, dy, dz] = rings[row][(i * 13 + index) % count];
-        const size = r * (0.125 + 0.045 * Math.sin(i * 2.11 + seed));
-        const leaf = row > crown + 2 && i % 3 === 0 ? 'emeraldLt' : ['forestDark', 'emerald', 'olive', 'emerald'][i % 4];
-        addPoly(ctx, hi ? 'dodeca' : 'icosa', size, leaf,
-          x + dx * r, 0.012 + dy * h, z + dz * r, 1.2, row === crown ? 1.65 : 0.9, 1, i);
-      }
-      addCyl(ctx, r, r, 0.001, count, 'oceanDeep', x, 0.0112 + index * 0.00007, z).scale.z = 0.85;
-    });
+    halongIslands(ctx);
 
     // A shallow junk hull with upswept ends, a raised stern and a covered cabin.
     const firstPart = ctx.group.children.length;

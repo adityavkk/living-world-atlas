@@ -168,3 +168,18 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
 @media (max-width: 740px) {
   .is-orbital-journal .v-top-left [data-action="cycle-sun"] { display: none; }
 }
+
+/* Leave the map interactive while slow regional tiles arrive. */
+.regional-loading {
+  position: absolute;
+  left: 50%;
+  top: max(106px, 15%);
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 14px;
+  color: #f8f7f1;
+  background: rgb(9 24 40 / 88%);
+  pointer-events: none;
+  font: 550 12px/1.25 var(--font-sans);
+}

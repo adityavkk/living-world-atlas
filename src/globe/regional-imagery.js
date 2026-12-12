@@ -1,4 +1,4 @@
-import { TextureLoader, SRGBColorSpace, Vector3 } from 'three';
+import { Texture, SRGBColorSpace, Vector3 } from 'three';
 
 // Blue Marble, August 2004. Tiles are row-major, starting at the NW corner
 // of the world. Match the source's north-down numbering at both poles.
@@ -11,12 +11,39 @@ export function regionalTiles(lat, lon) {
   return [first, second, first + columns, second + columns];
 }
 
+// The camera can traverse several regions while a single tile downloads.
+// Cancel obsolete images and give the tile under the crosshair priority.
+function requestTile(url, ready, fail, priority) {
+  const image = new Image();
+  image.fetchPriority = priority;
+  image.decoding = 'async';
+  image.onload = () => {
+    const texture = new Texture(image);
+    texture.needsUpdate = true;
+    ready(texture);
+  };
+  image.onerror = fail;
+  image.src = url;
+  return () => {
+    image.onload = image.onerror = null;
+    if (!image.complete) image.removeAttribute('src');
+  };
+}
+
 // Reuse the globe's existing UVs and material. Four slots bound GPU memory
 // and leave the global image underneath during pan, download or cache miss.
 export class RegionalImagery {
-  constructor(base) {
+  constructor(base, container) {
     this.base = base;
-    this.loader = new TextureLoader();
+    this.loader = { load: requestTile };
+    if (container) {
+      this.status = document.createElement('span');
+      this.status.className = 'regional-loading';
+      this.status.setAttribute('role', 'status');
+      this.status.hidden = true;
+      this.status.textContent = 'Loading terrain…';
+      container.appendChild(this.status);
+    }
     this.slots = Array.from({length: 4}, () => ({
       id: -1, texture: base, pending: null, location: new Vector3(-1, -1, 0)
     }));
@@ -29,7 +56,7 @@ export class RegionalImagery {
   focus(lat, lon, immediate = false) {
     const ids = regionalTiles(lat, lon);
     const key = ids[0];
-    if (this.active === key) return;
+    if (this.active === key && (!this.retry || performance.now() < this.retry)) return;
     if (!immediate && this.request !== key) {
       this.request = key;
       this.since = performance.now();
@@ -38,6 +65,11 @@ export class RegionalImagery {
     if (!immediate && performance.now() - this.since < 130) return;
     this.active = key;
     this.request = null;
+    this.retry = 0;
+    const x = Math.floor((lon + 180) / 22.5) % columns;
+    const y = Math.max(0, Math.min(rows - 1, Math.floor((90 - lat) / 22.5)));
+    const center = y * columns + x;
+    ids.sort((a,b) => Number(b === center) - Number(a === center));
     for (const id of ids) {
       if (this.slots.some(s => s.id === id)) continue;
       const i = this.slots.findIndex(s => !ids.includes(s.id));
@@ -46,18 +78,27 @@ export class RegionalImagery {
       slot.id = id;
       const url = 'assets/textures/relief/august-' + String(id).padStart(3, '0') + '.webp';
       const owner = slot.owner = {};
-      this.loader.load(url, texture => {
+      slot.started = performance.now();
+      slot.cancel = this.loader.load(url, texture => {
         if (slot.owner !== owner) return texture.dispose();
         texture.colorSpace = SRGBColorSpace;
         slot.pending = texture;
-      }, undefined, () => {
+      }, () => {
         // An uncached tile while offline must never blank the globe.
-        if (slot.owner === owner) slot.id = -1;
-      });
+        if (slot.owner === owner) {
+          slot.id = -1;
+          this.retry = performance.now() + 15000;
+        }
+      }, id === center ? 'high' : 'low');
     }
   }
 
-  update(dt) {
+  update(dt, visible = true) {
+    if (this.status) {
+      const loading = visible && this.slots.some(s => s.id >= 0 &&
+        s.texture === this.base && !s.pending && performance.now() - s.started > 700);
+      if (this.status.hidden === loading) this.status.hidden = !loading;
+    }
     // Avoid uploading an entire new neighbourhood in a single frame.
     let uploaded = false;
     for (let i = 0; i < this.slots.length; i++) {
@@ -75,6 +116,8 @@ export class RegionalImagery {
   clear(i) {
     const slot = this.slots[i];
     slot.owner = null;
+    if (typeof slot.cancel === 'function') slot.cancel();
+    slot.cancel = null;
     slot.pending?.dispose();
     slot.pending = null;
     if (slot.texture !== this.base) slot.texture.dispose();
@@ -84,6 +127,7 @@ export class RegionalImagery {
   }
 
   dispose() {
+    this.status?.remove();
     this.slots.forEach((_, i) => this.clear(i));
   }
 }

@@ -1721,7 +1721,21 @@ export class DossierUI {
     if (this._inspecting) {
       if (isPhoneScan() && !this._expanded) this._setExpanded(true);
       this._mountOrUpdateDiorama({ animatePop: true });
-      stage.scrollIntoView({ block: 'nearest' });
+      // The journal keeps this scroll position through a visit. On compact
+      // sheets, keep the picker and model together before including the hint.
+      const strip = stage.parentElement.querySelector('.landmarks-chip-strip');
+      let target = stage;
+      if (!this._expanded && isBottomSheetViewport() && strip?.offsetHeight) {
+        const limit = strip.getBoundingClientRect().top + stage.closest('.dossier-scroll-body').clientHeight;
+        const frame = stage.querySelector('.diorama-stage-frame');
+        if (frame.getBoundingClientRect().bottom > limit) {
+          this._setExpanded(true);
+          target = strip;
+        } else if (stage.getBoundingClientRect().bottom > limit) {
+          target = frame;
+        }
+      }
+      target.scrollIntoView({ block: 'nearest' });
     } else {
       safeGetSharedDiorama()?.unmount?.();
     }

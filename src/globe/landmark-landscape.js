@@ -1,3 +1,4 @@
+import { halongSeascape } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
 import { basaltBench, basaltCoast, cloudForest, forestEdge } from './landmark-montane.js';
@@ -303,7 +304,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const windows = { value: 0 };
 
   const lowland = ['burj_khalifa','brandenburg_gate','bayterek','shibuya','kuwait_towers','chisinau_park','nicosia_walls','riga_centre','bissau'].includes(mapped);
+  const halong = modelId === 'ha_long_bay';
   function reliefAt(x, z) {
+    if (halong) return seaLevel - .042;
     const r = hypot(x, z);
     const waves = sin(7 * x + phase + 2 * sin(4 * z)) * cos(6 * z + phase)
       + 0.46 * cos(16 * x - 9 * z + phase) + 0.22 * sin(38 * z + 21 * x + phase)
@@ -827,7 +830,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     lake.rotation.x = -Math.PI / 2;
     lake.position.y = canyon ? 0.0136 : seaLevel;
     lake.receiveShadow = true;
-    if (calm || (town || castle || setting) && quality > 0) surface = waterSurface(lake, calm);
+    if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
     if (volcanicId==='pitons') reefShallows(water);
@@ -852,6 +855,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     kinds.get(kind).push([dummy.matrix.clone(), new THREE.Color(color)]);
   }
 
+  if (halong) halongSeascape({group, put, seaLevel, quality});
   setting?.populate?.({put,height,density,quality,group,windows});
   if (!setting && !royal && !winter && !beirut && !portSite && !palace && !balkan) backdrops[modelId]?.(put, height, seaLevel);
   if (modelId === 'goree') {

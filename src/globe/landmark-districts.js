@@ -323,7 +323,7 @@ export const parisStreets = `
   ${avenuePaving}
   float edgeAA = max(.0005,fwidth(road));
   float city = smoothstep(.192,.222,r)*smoothstep(.087,.103,bank)
-             * (1.-smoothstep(.90,1.06,max(abs(p.x),abs(p.y))));
+             * (1.-smoothstep(1.47,1.87,r+.07*sin(9.*p.x+6.*p.y)));
   vec3 paving = mix(vec3(.26,.255,.24),vec3(.60,.55,.46),
                     smoothstep(-edgeAA,edgeAA,road));
   float lawn = 1.-smoothstep(.187,.202,abs(p.x));
