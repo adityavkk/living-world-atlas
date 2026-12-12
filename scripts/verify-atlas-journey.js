@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
 import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
-import { arrivalDistance, departureDistance } from '../src/globe/landmark-flight.js';
+import { arrivalDistance, departureDistance, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
@@ -121,6 +122,35 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     layers.uniforms.uTile.value.map(c => [c.x,c.y]));
   layers.dispose();
   assert.equal(released, 9);
+}
+
+// At the closest regional zoom, clipping the globe reveals the sky behind
+// it. Check the full tilted near plane and the actual regional camera speed.
+{
+  const camera = new PerspectiveCamera(42, 1, .25, 420);
+  const regionalImagery = { inParis: true, uniforms: { uParisFade: { value: 1 } } };
+  const flight = new LandmarkFlight({ camera, regionalImagery });
+  const frame = new Quaternion();
+  for (const aspect of [390/844, 812/375, 1.6]) {
+    const local = new PerspectiveCamera(46, aspect);
+    let last = 0;
+    for (let step = 0; step <= 40; step++) {
+      const distance = 1.87 + step * .011;
+      local.position.set(0, Math.cos(.23), Math.sin(.23)).multiplyScalar(distance);
+      local.lookAt(0,0,0);
+      flight.pose(local, frame, 0, true);
+      const altitude = flight.camera.position.length() - GLOBE_RADIUS;
+      assert(altitude > last && (!last || altitude < 1.16 * last), 'Night zoom discontinuity');
+      last = altitude;
+      flight.camera.updateMatrixWorld();
+      for (const x of [-1,1]) for (const y of [-1,1]) {
+        const corner = new Vector3(x,y,-1).unproject(flight.camera);
+        assert(corner.length() > GLOBE_RADIUS, 'Regional camera clipped terrain');
+      }
+    }
+  }
+  flight.dispose();
+  console.log('Night zoom and near-plane clearance passed at three aspect ratios');
 }
 
 for (const fps of [30, 60, 120]) {

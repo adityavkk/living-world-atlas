@@ -81,11 +81,18 @@ export function approachLayer(uniforms) {
           float fog=1.-smoothstep(.035,.32,abs(t-.5));
           // At night the change from lit windows to the wider road
           // network happens behind an unbroken layer of moonlit cloud.
-          float cover=1.-smoothstep(.12,.44,abs(surface-.5));
-          fog=mix(fog,max(cover,fog),night);
-          float high=smoothstep(.39,.61,mix(t,surface,night));
+          // Ramp in world space. Applying another smoothstep to the
+          // eased surface value compressed the last billows into one frame.
+          vec3 curl=vec3(slope*.093+wind+vec2(altitude*.10,-.06*altitude),.41+altitude*.09);
+          float plume=.62*texture(grain,curl).r+.27*texture(grain,curl*2.1).r+
+            .11*texture(grain,curl*4.7).r;
+          float rim=.038*(plume-.5);
+          float cover=smoothstep(1.738+rim,1.879,altitude)*
+            (1.-smoothstep(1.891,2.007+rim,altitude));
+          fog=mix(fog,cover,night);
+          float high=mix(smoothstep(.39,.61,t),smoothstep(1.879,1.891,altitude),night);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
-          veil*=mix(vec3(1.),vec3(.055,.094,.174),night);
+          veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.38+1.26*plume),night);
           float frost=(1.-alpha)*fog*mix(.77,1.,night);
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);

@@ -87,6 +87,12 @@ function primeView(renderer, world, entry, compileOnly = false) {
       if (earthMesh) renderer.compile(earthMesh,camera,planet);
       return;
     }
+    // Exercise the same sRGB attachment as the cloud pass before the
+    // flight. Some drivers only build the final pipeline at first draw.
+    renderer.setRenderTarget(world.route.buffer);
+    renderer.shadowMap.enabled = false;
+    renderer.render(world.route.scene, world.route.camera);
+    renderer.shadowMap.enabled = quality.level > 0;
     renderer.setRenderTarget(buffer);
     mirror.draw(renderer,scene,camera,entry.land.surface,quality.level);
     renderer.render(scene,camera);

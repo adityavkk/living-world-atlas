@@ -516,6 +516,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       shadowSize: world.quality.shadowSize,
       quality: world.quality.level,
       distance: world.distance,
+      globeAltitude: world.route.surface.value > 0 ? world.route.range : null,
       yaw: world.yaw,
       pitch: world.pitch,
       target: world.target.toArray(),

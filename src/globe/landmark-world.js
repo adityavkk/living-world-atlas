@@ -642,7 +642,7 @@ export class LandmarkWorld {
     if (this.returning || this.departure) {
       const trip = this.returning || this.departure;
       // Let the night eye adjust from windows to the regional light field.
-      const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.04,2.29));
+      const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.15,2.32));
       trip.elapsed += dt * (this.night ? 1-.50*inCloud : 1);
       if (trip.from || this.distance >= 2.35) {
         // Follow the launch arc in reverse, including a mid-flight return.
@@ -719,7 +719,7 @@ export class LandmarkWorld {
         renderer.setScissorTest(enabled);
       }
     }
-    if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1))) return;
+    if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1), this.night)) return;
     this.site.visible = u.approach.value < 1;
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall

@@ -335,19 +335,22 @@ export const EARTH_FRAG = /* glsl */ `
       float ratio = max(footprint.x,footprint.y);
       float insetLod = max(0.,log2(max(.001,ratio)*37.5));
       vec3 city = textureLod(uParis,inset,insetLod).rgb;
-      float zoom = 1.-smoothstep(.055,.19,ratio);
+      float zoom = 1.-smoothstep(.055,.19+.16*nightModeMask,ratio);
       mapInset = vec4(city,coverage*zoom*uParisFade);
     }
 
     // Natural Earth coverage channels are linear, independent of the night
     // lights. Keep the river over the urban silhouette even through a city.
-    if(detail>.02 && uLensOpacity<.01 && dayBoostClamped>.02 && landMask>.3 && texMix>.99) {
+    vec3 chart = vec3(0.);
+    if(detail>.02 && uLensOpacity<.01 && landMask>.3 && texMix>.99) {
       vec2 pos = uv * vec2(16.,8.);
       float lod = max(0.,log2(max(.001,max(footprint.x,footprint.y))*3.));
-      vec3 chart = chartDetail(uChart[0],uChartCell[0],pos,lod)
+      chart = chartDetail(uChart[0],uChartCell[0],pos,lod)
                  + chartDetail(uChart[1],uChartCell[1],pos,lod)
                  + chartDetail(uChart[2],uChartCell[2],pos,lod)
                  + chartDetail(uChart[3],uChartCell[3],pos,lod);
+    }
+    if(dayBoostClamped>.02 && dot(chart,chart)+mapInset.a>0.) {
       float urban = smoothstep(.06,.97,chart.r);
       float core = smoothstep(.05,.78, chart.g);
       vec3 roofs = mix(vec3(.30,.202,.132),vec3(.52,.375,.224),core);
@@ -554,6 +557,14 @@ export const EARTH_FRAG = /* glsl */ `
           }
         }
 
+        // Keep the river valley unlit and connect neighbourhoods along
+        // mapped roads as the illuminated street plan recedes.
+        float roads = smoothstep(.04,.74,chart.g);
+        float river = smoothstep(.04,.75,chart.b);
+        float blocks = smoothstep(.05,.85,chart.r);
+        cityLights *= 1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover);
+        cityLights += vec3(.45,.212,.062)*detail*roads*(.08+.92*cityCover);
+        cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.
           // Street lamps trace pale paving while parks and water stay dark.

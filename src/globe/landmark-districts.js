@@ -370,12 +370,18 @@ function parisBlocks({ put, height, density }) {
     const dx = Math.cos(yaw), dz = -Math.sin(yaw);
     for (let k = 0; k < count; k++) {
       const lot = plotNoise(k, seed);
-      const wall = limestone[Math.floor(lot * limestone.length)];
       const t = (k+0.5)*span - length/2;
       const u = x+dx*t, v = z+dz*t;
+      // Group glazed bow windows along the right bank and brick ateliers
+      // around the exhibition grounds, with limestone between the rows.
+      const bay = v<-.46 && seed>.31 && k%2===0;
+      const atelier = !bay && (u<-.43 || v>.34) && seed<.56 && lot>.24;
+      const wall = atelier ? (lot>.69 ? 0xb97558 : 0xcd9273) :
+        bay ? 0xead4af : limestone[Math.floor(lot * limestone.length)];
       const [base, grade] = foundation(height, u, v,
         Math.abs(dx)*span+Math.abs(dz)*depth, Math.abs(dz)*span+Math.abs(dx)*depth);
-      const top = grade + 0.023 + 0.0065 * Math.round(3.9*seed + 2.4*lot);
+      const top = grade + 0.023 + 0.0065 * Math.round(3.9*seed + 2.4*lot)
+        + (bay ? .008 : atelier ? -.006 : 0);
       const near = detailRange(density, Math.hypot(u,v), lot);
       const front = yaw + (side < 0 ? Math.PI : 0);
       if (near) streetFacade(put,'paris',u,v,front,span,depth,grade,top,lot,near);
@@ -389,6 +395,29 @@ function parisBlocks({ put, height, density }) {
       // roofs only the two zinc pitches lean, keeping every facade vertical.
       const roof = zinc[Math.floor(plotNoise(seed,k)*zinc.length)];
       const pitch = plotNoise(k+9,seed);
+      if (bay || atelier) {
+        const face=depth/2, place=onLot(put,u,v,front);
+        if (bay) {
+          const r=Math.min(.011,span*.24);
+          const h=top-grade;
+          place(wall,0,grade+h*.5,face-.002,r,h,r,0,0,'turret');
+          for(let floor=1;floor<=3;floor++){
+            const level=grade+h*floor/4;
+            place(0x465760,0,level,face-.002,r+.0005,.006,r+.0005,0,0,'turret');
+            place(0xffebca,0,level-.004,face-.002,r+.0015,.002,r+.0015,0,0,'turret');
+          }
+          place(0x355465,0,top+.002,face-.002,r+.001,r*1.42,r+.001,0,0,'bazaarDome');
+          place(0xb88a40,0,top+.002+r*1.55,face-.002,.001,.006,.001);
+        } else {
+          place(0x487083,0,top-.009,face+.001,span*.82,.014,.002);
+          for(let n=-2;n<=2;n++)place(0x334454,span*.2*n,top-.009,face+.002,.0015,.015,.001);
+          place(0xf1d5b0,0,top-.017,face+.002,span,.002,.004);
+          place(0x455863,0,top+.004,0,span,.007,depth);
+          place(0x8db6c1,0,top+.009,0,span*.88,.003,depth*.9);
+          for(let n=-1;n<=1;n++)place(0x294657,span*.31*n,top+.011,0,.002,.002,depth*.9);
+          continue;
+        }
+      }
       if (pitch>.82 && span>.036) {
         // Two pitches and a ridge cap over an older tiled house.
         const half=depth/2, rise=.009+pitch*.006;

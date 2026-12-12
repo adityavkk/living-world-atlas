@@ -164,9 +164,8 @@ export class AudioVisualizer {
     this._haloEnergy = 0;
     this._calmFrames = 0;
 
-    this.resize();
-
-    // Observe container resize smoothly
+    // The initial observer delivery sizes the canvas before paint. Measuring
+    // each panel as the journal is being assembled forces a full layout.
     if (typeof ResizeObserver === 'function') {
       try {
         this._resizeObserver = new ResizeObserver(() => {
@@ -175,8 +174,9 @@ export class AudioVisualizer {
           }
         });
         this._resizeObserver.observe(canvasEl);
-      } catch {}
+      } catch { this._resizeObserver = null; }
     }
+    if (!this._resizeObserver) this.resize();
 
     // Pause cleanly when page/tab is backgrounded
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -190,9 +190,6 @@ export class AudioVisualizer {
         this._handleAudioActivityEvent(evt);
       });
     }
-
-    // Draw one serene resting frame immediately (0% idle CPU until audio becomes active)
-    this._renderIdleFrame();
 
     // If audio is already actively playing on our channel, kick off RAF immediately
     if (this._explicitActive || this._isEngineActiveForChannel()) {

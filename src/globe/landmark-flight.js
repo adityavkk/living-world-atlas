@@ -41,22 +41,25 @@ export class LandmarkFlight {
     this.surface = { value: 0 };
   }
 
-  pose(local, frame, back) {
+  pose(local, frame, back, night) {
     const { camera, origin } = this;
     const basis = frame.clone().invert();
     // Dive along the destination normal into the detailed regional map.
     // Both directions pass through the same geographic footprint.
     const d = local.position.length();
     const descent = 1 - smoothstep(d, 1.94, 2.65)
-      + 1.08 * (1 - smoothstep(d, 1.83, 2.105));
+      + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
     const inset = this.imagery?.inParis ? this.imagery.uniforms.uParisFade.value : 0;
-    const dive = .75 * inset * (1 - smoothstep(d, 1.84, 2.04));
+    const dive = .75 * inset * (1 - smoothstep(d, 1.84, night ? 2.23 : 2.04));
     camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * (descent + dive)));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
     camera.fov = local.fov;
     camera.aspect = local.aspect;
+    // The regional dive can approach within .04 of the sphere. Keep
+    // the lower edge of the tilted field beyond the near plane.
+    camera.near = Math.min(origin.near, .3 * (camera.position.length() - GLOBE_RADIUS));
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
     if (back <= 0) return;
@@ -75,12 +78,13 @@ export class LandmarkFlight {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
-  draw(renderer, local, frame, distance, back) {
+  draw(renderer, local, frame, distance, back, night) {
     // Both views are available along the moving front of the cloud.
     // Each ray reaches just one surface, depending on the cloud height.
     this.surface.value = smoothstep(distance, 1.735, 2.035);
     if (this.surface.value <= 0) return false;
-    this.pose(local, frame, back);
+    this.pose(local, frame, back, night);
+    this.range = this.camera.position.length() - GLOBE_RADIUS;
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
     const direct = distance >= 2.35;

@@ -974,6 +974,22 @@ async function bootVoyageOdyssey() {
     globe.requestBackgroundRefresh?.(2);
   }
 
+  function queueOrbitalPins(country) {
+    const code = country.iso2;
+    const reqId = ++detailRequestSeq;
+    // Paint the journal before building the full set of 3D pins. Keep the
+    // user's latest selection if they change it while the pins are queued.
+    requestAnimationFrame(() => setTimeout(() => {
+      if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
+      applyCountryDetailAsync(country);
+      const pin = selectedPlace?.iso2 === code && country.landmarks?.[selectedPlace.index];
+      if (pin) {
+        globe.focusLandmark(pin, { fly: false, notify: false });
+        labelEngine.setSelectedLandmark(pin);
+      }
+    }, 0));
+  }
+
   function applyCountryDetailAsync(country) {
     if (!country) return;
     const code = country.iso2;
@@ -1180,18 +1196,12 @@ async function bootVoyageOdyssey() {
       });
       selectedPlace = dossierUI.getPlaceSelection();
       livingWorldStage?.open?.(fullCountry, { mode: 'globe' });
-      applyCountryDetailAsync(fullCountry);
+      queueOrbitalPins(fullCountry);
       snapBackdropGlobeToCountry(fullCountry);
 
       const summary = logbook.getSummary();
-      const descendCraft =
-        lastLowAltCraft === 'plane'
-          ? 'plane'
-          : lastLowAltCraft === 'balloon'
-            ? 'balloon'
-            : findOwnCoastWaterForCountry(code, fullCountry)
-              ? 'ship'
-              : 'balloon';
+      // The orbital journal uses the craft dock. Only a launch needs
+      // to probe the coastline for a navigable anchorage.
       hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
       hud?.setDossierOpenUI?.(true, {
         mode: 'orbital',
@@ -1201,7 +1211,6 @@ async function bootVoyageOdyssey() {
         craft: 'satellite',
         craftLabel: CRAFT_LABELS.satellite,
         craftIcon: CRAFT_ICONS.satellite,
-        descendCraft,
         isNewStamp: false,
         isNewScan: scanRes.isNewScan,
         isFieldStamped,

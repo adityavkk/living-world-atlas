@@ -82,6 +82,40 @@ export function tajGanj(put,height) {
   let seed=21577;
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const pick=a=>a[floor(rand()*a.length)];
+  // Courtyard houses occupy paired plots. Shops address the bazaar,
+  // screened balconies look down the cross lanes and a shaded gallery
+  // wraps the inner court below the rooftop pavilion.
+  function haveli(x,z,w,d,h,s,index) {
+    const y=height(x,z), wall=index%2 ? 0xd48c66 : 0xffddac;
+    const trim=index%2 ? 0xffe4ba : 0xa44932;
+    const a=w*.5, b=d*.5, wing=w*.27, floor=y+h;
+    const face=x-s*a, shade=index%2 ? 0x2c6361 : 0x704232;
+    box(0xc48b63,x,z,y-.004,w,d,.005);
+    for(const t of sides){
+      const u=x+t*(a-wing/2),v=z+t*(b-.009);
+      box(wall,u,z,y,wing,d,h);
+      box(trim,u,z,floor,wing+.002,d+.002,.002);
+      box(wall,x,v,y,w-2*wing,.018,h*.72);
+      box(trim,x,v,y+h*.72,w-2*wing,.019,.002);
+      for(let j=-1;j<=1;j++){
+        box(shade,u+j*wing*.27,z+t*b,floor-.015,.002,.001,.009);
+        box(umber,x+j*w*.14,z+t*b,y+.002,.003,.0015,.012);
+      }
+      box(trim,u,z+t*b,floor-.006,wing+.001,.004,.0015);
+      for(let j=-2;j<=2;j++)post(trim,x+t*(a-wing-.002),z+j*d*.071,y,.0012,h*.58);
+      box(rose,x+t*(a-wing),z,y+h*.58,.008,d*.6,.002);
+    }
+    for(let j=-2;j<=2;j++){
+      const v=z+j*d*.18;
+      box(umber,face,v,y,.002,d*.14,.014);
+      box(shade,face-s*.002,v,floor-.018,.006,d*.13,.011);
+      box(trim,face-s*.003,v,floor-.007,.009,d*.16,.0017);
+      box(trim,face-s*.003,v,floor-.019,.009,d*.16,.002);
+      for(const t of sides)box(trim,face-s*.005,v+t*.004,floor-.018,.001,.001,.011);
+      box(cloth[(j+index+2)%cloth.length],face-s*.005,v,y+.013,.013,d*.17,.0015,0,'terrace',s*.25);
+    }
+    chhatri(x+s*(a-wing/2),z+.27*d,floor+.002,.0065);
+  }
   function townhouse(x,z,w,d,h,s,shop){
     const y=height(x,z);
     if(y<.007 || height(x,z-d/2)<.006 || height(x-.5*w,z)<.006 || height(x+.5*w,z)<.006)return;
@@ -177,6 +211,14 @@ export function tajGanj(put,height) {
         const d=.032+rand()*.02,w=.036+rand()*.013;
         z+=(d+last)/2+.003+(j%5===0?.012:0);
         last=d;
+        if(row<5 && j<15 && (j+row*3+s+1)%7===3 && z>-.056){
+          const next=.036+.009*rand();
+          haveli(s*x,z+(next+.003)/2,w,d+next+.003,.041+.012*rand(),s,j+row);
+          z+=(d+next)/2+.003;
+          last=next;
+          j++;
+          continue;
+        }
         if((j+row*2+(s<0?1:0))%5===2){
           shadeTree(s*x,z,.023+.011*rand(),row<3);
           continue;
@@ -203,9 +245,13 @@ export function tajGanj(put,height) {
       townhouse(s*(.039+j*.048),.553+i*.061+.013*rand(),.041,.047,.021+.016*rand(),s,false);
     }
   }
-  for(let i=-12;i<=12;i++) {
-    const x=.061*i;
-    const z=-.35+.139*sin(x*2.9)-.157;
-    for(let j=0;j<3;j++)shadeTree(x+j*.017,z-.045*rand(),.016+.023*rand());
+  // On the far bank, orchard belts follow the Yamuna. Leave a view
+  // through the central garden axis from the mausoleum.
+  for(let i=-24;i<=24;i++) {
+    const x=.034*i, z=-.35+.139*sin(x*2.9);
+    for(let j=0;j<4;j++) {
+      if(Math.abs(i)<2 && j<3)continue;
+      shadeTree(x+.018*rand(),z-.129-j*.041-.021*rand(),.018+.017*rand(),j===1&&i%5===0);
+    }
   }
 }

@@ -1876,7 +1876,7 @@ export class DossierUI {
       this.mediaTheater.stop();
     }
     if (tabId === 'overview') {
-      this._greetingVisualizer?.resize();
+      if (!skipDiorama) this._greetingVisualizer?.resize();
       if (this._speechActive) {
         const mode = this._voiceFallbackOverride?.iso2 === String(this._country?.iso2 || '').toUpperCase()
           ? 'browser-tts'
@@ -1892,7 +1892,7 @@ export class DossierUI {
     }
 
     if (tabId === 'music') {
-      this._musicVisualizer?.resize();
+      if (!skipDiorama) this._musicVisualizer?.resize();
       if (this._melodyPlaying) {
         this._musicVisualizer?.setActive(true, 'music');
         this._startProgressLoop();
