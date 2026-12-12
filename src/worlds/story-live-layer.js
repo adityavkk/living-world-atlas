@@ -102,6 +102,7 @@ export function drawLiveOverlayFrame(ctx, {
   clouds,
   birds,
   ambientParticles,
+  ambientLand,
   burstParticles,
   routeBoostUntil
 }) {
@@ -229,11 +230,14 @@ export function drawLiveOverlayFrame(ctx, {
       ctx.stroke();
     }
 
+    ctx.save();
+    if (ambientLand) ctx.clip(ambientLand);
     for (const p of ambientParticles) {
       p.x = (p.x + ((cfg.driftX || 10) * 0.0009 * p.speedMul) * stepDt + 1) % 1;
       p.y = (p.y + ((cfg.speedY || 10) * 0.0012 * p.speedMul) * stepDt + 1) % 1;
       const px = p.x * width + Math.sin(elapsed * 1.6 + p.phase) * 10;
       const py = p.y * height;
+      if (clearance(px, py, p.size) < 1) continue;
       ctx.save();
       ctx.translate(px, py);
       if (p.shape === 'aurora_ribbon') {
@@ -271,6 +275,7 @@ export function drawLiveOverlayFrame(ctx, {
       }
       ctx.restore();
     }
+    ctx.restore();
   }
 
   for (let i = burstParticles.length - 1; i >= 0; i--) {

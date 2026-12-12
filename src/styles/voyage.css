@@ -2330,6 +2330,15 @@ body:has(.v-place-search[open]) [data-action="open-search"] { opacity: 0; }
 .v-place-fields { padding: 14px 14px 8px; border-bottom: 1px solid var(--v-border-subtle); }
 .v-place-entry { display: flex; align-items: center; gap: 10px; }
 .v-place-entry .v-search-input { min-width: 0; }
+.v-place-entry [data-close-search] {
+  flex: 0 0 auto;
+  width: auto;
+  padding-inline: 12px;
+  border-radius: 14px;
+  color: var(--ivory);
+  font-size: 14px;
+  font-weight: 600;
+}
 .v-place-scope { display: flex; margin: 8px 0 6px; gap: 3px; }
 .v-place-scope button {
   min-width: 44px;

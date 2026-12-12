@@ -147,8 +147,9 @@ export function libertyFigure(ctx) {
     const cheek=plane(7.6,267.6,3.8,2.2),socket=plane(5.5,271.5,3.5,1.55);
     const brow=plane(5.3,273.65,4.7,1.15),lid=plane(5.5,270.8,2.5,.77);
     const lip=plane(1.7,262.7,2.55,.36),chin=plane(0,258.7,4.5,1.15);
-    const depth=1.35*cheek-2.3*socket+1.52*brow+1.48*lid+.7*chin-.56*lip;
-    return [1,depth,1.13+.15*cheek-.89*socket+.24*lid-.84*lip-.36*plane(2,265.2,2,.86)];
+    const temple=plane(10.4,271.5,2.,3.6);
+    const depth=1.14*cheek-1.6*socket+1.28*brow+1.1*lid+.94*chin-.38*lip-.55*temple;
+    return [1,depth,1.14+.14*cheek-.63*socket+.24*lid-.53*lip-.24*plane(2,265.2,2,.86)];
   });
   else bronze(ctx,'head',[
     [-3,247,0,10,9],[-3,255,1,8,8],[-3,257,5,6,8],[-3,260,4,9,11],
@@ -167,6 +168,7 @@ export function libertyFigure(ctx) {
     relief(.64,[[-6.6,262.5,14.2],[-3,261.9,15.9],[.6,262.5,14.2]]);
     for(const s of [-1,1]){
       const point=(x,y,z)=>[-3+s*x,y,z];
+      relief(.78,[point(1.7,272.8,16.1),point(4.5,273.6,16.5),point(7.4,273.7,14.8),point(9.5,272.6,12)]);
       relief(.53,[point(2.2,270.3,15.1),point(5.4,271.35,14.75),point(8.6,270.5,12.1)]);
       relief(.37,[point(2.2,270.3,15.1),point(5.4,269.65,14.55),point(8.6,270.5,12.1)]);
       for(let j=0;j<4;j++)relief(1.73,[

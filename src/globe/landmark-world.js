@@ -118,7 +118,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
-      floodplain: { value: 0 }, reachScale: this.route.reachScale,
+      floodplain: { value: 0 },
       limestoneBay: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },

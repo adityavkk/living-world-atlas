@@ -1199,10 +1199,6 @@ async function bootVoyageOdyssey() {
       if (scanRes.isNewScan) {
         globe.triggerDiscoveryRipple(fullCountry.lat, fullCountry.lon);
       }
-      if (!silent) {
-        ethnoAudio.playSelectionChime(fullCountry);
-      }
-
       // Sync 3D Satellite probe onto the scanned nation (preserving smooth fly-in if already flying!)
       if (
         isSatelliteMode() &&
@@ -1257,7 +1253,15 @@ async function bootVoyageOdyssey() {
       // Measure after the card and its selected chip have both been
       // written. A synchronous viewport read here forces a second layout.
       requestAnimationFrame(() => {
-        if (openPortIso2 === code && dossierUI.isOpen()) syncPortViewportLayout();
+        if (openPortIso2 !== code || !dossierUI.isOpen()) return;
+        syncPortViewportLayout();
+        // Audio is unlocked in the gesture handler. Synthesize the first
+        // plucked string after paint, away from the drawer's initial layout.
+        if (!silent) setTimeout(() => {
+          if (openPortIso2 === code && dossierUI.isOpen() && !visiting) {
+            ethnoAudio.playSelectionChime(fullCountry);
+          }
+        }, 0);
       });
       return fullCountry;
     }

@@ -498,6 +498,16 @@ export class LivingWorldStage {
 
     this._projection = buildStoryMapProjection(this._country, this._geoEntry, this.geoData, this._width, this._height, pad);
 
+    // Drifting leaves and lanterns belong over the country. Cache the
+    // silhouette with its projection so it stays aligned after a resize.
+    const land = this._ambientLand = new Path2D();
+    for (const ring of this._projection.polygons) {
+      if (ring.length < 3) continue;
+      land.moveTo(...ring[0]);
+      for (let i=1; i<ring.length; i++) land.lineTo(...ring[i]);
+      land.closePath();
+    }
+
     const allVigs = this._worldPack.vignettes || [];
     const filtered = this._activeCategory === 'all' ? allVigs : allVigs.filter((v) => v.category === this._activeCategory);
     let visible = filtered;
@@ -626,6 +636,7 @@ export class LivingWorldStage {
       clouds: this._clouds,
       birds: this._birds,
       ambientParticles: this._ambientParticles,
+      ambientLand: this._ambientLand,
       burstParticles: this._burstParticles,
       routeBoostUntil: this._routeBoostUntil
     });

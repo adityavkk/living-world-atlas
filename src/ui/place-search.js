@@ -96,7 +96,7 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel }
       <div class="v-place-entry">
         <input type="search" class="v-search-input" data-role="gazetteer-search" autofocus autocomplete="off"
           aria-label="Search countries, capitals, landmarks and regions" placeholder="Find a place…" enterkeyhint="search" />
-        <button type="button" class="v-drawer-close" data-close-search aria-label="Close search">×</button>
+        <button type="button" class="v-drawer-close" data-close-search aria-label="Close search">Close</button>
       </div>
       <div class="v-place-scope" role="group" aria-label="Search in">
         <button type="button" data-scope="all" aria-pressed="true">All</button>

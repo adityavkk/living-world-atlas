@@ -5,7 +5,7 @@ import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js'
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
-import { arrivalDistance, departureDistance, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
@@ -204,7 +204,22 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       assert(Math.abs(km/d-BAY_KM_PER_UNIT)<.001,'Hạ Long scale changed under cloud');
     }
   }
+  // The Yamuna is sampled in local world coordinates. The projected
+  // ground span under it must agree even without the optional chart.
+  regionalImagery.destination = 'taj_mahal';
+  regionalImagery.uniforms.uArrivalSpan = { value: 9 };
+  for (const loaded of [0, 1]) {
+    regionalImagery.uniforms.uArrivalTile.value.z = loaded;
+    for (const d of [2.12, 2.09, 2.04, 1.99, 1.92]) {
+      eye.position.set(0, d, 0);
+      flight.pose(eye, frame, 0, false);
+      const altitude = flight.camera.position.length() - GLOBE_RADIUS;
+      const km = altitude * 6371 / GLOBE_RADIUS / flight.camera.zoom;
+      assert(Math.abs(km / (d + floodplainLift(d)) - 2.45) < .001, 'Agra projection moved under the river');
+    }
+  }
   regionalImagery.destination=undefined;
+  delete regionalImagery.uniforms.uArrivalSpan;
   // The local camera continues moving during the last arc. The globe
   // camera should approach the nearby journal without passing through it.
   camera.position.set(0,GLOBE_RADIUS+2.16,0);

@@ -51,7 +51,6 @@ export class LandmarkFlight {
     this.buffer = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace });
     this.size = new THREE.Vector2();
     this.surface = { value: 0 };
-    this.reachScale = { value: 1 };
   }
 
   pose(local, frame, back, night) {
@@ -88,14 +87,13 @@ export class LandmarkFlight {
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
     const agra = this.imagery?.destination === 'taj_mahal';
-    const closeReach = night ? 0 : (agra ? 1 : wide * inset) * (1 - smoothstep(d,2.035,2.26));
+    const closeReach = night ? 0 : (agra ? 1 - smoothstep(d,2.128,2.33) : wide * inset * (1 - smoothstep(d,2.035,2.26)));
     // Match the scale of the raised floodplain eye before the local
     // district is visible. The wide chart otherwise spans several rivers.
     const kmPerUnit = 2.45;
     const localHeight = d + floodplainLift(d);
     const finalZoom = range * (6371 / GLOBE_RADIUS) / (localHeight * kmPerUnit);
     camera.zoom = Math.max(1,finalZoom) ** closeReach;
-    this.reachScale.value = closeReach > 0 ? Math.max(1, finalZoom/camera.zoom) : 1;
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep
@@ -155,7 +153,7 @@ export class LandmarkFlight {
       // The wide chart spans several meanders outside the illustrated
       // district. Retire those lines before the nearer banks emerge.
       if (!night && inset && chart.uArrivalSpan?.value > 5) {
-        inset.z *= smoothstep(distance, 1.995, 2.152);
+        inset.z *= smoothstep(distance, 1.995, 2.152) * (.40 + .60*smoothstep(distance,2.235,2.35));
       }
       if (sun) {
         const turn = new THREE.Quaternion().setFromUnitVectors(

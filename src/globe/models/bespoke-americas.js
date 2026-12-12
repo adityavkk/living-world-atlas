@@ -231,10 +231,28 @@ export const builders = {
       const a=i*Math.PI/6;
       addCyl(ctx,.0008,.0008,.009,5,copper,-.052+.013*Math.sin(a),.339,.006+.013*Math.cos(a));
     }
-    attachMesh(ctx,'liberty_flame',()=>facetedRows([
-      [.349,.006,0],[.356,.011,-.001],[.364,.008,.001],[.372,.004,.006],[.38,.0006,.007]
-    ].map(([y,r,x])=>Array.from({length:12},(_,i)=>[x+r*Math.sin(i*Math.PI/6),y,r*.78*Math.cos(i*Math.PI/6)])),true),
-      'torchGold',-.052,0,.006);
+    // Folded gilded copper, with a windward curl and two shorter
+    // tongues. Narrow flutes catch the light as the camera goes round.
+    const flame=(name,metal,sections)=>{
+      const sides=hi?18:9;
+      attachMesh(ctx,'liberty_flame_'+name,()=>facetedRows(
+        sections.map(([y,r,x,z])=>Array.from({length:sides},(_,i)=>{
+          const a=2*Math.PI*i/sides;
+          const radius=r*(1+.14*Math.cos(5*a-.21*y));
+          return [(x+radius*Math.sin(a))*.001,y*.001,(z+radius*.78*Math.cos(a))*.001];
+        })),true),metal,-.052,0,.006);
+    };
+    flame('crest','torchGold',[
+      [349,5,0,0],[353,9,0,0],[359,8,-1,0],[364,6,1,0],
+      [369,4.4,4,0],[375,2.4,4,0],[382,.25,1,0]
+    ]);
+    flame('curl','gold',[
+      [350,3,-2,3],[355,5,-5,4],[360,3.8,-7,3],
+      [365,2.6,-9,2],[371,.2,-8,1]
+    ]);
+    flame('tip','gold',[
+      [350,3,3,4],[355,4,6,4],[360,3,8,3],[365,1.4,11,2],[369,.2,11,1]
+    ]);
   },
 
   // 24. GOLDEN GATE BRIDGE (US)
