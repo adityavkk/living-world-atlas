@@ -5,7 +5,7 @@ import { portal, sides } from './architecture-details.js';
 function gateway(ctx, x, z, w, h, stone) {
   addBox(ctx, w, h, 0.022, stone, x, 0.016, z-0.012);
   portal(ctx, x, 0.016, z, w*0.84, h*0.9, 'cobalt', true);
-  addArchedWall(ctx, w, h, 0.012, w*0.73, h*0.86, 'faience', x, 0.016, z+0.018,
+  const arch = addArchedWall(ctx, w, h, 0.012, w*0.73, h*0.86, 'faience', x, 0.016, z+0.018,
     0, 1, 1, 1, { pointed: true });
   addBox(ctx, w+0.003, 0.005, 0.049, 'turquoise', x, 0.016+h, z);
   for (const side of sides) {
@@ -14,36 +14,59 @@ function gateway(ctx, x, z, w, h, stone) {
       addBox(ctx, 0.005, 0.005, 0.002, 'gold', x+side*w*0.41, 0.024+i*h*0.193, z+0.025, 0, 0, Math.PI/4);
     }
   }
+  return arch;
 }
 
 export function bukhara(ctx) {
   // The Kalyan minaret's single battered brick shaft and corbelled lantern.
   const x = -0.074, z = 0.019, segments = ctx.hi ? 28 : 14;
-  addCyl(ctx, 0.021, 0.036, 0.192, segments, 'sandstone', x, 0.016, z);
+  const shaft = addCyl(ctx, 0.015, 0.024, 0.192, segments, 'sandstone', x, 0.016, z);
+  shaft.userData.feature = 'kalyanShaft';
   for (let i = 0; i <= 12; i++) {
-    const r = 0.037-i*0.00125;
-    addCyl(ctx, r, r, 0.004, segments, i === 11 ? 'faience' : i%3 ? 'ochrePlaza' : 'travertine',
+    const r = 0.0248-i*0.00073;
+    addCyl(ctx, r, r, 0.003, segments, i === 11 ? 'faience' : i%3 ? 'ochrePlaza' : 'travertine',
       x, 0.017+i*0.0155, z);
   }
-  addCyl(ctx, 0.033, 0.021, 0.014, segments, 'travertine', x, 0.208, z);
-  addCyl(ctx, 0.029, 0.029, 0.033, 16, 'archShadow', x, 0.222, z);
+  addCyl(ctx, 0.023, 0.015, 0.014, segments, 'travertine', x, 0.208, z);
+  addCyl(ctx, 0.020, 0.020, 0.027, 16, 'archShadow', x, 0.222, z);
   for (let j = 0; j < 16; j++) {
     const a = j*Math.PI/8;
-    addCyl(ctx, 0.0033, 0.0037, 0.033, 6, 'sandstone', x+0.029*Math.cos(a), 0.222, z+0.029*Math.sin(a));
+    addCyl(ctx, 0.0021, 0.0025, 0.027, 6, 'sandstone', x+0.020*Math.cos(a), 0.222, z+0.020*Math.sin(a));
+    if (ctx.hi) addBox(ctx, 0.004, 0.009, 0.004, 'ochrePlaza',
+      x+0.019*Math.cos(a), 0.214, z+0.019*Math.sin(a), 0, -a, 0.31);
   }
-  addCyl(ctx, 0.034, 0.033, 0.006, segments, 'sandstone', x, 0.255, z);
-  addCone(ctx, 0.034, 0.012, segments, 'adobe', x, 0.261, z);
+  addCyl(ctx, 0.024, 0.023, 0.005, segments, 'sandstone', x, 0.249, z);
+  addCone(ctx, 0.024, 0.009, segments, 'adobe', x, 0.254, z);
   addBox(ctx, 0.165, 0.049, 0.066, 'travertine', 0.016, 0.016, -0.05);
   for (const u of [-0.036, 0.068]) {
     addCyl(ctx, 0.027, 0.029, 0.024, 12, 'faience', u, 0.065, -0.051);
     addDome(ctx, 0.028, 1.19, 16, 7, 'turquoise', u, 0.089, -0.051);
     for (const s of sides) portal(ctx, u+s*0.012, 0.016, -0.016, 0.022, 0.038, 'sandstone', true);
   }
-  gateway(ctx, 0.016, -0.014, 0.059, 0.099, 'sandstone');
-  addBox(ctx, 0.096, 0.004, 0.043, 'marbleWarm', 0.028, 0.016, 0.057);
-  addBox(ctx, 0.087, 0.002, 0.035, 'turquoise', 0.028, 0.02, 0.057);
-  addTree(ctx, 'broadleaf', 0.088, 0.016, 0.033, 0.91);
-  addTree(ctx, 'broadleaf', -0.03, 0.016, 0.066, 0.66);
+  const iwan = gateway(ctx, 0.016, -0.014, 0.081, 0.123, 'sandstone');
+  iwan.userData.feature = 'bukharaIwan';
+  for (const side of sides) {
+    const u = 0.016+side*0.043;
+    addCyl(ctx, 0.004, 0.006, 0.113, 8, 'faience', u, 0.016, 0.001);
+    addDome(ctx, 0.005, 1.25, 8, 4, 'cobalt', u, 0.129, 0.001);
+  }
+
+  // Lyabi-Hauz has descending stone steps at the water's edge. Leave
+  // the broad approach at the centre open between the mulberry trees.
+  const cx = 0.021, cz = 0.056;
+  addBox(ctx, 0.122, 0.003, 0.063, 'limestone', cx, 0.016, cz);
+  const pool = addBox(ctx, 0.101, 0.001, 0.044, 'turquoise', cx, 0.019, cz);
+  pool.userData.feature = 'lyabiHauz';
+  for (let k = 0; k < 3; k++) {
+    const w = 0.100+k*0.006, d = 0.043+k*0.006;
+    for (const side of sides) {
+      addBox(ctx, w+0.006, 0.002+k*0.0013, 0.003, 'marbleWarm', cx, 0.019, cz+side*(d+0.003)/2);
+      addBox(ctx, 0.003, 0.002+k*0.0013, d, 'marbleWarm', cx+side*(w+0.003)/2, 0.019, cz);
+    }
+  }
+  for (const side of sides) for (const end of sides) {
+    addTree(ctx, 'broadleaf', cx+side*0.070, 0.016, cz+end*0.020, end < 0 ? 0.74 : 0.55);
+  }
 }
 
 export function yasawi(ctx) {

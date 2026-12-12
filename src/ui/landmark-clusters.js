@@ -49,7 +49,11 @@ export function globeClusters(host, world) {
     host.hidden = false;
     last.copy(world.viewKey);
     const { width, height, index, projections, horizonPixels } = world;
-    const groups = clusterSites(projections, width, height, index, width < 720 ? 30 : 26);
+    // At whole-Earth scale, group cities into larger territories. Restore
+    // finer picking progressively as the viewer approaches a continent.
+    const orbit = Math.min(1, Math.max(0, (world.distance - 8) / (world.far - 8)));
+    const spacing = width < 720 ? 30 + 9*orbit : 26 + 21*orbit;
+    const groups = clusterSites(projections, width, height, index, spacing);
     const u = projections[2 * index], v = projections[2 * index + 1];
     mask.array.fill(0);
     shown = [];

@@ -75,7 +75,16 @@ const forms = {
     [/nosy be/, 4], [/lalomanu/, 1],
     [/hawar/, 1], [/marovo/, 4], [/anse source/, 2], [/orango/, 0], [/joao vieira/, 2], [/raja ampat/, 5], [/exuma/, 1]
   ],
-  fortress_castle: [[/cesta tower/, 3], [/vaduz/, 0], [/gutenberg/, 3], [/laferriere/, 4], [/sans-souci/, 1]],
+  historic_hall: [
+    [/casa de la vall|palazzo pubblico|minsk upper/, 3], [/yerevan cascade/, 6], [/istana nurul/, 7],
+    [/belau national/, 8], [/robben island/, 9], [/maputo central/, 10], [/manhyia/, 11],
+    [/tartu university|trinity college|prado museum|beirut corniche/, 1], [/oceanographic museum|vatican museums/, 5]
+  ],
+  fortress_castle: [
+    [/cesta tower|gutenberg/, 3], [/vaduz/, 0], [/maiden tower/, 6], [/upper svaneti/, 7],
+    [/masada|yamchun|narikala/, 8], [/soroca/, 9], [/bratislava/, 10], [/laferriere|brimstone hill/, 11],
+    [/sans-souci|shaki khans/, 12], [/berat|kotor|holloko|banska stiavnica/, 13]
+  ],
   baobab_savanna: [[/zakouma/, 3], [/badingilo/, 1], [/luangwa|hwange/, 2], [/zambezi|mana pools/, 5]]
 };
 

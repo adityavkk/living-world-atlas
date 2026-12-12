@@ -18,6 +18,8 @@ const profiles = {
 };
 
 export function districtStyle(country, landmark, id, biome) {
+  if (/Yerevan Cascade/i.test(landmark.name)) return 'stone';
+  if (/Bratislava Castle/i.test(landmark.name)) return 'tile';
   if (id === 'mosque_minaret' && country.iso2 === 'IR') return 'persia';
   if (id === 'mosque_minaret' && country.iso2 === 'PK') return 'punjab';
   if (id === 'mosque_minaret' && /^(KZ|UZ|SY|TN|OM|PS)$/.test(country.iso2)) return 'medina';

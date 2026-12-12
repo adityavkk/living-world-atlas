@@ -1,6 +1,7 @@
 import { historicQuarter, excavation } from './historic-quarters.js';
-import { addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
+import { addTree, addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
+import { addRelief } from './nature-relief.js';
 import { courtyardCastle } from './historic-stonework.js';
 
 // The ridge follows the descending rock shelf in courtyardCastle. These
@@ -102,8 +103,108 @@ function stoneFort(ctx, city, form) {
   }
 }
 
+function regionalFort(ctx, form) {
+  const mesa = form === 8, hill = form === 11;
+  addCyl(ctx, 0.143, 0.149, 0.014, 24, mesa || form === 6 ? 'sandLight' : 'olive');
+  if (form === 6 || form === 9) {
+    // Ring walls with a broad, buttressed drum at Baku or five towers at Soroca.
+    const round = form === 9;
+    const stone = round ? 'graniteLt' : 'travertine';
+    for (let i = 0; i < 20; i++) {
+      const a = Math.PI * i / 10, x = 0.095 * Math.sin(a), z = 0.095 * Math.cos(a);
+      const h = round ? 0.091 : 0.047;
+      if (i) addBox(ctx, 0.034, h, 0.014, stone, x, 0.014, z, 0, a);
+      else addArchedWall(ctx, 0.035, h, 0.015, 0.019, 0.033, stone, x, 0.014, z);
+      addBox(ctx, 0.012, 0.011, 0.015, stone, x, h + 0.014, z, 0, a);
+      if (round && i % 4 === 2) {
+        addCyl(ctx, 0.028, 0.032, 0.132, 14, stone, x, 0.014, z);
+        addBox(ctx, 0.007, 0.019, 0.058, 'archShadow', x, 0.112, z, 0, a);
+        addCone(ctx, 0.034, 0.058, 14, 'terracottaDk', x, 0.146, z);
+      }
+    }
+    if (!round) {
+      addCyl(ctx, 0.051, 0.064, 0.192, 20, stone, -0.018, 0.014, -0.014);
+      addBox(ctx, 0.054, 0.192, 0.031, stone, 0.049, 0.014, -0.014);
+      for (let i = 0; i < 7; i++) {
+        addCyl(ctx, 0.054, 0.055, 0.004, 20, 'limestone', -0.018, 0.141 + 0.01 * i, -0.014);
+        addBox(ctx, 0.005, 0.014, 0.034, 'archShadow', 0.062, 0.031 + 0.023 * i, -0.014);
+      }
+      addCyl(ctx, 0.049, 0.049, 0.002, 20, 'granite', -0.018, 0.206, -0.014);
+    }
+    return;
+  }
+  if (mesa || hill) {
+    const y = hill ? 0.071 : 0.131;
+    addRelief(ctx, 'mesa', 0, 0, 0.123, y - 0.01, 0.1, mesa ? 'adobe' : 'granite', mesa ? 'sandstone' : 'olive');
+    addBox(ctx, 0.154, 0.019, 0.106, 'travertine', 0, y - 0.014, 0);
+    for (const s of sides) {
+      const h = hill ? 0.093 : 0.027;
+      addBox(ctx, 0.022, h, 0.096, 'limestone', s * 0.065, y, 0);
+      addBox(ctx, 0.125, h, 0.018, 'limestone', 0, y, s * 0.042);
+      for (const end of sides) {
+        addCyl(ctx, 0.018, 0.024, h * 1.31, hill ? 8 : 4, 'travertine', s * 0.061, y, end * 0.042);
+      }
+      if (hill && s > 0) for (let i = -2; i <= 2; i++) {
+        addBox(ctx, 0.009, 0.014, 0.105, 'archShadow', i * 0.02, y + 0.047, 0);
+      }
+    }
+    if (mesa) for (let i = -2; i <= 2; i++) {
+      addBox(ctx, 0.006, 0.016, 0.065, 'adobe', i * 0.019, y + 0.005, 0);
+    }
+    portal(ctx, 0, y, 0.052, 0.031, hill ? 0.039 : 0.024, 'sandstone');
+    return;
+  }
+  if (form === 7 || form === 13) {
+    // Stagger the roofs to keep the lane and the overhanging upper floors open.
+    const svan = form === 7;
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 0.044, z = 0.043 * Math.sin(i * 4) - 0.013;
+      const h = 0.064 + 0.021 * Math.cos(i * 2.2);
+      addBox(ctx, 0.037, h, 0.065, 'graniteLt', x, 0.014, z);
+      addBox(ctx, 0.041, 0.033, 0.069, svan ? 'limestone' : 'whitewash', x, h - 0.018, z);
+      addGableRoof(ctx, 0.073, 0.044, 0.025, svan ? 'slateRoof' : 'terracotta', x, h + 0.015, z, Math.PI / 2);
+      for (const side of sides) addBox(ctx, 0.007, 0.014, 0.071, 'woodDark', x + side * 0.009, h - 0.008, z);
+      if (svan && i % 2 === 0) {
+        const top = 0.197 - 0.019 * i;
+        taper(ctx, 0.041, 0.031, top - 0.014, 'travertine', x, 0.014, -0.072);
+        addBox(ctx, 0.042, 0.026, 0.042, 'limestone', x, top, -0.072);
+        for (let j = -1; j <= 1; j++) addBox(ctx, 0.006, 0.015, 0.044, 'archShadow', x + j * 0.011, top + 0.005, -0.072);
+        addGableRoof(ctx, 0.046, 0.045, 0.011, 'slateRoof', x, top + 0.026, -0.072);
+      }
+    }
+    for (const side of sides) addTree(ctx, 'cypress', side * 0.072, 0.014, 0.071, 1.06);
+    return;
+  }
+  const castle = form === 10;
+  const wall = castle ? 'whitewash' : 'ochrePlaza';
+  addBox(ctx, 0.202, 0.102, 0.114, wall, 0, 0.014, -0.012);
+  addGableRoof(ctx, 0.211, 0.122, 0.039, 'terracotta', 0, 0.116, -0.012);
+  for (let i = -5; i <= 5; i++) for (let j = 0; j < 3; j++) {
+    addBox(ctx, 0.01, 0.018, 0.116, j === 1 ? 'windowAmber' : 'operaGlass', i * 0.018, 0.026 + j * 0.031, -0.012);
+  }
+  if (castle) for (const side of sides) for (const end of sides) {
+    const x = side * 0.087, z = end * 0.05 - 0.012;
+    addBox(ctx, 0.042, 0.157, 0.042, wall, x, 0.014, z);
+    addBox(ctx, 0.009, 0.021, 0.044, 'archShadow', x, 0.139, z);
+    addBox(ctx, 0.044, 0.004, 0.044, 'limestone', x, 0.127, z);
+    addBox(ctx, 0.047, 0.005, 0.047, 'marbleWarm', x, 0.166, z);
+    addBox(ctx, 0.044, 0.021, 0.009, 'archShadow', x, 0.139, z);
+    for (let j=0;j<3;j++) {
+      addBox(ctx, 0.044, 0.016, 0.008, 'operaGlass', x, 0.026 + j*0.031, z);
+      addBox(ctx, 0.008, 0.016, 0.044, 'operaGlass', x, 0.026 + j*0.031, z);
+    }
+    addPyramid(ctx, 0.026, 0.059, 'terracottaDk', x, 0.171, z);
+  }
+  else for (let i = -3; i <= 3; i++) {
+    addArchedWall(ctx, 0.027, 0.057, 0.011, 0.018, 0.043, 'travertine', i * 0.027, 0.014, 0.069);
+    addBox(ctx, 0.027, 0.005, 0.033, 'marbleWarm', i * 0.027, 0.071, 0.06);
+  }
+  portal(ctx, 0, 0.014, 0.046, 0.039, 0.047, 'limestone');
+}
+
 export const fortresses = {
   fortress_castle(ctx, { variant, form = 0 } = {}) {
+    if (form >= 6) return regionalFort(ctx, form);
     if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return fortifiedCourt(ctx, variant, form);
     if (variant === 'bastion' || variant === 'citadel') return stoneFort(ctx, variant === 'citadel', form);
     const n = ctx.hi ? 12 : 8;

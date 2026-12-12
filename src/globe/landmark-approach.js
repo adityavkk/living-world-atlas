@@ -72,7 +72,7 @@ export function approachLayer(uniforms) {
         vec3 color=cloud*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
         float bank=1.-smoothstep(.025,.072,abs(altitude-1.855));
         float alpha=mix(depth,1.,bank);
-        float fade=smoothstep(1.42,1.81,altitude)*(1.-smoothstep(2.09,2.35,altitude));
+        float fade=smoothstep(1.55,1.8,altitude)*(1.-smoothstep(2.09,2.35,altitude));
         gl_FragColor=vec4(color,alpha*fade*min(1.,approach*3.));
         #include <colorspace_fragment>
       }`

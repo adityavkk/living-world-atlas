@@ -41,6 +41,97 @@ function palaceBays(ctx, x, z, count, spacing, top, angle) {
   }
 }
 
+function civicLandmark(ctx, form) {
+  if (form === 6) {
+    // Yerevan Cascade. Stairs on both sides connect the fountain terraces.
+    for (let i = 0; i < 5; i++) {
+      const z = 0.081 - 0.042 * i, top = 0.046 + 0.032 * i;
+      addBox(ctx, 0.132, top - 0.014, 0.043, 'travertine', 0, 0.014, z);
+      addBox(ctx, 0.136, 0.003, 0.043, 'marbleWarm', 0, top, z);
+      addBox(ctx, 0.064, 0.002, 0.019, 'turquoise', 0, top + 0.003, z + 0.004);
+      for (const side of sides) {
+        for (let j = 0; j < 6; j++) {
+          addBox(ctx, 0.02, top - 0.014 - j * 0.0053, 0.0072, 'limestone',
+            side * 0.078, 0.014, z - 0.017 + 0.007 * j);
+        }
+        addTree(ctx, 'cypress', side * 0.054, top + 0.003, z, 0.52);
+        // Carved rosettes on the tuff retaining walls and low fountain sprays.
+        const x = side * 0.044;
+        addCyl(ctx, 0.009, 0.009, 0.002, 12, 'sandstone', x, top - 0.013, z + 0.0216, HALF_PI);
+        addSphere(ctx, 0.004, 8, 5, 'marbleWarm', x, top - 0.013, z + 0.024);
+        for (let j = 0; ctx.hi && j < 8; j++) {
+          const a = j * Math.PI/4;
+          addBox(ctx, 0.002, 0.004, 0.002, 'limestone', x + 0.006*Math.sin(a),
+            top - 0.015 + 0.006*Math.cos(a), z + 0.024, 0, 0, -a);
+        }
+        for (const dx of [0.009,0.022]) {
+          addCone(ctx, 0.0014, dx < 0.01 ? 0.011 : 0.007, 6, 'glacierDeep', dx*side, top+0.005, z+0.003);
+        }
+        addBox(ctx, 0.012, 0.021, 0.003, 'archShadow', side * 0.017, top - 0.024, z + 0.021);
+      }
+    }
+    return;
+  }
+  if (form === 8) {
+    // A Palauan bai has a very steep gable and painted horizontal beams.
+    addBox(ctx, 0.103, 0.018, 0.182, 'granite', 0, 0.014, 0);
+    addBox(ctx, 0.09, 0.052, 0.17, 'woodWarm', 0, 0.032, 0);
+    addGableRoof(ctx, 0.205, 0.135, 0.103, 'woodDark', 0, 0.084, 0, HALF_PI);
+    for (let i = -3; i <= 3; i++) addBox(ctx, 0.095, 0.032, 0.014, 'archShadow', 0, 0.043, i * 0.022);
+    for (const side of sides) {
+      for (let i = 0; i < 6; i++) {
+        addBox(ctx, 0.118 - i * 0.018, 0.009, 0.004, ['gold', 'vermilion', 'whitewash'][i % 3],
+          0, 0.087 + 0.014 * i, side * 0.103);
+      }
+      addStrut(ctx, [0, 0.188, 0.106], [side * 0.069, 0.081, 0.106], 0.005, 0.007, 'gold');
+      addTree(ctx, 'palm', side * 0.094, 0.014, -0.033, 1.38);
+    }
+    portal(ctx, 0, 0.032, 0.085, 0.034, 0.047, 'woodDark');
+    stairs(ctx, 0.037, 0.014, 0.117, 0.006, 0.009, 3);
+    return;
+  }
+  if (form === 9) {
+    // Low parallel cell blocks around the open exercise yard.
+    for (const s of sides) {
+      addBox(ctx, 0.046, 0.041, 0.179, 'limestone', s * 0.069, 0.014, 0);
+      addGableRoof(ctx, 0.186, 0.053, 0.014, 'slateRoof', s * 0.069, 0.055, 0, HALF_PI);
+      for (let i = -4; i <= 4; i++) addBox(ctx, 0.048, 0.012, 0.008, 'ironDark', s * 0.069, 0.035, i * 0.018);
+      addBox(ctx, 0.098, 0.032, 0.011, 'limestone', 0, 0.014, s * 0.079);
+    }
+    addBox(ctx, 0.044, 0.059, 0.034, 'whitewash', 0, 0.014, 0.08);
+    addPyramid(ctx, 0.025, 0.023, 'slateRoof', 0, 0.073, 0.08);
+    portal(ctx, 0, 0.014, 0.097, 0.03, 0.042, 'limestone');
+    return;
+  }
+  const tower = form === 3, station = form === 10, royal = form === 7;
+  const wall = tower ? 'limestone' : station ? 'verdigris' : royal ? 'marble' : 'ochrePlaza';
+  const top = tower ? 0.122 : 0.1;
+  addBox(ctx, 0.218, top - 0.014, 0.086, wall, 0, 0.014, -0.02);
+  palaceBays(ctx, 0, 0.023, 11, 0.0195, top, 0);
+  addGableRoof(ctx, 0.226, 0.095, tower ? 0.043 : 0.026, tower ? 'slateRoof' : 'terracotta', 0, top, -0.02);
+  if (tower) {
+    addBox(ctx, 0.054, 0.179, 0.059, wall, -0.068, 0.014, 0.022);
+    addBox(ctx, 0.063, 0.009, 0.066, 'travertine', -0.068, 0.193, 0.022);
+    for (let i = -1; i <= 1; i++) {
+      addBox(ctx, 0.009, 0.026, 0.061, 'archShadow', -0.068 + i * 0.015, 0.153, 0.022);
+      addBox(ctx, 0.012, 0.015, 0.013, wall, -0.068 + i * 0.024, 0.202, 0.048);
+    }
+    addPyramid(ctx, 0.031, 0.048, 'slateRoof', -0.068, 0.202, 0.022);
+  } else {
+    for (const s of sides) {
+      addBox(ctx, 0.046, 0.103, 0.061, wall, s * 0.084, 0.014, 0.042);
+      addPyramid(ctx, 0.034, 0.044, royal ? 'gold' : station ? 'verdigris' : 'terracottaDk', s * 0.084, 0.117, 0.042);
+      palaceBays(ctx, s * 0.084, 0.073, 2, 0.021, 0.117, 0);
+    }
+    if (station || royal) {
+      addCyl(ctx, 0.048, 0.051, 0.052, 16, wall, 0, 0.097, -0.006);
+      addDome(ctx, 0.051, royal ? 1.32 : 0.85, 16, 8, royal ? 'gold' : 'verdigris', 0, 0.149, -0.006);
+      addCyl(ctx, 0.001, 0.003, 0.027, 6, 'gold', 0, royal ? 0.215 : 0.192, -0.006);
+    }
+  }
+  for (let i = -1; i <= 1; i++) portal(ctx, i * 0.024, 0.014, 0.024, 0.024, 0.046, 'travertine');
+}
+
 function dam(ctx) {
   const n = ctx.hi ? 24 : 10;
   addCyl(ctx, 0.146, 0.150, 0.012, n * 2, 'turquoise');
@@ -417,6 +508,7 @@ export const builders = {
 
     // 1. Warm sunlit limestone civic plaza & elevated classical stone podium
     addCyl(ctx, 0.144, 0.150, 0.014, segs, 'travertineLt', 0, 0, 0);
+    if (form === 3 || form >= 6) return civicLandmark(ctx, form);
     addBox(ctx, 0.204, 0.022, 0.136, 'travertine', 0, 0.014, -0.006);
 
     // Wide ceremonial 3-step marble grand staircase leading up to the classical portico
@@ -478,11 +570,6 @@ export const builders = {
     }
     if (form % 2) {
       addGableRoof(ctx, 0.106, 0.121, 0.036, 'slateRoof', 0, 0.127, -0.010, HALF_PI);
-      if (form === 3) {
-        addBox(ctx, 0.038, 0.055, 0.038, 'limestone', 0, 0.148, -0.010);
-        addBox(ctx, 0.015, 0.026, 0.040, 'operaGlass', 0, 0.167, -0.010);
-        addPyramid(ctx, 0.024, 0.050, 'verdigris', 0, 0.203, -0.010);
-      }
       if (form === 5) for (const s of sides) {
         addBox(ctx, 0.041, 0.038, 0.042, 'travertine', s * 0.077, 0.114, 0.011);
         addPyramid(ctx, 0.025, 0.035, 'slateBlue', s * 0.077, 0.152, 0.011);

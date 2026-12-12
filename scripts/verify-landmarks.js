@@ -34,6 +34,10 @@ const mixedSites = [
 ];
 
 const expectedRoutes = [
+  [/taj mahal/, 'taj_mahal', null, 'park'],
+  [/simien mountains/, 'alpine_peak', 'alpine_ridge', 'alpine'],
+  [/fortresses of nisa/, 'adobe_citadel', 'excavation'],
+  [/historic centre of bukhara|omar ali saifuddien/, 'mosque_minaret', null],
   [/lahore fort/, 'mosque_minaret', null, 'park'],
   [/naqsh-e jahan/, 'mosque_minaret', null, 'desert'],
   [/pula roman|byblos|kato paphos/, 'ancient_ruins', null, 'coast'],
@@ -120,6 +124,43 @@ function checkLandscape(landmark, country, model, label) {
   if (['sculpture_garden', 'reef_shelf'].includes(model.variant)) {
     assert(landscape.underwater, label + ' missing seabed');
     landscape.update(1.5, true);
+  }
+  // Check the geometry of named architectural features as well as routing.
+  // A correct classifier alone cannot catch a missing component or backdrop.
+  const parts = feature => model.group.children.filter(mesh => mesh.userData.feature === feature);
+  function instances(name) {
+    const layer = landscape.group.getObjectByName(name);
+    assert(layer?.isInstancedMesh && layer.count > 0, label + ' missing ' + name);
+    return layer.count;
+  }
+  if (/historic centre of bukhara/i.test(label)) {
+    for (const feature of ['kalyanShaft', 'bukharaIwan', 'lyabiHauz']) assert(parts(feature).length, label + ' missing ' + feature);
+    for (const layer of ['arkGate', 'arkWall', 'bazaarDome']) instances(layer);
+    assert.equal(landscape.district, 'bukhara', label);
+  }
+  if (/omar ali saifuddien/i.test(label)) {
+    assert.equal(landscape.district, 'kampong', label);
+    assert(instances('stilt') >= 40 && instances('walkway') > 10, label);
+    assert.equal(instances('barge'), 1, label);
+    assert(landscape.heightAt(0, -0.49) < 0.002 && landscape.heightAt(0, 0.16) < 0.002, label);
+  }
+  if (/naqsh-e jahan/i.test(label)) {
+    const arcade = parts('maidanArcade');
+    assert.equal(parts('maidanPool').length, 1, label);
+    const pool = parts('maidanPool')[0].position.z;
+    assert(parts('shahGate').some(m => m.position.z < pool-0.09), label + ' missing southern gateway');
+    assert(parts('qeysariehGate').some(m => m.position.z > pool+0.09), label + ' missing northern gateway');
+    for (const sign of [-1,1]) {
+      assert(arcade.filter(m => sign*m.position.x > 0.04).length >= 40, label + ' missing side arcades');
+      assert(arcade.filter(m => sign*(m.position.z-pool) > 0.116).length >= 10, label + ' missing end arcades');
+    }
+  }
+  if (/fortresses of nisa/i.test(label)) {
+    assert.equal(landscape.district, 'kopet_dag', label);
+    assert(landscape.heightAt(0,-0.92) > 0.15, label + ' missing mountain range');
+  }
+  if (/simien mountains/i.test(label)) {
+    assert(!landscape.group.getObjectByName('pine') && !landscape.group.getObjectByName('trunk'), label);
   }
   if (/pula roman|byblos|kato paphos/i.test(label)) assert(landscape.seafront, label + ' missing sea');
   if (model.modelId === 'waterfall_canyon' && model.form === 8) {
@@ -245,7 +286,7 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ historic_hall: 11, fortress_castle: 13, adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
       if (/hula valley|okavango/.test(name)) {
         assert.equal(info.variant, 'delta', label);
         assert.equal(built.form, name.includes('okavango') ? 7 : 6, label);

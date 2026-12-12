@@ -230,51 +230,74 @@ export const builders = {
     addCyl(ctx, 0.145, 0.151, 0.011, 32, 'olive');
     // Each section follows a bend in the lake, from the west divide to
     // the east. The high spurs alternate sides down the length of the water.
-    const rows = [
-      [-124,-16,-16,63,59], [-115,-25,-4,89,76], [-104,-37,5,107,83],
-      [-91,-42,16,151,76], [-81,-38,26,129,93], [-68,-24,41,97,120],
-      [-57,-16,46,89,113], [-43,-22,43,103,132], [-34,-31,34,84,109],
-      [-21,-49,29,94,75], [-7,-53,35,121,64], [9,-46,49,93,81],
+    const bends = [
+      [-124,-16,-16,63,59], [-115,-25,-4,89,76], [-104,-37,5,116,97],
+      [-91,-42,16,151,76], [-81,-38,26,135,108], [-68,-24,41,119,128],
+      [-57,-16,46,96,119], [-43,-22,43,114,142], [-34,-31,34,102,118],
+      [-21,-49,29,106,87], [-7,-53,35,121,64], [9,-46,49,101,81],
       [22,-35,51,61,72], [36,-33,45,73,56], [49,-39,39,66,53],
       [61,-41,43,57,67], [79,-27,52,46,54], [92,-14,46,52,43],
       [109,-11,39,34,38], [121,2,27,32,26], [126,17,17,26,21]
-    ].map(([z,l,r,west,east], i) => {
+    ];
+    // Carry each bend through both slopes so neighbouring gullies share
+    // a crest. Smooth the longer folds and cut smaller ribs into the stone.
+    const steps = ctx.hi ? 3 : 1;
+    const shore = new CatmullRomCurve3(bends.map(([z,l,r]) => new Vector3(z,l,r)), false, 'catmullrom', 0.4);
+    const divide = new CatmullRomCurve3(bends.map(([z,,,w,e]) => new Vector3(z,w,e)), false, 'catmullrom', 0.4);
+    const count = (bends.length-1)*steps;
+    const rows = Array.from({length: count+1}, (_,i) => {
+      const {x:z,y:l,z:r} = shore.getPoint(i/count);
+      const {y:west,z:east} = divide.getPoint(i/count);
       const edge = Math.sqrt(149 ** 2 - z ** 2);
       function flank(x, height, side) {
-        const fold = Math.sin(i*2.1 + side);
-        const run = (side*edge - x)*(0.68 + 0.11*fold);
-        const snow = Math.min(height, 105 + 9*fold);
-        const rock = Math.min(snow, 80 + 7*fold);
-        const face = (y, offset) => [x+run*((y-17)/(height-17)+offset), y, z];
-        return [[x,17,z], [x+side*3,19,z], [x+run*0.32,23+(height-20)*0.13,z],
-          face(rock, -0.09 * Math.min(1, (snow-rock)/9)), face(snow, 0), [x+run,height,z],
-          [x+run+(side*edge-x-run)*0.32,snow*0.84,z], [side*edge,10,z]];
+        const fold = Math.sin(z*0.084+side);
+        const rib = Math.cos(z*0.26+side*2);
+        const run = (side*edge - x)*(0.69 + 0.067*fold + 0.027*rib);
+        const rise = (height-17)*(1+0.034*rib);
+        const rock = Math.min(1, (46+6*fold+4*rib)/rise);
+        const snow = Math.min(1, (94+5*fold+3*rib)/rise);
+        const face = (s,h) => [x+run*s,17+rise*h,z];
+        // Taper the exposed rock and snow bands to zero below their
+        // elevation limits, leaving the lower ridges under forest.
+        const crag = Math.min(1,(1-rock)*5);
+        const cap = Math.min(1,(1-snow)*7);
+        const treeline = 0.48*rock;
+        return [[x,17,z], [x+side*3,19,z], face(0.23,0.24*rock),
+          face(0.39+0.044*fold,treeline), face(0.56+0.054*rib,rock*0.83),
+          face(1-crag*(0.35-0.037*fold),rock), face(1-crag*(0.24-0.045*rib),(rock+snow)*0.5),
+          face(1-cap*(0.13-0.04*fold),snow), face(1,1),
+          [x+run+(side*edge-x-run)*0.37,17+rise*0.77,z], [side*edge,10,z]];
       }
       const shelf = Math.min(4, (r-l)/4);
       return [...flank(l,west,-1).reverse(), [l+shelf,17,z], [r-shelf,17,z], ...flank(r,east,1)];
     });
     rows.unshift(rows[0].map(([x]) => [x*0.76,10,-136]));
     rows.push(rows.at(-1).map(([x]) => [x*0.68,10,136]));
-    const flankMaterials = ['graniteLt','olive','olive','granite','snow','olive','olive'];
-    contourBands(ctx, 'saryLake', rows, [...flankMaterials.slice().reverse(),
+    const flankMaterials = ['graniteLt','olive','olive','olive','olive','granite','granite','snow','olive','olive'];
+    contourBands(ctx, 'saryLake' + steps + '_', rows, [...flankMaterials.slice().reverse(),
       'turquoise','oceanDeep','turquoise', ...flankMaterials]);
-    for (let i = 3; i < rows.length - 3; i++) {
-      for (const j of [5, 12]) {
+    for (let i = 1+steps; i < rows.length-1-steps; i += steps) {
+      for (const j of [8,15]) {
         const [x, y, z] = rows[i][j];
-        const conifer = z < 0 || (i+j)%3 === 0;
-        const size = 0.33 + 0.08*Math.sin(i*5+j);
+        const conifer = z < 0 || (i+j)%4 === 0;
+        const size = 0.32 + 0.075*Math.sin(i*5+j);
         addTree(ctx, conifer ? 'pine' : 'broadleaf', x/1000, (y-2)/1000, z/1000, size);
         if (ctx.hi) {
-          const [u, v] = rows[i][j === 5 ? 6 : 11];
-          const tx = (x+2*u)/3000, ty = (y+2*v-4)/3000;
-          const scale = 0.27 + 0.06*Math.cos(i+j);
-          addTree(ctx, 'broadleaf', tx, ty, z/1000, scale);
-          // Small clusters of green walnut husks around the lower canopy.
-          if ((i+j)%3 === 1) for (let k = 0; k < 5; k++) {
+          const side = j === 8 ? -1 : 1;
+          const [u,v,w] = rows[i+1][j+side];
+          addTree(ctx, w < 32 ? 'pine' : 'broadleaf', u/1000, (v-2)/1000, w/1000, 0.23+0.07*Math.cos(i+j));
+          if (w < 65 && (i+j)%5 !== 0) {
+            const [a,b,c] = rows[i-1][j+2*side];
+            addTree(ctx, 'pine', a/1000, (b-2)/1000, c/1000, 0.19+0.053*Math.sin(i+j));
+          }
+          const [lx,ly,lz] = rows[i-1][j];
+          const scale = 0.24 + 0.06*Math.cos(i+j);
+          addTree(ctx, 'broadleaf', lx/1000, (ly-2)/1000, lz/1000, scale);
+          if ((i+j)%4 === 1) for (let k = 0; k < 5; k++) {
             const a = k*2.4 + i;
             addPoly(ctx, 'icosa', 0.0025*scale, k%2 ? 'olive' : 'cocoaHillLt',
-              tx+0.021*scale*Math.cos(a), ty+(0.029+0.006*Math.sin(3*a))*scale,
-              z/1000+0.021*scale*Math.sin(a));
+              lx/1000+0.021*scale*Math.cos(a), (ly-2)/1000+(0.029+0.006*Math.sin(3*a))*scale,
+              lz/1000+0.021*scale*Math.sin(a));
           }
         }
       }

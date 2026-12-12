@@ -17,11 +17,12 @@ function gallery(ctx, x, z, count, material, trim, angle = 0) {
   addBox(ctx, count * step, 0.004, 0.016, trim, x, 0.042, z, 0, angle);
 }
 
-function iwan(ctx, x, z, w, h) {
+function iwan(ctx, x, z, w, h, feature) {
   addBox(ctx, w, h, 0.012, 'oceanDeep', x, 0.014, z - 0.012);
   portal(ctx, x, 0.014, z - 0.005, w * 0.78, h * 0.84, 'faience', true);
-  addArchedWall(ctx, w, h, 0.014, w * 0.71, h * 0.88, 'cobalt', x, 0.014, z + 0.014,
+  const arch = addArchedWall(ctx, w, h, 0.014, w * 0.71, h * 0.88, 'cobalt', x, 0.014, z + 0.014,
     0, 1, 1, 1, { pointed: true });
+  if (feature) arch.userData.feature = feature;
   addBox(ctx, w + 0.004, 0.004, 0.042, 'faience', x, h + 0.014, z);
   for (const s of sides) {
     addBox(ctx, w * 0.14, h, 0.015, 'cobalt', x + s * w * 0.42, 0.014, z);
@@ -35,19 +36,42 @@ function iwan(ctx, x, z, w, h) {
 // gates are 0.48 apart, with 0.16 of clear width between the bazaar fronts.
 const middle = 0.224;
 
-function bazaar(ctx, side, end) {
-  const x = side * 0.091;
-  const z = middle + end * 0.136;
-  addBox(ctx, 0.022, 0.028, 0.208, 'sandstone', x, 0.014, z);
-  for (const y of [0.028, 0.042]) {
-    addBox(ctx, 0.025, 0.002, 0.209, 'travertineLt', x, y, z);
-    for (let i = -6; i <= 6; i++) {
-      const v = z + 0.016*i;
-      addBox(ctx, 0.001, 0.010, 0.011, 'archShadow', x - side*0.011, y-0.012, v);
-      if (ctx.hi) addArchedWall(ctx, 0.016, 0.012, 0.003, 0.010, 0.010, 'travertine',
-        x - side*0.012, y-0.012, v, HALF_PI, 1, 1, 1, { pointed: true });
+// Recess a dark shop wall between two tiers of real arches. Both faces
+// remain visible from street level when orbiting outside the enclosure.
+function bazaar(ctx, x, z, bays, across = false) {
+  const length = bays*0.016, yaw = across ? 0 : HALF_PI;
+  addBox(ctx, length, 0.026, 0.015, 'archShadow', x, 0.014, z, 0, yaw);
+  for (const y of [0.027, 0.040]) {
+    addBox(ctx, length, 0.002, 0.025, 'travertineLt', x, y, z, 0, yaw);
+    for (let i = 0; i < bays; i++) {
+      const u = 0.016*(i-(bays-1)/2);
+      for (const face of sides) {
+        const a = x + (across ? u : face*0.0095);
+        const b = z + (across ? face*0.0095 : u);
+        const arch = addArchedWall(ctx, 0.016, 0.013, 0.004, 0.010, 0.010,
+          y < 0.03 ? 'sandstone' : 'travertine', a, y-0.013, b, yaw, 1, 1, 1,
+          { pointed: true, segs: ctx.hi ? 3 : 2 });
+        arch.userData.feature = 'maidanArcade';
+      }
     }
   }
+}
+
+function qeysarieh(ctx) {
+  // A recessed passage through the north gate, framed from both approaches.
+  const z = 0.466;
+  for (const side of sides) {
+    const gate = addArchedWall(ctx, 0.048, 0.048, 0.008, 0.029, 0.038, 'cobalt',
+      0, 0.014, z+side*0.010, 0, 1, 1, 1, { pointed: true });
+    gate.userData.feature = 'qeysariehGate';
+    addBox(ctx, 0.004, 0.048, 0.031, 'faience', side*0.022, 0.014, z);
+    for (const face of sides) {
+      addBox(ctx, 0.001, 0.044, 0.001, 'gold', side*0.018, 0.014, z+face*0.014);
+    }
+  }
+  addArchedWall(ctx, 0.045, 0.046, 0.013, 0.022, 0.033, 'travertine',
+    0, 0.014, z, 0, 1, 1, 1, { pointed: true });
+  addBox(ctx, 0.052, 0.003, 0.033, 'faience', 0, 0.062, z);
 }
 
 // Uniformly resize a complete architectural group about its own origin.
@@ -68,26 +92,26 @@ export function isfahan(ctx) {
   const first = ctx.group.children.length;
   addBox(ctx, 0.206, 0.014, 0.59, 'travertineLt', 0, 0, 0.185);
   for (const side of sides) {
-    for (const end of sides) bazaar(ctx, side, end);
-    for (let i = -6; i <= 6; i++) {
-      if (i) addTree(ctx, 'cypress', side*0.052, 0.016, middle+i*0.034, 0.46);
+    for (const end of sides) {
+      bazaar(ctx, side*0.091, middle+end*0.136, 13);
+      // Narrow planting strips leave the paved maidan clear on both axes.
+      addBox(ctx, 0.018, 0.001, 0.167, 'emeraldLt', side*0.058, 0.014, middle+end*0.124);
+      addBox(ctx, 0.002, 0.0007, 0.181, 'travertine', side*0.042, 0.014, middle+end*0.124);
+      for (let i = 0; i < 5; i++) {
+        addTree(ctx, 'cypress', side*0.058, 0.015, middle+end*(0.056+i*0.034), 0.37);
+      }
     }
+    bazaar(ctx, side*0.064, 0.469, 5, true);
+    bazaar(ctx, side*0.072, -0.024, 4, true);
+    addBox(ctx, 0.009, 0.028, 0.022, 'travertine', side*0.038, 0.014, -0.024);
+    addBox(ctx, 0.022, 0.027, 0.008, 'travertine', -0.091, 0.014, middle+side*0.029);
   }
-  for (let i = -2; i <= 2; i++) {
-    const z = middle+i*0.09;
-    addBox(ctx, 0.113, 0.002, 0.078, 'emeraldLt', 0, 0.014, z);
-    addBox(ctx, 0.055, 0.003, 0.071, 'marble', 0, 0.014, z);
-    addBox(ctx, 0.046, 0.002, 0.064, 'turquoise', 0, 0.017, z);
-  }
-  // The entrance to the Grand Bazaar faces the Shah Mosque.
-  addBox(ctx, 0.204, 0.028, 0.016, 'sandstone', 0, 0.014, 0.472);
-  addBox(ctx, 0.205, 0.002, 0.018, 'travertineLt', 0, 0.042, 0.472);
-  place(ctx, 0.65, 0, 0.466, () => iwan(ctx, 0, 0, 0.071, 0.069), Math.PI);
-  place(ctx, 0.74, 0, -0.011, () => shahMosque(ctx));
-  for (const s of sides) {
-    addBox(ctx, 0.038, 0.028, 0.028, 'travertine', s*0.08, 0.014, -0.03);
-    gallery(ctx, s*0.079, -0.021, 2, 'sandstone', 'travertineLt');
-  }
+  addBox(ctx, 0.065, 0.001, 0.113, 'travertine', 0, 0.014, middle);
+  addBox(ctx, 0.061, 0.002, 0.109, 'marble', 0, 0.015, middle);
+  const pool = addBox(ctx, 0.056, 0.001, 0.104, 'turquoise', 0, 0.017, middle);
+  pool.userData.feature = 'maidanPool';
+  qeysarieh(ctx);
+  place(ctx, 0.66, 0, -0.012, () => shahMosque(ctx));
 
   // The palace terrace and opposite prayer hall open onto the axial walk.
   for (const s of sides) {
@@ -122,7 +146,7 @@ function shahMosque(ctx) {
     addBox(ctx, 0.008, 0.018, 0.003, i % 2 ? 'faience' : 'windowAmber',
       0.016 + 0.042 * Math.sin(a), 0.063, -0.074 + 0.042 * Math.cos(a), 0, a);
   }
-  iwan(ctx, 0, -0.027, 0.078, 0.094);
+  iwan(ctx, 0, -0.027, 0.071, 0.082, 'shahGate');
   for (const s of sides) {
     const x = s * 0.047;
     addCyl(ctx, 0.008, 0.013, 0.146, 12, 'faience', x, 0.014, -0.021);
@@ -133,7 +157,7 @@ function shahMosque(ctx) {
     addCyl(ctx, 0.007, 0.008, 0.012, 8, 'windowAmber', x, 0.160, -0.021);
     addDome(ctx, 0.010, 1.5, 10, 5, 'cobalt', x, 0.172, -0.021);
     finial(ctx, x, 0.185, -0.021);
-    iwan(ctx, s * 0.072, -0.034, 0.032, 0.053);
+    addBox(ctx, 0.022, 0.048, 0.039, 'travertine', s * 0.055, 0.014, -0.032);
   }
 }
 

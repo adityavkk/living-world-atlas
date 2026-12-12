@@ -179,7 +179,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
-      landmark.tagline, 'Illustrated ' + world.land.biome + ' landscape.'].filter(Boolean).join('. ');
+      landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.'].filter(Boolean).join('. ');
     stage.setAttribute('aria-describedby', 'lx-description');
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
