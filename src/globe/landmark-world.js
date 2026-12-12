@@ -1,3 +1,4 @@
+import { scenicView } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
 import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
@@ -433,6 +434,7 @@ export class LandmarkWorld {
     }
     if (this.free) this.distance = Math.max(this.distance, 2.36);
     this.index = index;
+    this.viewpoint = scenicView(landmark.name);
     this.needsNeighbors = true;
     this.uniforms.selected.value = index;
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
@@ -482,14 +484,37 @@ export class LandmarkWorld {
       this.rim.color.set(0x8ceefd);
     }
     const tower = this.model.modelId === 'eiffel_tower';
+    const gate = this.model.modelId === 'brandenburg_gate';
+    const nisa = style === 'kopet_dag';
     this.uplight.position.set(tower ? 0.024 : 0.072, tower ? 0.141 : 0.038, 0.18);
     this.uplight.intensity = night && (tower || this.model.nightMaterials.length) ? (tower ? 0.216 : 0.046) : 0;
+    if (night && ['burj_khalifa','petronas_towers','bayterek'].includes(this.model.modelId)) {
+      this.uplight.position.set(-.048,.112,.18);
+      this.uplight.intensity=.115;
+    }
+    if (night && (gate || nisa)) {
+      this.uplight.position.set(0,gate?.066:.135,.171);
+      this.uplight.intensity=gate?.142:.102;
+      this.rim.intensity=.72;
+    }
     for (const mat of this.model.nightMaterials) {
       mat.emissiveIntensity = night ? mat.userData.nightEmissive : mat.userData.dayEmissive;
     }
   }
 
+  goToViewpoint() {
+    if (!this.viewpoint || this.orbital || this.flight) return;
+    const { distance, x, y, z } = this.viewpoint;
+    this.spin = false;
+    this.impulse.set(0, 0);
+    this.zoomNotice = '';
+    this.target.set(x, y, z);
+    this.zoom = distance * Math.min(1.34, Math.max(1, .62 / this.camera.aspect));
+    this.framing = true;
+  }
+
   reset() {
+    this.framing = false;
     this.zoomNotice = '';
     this.departure = null;
     this.cruise = 3.3;
@@ -510,6 +535,7 @@ export class LandmarkWorld {
   // Controls remain live during the descent. A drag immediately takes over
   // at the current scale instead of fighting the last programmed destination.
   stopFlight() {
+    this.framing = false;
     if (!this.flight) return;
     this.flight = false;
     this.departure = null;
@@ -656,6 +682,14 @@ export class LandmarkWorld {
     }
     if (!this.reduced) u.seconds.value += dt;
     const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
+    if (this.framing) {
+      const { yaw, pitch } = this.viewpoint;
+      const arc = yaw - this.yaw;
+      const delta = Math.atan2(Math.sin(arc), Math.cos(arc));
+      this.pitch = lerp(this.pitch, pitch, ease);
+      this.yaw += delta * ease;
+      if (Math.abs(delta) + Math.abs(pitch - this.pitch) < .0002) this.framing = false;
+    }
     this.focus.lerp(this.target, ease);
     if (!this.free) this.earth.quaternion.slerp(this.rotation, ease);
     const turning = !this.free && this.earth.quaternion.angleTo(this.rotation) > 0.009;
@@ -673,7 +707,7 @@ export class LandmarkWorld {
     const d = this.distance * (1 + this.bounce);
     // Keep the skyline in profile as the last clouds part, then ease
     // into the local camera without changing the orbital projection.
-    const overhead = this.free ? 1 : smoothstep(d, Math.max(1.17, this.home), 2.04) ** 1.5;
+    const overhead = this.free ? 1 : smoothstep(d, Math.max(1.06, this.home), 2.04) ** 1.17;
     // Bank through the cloud deck, returning to a geodetic nadir at
     // orbital height. The terrain and the two cloud faces move in parallax.
     const bank = this.free ? 0 : 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));

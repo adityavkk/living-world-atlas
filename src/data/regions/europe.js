@@ -1408,7 +1408,7 @@ export const EUROPE_DATA = {
         lon: 2.2945,
         kind: 'city',
         state: 'Île-de-France',
-        tagline: 'Gustave Eiffel’s 1889 wrought-iron lattice monument anchoring the Louvre and Notre-Dame',
+        tagline: 'Gustave Eiffel’s 1889 iron lattice tower rises between the Champ de Mars and the Seine.',
         detail: 'Built for the 1889 Exposition Universelle, the 330-meter tower overlooks bookstall-lined stone quays, medieval islands, and some of Earth’s greatest art museums.'
       },
       {

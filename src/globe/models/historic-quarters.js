@@ -1,9 +1,10 @@
 // Courtyard streets, coastal trading houses, and stepped hill settlements.
 // Each profile has a distinct footprint and roofline even on the globe.
-import { terrainStrips } from './nature-relief.js';
+import { bandiagara, oldNisa, sidiBouSaid } from './hillside-quarters.js';
 import { addBox, addCyl, addCone, addDome, addTree, addArchedWall, addPoly } from './primitives.js';
 
 export function historicQuarter(ctx, variant) {
+  if (variant === 'blue_medina' && ctx.country?.iso2 === 'TN') return sidiBouSaid(ctx);
   const form = ctx.form || 0;
   const medina = variant === 'medina';
   const blue = variant === 'blue_medina', reef = variant === 'coral_port';
@@ -118,94 +119,6 @@ export function historicQuarter(ctx, variant) {
   }
 }
 
-// The excavations at Old Nisa lie on a raised tell. Sweep a section of
-// weathered mud brick along its pentagonal rim. The broken entrance opens
-// toward the low end of the terrace, between the two southern spurs.
-function oldNisa(ctx) {
-  const floor = 0.049;
-  addCyl(ctx, 0.132, 0.146, floor-0.012, 27, 'sandstone', 0, 0.012, 0).userData.earthwork = true;
-  const rampart = terrainStrips(ctx, 'nisaCurtain_' + ctx.detail);
-  const path = [[-14,106],[-96,62],[-102,-64],[72,-91],[111,34],[14,105]];
-  let last;
-  // Long level stretches alternate with rectangular, battered towers.
-  // The broken southern side is lower and opens onto the entrance ramp.
-  for (let side=0;side<path.length-1;side++) {
-    const [a,b]=path[side], [c,d]=path[side+1];
-    const length=Math.hypot(c-a,d-b);
-    const angle=Math.atan2(b-d,c-a);
-    const bays=Math.round(length/38);
-    const count=bays*(ctx.hi ? 5 : 2);
-    for(let i=side?1:0;i<=count;i++) {
-      const t=i/count;
-      const x=(a+(c-a)*t)/1000, z=(b+(d-b)*t)/1000;
-      const h=0.029-0.125*z+0.0012*Math.sin(i+side);
-      const point=(s,y)=>[x*(1+s),floor+y,z*(1+s)];
-      const row=[point(0.099,-0.003),point(0.073,h*0.43),point(0.061,h-0.0015),
-        point(0.048,h),point(-0.039,h),point(-0.052,h-0.001),point(-0.072,-0.002)];
-      rampart.join(last,row,['adobe','sandstone','adobe','sandLight','adobe','sandstone']);
-      last=row;
-    }
-    for(let i=0;i<bays+(side===4?1:0);i++) {
-      const x=(a+(c-a)*i/bays)/1000, z=(b+(d-b)*i/bays)/1000;
-      const h=0.036-0.12*z+0.003*Math.sin(7*side+i);
-      const corner=!i || i===bays;
-      const width=corner ? 0.021 : 0.016;
-      const u=x*1.043, v=z*1.043;
-      addBox(ctx,width+0.003,h*0.42,0.024,'adobe',u,floor-0.002,v,0,angle);
-      addBox(ctx,width,h*0.63,0.020,'adobe',u,floor+h*0.38,v,0,angle);
-      addBox(ctx,width-0.001,0.0015,0.019,'sandstone',u,floor+h*1.01,v,0,angle);
-      if(ctx.hi) addBox(ctx,0.0019,0.005,0.001,'woodDark',
-        u+Math.sin(angle)*0.01,floor+h-0.009,v+Math.cos(angle)*0.01,0,angle);
-    }
-  }
-  rampart.finish();
-
-  // Three nested courts with door gaps and low room divisions. Stumps
-  // mark the four original supports of the Square Hall.
-  const wall=(x,z,w,d,h)=>addBox(ctx,w,h+0.001,d,'adobe',x,floor-0.001,z);
-  const court=(x,z,size,h)=>{
-    const half=size/2;
-    addBox(ctx,size,0.001,size,'sandLight',x,floor,z);
-    wall(x,z-half,size,0.006,h);
-    for (const s of [-1,1]) {
-      wall(x+s*half,z,0.006,size+0.005,h*(0.78+s*0.13));
-      wall(x+s*(size+0.012)/4,z+half,half-0.006,0.006,h*0.48);
-    }
-  };
-  court(0.043,0.011,0.056,0.024);
-  for (const s of [-1,1]) for (const t of [-1,1]) {
-    const x=0.043+s*0.012,z=0.011+t*0.012;
-    addBox(ctx,0.011,0.003,0.011,'limestone',x,floor+0.001,z);
-    addCyl(ctx,0.0036,0.0047,0.004+(1-t)*0.004,9,'travertineLt',x,floor+0.004,z);
-  }
-  // The Round Hall's circular chamber was enclosed in a square structure.
-  court(-0.045,0.01,0.056,0.019);
-  const n=ctx.hi ? 28 : 15;
-  for (let i=1;i<n;i++) {
-    const a=2*Math.PI*i/n;
-    wall(-0.045+0.021*Math.sin(a),0.01+0.021*Math.cos(a),
-      0.046*Math.tan(Math.PI/n),0.005,0.012-0.005*Math.cos(a)).rotation.y=a;
-  }
-  // Northern treasury, with rows of narrow store chambers.
-  court(-0.013,-0.042,0.037,0.016);
-  for (const s of [-1,1]) {
-    wall(-0.013+s*0.039,-0.042,0.006,0.037,0.025);
-    for (let i=-1;i<=1;i++) wall(-0.013+s*0.029,-0.042+i*0.016,0.018,0.004,0.014+0.004*i);
-  }
-  wall(0.044,-0.048,0.022,0.028,0.027);
-  wall(0.044,-0.052,0.017,0.018,0.037);
-  for (let i=0;i<5;i++) {
-    const x=-0.065+i*0.024;
-    wall(x,0.053,0.005,0.018,0.01+0.004*Math.sin(i*2.1));
-    if (i!==4) wall(x+0.012,0.06,0.024,0.005,0.006+i*0.001);
-  }
-  if (ctx.hi) for (let i=0;i<35;i++) {
-    const x=0.084*Math.sin(i*5.2),z=0.073*Math.cos(i*2.3);
-    if (Math.hypot(x,z)<0.078 || Math.abs(x)<0.012) continue;
-    addPoly(ctx,'dodeca',0.003,'sandstone',x,floor+0.001,z,1.35,0.82,1,i);
-  }
-}
-
 export function excavation(ctx, cliffs) {
   addCyl(ctx, 0.14, 0.147, 0.012, 24, 'sandLight');
   if (!cliffs && ctx.form === 2) {
@@ -244,6 +157,7 @@ export function excavation(ctx, cliffs) {
     return;
   }
   if (!cliffs && ctx.form === 3) return oldNisa(ctx);
+  if (cliffs && ctx.country?.iso2 === 'ML') return bandiagara(ctx);
   if (cliffs) {
     for (let i = -7; i <= 7; i++) {
       const x = i * 0.016, h = 0.138 + 0.027 * Math.cos(i * 1.42);

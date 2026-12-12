@@ -1,3 +1,4 @@
+import { bissauVelho } from './bissau-velho.js';
 import { Shape, ExtrudeGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addSphere, addTorus, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
@@ -351,6 +352,7 @@ export const builders = {
     const hi = ctx.hi;
     // Sun-warmed cobbled limestone town plaza
     addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 12, 'travertineLt', 0, 0, 0);
+    if (country?.iso2 === 'GW' && /bissau velho/i.test(ctx.landmark?.name)) return bissauVelho(ctx);
     const square = townSquares[country?.iso2];
     if (variant === 'old_town' && square) return square(ctx);
     if (variant !== 'old_town' && ctx.form === 3) return marketSquare(ctx);

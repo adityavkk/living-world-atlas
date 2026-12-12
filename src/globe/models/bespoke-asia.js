@@ -1,4 +1,6 @@
+import { petronas, bayterek } from './skyline-icons.js';
 import * as THREE from 'three';
+import { waterside } from './waterside-parts.js';
 
 import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addLotusTower, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree, addMiniTorii } from './primitives.js';
 
@@ -713,40 +715,7 @@ export const builders = {
   },
 
   // 41. PETRONAS TWIN TOWERS (MY)
-  petronas_towers(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.132, 0.138, 0.014, hi ? 18 : 10, 'emerald', 0, 0, 0);
-    addBox(ctx, 0.197, 0.019, 0.098, 'steel', 0, 0.014);
-    addBox(ctx, 0.168, 0.013, 0.111, 'glassSky', 0, 0.014);
-    // Eight-point plans, recessed glazing and projecting stainless sun shades.
-    const star = (r, y) => Array.from({ length: 16 }, (_, i) => {
-      const a = i * Math.PI / 8, d = i % 2 ? r * 0.79 : r;
-      return [d * Math.sin(a), y, d * Math.cos(a)];
-    });
-    for (const x of [-0.055, 0.055]) {
-      for (const [y, r, h, floors] of [[0.033, 0.036, 0.140, 10], [0.173, 0.031, 0.069, 5],
-        [0.242, 0.025, 0.042, 3], [0.284, 0.018, 0.024, 2]]) {
-        attachMesh(ctx, 'petronas_' + y, () => loft([star(r, 0), star(r, h)]), 'slateBlue', x, y);
-        const n = hi ? floors : Math.ceil(floors / 2);
-        for (let k = 1; k <= n; k++) {
-          attachMesh(ctx, 'petronasRim_' + r, () => loft([star(r, 0), star(r + 0.003, 0.004)]),
-            k === n && floors === 5 ? 'beaconCyan' : 'titanium', x, y + k * h / n - 0.004);
-        }
-        if (hi) for (let i = 0; i < 8; i++) {
-          const a = i * Math.PI / 4;
-          addCyl(ctx, 0.003, 0.003, h, 5, 'steel', x + r * Math.sin(a), y, r * Math.cos(a));
-        }
-      }
-      addCyl(ctx, 0.007, 0.016, 0.022, 8, 'titanium', x, 0.308);
-      addCone(ctx, 0.005, 0.039, 6, 'steel', x, 0.330);
-      addSphere(ctx, 0.004, 6, 4, 'beaconCyan', x, 0.368);
-      for (const z of [-0.008, 0.008]) {
-        addStrut(ctx, [x * 0.56, 0.112, z], [0, 0.165, z], 0.004, 0.004, 'titanium');
-      }
-    }
-    addBox(ctx, 0.066, 0.017, 0.020, 'titanium', 0, 0.164);
-    addBox(ctx, 0.064, 0.008, 0.022, 'windowAmber', 0, 0.169);
-  },
+  petronas_towers: petronas,
 
   // Gyeongbokgung throne hall
   korean_palace(ctx) {
@@ -1160,23 +1129,96 @@ export const builders = {
   },
 
   varanasi_ghats(ctx) {
-    addBox(ctx, 0.232, 0.012, 0.196, 'oceanDeep');
-    addBox(ctx, 0.226, 0.048, 0.112, 'adobe', 0, 0.012, -0.040);
-    stairway(ctx, 0, 0.012, 0.076, 0.226, 0.048, 0.060, ctx.hi ? 10 : 5, 'sandstone');
-    for (const [x, h, mat] of [[-0.088, 0.074, 'roseStone'], [-0.044, 0.104, 'ochrePlaza'],
-      [0, 0.052, 'marbleWarm'], [0.044, 0.080, 'brick'], [0.088, 0.045, 'sandstone']]) {
-      addBox(ctx, 0.044, h, 0.070, mat, x, 0.060, -0.027);
-      addBox(ctx, 0.046, 0.006, 0.076, 'travertineLt', x, 0.060 + h, -0.027);
-      windowRow(ctx, x, 0.040 + h, 0.009, 3, 0.012, 0.014);
-      if (ctx.hi) windowRow(ctx, x, 0.064, 0.009, 3, 0.012, 0.017, 'windowAmber');
+    addBox(ctx,.232,.012,.196,'oceanDeep');
+    const p=waterside(ctx);
+    const pale='travertineLt', wood='woodDark';
+    p.slab(0,-40,-1,226,112,61,'adobe');
+    // Broad stone flights are broken by narrow ceremonial platforms.
+    const count=ctx.hi?16:9;
+    for(let i=0;i<count;i++) {
+      const d=65/count;
+      p.slab(0,81-d*(i+.5),-1,226,d+.04,13+48*(i+1)/count,i%4===3?'travertine':'sandstone');
     }
-    for (const [x, y, h] of [[0, 0.118, 0.122], [0.088, 0.111, 0.083]]) {
-      addLotusTower(ctx, 0.024, h, 8, 'vermilion', x, y, -0.020);
-      addSphere(ctx, 0.005, 6, 4, 'gold', x, y + h, -0.020);
+    for(const x of [-86,-28,42,101]) {
+      for(let i=0;i<4;i++) {
+        const z=76-16*i, h=27+12*i;
+        p.slab(x,z,-1,13,16,1+h,'roseStone');
+        p.slab(x,z,h,14,16,1.5,'travertineLt');
+        p.round(x,z,h+1.5,3,2,'ironBronze',2);
+        p.oval(x,z,h+5,1.8,1.8,2.5,'torchGold');
+      }
     }
-    for (const x of [-0.050, 0.038]) {
-      addCyl(ctx, 0.014, 0.010, 0.010, 8, 'woodDark', x, 0.012, 0.087).scale.x = 2.2;
-      addBox(ctx, 0.035, 0.004, 0.014, 'gold', x, 0.022, 0.087);
+    // Each curving tower has fluted vertical ribs and miniature spires
+    // climbing the lower courses. The ribbed crown carries a gilded vase.
+    function shikhara(x,z,y,r,h,stone) {
+      const ribs=ctx.hi?16:12;
+      const profile=[[0,1],[.08,1],[.12,.94],[.25,.92],[.46,.84],[.66,.71],[.85,.5],[1,.29]];
+      function tower(X,Z,Y,R,H,mat) {
+        const count=R===r?ribs:ctx.hi?8:6;
+        const courses=R===r?profile:profile.filter((_,i)=>i===0||i===3||i>=5);
+        attachMesh(ctx,'kashi-rekha-'+count+'-'+courses.length,()=>loft(courses.map(([t,width])=>
+          Array.from({length:count*2},(_,k)=>{
+            const a=k*Math.PI/count, radius=width*(k%2?.89:1);
+            return [Math.sin(a)*radius,t,Math.cos(a)*radius];
+          }))),mat,X*.001,Y*.001,Z*.001,0,0,0,R*.001,H*.001,R*.001);
+      }
+      tower(x,z,y,r,h,stone);
+      for(let i=0;i<8;i+=ctx.hi?1:2) {
+        const a=i*Math.PI/4, X=x+r*.78*Math.sin(a), Z=z+r*.78*Math.cos(a);
+        const rise=h*(i%2?.34:.54);
+        tower(X,Z,y,r*.28,rise,i%2?stone:'sandstone');
+        p.oval(X,Z,y+rise,r*.12,r*.12,2,pale);
+      }
+      if(ctx.hi) for(const [t,width] of profile.slice(1,-1)) {
+        p.round(x,z,y+h*t,width*r*1.02,1.5,'travertine',width*r*1.04);
+      }
+      p.round(x,z,y+h-1,r*.41,4,pale);
+      for(let k=0;k<10;k++) {
+        const a=k*Math.PI/5;
+        p.oval(x+r*.34*Math.cos(a),z+r*.34*Math.sin(a),y+h+3,r*.14,r*.14,3,'ochrePlaza');
+      }
+      p.oval(x,z,y+h+8,4,4,5,'gold');
+      p.round(x,z,y+h+11,.6,11,'gold',1.7);
+      p.truss([x,z,y+h+20],[x+10,z-1,y+h+16],3,1,'vermilion');
+    }
+    for(const [x,h,mat] of [[-88,69,'roseStone'],[-44,92,'ochrePlaza'],
+      [0,44,'marbleWarm'],[44,76,'brick'],[88,43,'sandstone']]) {
+      const top=60+h, bays=h>68?3:2;
+      p.slab(x,-27,60,44,70,h,mat);
+      p.slab(x,-27,top,46,76,4,pale);
+      for(let i=0;i<bays;i++) {
+        const y=60+h*i/bays;
+        p.slab(x,10,y,43,8,2,pale);
+        windowRow(ctx,x*.001,(y+3)*.001,.009,3,.012,.013,i?'operaGlass':'windowAmber');
+        if(ctx.hi) for(const k of [-1,0,1]) {
+          addArchedWall(ctx,.014,.019,.003,.009,.016,mat,(x+k*14)*.001,(y+2)*.001,.012);
+        }
+        p.slab(x,12,y+20,44,7,2,'sandstone');
+        if(ctx.hi && i) {
+          p.slab(x,14,y+7,42,1,1,wood);
+          for(let k=-3;k<=3;k++) p.slab(x+6*k,14,y+2,1,1,5,wood);
+        }
+        if(ctx.hi) windowRow(ctx,x*.001,(y+4)*.001,-.062,3,.012,.011,wood);
+      }
+      if(x===0 || x===88) shikhara(x,-21,top+4,19,x?61:93,x?'roseStone':'ochrePlaza');
+      else {
+        for(const s of [-1,1]) for(const t of [-1,1]) p.round(x+10*s,-12+10*t,top+4,1.8,17,pale);
+        p.slab(x,-12,top+21,29,29,3,pale);
+        addDome(ctx,.013,.88,12,5,mat,x*.001,(top+24)*.001,-.012);
+        p.round(x,-12,top+35,.8,7,'gold',2);
+      }
+    }
+    for(const x of [-62,17,77]) {
+      p.round(x,59,25,1,24,wood);
+      addCone(ctx,.012,.004,12,x===17?'ochrePlaza':'vermilion',x*.001,.049,.059);
+      p.oval(x,59,54,1.5,1.5,2,'gold');
+    }
+    for(const x of [-50,48]) {
+      const start=ctx.group.children.length;
+      p.canoe(x,94,28);
+      for(const s of [-1,1]) for(const t of [-1,1]) p.round(x+12*s,94+5*t,18,.7,11,wood);
+      p.roof(x,94,29,32,15,4,x<0?'ochrePlaza':'slateBlue');
+      for(const mesh of ctx.group.children.slice(start)) mesh.userData.quayBoat=true;
     }
   },
 
@@ -1387,24 +1429,7 @@ export const builders = {
     }
   },
 
-  bayterek(ctx) {
-    addCyl(ctx, 0.134, 0.142, 0.015, 16, 'emerald');
-    addCyl(ctx, 0.082, 0.100, 0.020, 16, 'marbleWarm', 0, 0.015, 0);
-    addCyl(ctx, 0.014, 0.024, 0.193, 8, 'glassSky', 0, 0.035, 0);
-    // The splayed white lattice cradles the golden observation sphere.
-    const ribs = ctx.hi ? 16 : 8;
-    for (let i = 0; i < ribs; i++) {
-      const a = i * TWO_PI / ribs;
-      const point = (r, y, angle = a) => [r * Math.cos(angle), y, r * Math.sin(angle)];
-      addStrut(ctx, point(0.061, 0.035), point(0.022, 0.156), 0.007, 0.007, 'whitewash');
-      addStrut(ctx, point(0.022, 0.156), point(0.062, 0.273), 0.006, 0.006, 'whitewash');
-      if (ctx.hi) addStrut(ctx, point(0.022, 0.156), point(0.056, 0.253, a + 0.79), 0.003, 0.003, 'steel');
-    }
-    addSphere(ctx, 0.054, ctx.hi ? 20 : 10, ctx.hi ? 14 : 7, 'gold', 0, 0.262, 0);
-    for (const [r, y] of [[0.023, 0.156], [0.043, 0.213], [0.056, 0.251]]) {
-      addTorus(ctx, r, 0.003, 4, ribs, 'whitewash', 0, y, 0, HALF_PI);
-    }
-  },
+  bayterek,
 
   itchan_kala(ctx) {
     addBox(ctx, 0.234, 0.014, 0.196, 'sandLight');

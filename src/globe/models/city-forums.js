@@ -195,30 +195,96 @@ function chisinau(ctx) {
   p.dome(-22,-47,105,34,25,zinc);
   p.round(-22,-47,130,4,5,'gold');
   p.cross(-22,-47,135);
-  // Freestanding belfry with recessed openings on all four faces.
-  for(let j=0;j<3;j++) {
-    const w=35-j*6,y=12+j*28;
-    p.slab(60,-8,y,w,w,28,ivory);
-    p.slab(60,-8,y+27,w+4,w+4,3,'marble');
-    p.slab(60,-8,y+6,w*0.44,w+1,18,'archShadow');
-    p.slab(60,-8,y+6,w+1,w*0.44,18,'archShadow');
+  // Open bell stages, with a bronze bell suspended from each vault.
+  // Narrower returns leave genuine sightlines through the four arches.
+  const bx=53,bz=4;
+  p.slab(bx,bz,12,51,51,3,'limestone');
+  for(const [j,w,y,h] of [[0,41,15,30],[1,33,49,28],[2,25,81,22]]) {
+    const edge=(w-5)/2;
+    for(const s of sides) {
+      p.arch(bx,bz+s*edge,y,w,h,5,ivory);
+      p.arch(bx+s*edge,bz,y,w-10,h,5,ivory,HALF_PI);
+      for(const t of sides) {
+        p.column(bx+s*edge,bz+t*(edge+3),y,h-1,j===0?2:1.5,'marble');
+        if(ctx.hi) p.slab(bx+s*(edge+3),bz+t*edge,y,2,3,h,'marble');
+      }
+    }
+    p.slab(bx,bz,y+h-1,w+2,w+2,2,'travertine');
+    p.slab(bx,bz,y+h+1,w+5,w+5,3,'marble');
+    if(j) {
+      p.round(bx,bz,y+16,1.2,h-15,'ironDark');
+      p.round(bx,bz,y+8,3,9,'ironBronze',6);
+      p.round(bx,bz,y+7,6,2,'gold',7);
+      p.oval(bx,bz,y+6,1.8,1.8,2,'ironBronze');
+    }
   }
-  p.dome(60,-8,98,14,18,zinc);
-  p.cross(60,-8,116);
-  // Four free-standing piers carry the clock attic over a true crossing.
+  p.round(bx,bz,107,13,4,zinc,15);
+  p.dome(bx,bz,111,13,14,zinc);
+  p.round(bx,bz,125,2.5,3,'gold');
+  p.cross(bx,bz,128);
+
+  // Four ornate piers and paired columns carry the clock attic.
   for(const s of sides) {
-    p.arch(0,82+14*s,13,47,34,9,'limestone');
-    p.arch(19*s,82,13,28,34,9,'limestone',HALF_PI);
-    for(const t of sides) p.column(19*s,82+20*t,13,32,2.6,'marble');
-    p.lamp(s*31,94);
-    for(let i=0;i<4;i++) p.tree(s*(93-5*i),-59+i*41,12,'broadleaf',0.76+i%2*0.18);
+    p.arch(0,86+14*s,13,47,34,9,'limestone');
+    p.arch(19*s,86,13,28,34,9,'limestone',HALF_PI);
+    for(const t of sides) {
+      const x=19*s,z=86+14*t;
+      p.slab(x,z,13,14,17,4,ivory);
+      p.slab(x,z,42,13,16,3,cream);
+      p.column(x,z+6*t,17,25,2.3,'marble');
+      p.column(x+5*s,z,17,25,2.3,'marble');
+      if(ctx.hi) {
+        p.column(x-4*s,z+6*t,17,25,1.55,'marble');
+        p.column(x+5*s,z-5*t,17,25,1.55,'marble');
+      }
+      p.slab(x+2*s,z+2*t,52,4,4,14,ivory);
+    }
+    p.slab(0,86+19*s,41,4,2,6,'marble');
+    p.lamp(32*s,102);
   }
-  p.slab(0,82,47,52,40,4,ivory);
-  p.slab(0,82,51,45,34,15,'whitewash');
-  p.slab(0,82,66,50,38,3,zinc);
-  p.oval(0,99,58,6,1,6,'ironDark');
-  p.truss([0,101,58],[-3,101,61],1,1,'gold');
-  p.truss([0,101,58],[4,101,59],1,1,'gold');
+  for(const [y,w,d,h,stone] of [[45,51,40,3,ivory],[48,54,43,2,cream],
+    [50,55,44,2,'marble'],[52,43,33,14,'whitewash'],[66,48,37,2,cream],
+    [68,51,40,2,'marble'],[70,49,38,2,zinc]]) p.slab(0,86,y,w,d,h,stone);
+  for(const s of sides) {
+    const z=86+17*s;
+    p.oval(0,z,59,6.3,1,6.3,'ironDark');
+    addTorus(ctx,.006,.0006,4,18,'gold',0,.059,(z+s)*.001);
+    p.truss([0,z+1.4*s,59],[-3,z+1.4*s,62],.8,.8,'gold');
+    p.truss([0,z+1.4*s,59],[4,z+1.4*s,60],.8,.8,'gold');
+    if(ctx.hi) {
+      for(let i=0;i<12;i++) {
+        const a=i*PI/6;
+        p.slab(5*sin(a),z+1.2*s,58.6+5*cos(a),.6,.5,.9,ivory);
+      }
+      for(let i=-6;i<=6;i++) p.slab(i*3.8,86+20*s,47,1.5,2,2,'marble');
+    }
+  }
+
+  // Parterres follow the two park axes. Keep the central promenade
+  // open to the clock and the columned west front.
+  for(const s of sides) {
+    p.slab(88*s,2,12,38,41,1.1,'olive');
+    p.slab(69*s,70,12,67,37,1.2,'emeraldLt');
+    p.slab(58*s,95,12,47,10,1.3,'olive');
+    p.slab(91*s,-39,12,25,57,1.3,'emeraldLt');
+    for(const [x,z,scale] of [[100,-53,.84],[112,-16,.81],[99,16,.97],[93,65,.76],[54,-100,.88]]) {
+      p.tree(x*s,z,13,'broadleaf',scale);
+    }
+    p.tree(67*s,86,13,'sakura',.56);
+    p.lamp(64*s,46);
+    // Rose beds and benches along the crosswalk.
+    for(const x of [49,84]) {
+      p.oval(x*s,61,14,13,6,3,'forestDark');
+      if(ctx.hi) for(let i=-3;i<=3;i++) p.oval(x*s+3*i,61+2*sin(i*2),17,2.4,2.4,1.9,
+        i%2?'cherryBlossom':'crimson');
+    }
+    if(ctx.hi) {
+      p.slab(48*s,49,17,19,5,1.5,'woodWarm');
+      p.slab(48*s,51,18,19,1.4,5,'woodWarm');
+      for(const t of sides) p.slab(48*s+t*7,49,12,1.5,4,6,'ironDark');
+      p.lamp(s*84,-9);
+    }
+  }
 }
 
 function tartu(ctx) {

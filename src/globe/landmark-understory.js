@@ -151,7 +151,41 @@ function botanicalGeometry(kind,density) {
   return geometry;
 }
 
+// A single instanced mesh with shaded branch undersides, sagging tips
+// and a broken snow line on each whorl. The trunk starts at ground level.
+function snowFir(density) {
+  const xyz=[], rgb=[];
+  const sides=density<.6?8:14;
+  function triangle(a,b,c,color) {
+    xyz.push(...a,...b,...c);
+    const shade=new THREE.Color(color);
+    for(let i=0;i<3;i++) rgb.push(shade.r,shade.g,shade.b);
+  }
+  for(let j=0;j<5;j++) {
+    const base=.12+j*.153;
+    const w=1-j*.147;
+    const edge=(k,cap)=>{
+      const a=2*PI*k/sides+j*.71;
+      const r=w*(k%2?.61:1)*(cap?.92:1);
+      return [sin(a)*r,base+(k%2?.064:0)+(cap?.043:0),cos(a)*r];
+    };
+    for(let k=0;k<sides;k++) {
+      const a=edge(k,false), b=edge(k+1,false);
+      const c=edge(k,true),d=edge(k+1,true);
+      triangle(a,b,c,0x2d5145);triangle(c,b,d,0x47645c);
+      triangle(c,d,[0,min(1,base+.36),0],j===4?0xf5faff:0xc3d8e4);
+      if(!j)triangle(b,a,[0,-.015,0],0x2c463f);
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  g.computeVertexNormals();
+  return {geometry:g,material:new THREE.MeshLambertMaterial({vertexColors:true}),castShadow:density>.6};
+}
+
 export function forestLayer(kind,density) {
+  if(kind==='snowFir')return snowFir(density);
   if (!['leafSprays','bracken','sedge','buttress','woodBloom'].includes(kind)) return null;
   const geometry=botanicalGeometry(kind,density);
   const cutout=kind==='leafSprays'||kind==='bracken';

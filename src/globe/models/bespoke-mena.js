@@ -1,3 +1,4 @@
+import { khalifa } from './skyline-icons.js';
 import * as THREE from 'three';
 
 import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addOnionDome, addTree } from './primitives.js';
@@ -260,30 +261,7 @@ export const builders = {
   },
 
   // 29. BURJ KHALIFA (AE)
-  burj_khalifa(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.132, 0.138, 0.012, hi ? 18 : 10, 'turquoise', 0, 0, 0);
-    addCyl(ctx, 0.082, 0.090, 0.020, 8, 'marble', 0, 0.010, 0);
-    const wings = [0, TWO_PI / 3, (2 * TWO_PI) / 3];
-    const tiers = [
-      { h: 0.076, r: 0.034, offset: 0.028, y: 0.028 },
-      { h: 0.072, r: 0.027, offset: 0.020, y: 0.102 },
-      { h: 0.068, r: 0.020, offset: 0.014, y: 0.172 }
-    ];
-    for (let ti = 0; ti < tiers.length; ti++) {
-      const t = tiers[ti];
-      const mat = ti % 2 === 0 ? 'titanium' : 'glassSky';
-      addCyl(ctx, t.r * 0.92, t.r, t.h, hi ? 10 : 6, mat, 0, t.y, 0);
-      for (let wi = 0; wi < 3; wi++) {
-        const a = wings[wi] + ti * 0.45;
-        addCyl(ctx, t.r * 0.56, t.r * 0.62, t.h * (0.82 + wi * 0.08), hi ? 8 : 5, mat, Math.cos(a) * t.offset, t.y, Math.sin(a) * t.offset);
-      }
-    }
-    addCyl(ctx, 0.013, 0.017, 0.068, hi ? 8 : 6, 'glassSky', 0, 0.238, 0);
-    addCyl(ctx, 0.019, 0.019, 0.012, hi ? 10 : 6, 'beaconCyan', 0, 0.264, 0);
-    addCone(ctx, 0.006, 0.066, 6, 'titanium', 0, 0.304, 0);
-    addSphere(ctx, 0.007, 6, 4, 'beaconCyan', 0, 0.368, 0);
-  },
+  burj_khalifa: khalifa,
 
   // 34. HAGIA SOPHIA (TR)
   hagia_sophia(ctx) {

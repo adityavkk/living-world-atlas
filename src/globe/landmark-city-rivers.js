@@ -7,6 +7,7 @@ import { bridgeGround } from './models/city-bridges.js';
 const { smoothstep,lerp }=MathUtils;
 const { sin,cos,abs,min,max,hypot }=Math;
 const views = {
+  providence_island:[.27,10], baucau_town:[-.34,9],
   venice_campanile:[.12,10], varanasi_ghats:[-.23,4], narikala:[.29,7],
   doha_museum:[.43,9], dili_statue:[-.32,8], segou_town:[.24,8], victoria_clock:[-.27,9],
   porto_bridge:[.39,5], ljubljana_bridge:[.26,17], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
@@ -24,7 +25,7 @@ export function citySite(id,iso,variant) {
   const bridge=id.endsWith('_bridge') && id!=='tower_bridge';
   const sea=id!=='taipei_101';
   const oldQuay=['narikala','venice_campanile','varanasi_ghats'].includes(id);
-  const shore=['doha_museum','segou_town','victoria_clock','dili_statue'].includes(id);
+  const shore=['providence_island','baucau_town','doha_museum','segou_town','victoria_clock','dili_statue'].includes(id);
   function relief(x,z,waves,y,datum) {
     if(shore) return shoreRelief(id,x,z,waves,y,datum);
     if(oldQuay) return oldQuayGround(id,x,z,waves,y,datum);

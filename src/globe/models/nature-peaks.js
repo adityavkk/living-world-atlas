@@ -1,3 +1,4 @@
+import { icehotel } from './mineral-sites.js';
 import { alpineSite } from './alpine-sites.js';
 import { valleyScene } from './valley-scenes.js';
 import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addSphere, addTorus, addPoly, addStrut, addAlpineMassifPeak, addGableRoof, addTree } from './primitives.js';
@@ -6,6 +7,7 @@ import { addSurf, addRelief } from './nature-relief.js';
 
 export function glacierFjord(ctx, { biome, country, landmark, variant = getGlacierFjordVariant({ biome, country, landmark }) } = {}) {
   const hi = ctx.hi;
+  if (/icehotel/i.test(landmark?.name||ctx.landmark?.name)) return icehotel(ctx);
   if (variant === 'tundra') {
     addCyl(ctx, 0.146, 0.15, 0.012, hi ? 24 : 14, 'snow');
     addCyl(ctx, 0.056, 0.06, 0.003, 12, 'iceBlue', -0.016, 0.012, 0.039).scale.x = 1.54;

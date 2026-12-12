@@ -8,7 +8,15 @@ const {smoothstep,lerp}=MathUtils;
 export function shoreRelief(id,x,z,waves,y,seaLevel) {
   const r=hypot(x,z), blend=smoothstep(r,.145,.45);
   let land=.012+blend*(.005+.36*y), margin;
-  if(id==='doha_museum') {
+  if(id==='providence_island') {
+    const island=.078-hypot(x*.6,z)+.003*sin(x*59)*cos(z*73);
+    const river=max(-z-.155+.02*sin(13*x),abs(x)-.253+.025*waves,z-.54);
+    margin=max(island,river);
+    land+=.004*smoothstep(island,0,.022);
+  } else if(id==='baucau_town') {
+    margin=.24-z+blend*(.036*waves+.053*sin(12*x));
+    land+=smoothstep(-z,.174,.69)*(.175+.065*waves);
+  } else if(id==='doha_museum') {
     // Detached museum island; the causeway and slab carry their own walls.
     const island=min(.103-abs(x),.069-abs(z+.009));
     const pier=min(.019-abs(x),.056-abs(z+.115));
@@ -27,6 +35,14 @@ export function shoreRelief(id,x,z,waves,y,seaLevel) {
 }
 
 const districts={
+  providence_island:{
+    pitch:55,depth:35,rows:[-196,-262,-327,-378,-48,18,90,152],
+    walls:[0xe8b36d,0xf1dbc2,0xc67a53,0x7eb4a6,0xf1db93], trim:[0x983c2a,0x446677,0x806759,0x7a9b9e]
+  },
+  baucau_town:{
+    pitch:60,depth:33,rows:[-17,52,-87,126,-155,-223,-289,-357],
+    walls:[0xfcdbbc,0xeb9e7b,0xe9c478,0xe5dab3], trim:[0x86382a,0xaa533b,0xb65f41]
+  },
   doha_museum:{
     pitch:50,depth:44,rows:[-224,-291,-356,-152],
     walls:[0xd3b98f,0xf4e2bf,0xecd5ac,0xbd9469,0xddc099], trim:[0x8c4232,0x2a6e78,0xaf793d]
@@ -148,7 +164,19 @@ export function shoreStreets(id,{put,height,density,seaLevel,phase=0}) {
       seller(x+6,front+9,n);
     }
   }
-  if (doha) {
+  if(id==='providence_island') {
+    // The mainland bridge spans the river behind the commemorative grove.
+    P('quay',0xbebbb3,0,29,-112,586,7,24);
+    for(let i=-4;i<=4;i++) {
+      for(const s of [-1,1]) {
+        P('quay',0x9d9489,66*i,11,-112+7*s,8,40,6);
+        P('terrace',ivory,66*i,35,-112+11*s,66,5,1);
+      }
+      P('terrace',wood,66*i,43,-102,1,21,1);
+      P('streetlight',lantern,66*i,54,-102,3,2,2);
+    }
+    for(const s of [-1,1]) P('quay',0xbebbb3,s*327,23,-112,73,7,24,0,-s*.17);
+  } else if (doha) {
     for(const x of [-16,16]) for(let i=0;i<3;i++) palm(x,-227-i*21,33);
   } else {
     // Landing stages have piles reaching below the waterline, independent

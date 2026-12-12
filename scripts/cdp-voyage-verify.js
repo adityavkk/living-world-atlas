@@ -265,6 +265,14 @@ async function checkLandmarkExplorer(cdp, touch) {
   const start = await stats();
   if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
   await checkLocationContrast(cdp);
+  await click('viewpoint');
+  await sleep(830);
+  const scenic = await stats();
+  if (Math.abs(scenic.pitch + .085) > .004 || Math.abs(scenic.target[1] - .142) > .001 ||
+      scenic.distance >= start.distance) throw new Error('Scenic viewpoint failed ' + JSON.stringify(scenic));
+  await click('reset');
+  await sleep(720);
+  console.log('[Scenic viewpoint]', { touch, pitch: scenic.pitch, distance: scenic.distance });
   await click('play');
   const { fps, p95 } = await cdp.eval(`new Promise(resolve => {
     const frames = [];
@@ -326,12 +334,13 @@ async function checkLandmarkExplorer(cdp, touch) {
     await sleep(200);
     const selected = await cdp.eval(`(() => {
       const active=document.querySelector('.lx-counts .lx-selected:not([hidden])');
-      return !!active && active.textContent === document.querySelector('.lx-list-title').dataset.count;
+      return document.querySelector('.lx-place').hidden && !!active && active.textContent === document.querySelector('.lx-list-title').dataset.count;
     })()`);
     if (!selected) throw new Error('Cluster highlight missing or mismatched');
     console.log('[Earth cluster]', { count: badge.n, offered, selected });
     await cdp.screenshot('explorer-cluster');
     await cdp.keyTap('Escape', 'Escape');
+    if (await cdp.eval(`document.querySelector('.lx-place').hidden`)) throw new Error('Place card did not return');
     // During a zoom, compare the physical ends of the callouts against
     // the catalogue coordinates projected independently from the Paris view.
     const tracking = await cdp.eval(`(async () => {

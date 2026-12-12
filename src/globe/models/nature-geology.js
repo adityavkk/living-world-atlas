@@ -1,4 +1,4 @@
-import { HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addCactus, addTree } from './primitives.js';
+import { addBox, addCyl, addCone, addDome, addSphere, addPoly, addStrut, addArchedWall, addTree } from './primitives.js';
 import { addDune, addBluff, addSurf, addRelief, terrainStrips } from './nature-relief.js';
 
 // Basin centres, radii, depth ratios and shore directions. Keep the palms
@@ -120,28 +120,7 @@ function sandstoneBridge(ctx, form, limestone = false) {
   surface.finish();
 }
 
-export function saltFlatMirror(ctx) {
-  const hi = ctx.hi;
-  // Mirror-flat crystalline cyan-white salt pan plain
-  addCyl(ctx, 0.144, 0.150, 0.010, hi ? 22 : 12, 'saltMirror', 0, 0, 0);
-  // Interlocking salt polygons dwindle into the shallow mirror.
-  for (let row = 0; row < (hi ? 4 : 3); row++) {
-    for (let col = -2; col <= 2; col++) {
-      const x = (col + (row % 2) * 0.5) * 0.038;
-      const z = 0.016 + row * 0.033;
-      if (Math.hypot(x, z) < 0.122) {
-        addTorus(ctx, 0.022, 0.0015, 3, 6, 'saltCrust', x, 0.01, z, HALF_PI, 0, Math.PI / 6);
-      }
-    }
-  }
-  addBluff(ctx, -0.048, -0.065, 0.068, 0.092, 0.26, 'sandstone', 'roseStone', 'sandLight');
-  addBluff(ctx, 0.046, -0.068, 0.058, 0.058, -0.4, 'adobe', 'sandstone', 'travertineLt');
-  addPoly(ctx, 'dodeca', 0.032, 'adobe', -0.042, 0.015, -0.014, 1.7, 0.44, 0.92);
-  addCactus(ctx, -0.034, 0.026, -0.008, 1.12, 0.5);
-  addCone(ctx, 0.026, 0.044, 7, 'saltCrust', 0.042, 0.010, 0.010);
-  addCone(ctx, 0.018, 0.030, 7, 'saltCrust', 0.072, 0.010, 0.028);
-  addSphere(ctx, 0.0065, 6, 4, 'beaconCyan', 0.006, 0.018, 0.064);
-}
+export { saltFlatMirror, geothermalSprings } from './mineral-sites.js';
 
 // Sweep a broken escarpment from the scree to the ridge. The galleries
 // step into the rock, with a shallow arch and a deeper, shadowed chamber.
@@ -306,75 +285,4 @@ export function karstCaves(ctx, { variant, form = 0 } = {}) {
   addSurf(ctx, 0, 0.012, 0.062, 0.68, 1.7);
   addTree(ctx, 'tropical', -0.086, 0.022, 0.064, 0.92);
   addTree(ctx, 'tropical',  0.084, 0.022, 0.060, 0.88);
-}
-
-export function geothermalSprings(ctx) {
-  const hi = ctx.hi;
-  const segs = hi ? 24 : 14;
-
-  // 1. Warm ivory-travertine mineral crust base
-  addCyl(ctx, 0.144, 0.150, 0.012, segs, 'travertine', 0, 0, 0);
-
-  // 2. Stepped eccentric silica-travertine & golden-ochre sinter terraces (Grand Prismatic + Pamukkale!)
-  addCyl(ctx, 0.126, 0.132, 0.012, hi ? 20 : 12, 'travertineLt', -0.008, 0.012, -0.010);
-  addCyl(ctx, 0.098, 0.104, 0.014, hi ? 18 : 12, 'whitewash',    -0.024, 0.024, -0.024);
-  addCyl(ctx, 0.072, 0.078, 0.014, hi ? 16 : 10, 'sandstone',    -0.036, 0.038, -0.036);
-
-  // 3. Hero Concentric Glowing Grand Prismatic Hot-Spring Mineral Pool (front-right basin!)
-  const px = 0.034;
-  const pz = 0.036;
-  addCyl(ctx, 0.068, 0.072, 0.007, hi ? 20 : 12, 'terracotta',  px, 0.014, pz);
-  addCyl(ctx, 0.058, 0.060, 0.006, hi ? 20 : 12, 'ochrePlaza',  px, 0.017, pz);
-  addCyl(ctx, 0.046, 0.048, 0.005, hi ? 18 : 12, 'verdigris',   px, 0.020, pz);
-  addCyl(ctx, 0.036, 0.038, 0.005, hi ? 18 : 10, 'turquoise',   px, 0.022, pz);
-  addCyl(ctx, 0.018, 0.018, 0.004, hi ? 14 : 8,  'beaconCyan',  px, 0.024, pz);
-
-  if (hi) {
-    // Rust-coloured runoff channels radiate over the outer mineral apron.
-    for (let i = 0; i < 8; i++) {
-      const a = -0.34 + i * 0.28;
-      const r = 0.078 + 0.008 * Math.sin(i * 4);
-      addStrut(ctx, [px + 0.057 * Math.cos(a), 0.022, pz + 0.057 * Math.sin(a)],
-        [px + r * Math.cos(a), 0.014, pz + r * Math.sin(a)], 0.004, 0.004, i % 2 ? 'terracotta' : 'ochrePlaza');
-    }
-  }
-
-  // 4. Cascading Pamukkale-style snowy-ivory travertine shelf pools stepping down front-left!
-  const shelves = [
-    { x: -0.064, y: 0.036, z:  0.020, r: 0.032 },
-    { x: -0.074, y: 0.022, z:  0.056, r: 0.030 },
-    { x: -0.034, y: 0.018, z:  0.078, r: 0.026 }
-  ];
-  for (const sh of shelves) {
-    addCyl(ctx, sh.r, sh.r + 0.004, 0.012, hi ? 14 : 8, 'whitewash', sh.x, sh.y, sh.z);
-    addCyl(ctx, sh.r - 0.005, sh.r - 0.005, 0.004, hi ? 12 : 8, 'saltMirror', sh.x, sh.y + 0.010, sh.z);
-  }
-
-  // 5. Sculpted silica geyser mineral vent cone (back-left terrace) + LIVELY ERUPTING GEYSER PLUME!
-  const gx = -0.038;
-  const gz = -0.036;
-  addVolcanoCone(ctx, 0.044, 0.014, 0.038, hi ? 14 : 9, 'travertineLt', gx, 0.048, gz);
-  addTorus(ctx, 0.014, 0.0045, 5, hi ? 12 : 8, 'ochrePlaza', gx, 0.086, gz, HALF_PI, 0, 0);
-  addSphere(ctx, 0.009, 6, 4, 'torchGold', gx, 0.084, gz);
-
-  // Soaring energetic translucent-white & glacial-cyan vertical geyser water jet!
-  addCyl(ctx, 0.010, 0.015, 0.074, hi ? 12 : 8, 'waterFoam', gx, 0.084, gz);
-  addCyl(ctx, 0.007, 0.012, 0.068, hi ? 10 : 7, 'iceBlue',   gx, 0.148, gz);
-  addCone(ctx, 0.018, 0.056, hi ? 10 : 7, 'waterFoam', gx, 0.194, gz, 0.04, 0, -0.04);
-  // Flanking spray splashes bursting around the lower geyser jet
-  addCone(ctx, 0.008, 0.044, 5, 'waterFoam', gx + 0.012, 0.088, gz + 0.008,  0.22, 0, -0.26);
-  addCone(ctx, 0.008, 0.040, 5, 'iceBlue',   gx - 0.012, 0.088, gz - 0.006, -0.18, 0,  0.24);
-
-  // Billowing white geyser steam plume clouds rising gracefully into the sky!
-  addPoly(ctx, 'dodeca', 0.022, 'whitewash', gx + 0.006, 0.228, gz + 0.002, 1.15, 0.90, 1.10);
-  addPoly(ctx, 'icosa',  0.028, 'snow',      gx + 0.018, 0.256, gz - 0.008, 1.32, 0.80, 1.18);
-  addPoly(ctx, 'dodeca', 0.032, 'whitewash', gx + 0.036, 0.280, gz - 0.018, 1.48, 0.72, 1.22);
-
-  // 6. Subtle geothermal viewing boardwalk edge & warm volcanic sinter boulders
-  addBox(ctx, 0.076, 0.0045, 0.014, 'woodWarm', 0.034, 0.018, 0.106, 0, 0.24, 0);
-  addPoly(ctx, 'dodeca', 0.016, 'sandstone',  0.096, 0.018, -0.026, 1.25, 0.65, 1.10);
-  addPoly(ctx, 'icosa',  0.014, 'graniteLt',  0.072, 0.020, -0.068, 1.18, 0.60, 1.05);
-  if (hi) {
-    addTree(ctx, 'pine', 0.092, 0.012, -0.056, 0.76);
-  }
 }

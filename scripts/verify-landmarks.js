@@ -52,7 +52,10 @@ const mixedSites = [
   [/juba white nile/, 'lake_wetland']
 ];
 
+const mappedSites = new Set();
 const expectedRoutes = [
+  [/providence island/,'providence_island',null],
+  [/baucau old town/,'baucau_town',null],
   [/dom luis|ribeira waterfront/, 'porto_bridge', null],
   [/ljubljana triple/, 'ljubljana_bridge', null],
   [/skopje old bazaar/, 'skopje_bridge', null],
@@ -160,6 +163,15 @@ function checkGeometry(group, label, limit) {
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
+  if (landscape.mapped) {
+    const city = landscape.group.getObjectByName('mappedDistrict');
+    assert(city?.userData.facadeTriangles > 0 && city.userData.roadTriangles > 0, label + ' missing mapped streets or roofs');
+    assert(!mappedSites.has(landscape.mapped), label + ' duplicate district');
+    mappedSites.add(landscape.mapped);
+    const { index, attributes } = city.geometry;
+    assert(index.array.every(k => k < attributes.position.count), label + ' invalid district face');
+    for (const a of Object.values(attributes)) assert(a.array.every(Number.isFinite), label + ' invalid building data');
+  }
   if (['sculpture_garden', 'reef_shelf'].includes(model.variant)) {
     assert(landscape.underwater, label + ' missing seabed');
     landscape.update(1.5, true);
@@ -478,6 +490,7 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
+assert.equal(mappedSites.size, 18, 'Unexpected district coverage ' + [...mappedSites]);
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
   Math.max(...layouts.values()) + ' uses of the same layout and setting');

@@ -9172,3 +9172,17 @@ html.keyboard-open .atlas-lens-legend {
 @media (max-width: 700px) {
   .lx-regions button { max-width: 128px; }
 }
+
+.lx-map-credit {
+  position: absolute;
+  left: var(--lx-edge);
+  top: calc(var(--lx-top) + 45px);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font: 600 11px var(--font-sans);
+  color: white;
+}
+.lx-map-credit span { padding: 4px 8px; border-radius: 6px; background: #071827e6; }
+.lx-details a { color: #abf7ec; text-decoration: underline; }
+.lx-map-credit[hidden], .lx-place[hidden], .lx-right [hidden] { display: none !important; }

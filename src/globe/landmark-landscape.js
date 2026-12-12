@@ -1,3 +1,5 @@
+import { districtKey, mappedDistrict } from './landmark-mapped-districts.js';
+import { geothermalMist } from './models/mineral-sites.js';
 import { neighborhood, neighborhoodStreets, alzetteQuays } from './landmark-neighborhoods.js';
 import { oldQuayStreets } from './landmark-old-quays.js';
 import { shoreStreets } from './landmark-shore-streets.js';
@@ -78,6 +80,9 @@ function makeFlock(town) {
 export function makeLandscape(landmark, country, model, quality = 2) {
   const { modelId, group: sculpture } = model;
   const site = citySite(modelId, country.iso2, model.variant);
+  const mapped = districtKey(modelId,landmark.name);
+  const bandiagara = /bandiagara/i.test(landmark.name);
+  const saltPan = /etosha|makgadikgadi/i.test(landmark.name);
   const quarter=neighborhood(landmark.name);
   const volcano = modelId === 'volcano_peak';
   const rabaul = volcano && /rabaul/i.test(landmark.name);
@@ -208,7 +213,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const coast = falls || shoreline || waterBase || bridge || port;
   const urbanMosque = modelId === 'mosque_minaret' && !/minaret of jam|kunya-urgench/i.test(landmark.name);
   const remoteChurch = crosses || /skellig michael|salt cathedral of zipaquir/i.test(landmark.name);
-  const town = !remoteChurch && (bock || /sulaiman-too/i.test(landmark.name) || quebec || modern || modelId === 'goree' || harbor || urbanMosque || modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
+  const town = !remoteChurch && !bandiagara && (bock || !!mapped || /sulaiman-too/i.test(landmark.name) || quebec || modern || modelId === 'goree' || harbor || urbanMosque || modelId === 'colonial_plaza' || landmark.kind === 'city' || /statue_liberty|christ_redeemer|golden_gate|burj_khalifa|dubrovnik|venice_campanile/.test(modelId) ||
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId))));
@@ -225,6 +230,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const style = bock || quebec ? 'mansard' : brunei ? 'kampong' : bukhara ? 'bukhara' : nisa ? 'kopet_dag' : districtStyle(country, landmark, modelId, biome);
   const windows = { value: 0 };
 
+  const lowland = ['burj_khalifa','brandenburg_gate','bayterek','chisinau_park','nicosia_walls','riga_centre','bissau'].includes(mapped);
+  const iceHotel = /icehotel/i.test(landmark.name);
+  const torne = (x,z) => abs(z - .094 - .007*sin(33*x) - .055*sin(5*x)*smoothstep(abs(x),.09,.55));
+
   function reliefAt(x, z) {
     const r = hypot(x, z);
     const waves = sin(7 * x + phase + 2 * sin(4 * z)) * cos(6 * z + phase)
@@ -240,6 +249,18 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     // Build the populated valley floor out to the last city blocks.
     // Keep the steep mountain relief beyond the suburbs.
     if (bratislava || yerevan || modern || style==='baixa') y *= lerp(0.2, 1, smoothstep(r,0.66,1.2));
+    if (iceHotel) {
+      const bank = smoothstep(torne(x,z), .024, .17);
+      return level + .0001 + bank * smoothstep(r,.16,.6) * (.024 + waves*.013);
+    }
+    if (mapped === 'burj_khalifa') {
+      // The plaza merges with dry land behind the tower. The fountain
+      // lake and its curved promenade open toward the foreground.
+      const lake = hypot((x-.034)/.24,(z-.118)/.116) + .067*waves;
+      return lerp(seaLevel-.014,seaLevel+.004+.004*ridge*(1+.32*waves),smoothstep(lake,.86,1.02));
+    }
+    if (lowland) y *= .058;
+    if (mapped === 'petronas_towers') y *= .19;
     if (town && mountain) y *= lerp(0.105, 1, smoothstep(r, 0.84, 1.48));
     if (paris || style === 'baixa') y *= 0.145;
     if (urbanMosque) y *= dry ? 0.51 : 0.14;
@@ -275,6 +296,11 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       const grade = .016 + bluff * (.077-.08*x) + y*.44;
       return lerp(.003,grade,smoothstep(bank,.012,.024));
     }
+    if (bandiagara) {
+      const cut = smoothstep(-z+.032*waves*smoothstep(abs(x),.092,.28),.068,.105);
+      return .012 + cut*(.124+.033*waves*smoothstep(r,.153,.54)) + .22*y*foothills;
+    }
+    if (saltPan) return lerp(level+.0002, .009+.004*waves+.11*y, smoothstep(r,.128,.29));
     if (rabaul) {
       // The active cones rise along the north shore of the breached caldera.
       const rim = .016-z+.039*sin(24*x)+.034*waves;
@@ -373,7 +399,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     } else if (seafront && !bridge && !port) {
       // Place the seaward side behind the subject. Keep the opposite
       // shore low so the harbor and open water are visible on arrival.
-      const shore = modern && country.iso2 === 'IL' ? z + 0.218 + 0.132*Math.exp(-((x+0.27)**2)/0.014) + 0.025*waves :
+      const shore = mapped==='bissau' ? .25-x-.28*z+.021*waves :
+        mapped==='tunis' ? .26-.95*x-.46*z+.018*waves :
+        modern && country.iso2 === 'IL' ? z + 0.218 + 0.132*Math.exp(-((x+0.27)**2)/0.014) + 0.025*waves :
         modern && country.iso2 === 'EG' ? z + 0.223 + 0.17*smoothstep(abs(x),0.135,0.58) + 0.009*waves :
         z + 0.237 + 0.031 * waves + 0.12 * x + 0.082 * sin(4 * x);
       y = lerp(-0.046, 0.015 + y * (town ? 0.42 : 1), smoothstep(shore, -0.014, 0.048));
@@ -494,6 +522,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (!model.isBespoke && !highveld) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
   const high = new THREE.Color(highveld ? 0x76914c : habitat.high);
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
+  const frozen = new THREE.Color(0x649dbc);
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
   const volcanicSoil = volcano && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
@@ -542,12 +571,20 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       tint.set(0x69914a).multiplyScalar(0.9 + 0.16*exposure);
       tint.lerp(high, 0.52*smoothstep(y, 0.19, 0.35));
     }
+    if (bandiagara) tint.setHex(y>.033?0xb36844:0xd29d62).multiplyScalar(.94+.08*sin(446*y+x*8));
     if (nisa && r > 0.12) {
       const band = sin(129*y + 7*x + 12*z);
       tint.set(y > 0.15 ? 0x9c785e : 0xb49961).multiplyScalar(0.92+0.092*band);
     }
     if (galleries && y > 0.035) tint.set(y > 0.108 ? 0xdda967 : 0xcf9962);
     if (highveld && z < -0.11 && y > 0.23 && abs(x) < 0.02 + 0.009*sin(z*22)) tint.set(0x549ea4);
+    if (iceHotel) {
+      tint.set(0xdcebf5).lerp(frozen, 1-smoothstep(torne(x,z),.014,.029+.024*smoothstep(abs(x),.1,.47)));
+    }
+    if (mapped==='petronas_towers' || mapped==='chisinau_park') {
+      tint.lerp(rainforest, .65*(1-smoothstep(r,.24,.37)));
+    }
+    if (mapped==='brandenburg_gate' && z<-.108 && abs(x)>.047) tint.set(0x6d874c);
     if (agra && abs(x) < 0.235 && z > -0.115 && z < 0.51) tint.set(0x668441);
     tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
     tint.toArray(colors, i * 3);
@@ -729,7 +766,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (mekong) alongMekong(put, height, luang, random);
   if (harbor && !site) harborFront(put, random, seaLevel);
   if (modelId === 'geiranger') addFjordCliffs(group, put, quality, sculpture, caps);
-  const spray = victoria ? zambezi(group, put, height, random, quality) : highveld ? fallsMist(group, quality) : null;
+  const spray = victoria ? zambezi(group, put, height, random, quality) : highveld ? fallsMist(group, quality) :
+    modelId==='geothermal_springs' ? geothermalMist(group,quality,model) : null;
   if (alpine && !simien) {
     // Clusters of talus and pines straddle the grass and exposed rock.
     for (let i = 0; i < 115 * density; i++) {
@@ -770,6 +808,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
     if (sea && y < seaLevel + (channel ? 0.00038 : 0.0035)) continue;
     if (town && !lekki && r < (reserved || (site ? .32 : precinct ? .26 : 0))) continue;
+    if (iceHotel) {
+      if (torne(x,z) < .056 || (abs(x)<.15 && z>0)) continue;
+      const h = .018 + .042*random(), w=h*.23;
+      put('snowFir',0xf3fcff,x,y,z,w,h,w,6.28*random());
+      continue;
+    }
     if (chamonix && r<.38) continue;
     if (dunes) {
       if (model.variant==='fog'||model.variant==='lagoon'||y>.026) continue;
@@ -829,15 +873,16 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (brunei) kampongAyer(put, height, random, density);
   else if (bukhara) bukharaDistrict(put, height, random, density);
   else if (nisa) nisaFoothills(put, height, random);
+  else if (mapped) mappedDistrict(mapped, {height, sea, seaLevel, quality, put, group, windows});
   else if (town) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
 
   const layers = new Map();
   const street = { put, height, style, density, seaLevel, sea, paris, paved, random, phase, country, landmark, kinds };
-  if (town) cityEdge(street);
+  if (town && !mapped) cityEdge(street);
   if (bock) alzetteQuays(street);
   if (paris) champDeMars(street);
-  const traffic = town ? streetLife(street) : null;
-  if (town && !bock && !lekki && sea && !site && !wharf) waterfrontLife(street);
+  const traffic = town && !mapped ? streetLife(street) : null;
+  if (town && !bock && !lekki && sea && !site && !wharf && mapped !== 'burj_khalifa') waterfrontLife(street);
   const walkers = site?.bridge ? bridgeWalkers(modelId,street) : null;
   if (site?.bridge) bridgeTown(modelId,street);
   else if (site?.shore) shoreStreets(modelId,street);
@@ -927,9 +972,14 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (/nyungwe/i.test(landmark.name)) startYaw=.11;
   if (/lekki/i.test(landmark.name)) startYaw=-.18;
   if (/mont blanc/i.test(landmark.name)) startYaw=.07;
+  if (bandiagara || saltPan || /icehotel|rotorua/i.test(landmark.name)) startYaw=.08;
+  if (mapped === 'bissau') startYaw=.72;
+  if (mapped === 'tunis') startYaw=-.44;
+  if (mapped === 'petronas_towers') startYaw=.10;
+  if (mapped === 'bayterek') startYaw=.15;
   if (modelId === 'erbil_tell') startYaw=.27;
   if (modelId === 'plovdiv_theatre') startYaw=.18;
-  const startTilt = modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? -1 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  const startTilt = modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
   const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
     agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :
@@ -940,7 +990,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     soroca ? 'Circular limestone fortress beside a bend of the Dniester.' :
     nisa ? 'Earthen ramparts below the Kopet Dag mountains with the marble skyline of Ashgabat beyond.' :
     simien ? 'Green Afroalpine escarpments, steep ravines and low highland vegetation.' : null;
-  return { group, caps, biome, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, bearing: startYaw, tilt: startTilt,
+  return { group, caps, biome, mapped, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, bearing: startYaw, tilt: startTilt,
     seafront, district: town ? style : null,
     surface, terrainHeight: height,
     heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),

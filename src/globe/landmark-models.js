@@ -194,7 +194,8 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   const variant = info.variant || '';
   const form = siteForm(info, landmark, country);
   // Country and name select local architecture or terrain within these forms.
-  const siteSpecific = ['volcano_peak', 'modern_skyline', 'historic_hall', 'colonial_plaza', 'cathedral_spire',
+  const siteSpecific = ['glacier_fjord','geothermal_springs','salt_flat_mirror','adobe_citadel',
+    'volcano_peak', 'modern_skyline', 'historic_hall', 'colonial_plaza', 'cathedral_spire',
     'lake_wetland', 'baobab_savanna', 'waterfall_canyon', 'fortress_castle', 'rainforest_canopy', 'alpine_peak', 'megalith_monoliths', 'karst_caves'].includes(info.archetype);
   const identity = siteSpecific ? [country?.iso2, landmark?.name] : [];
   const metricKey = JSON.stringify(info.isBespoke ? [detail, info.modelId] :

@@ -262,8 +262,9 @@ async function build() {
 
   // 5. Collect full planetary media precache list, compute SHA-256 8-char build hash,
   // and stamp __BUILD_HASH__ + __PRECACHE_MEDIA_URLS__ into dist/sw.js
+  copyFileSafe(path.join(rootDir, 'src', 'data', 'districts.json'), path.join(distDir, 'data', 'districts.json'));
   const precacheMediaSet = new Set();
-  for (const name of ['audio-music.json', 'audio-greetings.json']) {
+  for (const name of ['audio-music.json', 'audio-greetings.json', 'districts.json']) {
     if (fs.existsSync(path.join(distDir, 'data', name))) {
       precacheMediaSet.add(`./data/${name}`);
     }

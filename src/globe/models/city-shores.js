@@ -3,6 +3,8 @@ import { addArchedWall, addCone, addCyl, attachMesh } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 
 export const rules = [
+  ['providence_island','colonial_plaza','Providence Island and Mesurado landing','LR',/providence island/],
+  ['baucau_town','colonial_plaza','Baucau market and Lospalos ancestral houses','TL',/baucau old town/],
   ['doha_museum','adobe_citadel','Doha Museum of Islamic Art and Souq Waqif','QA',/museum of islamic art/],
   ['victoria_clock','colonial_plaza','Victoria Clocktower and Sir Selwyn Clarke Market','SC',/victoria clocktower/],
   ['dili_statue','colonial_plaza','Dili Cristo Rei and Tais Market','TL',/dili waterfront/],
@@ -214,4 +216,116 @@ function segou(ctx) {
   boat(ctx,p,33,118,37);
 }
 
-export const builders={doha_museum:doha,victoria_clock:victoria,dili_statue:dili,segou_town:segou};
+function providence(ctx) {
+  const p=coast(ctx,'olive',0);
+  // A grassy point in the Mesurado. The continuous river terrain replaces
+  // these concentric sand and grass caps in the full explorer.
+  for(const [w,d,h,mat] of [[132,79,14,'sandLight'],[124,73,16,'olive']]) {
+    const cap=addCyl(ctx,.121,.132,h*.001,36,mat);
+    cap.scale.set(w/132,1,d/132);
+    cap.userData.bridgeBank=true;
+  }
+  // Buttress roots, a spreading cotton tree and a shaded palaver hut.
+  const X=-57,Z=-12;
+  p.round(X,Z,14,7,67,'woodWarm',13);
+  for(let i=0;i<8;i++) {
+    const a=i*PI/4, x=X+28*cos(a), z=Z+24*sin(a), y=85+10*cos(3*a);
+    p.truss([X,Z,37],[x,z,14],6,5,timber);
+    p.truss([X,Z,55],[x,z,y],7,7,'woodWarm');
+    p.rock(x,z,y,24,21,18,i%2?'emerald':'forestDark');
+    if(ctx.hi) p.rock(x-5,z,y+9,16,17,12,'emeraldLt');
+  }
+  p.rock(X,Z,105,30,30,20,'emerald');
+  p.round(24,-19,14,35,5,'sandLight');
+  for(let i=0;i<10;i++) {
+    const a=i*PI/5,x=24+27*cos(a),z=-19+27*sin(a);
+    p.round(x,z,18,1.7,31,timber);
+    p.round(x,z,42,2.1,4,'lanternWarm');
+    if(sin(a)<.5) p.slab(x,z,20,16,4,6,'woodWarm',PI/2-a);
+  }
+  p.round(24,-19,48,35,3,timber);
+  for(let j=0;j<4;j++) p.round(24,-19,51+j*7,28-9*j,8,'savannaGrass',39-9*j);
+  p.round(24,-19,76,1.5,7,timber);
+  // The iron peace tree at the landing, with upturned forked boughs.
+  p.round(43,39,13,16,7,'granite');
+  p.round(43,39,20,2,28,'ironDark',4);
+  for(let i=0;i<7;i++) {
+    const a=i*2.4, end=[43+10*cos(a),39+10*sin(a),43+i*2];
+    p.truss([43,39,30+i*2],end,2,2,'ironDark');
+    for(const s of [-1,1]) p.truss(end,[43+16*cos(a)+s*3,39+16*sin(a),end[2]+7],1.5,1.5,'ironBronze');
+  }
+  // Liberian flag and timber landing.
+  p.round(-17,32,14,1.2,58,'ironDark');
+  for(let k=0;k<11;k++) p.slab(-4,32,58+k*1.2,25,1,1.2,k%2?'whitewash':'crimson');
+  p.slab(-13,32,64,7,1.4,7,'slateBlue');
+  p.oval(-13,32,67,1.4,1,1.4,'whitewash');
+  for(let k=0;k<14;k++) p.slab(-17,40+5.5*k,16,25,5.2,3,'woodWarm');
+  for(let k=0;k<5;k++) for(const s of [-1,1]) p.round(-17+s*10,42+k*17,-3,1.6,26,timber);
+  for(const [x,z] of [[89,20],[76,-30],[-96,-9]]) p.tree(x,z,14,'palm',.78);
+  boat(ctx,p,21,103,23);
+  boat(ctx,p,-65,89,27);
+}
+
+function baucau(ctx) {
+  const p=coast(ctx,'olive');
+  // Spring-fed limestone terraces run below the old municipal market.
+  for(let k=0;k<3;k++) {
+    const x=-18+10*k,z=98-31*k,y=17+6*k,w=96-10*k;
+    p.slab(x,z,12,w,31,y-12,'limestone');
+    p.slab(x,z,y,w-8,26,1,k?'turquoise':'saltMirror');
+    for(const s of [-1,1]) p.slab(x+s*(w/2-2),z,y,4,31,3,pale);
+    if(k) {
+      p.slab(x,z+15,y-6,26,6,6,'turquoise');
+      p.oval(x,z+18,y-5,14,2,1,'waterFoam');
+    }
+  }
+  p.slab(-13,-36,12,182,103,20,'travertine');
+  p.slab(-44,-54,32,106,43,41,'pastelCoral');
+  p.roof(-44,-54,73,112,53,15,'terracottaDk');
+  for(let i=-3;i<=3;i++) {
+    const x=-44+15*i;
+    addArchedWall(ctx,.015,.027,.006,.011,.021,pale,x*.001,.032,-.020);
+    p.slab(x,-32,33,9,2,19,'operaGlass');
+    p.slab(x,-32,61,7,2,9,'windowAmber');
+    p.slab(x,-19,55,14,4,3,'pastelCoral');
+  }
+  p.slab(-44,-25,58,109,20,3,pale);
+  p.roof(-44,-24,61,111,21,5,'terracotta');
+  p.slab(-44,-26,61,25,12,22,'pastelCoral');
+  p.roof(-44,-26,83,15,29,10,pale,PI/2);
+  p.oval(-44,-19,74,6,1,6,pale);
+  p.truss([-44,-17,74],[-41,-17,76],.8,.8,timber);
+  p.truss([-44,-17,74],[-44,-17,78],.8,.8,timber);
+  for(let i=0;i<6;i++) p.slab(-60,18+4*i,12,39,4,20-3*i,'limestone');
+  // Raised Fataluku houses: four posts, a ladder, woven walls, deep
+  // thatched eaves and paired horns silhouetted against the sky.
+  function uma(x,z,y,s) {
+    for(const u of [-1,1]) for(const v of [-1,1]) {
+      p.round(x+u*15*s,z+v*15*s,y,2*s,35*s,timber,3*s);
+      p.round(x+u*15*s,z+v*15*s,y+26*s,5*s,2*s,'woodWarm');
+    }
+    p.slab(x,z,y+33*s,43*s,43*s,4*s,timber);
+    p.slab(x,z,y+37*s,38*s,38*s,23*s,'woodWarm');
+    p.slab(x,z+19*s,y+37*s,10*s,2*s,17*s,shadow);
+    for(const u of [-1,1]) {
+      p.truss([x+u*5*s,z+30*s,y],[x+u*5*s,z+20*s,y+37*s],1.4,1.4,timber);
+      for(let i=0;i<3;i++) p.slab(x+u*12*s,z+19.5*s,y+(40+i*6)*s,9*s,1*s,2*s,i===1?'gold':'roseStone');
+    }
+    for(let i=1;i<=7;i++) p.slab(x,z+(30-1.25*i)*s,y+4.5*i*s,10*s,2*s,1.2,timber);
+    for(let j=0;j<7;j++) {
+      const r=45-j*6;
+      addCyl(ctx,(r-7)*s*.001,r*s*.001,13*s*.001,4,j%2?'woodDark':'operaGlass',x*.001,(y+(59+12*j)*s)*.001,z*.001,0,PI/4);
+    }
+    for(const u of [-1,1]) {
+      p.truss([x,z,y+141*s],[x+9*u*s,z,y+147*s],3,3,timber);
+      p.truss([x+9*u*s,z,y+147*s],[x+13*u*s,z,y+156*s],2,2,'travertineLt');
+    }
+  }
+  uma(36,-43,32,1);
+  uma(85,32,12,.8);
+  p.tree(-108,39,12,'palm',.78);
+  p.tree(87,-66,12,'palm',.71);
+}
+
+export const builders={providence_island:providence,baucau_town:baucau,doha_museum:doha,
+  victoria_clock:victoria,dili_statue:dili,segou_town:segou};

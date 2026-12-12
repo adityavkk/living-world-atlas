@@ -41,7 +41,9 @@ function profile(landmark, country, model, biome) {
   if (/skellig michael/i.test(name)) return 'atlantic';
   if (/dark view|boyoma|annandale|bouma|karera|bass[ií]n bleu|kpatawee/i.test(name)) return 'rainforestRidge';
   if (/gishora|kigali|rwenzori/i.test(name)) return 'highland';
-  if (/matobo/i.test(name)) return 'bushveld';
+  if (/icehotel/i.test(name)) return 'snow';
+  if (/sidi bou said/i.test(name)) return 'orchard';
+  if (/matobo|etosha|makgadikgadi|bandiagara/i.test(name)) return 'bushveld';
   if (/twyfelfontein|gobustan/i.test(name)) return 'plateau';
   if (/kakadu|juba white nile/i.test(name)) return 'floodplain';
   if (/taipei 101/i.test(name)) return 'rainforestRidge';

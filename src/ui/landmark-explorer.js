@@ -11,6 +11,7 @@ const paths = {
   close: 'M5 5l14 14M5 19 19 5',
   light: 'M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  viewpoint: 'M3 6h4l2-3h6l2 3h4v14H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   reset: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
   orbit: 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM3 13c-3-8 18-8 19-1 .5 5-8 7-14 5m3-3-4 3 4 3',
   pan: 'M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3M9 19l3 3 3-3m4-10 3 3-3 3',
@@ -59,6 +60,7 @@ function markup() {
         <path d="M22 5 29 22 22 19 15 22Z" fill="#ff8169"/><path d="M22 39 29 22 22 25 15 22Z" fill="white"/></svg>
       </button>
       ${button('reset', 'Return to landmark')}
+      ${button('viewpoint', 'Scenic viewpoint (V)')}
       <div class="lx-group">${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div>
     </div>
     <div class="lx-foot">
@@ -82,6 +84,7 @@ function markup() {
       </div>
     </div>
     <span id="lx-description" hidden></span>
+    <a hidden class="lx-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"><span>© OpenStreetMap contributors</span></a>
     <span class="lx-credit">Illustrated 3D · NASA Earth</span>`;
 }
 
@@ -184,6 +187,25 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
+    if (world.land.mapped) {
+      const note = document.createElement('p');
+      note.textContent = 'Selected streets and building outlines use map data. Heights, shorelines and scale are illustrated. ';
+      for (const [name, url] of [
+        ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
+        ['OpenFreeMap', 'https://openfreemap.org/'],
+        ['© OpenMapTiles', 'https://openmaptiles.org/'],
+        ['District data (ODbL 1.0)', './data/districts.json']
+      ]) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = name;
+        if (url.startsWith('.')) link.download = 'districts.json';
+        else { link.target = '_blank'; link.rel = 'noopener'; }
+        if (note.childElementCount) note.append(' · ');
+        note.append(link);
+      }
+      details.append(note);
+    }
     if (panel.hidden) stage.focus({ preventScroll: true });
   }
 
@@ -224,6 +246,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   function hideList() {
     cancelAnimationFrame(announcementFrame);
     panel.hidden = true;
+    find('.lx-place').hidden = false;
     clusters.highlight(null);
     control('search').setAttribute('aria-expanded', 'false');
     control('nearby').setAttribute('aria-expanded', 'false');
@@ -239,6 +262,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     clusters.highlight(kind==='cluster' ? hits : null);
     delete title.dataset.count;
     listMode = kind;
+    find('.lx-place').hidden = kind === 'cluster';
     panel.hidden = false;
     for (const key of ['search', 'nearby']) control(key).setAttribute('aria-expanded', String(kind === key));
     input.value = '';
@@ -273,6 +297,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const site = sites[world.index], count = site.country.landmarks.length;
     world.impulse.set(0, 0);
     if (id !== 'nearby' && id !== 'search' && !panel.hidden) hideList();
+    if (['north', 'play', 'pan', 'orbit'].includes(id)) world.framing = false;
     switch (id) {
       case 'close': return close();
       case 'tools': return toggleTools(!dialog.classList.contains('lx-tools'));
@@ -298,6 +323,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         if (world.orbital) world.reset();
         else { world.zoom = world.far; world.spin = false; }
         break;
+      case 'viewpoint': world.goToViewpoint(); mode = 'orbit'; break;
       case 'reset': world.reset(); mode = 'orbit'; break;
       case 'play': world.spin = !world.spin; break;
       case 'orbit': case 'pan': mode = id; world.spin = false; break;
@@ -334,9 +360,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (!orbital) marker.hidden = true;
     compass.style.transform = `rotate(${orbital ? 0 : world.yaw}rad)`;
     const closeUp = !orbital && world.distance < world.home * 0.79;
-    const state = [orbital, world.spin, world.night, mode, closeUp].join();
+    const state = [orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, panel.hidden].join();
     if (state === lastState) return;
     lastState = state;
+    control('viewpoint').hidden = !world.viewpoint || orbital || world.flight;
+    find('.lx-map-credit').hidden = !world.land.mapped || orbital || !panel.hidden;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
     if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);
     dialog.classList.toggle('lx-closeup', closeUp);
@@ -419,7 +447,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       if (e.key === 'Enter') find('.lx-results button')?.click();
       return;
     }
-    const keys = { '+': 'in', '=': 'in', '-': 'out', Home: 'reset', '/': 'search', g: 'globe' };
+    const keys = { '+': 'in', '=': 'in', '-': 'out', Home: 'reset', v: 'viewpoint', '/': 'search', g: 'globe' };
     const arrows = { ArrowLeft: [-26, 0], ArrowRight: [26, 0], ArrowUp: [0, -26], ArrowDown: [0, 26] };
     if (keys[e.key]) action(keys[e.key]);
     else if (arrows[e.key]) {

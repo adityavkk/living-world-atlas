@@ -61,25 +61,30 @@ export function kopetDag(x, z, waves, ground) {
   const cuts = 0.062*abs(sin(21*x-11*z+waves)) + 0.022*abs(cos(63*x+z*17));
   const folds = (crest-cuts)*smoothstep(range,0.2,0.88);
   // Leave a valley beyond the historic enclosure for the modern city.
-  const valley=smoothstep(x,.035,.21)*(1-smoothstep(-z,.4,.64))*smoothstep(-z,.08,.23);
+  const valley=smoothstep(x,.015,.145)*(1-smoothstep(-z,.59,.84))*smoothstep(-z,.13,.29);
   const piedmont = 0.033 + 0.044*abs(waves) + 0.029*sin(25*x+z*14);
-  return lerp(ground, lerp(max(folds, piedmont),.044,valley), smoothstep(r,0.19,0.44));
+  return lerp(ground, lerp(max(folds, piedmont),.024,valley), smoothstep(r,0.19,0.44));
 }
 
 export function nisaFoothills(put, height, random) {
-  // Distant marble towers of Ashgabat are confined to one side of the
-  // valley, separated from the citadel by open steppe.
-  for (let i=0; i<50; i++) {
-    const x=.138+.042*(i%10), z=-.267-.046*Math.floor(i/10);
-    const green=i%4===0;
-    const top=height(x,z)+.032+.009*Math.floor(7*random());
-    put('block', i%2 ? 0xeadfd4 : 0xe9e2d1, x, top/2, z, 0.033, top, 0.025);
-    put('terrace',0xfff4de,x,top,z,.036,.004,.028);
-    for(let k=1;k<=3;k++)put('terrace',0xf2edde,x,top-.013*k,z,.035,.0016,.026);
-    if(green) {
-      put('turret',0xf5ebda,x,top+.005,z,.012,.008,.012);
-      put('crown',i%8 ? 0x368f86:0xdfaf4c,x,top+.009,z,.011,.009,.011);
-      put('terrace',0xeccd86,x,top+.018,z,.001,.008,.001);
+  // Palace blocks and slender marble apartment buildings on the valley
+  // floor. The skyline is recessed well behind the excavations.
+  for(let i=0;i<105;i++) {
+    const j=i%15, k=Math.floor(i/15);
+    const x=.157+.036*j, z=-.372-.034*k;
+    const ground=height(x,z);
+    if (ground>.036 || j===6 || k===3) continue;
+    const h=.012+.004*Math.floor(random()*7);
+    const top=ground+h, wide=i%7===0, w=wide?.028:.019;
+    put('block',i%2?0xe8e3dc:0xfff2dc,x,ground+h*.5-.002,z,w,h+.004,.019);
+    put('terrace',0xfff9de,x,top,z,w+.002,.002,.021);
+    if(wide){
+      put('crown',i%2?0x368f86:0xdfaf4c,x,top+.002,z,.007,.006,.007);
+      for (const a of [-1,1]) put('terrace',0xffedda,x+a*.0085,ground+h*.5,z+.010,.002,h,.002);
     }
+  }
+  for(let i=0;i<16;i++) {
+    const x=.151+.029*i,z=-.474;
+    put('streetlight',0xf6c472,x,height(x,z)+.003,z,.0015,.002,.0015);
   }
 }
