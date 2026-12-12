@@ -1,5 +1,7 @@
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { addRelief } from './nature-relief.js';
 import {
-  addBox, addCyl, addDome, addPoly, addTree, addArchedWall, addStrut, addTorus
+  attachMesh, addBox, addCyl, addDome, addPoly, addTree, addArchedWall, addStrut, addTorus
 } from './primitives.js';
 
 export const rules = [
@@ -10,6 +12,7 @@ export const rules = [
   ['failaka', 'ancient_ruins', 'Failaka Island temple precinct', 'KW', /failaka island/],
   ['redPalace', 'adobe_citadel', 'Al-Jahra Red Palace', 'KW', /jahra red palace/],
   ['bubiyan', 'lake_wetland', 'Bubiyan tidal flats', 'KW', /mubarak al-kabeer/],
+  ['saryChelek', 'lake_wetland', 'Sary-Chelek mountain lake', 'KG', /sary-chelek/],
   ['tashRabat', 'fortress_castle', 'Tash Rabat caravanserai', 'KG', /tash rabat/],
   ['baalbek', 'ancient_ruins', 'Baalbek Temple of Jupiter', 'LB', /baalbek/],
   ['lakePiso', 'lake_wetland', 'Robertsport & Lake Piso', 'LR', /robertsport/]
@@ -25,6 +28,24 @@ function column(ctx, x, y, z, r, h) {
 
 function oval(ctx, x, y, z, rx, rz, h, material) {
   addCyl(ctx, rx, rx, h, ctx.hi ? 32 : 18, material, x, y, z).scale.z = rz / rx;
+}
+
+// Follow the same outline for each band of water, shore and slope.
+// Each row runs west to east. Coordinates are in thousandths of a model unit.
+function contourBands(ctx, key, rows, materials) {
+  materials.forEach((material, j) => {
+    attachMesh(ctx, key + j, () => {
+      const vertices = [];
+      for (let i = 1; i < rows.length; i++) {
+        const a = rows[i - 1], b = rows[i];
+        vertices.push(...a[j], ...b[j], ...a[j + 1], ...b[j], ...b[j + 1], ...a[j + 1]);
+      }
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new Float32BufferAttribute(vertices.map(n => n / 1000), 3));
+      geometry.computeVertexNormals();
+      return geometry;
+    }, material);
+  });
 }
 
 export const builders = {
@@ -204,28 +225,78 @@ export const builders = {
     }
   },
 
+  saryChelek(ctx) {
+    addCyl(ctx, 0.145, 0.151, 0.011, 32, 'olive');
+    for (const [x, z, r, h, yaw] of [[-67,-72,48,134,0.4], [0,-96,46,101,1.2], [68,-64,51,82,-0.5]]) {
+      addRelief(ctx, 'snowy', x / 1000, z / 1000, r / 1000, h / 1000, yaw, 'granite', 'snow');
+    }
+    // Each cross section places a pale shelf on both sides of the deep channel.
+    const rows = [
+      [-81,-21,-21], [-69,-42,-5], [-48,-54,28], [-35,-43,57],
+      [-20,-24,74], [2,-41,77], [18,-68,53], [39,-78,39],
+      [52,-61,51], [69,-27,69], [88,-21,75], [105,-8,60], [119,26,26]
+    ].map(([z, l, r], i) => {
+      const edge = Math.sqrt(149 ** 2 - z ** 2);
+      const shelf = Math.min(7, (r - l) / 4);
+      const hill = 24 + (119 - z) * 0.11;
+      return [[-edge,10,z], [(l-edge)/2,hill + 8*Math.sin(i*2),z], [l-6,22,z],
+        [l,17,z], [l+shelf,17,z], [r-shelf,17,z], [r,17,z], [r+6,22,z],
+        [(r+edge)/2,hill + 9*Math.cos(i*2),z], [edge,10,z]];
+    });
+    // Close the ends of the valley below ground level.
+    rows.unshift(rows[0].map(([x]) => [x * 0.8, 10, -96]));
+    rows.push(rows.at(-1).map(([x]) => [x * 0.7, 10, 131]));
+    contourBands(ctx, 'saryLake', rows, ['olive','olive','graniteLt','turquoise',
+      'oceanDeep','turquoise','graniteLt','olive','olive']);
+    for (let i = 3; i < rows.length - 2; i++) {
+      for (const j of [1, 8]) {
+        const [x, y, z] = rows[i][j];
+        addTree(ctx, 'pine', x/1000, (y-2)/1000, z/1000, 0.38 + 0.12*Math.sin(i*5+j));
+        if (ctx.hi) {
+          const [u, v] = rows[i][j === 1 ? 2 : 7];
+          addTree(ctx, 'pine', (x+2*u)/3000, (y+2*v-4)/3000, z/1000, 0.26 + 0.07*Math.cos(i+j));
+        }
+      }
+    }
+    for (const [x,z,r] of [[-21,-31,9], [32,-7,16], [10,4,7], [-39,32,13], [19,80,10]]) {
+      addPoly(ctx, 'icosa', 0.001, 'glacierDeep', x/1000, 0.0173, z/1000, r, 0.24, 1.2);
+    }
+  },
+
   bubiyan(ctx) {
     addCyl(ctx, 0.144, 0.15, 0.012, 32, 'oceanDeep');
-    // Parallel bars of exposed mud separated by shallow tidal channels.
-    for (let i = -1; i <= 1; i++) {
-      const r = i ? 0.098 : 0.135;
-      oval(ctx, 0, 0.012, i * 0.076, r, 0.035, 0.004, 'turquoise');
-      oval(ctx, i * 0.012, 0.016, i * 0.076, r - 0.008, 0.026, 0.005, 'adobe');
-    }
-    for (const [x, z, dir] of [[-0.049, 0, 1], [0.045, -0.076, -1], [0.038, 0.076, -1]]) {
+    const flats = [
+      [[-117,-45,-42],[-96,-87,-14],[-60,-120,26],[-42,-108,19],[-26,-129,-16],
+        [-4,-142,-32],[20,-125,-24],[45,-118,8],[64,-86,28],[75,-42,15],[87,-7,-4]],
+      [[-102,58,61],[-78,45,99],[-55,52,128],[-26,19,119],[-8,-5,141],
+        [18,1,133],[42,43,96],[53,59,72],[59,66,68]]
+    ];
+    flats.forEach((flat, i) => {
+      const rows = flat.map(([z,l,r]) => {
+        const w = Math.min(14, (r-l)/3);
+        const y = w < 2 ? 10 : 17;
+        return [[l,10,z],[l+w,y,z],[r-w,y,z],[r,10,z]];
+      });
+      contourBands(ctx, 'bubiyanFlat' + i + '_', rows, ['cocoaHillLt','adobe','cocoaHillLt']);
+    });
+    for (const [x, z, dir] of [[-83,-46,1],[-43,-57,-1],[-71,4,1],[-46,43,1],
+      [-8,61,-1],[42,-10,-1],[83,-35,-1],[82,23,1]]) {
+      const point = (a,b,c = 0) => [(x + dir*a)/1000, (17+b)/1000, (z+c)/1000];
       for (const side of [-1, 1]) {
-        addStrut(ctx, [x + side * 0.009, 0.021, z], [x, 0.067, z + side * 0.004], 0.004, 0.004, 'slateRoof');
+        addStrut(ctx, point(side*2,0,side*1.5), point(0,10,side*1.5), 0.0009, 0.0009, 'slateRoof');
       }
-      addPoly(ctx, 'dodeca', 0.023, 'whitewash', x, 0.074, z, 1.56, 0.94, 0.91);
-      addPoly(ctx, 'icosa', 0.021, 'pitchTar', x - dir * 0.016, 0.079, z, 1.66, 0.66, 1.01);
-      addPoly(ctx, 'dodeca', 0.017, 'whitewash', x + dir * 0.023, 0.098, z, 1, 1.18, 0.96);
-      addStrut(ctx, [x + dir * 0.03, 0.1, z], [x + dir * 0.068, 0.093, z], 0.009, 0.01, 'pitchTar');
-      for (const side of [-1, 1]) addPoly(ctx, 'icosa', 0.003, 'pitchTar', x + dir * 0.028, 0.104, z + side * 0.014);
+      addPoly(ctx, 'dodeca', 0.005, 'whitewash', ...point(0,12), 1.66, 0.94, 0.91);
+      addPoly(ctx, 'icosa', 0.0045, 'pitchTar', ...point(-4,13), 1.66, 0.66, 1.07);
+      addPoly(ctx, 'dodeca', 0.0038, 'whitewash', ...point(5,17), 1, 1.18, 0.96);
+      addStrut(ctx, point(7,17), point(14,15), 0.002, 0.0018, 'pitchTar');
+      if (ctx.hi) for (const side of [-1,1]) {
+        addPoly(ctx, 'icosa', 0.00075, 'pitchTar', ...point(6,18,side*3.2));
+      }
     }
-    addPoly(ctx, 'dodeca', 0.01, 'terracotta', 0.056, 0.028, 0, 1.5, 0.74, 1);
+    addPoly(ctx, 'dodeca', 0.004, 'terracotta', 0.061, 0.02, 0.016, 1.5, 0.74, 1);
     for (const side of [-1, 1]) {
-      for (let i = -1; i <= 1; i++) addStrut(ctx, [0.056, 0.028, 0], [0.056 + side * 0.021, 0.021, i * 0.01], 0.003, 0.003, 'brick');
-      addPoly(ctx, 'icosa', 0.006, 'vermilion', 0.056 + side * 0.014, 0.035, 0.011);
+      for (let i = -1; i <= 1; i++) addStrut(ctx, [0.061,0.02,0.016], [0.061+side*0.009,0.017,0.016+i*0.004], 0.001, 0.001, 'brick');
+      addPoly(ctx, 'icosa', 0.0025, 'vermilion', 0.061+side*0.006, 0.023, 0.021);
     }
   },
 

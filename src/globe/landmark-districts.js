@@ -100,14 +100,19 @@ export function addDistrict(style, options) {
 // Two blocks between Seine crossings. Use the same coordinates in the
 // terrain material so the pavement follows even the low-detail ground mesh.
 const avenue = 0.213, crossStreet = 0.168;
+// Shared by the water cut, quays, bridge decks, embankments and river boats.
+export const seine = x => -0.329 + 0.081 * Math.sin(4.8*x) - 0.039 * Math.cos(6.2*x);
+
 export const parisStreets = `
   vec2 pitch = vec2(${avenue},${crossStreet});
   vec2 street = abs(mod(p+.5*pitch,pitch)-.5*pitch);
-  float bank = abs(p.y+.315-.052*sin(4.*p.x));
+  float bank = abs(p.y+.329-.081*sin(4.8*p.x)+.039*cos(6.2*p.x));
   float quay = abs(bank-.113);
   float major = 1.-step(.46,abs(p.x));
   float lateral = min(street.y-.010,quay-.008);
   float road = min(street.x-.010-.004*major,lateral);
+  float radial = abs(abs(p.x) + .96*(p.y+.45));
+  if(p.y < -.44) road = min(road,radial-.015);
   float edgeAA = max(.0005,fwidth(road));
   float city = smoothstep(.192,.222,r)*smoothstep(.087,.103,bank)
              * (1.-smoothstep(.90,1.06,max(abs(p.x),abs(p.y))));
@@ -118,6 +123,19 @@ export const parisStreets = `
   vec3 groundColour = mix(vec3(.45,.42,.36),diffuseColor.rgb,lawn);
   vec3 boulevard = mix(paving,groundColour,smoothstep(.006,.009,road));
   diffuseColor.rgb = mix(diffuseColor.rgb,boulevard,city);
+  // Champ de Mars, a long lawn crossed by gravel walks and a pair of allées.
+  float x = abs(p.x);
+  float garden = max(x-.182,max(p.y-.637,-p.y-.24));
+  float extent = (1.-smoothstep(-.002,.002,garden))*smoothstep(.092,.122,bank);
+  float parterre = min(abs(x-.07),abs(x-.141));
+  float crossWalk = abs(mod(p.y-.105,.122)-.061);
+  float walk = min(parterre,min(crossWalk,abs(x-.64*abs(p.y-.344))));
+  float path = 1.-smoothstep(.003,.006+fwidth(walk),walk);
+  vec3 grass = vec3(.147,.359,.101) * (.96+.04*cos(190.*p.y));
+  vec3 park = mix(grass,vec3(.78,.685,.505),path);
+  float court = max(x-.119,abs(p.y)-.113);
+  park = mix(vec3(.665,.598,.47),park,smoothstep(-.001,.004,court));
+  diffuseColor.rgb = mix(diffuseColor.rgb,park,extent);
 `;
 
 // Keep plots, roof colours and heights independent of the terrain's random
@@ -164,12 +182,14 @@ function parisBlocks({ put, height, density }) {
   for (let i = -extent; i < extent; i++) {
     const x = (i + 0.5) * avenue;
     const w = avenue - (Math.abs(x) < 0.5 ? 0.056 : 0.035);
-    const river = -0.315 + 0.052 * Math.sin(x * 4);
+    const river = seine(x);
     for (let j = -6; j < 6; j++) {
-      if (Math.abs(x) < avenue && j >= -2 && j < 2) continue;
+      if (Math.abs(x) < avenue && j >= -2 && j < 4) continue;
       let near = j*crossStreet + 0.018, far = (j+1)*crossStreet - 0.018;
       if (j === -2) continue;
-      if (j === -3) far = river - 0.142;
+      if (j === -3) far = Math.min(far,river - 0.137);
+      if (j === -4) far = Math.min(far,river - 0.137);
+      if (j < -2 && Math.abs(Math.abs(x)+0.96*((near+far)/2+0.45)) < 0.146) continue;
       if (j === -1) near = Math.max(near, river + 0.142);
       const d = far - near, z = (near + far)/2;
       if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
@@ -186,11 +206,21 @@ function parisBlocks({ put, height, density }) {
       put('crown', 0x547341, x, height(x,z)+0.027, z, 0.017, 0.023, 0.017);
     }
   }
+  for (const side of [-1,1]) for (const lane of [0.089,0.158]) {
+    for (let i = -7; i <= 20; i++) {
+      const x = lane*side, z = 0.03*i;
+      if (Math.abs(z) < 0.13 || z < seine(x)+0.115) continue;
+      const y = height(x,z), h = 0.017 + plotNoise(i,lane)*0.007;
+      put('trunk', 0x695135, x, y+h*0.4, z, 0.003, h, 0.003);
+      put('crown', i%2 ? 0x4d7939 : 0x3d7039, x, y+h, z, 0.013, 0.015, 0.013);
+    }
+  }
   // Twin rows of plane trees between the carriageway and the building line.
   for (let i = -2; i <= 2; i++) for (let j = -5; j < 5; j++) {
     for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
       const x = i*avenue + side*0.020, z = (j+(k+0.5)/4)*crossStreet;
-      if (Math.hypot(x,z) < 0.204 || Math.abs(z+0.315-0.052*Math.sin(4*x)) < 0.115) continue;
+      if (Math.hypot(x,z) < 0.204 || Math.abs(z-seine(x)) < 0.115) continue;
+      if (i === 0 && z < 0.655 && z > -0.25) continue;
       const y = height(x,z), h = 0.019 + 0.005*plotNoise(i+k,j);
       put('trunk', 0x644531, x, y+h*0.4, z, 0.0028, h, 0.0028);
       put('crown', k%2 ? 0x5f803e : 0x446939, x, y+h, z, 0.010, 0.012, 0.010);

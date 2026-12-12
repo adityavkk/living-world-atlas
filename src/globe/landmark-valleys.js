@@ -57,11 +57,17 @@ export function alongMekong(put, height, luang, random) {
 // the hero mesh so the water never wraps behind a detached pinnacle.
 export function norwegianCoast(x, z, waves, y, fjord) {
   const bend = smoothstep(abs(z), 0.13, 0.75) * 0.122 * sin(z * 8);
-  const flow = fjord ? 0.016 * sin(z / 0.124 * 4) * (1 - smoothstep(abs(z), 0.115, 0.22)) : 0;
-  const reach = fjord ? 0.048 + 0.016 * z / 0.124 : 0.15;
-  const ledge = abs(x - bend - flow) - (fjord ? min(0.076, max(0.033, reach)) : reach) + 0.012 * waves;
-  const uplift = smoothstep(ledge, -0.011, fjord ? 0.07 : 0.17);
-  const crest = fjord ? 0.145 : 0.076;
-  const rock = crest + 0.029 * waves + 0.025 * cos(35 * z) - 0.062 * smoothstep(z, 0.024, 0.138);
-  return lerp(-0.019, max(y, rock), uplift);
+  if (fjord) {
+    // Match the slant of the waterfall face and open the near bank toward the viewer.
+    const near = 1 - smoothstep(abs(z), 0.088, 0.232);
+    const left = lerp(bend - 0.069, -0.029 - 0.51 * z, near);
+    const right = lerp(bend + 0.092, 0.065 + 0.15 * z, near);
+    const ledge = max(left - x, x - right) + 0.007 * waves;
+    const ridge = 0.159 + 0.026 * waves + 0.017 * cos(35 * z)
+      - 0.081 * smoothstep(z, 0.034, 0.151);
+    return lerp(-0.019, max(y, ridge), smoothstep(ledge, -0.004, 0.061));
+  }
+  const ledge = abs(x - bend) - 0.15 + 0.012 * waves;
+  const rock = 0.076 + 0.029 * waves + 0.025 * cos(35 * z) - 0.062 * smoothstep(z, 0.024, 0.138);
+  return lerp(-0.019, max(y, rock), smoothstep(ledge, -0.011, 0.17));
 }

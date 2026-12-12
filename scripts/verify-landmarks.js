@@ -120,6 +120,10 @@ function checkLandscape(landmark, country, model, label) {
     landscape.update(1.5, true);
   }
   if (/pula roman|byblos|kato paphos/i.test(label)) assert(landscape.seafront, label + ' missing sea');
+  if (model.modelId === 'waterfall_canyon' && model.form === 8) {
+    assert(landscape.heightAt(0.145, 0) > 0.19, label + ' detached gorge wall');
+    assert(landscape.heightAt(0, 0) < 0.02, label + ' filled plunge pool');
+  }
   if (/victoria falls/i.test(label)) {
     assert(landscape.heightAt(0, -0.14) > 0.09, label + ' missing upper plateau');
     assert(landscape.heightAt(0, 0.14) < 0.023, label + ' blocked river outlet');

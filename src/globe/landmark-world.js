@@ -124,7 +124,9 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
           vec2 grid=vUv*vec2(180.,90.);
           vec2 lines=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec2(.00001));
           float guide=1.-smoothstep(.15,.93,min(lines.x,lines.y));
-          vec3 low=texture2D(uDayMap,vUv,2.2).rgb;
+          // Use a true coarser mip even during magnification, when a bias
+          // would sample the same level as the day map and give zero contrast.
+          vec3 low=textureLod(uDayMap,vUv,1.7).rgb;
           terrain=max(vec3(.0),terrain+.46*(day-low));
           terrain=mix(terrain,vec3(.81,.92,1.),guide*.09);
           day=mix(day,terrain,detail);

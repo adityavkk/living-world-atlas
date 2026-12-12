@@ -31,32 +31,86 @@ export function lofoten(ctx) {
   addCyl(ctx, 0.0008, 0.001, 0.027, 6, 'woodDark', -0.017, 0.023, 0.086);
 }
 
+// Each fall follows its own channel in the rock. Fold the whitewater around
+// a blue core, spreading into spray where it hits a shelf or the fjord.
+function cascade(ctx, strips, row, index) {
+  const width = [0.003, 0.0048, 0.0024, 0.0059, 0.0034, 0.0046, 0.0027][index];
+  let last;
+  for (let k = 0; k <= 8; k++) {
+    const [x, y, z] = row[k];
+    const spread = width * [1.55, 1.2, 0.88, 1.21, 0.84, 0.71, 0.93, 0.66, 0.57][k];
+    const drift = 0.0018 * Math.sin(index * 3 + k * 1.5);
+    const section = [-1, -0.48, 0.37, 1].map((f, j) => {
+      const dz = drift + f * spread;
+      return [x - 0.51 * dz + (j === 1 || j === 2 ? 0.007 : 0.004),
+        y + 0.0018, z + dz];
+    });
+    strips.join(last, section, ['iceBlue', 'waterFoam', k % 3 ? 'iceBlue' : 'waterFoam'], true);
+    last = section;
+  }
+  const [x,,z] = row[0];
+  addPoly(ctx, 'icosa', width, 'waterFoam', x + 0.008, 0.013, z, 2.2, 0.86, 1.86);
+  if (ctx.hi) for (const sign of [-1, 1]) {
+    addPoly(ctx, 'icosa', width, 'iceBlue', x + 0.012, 0.0125, z + sign * width, 2.32, 0.34, 1.26);
+  }
+}
+
+function fjordFerry(ctx, strips) {
+  const x = 0.036, z = 0.065;
+  let last;
+  for (const [dz, w, sheer] of [[-0.024, 0.006, 0], [-0.015, 0.008, 0],
+    [0.012, 0.008, 0], [0.021, 0.005, 0.001], [0.029, 0, 0.003]]) {
+    const section = [[-0.72,0.01], [-1,0.016], [-1,0.019], [1,0.019], [1,0.016], [0.72,0.01]]
+      .map(([f,y]) => [x + w * f, y + sheer, z + dz]);
+    strips.join(last, section, ['slateRoof','whitewash','whitewash','whitewash','slateRoof'], true);
+    last = section;
+  }
+  addBox(ctx, 0.012, 0.005, 0.032, 'slateRoof', x, 0.019, z - 0.001);
+  addBox(ctx, 0.014, 0.0016, 0.035, 'whitewash', x, 0.024, z - 0.001);
+  addBox(ctx, 0.01, 0.003, 0.008, 'glassSky', x, 0.0256, z + 0.008);
+  addBox(ctx, 0.012, 0.0012, 0.009, 'whitewash', x, 0.0286, z + 0.008);
+  addCyl(ctx, 0.002, 0.0026, 0.006, 8, 'vermilion', x, 0.025, z - 0.009);
+  addCyl(ctx, 0.00045, 0.0007, 0.009, 6, 'whitewash', x, 0.029, z + 0.007);
+  if (ctx.hi) for (let i = -2; i <= 2; i++) {
+    addBox(ctx, 0.0126, 0.005, 0.001, 'whitewash', x, 0.019, z + i * 0.006);
+  }
+  for (const s of [-1,1]) {
+    addStrut(ctx, [x + s * 0.008,0.0126,z], [x + s * 0.016,0.0126,z - 0.041], 0.0013, 0.001, 'waterFoam');
+  }
+}
+
 export function geiranger(ctx) {
   addCyl(ctx, 0.144, 0.15, 0.012, 32, 'oceanDeep');
-  const n = ctx.hi ? 48 : 24;
-  const walls = terrainStrips(ctx, 'geiranger_' + n);
+  const strips = terrainStrips(ctx, 'geiranger_' + ctx.hi);
   for (const side of [-1, 1]) {
     let last;
-    for (let i = 0; i <= n; i++) {
-      const t = (i / n - 0.5) * 2, z = 0.124 * t;
-      const edge = Math.sqrt(0.144 ** 2 - z * z);
-      const x = 0.016 * Math.sin(t * 4) + side * (0.038 + 0.016 * t);
-      const h = 0.016 + (1 - t * t) * (0.166 + 0.018 * Math.sin(t * 12) + 0.008 * Math.cos(i * 1.25));
-      const point = (frac, rise) => [x + frac * (edge * side - x), 0.009 + h * rise, z];
-      const row = [point(0,0), point(0.063,0.21), point(0.16,0.27), point(0.29,0.76),
-        point(0.38,0.82), point(0.55,1), point(0.81,0.86), point(1,0)];
-      walls.join(last, row, ['granite','forestDark','basalt','olive','graniteLt','olive','granite'], side > 0);
+    for (let i = -24; i <= 20; i += ctx.hi ? 1 : 2) {
+      const z = i * 0.005;
+      const edge = Math.sqrt(0.15 ** 2 - z * z);
+      const shore = side < 0 ? -0.029 - 0.51 * z : 0.065 + 0.15 * z;
+      const taper = Math.min(1, (20 - i) / 6, (24 + i) / 9);
+      const h = taper * (0.181 + 0.016 * Math.cos(52*z) + 0.009 * Math.sin(103*z + side)
+        + 0.005 * Math.cos(2.1*i) - (side > 0 ? 0.047 + 0.42*z : 0));
+      const flute = 0.004 * Math.cos(i * Math.PI / 2) + 0.0026 * Math.sin(i * 1.15);
+      const row = [[0,0], [0.006,0.095], [0.015,0.19], [0.017,0.24],
+        [0.023,0.49], [0.026,0.69], [0.031,0.75], [0.037,0.89], [0.045,1]]
+        .map(([dx, rise], k) => {
+          const depth = dx + flute + 0.0025 * Math.sin(i + k * 1.4);
+          return [shore + side * Math.min(depth, (edge - side * shore) * 0.8),
+            0.009 + h * (rise + 0.021 * Math.sin(i * 0.77 + k) * Math.sin(rise * Math.PI)), z];
+        });
+      row.push([side * edge, 0.009, z]);
+      strips.join(last, row, ['granite','forestDark','granite', i % 3 ? 'basalt' : 'granite',
+        'basalt','granite','basalt','granite','forestDark'], side > 0);
       last = row;
-      if (i % 3 === 0 && Math.abs(t) < 0.81) addTree(ctx, 'pine', ...row[5], 0.49);
-      if (side === -1 && i >= n / 2 - 3 && i <= n / 2 + 3) {
-        const path = [5,4,3,2,1,0].map((k, j) => [row[k][0] + 0.003 + 0.001 * Math.sin(i+j), row[k][1]+0.002, z]);
-        for (let j = 1; j < path.length; j++) addStrut(ctx, path[j-1], path[j], 0.003, 0.003, i % 2 ? 'iceBlue' : 'waterFoam');
-        addPoly(ctx, 'icosa', 0.005, 'waterFoam', x + 0.004, 0.014, z, 1.5, 0.65, 1);
+      const fall = side < 0 && Math.abs(i) <= 12 && i % 4 === 0;
+      if (fall) cascade(ctx, strips, row, (i + 12) / 4);
+      else if (taper > 0.55 && i % (ctx.hi ? 2 : 4) === 0) {
+        addTree(ctx, 'pine', ...row[8], 0.17 + 0.07 * Math.sin(19*i));
+        if (ctx.hi && i % 4) addTree(ctx, 'pine', ...row[2], 0.12 + 0.05 * Math.cos(i));
       }
     }
   }
-  walls.finish();
-  addPoly(ctx, 'dodeca', 0.012, 'whitewash', 0.011, 0.014, 0.048, 0.83, 0.72, 2.45);
-  addBox(ctx, 0.015, 0.009, 0.035, 'operaGlass', 0.011, 0.019, 0.049);
-  addBox(ctx, 0.016, 0.004, 0.038, 'whitewash', 0.011, 0.028, 0.049);
+  fjordFerry(ctx, strips);
+  strips.finish();
 }

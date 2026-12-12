@@ -1,8 +1,10 @@
+import { seine } from './landmark-districts.js';
+
 // Secondary landmarks are drawn with the landscape's shared instance batches.
 // Their coordinates are local to the composition, in the sculptors' units.
 export function riverCrossings(put) {
   for (const x of [-0.426, 0, 0.426]) {
-    const z = -0.315 + 0.052 * Math.sin(x * 4);
+    const z = seine(x);
     put('quay', 0xb7ae9d, x, 0.017, z, 0.044, 0.008, 0.204);
     for (const s of [-1, 1]) {
       put('quay', 0xd8cbae, x + s * 0.021, 0.023, z, 0.004, 0.006, 0.204);
@@ -13,7 +15,7 @@ export function riverCrossings(put) {
     }
   }
   for (const x of [-0.18, 0.246]) {
-    const z = -0.315 + 0.052 * Math.sin(x * 4), yaw = -Math.atan(0.208 * Math.cos(4 * x));
+    const z = seine(x), yaw = -Math.atan((seine(x + 0.001) - seine(x - 0.001)) / 0.002);
     put('quay', 0x294358, x, 0.002, z, 0.061, 0.007, 0.016, yaw);
     put('quay', 0xfff7e6, x, 0.008, z, 0.046, 0.006, 0.014, yaw);
     put('quay', 0x6a8faa, x, 0.0115, z, 0.039, 0.002, 0.012, yaw);
