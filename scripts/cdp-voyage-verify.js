@@ -643,6 +643,19 @@ async function checkJournalPicker(cdp) {
     throw new Error('Phone landmark chooser lost the selected place or closed its journal');
   }
   await choose(start);
+  const tabs = await cdp.eval(`(() => {
+    const first = new Map();
+    for (const id of ['music','media','wonders','music','media','wonders','overview']) {
+      document.querySelector('[data-dossier-tab="'+id+'"]').click();
+      const panel = document.querySelector('[data-dossier-panel="'+id+'"]');
+      if (panel.hidden || !panel.firstElementChild ||
+          (first.has(id) && panel.firstElementChild !== first.get(id))) return false;
+      first.set(id,panel.firstElementChild);
+    }
+    return true;
+  })()`);
+  if (!tabs || await getIndex() !== start) throw Error('Changing tabs lost the journal panel or selection');
+  console.log('[Journal] All four panels populated and reused with selection intact');
 }
 
 async function expandCraftPicker(cdp) {
@@ -735,6 +748,32 @@ async function checkAtlasPlaces(cdp) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
   }
+  await cdp.eval(`document.querySelector('[data-action="open-living-world"]').click()`);
+  await sleep(500);
+  for (const id of ['us_statue_liberty', 'us_gumbo']) {
+    await cdp.eval(`document.querySelector('[data-vignette-id="${id}"]').click()`);
+    await sleep(480);
+    const story = await cdp.eval(`(() => {
+      const pin = document.querySelector('.lw-vignette.is-selected');
+      const marker = pin.getBoundingClientRect();
+      const caption = pin.querySelector('.lw-vignette-caption').getBoundingClientRect();
+      const card = document.querySelector('.lw-field-card').getBoundingClientRect();
+      const actions = [...document.querySelectorAll('.lw-card-actions button')];
+      const usable = actions.every(el => {
+        const b = el.getBoundingClientRect();
+        return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
+          el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+      });
+      return { id: pin.dataset.vignetteId, buttons: actions.length, usable,
+        clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
+    })()`);
+    console.log('[Story caption and controls]', story);
+    if (story.id !== id || !story.usable || story.buttons < 3 || story.clearance < 5) {
+      throw Error('Clipped story actions or misplaced caption on ' + id);
+    }
+  }
+  await cdp.eval(`document.querySelector('[data-lw-mode="globe"]').click()`);
+  await sleep(360);
   await cdp.eval(`window.__voyageApp.closePort();
     if (!['.v-topbar','.v-craft-bar'].every((s,i) => window.__atlasNav[i] === document.querySelector(s))) {
       throw new Error('Closing the journal recreated the atlas controls');

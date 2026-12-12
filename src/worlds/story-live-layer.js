@@ -3,6 +3,7 @@
 // on a dedicated transparent overlay canvas (< 0.4ms/frame — ZERO static plate copy!).
 
 import { INK_PRIMARY, VIGNETTE_CATEGORIES, ATMOSPHERE_PARTICLES } from './art-bible.js';
+import { voyageIcon } from '../voyage/voyage-icons.js';
 import { renderVignetteSvg } from './art-library.js';
 
 export function escapeHtml(str) {
@@ -327,19 +328,19 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, dest
               Visit <span aria-hidden="true">→</span>
             </button>
           ` : ''}
-          <button type="button" class="lw-card-btn${destination ? '' : ' is-accent'}" data-lw-action="card-sound">
-            <span aria-hidden="true">🎵</span><span>Play Sound</span>
+          <button type="button" class="lw-card-btn${destination ? '' : ' is-accent'}" data-lw-action="card-sound" aria-label="Play sound">
+            <span aria-hidden="true">${voyageIcon('sound',16)}</span><span>Sound</span>
           </button>
           <button type="button" class="lw-card-btn" data-lw-action="card-greet">
-            <span aria-hidden="true">🔊</span><span>Greet</span>
+            <span>Greet</span>
           </button>
           ${show3DBtn ? `
             <button type="button" class="lw-card-btn" data-lw-action="card-inspect-3d">
-              <span aria-hidden="true">🏛️</span><span>Miniature</span>
+              <span>Miniature</span>
             </button>
           ` : ''}
-          <button type="button" class="lw-card-btn is-next" data-lw-action="card-next">
-            <span>Next Wonder</span><span aria-hidden="true">→</span>
+          <button type="button" class="lw-card-btn is-next" data-lw-action="card-next" aria-label="Next wonder">
+            <span>Next</span><span aria-hidden="true">→</span>
           </button>
         </div>
       </div>

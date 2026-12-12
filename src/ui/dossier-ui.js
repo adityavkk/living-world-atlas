@@ -1610,10 +1610,6 @@ export class DossierUI {
 
     if (!this._expanded && isPhoneScan()) this._activeTab = 'overview';
     this._renderAll({ deferDiorama: true });
-    if (isNewCountry) {
-      const sb = this.rootEl.querySelector('.dossier-scroll-body');
-      if (sb) sb.scrollTop = 0;
-    }
     this.rootEl.dataset.tier = this._depthTier;
     this.rootEl.classList.remove('is-sheet-dragging');
     this.rootEl.style.height = '';
@@ -1867,8 +1863,18 @@ export class DossierUI {
       panel.hidden = !active;
     });
 
+    const populate = this._pendingPanels?.[tabId];
+    if (populate) {
+      const panel = this.rootEl.querySelector(`[data-dossier-panel="${tabId}"]`);
+      populate(panel);
+      this._attachSafeImages(panel, this._currentPostcardUrl);
+      delete this._pendingPanels[tabId];
+    }
+
     const scrollBody = this.rootEl.querySelector('.dossier-scroll-body');
-    if (scrollBody) {
+    // A newly mounted body is already at the top. Writing its scroll
+    // position here would force layout before the drawer classes change.
+    if (scrollBody && !skipDiorama) {
       scrollBody.scrollTop = 0;
     }
 
@@ -2192,26 +2198,16 @@ export class DossierUI {
       clock,
       { geoEntry, biomeMeta, postcardUrl, heroSrc, heroTitle }
     );
-    this._renderMusicPanel(
-      this.rootEl.querySelector('[data-dossier-panel="music"]'),
-      country,
-      instruments,
-      scaleInfo,
-      musicTrack
-    );
-    this.mediaTheater.renderInto(
-      this.rootEl.querySelector('[data-dossier-panel="media"]'),
-      country,
-      geoEntry,
-      this._depthTier,
-      { onSelectLandmark: (lm, idx) => this.onSelectLandmark?.(lm, idx) }
-    );
-    this._renderWondersPanel(
-      this.rootEl.querySelector('[data-dossier-panel="wonders"]'),
-      country,
-      greeting,
-      { biomeMeta, postcardUrl, heroSrc }
-    );
+    // The visible overview owns the landmark selection and audio controls.
+    // Build each secondary panel once, on first use in this journal. A new
+    // render replaces these factories together with their country context.
+    this._pendingPanels = {
+      music: panel => this._renderMusicPanel(panel, country, instruments, scaleInfo, musicTrack),
+      media: panel => this.mediaTheater.renderInto(panel, country, geoEntry, this._depthTier, {
+        onSelectLandmark: (lm, idx) => this.onSelectLandmark?.(lm, idx)
+      }),
+      wonders: panel => this._renderWondersPanel(panel, country, greeting, { biomeMeta, postcardUrl, heroSrc })
+    };
 
     this._attachSafeImages(this.rootEl, postcardUrl);
     this._bindHeaderEvents(country);

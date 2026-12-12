@@ -6,6 +6,7 @@
 // 142 native spoken greetings, Planetary Data Lenses, Compare Two Nations geodesic bridge,
 // Global Radio Spin, Daily Challenge, Mystery Country, Border Hop & 6 Voyager Expeditions.
 
+import { createLandmarkModel } from '../globe/landmark-models.js';
 import { GlobeEngine, LENS_CONFIGS, haversineKm, compassBearing } from '../globe/globe-engine.js';
 import { LabelEngine } from '../globe/label-engine.js';
 import { EthnoAudioEngine } from '../audio/ethno-audio.js';
@@ -979,25 +980,42 @@ async function bootVoyageOdyssey() {
     const reqId = ++detailRequestSeq;
     // Paint the journal before building the full set of 3D pins. Keep the
     // user's latest selection if they change it while the pins are queued.
-    requestAnimationFrame(() => setTimeout(() => {
+    const landmarks = country.landmarks || [];
+    const models = new Map();
+    let index = 0;
+    // Build off-scene in short batches. No GPU resources are allocated
+    // until the full set is mounted and its screen positions are resolved.
+    const prepare = () => {
       if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
-      applyCountryDetailAsync(country);
+      const stop = performance.now() + 3;
+      while (index < landmarks.length) {
+        const site = landmarks[index++];
+        if (site && Number.isFinite(+site.lat) && Number.isFinite(+site.lon)) {
+          models.set(site, createLandmarkModel(site, country, { detail: 'globe' }));
+        }
+        if (performance.now() >= stop) {
+          requestAnimationFrame(prepare);
+          return;
+        }
+      }
+      applyCountryDetailAsync(country, models);
       const pin = selectedPlace?.iso2 === code && country.landmarks?.[selectedPlace.index];
       if (pin) {
         globe.focusLandmark(pin, { fly: false, notify: false });
         labelEngine.setSelectedLandmark(pin);
       }
-    }, 0));
+    };
+    requestAnimationFrame(() => requestAnimationFrame(prepare));
   }
 
-  function applyCountryDetailAsync(country) {
+  function applyCountryDetailAsync(country, models) {
     if (!country) return;
     const code = country.iso2;
     const reqId = ++detailRequestSeq;
     const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
     const immediateAdmin1 = getCachedAdmin1(code);
 
-    globe.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
+    globe.setCountryDetail(code, { admin1: immediateAdmin1, landmarks, models });
     labelEngine.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
     if (immediateAdmin1) {
       dossierUI?.setAdmin1Data?.(code, immediateAdmin1);

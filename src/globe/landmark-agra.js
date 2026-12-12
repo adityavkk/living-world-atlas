@@ -4,7 +4,18 @@ const sides=[-1,1],marble=0xf6e9d4,red=0xb44930,rose=0xd67b51,umber=0x763122;
 const gold=0xdda54b, shadow=0x412720, amber=0xffd290;
 const {PI,sin,cos,floor}=Math;
 
-export function tajGanj(put,height) {
+export function tajGanj(place,height) {
+  // Rotate all parts of a shop together to face its local street tangent.
+  let plot;
+  function put(kind,color,x,y,z,w,h,d,yaw=0,roll=0) {
+    if(plot) {
+      const dx=x-plot.x,dz=z-plot.z;
+      x=plot.x+plot.c*dx+plot.s*dz;
+      z=plot.z-plot.s*dx+plot.c*dz;
+      yaw+=plot.a;
+    }
+    place(kind,color,x,y,z,w,h,d,yaw,roll);
+  }
   const box=(color,x,z,y,w,d,h,yaw=0,kind='terrace',roll=0)=>
     put(kind,color,x,y+h/2,z,w,h,d,yaw,roll);
   const post=(color,x,z,y,r,h)=>put('turret',color,x,y+h/2,z,r,h,r);
@@ -243,30 +254,67 @@ export function tajGanj(put,height) {
   for(const s of sides){
     const courtZ=s<0 ? .237 : .386;
     gardenCourt(s*.6,courtZ,s);
-    box(0xdcbc86,s*.265,.204,.0083,.045,.65,.0007);
-    for(let row=0;row<8;row++){
-      const x=.305+row*.059+.007*sin(row*4);
-      let z=-.146+.029*rand(),last=0;
-      for(let j=0;j<17;j++) {
-        const d=.032+rand()*.02,w=.036+rand()*.013;
-        z+=(d+last)/2+.003+(j%5===0?.012:0);
-        last=d;
-        if(row>=4 && row<=6 && Math.abs(z-courtZ)<.067+d/2)continue;
-        if(row>=5 && z>.83-.036*row+.082*sin(row*3.4+s))break;
-        if(row<5 && j<15 && (j+row*3+s+1)%7===3 && z>-.056){
-          const next=.036+.009*rand();
-          haveli(s*x,z+(next+.003)/2,w,d+next+.003,.041+.012*rand(),s,j+row);
-          z+=(d+next)/2+.003;
-          last=next;
-          j++;
+    // A shaded walk and open lawns separate the enclosure from the
+    // neighbourhood. Break the tree canopy at the three side turrets.
+    box(0xdcbc86,s*.26,.204,.0085,.034,.65,.0007);
+    for (let i=0;i<3;i++) {
+      const z=[.013,.192,.382][i];
+      const length=[.148,.163,.142][i];
+      box(i===1?0x84a352:0x92aa57,s*.31,z,.0085,.067,length,.0007);
+      box(0xf0cb93,s*.312,z,.0092,.007,length,.0004);
+      for(const t of sides)for(let k=-1;k<=1;k++)
+        shadeTree(s*(.312+t*.021),z+length*.33*k,.015+.008*rand(),k===0);
+    }
+    // The two sides have different street widths. Narrow market plots
+    // follow the inner bend. Larger compounds open onto the outer lanes.
+    const widths=s<0?[.054,.086,.045,.065,.08,.047]:[.068,.045,.083,.055,.053,.079];
+    let edge=.362;
+    const bend=z=>.032*sin(8*z+s)+.014*sin(15*z-.8*s);
+    // A cross street runs from the walk to the market. Short runs of
+    // cloth stalls leave a clear aisle down the middle for pedestrians.
+    const cross=s<0?.36:.254;
+    box(0xe2bb8d,s*.534,cross,.0085,.51,.036,.001);
+    for(let i=0;i<19;i++) {
+      const x=s*(.355+.022*i);
+      const z=cross+(i%2?-.011:.011);
+      if(i%5===1)shadeTree(x,z,.019);
+      else if(i%4!==0) {
+        for(const t of sides)post(umber,x+t*.008,z,.009,.0007,.012);
+        box(pick(cloth),x,z,.021,.02,.013,.001);
+        box(umber,x,z,.009,.017,.009,.005);
+        for(let j=-1;j<=1;j++)box(pick(cloth),x+.005*j,z,.014,.004,.007,.002);
+      }
+      post(pick(cloth),x,cross+.006*(rand()-.5),.0095,.0016,.005);
+    }
+    for(const t of sides)for(let k=-2;k<=2;k++) {
+      shadeTree(s*(.6+t*.093),courtZ+k*.03,.018,k===0);
+      shadeTree(s*(.6+k*.036),courtZ+t*.079,.015);
+    }
+    for(const [row,width] of widths.entries()) {
+      const mid=edge+width/2;
+      edge+=width+(row===1?.024:.012);
+      let front=-.108+.045*rand();
+      for(let j=0;front<.75;j++) {
+        const large=width>.06 && rand()<.47;
+        const d=large?.078+.028*rand():.029+.034*rand();
+        if(front<cross+.022 && front+d>cross-.022)front=cross+.022;
+        const z=front+d/2,w=width*(.79+.16*rand());
+        front+=d+.006;
+        const sway=mid<.52?1:.45;
+        const x=s*(mid+sway*bend(z));
+        if(Math.abs(x-s*.6)<.091+w/2 && Math.abs(z-courtZ)<.087+d/2)continue;
+        if(Math.abs(x)>.66 && z>.624+.095*sin(row*3.4+s))break;
+        if(height(x,z-d/2)<.007)continue;
+        if(rand()<.16){
+          shadeTree(x,z,.023+.011*rand(),row<3);
+          if(d>.06)shadeTree(x+s*.014,z+.029,.019);
           continue;
         }
-        if((j+row*2+(s<0?1:0))%5===2){
-          shadeTree(s*x,z,.023+.011*rand(),row<3);
-          continue;
-        }
-        const h=(row===0?.027:.021)+rand()*(z<.04?.017:.029);
-        townhouse(s*(x+.004*sin(j*3)),z,w,d,h,s,row===0);
+        const a=Math.atan(s*sway*(bend(z+.005)-bend(z-.005))*100);
+        plot={x,z,a,c:cos(a),s:sin(a)};
+        if(large)haveli(x,z,w,d,.038+.018*rand(),s,j+row);
+        else townhouse(x,z,w,d,.02+rand()*(z<.04?.017:.032),s,row===0);
+        plot=null;
       }
     }
     for(let i=0;i<13;i++){
@@ -319,7 +367,7 @@ export function tajGanj(put,height) {
     for(let j=0;j<24;j++){
       const z=shore+.15+.059*j+.012*rand();
       const u=x+.012*sin(9*z+i*.45);
-      if(Math.abs(u)<.75 && z<.83)continue;
+      if(Math.abs(u)<.86 && z<.85)continue;
       const reach=Math.hypot(u,z-.2)+.082*sin(12*u+6*z);
       if(reach>1.36 || rand()<1.48*(reach-.86))continue;
       const a=.29*sin(8*u-4*z);

@@ -338,7 +338,11 @@ export const EARTH_FRAG = /* glsl */ `
       float texels = float(textureSize(uArrival,0).x)/uArrivalSpan;
       float insetLod = max(0.,log2(max(.001,ratio)*texels*.125));
       vec3 city = textureLod(uArrival,inset,insetLod).rgb;
-      float zoom = 1.-smoothstep(.07+.035*nightModeMask,.28+.18*nightModeMask,ratio*5./uArrivalSpan);
+      float footprintAtScale = ratio*5./uArrivalSpan;
+      // Cross successive octaves at the same rate as the camera. At
+      // midday the land cover is still visible between mapped features.
+      float zoom = mix(1.-smoothstep(-5.35,-1.02,log2(max(.001,footprintAtScale))),
+        1.-smoothstep(.105,.46,footprintAtScale),nightModeMask);
       mapInset = vec4(city,coverage*zoom*uArrivalTile.z);
     }
 
@@ -372,7 +376,22 @@ export const EARTH_FRAG = /* glsl */ `
 
     // Use both banks and water from one source at close range. The
     // global land mask cannot resolve narrow channels or small islands.
-    dayAlbedo = mix(dayAlbedo,mapInset.rgb,mapInset.a*.94);
+    if (mapInset.a>.001 && dayBoostClamped>.01) {
+      vec3 ink = mapInset.rgb;
+      float channels = smoothstep(.015,.15,ink.b-ink.r);
+      float roads = smoothstep(.49,.88,ink.r)*smoothstep(.33,.65,ink.g);
+      // Modulate the cadastral colours with the relief and vegetation
+      // underneath. Keep channels and islands legible even where the
+      // world land mask can only resolve the outline of an entire bay.
+      float terrain = dot(dayAlbedo,vec3(.24,.66,.10));
+      float hills = noise3(p*2360.)-.5;
+      float grove = noise3(p*11200.+hills*3.)-.5;
+      vec3 painted = ink * (clamp(.69+terrain*1.25,.76,1.2)+.48*hills+.42*grove);
+      vec3 water = ink * vec3(.75,1.26,1.07) * (1.+.29*hills+.16*grove);
+      float coastline = abs(landMask-(1.-channels));
+      float weight = mix(.49,.96,max(max(channels,coastline),roads*.72));
+      dayAlbedo = mix(dayAlbedo,mix(painted,water,channels),weight*mapInset.a);
+    }
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
     vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength + microSlope * 0.28);
     // Blend water shading normal smoothly toward exact analytical sphere normal p

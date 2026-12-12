@@ -1576,6 +1576,9 @@ export class GlobeEngine {
     this._dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(this._dpr);
     this.renderer.setSize(this._width, this._height, false);
+    // Three keys programs on the shadow filter even with shadows disabled.
+    // Reuse the globe's programs when a visit flies back to the canvas.
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1738,6 +1741,10 @@ export class GlobeEngine {
     this._buildDynamicOverlayGroups();
     this._buildAmbientLandmarks();
     this._buildCapitalBeacon();
+    // Submit the two hidden selection effects alongside the initial globe.
+    // Otherwise their first program link blocks the journal opening.
+    this.renderer.compile(this._beaconGroup, this.camera, this.scene);
+    this.renderer.compile(this._discoverySparklePoints, this.camera, this.scene);
 
     // Invisible picking sphere (exact GLOBE_RADIUS)
     const pickGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 48, 32);
@@ -3143,18 +3150,17 @@ export class GlobeEngine {
     this._attachAdmin1Lines(admin1);
 
     // 2. Sculpted 3D Miniature Landmark Models at R = 10.045
-    const normalizedLandmarks = Array.isArray(landmarks)
-      ? landmarks
-          .filter((lm) => lm && Number.isFinite(Number(lm.lat)) && Number.isFinite(Number(lm.lon)))
-          .map((lm, idx) => ({
-            ...lm,
-            id: lm.id || `${code}_lm_${idx}`,
-            name: String(lm.name || 'Landmark'),
-            lat: Number(lm.lat),
-            lon: Number(lm.lon),
-            kind: String(lm.kind || 'heritage').toLowerCase()
-          }))
+    const sourceLandmarks = Array.isArray(landmarks)
+      ? landmarks.filter(lm => lm && Number.isFinite(Number(lm.lat)) && Number.isFinite(Number(lm.lon)))
       : [];
+    const normalizedLandmarks = sourceLandmarks.map((lm, idx) => ({
+      ...lm,
+      id: lm.id || `${code}_lm_${idx}`,
+      name: String(lm.name || 'Landmark'),
+      lat: Number(lm.lat),
+      lon: Number(lm.lon),
+      kind: String(lm.kind || 'heritage').toLowerCase()
+    }));
 
     this._activeLandmarks = normalizedLandmarks;
     if (normalizedLandmarks.length === 0) return;
@@ -3195,7 +3201,7 @@ export class GlobeEngine {
     const staged = [];
     for (let i = 0; i < normalizedLandmarks.length; i++) {
       const lm = normalizedLandmarks[i];
-      const model = createLandmarkModel(lm, country, { detail: 'globe' });
+      const model = detail.models?.get(sourceLandmarks[i]) ?? createLandmarkModel(lm, country, { detail: 'globe' });
       model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
       const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;

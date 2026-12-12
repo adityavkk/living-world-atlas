@@ -71,8 +71,8 @@ const PHYS_FONT_SEA_MAJOR  = `italic 500 10.8px ${FONT_SERIF}`;
 const PHYS_FONT_SEA_REG    = `italic 500 10.0px ${FONT_SERIF}`;
 const PHYS_FONT_RIVER      = `italic 500 9.5px ${FONT_SERIF}`;
 const PHYS_FONT_STRAIT     = `italic 500 9.3px ${FONT_SERIF}`;
-const PHYS_FONT_LAND_MAJOR = `600 9.8px ${FONT_SERIF}`;
-const PHYS_FONT_LAND_REG   = `600 9.0px ${FONT_SERIF}`;
+const PHYS_FONT_LAND_MAJOR = `700 11px ${FONT_SERIF}`;
+const PHYS_FONT_LAND_REG   = `700 10px ${FONT_SERIF}`;
 
 const PHYS_Y_OFFSETS_MAJOR = Object.freeze([0, -9, 9]);
 const PHYS_Y_OFFSETS_EXACT = Object.freeze([0]);
@@ -313,10 +313,10 @@ export class LabelEngine {
       } else {
         // mountain / desert / basin / plateau — tracked upright warm ochre-parchment small-caps
         font = isMajor ? PHYS_FONT_LAND_MAJOR : PHYS_FONT_LAND_REG;
-        fontSize = isMajor ? 9.8 : 9.0;
-        tracking = isMajor ? 2.7 : 2.2;
-        strokeWidth = 2.8;
-        baseAlpha = 0.72;
+        fontSize = isMajor ? 11 : 10;
+        tracking = isMajor ? 1.6 : 1.25;
+        strokeWidth = 3.2;
+        baseAlpha = 0.97;
       }
 
       const lat = Number(f.lat);
@@ -3394,7 +3394,7 @@ export class LabelEngine {
       // 6. National Geographic Cartographic Ink Rendering
       const fillStyle = f.isWater
         ? `rgba(202, 234, 255, ${finalAlpha.toFixed(3)})`
-        : `rgba(226, 203, 158, ${finalAlpha.toFixed(3)})`;
+        : `rgba(255, 241, 206, ${finalAlpha.toFixed(3)})`;
       const strokeStyle = f.isWater
         ? `rgba(2, 8, 22, ${Math.min(0.95, finalAlpha * 0.96).toFixed(3)})`
         : `rgba(10, 12, 18, ${(finalAlpha * 0.94).toFixed(3)})`;
