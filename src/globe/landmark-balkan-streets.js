@@ -9,7 +9,7 @@ const sides=[-1,1];
 
 export function balkanTint(id,tint,x,z,y) {
   const r=hypot(x,z);
-  if (y<.003 || r>.84) return;
+  if (y<.003 || r>(id==='belgrade_fort'?1.24:.84)) return;
   if(id==='belgrade_fort') {
     const garden=r>.102 && (x<.19 && z<.266 || z<-.23 || x<-.25);
     tint.setHex(garden?0x7b9b50:0xcab994);
@@ -21,13 +21,10 @@ export function balkanTint(id,tint,x,z,y) {
   tint.multiplyScalar(1+.043*cos(96*x+sin(38*z))+.032*sin(93*z));
 }
 
-export function balkanDistrict(id,street) {
-  const {put,height,density,random,seaLevel,kinds,districtLot}=street;
-  const kosovo=id==='prizren_bridge', coast=id==='zadar_forum', park=id==='belgrade_fort';
-  const rich=density>.75, walkers=[];
-  const index=(kind)=>kinds.get(kind)?.length||0;
+export function promenade({put,height,density,random,kinds}) {
+  const walkers=[];
+  const index=kind=>kinds.get(kind)?.length||0;
   const pick=palette=>palette[Math.floor(random()*palette.length)];
-
   // Followers share the bridge's instanced layers, each route owns only its
   // appended matrix range. Sample the walking surface once at construction.
   function stroll(xz,count,surface=height) {
@@ -58,6 +55,16 @@ export function balkanDistrict(id,street) {
     body.needsUpdate=head.needsUpdate=true;
   }
 
+  return {stroll,move};
+}
+
+export function balkanDistrict(id,street) {
+  const {put,height,density,random,seaLevel,districtLot}=street;
+  const kosovo=id==='prizren_bridge', coast=id==='zadar_forum', park=id==='belgrade_fort';
+  const rich=density>.75;
+  const pick=palette=>palette[Math.floor(random()*palette.length)];
+
+  const {stroll,move}=promenade(street);
   function path(xz,n,width,color=stone) {
     let [ax,az]=xz(0),ay=height(ax,az);
     for(let i=1;i<=n;i++) {
@@ -218,7 +225,74 @@ export function balkanDistrict(id,street) {
     }
   }
 
+  function newBelgrade() {
+    // The river park backs onto long, parallel superblocks. Keep the
+    // northern bank wooded and the quays clear of residential buildings.
+    const promenade=t=>{
+      const z=-.071+.62*t;
+      return [-.368-.063*sin(6*z),z];
+    };
+    path(promenade,64,.01);
+    stroll(promenade,21);
+    for(let i=0;i<30;i++) {
+      const [x,z]=promenade((i+.5)/30);
+      tree(x-.021,z,.012+random()*.009);
+      if(i%3===1)lamp(x+.006,z);
+    }
+    function slab(x,z,w,d,h,color,tower=false) {
+      let low=height(x,z),high=low;
+      for(const s of sides)for(const t of sides) {
+        const y=height(x+s*w*.5,z+t*d*.5);
+        low=min(low,y);high=max(high,y);
+      }
+      if(low<.008 || high-low>.022)return;
+      const base=low-.006,top=high+h;
+      districtLot(x,z,w,d,top);
+      put('block',color,x,(top+base)/2,z,w,top-base,d);
+      put('terrace',ivory,x,top,z,w+.002,.002,d+.002);
+      put('terrace',0x6b7573,x,top+.002,z,w*.47,.004,d*.6);
+      for(const k of sides) {
+        put('terrace',stone,x+w*.5*k,top-h/2,z,.002,h,d*.19);
+        if(tower)put('terrace',0xb4ced1,x+k*w*.37,top-h/2,z,.003,h,d+.002);
+      }
+      if(!tower)return;
+      for(let j=1;j<7;j++)put('terrace',0x87aab8,x,top-j*h/7,z,w+.001,.0018,d+.001);
+      put('streetlight',0xffb155,x,top+.005,z,.003,.003,.003);
+    }
+    for(let i=0;i<4;i++) {
+      const x=-.508-.154*i;
+      path(t=>[x-.077,-.083+t*.74],36,.017,0x928d82);
+      for(let j=0;j<5;j++) {
+        const z=.006+.143*j;
+        if(i===0&&j===0) {
+          slab(x-.02,z,.04,.044,.146,0x477689,true);
+          slab(x+.029,z+.038,.038,.04,.121,0x688891,true);
+          continue;
+        }
+        if(i===1&&j===0) {
+          // The pale horizontal wings of the Palace of Serbia.
+          slab(x,z,.118,.032,.039,0xe1d5be);
+          for(const s of sides)slab(x+s*.047,z+.036,.024,.068,.046,0xdacbb8);
+          slab(x,z+.009,.053,.044,.051,ivory);
+          continue;
+        }
+        for(const k of sides)slab(x,z+k*.028,.102,.027,.043+.008*((j+i)%3),k>0?0xd3c3a1:0xc6c0b5);
+        for(let n=-2;n<=2;n++)tree(x+.024*n,z,.012);
+      }
+    }
+    for(let i=0;i<6;i++)path(t=>[-.438-.58*t,-.064+i*.143],32,.012,0x938f83);
+    for(let i=0;i<460*density;i++) {
+      const x=random()*1.86-1,z=-.41-.09*sin(x*4)-random()*.32;
+      tree(x,z,.014+random()*.022);
+    }
+    for(let i=0;i<110*density;i++) {
+      const x=-.384-random()*.54,z=-.16-.09*sin(x*4)-random()*.038;
+      if(z<-.081)tree(x,z,.013+random()*.014);
+    }
+  }
+
   function kalemegdan() {
+    newBelgrade();
     // A fan of paths leaves the drawbridge towards the old town.
     const avenue=t=>[.236*t,.115+.184*t-.032*sin(t*PI)];
     const loop=t=>[.157*cos(5*t-1.82),.174*sin(5*t-1.82)];
@@ -245,7 +319,7 @@ export function balkanDistrict(id,street) {
     }
     for(let i=0;i<380*density;i++) {
       const x=random()*.63-.424,z=random()*.81-.416,r=hypot(x,z);
-      if(r<.13 || r>.407 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
+      if(r<.13 || r>.407 || x<-.356 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
       if(abs(x+.159+.23*(z-.024))<.017 || x>0 && (z>.264 || abs(z-avenue(min(1,x/.236))[1])<.035))continue;
       tree(x,z,.009+.016*random());
     }

@@ -357,6 +357,16 @@ function lviv(ctx) {
   for (const y of [67,98,124]) p.slab(0,4,y,33,34,4,'limestone');
   for(const x of [-7,0,7]) p.slab(x,19,77,3,2,14,shadow);
   p.clock(0,19,112,9);
+  // Clock faces also serve the streets to the north, east and west.
+  for (const [u,v] of [[1,0],[-1,0],[0,-1]]) {
+    const f=p.elevation(14*u,4+15*v,Math.atan2(u,v));
+    for(const j of [-7,0,7])f(j,.4,77,3,1.7,14,shadow);
+    for(const [r,d,m] of [[9,1,'gold'],[7.2,1.45,'whitewash']]){
+      p.oval(14*u,4+15*v,112,u?d:r,v?d:r,r,m);
+    }
+    for(const [w,h] of [[-4,3],[2,6]])p.truss([15.6*u,4+16.6*v,112],
+      [15.6*u+w*v,4+16.6*v-w*u,112+h],1,1,shadow);
+  }
   for (const s of [-1,1]) for (let j=-2;j<=2;j++) {
     p.slab(j*7,4+s*15,128,4,3,5,pale);
     if(Math.abs(j)<2) p.slab(s*15,4+j*7,128,3,4,5,pale);

@@ -1,3 +1,4 @@
+import { marketStreets } from './landmark-market-streets.js';
 // Urban edges between the foreground model and the mapped building lots.
 // Use the same local ground, instance layers and height field as the streets.
 import { pedestrian } from './landmark-street-life.js';
@@ -249,7 +250,7 @@ function bissau({height,box,shaft,put,crowd,lamp}) {
   crowd(.045,.091,23,.054,.02);
 }
 
-const districts={riga_centre:riga,tartu_university:tartu,brandenburg_gate:berlin,bissau};
+const districts={...marketStreets,riga_centre:riga,tartu_university:tartu,brandenburg_gate:berlin,bissau};
 export function citySquares(key,street){
   const build=districts[key];
   if(build)build(streetKit(street));

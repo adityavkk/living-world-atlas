@@ -107,7 +107,9 @@ export function positionEye(eye, target, distance, pitch, yaw, land, id, aspect=
   if(!land)return;
   const floor=land.heightAt(eye.x,eye.z);
   const bridge=id==='porto_bridge'||id==='ljubljana_bridge'||id==='prizren_bridge';
-  const minimum=land.clearance?.(eye.x,eye.z,x,z,y,bridge?19:id==='sighisoara'?15:11,aspect) ?? 0;
+  const terrace = id==='sighisoara' || id==='hagia_sophia' ||
+    land.mapped==='riga_centre' || land.mapped==='tartu_university';
+  const minimum=land.clearance?.(eye.x,eye.z,x,z,y,bridge?19:terrace?15:11,aspect) ?? 0;
   const ramp=min(1,max(0,(abs(eye.x)-.104)/.076));
   const roofs=id==='porto_bridge' ? .1*ramp*ramp*(3-2*ramp) : 0;
   eye.y=max(eye.y,floor+.009+roofs,minimum);

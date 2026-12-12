@@ -9,7 +9,7 @@ const towns = {
   ljubljana_bridge: {
     half: .057, bend: -.039, end: .0675, landing: .044, quay: .044,
     walls: [0xf4dfad,0xe8ac88,0xe7e3c8,0xc7d9bb,0xf0c777,0xdda08d],
-    tile: [0x965340,0xb36546,0x736662], bays: .044, floor: .016
+    tile: [0x526f70,0x997063,0x6c6060], bays: .044, floor: .016
   },
   prizren_bridge: {
     half: .059, bend: -.057, end: .074, landing: .036, quay: .036,
@@ -103,7 +103,7 @@ export function bridgeTown(id,street) {
     if (high-low>.003) {
       part('terrace',0x9b8268,0,(high+base)/2,0,d+.002,high-base+.002,w+.001);
     }
-    const run=d/2+.002, rise=run*(lj ? .88 : .65);
+    const run=d/2+.002, rise=run*(lj ? .49+.22*seed : .65);
     if (rich || front) part('terrace',cream,0,top,0,d+.003,.002,w+.002);
     // Two roof planes meet along a terrace. A smaller solid attic seals
     // the end gables, especially at the interrupted corners of each block.
@@ -112,6 +112,21 @@ export function bridgeTown(id,street) {
       part('tiles',tile,k*run/2,top+rise/2,0,hypot(run,rise)+.0006,.0025,w+.001,-k*Math.atan2(rise,run));
     }
     if(seed>.5 && rich) part('terrace',0x9a5a43,side*d*.14,top+rise*.88,w*.25,.004,.012,.005);
+    if (lj) {
+      // Pale bands, projecting bays and small copper lanterns along the
+      // Ljubljanica. Vary cornice height without breaking the shared eave.
+      for(let j=1;j<floors;j++)part('terrace',cream,0,high+j*site.floor,0,d+.0016,.0014,w+.0018);
+      const h=top-high-.014;
+      if (seed<.44 && h>.01) {
+        part('house',cream,face-side*.002,top-h*.5,0,.009,h,w*.42);
+        part('terrace',tile,face-side*.002,top,0,.011,.002,w*.49);
+      }
+      if (seed>.87 && z<0) {
+        part('turret',cream,face*.7,top+.003,.19*w,.006,.017,.006);
+        part('bazaarDome',0x47887a,face*.7,top+.011,.19*w,.007,.009,.007);
+        part('pine',iron,face*.7,top+.022,.19*w,.0014,.01,.0014);
+      }
+    }
     if (!front) return;
     const door=face-side*.0008;
     part('terrace',0x493932,door,high+.005,0,.002,.01,w*.37);

@@ -1,3 +1,4 @@
+import { reservedQuarter } from './landmark-market-streets.js';
 import { townPlans, townStyles, townRoof } from './landmark-town-roofs.js';
 import { batuClearing } from './landmark-alpine-towns.js';
 import { streetLots } from './landmark-infill.js';
@@ -142,8 +143,10 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const outer=quality===0?.83:1.13;
   const open=(x,z)=> {
     const r=hypot(x,z);
-    if(r<inner || r>outer || (sea && height(x,z)<seaLevel+.002)) return false;
+    if(r<inner || r>outer || reservedQuarter(key,x,z) || (sea && height(x,z)<seaLevel+.002)) return false;
     if ((key==='prizren_bridge'||key==='skopje_bridge') && z>0 && abs(x)<.105) return false;
+    if (key==='petersburg' && abs(x)<.45 && z<.35 && z>-.59) return false;
+    if (key==='belgrade_fort' && (x<-.18 || z<-.25)) return false;
     if (key==='belgrade_fort' && z>0 && abs(x+.43*z)<.10) return false;
     if (key==='petronas_towers' && batuClearing(x,z)) return false;
     if(key==='riga_centre' && (x<-.224 || z>-.183&&abs(x)<.186&&z<.12))return false;

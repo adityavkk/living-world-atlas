@@ -330,6 +330,10 @@ export class LandmarkWorld {
     if (this.model.modelId==='wat_arun'||this.model.modelId==='hagia_sophia') {
       this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
     }
+    if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
+    if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
+    if (this.model.modelId==='phnom_penh_palace' || this.model.modelId==='qaboos_mosque')
+      this.home = Math.max(this.home,.498);
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
@@ -545,6 +549,10 @@ export class LandmarkWorld {
       this.hemi.intensity=1.25;
       this.uplight.intensity=.054;
       this.uplight.position.set(-.012,.098,.161);
+    }
+    if (night && this.model.modelId==='phnom_penh_palace') {
+      this.uplight.position.set(-.036,.164,.17);
+      this.uplight.intensity=.147;
     }
     if (night && this.model.modelId==='dili_statue') {
       this.uplight.position.set(.079,.155,.076);
@@ -811,7 +819,7 @@ export class LandmarkWorld {
     // Warm the district buffers once behind the opaque Earth. Uploading
     // them during the first transparent cloud frame can stall the descent.
     this.site.visible = u.approach.value < 1 || this.opening === 3;
-    this.land.update(u.seconds.value, this.night);
+    this.land.update(u.seconds.value, this.night, camera.position);
     this.scene.fog.near = Math.max(0.04, d - 0.055);
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28, d + visibility);

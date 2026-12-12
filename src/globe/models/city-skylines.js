@@ -1,3 +1,4 @@
+import { pubblico, minsk, beirut } from './city-monuments.js';
 import { waterside } from './waterside-parts.js';
 import { terrainStrips } from './nature-relief.js';
 import { kunstmuseum } from './kunst-museum.js';
@@ -683,41 +684,8 @@ function buenosAires(ctx) {
   }
 }
 
-function minsk(ctx) {
-  facade(ctx,0,-0.022,0.174,0.091,0.079,'whitewash',11,2);
-  addGableRoof(ctx,0.182,0.096,0.038,'verdigris',0,0.097,-0.022);
-  addBox(ctx,0.044,0.157,0.044,'marble',0,0.014,0.013);
-  for(const s of sides) {
-    for(let j=0;j<4;j++) addCyl(ctx,0.004,0.005,0.072,8,'marble',s*(0.02+0.019*j),0.014,0.052);
-    addBox(ctx,0.08,0.007,0.04,'travertineLt',0.045*s,0.086,0.039);
-    addGableRoof(ctx,0.044,0.083,0.023,'whitewash',0.045*s,0.093,0.039,HALF_PI);
-  }
-  const p=waterside(ctx);
-  towerClock(ctx,13,145,22,22,14);
-  sideBays(ctx,0,-22,174,91,5,2,79);
-  for (const y of [106,119,166]) p.slab(0,13,y,47,47,4,'marbleWarm');
-  portal(ctx,0,.019,.036,.030,.044,'travertineLt',false,'woodDark');
-  p.slab(0,43,19,1.2,12,29,'gold');
-  p.slab(0,48,48,22,1,2,'gold');
-  for(const s of sides) {
-    for(let i=0;i<4;i++) {
-      const x=s*(20+19*i);
-      p.slab(x,52,14,13,13,5,'limestone');
-      p.slab(x,52,81,12,12,5,'marbleWarm');
-    }
-    p.oval(45*s,62,101,5,1.6,5,'gold');
-    p.slab(17*s,35,65,3,3,38,'travertineLt');
-    p.slab(15*s,36,73,1.5,1.4,17,'operaGlass');
-    p.round(44*s,85,14,1.5,30,'ironDark');
-    p.oval(44*s,85,45,3,3,4,'lanternWarm');
-  }
-  stairs(ctx,.036,.014,.065,.0018,.006,3);
-  addPyramid(ctx,0.027,0.047,'verdigris',0,0.171,0.013);
-  addCone(ctx,0.003,0.036,6,'gold',0,0.218,0.013);
-}
-
 export const civicSites = {
-  BE: brussels, AD: andorra, IE: dublin, MC: monaco, VA: courtyard, BY: minsk,
+  BE: brussels, AD: andorra, IE: dublin, MC: monaco, VA: courtyard, BY: minsk, SM: pubblico, LB: beirut,
   ES: ctx => classicalGallery(ctx, true), EE: ctx => classicalGallery(ctx, false), AR: buenosAires
 };
 

@@ -1,9 +1,10 @@
-import { LatheGeometry, Vector2 } from 'three';
+import { ExtrudeGeometry, LatheGeometry, Shape, Vector2 } from 'three';
 import { HALF_PI, attachMesh, addArchedWall, addBox, addCone, addCyl, addDome, addGableRoof,
   addPoly, addPyramid, addSphere, addStrut, addTorus, addTree } from './primitives.js';
 import { sides } from './architecture-details.js';
 
 export const rules = [
+  ['winter_palace', 'RU', /state hermitage|winter palace/, 'Winter Palace & Alexander Column'],
   ['warsaw_castle', 'PL', /warsaw rebuilt/, 'Warsaw Royal Castle & Castle Square'],
   ['belgrade_fort', 'RS', /belgrade fortress/, 'Kalemegdan & the Victor'],
   ['bern_old_town', 'CH', /old city of bern/, 'Bern Zytglogge & Kramgasse'],
@@ -11,7 +12,7 @@ export const rules = [
   ['krumlov_castle', 'CZ', /krumlov/, 'Český Krumlov Castle & Cloak Bridge'],
   ['lalbagh_fort', 'BD', /lalbagh fort/, 'Lalbagh Fort & Pari Bibi’s Tomb']
 ].map(([modelId, country, pattern, label]) => ({
-  modelId, label, archetype: 'fortress_castle',
+  modelId, label, archetype: modelId==='winter_palace' ? 'lowland_palace' : 'fortress_castle',
   match: (name, iso) => iso === country && pattern.test(name)
 }));
 
@@ -87,6 +88,107 @@ function lamps(ctx,x,z) {
   addCone(ctx,0.0036,0.004,6,'ironDark',x/1000,0.034,z/1000);
 }
 
+// Rastrelli's long elevations have three storeys behind one giant order.
+// The central range is pierced by three arches into the inner courtyard.
+function winterPalace(ctx) {
+  street(ctx,'graniteLt');
+  const mint='verdigris',white='whitewash',metal='ironBronze';
+  function range(x,z,w,d,bays,yaw=0,portals=false,extra=0) {
+    const c=Math.cos(yaw),s=Math.sin(yaw),pitch=w/bays,top=54+extra;
+    const part=(u,y,v,a,h,b,m)=>block(ctx,x+c*u+s*v,y,z-s*u+c*v,a,h,b,m,yaw);
+    const face=d/2;
+    if(portals) {
+      for(let j=-1;j<=1;j++)arch(ctx,x+j*w/3,12,z,w/3,17,d,white);
+      part(0,29,0,w,top-29,d,mint);
+    } else {
+      part(0,12,0,w,top-12,d,mint);
+      part(0,12,0,w+1,3,d+1,'graniteLt');
+    }
+    for(const h of [28,top-3,top])part(0,h,0,w+.8,1.6,d+2,h===top-3?'marbleWarm':white);
+    part(0,top+1.6,0,w,2.6,d-1,'slateRoof');
+    gable(ctx,x,top+4.2,z,w,d-3,3.8,'slateRoof',yaw);
+    part(0,top+4,face,w+.7,1.2,2.6,white);
+    for(let j=0;j<bays;j++) {
+      const u=(j+.5)*pitch-w/2;
+      for(let floor=portals?1:0;floor<3;floor++) {
+        const y=[17,32,45][floor], h=[8,10,5+extra][floor], pane=pitch*(portals?.48:.44);
+        const glass=(j+floor*3+Math.round(x))%5===0?'windowAmber':'ironDark';
+        if(ctx.hi || floor===1)part(u,y-1,0,pane+1.8,h+2,d+.8,white);
+        part(u,y,0,pane,h,d+1.2,glass);
+        if(ctx.hi && floor===1) {
+          part(u,y,face+.8,.55,h,.7,white);
+          part(u,y+6,face+.8,pane,.65,.7,white);
+          part(u,y-1.7,face,pane+2.6,1.2,3.2,white);
+          if(j%2===0)gable(ctx,x+c*u+s*face,y+h+1,z-s*u+c*face,3.4,pane+2.6,1.7,white,yaw+HALF_PI);
+          else part(u,y+h+1,face,pane+3,1.5,3,white);
+        }
+      }
+    }
+    for(let j=0;j<=bays;j++) {
+      const u=j*pitch-w/2;
+      if(!ctx.hi && j%2 && j!==bays)continue;
+      const cx=x+c*u+s*(face+1),cz=z-s*u+c*(face+1);
+      part(u,15,face,2.7,13,2.2,white);
+      round(ctx,cx,29,cz,1.27,top-32,white,ctx.hi?8:5,1.56);
+      part(u,top-4,face+1,3.7,2,3.6,'museumBrass');
+      part(u,top+1,face,2.3,4.6,2.4,white);
+      if(j%2===0 || portals) {
+        // Bronze figures and urns punctuate the white roof balustrade.
+        round(ctx,cx,top+5,cz,1.2,3.5,metal,6,1.6);
+        if(ctx.hi)addSphere(ctx,.0012,6,4,metal,cx/1000,(top+9)/1000,cz/1000);
+      }
+    }
+  }
+  for(const side of sides) {
+    range(side*62,0,70,28,7,0,false);
+    range(side*110,0,26,37,3,0,false,3);
+    range(side*108,-39,48,29,5,side*HALF_PI);
+    range(side*102,-74,29,29,3,Math.PI,false,2);
+    range(side*57,-74,61,24,6,Math.PI);
+  }
+  range(0,-74,53,29,5,Math.PI,false,2);
+  range(0,1,54,38,3,0,true,4);
+  block(ctx,0,30,23,56,2,8,white);
+  for(let j=-9;j<=9;j++)block(ctx,j*2.85,32,26,.8,4,.8,metal);
+  block(ctx,0,36,26,54,.9,1.1,'gold');
+  for(const sign of sides) {
+    for(const x of [10,24])round(ctx,x*sign,13,22,1.8,17,white,8,2.3);
+    addStrut(ctx,[0,.064,.022],[.014*sign,.07,.022],.004,.002,'gold');
+    addStrut(ctx,[0,.063,.022],[.019*sign,.059,.022],.002,.003,white);
+    for(const j of [44,89])lamps(ctx,j*sign,31);
+  }
+  addDome(ctx,.0054,1.1,10,5,'gold',0,.062,.022);
+  round(ctx,0,60,0,.55,32,'ironDark',5);
+  for(let i=0;i<3;i++)block(ctx,7,84+i*2.5,0,14,2.5,.6,['crimson','cobalt','whitewash'][i]);
+  // A gold onion cupola marks the Grand Church in the eastern wing.
+  round(ctx,106,60,-29,8.6,10,white,12,10);
+  for(let i=0;i<8;i++) {
+    const a=Math.PI*i/4;
+    round(ctx,106+8.9*Math.cos(a),61,-29+8.9*Math.sin(a),.8,9,'gold',5);
+  }
+  lanternRoof(ctx,106,70,-29,9.5,14,'gold');
+  block(ctx,106,83,-29,1.3,8,1.3,'gold');
+  block(ctx,106,87,-29,5,1,1,'gold');
+  // Alexander Column: granite monolith, bronze reliefs, winged angel.
+  const z=95;
+  for(let j=0;j<3;j++)block(ctx,0,12+j*1.8,z,27-j*4,1.8,27-j*4,'granite');
+  block(ctx,0,17.4,z,15,11,15,metal);
+  for(const side of sides) {
+    block(ctx,0,19,z+side*7.6,11,7,.7,'museumBrass');
+    block(ctx,7.6*side,19,z,.7,7,11,'museumBrass');
+  }
+  round(ctx,0,28,z,7,3,metal);
+  round(ctx,0,31,z,3.6,34,'terracottaDk',16,4.6);
+  round(ctx,0,65,z,6.1,3,metal,12,4.3);
+  block(ctx,0,68,z,12,2,12,metal);
+  round(ctx,0,70,z,1.7,7,metal,6,3);
+  addSphere(ctx,.0017,7,5,metal,0,.078,.095);
+  for(const side of sides)addStrut(ctx,[0,.074,.094],[side*.005,.08,.093],.002,.0015,metal);
+  block(ctx,3,71,z+2,.8,12,.8,metal);
+  block(ctx,3,80,z+2,5,.8,.8,metal);
+  for(const side of sides)for(const sign of sides)lamps(ctx,side*19,z+sign*19);
+}
+
 function warsaw(ctx) {
   street(ctx);
   // The castle's splayed rear wings close around a broad brick court.
@@ -139,33 +241,81 @@ function warsaw(ctx) {
 
 function belgrade(ctx) {
   street(ctx,'olive');
-  // The lower scarps change direction around a recessed entrance. A second
-  // brick enceinte rises behind them, leaving the western promontory open.
-  const wall=(points,base,h,d,mat)=>{
-    for(let i=1;i<points.length;i++) {
-      const [a,b]=points[i-1], [u,v]=points[i];
-      const x=(a+u)/2,z=(b+v)/2,w=Math.hypot(u-a,v-b),yaw=Math.atan2(b-v,u-a);
-      block(ctx,x,base,z,w+6,h,d,mat,yaw);
-      block(ctx,x,base+h,z,w+6,3,d+2,'travertineLt',yaw);
-      for(let j=0;j<Math.floor(w/15);j++) {
-        const t=(j+0.5)/Math.floor(w/15);
-        block(ctx,a+(u-a)*t,base+h-8,b+(v-b)*t,3,6,d+1,'archShadow',yaw);
+  // The upper town is a filled limestone promontory. The outer path
+  // and the clock gate rise in two flights from the timber drawbridge.
+  const crown=[[-18,8],[-59,24],[-79,-16],[-62,-53],[-39,-63],[42,-63],
+    [73,-37],[77,-9],[58,24],[18,8]];
+  attachMesh(ctx,'kalemegdanTerrace',()=>{
+    const shape=new Shape(crown.map(([x,z])=>new Vector2(x/1000,-z/1000)));
+    const geo=new ExtrudeGeometry(shape,{depth:.027,bevelEnabled:false});
+    geo.rotateX(-HALF_PI);
+    return geo;
+  },'olive',0,.012,0);
+  function curtain(line,top,d,inner) {
+    for(let i=1;i<line.length;i++) {
+      const [a,b]=line[i-1], [u,v]=line[i];
+      const x=(a+u)/2,z=(b+v)/2,len=Math.hypot(u-a,v-b),yaw=Math.atan2(b-v,u-a);
+      const mat=inner?'travertine':'limestone', w=len+3;
+      block(ctx,x,12,z,w,top-12,d,mat,yaw);
+      block(ctx,x,12,z,w+1,(top-12)*.42,d+3,'travertine',yaw);
+      block(ctx,x,top-8,z,w+.6,2,d+.8,'roseStone',yaw);
+      block(ctx,x,top-6,z,w+1,1.5,d+1.5,'travertineLt',yaw);
+      block(ctx,x,top,z,w+1,2.2,d+1,'limestone',yaw);
+      block(ctx,x,top+2.2,z,w,.9,d-3,'olive',yaw);
+      const n=Math.max(1,Math.floor(len/14));
+      for(let j=0;j<n;j++) {
+        const t=(j+.5)/n,cx=a+(u-a)*t,cz=b+(v-b)*t;
+        block(ctx,cx,top-4.2,cz,2.2,3.8,d+.6,'archShadow',yaw);
+        if(ctx.hi) {
+          block(ctx,cx,top-11,cz,3.4,1.6,d+.7,'graniteLt',yaw);
+          block(ctx,cx,top-4.6,cz,3.5,.9,d+1,'travertineLt',yaw);
+        }
       }
     }
-  };
-  for(const side of sides) {
-    wall([[side*18,52],[side*53,72],[side*104,24],[side*94,-49],[side*54,-84]],12,31,16,'travertine');
-    round(ctx,side*54,12,71,15,36,'travertine',8,21);
-    round(ctx,side*54,48,71,16,3,'limestone',8);
-    round(ctx,side*54,51,71,13,1,'olive',8);
-    wall([[side*16,7],[side*61,25],[side*78,-18],[side*41,-60]],12,50,14,'brick');
-    for(let j=0;j<3;j++) addTree(ctx,'broadleaf',side*(0.08+j*0.014),0.012,0.047-j*0.022,0.53);
   }
-  wall([[-54,-84],[54,-84]],12,33,13,'travertine');
-  arch(ctx,0,12,53,39,35,17,'limestone');
-  arch(ctx,0,12,6,37,52,29,'travertine');
-  block(ctx,0,12,80,23,3,68,'woodWarm');
-  for(let i=0;i<6;i++) block(ctx,0,12,35-i*4,23,1+i,4,'limestone');
+  for(const side of sides) {
+    curtain([[side*18,52],[side*54,72],[side*103,24],[side*94,-49],[side*54,-84]],35,14,false);
+    const bx=side*54;
+    round(ctx,bx,12,71,16,27,'travertine',12,20);
+    round(ctx,bx,37,71,17.5,2.5,'limestone',12);
+    round(ctx,bx,39,71,16,6,'travertine',12);
+    round(ctx,bx,45,71,17,1.4,'marbleWarm',12);
+    round(ctx,bx,46.4,71,15,.8,'olive',12);
+    for(let j=-2;j<=2;j++) {
+      const a=j*.64;
+      block(ctx,bx+15.7*Math.sin(a),40,71+15.7*Math.cos(a),2,4,1.2,'archShadow',a);
+    }
+    // A narrow stone lintel, quoins and lamps frame both gatehouses.
+    for(const [v,h] of [[53,36],[6,59]]) {
+      block(ctx,side*16,12,v,5,h-12,20,'travertine',0);
+      for(let i=0;i<5;i++)block(ctx,side*16,14+i*4,v+10,5,2.4,2,'travertineLt');
+      block(ctx,side*15,21,v+12,2,5,2,'lanternWarm');
+    }
+    for(let j=0;j<8;j++)block(ctx,side*11.4,15,61+j*7,1.3,6,1.6,'woodDark');
+    block(ctx,side*11.4,21,86,1.6,1.3,53,'woodWarm');
+    for(let j=0;j<3;j++)addTree(ctx,'broadleaf',side*(.02+.012*j),.039,-.038-.004*j,.49);
+  }
+  curtain(crown,48,11,true);
+  curtain([[-54,-84],[54,-84]],35,14,false);
+  // Despot's Gate and its square lookout overlooking the upper town.
+  wing(ctx,55,32,-47,23,24,2,2,'travertine',null,14);
+  block(ctx,55,65,-47,26,3,26,'marbleWarm');
+  for(const s of sides)for(let i=-2;i<=2;i++) {
+    block(ctx,55+i*5.5,68,-47+s*11,3.4,4,3.5,'travertine');
+    if(Math.abs(i)<2)block(ctx,55+s*11,68,-47+i*5.5,3.5,4,3.4,'travertine');
+  }
+  wing(ctx,46,39,-6,23,17,1,2,'limestone','terracottaDk',HALF_PI,12);
+  block(ctx,0,39,-31,20,1,51,'sandLight');
+  block(ctx,-26,39,-37,63,1,10,'sandLight');
+  arch(ctx,0,12,53,39,26,17,'limestone');
+  block(ctx,0,38,53,40,3,20,'travertineLt');
+  block(ctx,0,41,53,38,2,16,'olive');
+  arch(ctx,0,12,6,37,42,19,'travertine');
+  block(ctx,0,54,6,38,9,21,'limestone');
+  block(ctx,0,62,6,40,2,22,'travertineLt');
+  block(ctx,0,12,80,23,2.8,68,'woodDark');
+  for(let i=0;i<17;i++)block(ctx,0,14.8,48+i*4,23,.7,3.65,'woodWarm');
+  for(let i=0;i<19;i++)block(ctx,0,12,45-i*3.4,22,3+i*1.34,3.6,'limestone');
   // The white Sahat Kula and its narrow, two-stage clock roof.
   round(ctx,0,64,6,14,39,'whitewash',8,17);
   round(ctx,0,100,6,16,4,'travertineLt',8);
@@ -173,16 +323,26 @@ function belgrade(ctx) {
   addCone(ctx,0.017,0.027,8,'slateRoof',0,0.104,0.006);
   round(ctx,0,129,6,4,10,'ironDark',6);
   addCone(ctx,0.006,0.013,6,'slateRoof',0,0.139,0.006);
-  // Pobednik's column facing the confluence.
-  const x=-58,z=-42;
-  block(ctx,x,12,z,23,19,23,'graniteLt');
-  round(ctx,x,31,z,5,88,'limestone',12,7);
-  block(ctx,x,119,z,15,6,15,'graniteLt');
-  for(const s of sides) block(ctx,x+s*2.3,125,z,3.4,11,4,'verdigris');
-  round(ctx,x,135,z,5,13,'verdigris',8,3.8);
-  addSphere(ctx,0.0038,8,6,'verdigris',x/1000,0.151,z/1000);
-  addStrut(ctx,[-0.061,0.146,-0.042],[-0.072,0.144,-0.041],0.0034,0.0034,'verdigris');
-  addPoly(ctx,'icosa',0.003,'verdigris',-0.072,0.148,-0.041,1.5,1.1,0.8);
+  // Pobednik looks west over the two rivers, falcon on his left hand.
+  const x=-51,z=-33;
+  for(let i=0;i<3;i++)block(ctx,x,39+i*3,z,22-4*i,3,22-4*i,'graniteLt');
+  round(ctx,x,48,z,7.3,4,'marbleWarm',16);
+  round(ctx,x,52,z,4.1,63,'limestone',16,5.6);
+  round(ctx,x,115,z,6,3,'marbleWarm',16,4.4);
+  block(ctx,x,118,z,13,3,13,'graniteLt');
+  const limb=(a,b,r)=>addStrut(ctx,[x+a[0],a[1],z+a[2]].map(n=>n/1000),
+    [x+b[0],b[1],z+b[2]].map(n=>n/1000),r/1000,r/1000,'verdigris');
+  for(const s of sides) {
+    limb([s*2,121,s*2],[s*1.6,133,s*1.4],2.8);
+    addPoly(ctx,'icosa',.0024,'verdigris',(x+s*2-1)/1000,.122,(z+s*2)/1000,1.4,.56,.8);
+  }
+  round(ctx,x,132,z,3.9,12,'verdigris',9,2.9);
+  addSphere(ctx,.0032,8,6,'verdigris',x/1000,.146,z/1000);
+  limb([-2,142,2],[-9,139,3],2.6);limb([-9,139,3],[-13,140,3],2.4);
+  limb([2,142,-2],[3,132,-4],2.4);
+  addPoly(ctx,'icosa',.0025,'verdigris',-.064,.143,-.03,.98,1.25,.72);
+  addSphere(ctx,.0016,6,4,'verdigris',-.065,.146,-.03);
+  limb([-12,142,3],[-9,139,3],1.55);
   lamps(ctx,-17,92);
   lamps(ctx,17,92);
 }
@@ -399,6 +559,6 @@ function lalbagh(ctx) {
 }
 
 export const builders = {
-  warsaw_castle:warsaw, belgrade_fort:belgrade, bern_old_town:bern,
+  winter_palace:winterPalace, warsaw_castle:warsaw, belgrade_fort:belgrade, bern_old_town:bern,
   stockholm_palace:stockholm, krumlov_castle:krumlov, lalbagh_fort:lalbagh
 };

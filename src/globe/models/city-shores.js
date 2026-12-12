@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry } from 'three';
-import { addArchedWall, addCone, addCyl, attachMesh } from './primitives.js';
+import { addArchedWall, addCone, addCyl, addTorus, attachMesh } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 
 export const rules = [
@@ -83,107 +83,115 @@ function doha(ctx) {
   p.slab(0,-9,-2,215,147,19,'travertine');
   p.slab(0,-107,-1,47,90,18,stone);
   p.slab(0,-9,17,209,140,2,pale);
-  // The atrium is cut back between the cantilevering stone galleries.
-  p.slab(-12,-14,19,123,95,46,stone);
-  p.slab(-12,-14,65,93,81,27,pale);
-  addCyl(ctx,.033,.053,.017,4,stone,-.012,.092,-.014,0,PI/4);
-  p.slab(-12,-14,109,45,45,28,pale);
-  addCyl(ctx,.017,.031,.008,4,stone,-.012,.137,-.014,0,PI/4);
-  for (const s of [-1,1]) {
-    p.slab(-12+s*43,36,19,35,17,47,pale);
-    p.slab(-12+s*35,29,66,23,9,26,stone);
-    for (let j=0;j<4;j++) {
-      const a=j*PI/2;
-      p.slab(-12+sin(a)*22.6+cos(a)*s*5,-14+cos(a)*22.6-sin(a)*s*5,114,6,1,15,'operaGlass',a);
+  // Pei's atrium progresses from a square to an octagon and back to
+  // a square turned through 45 degrees. Keep its four crescent eyes clear.
+  const x=14,z=-6,glass='slateBlue',metal='ironDark';
+  p.slab(x,z,19,122,111,40,pale);
+  addCyl(ctx,.063,.063,.018,8,stone,.014,.059,-.006,0,PI/8);
+  p.slab(x,z,77,89,84,14,pale);
+  p.slab(x,z,91,63,63,8,stone);
+  p.slab(x,z,99,50,50,6,pale);
+  p.slab(x,z,105,37,37,29,pale,PI/4);
+  for(let j=0;j<4;j++){
+    const a=(j+.5)*PI/2;
+    const pos=(u,d,h)=>[x+cos(a)*u+sin(a)*d,z+cos(a)*d-sin(a)*u,h];
+    attachMesh(ctx,'mia-crescent',()=>{
+      const s=new Shape();
+      s.moveTo(-.013,0);
+      s.quadraticCurveTo(0,.009,.013,0);
+      s.closePath();
+      return new ShapeGeometry(s,14);
+    },'archShadow',(x+18.63*sin(a))/1000,.10545,(z+18.63*cos(a))/1000,0,a);
+    for(let k=-3;k<=3;k++){
+      const h=3.8*(1-(k/4)**2);
+      p.slab(...pos(3.1*k,18.82,105.6),2.55,.22,h,k%2?'operaGlass':'windowAmber',a);
     }
   }
-  p.slab(-12,34,19,51,2,46,'slateRoof');
-  p.slab(-12,27,65,49,2,23,'slateBlue');
-  for(let i=-2;i<=2;i++) {
-    p.slab(-12+10*i,35.5,19,1,1,46,'ironBronze');
-    p.slab(-12+10*i,28.5,65,1,1,23,'ironBronze');
-    if(ctx.hi) {
-      p.slab(-12,35.8,41+i*8,51,1,.7,'windowAmber');
-      p.slab(-12,28.5,76+i*4,48,1,.65,'titanium');
-    }
-  }
-  // Stepped terraces and a reflecting channel run beside the glass lobby.
-  for(let i=0;i<3;i++)p.slab(-12,39+i*3,18,49-i*4,3.4,4-i,'limestone');
-  p.slab(-12,51,19,43,6,1.1,'turquoise');
+  // A single projecting glass bay faces the water. The open lantern at
+  // its head and the faceted shoulders break the line of the flat roofs.
+  p.slab(x,34,52,61,29,47,pale);
+  p.slab(x,47,49,38,18,59,stone);
+  p.slab(x,54,30,24,8,65,glass);
+  p.slab(x,58,30,22,3,65,'windowAmber');
   for(const s of [-1,1]) {
-    p.slab(-12+s*22,51,19,1.4,8,1.7,'travertineLt');
-    for(const y of [33,46,59])p.slab(-12+s*43,44.55,y,35,.45,.56,'travertine');
-    for(let j=-1;j<=1;j++) {
-      p.slab(-12+43*s+j*10,49,19,8,4,1.9,stone);
-      if(ctx.hi)p.slab(-12+43*s+j*10,49,20.9,8.6,4.4,.65,pale);
-    }
+    p.slab(x+s*12,56,30,4.2,7,65,'glassSky',s*.54);
+    p.slab(x+s*11,59.5,30,1.4,1.6,66,metal);
+    p.truss([x+11*s,59,95],[x+5*s,56,107],1.3,1.6,metal);
+    p.truss([x+11*s,59,30],[x+4*s,56,23],1.5,1.6,metal);
   }
-  for(let i=0;i<4;i++) addArchedWall(ctx,.011,.026,.005,.007,.019,stone,.061+i*.011,.019,.044);
-  p.slab(77.5,34,44,45,25,2,pale);
-  p.slab(79,7,19,38,62,17,'limestone');
-  p.slab(79,5,36,39,65,2,stone);
-  // The landward elevation is entered from the palm-lined causeway.
-  // A projecting canopy spans a tall glazed recess in the limestone.
-  p.slab(0,-62,19,31,2,35,'slateRoof');
-  p.slab(0,-68,40,38,15,2,pale);
-  p.slab(0,-65,18,39,16,1.5,stone);
-  p.slab(0,-56,68,22,4,19,'operaGlass');
-  p.slab(0,-58,85,24,4,2,pale);
-  for(let i=-2;i<=2;i++) {
-    p.slab(i*6,-63.6,19,1,1,35,'ironBronze');
-    p.slab(i*4,-58.5,68,1.3,1,18,'ironBronze');
-    if(ctx.hi) p.slab(0,-63.8,38+i*6,31,1,.75,i?'ironBronze':'windowAmber');
+  for(let i=-3;i<=3;i++){
+    p.slab(x+3*i,59.6,30,2.4,.56,65,i%3?'slateBlue':'operaGlass');
+    p.slab(x+3*i,60,30,.53,.6,65,metal);
   }
+  for(let i=0;i<=13;i++)p.slab(x,60.5,30+i*5,23,1.1,i%3?.5:1.1,metal);
+  for(const [y,h,r,b] of [[23,7,16,6],[95,13,7,16],[108,10,7,7]])
+    addCyl(ctx,r/1000,b/1000,h/1000,4,glass,x/1000,y/1000,.049,0,PI/4);
+  p.slab(x,54,108,10,1,9,'windowAmber');
+  for(let i=-2;i<=2;i++)p.slab(x+2*i,55,108,.7,1,10,metal);
+  // The arcaded court joins the library to the main galleries. Blue water
+  // surrounds a small glazed pavilion within the two facing colonnades.
+  p.slab(-85,-8,19,33,108,44,pale);
+  p.slab(-85,-9,63,31,100,2,stone);
+  p.slab(-58,-7,19,21,96,1.1,'turquoise');
+  p.slab(-58,0,20,21,8,1.2,stone);
+  p.slab(-58,0,21,10,10,10,glass);
+  addCyl(ctx,.004,.013,.008,4,glass,-.058,.031,0,0,PI/4);
   for(const s of [-1,1]) {
-    p.slab(s*17,-65,19,4,9,38,pale);
-    p.slab(s*16,-73,19,2,2,22,'limestone');
-    p.slab(s*5,-64.2,19,8,1,14,'operaGlass');
-    p.slab(s*5,-64.9,33,8,.7,1.1,'windowAmber');
-    p.slab(s*10,-56,69,2,6,18,pale);
-    // Narrow ribbon windows are shaded by deep projecting stone reveals.
-    const x=-12+s*61.5;
-    p.slab(x,-14,62,2,95,3,pale);
-    p.slab(x,-14,26,3,88,4,'operaGlass');
-    p.slab(x+s,-14,30,5,90,1.6,pale);
-    p.slab(-12+s*47,-14,67,1,63,3,'slateRoof');
-    p.slab(-12+s*47,-14,70,2.6,65,1.5,stone);
-    p.slab(-12+s*43,44.7,21,31,1.1,3,'ironBronze');
-    p.slab(-12+s*43,45,24,32,1.8,1.6,pale);
-    for(let j=0;j<5;j++) {
-      const z=-46+j*16;
-      p.slab(x+s*1.8,z,26,1.4,2,4,stone);
-      if(ctx.hi) {
-        p.slab(x+s*.6,z,39,1.3,2.6,13,'operaGlass');
-        p.slab(x+s*1.9,z-1.6,38,2,1.9,15,pale);
-        p.slab(x+s*1.9,z,52,2,5,1,pale);
-      }
-    }
-    const u=s<0?-46:33;
-    p.slab(u,-62,25,s<0?48:27,1.4,4,'operaGlass');
-    p.slab(u,-63,29,s<0?50:29,2.4,1.3,pale);
-    for(let i=0;i<4;i++)p.slab(u+(i-1.5)*(s<0?11:6),-62.5,25,1.6,1,4,stone);
-    for(let j=0;j<4;j++) {
-      const a=j*PI/2;
-      p.slab(-12+sin(a)*22.8+cos(a)*s*5,-14+cos(a)*22.8-sin(a)*s*5,129,9,2.5,1.2,stone,a);
+    for(let i=0;i<3;i++)
+      addArchedWall(ctx,.0074,.023,.006,.0049,.018,stone,(-65+7.4*i)/1000,.019,(-7+50*s)/1000);
+    p.slab(-57.5,-7+50*s,42,23,7,1,pale);
+    p.slab(-85,-8+54*s,27,29,2,16,glass);
+    for(let j=-1;j<=1;j++){
+      const u=-85+9*j;
+      addArchedWall(ctx,.009,.017,.003,.006,.014,pale,u/1000,.027,(-8+56*s)/1000);
+      p.slab(u,-8+56*s,48,4,2,4,metal);
     }
   }
-  // The education wing receives daylight through a roof lantern.
-  for(let j=0;j<6;j++) {
-    p.slab(98.4,-19+9*j,23,1.5,4.6,9,'operaGlass');
-    p.slab(99.3,-21+9*j,22,2,1.4,11,stone);
+  for(let i=-4;i<=4;i++){
+    const v=-7+i*9;
+    p.slab(-102,v,31,2,7,15,i%3?glass:'windowAmber');
+    addArchedWall(ctx,.009,.019,.003,.006,.016,pale,-.1035,.031,v/1000,PI/2);
+    for(const y of [25,52])p.slab(-101.5,v,y,1.6,3,3.5,metal);
   }
-  p.slab(79,-24.5,23,30,1.5,8,'slateRoof');
-  p.slab(79,4,38,29,45,1,'travertine');
-  p.slab(79,4,39,25,41,1,'slateBlue');
-  for(let i=-2;i<=2;i++)p.slab(79,4+i*8,40,26,1,1,'titanium');
-  for(const s of [-1,1])p.slab(79+s*13,4,39,1,43,1.5,pale);
-  for(let i=-5;i<=5;i++) {
-    p.round(i*19,57,18,1.15,3.6,'ironBronze');
-    if(ctx.hi)p.round(i*19,57,21,1.3,1.2,'lanternWarm');
+  p.slab(84,0,18,35,106,26,pale);
+  p.slab(84,52,28,27,2,13,glass);
+  for(let i=-1;i<=1;i++){
+    addArchedWall(ctx,.009,.016,.003,.006,.013,stone,(84+i*9)/1000,.028,.053);
+    p.slab(84+i*9,53,28,5,1,1,'windowAmber');
   }
-  for(const z of [-81,65])p.slab(0,z,8,212,1.6,2,'ironBronze');
-  for(const s of [-1,1]) for(let j=0;j<3;j++) p.tree(17*s,-90-j*21,17,'palm',.39);
-  p.tree(-93,34,19,'palm',.57);
+  for(let j=-3;j<=3;j++){
+    const v=j*12;
+    p.slab(101.5,v,25,2,7.5,12,j%3?glass:'windowAmber');
+    addArchedWall(ctx,.012,.016,.003,.008,.013,pale,.103,.025,v/1000,PI/2);
+    p.slab(75,v,51,1,4,4,metal);
+  }
+  // Causeway view: striped gate walls, paired pointed clerestories,
+  // bronze semicircle, and the thin suspended canopy over the doors.
+  p.slab(0,-55,19,55,20,70,pale);
+  p.slab(0,-65,19,24,2,24,'operaGlass');
+  p.oval(0,-65,43,11,1.1,11,'windowAmber');
+  addTorus(ctx,.0118,.0011,6,28,metal,0,.043,-.0665,0,0,0,PI);
+  for(const s of [-1,1]){
+    p.slab(5*s,-65,68,8,1.3,11,'operaGlass');
+    addArchedWall(ctx,.011,.014,.002,.007,.011,pale,.005*s,.068,-.066,0,1,1,1,{pointed:true});
+    p.slab(5*s,-66,19,8,1,15,glass);
+    p.slab(5*s,-66,33,8,1,1.4,'windowAmber');
+    p.truss([0,-66,44],[15*s,-76,35],.73,.73,metal);
+    p.slab(s*40,-65,17,38,17,21,pale);
+    for(let j=0;j<4;j++)p.slab(s*40,-65,20+5*j,38.5,17.8,1.15,'ironBronze');
+    for(let j=0;j<6;j++){
+      p.round(s*20,-86-11*j,17,.78,4.7,metal);
+      p.round(s*20,-86-11*j,21,1,1.3,'lanternWarm');
+    }
+    for(let j=0;j<3;j++)p.tree(16*s,-90-j*21,17,'palm',.36);
+    if(s>0)for(const u of [69,98]){
+      p.round(u,56,18,1.05,42,'graniteLt',1.5);
+      p.round(u,56,60,3.7,1,'lanternWarm');
+      p.round(u,56,61,4,1,metal);
+    }
+  }
+  p.slab(0,-71,34,34,14,1.3,metal);
+  for(const v of [-81,65])p.slab(0,v,6,212,1.6,5,'ironBronze');
   boat(ctx,p,42,99,33,true);
 }
 

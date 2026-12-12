@@ -142,6 +142,16 @@ export function nisaFoothills(put, height, random) {
     put('streetlight',0xffc267,x,y+.015,z,.0032,.0038,.0032);
     put('terrace',bronze,x,y+.017,z,.004,.001,.004);
   }
+  // Low amber bollards trace the approach, with taller lights on the
+  // boulevard in Ashgabat. The excavated rooms themselves stay unlit.
+  for (let j=0;j<17;j++) {
+    const a=-.73+j*.141, x=.012+.177*cos(a), z=.005+.149*sin(a);
+    const y=height(x,z);
+    put('terrace',bronze,x,y+.005,z,.0019,.01,.0019);
+    put('streetlight',0xfcd180,x,y+.011,z,.002,.002,.002);
+  }
+  for(let j=0;j<22;j++)lamp(.019+.029*j,-.335);
+  for(let j=0;j<9;j++)lamp(.056+.026*j,-.19-.017*j);
   // The city's ceremonial axis is offset from the ruins. Vary the
   // setbacks and keep the white colonnades and bronze roofs legible.
   function building(x,z,w,d,h,colour,order=0) {

@@ -6,7 +6,7 @@ import { positionEye, streetClearance } from '../src/globe/landmark-camera-clear
 import { alternateView, scenicView } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
-import { Raycaster, Vector3 } from 'three';
+import { Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import {
   WORLD_ANCHOR_LANDMARKS, createBiomePlinth, createLandmarkModel,
@@ -207,9 +207,56 @@ function checkCityCamera(land,model,label) {
   cityCount++;
 }
 
+// The long phone camera arm used to pass through the orbit of the birds.
+// Check the projected wing span across a complete circuit at phone size.
+function checkFlock(land, model) {
+  const birds = land.group.getObjectByName('gliding-birds');
+  const camera = new PerspectiveCamera(46,390/844,.002,175);
+  const target = new Vector3(0,.048,.086);
+  positionEye(camera.position,target,Math.max(.59,model.radius*3.24/camera.aspect),
+    17*Math.PI/180,land.bearing,land,model.modelId,camera.aspect);
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+  const p = new Vector3(), mat = new Matrix4();
+  const wing = birds.geometry.attributes.position;
+  let widest = 0;
+  for(let t=0;t<70;t+=.04) {
+    land.update(t,false,camera.position);
+    for(let i=0;i<birds.count;i++) {
+      birds.getMatrixAt(i,mat);
+      p.setFromMatrixPosition(mat).project(camera);
+      if(Math.abs(p.x)>1.06 || Math.abs(p.y)>1.04 || p.z>1 || p.z<0) continue;
+      let left=Infinity,right=-Infinity;
+      for(let k=0;k<wing.count;k++){
+        p.fromBufferAttribute(wing,k).applyMatrix4(mat).project(camera);
+        left=Math.min(left,p.x);
+        right=Math.max(right,p.x);
+      }
+      widest=Math.max(widest,(right-left)*195);
+    }
+  }
+  assert(widest>1 && widest<14,'Phone Taj bird span '+widest+' px');
+  console.log('Taj portrait, widest bird over 70 seconds',widest.toFixed(1),'CSS pixels');
+}
+
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
+  if(model.modelId==='taj_mahal')checkFlock(landscape,model);
+  if(model.modelId==='winter_palace'){
+    assert(landscape.terrainHeight(0,-.259)<0 && landscape.terrainHeight(0,-.43)>.005,label+' missing Neva bank');
+    assert(landscape.terrainHeight(0,.12)>.005,label+' flooded Palace Square');
+  }
+  if(model.modelId==='qaboos_mosque' || model.modelId==='phnom_penh_palace'){
+    assert(landscape.surface?.lake && landscape.terrainHeight(0,-.41)<0,label+' dry waterfront');
+    assert(landscape.terrainHeight(0,0)>.008,label+' flooded courtyard');
+    if(model.modelId==='qaboos_mosque')for(const side of [-1,1])
+      assert(landscape.terrainHeight(side*.5,-.35)>.14,label+' missing fortified headland');
+  }
+  if(country.iso2==='LB' && model.modelId==='historic_hall'){
+    assert(landscape.surface?.lake && landscape.terrainHeight(0,.12)<0,label+' Beirut shore');
+    assert(landscape.terrainHeight(0,0)>.01,label+' submerged museum');
+  }
   const view=scenicView(landmark.name) ?? alternateView(model,landscape,model.topY*.44,0);
   assert(Object.values(view).every(Number.isFinite) && view.distance>0,label+' missing scenic view');
   if (model.modelId==='vigan_street') {
@@ -261,7 +308,7 @@ function checkLandscape(landmark, country, model, label) {
     assert(landscape.terrainHeight(-.41,0)<-.01,label+' missing Daugava');
     for(const x of [-.61,-.18])assert(landscape.terrainHeight(x,0)>.01,label+' missing riverbank');
   }
-  if(['zadar_forum','belgrade_fort'].includes(model.modelId)){
+  if(['zadar_forum','belgrade_fort','winter_palace'].includes(model.modelId)){
     const layer=landscape.group.getObjectByName('walker');
     assert(layer?.count>0,label+' missing promenade walkers');
     const previous=layer.instanceMatrix.array.slice();
@@ -658,7 +705,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,58);
+assert.equal(viewpoints.length,67);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);
