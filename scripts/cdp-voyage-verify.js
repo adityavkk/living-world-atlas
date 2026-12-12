@@ -358,7 +358,20 @@ async function checkLandmarkExplorer(cdp, touch) {
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:340,y:480,id:4}]});
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await sleep(420);
-  } else await cdp.keyTap('h','KeyH');
+  } else {
+    for (const delta of [0,4]) {
+      const send = (type,x,buttons) => cdp.send('Input.dispatchMouseEvent',
+        {type,x,y:390,button:'left',buttons,clickCount:1});
+      await send('mousePressed',690,1);
+      if (delta) await send('mouseMoved',690+delta,1);
+      await send('mouseReleased',690+delta,0);
+      await sleep(400);
+      if (!await cdp.eval("document.querySelector('.lx-foot').offsetWidth>0"))
+        throw new Error('Desktop click or short drag hid the controls');
+    }
+    console.log('[Desktop controls] click and short drag keep controls visible');
+    await cdp.keyTap('h','KeyH');
+  }
   const clear = () => cdp.eval(`document.querySelector('.lx-foot').offsetWidth===0 &&
     document.querySelector('[data-lx=restore]').offsetWidth>=44 && document.activeElement.matches('.lx-stage')`);
   if (!await clear()) throw new Error('Cannot hide explorer controls');

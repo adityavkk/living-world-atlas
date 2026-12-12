@@ -153,7 +153,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (dialog.classList.contains('lx-clear') === active) return;
     dialog.classList.toggle('lx-clear', active);
     stage.focus({preventScroll:true});
-    find('.lx-announcement').textContent = active ? 'Controls hidden. Tap or press H to restore.' : 'Controls visible.';
+    find('.lx-announcement').textContent = active ? 'Controls hidden. Use the restore button or press H.' : 'Controls visible.';
   }
   function close() {
     if (closed) return;
@@ -584,12 +584,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       const current = nearest.index === world.index && nearest.d < 6 ** 2;
       if (!current && hits.length > 1 && hits[1].d < nearest.d + 12 ** 2) toggleSearch('cluster', hits);
       else showSite(nearest.index);
-    } else if (lastTap && t - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25) {
+    } else if (lastTap?.type === e.pointerType && t - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 25) {
       zoom(0.46, x, y);
       cancelTap();
     } else if (details.hidden && !world.flight) {
-      lastTap = { x, y, t };
-      tapTimer = setTimeout(() => action('clear'), 330);
+      cancelTap();
+      lastTap = { x, y, t, type: e.pointerType };
+      if (e.pointerType === 'touch') tapTimer = setTimeout(() => action('clear'), 330);
     }
   });
   for (const event of ['pointercancel', 'lostpointercapture']) {
