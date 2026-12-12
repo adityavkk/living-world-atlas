@@ -4,7 +4,7 @@ const towns = {
   porto_bridge: {
     half: .081, bend: .051, end: .137, landing: .102, quay: .036,
     walls: [0x507d92,0xeab75c,0xd77258,0xf6ddb4,0x4d9690,0xa84939],
-    tile: [0xb84c2b,0xce633d,0x9a4633], bays: .028, floor: .012
+    tile: [0xb84c2b,0xce633d,0x9a4633,0xc98055,0x79443a,0x8b4b36], bays: .028, floor: .012
   },
   ljubljana_bridge: {
     half: .057, bend: -.039, end: .0675, landing: .044, quay: .044,
@@ -145,6 +145,47 @@ export function bridgeTown(id,street) {
     }
   }
 
+  // The church and cloister share a terrace high above the Gaia bank.
+  // Circular plans and balcony based on Visit Porto's Serra do Pilar entry.
+  const pilar=(x,z)=>porto && x>.176 && x<.414 && abs(z+.217)<.113;
+  function serraDoPilar() {
+    const x=.253,z=-.217,deck=.154, granite=0xad9276, sand=0xd7bb95;
+    for(let i=0;i<3;i++) {
+      const u=.192+i*.017,y=deck-.015*(2-i);
+      put('terrace',granite,(u+.388)/2,y-.054,z,.388-u,.108,.175-i*.016);
+      put('terrace',i===2?sand:0x68854a,(u+.388)/2,y,z,.39-u,.002,.177-i*.016);
+      for(let j=-4;j<=4;j++) {
+        put('terrace',cream,u,y+.002,z+.016*j,.004,.005,.014);
+        if((i+j)%3===0)lamp(u+.002,z+.016*j,y);
+      }
+    }
+    const rotunda=(kind,c,u,y,v,w,h,d,a=0)=>
+      put(kind,c,x+.8*(u-x),deck+.75*y,z+.8*(v-z),.8*w,.75*h,.8*d,a);
+    const drum=(r,y,h,c)=>rotunda('turret',c,x,y+h*.5,z,r,h,r);
+    drum(.04,0,.062,sand);
+    drum(.043,.058,.005,cream);
+    drum(.038,.063,.01,granite);
+    rotunda('bazaarDome',0xa8684b,x,.073,z,.038,.027,.038);
+    drum(.006,.098,.011,cream);
+    drum(.003,.109,.008,iron);
+    rotunda('terrace',iron,x,.115,z,.009,.001,.001);
+    for(let i=0;i<24;i++){
+      const a=2*PI*i/24;
+      const u=x+.04*sin(a),v=z+.04*cos(a);
+      rotunda('terrace',i%2?cream:0x524636,u,.036,v,.004,i%2?.048:.019,.003,a);
+      rotunda('terrace',sand,u,.067,v,.002,.01,.002,a);
+      if(i%4===0)rotunda('streetlight',0xffdc88,u,.036,v,.002,.009,.004,a);
+    }
+    put('terrace',cream,.297,deck+.014,z,.038,.028,.036);
+    put('terrace',0x95452b,.297,deck+.029,z,.04,.003,.038);
+    for(let i=0;i<36;i++){
+      const a=PI*i/18;
+      const u=.343+.032*sin(a),v=z+.032*cos(a);
+      put('turret',cream,u,deck+.014,v,.0017,.028,.0017);
+      put('terrace',0xba6137,u,deck+.029,v,.007,.005,.019,a);
+    }
+  }
+
   function streets(side,dir) {
     const front=dir>0;
     const pitch=site.bays;
@@ -161,7 +202,7 @@ export function bridgeTown(id,street) {
         const q=sample(i+11*side+7*dir,lane);
         const x=bank(side,z)+side*(distance+.006*(q-.5));
         const r=hypot(x,z);
-        if(r>.536 || r<.158)continue;
+        if(r>.536 || r<.158 || pilar(x,z))continue;
         if(lj && dir<0 && lane===0 && side===1 && i<4)continue;
         if(abs(abs(z)-.254)<spacing*.45 && lane>0) {
           if(lane%2===0)tree(x,z,.022);
@@ -185,6 +226,7 @@ export function bridgeTown(id,street) {
         const z=dir*(.039+.018*i);
         const x=bank(side,z)+side*offset;
         if(hypot(x,z)>.53+.05*sin(lane*5))break;
+        if(pilar(x,z))continue;
         const y=height(x,z);
         const a=angle(z);
         put('terrace',0xbea684,x,y-.007,z,.013,.015,.019,a);
@@ -213,7 +255,12 @@ export function bridgeTown(id,street) {
         const c=site.walls[Math.floor(q*site.walls.length)];
         put('house',lodge?0xd2b387:c,x,(top+y-.023)/2,z,w,top-y+.023,d,a);
         put('terrace',cream,x,top,z,w+.002,.002,d+.002,a);
-        const tile=site.tile[(i+row)%3];
+        const tile=site.tile[(i+row)%site.tile.length];
+        if(q>.77 && !lodge){
+          put('terrace',0x8c8983,x,top+.003,z,w,.005,d,a);
+          put('terrace',cream,x,top+.008,z,.022,.011,.016,a);
+          continue;
+        }
         for(const k of [-1,1]){
           put('tiles',tile,x+k*.014*cos(a),top+.007,z-k*.014*sin(a),.031,.003,d+.003,a,-k*.44);
         }
@@ -344,6 +391,7 @@ export function bridgeTown(id,street) {
       }
     }
   }
+  if(porto)serraDoPilar();
   if(lj||skopje)market();
   if (porto||lj) {
     boat(-.224,1);

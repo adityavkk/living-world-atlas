@@ -388,7 +388,7 @@ export class LandmarkWorld {
     }
     this.index = index;
     this.needsNeighbors = true;
-    if (this.route.imagery) this.route.imagery.inParis = this.model.modelId === 'eiffel_tower';
+    if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
     this.fit();
@@ -704,7 +704,7 @@ export class LandmarkWorld {
     u.space.value = smoothstep(d, 1.69, 2.35);
     u.altitude.value = d;
     u.cloudSteps.value = 4 + this.quality.level * 3;
-    u.coverage.value = smoothstep(d, 2.04, 2.35);
+    u.coverage.value = smoothstep(d, 2.04, this.night ? 2.68 : 2.35);
     u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     // Upload the district while holding the first globe frame. The first
@@ -775,7 +775,7 @@ export class LandmarkWorld {
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
-    if (this.model && this.route.imagery) this.route.imagery.inParis = false;
+    if (this.model && this.route.imagery) this.route.imagery.destination = null;
     this.route.dispose();
     release(this.scene);
   }

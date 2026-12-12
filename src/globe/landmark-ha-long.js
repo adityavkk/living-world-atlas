@@ -1,8 +1,67 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, MathUtils } from 'three';
+
+// Sheltered fishing coves on the northern shore. The cape reaches into
+// the west side of the bay, leaving open channels between the islands.
+const {sin,cos,hypot}=Math;
+const {smoothstep}=MathUtils;
+const beach=x=>-.516+.066*sin(8*x)+.043*cos(17*x)+.018*sin(31*x);
+export function bayTerrain(x,z,datum) {
+  const cape=-x-.64+.07*sin(z*9)+.064*cos(z*21)-.36*z;
+  const shore=Math.max(beach(x)-z,cape);
+  const ridge=.10+.086*sin(x*7.8-z*1.3)**2+.048*cos(z*13+x*12)+.017*sin(x*52+z*29);
+  return datum-.038+.057*smoothstep(shore,-.036,.018)+ridge*smoothstep(shore,.068,.39);
+}
+
+export function bayWater(water) {
+  const compile=water.onBeforeCompile;
+  water.customProgramCacheKey=()=>'tonkin-shoals';
+  water.onBeforeCompile=shader=>{
+    compile(shader);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 bay=waterPoint.xz;
+      float inlet=.53+.17*sin(bay.x*12.+bay.y*6.)+.12*cos(bay.y*16.-bay.x*9.);
+      float shallow=smoothstep(.19,.81,inlet-.32*bay.y);
+      float offshore=smoothstep(.54,1.82,cameraPosition.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.006,.082,.163),
+        min(1.,.22*(1.-shallow)+offshore*(1.-.39*shallow)));
+    `);
+  };
+}
+
+function shoreVillage(put,height,level) {
+  for(let i=-13;i<=22;i++){
+    const x=.032*i,z=beach(x)-.037;
+    const y=height(x,z);
+    if(y<=level+.003 || y>level+.054)continue;
+    const a=Math.atan2(beach(x-.01)-beach(x+.01),.02);
+    const h=.017+.008*sin(i*5);
+    if(i%7!==2){
+      put('house',i%3?0xeddbb1:0x79b2ab,x,y+h*.5-.005,z,.025,h+.01,.021,a);
+      put('terrace',i%4?0xad5439:0x487487,x,y+h,z,.027,.003,.025,a);
+    }
+    if(i%6===0){
+      put('terrace',0x875f3f,x,level+.005,z+.067,.009,.009,.086);
+      put('hull',i%4?0x8b492e:0x28547b,x+.012,level+.004,z+.096,.006,.004,.021);
+    }
+  }
+  // Sample both axes independently so the canopy does not form rows
+  // along the ridges in the overhead part of the flight.
+  let seed=11273;
+  const unit=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(let i=0;i<1680;i++){
+    const x=2.7*(unit()-.5),z=.14-1.38*unit();
+    const y=height(x,z);
+    if(y<level+.032)continue;
+    const r=.016+.021*unit();
+    put('leaves',i%3?0x356548:0x597b3f,x,y+.009,z,r,r*1.23,r,i);
+  }
+}
 
 // The channels between the limestone stacks stay open at every bearing.
 // Build all outlying cliff faces in one batch, with their bases below water.
-export function halongSeascape({group, put, seaLevel, quality}) {
+export function halongSeascape({group, put, seaLevel, quality, height}) {
+  shoreVillage(put,height,seaLevel);
   const {sin, cos, PI} = Math;
   const positions=[], colors=[], indices=[], color=new Color();
   const profile=[[-.14,.83],[.035,.78],[.086,1],[.34,.93],[.59,.85],[.71,.78],[.80,.69],[.97,.37],[1,0]];
@@ -44,7 +103,7 @@ export function halongSeascape({group, put, seaLevel, quality}) {
     const d=.92+.31*sin(i*5)+.13*cos(i*17);
     const x=d*sin(a),z=d*cos(a);
     // Leave the foreground channel open towards the junk.
-    if(z>.08 && d<.89)continue;
+    if((z>.08 && d<.89) || height(x,z)>seaLevel+.04)continue;
     const r=.087+.038*cos(8*i), h=.134+.078*sin(4*i);
     tower(x,z,r,h,i+1);
     if(i%3!==0)tower(x+.93*r,z-.23*r,r*.68,h*.64,i+3.6);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
+import { arrivalMaps, arrivalURL } from '../src/globe/arrival-maps.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -273,7 +274,8 @@ async function build() {
   // 5. Collect full planetary media precache list, compute SHA-256 8-char build hash,
   // and stamp __BUILD_HASH__ + __PRECACHE_MEDIA_URLS__ into dist/sw.js
   copyFileSafe(path.join(rootDir, 'src', 'data', 'districts.json'), path.join(distDir, 'data', 'districts.json'));
-  const precacheMediaSet = new Set(['./assets/textures/paris-arrival.webp']);
+  const arrivals = Object.values(arrivalMaps).map(arrivalURL);
+  const precacheMediaSet = new Set(arrivals.map(url => './'+url));
   for (const name of ['audio-music.json', 'audio-greetings.json', 'districts.json']) {
     if (fs.existsSync(path.join(distDir, 'data', name))) {
       precacheMediaSet.add(`./data/${name}`);
@@ -324,7 +326,7 @@ async function build() {
       path.join(distDir, 'data', 'admin1-index.json'),
       path.join(distDir, 'data', 'audio-music.json'),
       path.join(distDir, 'data', 'audio-greetings.json'),
-      path.join(texturesDistDir, 'paris-arrival.webp'),
+      ...arrivals.map(url => path.join(distDir, url)),
       ...chart.files.map(name => path.join(texturesDistDir, 'chart', name)),
       ...relief.files.map(name => path.join(texturesDistDir, 'relief', name)),
       swSrcPath

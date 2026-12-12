@@ -80,8 +80,8 @@ export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uRegional[4];
   uniform sampler2D uChart[4];
   uniform vec3 uChartCell[4];
-  uniform sampler2D uParis;
-  uniform float uParisFade;
+  uniform sampler2D uArrival;
+  uniform vec3 uArrivalTile;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -325,18 +325,18 @@ export const EARTH_FRAG = /* glsl */ `
     }
 
     vec4 mapInset = vec4(0.);
-    // Match the Web Mercator extent of tiles 516..520, 350..354
+    // Address the selected five-by-five Web Mercator neighbourhood
     // at z10. Keep the broad-scale map outside the feathered inset.
-    if (uParisFade>0. && abs(uv.y-.7715)<.004) {
+    if (uArrivalTile.z>0. && uv.y>.02 && uv.y<.98) {
       float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
-      vec2 inset = (vec2(uv.x,north+.5)*1024.-vec2(516.,669.))/5.;
+      vec2 inset = (vec2(uv.x,north+.5)*1024.-uArrivalTile.xy)/5.;
       vec2 edge = min(inset,1.-inset);
       float coverage = smoothstep(.0,.23,min(edge.x,edge.y));
       float ratio = max(footprint.x,footprint.y);
       float insetLod = max(0.,log2(max(.001,ratio)*37.5));
-      vec3 city = textureLod(uParis,inset,insetLod).rgb;
+      vec3 city = textureLod(uArrival,inset,insetLod).rgb;
       float zoom = 1.-smoothstep(.055,.19+.16*nightModeMask,ratio);
-      mapInset = vec4(city,coverage*zoom*uParisFade);
+      mapInset = vec4(city,coverage*zoom*uArrivalTile.z);
     }
 
     // Natural Earth coverage channels are linear, independent of the night
@@ -363,10 +363,13 @@ export const EARTH_FRAG = /* glsl */ `
       vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
       atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
       atlas = mix(atlas, vec3(.018,.105,.188), .91*smoothstep(.09,.85,chart.b));
-      atlas = mix(atlas,mapInset.rgb,mapInset.a*.94);
+
       dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
     }
 
+    // Use both banks and water from one source at close range. The
+    // global land mask cannot resolve narrow channels or small islands.
+    dayAlbedo = mix(dayAlbedo,mapInset.rgb,mapInset.a*.94);
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
     vec3 N = normalize(p * max(tn.z, 0.25) + (T * tn.x + B * tn.y) * reliefStrength + microSlope * 0.28);
     // Blend water shading normal smoothly toward exact analytical sphere normal p
@@ -562,7 +565,10 @@ export const EARTH_FRAG = /* glsl */ `
         float roads = smoothstep(.04,.74,chart.g);
         float river = smoothstep(.04,.75,chart.b);
         float blocks = smoothstep(.05,.85,chart.r);
-        cityLights *= 1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover);
+        // Suppress the broad satellite halo before switching to the
+        // finer street network. Pale roads keep individual light points.
+        float streets = smoothstep(.0,.65,mapInset.a);
+        cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
         cityLights += vec3(.45,.212,.062)*detail*roads*(.08+.92*cityCover);
         cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
@@ -573,8 +579,9 @@ export const EARTH_FRAG = /* glsl */ `
           float built = smoothstep(-.05,.13,ink.r-ink.g);
           float road = smoothstep(.56,.94,ink.r);
           float district = smoothstep(.20,.54,ink.r)*built;
-          vec3 lamps = vec3(.82,.21,.042)*(.23*district + .06*cityCover)
-            + vec3(1.15,.56,.145)*road*(.45+.55*cityCover);
+          float bulbs = smoothstep(.45,.78,noise3(p*31500.));
+          vec3 lamps = vec3(.76,.22,.066)*(.095*district + .026*cityCover)
+            + vec3(1.10,.59,.22)*road*(.36+.64*cityCover)*(.48+1.18*bulbs);
           cityLights = mix(cityLights, lamps*(1.-water), mapInset.a);
           moonlitTerrain = mix(moonlitTerrain,vec3(.012,.034,.068),water*mapInset.a);
         }

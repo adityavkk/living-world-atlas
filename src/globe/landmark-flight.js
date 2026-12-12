@@ -57,10 +57,10 @@ export class LandmarkFlight {
     const d = distance <= 2.18 ? distance : 2.18 - .17 * Math.expm1((2.18-distance)/.17);
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
-    const inset = this.imagery?.inParis ? this.imagery.uniforms.uParisFade.value : 0;
+    const inset = this.imagery?.uniforms?.uArrivalTile?.value.z ?? 0;
     const dive = .75 * inset * (1 - smoothstep(d, 1.84, night ? 2.23 : 2.04));
     const range = d * 1.16 * Math.exp(-1.45 * (descent + dive));
-    // The regional lights have a coarser footprint than the Paris inset.
+    // The regional lights have a coarser footprint than the local street maps.
     // Ease into their resolution limit before individual texels fill the bay.
     const floor = night ? .26*(1-inset) : 0;
     camera.position.copy(local.position).setLength(Math.hypot(range,floor));

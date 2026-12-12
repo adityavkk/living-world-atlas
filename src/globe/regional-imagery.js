@@ -1,3 +1,4 @@
+import { arrivalMaps, arrivalURL } from './arrival-maps.js';
 import { Texture, SRGBColorSpace, Vector3 } from 'three';
 
 // Blue Marble, August 2004. Tiles are row-major, starting at the NW corner
@@ -142,40 +143,64 @@ export class RegionalMap {
   constructor(base, container) {
     this.relief = new RegionalImagery(base, container);
     this.chart = new RegionalImagery(base, null, true);
+    this.base = base;
     this.uniforms = {
-      uParis: { value: base },
-      uParisFade: { value: 0 },
+      uArrival: { value: base },
+      uArrivalTile: { value: new Vector3() },
       ...this.relief.uniforms,
       uChart: this.chart.uniforms.uRegional,
       uChartCell: this.chart.uniforms.uTile
     };
   }
 
-  // Keep this inset local to the illustrated Paris flight, which carries
-  // the map credits. Preload while the visitor is reading its journal.
+  // Retain at most one local chart. A journal on the globe can prefetch
+  // it, but only the credited flight to that landmark may display it.
   focus(...args) {
     const [lat, lon] = args;
-    if (!this.inset && Math.abs(lat-48.86)<3 && Math.abs(lon-2.3)<4 && !(this.retryInset > performance.now())) {
-      this.inset = this.chart.loader.load('assets/textures/paris-arrival.webp', texture => {
+    const x = 1024*(.5+lon/360);
+    const y = 1024*(.5-Math.asinh(Math.tan(lat*Math.PI/180))/(2*Math.PI));
+    const region = arrivalMaps[this.destination] || Object.values(arrivalMaps).find(
+      r => Math.abs(r.x+2.5-x)<2 && Math.abs(r.y+2.5-y)<2);
+    if (region && region !== this.active && !(this.retry?.get(region)>performance.now())) {
+      this.releaseInset();
+      this.active = region;
+      const ticket = this.ticket = {};
+      this.uniforms.uArrivalTile.value.set(region.x,1024-region.y-5,0);
+      this.cancelInset = this.chart.loader.load(arrivalURL(region), texture => {
+        if (this.ticket !== ticket) return texture.dispose();
         texture.colorSpace = SRGBColorSpace;
-        this.uniforms.uParis.value = texture;
-        this.loaded = true;
-      }, () => { this.inset = null; this.retryInset = performance.now()+15000; }, 'low');
+        this.uniforms.uArrival.value = texture;
+      }, () => {
+        if (this.ticket !== ticket) return;
+        this.active = null;
+        this.retry ??= new Map();
+        this.retry.set(region,performance.now()+15000);
+      }, 'low');
     }
     this.chart.focus(...args);
     this.relief.focus(...args);
   }
 
   update(dt, visible) {
-    const fade = this.uniforms.uParisFade;
-    fade.value = this.inParis && this.loaded ? Math.min(1,fade.value+dt*6) : 0;
+    const tile = this.uniforms.uArrivalTile.value;
+    const ready = this.uniforms.uArrival.value !== this.base && this.active === arrivalMaps[this.destination];
+    tile.z = ready ? Math.min(1,tile.z+dt*6) : 0;
     const uploaded = this.chart.update(dt, false);
     this.relief.update(dt, visible, !uploaded);
   }
 
+  releaseInset() {
+    this.ticket = null;
+    this.cancelInset?.();
+    this.cancelInset = this.active = null;
+    const inset = this.uniforms.uArrival;
+    if (inset.value !== this.base) inset.value.dispose();
+    inset.value = this.base;
+    this.uniforms.uArrivalTile.value.z = 0;
+  }
+
   dispose() {
-    this.inset?.();
-    if (this.loaded) this.uniforms.uParis.value.dispose();
+    this.releaseInset();
     this.chart.dispose();
     this.relief.dispose();
   }

@@ -1,3 +1,4 @@
+import { arrivalMaps } from '../globe/arrival-maps.js';
 import * as THREE from 'three';
 import { visitSites } from './landmark-preview-cache.js';
 import { LandmarkWorld } from '../globe/landmark-world.js';
@@ -207,18 +208,18 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
     if (scaleNote && !world.land.mapped) details.append(' ' + scaleNote);
-    const parisInset = world.model.modelId === 'eiffel_tower';
-    if (world.land.mapped || parisInset) {
+    const hasInset = !!arrivalMaps[world.model.modelId];
+    if (world.land.mapped || hasInset) {
       const note = document.createElement('p');
       note.textContent = (composite ? 'Composite view. ' : '') +
-        (parisInset ? 'Paris approach map. Illustrated streets and buildings at the landmark. ' : 'Mapped streets and buildings with illustrated surroundings and scale. ');
+        (hasInset ? 'Mapped approach with an illustrated landscape at the landmark. ' : 'Mapped streets and buildings with illustrated surroundings and scale. ');
       for (const [name, url] of [
         ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
         ['OpenFreeMap', 'https://openfreemap.org/'],
         ['© OpenMapTiles', 'https://openmaptiles.org/'],
         ['District data (ODbL 1.0)', './data/districts.json']
       ]) {
-        if (parisInset && url.startsWith('.')) continue;
+        if (!world.land.mapped && url.startsWith('.')) continue;
         const link = document.createElement('a');
         link.href = url;
         link.textContent = name;
@@ -324,7 +325,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     scenic.hidden = !world.viewpoint || orbital || world.flight;
     scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
     scenic.title = world.beforeScenic ? 'Restore previous view (V)' : 'Scenic viewpoint (V)';
-    find('.lx-map-credit').hidden = (!world.land.mapped && world.model.modelId !== 'eiffel_tower') || orbital;
+    find('.lx-map-credit').hidden = (!world.land.mapped && !arrivalMaps[world.model.modelId]) || orbital;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
     if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);
     dialog.classList.toggle('lx-closeup', closeUp);

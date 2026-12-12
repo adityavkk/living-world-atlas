@@ -1,4 +1,4 @@
-import { halongSeascape } from './landmark-ha-long.js';
+import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
 import { basaltBench, basaltCoast, cloudForest, forestEdge } from './landmark-montane.js';
@@ -315,7 +315,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const lowland = ['burj_khalifa','brandenburg_gate','bayterek','shibuya','kuwait_towers','chisinau_park','nicosia_walls','riga_centre','bissau'].includes(mapped);
   const halong = modelId === 'ha_long_bay';
   function reliefAt(x, z) {
-    if (halong) return seaLevel - .042;
+    if (halong) return bayTerrain(x,z,seaLevel);
     const r = hypot(x, z);
     const waves = sin(7 * x + phase + 2 * sin(4 * z)) * cos(6 * z + phase)
       + 0.46 * cos(16 * x - 9 * z + phase) + 0.22 * sin(38 * z + 21 * x + phase)
@@ -721,6 +721,9 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       tint.lerp(rainforest, .65*(1-smoothstep(r,.24,.37)));
     }
     if (mapped==='brandenburg_gate' && z<-.108 && abs(x)>.047) tint.set(0x6d874c);
+    if (halong && y>seaLevel) {
+      tint.setHex(y<seaLevel+.013 ? 0xc8b893 : y<seaLevel+.035 ? 0x89945b : 0x366947);
+    }
     if (agra && y>.004) {
       // Follow the Yamuna, then let the lanes disappear into orchard land.
       const bank=z+.35-.139*sin(x*2.9);
@@ -843,7 +846,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     const water = new THREE.MeshStandardMaterial({
       color: setting?.water ? setting.water : volcanicId==='pitons' ? 0x106d83 : waterways?.coast ? 0x147c8e : island ? island.water : beirut ? 0x147f95 : winter ? 0x39697e : royal ? (modelId==='phnom_penh_palace' ? 0x3f877e : 0x157c91) :
         modelId==='wat_arun' ? 0x397d83 : modelId==='hagia_sophia' ? 0x165f87 :
-        riga ? 0x286980 : mapped==='krumlov_castle' ? 0x356e61 : singapore || monaco ? 0x187e96 : tidal ? tidal.water : dunes && model.variant==='lagoon' ? 0x1ebab9 : canyon ? 0x29acb1 : modelId === 'ha_long_bay' ? 0x1aabb2 : habitat.water,
+        riga ? 0x286980 : mapped==='krumlov_castle' ? 0x356e61 : singapore || monaco ? 0x187e96 : tidal ? tidal.water : dunes && model.variant==='lagoon' ? 0x1ebab9 : canyon ? 0x29acb1 : halong ? 0x158f9e : habitat.water,
       roughness: modelId==='belgrade_fort' ? .55 : mapped==='krumlov_castle' ? .43 : .26,
       metalness: modelId==='belgrade_fort' || calm ? .025 : .12
     });
@@ -854,6 +857,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
+    if (halong) bayWater(water);
     if (volcanicId==='pitons') reefShallows(water);
     if (modelId==='belgrade_fort') confluenceWater(water);
     tidal?.finish?.(ground,water,time);
@@ -877,7 +881,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     kinds.get(kind).push([dummy.matrix.clone(), new THREE.Color(color)]);
   }
 
-  if (halong) halongSeascape({group, put, seaLevel, quality});
+  if (halong) halongSeascape({group, put, seaLevel, quality, height});
   setting?.populate?.({put,height,density,quality,group,windows});
   if (!setting && !royal && !winter && !beirut && !portSite && !palace && !balkan) backdrops[modelId]?.(put, height, seaLevel);
   if (modelId === 'goree') {
@@ -1018,6 +1022,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
     if(campusOrPalace(mapped,x,z)) continue;
     if(kl && batuClearing(x,z)) continue;
+    if (halong) continue;
     if (sea && y < seaLevel + (channel ? 0.00038 : 0.0035)) continue;
     if (edge) {
       edge(x,y,z,a,r,i);

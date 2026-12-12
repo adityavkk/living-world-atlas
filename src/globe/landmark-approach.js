@@ -68,7 +68,8 @@ export function approachLayer(uniforms) {
         }
         float depth=1.-transmission;
         vec3 color=scattered*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
-        float fade=smoothstep(1.56,1.825,altitude)*(1.-smoothstep(2.09,2.35,altitude));
+        float clearSky=smoothstep(mix(2.09,2.,night),mix(2.35,2.68,night),altitude);
+        float fade=smoothstep(1.56,1.825,altitude)*(1.-clearSky);
         float alpha=depth*.76*fade*min(1.,approach*3.);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.

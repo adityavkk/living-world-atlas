@@ -23,7 +23,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const sites = visitSites(countries);
   const index = sites.findIndex(s => s.country.iso2 === 'FR' && s.i === 0);
   const { landmark } = sites[index];
-  const regionalImagery = { inParis: false, focus() {} };
+  const regionalImagery = { destination: null, focus() {} };
   const globe = { getWorldRefs: () => ({ camera: new PerspectiveCamera(), regionalImagery }) };
   const preview = new JournalPreview();
   function begin() {
@@ -43,9 +43,9 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const cancelled = begin();
   assert.equal(preview.take(sites[index + 1].landmark), null);
   assert.equal(cancelled.next().done, true);
-  assert.equal(regionalImagery.inParis, true);
+  assert.equal(regionalImagery.destination, 'eiffel_tower');
   visit.dispose();
-  assert.equal(regionalImagery.inParis, false);
+  assert.equal(regionalImagery.destination, null);
   delete globalThis.matchMedia;
   delete globalThis.devicePixelRatio;
   console.log('Journal scene handoff and cancellation passed');
@@ -124,11 +124,50 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   assert.equal(released, 9);
 }
 
+// A delayed image from a previous flight cannot overwrite the active
+// harbour, including when the visitor returns to the same city twice.
+{
+  const layers = new RegionalMap({});
+  const pending = [];
+  layers.chart.loader.load = (url, ready) => {
+    if (url.endsWith('-arrival.webp')) pending.push({url, ready});
+    return () => {};
+  };
+  layers.relief.loader.load = () => () => {};
+  let released = 0;
+  const texture = () => ({dispose(){ released++; }});
+  const sites = [
+    ['statue_liberty',40.69,-74.04,'new-york',299,636],
+    ['porto_bridge',41.14,-8.61,'porto',485,638],
+    ['statue_liberty',40.69,-74.04,'new-york',299,636],
+    ['ha_long_bay',20.91,107.18,'ha-long',814,570]
+  ];
+  for (const [i,[id,lat,lon,name,x,y]] of sites.entries()) {
+    layers.destination = id;
+    layers.focus(lat,lon,true);
+    assert.equal(pending[i].url,'assets/textures/'+name+'-arrival.webp');
+    assert.deepEqual(layers.uniforms.uArrivalTile.value.toArray(),[x,y,0]);
+    if (i === 0) continue;
+    const image = texture();
+    pending[i].ready(image);
+    if (i === 2) pending[0].ready(texture());
+    layers.update(.25,false);
+    assert.equal(layers.uniforms.uArrival.value,image);
+    assert.equal(layers.uniforms.uArrivalTile.value.z,1);
+  }
+  layers.destination = null;
+  layers.update(.1,true);
+  assert.equal(layers.uniforms.uArrivalTile.value.z,0);
+  layers.dispose();
+  assert.equal(released,4);
+  console.log('Arrival chart projection, rapid switching and late texture disposal passed');
+}
+
 // At the closest regional zoom, clipping the globe reveals the sky behind
 // it. Check the full tilted near plane and the actual regional camera speed.
 {
   const camera = new PerspectiveCamera(42, 1, .25, 420);
-  const regionalImagery = { inParis: true, uniforms: { uParisFade: { value: 1 } } };
+  const regionalImagery = { uniforms: { uArrivalTile: { value: new Vector3(516,669,1) } } };
   const flight = new LandmarkFlight({ camera, regionalImagery });
   const frame = new Quaternion();
   for (const aspect of [390/844, 812/375, 1.6]) {
