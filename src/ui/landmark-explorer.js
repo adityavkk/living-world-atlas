@@ -213,13 +213,16 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     cancelAnimationFrame(announcementFrame);
     announcementFrame = requestAnimationFrame(() => {
       updateFade();
-      announcement.textContent = title.textContent + '. ' + list.children.length + ' results';
+      const count = list.children.length;
+      const scope = listMode === 'search' ? '' : title.textContent + '. ';
+      announcement.textContent = scope + (count === 1 ? '1 result' : count + ' results');
     });
     if (!list.children.length) list.textContent = 'No matching landmarks';
     list.scrollTop = 0;
   }
 
   function hideList() {
+    cancelAnimationFrame(announcementFrame);
     panel.hidden = true;
     control('search').setAttribute('aria-expanded', 'false');
     control('nearby').setAttribute('aria-expanded', 'false');

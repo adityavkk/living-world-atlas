@@ -331,8 +331,11 @@ async function checkLandmarkExplorer(cdp, touch) {
     const input = document.querySelector('.lx-search input');
     input.value = 'Ha Long Bay';
     input.dispatchEvent(new Event('input'));
-    document.querySelector('.lx-results button').click();
   })()`);
+  await cdp.eval('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
+  const spoken = await cdp.eval('document.querySelector(".lx-announcement").textContent');
+  if (spoken !== '1 result') throw new Error('Incorrect accessible search count ' + spoken);
+  await cdp.eval('document.querySelector(".lx-results button").click()');
   await sleep(2300);
   const next = await stats();
   await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
