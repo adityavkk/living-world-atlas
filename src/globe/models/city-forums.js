@@ -1,3 +1,4 @@
+import { odesaOpera } from './odesa.js';
 import { Shape, ShapeGeometry } from 'three';
 import { HALF_PI, addArchedWall, addCone, addCyl, addDome, addPyramid, addTorus, attachMesh } from './primitives.js';
 import { terrainStrips } from './nature-relief.js';
@@ -81,96 +82,8 @@ function sea(ctx,mat) {
   water.userData.quayWater=true;
 }
 
-function potemkin(ctx,p) {
-  // Each successive flight narrows towards the theatre. A single folded
-  // surface preserves the fine treads without hundreds of drawables.
-  const steps=terrainStrips(ctx,'potemkin_'+ctx.detail);
-  let prev;
-  function row(z,y,w) {
-    const next=[[-w/1000,y/1000,z/1000],[w/1000,y/1000,z/1000]];
-    steps.join(prev,next,['limestone']);
-    prev=next;
-  }
-  let z=129,y=12,w=46;
-  row(z,y,w);
-  for(let i=0;i<10;i++) {
-    const count=ctx.hi ? (i===0 || i===9 ? 20 : 19) : 5;
-    for(let j=0;j<count;j++) {
-      y+=2.7/count;
-      row(z,y,w);
-      w-=1.83/count;
-      z-=6.7/count;
-      row(z,y,w);
-    }
-    z-=2.1;
-    row(z,y,w);
-    for(const s of sides) {
-      p.slab(s*(w+3),z+4.4,12,5,9,y-10,'travertine',-s*0.205);
-      p.slab(s*(w+3),z+4.4,y+2,6,9.1,1.5,ivory,-s*0.205);
-      if (i===0 || i===5 || i===9) p.lamp(s*(w+3),z+4.4,y+3.5);
-    }
-  }
-  steps.finish();
-}
-
 function odesa(ctx) {
-  const p=precinct(ctx,'olive');
-  potemkin(ctx,p);
-  // Long lateral galleries meet the curved entrance loggia of the
-  // horseshoe auditorium. The fly tower rises beyond the main dome.
-  p.slab(0,-61,12,113,63,103,'travertine');
-  p.windows(0,-61,72,104,63,9,2,18);
-  p.slab(0,-61,115,118,67,5,ivory);
-  p.roof(0,-61,120,120,66,14,zinc);
-  for(const s of sides) {
-    p.slab(s*76,-30,12,51,87,74,'travertine');
-    p.slab(s*76,-30,86,55,90,5,ivory);
-    p.roof(s*76,-30,91,92,55,16,zinc,HALF_PI);
-    p.windows(s*76,-30,24,45,87,4,3,20);
-    for(let i=0;i<6;i++) {
-      const z=-64+i*13;
-      p.slab(102*s,z,24,2,7,15,i%3?'operaGlass':'windowAmber');
-      p.slab(102*s,z,51,2,7,22,i%3?'windowAmber':'operaGlass');
-      p.column(103*s,z-5.8,44,40,1.8);
-    }
-    for(const h of [20,43,80]) p.slab(s*76,-30,h,55,90,3,ivory);
-    p.tree(s*83,57,12,'broadleaf',0.71);
-    p.tree(s*97,26,12,'broadleaf',0.56);
-  }
-  p.round(0,-18,12,59,89,'travertine');
-  for (const y of [39,62,95,101]) p.round(0,-18,y,63,4,ivory);
-  for(let i=-5;i<=5;i++) {
-    const a=i*0.25;
-    const x=60*sin(a),z=-18+60*cos(a);
-    p.slab(x,z,43,10,4,16,'operaGlass',a);
-    p.arch(63*sin(a),-18+63*cos(a),43,15.8,19,5,ivory,a);
-    p.slab(x,z,68,9,4,20,i%2?'windowAmber':'operaGlass',a);
-    p.column(63*sin(a+0.125),-18+63*cos(a+0.125),65,30,2);
-    if(ctx.hi) p.slab(x,z,88,12,7,2,ivory,a);
-  }
-  p.dome(0,-18,105,58,40,zinc);
-  const count=ctx.hi?16:10;
-  for(let j=0;j<count;j++) {
-    const a=j*2*PI/count;
-    const point=t=>[58.5*cos(t)*sin(a),-18+58.5*cos(t)*cos(a),105+40.5*sin(t)];
-    for(let i=0;i<5;i++) p.truss(point(i*PI/10),point((i+1)*PI/10),1.4,1.4,'steel');
-  }
-  p.round(0,-18,144,8,7,'gold');
-  p.dome(0,-18,151,8,9,'ironBronze');
-  p.slab(0,43,12,58,9,27,'travertine');
-  for(let i=-1;i<=1;i++) {
-    p.slab(i*17,45,39,13,3,21,'archShadow');
-    p.arch(i*17,47,39,17,26,5,'marble');
-    p.slab(i*17,43,69,11,4,20,'windowAmber');
-  }
-  p.portico(0,49,65,4,15,29,15);
-  // Crown of the entrance, with a gilded lyre and stone acroteria.
-  for(const s of sides) {
-    p.round(26*s,49,103,3,8,'limestone');
-    p.oval(26*s,49,113,3,3,3,ivory);
-  }
-  addTorus(ctx,0.005,0.0012,5,12,'gold',0,0.111,0.057);
-  p.slab(0,56,106,1.4,2,12,'gold');
+  odesaOpera(ctx,precinct(ctx,'olive'));
 }
 
 function chisinau(ctx) {

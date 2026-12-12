@@ -12,7 +12,6 @@ const plans = {
     walls:[0xd9a04a,0xad4038,0xf3d6a4,0x7eabb5,0xca6c43,0xfaf0d4,0x8e4144], roofs:[0xb6553b,0x465366,0x81493e]
   },
   rauma_town: {
-    rows:[-27,46,-106,123,-180,192,-247,-315,265,-383,339], pitch:50, depth:31, storeys:1, bearing:0.19,
     walls:[0xd5b55c,0x9d4735,0x729a8f,0xe0c5ac,0xdddac7,0xa84437], roofs:[0x566262,0x8b4a3d,0x455369]
   },
   bangui_quay: {
@@ -242,24 +241,25 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
   if(!plan) return;
   const busy=density>0.7, fine=density>0.9, water=seaLevel*1000;
   const ground=(x,z)=>1000*height(x/1000,z/1000);
-  const malta=id==='valletta', inland=id==='rauma_town', africa=id==='juba_nile'||id==='bangui_quay';
+  const malta=id==='valletta', africa=id==='juba_nile'||id==='bangui_quay';
   const norwegian=id==='bryggen_wharf', canal=id==='nyhavn';
   const noise=(i,j)=>{
     const n=sin(27.7*i+39.86*j+phase)*17268.24;
     return n-Math.floor(n);
   };
+  if(id==='rauma_town') return raumaGardens(put,ground,plan,noise,busy,fine);
   if(canal) nyhavnBasin(put,ground,water,busy);
-  else if(!inland) embankment(id,put,ground,water,busy);
+  else embankment(id,put,ground,water,busy);
   const {pitch,bearing}=plan;
   for(const [row,v] of plan.rows.entries()) {
     const rowShift=(noise(row,5)-0.5)*pitch;
     for(let i=-Math.ceil(425/pitch);i<=Math.ceil(425/pitch);i++) {
       const seed=noise(i,row), index=Math.floor(10000*noise(row+8,i));
       const u=i*pitch+rowShift;
-      const bend=inland?11*sin(u*0.013+row):africa?6*sin(u*0.015+row):0;
+      const bend=africa?6*sin(u*0.015+row):0;
       const x=malta?v:u, z=malta?u:v+bend+(seed-0.5)*3;
       const r=hypot(x,z), flank=abs(x*cos(bearing)-z*sin(bearing)), ahead=x*sin(bearing)+z*cos(bearing);
-      const w=pitch*(africa?0.78:inland?0.86:0.94);
+      const w=pitch*(africa?0.78:0.94);
       const d=plan.depth*(0.88+0.12*seed);
       const dx=(malta?d:w)/2+2, dz=(malta?w:d)/2+2;
       if(hypot(max(0,abs(x)-dx),max(0,abs(z)-dz))<151 || hypot(abs(x)+dx,abs(z)+dz)>429) continue;
@@ -268,7 +268,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       if(canal && row===3 && abs(x)>365) continue;
       if(!busy && r>350 && index%2===0) continue;
       const north=malta?x>0:z>100;
-      const yaw=(malta?PI/2:0)+(north?PI:0)+(inland?-0.1*cos(u*0.013+row):0);
+      const yaw=(malta?PI/2:0)+(north?PI:0);
       const c=cos(yaw),s=sin(yaw);
       let low=Infinity, high=-Infinity;
       for(const ax of [-1,0,1]) for(const az of [-1,0,1]) {
@@ -277,15 +277,15 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
         high=max(high,g);
       }
       const center=ground(x,z);
-      if(!inland && center<water+2) continue;
-      const seaEdge=!inland && low<water+1;
+      if(center<water+2) continue;
+      const seaEdge=low<water+1;
       const steep=high-low>18;
-      const park=index%(africa?3:inland?7:13)===1 || ((i+row)%8===0 && row>0);
+      const park=index%(africa?3:13)===1 || ((i+row)%8===0 && row>0);
       if (steep || seaEdge || park) {
         if(center>water+3 && (!seaEdge || center>water+8)) {
           const tree=(color,u,y,v,w,h,d,kind,turn=0,roll=0)=>
             put(kind||'terrace',color,(x+u)/1000,(center+y)/1000,(z+v)/1000,w/1000,h/1000,d/1000,turn,roll);
-          plant(tree,africa && index%2?'palm':norwegian || inland?'pine':'plane',seed);
+          plant(tree,africa && index%2?'palm':norwegian?'pine':'plane',seed);
         }
         continue;
       }
@@ -304,7 +304,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       const place=(color,u,h,v,w,rise,d,kind,angle=0,roll=0)=>
         put(kind||'terrace',color,(lx+u)/1000,(y+h)/1000,(lz+v)/1000,w/1000,rise/1000,d/1000,angle,roll);
       if(index%4===2 && (id!=='hanoi_lake' || index%3===1)) lamp(place,0,0);
-      else if (index%2 && (africa || inland || id==='odesa_opera' || (id==='hanoi_lake' && index%5===1))) {
+      else if (index%2 && (africa || id==='odesa_opera' || (id==='hanoi_lake' && index%5===1))) {
         plant(place,africa && index%5?'palm':'plane',seed*0.71);
       }
     }
@@ -370,5 +370,143 @@ function nyhavnBasin(put,ground,water,busy) {
     part(0x92282c,x-2,water+63,z,11,5,.7);
     part(ivory,x-8,water+48,z,25,1,1.5);
     for(const s of [-1,1]) line(x-8,water+61,z,x+s*r*.69,water+8,z,wood);
+  }
+}
+
+// East-west lanes follow the contours in a series of shallow sweeps.
+// The terrain shader and the survey for each frontage share the same bends.
+// Coordinates in this plan, including the GLSL, are in thousandths.
+const raumaLanes=[
+  [0,24,.012,-.6],[-141,23,.011,.2],[148,21,.014,.6],
+  [-289,26,.012,-.7],[304,31,.011,1.3],[-434,19,.012,.8]
+];
+export const raumaPaving=`
+  {
+    vec2 q=p*1000.;
+    float verge=999.;
+    ${raumaLanes.map(([offset,amplitude,freq,phase])=>
+      `verge=min(verge,abs(q.y-(${offset.toFixed(1)}+${amplitude.toFixed(1)}*sin(q.x*${freq}+(${phase})))));`).join('\n')}
+    float crossroad=abs(abs(q.x+19.*sin(.012*q.y))-273.);
+    float ledge=abs(q.x-13.*sin(.034*q.y));
+    float lane=min(min(verge,crossroad+3.),ledge-1.);
+    float church=length((q-vec2(-186.,-238.))*vec2(.9,1.12));
+    lane=min(lane,abs(church-78.)+5.5);
+    float fair=max(abs(q.x)-111.,abs(q.y-146.)-49.);
+    float stairs=max(abs(q.x)-55.,abs(q.y+83.)-28.);
+    float plaza=min(fair,stairs);
+    float px=clamp(length(fwidth(q))*.54,.4,3.);
+    float road=1.-smoothstep(9.-px,11.+px,lane);
+    float edge=1.-smoothstep(13.-px,15.+px,lane);
+    float market=1.-smoothstep(-px,px,plaza);
+    float moss=.5+.25*sin(q.x*.034+sin(q.y*.033))+.25*cos(q.y*.042);
+    vec3 gardens=mix(vec3(.095,.19,.032),vec3(.262,.386,.119),moss);
+    vec2 setts=q*vec2(.161,.223);
+    setts.x+=.5*mod(floor(setts.y),2.);
+    vec2 mortar=abs(fract(setts)-.5);
+    float joints=smoothstep(.345,.495,max(mortar.x,mortar.y));
+    float variation=fract(sin(dot(floor(setts),vec2(17.4,52.56)))*1039.);
+    vec3 stone=mix(vec3(.338,.307,.273),vec3(.558,.442,.326),market);
+    stone*=1.+(.24*(variation-.5)-.26*joints)*(1.-smoothstep(.55,2.8,px));
+    vec3 paving=mix(gardens,vec3(.596,.512,.399),edge);
+    paving=mix(paving,stone,max(road,market));
+    diffuseColor.rgb=mix(paving,diffuseColor.rgb,smoothstep(.414,.515,r));
+  }`;
+
+function raumaGardens(put,ground,plan,noise,busy,fine){
+  const reserved=(x,z)=>northernLot('rauma_town',x/1000,z/1000);
+  const road=(x,[v,a,f,t])=>v+a*sin(f*x+t);
+  function plantAt(x,z,i,scale=1){
+    if(reserved(x,z))return;
+    const y=ground(x,z), h=(17+noise(i,9)*15)*scale;
+    const part=localFrame(put,x,z,0);
+    part(0x75604a,0,y+.35*h,0,2,h*.81,2,'trunk');
+    if(i%4===0){
+      part(0x295039,0,y+h*.88,0,h*.31,h*1.4,h*.31,'pine');
+      part(0x416f43,0,y+h*1.28,0,h*.23,h*.89,h*.23,'pine');
+    }else {
+      part(i%5===0?0x90ac50:0x557d41,0,y+h*.98,0,h*.4,h*.54,h*.38,'crown');
+      part(i%9?0x759c47:0xeabdc6,4,y+h*.79,2,h*.36,h*.37,h*.29,'crown');
+    }
+  }
+  // Pick up both ends against the ground, even around the rising churchyard.
+  function fence(x,z,u,v,color){
+    const a=ground(x,z),b=ground(u,v),len=hypot(u-x,v-z);
+    const turn=Math.atan2(z-v,u-x), slope=Math.atan2(b-a,len);
+    const part=localFrame(put,(x+u)/2,(z+v)/2,turn);
+    part(color,0,(a+b)/2+3,0,len,8,1.25,'terrace',0,slope);
+    part(ivory,0,(a+b)/2+7,0,len+.3,.9,1.8,'terrace',0,slope);
+    for(const t of [-1,1])part(ivory,t*len/2,(t<0?a:b)+4,0,1.7,11,1.7);
+  }
+  for(const [row,lane] of raumaLanes.entries())for(const side of [-1,1]){
+    // Gate and house share a long, narrow plot. Their gables face a
+    // grass yard with fruit trees, sheds and painted wooden enclosures.
+    const start=(noise(row,side)-.5)*45;
+    for(let i=-8;i<=8;i++){
+      const u=i*54+start, seed=noise(i+side*17,row), index=Math.floor(9147*seed);
+      const yaw=-Math.atan((road(u+1,lane)-road(u-1,lane))/2)+(side>0?PI:0);
+      const c=cos(yaw),s=sin(yaw);
+      const w=34+8*seed,d=23+3*noise(i,side);
+      const front=17+d/2;
+      const x=u-s*front,z=road(u,lane)-c*front,r=hypot(x,z);
+      const point=(a,b)=>[x+c*a+s*b,z-s*a+c*b];
+      if(r<164 || r>428 || (z>75&&z<250&&abs(x)<183))continue;
+      if(abs(abs(x+19*sin(z*.012))-273)<34||abs(x-13*sin(z*.034))<34)continue;
+      if(z>185&&abs(x*.981-z*.194)<52)continue;
+      let low=Infinity,high=-Infinity,clear=true;
+      for(const dx of [-23,0,23])for(const dz of [-30,15]){
+        const [xx,zz]=point(dx,dz);
+        if(reserved(xx,zz)||hypot(xx,zz)<148)clear=false;
+        const h=ground(xx,zz);
+        low=min(low,h); high=max(high,h);
+      }
+      if(!clear)continue;
+      const near=r<338;
+      if(index%9===0||high-low>10){
+        plantAt(x,z,index);
+        plantAt(...point(-14,-11),index+5,.8);
+        fence(...point(-24,d/2),...point(23,d/2),0x893c2e);
+        continue;
+      }
+      const part=localFrame(put,x,z,yaw);
+      house('rauma_town',plan,part,{w,d,low,grade:high,seed,index,close:busy||near,detail:fine&&near,level:1});
+      const color=index%2?0x9b4a39:0xc49c55;
+      const fenceRun=(a,b,out,end)=>fence(...point(a,b),...point(out,end),color);
+      fenceRun(-25,-34,-25,d/2);
+      fenceRun(-25,-34,18,-34);
+      if(near||fine)fenceRun(25,-32,25,d/2);
+      if(index%4===2){
+        const [tx,tz]=point(-11,-24),base=ground(tx,tz);
+        const shed=localFrame(put,tx,tz,yaw);
+        shed(0xa34c38,0,base+5,0,17,12,11);
+        pitchRoof(shed,17,11,base+11,5,metal,0x863c35,false);
+        shed(wood,0,base+4,6,5,9,1);
+      }
+      plantAt(...point(11,-24),index,.84);
+      if((busy||near)&&index%3!==2)plantAt(...point(-13,-23),index+1,.74);
+      if(index%3===0){
+        const [lx,lz]=point(-22,d/2+5),y=ground(lx,lz);
+        lamp((color,a,h,b,...args)=>part(color,a,y+h,b,...args),-22,d/2+5);
+      }
+      if(!fine&&!near)continue;
+      // Casement frames, a painted transom and the porch stair.
+      for(const a of [-.33*w,-.06*w,.375*w]){
+        part(ivory,a,high+10,d/2+.55,5.7,9,.7);
+        part(index%4===0?0xffdd90:0x445665,a,high+10,d/2+1,4.3,7.6,.5,index%4===0?'streetlight':'terrace');
+        part(ivory,a,high+10,d/2+1.4,.65,8,.45);
+        part(ivory,a,high+11,d/2+1.4,4.6,.65,.45);
+      }
+      part(0xa9a497,w*.19,high,d/2+3,10,2,6);
+    }
+  }
+  // Small gardens frame the exposed yard ends at the market. Leave
+  // the pedestrian axis and the portico of the town hall unobstructed.
+  for(const s of [-1,1]){
+    for(const [x,z] of [[113,62],[123,-46],[125,-9],[67,104],[95,-93],[169,140],[181,182],[164,213]]) {
+      plantAt(x*s,z,x,s>0?.65:.74);
+    }
+    fence(s*110,42,s*110,92,0xa64236);
+    fence(s*110,92,s*78,92,0xa64236);
+    fence(s*128,-54,s*128,28,0x977849);
+    fence(s*86,-105,s*120,-75,0x977849);
   }
 }

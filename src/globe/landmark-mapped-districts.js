@@ -16,7 +16,7 @@ const plans = {
   shibuya:['Tokyo',.198],taipei_101:['Taipei',.215],kuwait_towers:['Gulf',.215],
   pristina:['Pristina',.214],lviv_rynok:['Ruthenian',.183],
   prizren_bridge: ['Balkan',.53], skopje_bridge:['Macedonian',.54], chisinau_park:['Moldovan',.20],
-  nicosia_walls:['Cypriot',.205], bangui_quay:['Equatorial',.38], bissau:['Guinean',.20],
+  nicosia_walls:['Cypriot',.31], bangui_quay:['Equatorial',.38], bissau:['Guinean',.20],
   brandenburg_gate:['Berlin',.22], petronas_towers:['KL',.2], burj_khalifa:['Dubai',.215],
   bayterek:['Astana',.205], tirana:['Macedonian',.35], madrid:['Castilian',.345],
   plovdiv_theatre:['Balkan',.34], sarajevo:['Balkan',.35], narikala:['Georgian',.34],
@@ -72,7 +72,7 @@ export function districtKey(id, name) {
 }
 
 const {abs,hypot,sin,cos,min,max,round}=Math;
-const unit=.00155;
+
 const museumIsland=(x,z)=>x<-.12 && x>-.86 && z>-.69 && z<-.135;
 function fabricMaterial(windows,glass,shutters) {
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:glass?.42:.85,flatShading:true,side:THREE.DoubleSide});
@@ -163,6 +163,9 @@ export function campusOrPalace(key,x,z) {
 
 export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,group,windows}) {
   const [style,inner]=plans[key];
+  // Keep the lower houses beyond the Nicosia ramparts in the same
+  // scale as the lanes inside. Roads and footprints share this scale.
+  const unit=key==='nicosia_walls'?.00103:.00155;
   const [walls,roofs,storeys,roofRise]=styles[style];
   const glass=['KL','Astana','Dubai','Tokyo','Taipei','Gulf'].includes(style);
   const {blocks,paths}=data.cities[key];
@@ -218,8 +221,9 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
-    const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline));
+    const cap=key==='nicosia_walls'?.008+.012*seed:key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    const offset=style==='Pristina' && z<-.16 && seed>.82 ? (seed-.82)*.39 : 0;
+    const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline+offset));
     let w=0,d=0;
     for(const a of polygon){w=max(w,abs(x-a.x));d=max(d,abs(z-a.y))}
     districtLot(x,z,min(.055,w),min(.055,d),roof+roofRise);
@@ -341,7 +345,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const streetStart=indices.length;
   const corridors=[];
   for(const row of paths) {
-    const halfWidth=.00076*row[0];
+    const halfWidth=.49*unit*row[0];
     tint.setHex(row[0]<6 ? 0xa59079 : 0x6d6c69);
     for(let i=3;i<row.length;i+=2) {
       const x=row[i-2]*unit,z=row[i-1]*unit,dx=row[i]*unit-x,dz=row[i+1]*unit-z;

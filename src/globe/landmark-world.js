@@ -330,11 +330,12 @@ export class LandmarkWorld {
     if (this.model.modelId==='wat_arun'||this.model.modelId==='hagia_sophia') {
       this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
     }
+    if (this.land.castle) this.home=Math.max(this.home,this.land.castle==='rova'?.51:.613);
     if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
     if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
     if (this.model.modelId==='phnom_penh_palace') this.home = Math.max(this.home,.498);
     if (this.model.modelId==='qaboos_mosque') this.home = Math.min(1.52,Math.max(this.home,.689,.88/this.camera.aspect));
-    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.565,Math.min(1.52,this.home*1.065));
+    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.668,Math.min(1.52,this.home*1.065));
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
@@ -358,8 +359,13 @@ export class LandmarkWorld {
       this.focusHeight=.076;
       this.focusZ=-.026;
     }
-    if (this.land.mapped==='nicosia_walls' || this.model.modelId==='odesa_opera') {
+    if (this.model.modelId==='odesa_opera') {
       this.home=Math.max(this.home,.55);
+    }
+    if (this.land.mapped==='nicosia_walls') {
+      this.home=Math.max(.432,this.home*.93);
+      this.focusZ=.024;
+      this.focusHeight=.025;
     }
     if (this.model.modelId==='juba_nile') {
       this.home = Math.max(this.home, .53);
@@ -436,13 +442,17 @@ export class LandmarkWorld {
       finish.userData.nightEmissive = 0.42;
       model.nightMaterials.push(finish);
     }
+    if (land.mapped==='pristina') {
+      monument.scale.setScalar(.73);
+      monument.position.y=.27*land.terrainHeight(0,0);
+    }
     if (model.modelId === 'victoria_iguazu_falls') monument.scale.copy(zambeziScale);
     if (model.modelId === 'mosque_minaret' && model.form === 6) {
       monument.scale.setScalar(2);
       monument.position.z = 0.185;
     }
     if (model.modelId === 'waterfall_canyon' && model.form === 8) monument.scale.x = semonkongWidth;
-    if (land.district) land.enclose(monument);
+    if (land.district || land.castle) land.enclose(monument);
     return { model, land, root: new THREE.Group().add(land.group, monument) };
   }
 
@@ -519,7 +529,7 @@ export class LandmarkWorld {
     this.uniforms.night.value = Number(night);
     const style=this.land.district;
     const [horizon,sky,cloudBase] = this.land.underwater || !style ? atmosphere(this.land.habitat)
-      : style==='mansard' ? [0xf3d9b5,0x397cbd,.47]
+      : style==='mansard' ? [0xb7c9d4,0x3377ac,.5]
       : /nordic|alpine|danube/.test(style) ? [0xcedce0,0x3877a9,.43]
       : /medina|persia|stone|yemeni/.test(style) ? [0xf4dabc,0x3685bf,.61]
       : this.land.seafront || this.land.surface ? [0xcfe4e6,0x1b71be,.51]
@@ -553,6 +563,11 @@ export class LandmarkWorld {
     if (night && ['burj_khalifa','petronas_towers','bayterek'].includes(this.model.modelId)) {
       this.uplight.position.set(-.048,.112,.18);
       this.uplight.intensity=.115;
+    }
+    if (night && this.land.mapped==='bissau') {
+      this.hemi.intensity=1.42;
+      this.uplight.position.set(.021,.145,.102);
+      this.uplight.intensity=.111;
     }
     if (night && this.model.modelId==='bangui_quay') {
       this.hemi.intensity=1.25;
@@ -831,10 +846,10 @@ export class LandmarkWorld {
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
-    const approachClearance = this.model.modelId==='eiffel_tower' ? .235*smoothstep(d,.95,1.54) : 0;
+    const approachClearance = this.model.modelId==='eiffel_tower' ? .396*smoothstep(d,.92,1.46) : 0;
     this.scene.fog.near = Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance));
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
-    this.scene.fog.far = Math.min(2.28+approachClearance, d + visibility);
+    this.scene.fog.far = Math.min(2.28+1.38*approachClearance, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
       this.site.visible && d < 1.34 && !this.free ? this.quality.level : 0);
     renderer.render(this.scene, camera);

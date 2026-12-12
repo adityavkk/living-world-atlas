@@ -1,3 +1,4 @@
+import { portBoulevard } from './landmark-harbour-boulevard.js';
 // Reserve the whole precinct, including the planted margins. The town
 // footprints and the nearer, individually drawn buildings meet here.
 const {sin,cos,abs,PI,hypot}=Math;
@@ -165,6 +166,7 @@ function tartu(k){
 
 function odesa(k) {
   const {box,put,shaft,house,height,lime,lamp,crowd}=k;
+  portBoulevard(k);
   // Cathedral Square. The ochre bell tower and green domes punctuate
   // the otherwise low, continuous cornices above the opera district.
   const x=.232,z=-.196,y=height(x,z);
@@ -202,11 +204,11 @@ function odesa(k) {
       if(i%3===0)lamp(xx,zz+.009);
     }
     for(let j=0;j<13;j++){
-      const xx=.118*s,zz=.029+j*.01;
+      const xx=.14*s,zz=.029+j*.01;
       if(j%2)lamp(xx,zz);
       else lime(xx,zz,j,1.06);
     }
-    crowd(.102*s,.096,17,.007,.048);
+    crowd((s<0?-.102:.036),.096,17,.007,.031);
   }
   for(let i=-12;i<=12;i++){
     const x=i*.031;

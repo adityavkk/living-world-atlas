@@ -2,6 +2,7 @@
 // Visitors are around two millimetres in world space, in groups and
 // queues rather than scattered independently over the lawn.
 export function champDeMars({put, height, density, random}) {
+  etoile(put,height);
   const coats=[0x6f937f,0x983823,0x303341,0xd6b99d,0x495478,0x92999c,0x36465c,0x983b3d];
   const leaves=[0x415c2d,0x556f2d,0x708033,0x34502b,0x6f7733,0x435f37,0x7e8749];
   const pick=list=>list[Math.floor(random()*list.length)];
@@ -70,5 +71,40 @@ export function champDeMars({put, height, density, random}) {
     put('bazaarDome',x<-.94?0xbe994a:0x4f6772,x,y+h*.66,z,.032,h*.28,.032);
     put('turret',0xc5b18b,x,y+h*.99,z,.005,h*.13,.005);
     put('pine',0x4b535a,x,y+h*1.11,z,.006,h*.14,.006);
+  }
+}
+
+// Beyond Chaillot the avenue meets a broad roundabout at the Arc.
+// Keep radial paths open and carry the allées to the edge of the view.
+function etoile(put,height) {
+  const {PI,sin,cos}=Math;
+  const x=.443,z=-.914,base=height(x,z);
+  const stone=0xd8be94,pale=0xffedca,bronze=0x555544;
+  put('turret',0x9e958a,x,base-.006,z,.116,.014,.116);
+  put('turret',stone,x,base+.002,z,.092,.004,.092);
+  const slab=(u,v,y,w,d,h,c)=>put('terrace',c,x+u,base+y+h/2,z+v,w,h,d);
+  for(const s of [-1,1])for(const t of [-1,1]){
+    slab(s*.025,t*.014,.003,.021,.019,.055,stone);
+    slab(s*.025,t*.014,.005,.023,.021,.006,bronze);
+    slab(s*.025,t*.014,.035,.023,.021,.002,pale);
+    for(let j=0;j<4;j++)
+      slab(s*(.025-.0015*j),t*.014,.039+.004*j,.021+.003*j,.019,.0043,stone);
+    put('rock',0xb89e7a,x+.024*s,base+.025,z+.024*t,.007,.011,.004);
+    put('streetlight',0xffd18b,x+.012*s,base+.006,z+.028*t,.002,.003,.002);
+  }
+  slab(0,0,.054,.071,.047,.012,stone);
+  slab(0,0,.066,.076,.052,.003,pale);
+  slab(0,0,.069,.071,.048,.009,stone);
+  slab(0,0,.078,.074,.05,.002,pale);
+  for(let i=0;i<12;i++){
+    const a=i*PI/6;
+    for(const side of [-1,1]) for(let j=0;j<6;j++){
+      const r=.115+j*.025,u=x+r*cos(a)-side*.016*sin(a),v=z+r*sin(a)+side*.016*cos(a);
+      const y=height(u,v);
+      put('trunk',0x604638,u,y+.01,v,.002,.024,.002);
+      put('crown',j%3===0?0x62843b:0x416036,u,y+.021,v,.009,.013,.01);
+    }
+    const u=x+.102*cos(a),v=z+.102*sin(a);
+    put('terrace',i%3?0x364456:0xcf5242,u,base+.005,v,.005,.004,.011,-a);
   }
 }

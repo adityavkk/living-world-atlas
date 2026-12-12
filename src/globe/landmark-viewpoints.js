@@ -2,7 +2,7 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
- ['Odesa Opera Theatre',.377,.143,-.20,0,.065,.017],
+ ['Odesa Opera Theatre',.363,.201,.2,.008,.059,.017],
  ['Ségou Niger Riverfront',.305,.082,.39,.01,.051,.037],
  ['Taipei 101',.215,.059,0,-.17,.056,.041],
  ['Venetian Walls & Old Town of Nicosia',.298,.284,-.45,.003,.047,-.014],
@@ -29,7 +29,7 @@ const views = [
  ['Prizren Old Stone',.298,.103,.045,.01,.069,.014],
  ['Skopje Old Bazaar',.36,.095,-.175,.015,.057,.018],
  ['Zadar Sea Organ',.388,.088,-.52,.006,.07,.011],
- ['Belgrade Fortress',.416,.092,-.36,.012,.08,.023],
+ ['Belgrade Fortress',.41,.245,-.17,.012,.112,.023],
  ['Gardens by the Bay',.452,.055,.46,0,.123,0],
  ['Old Rauma',.293,.111,-.43,0,.064,.026],
  ['Art Nouveau District of Riga',.358,.136,-.33,.002,.083,0],

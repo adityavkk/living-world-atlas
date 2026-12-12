@@ -1,3 +1,7 @@
+import { gravensteen } from './gravensteen.js';
+import { mir } from './mir.js';
+import { kronborg } from './kronborg.js';
+import { malbork } from './malbork.js';
 import { addArchedWall, addCone, addCyl, addPyramid } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 import { portal, sides } from './architecture-details.js';
@@ -177,17 +181,64 @@ function bock(ctx,p) {
   }
 }
 
-const sites = { LV:turaida, MG:ambohimanga, MD:soroca, LU:bock };
+// Kuressaare has a square convent court of pale dolomite and two
+// rectangular towers. The gate opens between the two tower bases.
+function kuressaare(ctx,p) {
+  const rock='travertine',trim='limestone', tile='terracottaDk';
+  for(const s of sides){
+    p.slab(0,s*49,12,128,26,60,rock);
+    p.slab(s*50,0,12,28,76,60,rock);
+    p.roof(0,s*49,72,130,29,21,tile);
+    p.roof(s*50,0,72,100,31,21,tile,Math.PI/2);
+    p.slab(0,s*49,71,130,28,3,trim);
+    p.slab(s*50,0,71,30,80,3,trim);
+    for(let i=-4;i<=4;i++){
+      if(i || s===-1)p.slab(i*11,62*s,46,2.5,2,12,'archShadow');
+      p.slab(64*s,i*10,46,2,3,12,'archShadow');
+      if(ctx.hi){
+        p.slab(i*11,62*s,59,5,3,1,trim);
+        p.slab(i*11,35*s,31,5,2,17,'woodDark');
+      }
+    }
+    const x=s*49,z=49,h=s===1?112:89;
+    p.slab(x,z,12,33,34,h-12,rock);
+    for(let j=0;j<3;j++){
+      p.slab(x,z,h-26+8*j,34+j,35+j,2,trim);
+      p.slab(x,z,h-23+8*j,34,3,4,'archShadow');
+      p.slab(x,z,h-23+8*j,3,35,4,'archShadow');
+    }
+    p.slab(x,z,h-3,38,39,4,trim);
+    addPyramid(ctx,.03,.041,tile,x/1000,h/1000,z/1000);
+    p.round(x,z,h+40,.8,17,'ironDark');
+    p.slab(x+6,z,h+50,12,1,7,'brick');
+  }
+  p.slab(0,63,12,14,5,22,'woodDark');
+  for(const s of sides)p.slab(s*9,64,12,4,6,24,trim);
+  p.slab(0,64,35,22,6,4,trim);
+  for(let j=0;j<19;j++)p.slab(0,68+j*3,12,23,2.85,2,'woodWarm');
+  for(const s of sides){
+    p.truss([s*11,68,21],[s*11,124,21],1,1,'woodDark');
+    for(let j=0;j<6;j++)p.slab(s*11,68+j*11,12,1,1,10,'woodDark');
+    for(let j=-4;j<=4;j++)p.slab(s*105,j*15,12,10,15,12,'graniteLt');
+    for(let j=0;j<3;j++)p.tree(s*(91-j*10),-68-j*9,12,'broadleaf',.9);
+  }
+}
+
+const sites = {
+  EE: [/kuressaare/i, kuressaare], LV: [/turaida/i, turaida],
+  MG: [/ambohimanga/i, ambohimanga], MD: [/soroca/i, soroca], LU: [/bock/i, bock],
+  BE: [/gravensteen/i, gravensteen], BY: [/mir castle/i, mir], DK: [/kronborg/i, kronborg], PL: [/malbork/i, malbork]
+};
 
 export function hillFort(ctx) {
-  const id=ctx.country?.iso2;
-  if (!Object.hasOwn(sites,id) || (id==='LU' && !/bock/i.test(ctx.landmark?.name))) return false;
+  const site=sites[ctx.country?.iso2];
+  if (!site || !site[0].test(ctx.landmark.name)) return false;
   // Site-specific finishes take precedence over the generic castle palette.
   ctx.palette = {};
   addCyl(ctx,.146,.149,.012,32,'olive');
   const p=waterside(ctx);
   p.cone=(x,z,y,r,h,m)=>addCone(ctx,r/1000,h/1000,ctx.hi?20:10,m,x/1000,y/1000,z/1000);
-  sites[id](ctx,p);
+  site[1](ctx,p);
   return true;
 }
 

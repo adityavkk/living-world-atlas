@@ -265,6 +265,30 @@ function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
+  const ground = landscape.terrainHeight;
+  if (model.modelId === 'odesa_opera') {
+    assert(ground(.086,-.07) > .03 && ground(.086,.17) > .006 && ground(.086,.27) < 0,
+      label+' must descend from the boulevard to the harbour');
+  }
+  if (model.modelId === 'belgrade_fort') {
+    assert(ground(0,0) > .063 && ground(-.27,0) < 0 && ground(0,.202) > .06,
+      label+' missing cliff or dry approach above the confluence');
+  }
+  const grounds = [
+    [/kuressaare/i,'saare',0,.202], [/kronborg/i,'sound',0,.202],
+    [/gravensteen/i,'ghent',.222,0], [/malbork/i,'nogat',-.27,0],
+    [/mir castle/i,'mir',0,-.38], [/turaida/i,'gauja',0,-.46],
+    [/ambohimanga/i,'rova']
+  ].find(([name]) => name.test(landmark.name));
+  if (grounds) {
+    const [,id,x,z] = grounds;
+    assert.equal(landscape.castle,id,label+' missing castle setting');
+    if (id === 'rova') assert(ground(0,0) - ground(0,.34) > .08,label+' missing ridge');
+    else {
+      const water = landscape.surface.lake.position.y;
+      assert(ground(0,0) > water && ground(x,z) < water,label+' flooded keep or missing channel');
+    }
+  }
   if(model.modelId==='winter_palace'){
     assert(landscape.terrainHeight(0,-.259)<0 && landscape.terrainHeight(0,-.43)>.005,label+' missing Neva bank');
     assert(landscape.terrainHeight(0,.12)>.005,label+' flooded Palace Square');

@@ -37,6 +37,10 @@ export function frontage(style,polygon,top,grade,seed,scene) {
       if (close) for (let i=-2;i<=2;i++) part(cobalt,i*.003,top+.001,.002,.0008,.0009,.006);
     }
   } else if (style==='Equatorial'||style==='Guinean') {
+    if(style==='Guinean' && seed>.28){
+      const n=Math.max(1,floor(w/.007));
+      for(let i=0;i<n;i+=2)part(0xffbf70,(i+.5-n*.5)*w/n,grade+.004,.00064,.003,.004,.0007,'streetlight');
+    }
     // Broad verandas shade the shopfronts.
     part(fabric[k],0,grade+.006,.002,w,.0015,.006);
     part(0xc7ad8b,0,grade,.002,w,.0015,.006);
@@ -57,7 +61,19 @@ export function frontage(style,polygon,top,grade,seed,scene) {
     if(seed>.47 && h>.012) part(0x956d57,w*.24,top+.003,-.004,.0023,.007,.0028);
   } else if (style==='Pristina') {
     // Late modernist concrete frames, brick cores and wraparound balcony lines.
-    part(0xb6603b,-w*.34,top-h*.5,.001,w*.18,h+.003,.003);
+    const core=[0x993f2c,0xf5c876,0x537887,0xc68462,0x7e8280][k];
+    if(h>.046){
+      const wing=k%2?1:-1;
+      part(core,wing*w*.26,top+.004,-.004,w*.28,.011,.01);
+      part(0x3f5365,wing*w*.26,top+.010,-.004,w*.3,.0015,.011);
+      part(0x46516a,-wing*w*.3,top-h*.5,.001,w*.16,h,.004);
+    }
+    if(k===1 && w>.023 && h<.038){
+      part(0xb54c35,0,grade+.007,.004,w*.82,.002,.008);
+      for(const s of [-1,1])part(0xffe299,s*w*.33,grade+.004,.001,w*.18,.005,.001,'streetlight');
+      return;
+    }
+    part(core,-w*.34,top-h*.5,.001,w*.18,h+.003,.003);
     for(let y=top;y>grade+.006;y-=.007) part(0xe8dfca,0,y,.0009,w,.0012,.0035);
     if (close) part(0x464649,0,grade+.005,.001,w,.002,.004);
   } else if (style==='Tokyo'||style==='Taipei') {

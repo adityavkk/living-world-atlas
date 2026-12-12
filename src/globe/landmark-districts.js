@@ -1,3 +1,4 @@
+import { operaDistrict } from './landmark-harbour-boulevard.js';
 import { pedestrian } from './landmark-pedestrians.js';
 // Group houses into short street frontages. Separate foundations let the
 // lots step along a riverbank or hillside without tilting the architecture.
@@ -54,6 +55,7 @@ export function districtStyle(country, landmark, id, biome) {
 
 export function addDistrict(style, options) {
   const { put, phase, height, sea, seaLevel, id, density } = options;
+  if (id === 'odesa_opera') return operaDistrict(options);
   if (id === 'eiffel_tower') return parisBlocks(options);
   if (style === 'havana') return havanaBlocks(options);
   if (style === 'persia') return isfahanBlocks(options);
@@ -435,6 +437,7 @@ function parisBlocks({ put, height, density }) {
       if (j === -1) near = Math.max(near, river + 0.142);
       const d = far - near, z = (near + far)/2;
       if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
+      if (Math.hypot(x-.443,z+.914)<.207) continue;
       const plan = plotNoise(i,j);
       const wing = Math.min(0.03 + 0.011*plan, d*0.31);
       if (d < 0.09) {

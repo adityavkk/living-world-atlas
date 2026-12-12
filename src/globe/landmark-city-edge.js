@@ -20,6 +20,7 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
     const r = Math.hypot(x,z);
     if (r>1.61 || lot<0.08) continue;
     if (paris) {
+      if (Math.hypot(x-.443,z+.914)<.175 || (z < -1.19 && Math.abs(x-.2)<.3)) continue;
       if (Math.abs(z-seine(x))<0.16) continue;
       if (Math.abs(x)<(density<0.7?0.9:1.11) && Math.abs(z)<1.06 && r<(density<0.7?1.06:1.31)) continue;
     } else if (r<end+0.08) continue;
@@ -55,13 +56,24 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
   if (!paris) return;
   // The modern business quarter beyond the limestone belt, separated
   // into slabs and stepped-back glass crowns across the western horizon.
+  const stone=0xdfded8, glassWall=0x516578;
+  for(const s of [-1,1]) {
+    const x=.202+s*.079,z=-1.332;
+    const b=height(x,z);
+    put('block',glassWall,x,(b+.231)/2-.005,z,.042,.241-b,.113);
+    for(const sign of [-1,1])put('terrace',stone,x,.125,z+sign*.055,.043,.218,.005);
+  }
+  put('terrace',stone,.202,.22,-1.332,.204,.035,.116);
+  put('terrace',glassWall,.202,.24,-1.332,.184,.005,.1);
   for (let i=0;i<20;i++) {
     const x = 0.024+0.055*(i%7), z = -1.31-0.063*Math.floor(i/7);
+    if (Math.abs(x-.202)<.136 && z> -1.425) continue;
     const n = noise(i,1);
     const y = height(x,z), h = 0.087 + n*0.105;
     const glass = [0x567285,0x7f959e,0x658697,0x74879c][i%4];
     put('block',glass,x,y+h/2-0.006,z,0.049,h+0.012,0.052);
     put('terrace',0x9eb3be,x,y+h+0.002,z,0.052,0.005,0.054);
+    for(let k=1;k<4;k++)put('terrace',0x87949e,x,y+k*h/4,z,.051,.002,.054);
     if (n>0.85) put('block',glass,x,y+h+0.014,z,0.032,0.022,0.032);
   }
 }

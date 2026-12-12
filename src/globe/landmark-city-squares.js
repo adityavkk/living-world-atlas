@@ -15,7 +15,7 @@ export function daugava(x,z,level,sea){
   return sea-.028+(max(.014,level)-sea+.028)*min(1,max(0,.5+d/.02));
 }
 
-function streetKit({height,put,districtLot}) {
+export function streetKit({height,put,districtLot}) {
   const box=(x,z,y,w,d,h,c,a=0,kind='terrace')=>put(kind,c,x,y+h/2,z,w,h,d,a);
   const shaft=(x,z,y,r,h,c)=>put('turret',c,x,y+h/2,z,r,h,r);
   function beam(x,z,y,u,v,top,r,c) {

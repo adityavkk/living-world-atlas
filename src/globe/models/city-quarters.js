@@ -284,6 +284,12 @@ function nicosia(ctx) {
   belt(34,1.6,1,'travertineLt');
   belt(35.6,1.4,-.1,'travertine');
   belt(37,3,-.1,'travertine',3.4);
+  // Continuous ochre chemin de ronde behind the stone coping.
+  attachMesh(ctx,'cyprus-rampart-walk',()=>{
+    const path=outline(new Shape(),Array.from({length:66},(_,i)=>along(i*sector/6,0,96)));
+    path.holes.push(outline(new Path(),Array.from({length:66},(_,i)=>along(-i*sector/6,0,90))));
+    return new ShapeGeometry(path).rotateX(-PI/2);
+  },'sandstone',0,.0373,0);
   belt(40,1.1,.35,'limestone',4.2);
 
   // Random bond in local limestone, grouped into one mesh per course.
@@ -352,6 +358,19 @@ function nicosia(ctx) {
   // Büyük Han. The two-storey arcades wrap the court rather than being
   // printed onto a flat facade. A domed mescit sits above the fountain.
   const hx=-25,hz=22;
+  // Scale the two ensembles around their own courts, leaving the streets
+  // and adjacent roof lines enough room to continue on all four sides.
+  let first=ctx.group.children.length;
+  function fitQuarter(x,z,scale){
+    for(const mesh of ctx.group.children.slice(first)){
+      mesh.position.multiplyScalar(scale);
+      mesh.position.x+=x*(1-scale)/1000;
+      mesh.position.y+=ground*(1-scale)/1000;
+      mesh.position.z+=z*(1-scale)/1000;
+      mesh.scale.multiplyScalar(scale);
+    }
+    first=ctx.group.children.length;
+  }
   for(let j=0;j<4;j++){
     const a=j*PI/2,wall=p.elevation(hx,hz,a);
     const at=(u,v)=>{const [x,z]=along(a,u,v);return [hx+x,hz+z];};
@@ -381,6 +400,7 @@ function nicosia(ctx) {
   p.round(hx,hz,40,5,6,'limestone');
   addDome(ctx,.006,.72,10,4,zinc,hx/1000,.046,hz/1000);
 
+  fitQuarter(hx,hz,.77);
   // Selimiye's former Gothic cathedral: pointed clerestory, paired
   // buttresses, polygonal apse and two pencil minarets on the west front.
   p.slab(20,-41,ground,55,28,26,'travertine');
@@ -412,23 +432,106 @@ function nicosia(ctx) {
   p.oval(-8,-41,54,1,4.6,4.6,'operaGlass');
   for(const a of [0,PI/3,-PI/3])p.truss([-9,-41+4*sin(a),54+4*cos(a)],[-9,-41-4*sin(a),54-4*cos(a)],.65,.7,pale);
 
-  // Narrow lanes with shuttered plaster houses, projecting timber bays
-  // and the broken roofline of the old bazaar.
-  const lanes=[[-65,-30],[-52,-44],[-35,-50],[-33,-30],[-21,-67],[1,-70],[18,-70],[36,-66],
-    [68,-15],[46,19],[46,35],[62,39],[-16,72],[-70,18],[-70,1],[-44,59],[-30,70],
-    [30,63],[19,-4],[69,0],[21,44],[19,24],[38,-6],[54,-1],[15,67],[-70,-15],[-65,35],[66,17]];
-  for(const [j,[x,z]] of lanes.entries()){
-    const a=j%3===0?.18:j%3===1?-.12:0,w=12+j%4,h=11+(j*7)%10;
-    const face=p.elevation(x,z,a);
-    face(0,0,ground,w,12,h,[pale,'travertineLt','ochrePlaza','whitewash','adobe'][j%5]);
-    if(j%4)p.roof(x,z,ground+h,w+1,13,4,j%3?'terracotta':'terracottaDk',a);
-    else face(0,0,ground+h,w+1,13,1.5,'travertineLt');
-    if(ctx.hi)face(0,6,ground,3,1,6,'woodDark');
-    if(ctx.hi&&j%2)face(0,7,ground+h*.48,w-2,4,6,'woodWarm');
-    for(const side of [-1,1])face(w*.24*side,ctx.hi&&j%2?9:6,ground+h*.5+1,2.6,1,3.8,(j+side)%4?shadow:'windowAmber');
-    if(ctx.hi)face(w/2,0,ground+h*.5,1,4,4,'slateBlue');
+  fitQuarter(20,-41,.82);
+  // Preserve the irregular street frontages. Each row follows a lane,
+  // with changing eaves, shallow projecting cumba bays and timber shutters.
+  const plaster=[pale,'travertineLt','ochrePlaza','whitewash','travertine','adobe'];
+  const tiles=['terracotta','terracottaDk','roseStone','terracotta','terracottaDk'];
+  let lot=0;
+  function row(x,z,yaw,n,pitch=8,d=7){
+    for(let k=0;k<n;k++){
+      const i=lot++,u=(k-(n-1)/2)*pitch, v=.34*sin(i*31);
+      const [dx,dz]=along(yaw,u,v), a=x+dx,b=z+dz;
+      if(Math.hypot(a,b)>82)continue;
+      const f=p.elevation(a,b,yaw);
+      const w=pitch-.4,h=8+(i*37%6)*.85;
+      f(0,0,ground,w,d,h,plaster[(i*11+k%3)%6]);
+      if(i%7===0) {
+        f(0,0,ground+h,w+.3,d+.5,.7,'limestone');
+        f(.6,0,ground+h+.7,w*.54,d*.64,1.4,'travertine');
+      } else p.roof(a,b,ground+h,w+.35,d+.7,2.2+i%3*.28,tiles[i%5],yaw);
+      if(!ctx.hi)continue;
+      const bay=i%4===1;
+      const upper=ground+h-4.6;
+      const reveal=d/2+(bay?1.8:0);
+      if(bay){
+        f(0,d/2+.8,upper-.5,w*.86,2,5,'woodWarm');
+        f(0,d/2+.9,upper+4.5,w*.98,2.6,.55,'terracottaDk');
+      }
+      f(0,d/2,ground,1.7,.65,3.9,'woodDark');
+      for(const s of [-1,1]) {
+        f(w*.215*s,reveal,upper,1.6,.5,3,(i+s)%4?'operaGlass':'windowAmber');
+        if(i%3===0)f(w*.215*s+.99*s,reveal,upper,.68,.55,3,'verdigris');
+      }
+      if(k===0||k===n-1)f((k?w:-w)/2,0,upper,.55,2.4,3,i%2?shadow:'windowAmber');
+      if(i%3===1)f(-w*.31,0,ground+h+1,1.25,1.25,2.85,'travertine');
+    }
   }
-  for(const [x,z] of [[-49,-15],[33,9],[73,29],[7,56],[-58,47],[-58,-54],[47,52],[58,-23],[-34,-66],[-19,-18]])p.tree(x,z,ground,'broadleaf',.29);
+  // Paving makes the three approaches legible from above. The small
+  // differences in height keep junctions clean during a low orbit.
+  function lane(x,z,u,v,w,grade=0){
+    p.slab((x+u)/2,(z+v)/2,ground,Math.hypot(u-x,v-z)+1,w,.2+grade*.09,
+      grade?'sandLight':'limestone',Math.atan2(z-v,u-x));
+  }
+  lane(0,87,6,47,6,1); lane(6,47,6,-14,6,2);
+  lane(-87,-13,77,-14,5); lane(-21,-13,-21,-84,4.5,1);
+  lane(-69,48,68,48,4.5); lane(54,48,54,-16,4,1);
+  lane(54,-14,70,-57,4.4,2); lane(-53,-13,-53,50,4,1);
+  lane(-28,49,-23,82,3.8,1); lane(-17,-61,54,-61,3.6,2);
+  lane(4,12,51,12,4); lane(-66,-47,-24,-46,3.6,2);
+  // Neighbourhoods around the han and the two sides of the bazaar.
+  row(-62,15,PI/2,6,8,8); row(-73,13,PI/2+.05,5);
+  row(-81,-1,PI/2,2,7,5);
+  row(-25,-5,PI,6,8,6); row(-25,-21,0,6,8,6);
+  row(-60,-22,0,3,7); row(-71,-34,.47,2,7.5,7);
+  row(-43,-31,.06,4,8); row(-44,-40,0,5,8);
+  row(-42,-53,.04,5,7.5); row(-37,-62,-.11,4,7); row(-31,-71,-.22,3,7);
+  row(13,-68,0,8,8); row(2,-78,0,6,7);
+  row(23,-21,PI,5,8,5); row(69,-28,.97,3,7,6);
+  row(31,-5,PI,5,8); row(31,4,0,5,8);
+  row(67,-5,PI,3,7); row(62,22,-PI/2,5); row(73,19,-PI/2+.12,5);
+  row(14,29,-PI/2,4,7,6); row(47,30,PI/2,4,7,6);
+  row(32,41,0,3,7,6);
+  // Broken streets on the southern arc let the roofs follow the rampart.
+  row(-49,56,.01,4,8); row(-42,66,.07,3,7);
+  row(-14,56,.04,3,7); row(-13,66,.09,2,7); row(-11,77,.12,2,7);
+  row(39,56,0,7,8); row(31,66,.1,6,7); row(21,76,.12,3,7);
+  // The ochre episcopal courtyard. Its Venetian gallery has three
+  // open bays on each floor and two projecting, tiled end pavilions.
+  p.slab(31,20,ground,23,7,15,'travertine');
+  for(const s of [-1,1]){
+    const x=31+s*8;
+    p.slab(x,26,ground,7,15,18,'travertineLt');
+    p.slab(x,26,48,8,16,1,pale);
+    p.roof(x,26,49,16,8,3,'terracottaDk',PI/2);
+    for(const y of [33,41]) {
+      p.slab(x,33.6,y,3,1,5,y===33?shadow:'windowAmber');
+      p.arch(x,34.3,y-.6,5.5,6.4,1.1,'limestone');
+    }
+  }
+  for(const y of [ground,38.5]){
+    for(const x of [28,31,34]){
+      p.slab(x,23.6,y,2.7,1,5.5,x===31?'windowAmber':shadow);
+      p.arch(x,25,y,3,6.6,1.5,pale);
+    }
+    p.slab(31,24,y+6.5,10,5,1,'limestone');
+  }
+  p.roof(31,21,46,10,10,2.8,'terracotta');
+  // A street fountain, cypresses and lamplight at the intersections.
+  p.round(31,31,ground,3.7,1.4,'travertineLt');
+  p.round(31,31,32.4,3,.33,'verdigris');
+  p.round(31,31,32.7,.75,2.8,pale);
+  for(const [x,z] of [[-51,-31],[-59,-32],[49,-63],[56,-18],[66,-15],
+    [64,43],[-3,60],[-44,-67],[53,4],[-31,75],[-58,46],[-52,1],[-17,-76],[-17,-28]]){
+    p.tree(x,z,ground,Math.abs(x)%2?'broadleaf':'cypress',.18);
+  }
+  if(ctx.hi)for(const [x,z] of [[-3,81],[6,68],[3,53],[9,45],[3,33],[9,16],[3,5],[-3,-11],
+    [-16,-16],[-23,-29],[-18,-44],[-23,-60],[-52,-11],[-66,-15],[-78,-10],
+    [22,-16],[40,-11],[52,-16],[60,-23],[65,-39],[56,12],[52,39],[31,50],[-26,46],[-51,49]]){
+    p.slab(x,z,ground,.55,.55,6,'ironDark');
+    p.slab(x,z,37,1.2,1.2,1.9,'lanternWarm');
+    p.slab(x,z,38.9,1.6,1.6,.45,'ironDark');
+  }
 }
 
 function lviv(ctx) {

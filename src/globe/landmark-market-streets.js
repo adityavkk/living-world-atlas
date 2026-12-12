@@ -325,7 +325,7 @@ function cathedralPark({height,box,lamp,lime,crowd}){
 
 // Narrow shops around the dry moat leave the eleven bastions exposed.
 function ledra(kit){
-  const {height,box,house,lamp,lime,put,crowd}=kit;
+  const {height,box,lamp,lime,put,crowd}=kit;
   const sector=2*PI/11, gates=[0,4,8];
   const polar=(a,r)=>[r*sin(a),r*cos(a)];
   // The old ditch is now a park. A pale running path crosses the gate
@@ -344,7 +344,7 @@ function ledra(kit){
       strip(.177,.005,.0144,.001,0xf2dfae);
     }
     if(i%3===0)lamp(...polar(a,.166),.01266);
-    if(i%6===1||i%6===4)lime(...polar(a,.17),i,.62+.18*sin(i*57));
+    if(i%6===1||i%6===4)lime(...polar(a,.17),i,.46+.13*sin(i*57));
     if(i%6===2||i%6===3) {
       const [x,z]=polar(a,.17);
       put('crown',i%2?0x637c2d:0x425e39,x,.014,z,.008,.0038,.004,a);
@@ -364,7 +364,7 @@ function ledra(kit){
       box(x+s*.01*cos(a),z-s*.01*sin(a),.009,.002,.03,.006,0xe4c692,a);
       lamp(x+s*.01*cos(a),z-s*.01*sin(a),.015);
     }
-    for(let k=0;k<6;k++){
+    for(let k=0;k<12;k++){
       const r=.1775+.011*k;
       const h=t=>Math.max(height(...polar(a,t))+.00045,.0134-(t-.1775)*.25);
       const lo=h(r),hi=h(r+.011);
@@ -373,39 +373,72 @@ function ledra(kit){
     }
     crowd(...polar(a,.204),j===0?13:6,.008,.009);
   }
-  // Short straight blocks instead of a parade of evenly spaced little
-  // houses. Low roofs opposite the main gate preserve the view from Ledra.
-  for(let i=0;i<22;i++){
-    if(gates.includes(i/2)||i===21||i===1)continue;
-    const a=i*sector/2+.024*sin(37*i),r=.224+.005*cos(i*19);
-    const [x,z]=polar(a,r), front=cos(a)>.56;
-    for(const s of sides){
-      const j=2*i+(s+1)/2,u=x+s*.0135*cos(a),v=z-s*.0135*sin(a);
-      const h=(front?.014:.022)+.004*cos(j*31), y=height(u,v);
-      const wall=[0xdebd88,0xffe6ac,0xe7d3bb,0xe3ae8d,0xffefdb][j%5];
-      if(j%3===0) {
-        box(u,v,y-.006,.026,.028,h+.006,wall,a,'house');
-        box(u,v,y+h,.027,.03,.0015,ivory,a);
-        box(u,v,y+h+.0015,.016,.017,.003,stone,a);
-        for(const t of [-1,0,1])box(u+t*.007*cos(a),v-t*.007*sin(a),y+.003,.004,.029,h-.006,glass,a);
-      } else house(u,v,a+PI,.026,.028,h,wall,j%4?0xb0553d:stone,front?1:2,j);
-      if(j%4===1) {
-        const bay=(t,b,w,d,h,c)=>box(u-.016*sin(a)+t*cos(a),v-.016*cos(a)-t*sin(a),y+b,w,d,h,c,a);
-        bay(0,h*.45,.016,.008,.009,0x734729);
-        for(const t of [-1,0,1])bay(t*.004,h*.45+.0015,.003,.0085,.005,0x35454e);
-        bay(0,h*.45+.009,.018,.011,.0014,red);
-      }
+  // Rows of tiled houses step back from the moat. Lot widths increase
+  // gradually into the newer blocks. Long streets break through at the
+  // three gate axes, with a second row turned into the side streets.
+  const plaster=[0xe2c397,0xf9dfae,0xfff1d0,0xe7b385,0xf6e9d7,0xdfad8e];
+  const clay=[0xb6553b,0xb97154,0x9b4532,0xc75f42,0xb25d3a];
+  function shop(x,z,a,w,d,h,i,near){
+    const c=cos(a),s=sin(a),y=height(x,z);
+    const part=(u,v,b,p,q,t,col,kind)=>box(x+u*c+v*s,z-u*s+v*c,y+b,p,q,t,col,a,kind);
+    const roof=clay[(i*11)%5],wall=plaster[(i*13)%6];
+    part(0,0,-.0025,w,d,h+.0025,wall);
+    if(i%6===0){
+      part(0,0,h,w+.0007,d+.0006,.0011,ivory);
+      part(.001,0,h+.001,w*.6,d*.59,.0019,stone);
+    } else {
+      part(0,0,h,w*.54,d,w*.135,wall);
+      if(near)part(0,0,h+w*.135,w*.24,d,w*.072,wall);
+      for(const t of sides)put('tiles',roof,x+c*w*.246*t,y+h+w*.134,z-s*w*.246*t,
+        w*.61,.00095,d+.001,a,-t*.48);
     }
-    if(i%4===1)market(kit,...polar(a,.19),i%7,a+PI);
-    else if(i%2)lime(...polar(a,.198),i,.94);
-    else {
-      const [u,v]=polar(a,.197);
-      put('pine',0x425a32,u,height(u,v)+.016,v,.004,.034,.004);
+    // Two runs of windows, including the rear elevation facing the city.
+    const lit=i%4===0;
+    for(const t of sides)part(t*w*.23,0,h*.49,w*.18,d+.0006,h*.34,
+      lit&&t>0?0xffd093:glass,lit&&t>0?'streetlight':'terrace');
+    if(near||i%3===0) {
+      part(0,0,.0002,w*.2,d+.0008,h*.43,0x5d4032);
+      if(i%3===1) {
+        part(0,d/2,h*.41,w*.78,d*.32,h*.51,0x905938);
+        part(0,d*.65,h*.5,w*.61,.0008,h*.32,glass);
+        part(0,d*.58,h*.92,w*.88,d*.3,.0008,roof);
+      } else part(0,0,h*.54,w+.0005,d*.41,h*.3,glass);
     }
+    if(i%7===1)part(0,-d*.26,h,.0018,.002,w*.45,wall);
   }
-  for(const s of sides){
-    for(let k=0;k<4;k++)lime(s*(.036+.008*k),.19+.014*k,k,.72);
-    lamp(s*.026,.203);
-    market(kit,s*.081,.199,2+s,PI+s*.38);
+  for(let row=0;row<3;row++){
+    const step=.0088+row*.00135,depth=.0093+row*.0012;
+    const n=26+row*3;
+    for(let k=0;k<n;k++){
+      const i=k+row*29, a=(k+.33*row)*2*PI/n;
+      const r=.214+row*.036+.006*sin(i*83);
+      const [x,z]=polar(a,r);
+      const angle=a+.18*sin(i*14), c=cos(angle),s=sin(angle);
+      const count=3+i%3;
+      for(let j=0;j<count;j++){
+        const u=step*(j-(count-1)*.5);
+        const v=.0011*sin(j*18);
+        const dx=x+c*u+s*v,dz=z-s*u+c*v;
+        const corner=j===count-1&&i%3===0;
+        if(gates.some(g=>cos(g*sector)*dz+sin(g*sector)*dx>0&&
+          abs(dx*cos(g*sector)-dz*sin(g*sector))<.018))continue;
+        const h=.006+.0013*row+.00145*(1+cos(i*57+j*41));
+        shop(dx,dz,angle+PI+(corner?PI*.5:0),corner?depth:step-.00065,
+          corner?step-.00065:depth,h,i*5+j,row===0);
+      }
+      const [u,v]=polar(a,r-.014);
+      if(row===0&&k%4===1){
+        // Produce stalls with striped canvas, set into the arcades.
+        const h=height(u,v),color=i%2?0x2b7367:0xba6136;
+        box(u,v,h,.012,.006,.0035,0x755039,a);
+        for(const t of sides)box(u+t*.005*cos(a),v-t*.005*sin(a),h,.0006,.0008,.0075,0x643f29,a);
+        for(let j=-2;j<=2;j++)box(u+j*.0027*cos(a),v-j*.0027*sin(a),h+.0075,
+          .00273,.0076,.00095,j%2?ivory:color,a);
+      }
+      if(gates.some(g=>cos(a-g*sector)>.995))continue;
+      if((k+row)%4===0)lamp(u,v);
+      if(i%2)lime(...polar(a+.093,r),i,.47+.07*row);
+      else if(row===1)put('pine',0x3c5e30,u,height(u,v)+.0075,v,.002,.016,.002);
+    }
   }
 }

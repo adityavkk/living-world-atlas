@@ -241,6 +241,24 @@ function warsaw(ctx) {
 
 function belgrade(ctx) {
   street(ctx,'olive');
+  // A bevelled limestone point replaces the larger ridge on the turntable.
+  // Keep the whole upper town on the same 74 mm datum as the river scene.
+  const foot=[[-122,7],[-129,-48],[-117,-83],[-102,-103],[-49,-112],
+    [21,-107],[79,-94],[116,-66],[126,-20],[126,43],[105,88],
+    [58,109],[20,124],[-24,123],[-77,104],[-107,77]];
+  const edge=new Shape(foot.map(([x,z])=>new Vector2(x/1000,-z/1000)));
+  for(const [name,mat,y,h,s] of [
+    ['Foot','graniteLt',.012,.025,1.044],['Shelf','travertine',.037,.012,1.025],
+    ['Bluff','limestone',.049,.021,1.012],['Turf','olive',.07,.004,1]
+  ]) {
+    const rock=attachMesh(ctx,'kalemegdan'+name,()=>{
+      const geo=new ExtrudeGeometry(edge,{depth:h-.002,bevelThickness:.001,bevelSize:.001,bevelSegments:1});
+      geo.rotateX(-HALF_PI);
+      return geo;
+    },mat,0,y+.001,0,0,0,0,s,1,s);
+    rock.userData.bridgeBank=true;
+  }
+  const first=ctx.group.children.length;
   // The upper town is a filled limestone promontory. The outer path
   // and the clock gate rise in two flights from the timber drawbridge.
   const crown=[[-18,8],[-59,24],[-79,-16],[-62,-53],[-39,-63],[42,-63],
@@ -314,7 +332,23 @@ function belgrade(ctx) {
     for(let j=0;j<3;j++)addTree(ctx,'broadleaf',side*(.02+.012*j),.039,-.038-.004*j,.49);
   }
   curtain(crown,48,11,true);
-  curtain([[-54,-84],[-2,-88],[54,-84]],29,13,false);
+  curtain([[-54,-84],[-18,-96],[24,-89],[54,-84]],32,13,false);
+  // River-facing northeast bastion. Set the watch house on the curtain,
+  // with the low powder store and the arched undercroft below the lawn.
+  wing(ctx,14,15,-76,44,15,1,6,'ochrePlaza','terracottaDk',-.142,21);
+  for(let i=-2;i<=2;i++) {
+    block(ctx,15+7*i,19,-96+1.17*i,4,7,1.1,'archShadow',-.166);
+    arch(ctx,15+7*i,18,-96.4+1.17*i,7,9,1.6,'travertineLt',-.166);
+  }
+  for(const [x,z] of [[-54,-84],[54,-84],[91,-51]]) {
+    block(ctx,x,12,z,16,26,16,'travertine');
+    block(ctx,x,37,z,18,2.3,18,'limestone');
+    block(ctx,x,39,z,16,1.2,16,'olive');
+    for(let j=-1;j<=1;j++) {
+      block(ctx,x+5*j,28,z-8,1.8,5,1.2,'archShadow');
+      block(ctx,x+6*j,40,z-7,3,3,3,'travertineLt');
+    }
+  }
   // The isolated, octagonal Nebojša Tower overlooks the lower rampart.
   round(ctx,-97,12,-91,12,40,'travertine',8,14);
   for(const y of [22,33,44,51])round(ctx,-97,y,-91,13.6,1.7,'limestone',8);
@@ -375,6 +409,7 @@ function belgrade(ctx) {
   for(let i=0;i<17;i++)block(ctx,0,14.8,48+i*4,23,.7,3.65,'woodWarm');
   for(let i=0;i<19;i++)block(ctx,0,12,45-i*3.4,22,3+i*1.34,3.6,'limestone');
   // The white Sahat Kula and its narrow, two-stage clock roof.
+  const tower=ctx.group.children.length;
   round(ctx,0,64,6,14,39,'whitewash',8,17);
   round(ctx,0,100,6,16,4,'travertineLt',8);
   for(const h of [67,76,97])round(ctx,0,h,6,17-h*.008,1.6,'travertineLt',8);
@@ -394,6 +429,7 @@ function belgrade(ctx) {
   round(ctx,0,126,6,2.2,5,'museumBrass',8);
   addCone(ctx,.007,.012,8,'slateRoof',0,.133,.006);
   round(ctx,0,144,6,.65,5,'gold',6);
+  const clockEnd=ctx.group.children.length;
   // The Serbian tricolour hangs from the upper-town overlook.
   round(ctx,-42,39,4,.8,50,'steel',6);
   for(let j=0;j<3;j++) {
@@ -401,6 +437,7 @@ function belgrade(ctx) {
     block(ctx,-56,78+3.3*j,4.1,9,3.3,.65,['whitewash','slateBlue','crimson'][j],-.17);
   }
   // Pobednik looks west over the two rivers, falcon on his left hand.
+  const victor=ctx.group.children.length;
   const x=-51,z=-33;
   for(let i=0;i<3;i++)block(ctx,x,39+i*3,z,22-4*i,3,22-4*i,'graniteLt');
   round(ctx,x,48,z,7.3,4,'marbleWarm',16);
@@ -420,8 +457,32 @@ function belgrade(ctx) {
   addPoly(ctx,'icosa',.0025,'verdigris',-.064,.143,-.03,.98,1.25,.72);
   addSphere(ctx,.0016,6,4,'verdigris',-.065,.146,-.03);
   limb([-12,142,3],[-9,139,3],1.55);
+  const victorEnd=ctx.group.children.length;
   lamps(ctx,-17,92);
   lamps(ctx,17,92);
+  // Smaller landmark silhouettes leave the curtain walls and the actual
+  // ground profile dominant. Transform complete assemblies, including all
+  // tilted and rotated trim, so the copper fins and paving stay in contact.
+  for(let i=first;i<ctx.group.children.length;i++) {
+    const part=ctx.group.children[i];
+    if(i>=tower && i<clockEnd) {
+      part.position.x*=.64;
+      part.position.y=.064+.64*(part.position.y-.064);
+      part.position.z=.006+.64*(part.position.z-.006);
+      part.scale.multiplyScalar(.64);
+    }
+    if(i>=victor && i<victorEnd) {
+      part.position.x=-.052+.78*(part.position.x+.051);
+      part.position.y=.039+.78*(part.position.y-.039);
+      part.position.z=-.043+.78*(part.position.z+.033);
+      part.scale.multiplyScalar(.78);
+    }
+    part.updateMatrix();
+    // Apply this in world axes, including to horizontal cylinders.
+    for(const k of [1,5,9])part.matrix.elements[k]*=.86;
+    part.matrix.elements[13]=.074+.86*(part.matrix.elements[13]-.012);
+    part.matrixAutoUpdate=false;
+  }
 }
 
 function bern(ctx) {

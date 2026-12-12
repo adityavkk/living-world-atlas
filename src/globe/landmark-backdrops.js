@@ -98,16 +98,95 @@ export function agraRamparts(put, height) {
     }
   }
 
-  // Carry each section of the fort down into the far bank of the Yamuna.
-  for (let i = 0; i < 12; i++) {
-    const x = -0.69 + i*0.045, z = -0.56 + 0.0081*Math.abs(i-6);
-    const y = height(x, z);
-    put('rampart', 0xb45839, x, y+0.014, z, 0.052, 0.14, 0.072);
-    if (i % 3 === 0) {
-      put('turret', 0x913b22, x, y+0.018, z+0.037, 0.032, 0.18, 0.032);
-      put('turret', 0xe2bd95, x, y+0.109, z+0.037, 0.034, 0.009, 0.034);
+  // The ramparts follow two arms of the far bank. Each bastion covers
+  // a change in grade, with one level parapet between successive towers.
+  const red=0xa94025, russet=0x87351f, rose=0xce704a, gold=0xe7ab49, shade=0x522823;
+  const bank=x=>-.56+.18*Math.abs(x+.42);
+  const ledge=x=>x<-.556?.137:x<-.42?.121:x<-.305?.102:.086;
+  function round(color,x,y,z,r,h) {
+    put('turret',color,x,y,z,r,h,r);
+  }
+  // Open chhatris, with a projecting eave sheltering the column ring.
+  function pavilion(x,z,y,r,roof,columns) {
+    round(marble,x,y,z,r*1.19,.004);
+    for(let j=0;j<8;j++) {
+      const a=j*Math.PI/4;
+      round(columns,x+r*.78*Math.sin(a),y+.58*r,z+r*.78*Math.cos(a),r*.09,1.16*r);
     }
-    for (const off of [-0.015, 0, 0.015]) put('rampart', 0xb45839, x+off, y+0.087, z+0.032, 0.009, 0.009, 0.009);
+    put('streetlight',0xffcf79,x,y+.51*r,z,r*.22,r*.55,r*.22);
+    round(columns,x,y+1.11*r,z,r*1.21,.0035);
+    round(rose,x,y+1.27*r,z,r*.92,.003);
+    put('bazaarDome',roof,x,y+1.32*r,z,r,.91*r,r);
+    round(gold,x,y+2.44*r,z,.0015,.52*r);
+    round(gold,x,y+2.69*r,z,.002,.0025);
+  }
+  const joints=[-.686,-.556,-.42,-.305,-.202];
+  for(let i=1;i<joints.length;i++) {
+    const a=joints[i-1],b=joints[i],x=(a+b)/2,z=bank(x);
+    const angle=Math.atan2(bank(a)-bank(b),b-a),c=Math.cos(angle),s=Math.sin(angle);
+    const top=ledge(x),width=(b-a)/c+.006;
+    const base=Math.min(...[a,x,b].flatMap(u=>[-.038,.038].map(v=>height(u,bank(u)+v))))-.017;
+    const facade=(color,y,w,h,d,u,v,kind='rampart')=>
+      put(kind,color,x+u*c+v*s,y,z-u*s+v*c,w,h,d,angle);
+    facade(i%2?red:0xb54d31,(base+top)/2,width,top-base,.07,0,0);
+    facade(russet,top-.031,width,.006,.073,0,0);
+    facade(rose,top-.012,width,.003,.076,0,0);
+    facade(0xe5a579,top-.005,width,.0025,.074,0,0);
+    for(let j=-4;j<=4;j++) {
+      facade(rose,top+.0035,.009,.008,.009,j*width/9,.031);
+      if(Math.abs(j)<3)facade(shade,top-.021,.0035,.008,.003,j*width/9,.035);
+    }
+    // The recesses of the riverfront palace alternate with fine white
+    // stone piers. A second cornice overhangs the gallery on both faces.
+    const paint=i<3?rose:marble,roof=top+(i===2?.036:.024);
+    facade(shade,(top+roof)/2,width,roof-top,.034,0,-.01);
+    for(let j=-5;j<=5;j++) {
+      const u=width*j/11;
+      facade(paint,(top+roof)/2,.0036,roof-top,.044,u,-.01);
+      if(j%3===0)facade(0xfac374,top+.011,.004,.011,.001,u+.005,.0075,'streetlight');
+    }
+    facade(paint,roof-.005,width,.005,.046,0,-.01);
+    facade(i<3?red:0xe2b88e,roof,width+.004,.004,.051,0,-.01);
+    facade(marble,roof+.003,width,.0026,.047,0,-.01);
+  }
+  for(const [i,x] of joints.entries()) {
+    const z=bank(x)+.029,r=i===1?.031:.025;
+    const top=ledge(x-.002)+.011;
+    const base=Math.min(height(x,z),height(x,z+r),height(x,z-r))-.021;
+    round(russet,x,(top+base)/2,z,r,top-base);
+    round(red,x,top-.028,z,r*1.03,.011);
+    round(rose,x,top-.021,z,r*1.04,.003);
+    round(rose,x,top-.003,z,r*1.08,.005);
+    round(0xe8b183,x,top+.001,z,r*1.08,.003);
+    for(let j=-2;j<=2;j++) {
+      const a=.55*j;
+      put('rampart',shade,x+r*.958*Math.sin(a),top-.013,z+r*.958*Math.cos(a),.004,.009,.002,a);
+    }
+    if(i===3) {
+      // The marble Musamman Burj looks across the river towards the Taj.
+      round(marble,x,top+.009,z,r*.89,.015);
+      pavilion(x,z,top+.018,.019,0xb97545,marble);
+    } else if(i===1||i===2) {
+      pavilion(x,z,top+.003,.0135,i===1?marble:0xe6b577,0xe6ad83);
+    } else {
+      for(let j=0;j<10;j++){
+        const a=j*Math.PI/5;
+        put('rampart',red,x+.022*Math.sin(a),top+.006,z+.022*Math.cos(a),.009,.008,.006,a);
+      }
+    }
+  }
+  // Recessed sandstone gateway, pale inlaid arch and dark timber doors.
+  const gx=-.487,gz=bank(gx)+.038,lintel=.146;
+  const base=height(gx,gz)-.02;
+  put('rampart',red,gx,(base+lintel)/2,gz,.064,lintel-base,.032);
+  put('rampart',marble,gx,lintel,gz,.068,.003,.034);
+  put('rampart',rose,gx,lintel+.004,gz,.069,.005,.037);
+  put('rampart',shade,gx,.082,gz+.016,.035,.049,.002);
+  put('rampart',shade,gx,.106,gz+.016,.024,.024,.002,0,Math.PI/4);
+  for(const side of [-1,1]) {
+    put('rampart',0xffdfb1,gx+side*.019,.083,gz+.017,.002,.049,.002);
+    put('rampart',0xffdfb1,gx+side*.0095,.116,gz+.017,.027,.002,.002,0,-side*.7854);
+    put('streetlight',0xffba5c,gx+side*.024,.102,gz+.018,.003,.005,.002);
   }
 }
 

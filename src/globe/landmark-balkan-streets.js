@@ -1,4 +1,6 @@
 import { bridgeTown, quayEdge } from './landmark-bridge-town.js';
+import { MathUtils } from 'three';
+import { limestoneBluff } from './landmark-kalemegdan.js';
 
 const { abs, min, max, hypot, cos, sin, PI, atan2 } = Math;
 const stone=0xe7d5b6, ivory=0xfbf0d8, wood=0x603d2d, bronze=0x384642;
@@ -6,6 +8,30 @@ const coats=[0xa8453c,0xf9e4bf,0x398a96,0x444963,0xe19731,0x6d8144,0x314a51];
 const roofs=[0xaa4a2d,0xc56241,0x973c2a,0xd58152];
 const greens=[0x617d39,0x40653b,0x819647,0x385d39,0x66914b];
 const sides=[-1,1];
+const { smoothstep,lerp }=MathUtils;
+
+// The bluff is the end of a long ridge running inland towards Terazije.
+// The separate, much lower terrace below it is the site of the Lower Town.
+export function kalemegdanGround(x,z,plain,bed) {
+  const danube=z+.3+.09*sin(x*4),sava=x+.27+.063*sin(z*6);
+  const shore=min(abs(danube)-.067,abs(sava)-.058+max(0,-z-.26));
+  let y=plain;
+  if(danube>0 && sava>0 && x<.43 && z<.59) {
+    const north=z+.111+.007*cos(56*x)+.004*sin(137*x)+.003*cos(199*x);
+    const west=x+.132+.006*sin(63*z)+.003*cos(192*z)+max(0,z)*.24;
+    const toe=min(north,west,.013+(north+west)*.66);
+    const grade=smoothstep(toe,-.044,.001);
+    const shoulder=smoothstep(toe,-.072,-.006);
+    const inland=1-smoothstep(x-.34*max(0,z),.119,.325);
+    const spur=inland*(1-smoothstep(z,.133,.56));
+    // Slight terrace below the crest catches light between the masonry
+    // and the fractured, darker band of exposed stone.
+    const rise=.7*grade+.3*shoulder;
+    y=lerp(plain,.074,rise*spur);
+    y=lerp(plain,y,smoothstep(shore,.014,.042));
+  }
+  return lerp(bed,y,smoothstep(shore,-.017,.019));
+}
 
 // A silty green tongue of Sava water curls downstream into the cooler
 // Danube. Keep the existing normal, reflected image and daylight response.
@@ -36,8 +62,13 @@ export function balkanTint(id,tint,x,z,y) {
   const r=hypot(x,z);
   if (y<.003 || r>(id==='belgrade_fort'?1.24:.84)) return;
   if(id==='belgrade_fort') {
-    const garden=r>.102 && (x<.19 && z<.266 || z<-.23 || x<-.25);
+    const garden=x<.19 && z<.266 || z<-.23 || x<-.25;
     tint.setHex(garden?0x7b9b50:0xcab994);
+    if(garden && x<.16 && x>-.204 && z>-.2 && z<.32) {
+      if(y>.027 && y<.066 && (z<-.087 || x<-.118))tint.setHex(0xa49275);
+      else if(y>=.066)tint.setHex(0x769346);
+      else tint.setHex(0x587746);
+    }
   } else if(id==='zadar_forum') tint.setHex(z>-.165 || r<.3 ? 0xe4d3b2:0xb4ae7e);
   else if(id==='prizren_bridge') {
     const slope=x>.072 && z<-.02 && x<.26 && z>-.285 && y>.043;
@@ -102,6 +133,12 @@ export function balkanDistrict(id,street) {
   function tree(x,z,size,spire=false) {
     const y=height(x,z);
     if(y<seaLevel+.002)return;
+    // Keep the foreground of the south approach low. Border shrubs
+    // give way to mature trees beyond the sightline to the drawbridge.
+    if(park && z>.115 && z<.397) {
+      const gap=abs(x+.377*z-.021);
+      size*=.24+.76*smoothstep(gap,.057,.15);
+    }
     put('trunk',wood,x,y+size*.4,z,.17*size,1.35*size,.17*size);
     const c=pick(greens);
     if(spire) {
@@ -431,20 +468,59 @@ export function balkanDistrict(id,street) {
 
   function kalemegdan() {
     newBelgrade();
-    // A fan of paths leaves the drawbridge towards the old town.
-    const avenue=t=>[.236*t,.115+.184*t-.032*sin(t*PI)];
-    const loop=t=>[.157*cos(5*t-1.82),.174*sin(5*t-1.82)];
-    const terrace=t=>[-.159-.065*t,.024+.279*t];
-    for(const way of [avenue,loop,terrace]) {
-      path(way,54,.014);stroll(way,25);
+    limestoneBluff(street);
+    // Lower Town meadows and promenades lie *below* the fort. The steep
+    // western curtain descends to the landing by the former river gate.
+    function descendingWall(a,b,count) {
+      for(let j=0;j<count;j++) {
+        const t=(j+.5)/count,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+        const y=height(x,z),yaw=atan2(a[1]-b[1],b[0]-a[0]);
+        const length=hypot(b[0]-a[0],b[1]-a[1])/count;
+        put('terrace',0xb8a280,x,y-.004,z,length+.0003,.032,.0066,yaw);
+        put('terrace',0xe3ceaf,x,y+.012,z,length+.0003,.002,.0074,yaw);
+        put('terrace',0x7c8c47,x,y+.013,z,length,.001,.0049,yaw);
+      }
     }
-    for(let i=0;i<18;i++) {
-      const t=(i+.5)/18,[x,z]=loop(t);
-      lamp(x*1.078,z*1.078);
-      if(i%2===1) {
-        const a=5*t-1.82,u=x*.913,v=z*.913,y=height(u,v);
-        put('terrace',wood,u,y+.002,v,.015,.003,.004,-a-PI/2);
-        put('terrace',wood,u*.985,y+.004,v*.985,.015,.003,.001,-a-PI/2);
+    descendingWall([-.091,-.092],[-.115,-.151],15);
+    descendingWall([-.115,-.151],[-.072,-.16],7);
+    descendingWall([.08,-.06],[.09,-.176],23);
+    descendingWall([.09,-.176],[.026,-.19],9);
+    for(const [x,z] of [[-.115,-.151],[-.072,-.16],[.09,-.176],[.026,-.19]]) {
+      const y=height(x,z);
+      put('terrace',0xc9b89f,x,y+.003,z,.013,.027,.013);
+      put('terrace',0xe8d6b2,x,y+.016,z,.014,.0025,.014);
+      put('terrace',0x7b8f52,x,y+.018,z,.012,.002,.012);
+      for(let i=-1;i<=1;i++)put('terrace',bronze,x+i*.0037,y+.011,z-.0066,.001,.003,.0005);
+    }
+    // Draw separate river walks and shaded allées through the gardens.
+    const avenue=t=>[.236*t,.115+.184*t-.032*sin(t*PI)];
+    const lookout=t=>[-.091+.212*t,.105+.019*sin(t*PI)];
+    const terrace=t=>[-.185-.067*t,.024+.279*t];
+    const bank=t=>{const x=-.117+.141*t;return [x,-.202-.09*sin(x*4)];};
+    const orchard=t=>[.135+.025*t,.105-.199*t];
+    for(const way of [avenue,lookout,terrace,bank,orchard]) {
+      path(way,40,way===avenue?.014:.009);stroll(way,way===avenue?24:12);
+    }
+    for(const way of [lookout,terrace,bank,orchard])for(let i=0;i<7;i++) {
+      const [x,z]=way((i+.5)/7);
+      const along=way===lookout||way===bank;
+      const u=x+(along?0:.008),v=z+(along?.008:0);
+      if(i%2===0)lamp(u,v);
+      else put('terrace',wood,u,height(u,v)+.001,v,.012,.003,.003,along?0:PI/2);
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<6;i++) {
+      const x=-.057+.021*i+.003*cos(2*j+i),z=-.163+.011*j-.009*i/6;
+      if(abs(x)<.018||height(x,z)>.029)continue;
+      tree(x,z,.005+random()*.005);
+    }
+    for(const z of [.143,.196,.249]) {
+      const from=-.143-.08*z;
+      const way=t=>[from+t*(.108-from),z-.019*t];
+      path(way,28,.007);
+      for(let i=0;i<11;i++) {
+        const [x,v]=way(i/11);
+        if(abs(x+.377*v-.021)<.026 || (x>0 && abs(v-avenue(x/.236)[1])<.038))continue;
+        tree(x,v+.011,.012+.005*random());
       }
     }
     for(let i=0;i<10;i++) {
@@ -457,8 +533,8 @@ export function balkanDistrict(id,street) {
     }
     for(let i=0;i<380*density;i++) {
       const x=random()*.63-.424,z=random()*.81-.416,r=hypot(x,z);
-      if(r<.13 || r>.407 || x<-.356 || x>.045&&z<-.182 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
-      if(abs(x+.159+.23*(z-.024))<.017 || x>0 && (z>.264 || abs(z-avenue(min(1,x/.236))[1])<.035))continue;
+      if(r<.13 || r>.407 || x<-.356 || x>.045&&z<-.182 || abs(x+.43*z)<.062 && z>0 || x>-.155&&x<.17&&z<.119)continue;
+      if(abs(x+.185+.24*(z-.024))<.017 || x>0 && (z>.264 || abs(z-avenue(min(1,x/.236))[1])<.035))continue;
       tree(x,z,.009+.016*random());
     }
     dorcol();
