@@ -301,7 +301,7 @@ async function checkLandmarkExplorer(cdp, touch) {
   };
   const pressed = () => cdp.eval(`document.querySelector('[data-lx="viewpoint"]').getAttribute('aria-pressed')`);
   const scenicName = () => cdp.eval(`document.querySelector('[data-lx="viewpoint"]').getAttribute('aria-label')`);
-  if(await pressed()!=='true' || await scenicName()!=='Restore previous view (V)')throw new Error('Scenic selection not announced');
+  if(await pressed()!=='true' || await scenicName()!=='Scenic viewpoint (V)')throw new Error('Scenic selection not announced');
   await key('v');
   await sleep(750);
   await key('ArrowRight');

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { islandProfile } from './models/island-profiles.js';
+import { volcanicProfile } from './models/volcanic-profiles.js';
+import { drylandProfile } from './models/dryland-profiles.js';
 import { siteForm, sitePalette, siteProportions } from './models/site-forms.js';
 import { mergeMeshBucketToGeometry } from './models/batching.js';
 
@@ -12,6 +15,14 @@ export { createBiomePlinth } from './models/plinths.js';
 
 // Cached exact { topY, radius } metadata per detail+modelId(+biome) at scale=1
 const MODEL_METRICS_CACHE = new Map();
+
+// A local relief can supply its own ground, materials and proportions.
+// These families need a per-site key even if two places share a biome.
+const reliefBuilders = {
+  alpine_peak: volcanicProfile, volcano_peak: volcanicProfile,
+  desert_arch_dunes: drylandProfile, coral_atoll: islandProfile, coastal_lighthouse: islandProfile,
+  waterfall_canyon: islandProfile, karst_caves: islandProfile
+};
 
 // =============================================================================
 // Top 24 World Anchor Landmarks (verbatim coordinates & names from countries.json)
@@ -194,7 +205,8 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   const variant = info.variant || '';
   const form = siteForm(info, landmark, country);
   // Country and name select local architecture or terrain within these forms.
-  const siteSpecific = ['glacier_fjord','geothermal_springs','salt_flat_mirror','adobe_citadel',
+  const localRelief = !info.isBespoke && reliefBuilders[info.archetype];
+  const siteSpecific = localRelief || ['glacier_fjord','geothermal_springs','salt_flat_mirror','adobe_citadel',
     'volcano_peak', 'modern_skyline', 'historic_hall', 'colonial_plaza', 'cathedral_spire',
     'lake_wetland', 'baobab_savanna', 'waterfall_canyon', 'fortress_castle', 'rainforest_canopy', 'alpine_peak', 'megalith_monoliths', 'karst_caves'].includes(info.archetype);
   const identity = siteSpecific ? [country?.iso2, landmark?.name] : [];
@@ -216,8 +228,9 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
     ctx.country = country;
     ctx.landmark = landmark;
     if (!info.isBespoke) ctx.palette = sitePalette(info.modelId, form);
-    builder(ctx, { landmark, country, biome, detail, variant, form });
-    if (!info.isBespoke) {
+    const sculpted = localRelief && localRelief(ctx);
+    if (!sculpted) builder(ctx, { landmark, country, biome, detail, variant, form });
+    if (!info.isBespoke && !sculpted) {
       // Apply one affine transform to the assembled pieces. Scaling local
       // axes individually would separate tilted rafters and cables.
       const { width, rise, depth } = siteProportions(info.modelId, form);
@@ -231,6 +244,7 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
 
     if (!metrics) {
       metrics = measureModelGroup(ctx.group);
+      metrics.sculpted = !!sculpted;
       MODEL_METRICS_CACHE.set(metricKey, metrics);
     }
 
@@ -258,6 +272,7 @@ export function createLandmarkModel(landmark, country = null, opts = {}) {
   }
 
   outGroup.name = `landmark_${info.modelId}`;
+  outGroup.userData.localRelief = metrics.sculpted;
   outGroup.userData.modelId = info.modelId;
   outGroup.userData.archetype = info.archetype;
   outGroup.userData.isBespoke = info.isBespoke;

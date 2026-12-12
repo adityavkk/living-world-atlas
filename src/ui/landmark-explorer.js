@@ -377,7 +377,6 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     scenic.hidden = !world.viewpoint || orbital || world.flight;
     scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
     scenic.title = world.beforeScenic ? 'Restore previous view (V)' : 'Scenic viewpoint (V)';
-    scenic.setAttribute('aria-label', scenic.title);
     find('.lx-map-credit').hidden = !world.land.mapped || orbital || !panel.hidden;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
     if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);

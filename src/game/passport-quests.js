@@ -7,6 +7,11 @@
 
 import { ATLAS_EXPEDITIONS, getExpeditionById } from '../data/expeditions.js';
 
+const bookIcon = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+  stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+  <path d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v14"/>
+</svg>`;
+
 const STORAGE_KEY = 'living-world-atlas-save-v1';
 
 const CONTINENTS = [
@@ -5382,7 +5387,7 @@ export class PassportQuestsController {
         <div class="pq-exp-actions">
           <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-prev" ${isFirst ? 'disabled style="opacity:0.45;cursor:default;"' : ''} aria-label="Previous stop">◀ Prev</button>
           <button type="button" class="pq-btn pq-btn-teal pq-exp-btn" data-pq-banner="exp-listen" aria-label="Hear regional music">🎵 Listen</button>
-          <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-dossier" aria-label="Open full country dossier">📖 Dossier</button>
+          <button type="button" class="pq-btn pq-exp-btn" data-pq-banner="exp-dossier" aria-label="Open full country dossier">${bookIcon} Dossier</button>
           ${isLast
             ? `<button type="button" class="pq-btn pq-btn-primary pq-exp-btn" data-pq-banner="exp-passport">🛂 Passport</button>`
             : `<button type="button" class="pq-btn pq-btn-primary pq-exp-btn" data-pq-banner="exp-next">Next ▶</button>`
@@ -5493,7 +5498,7 @@ export class PassportQuestsController {
             <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="daily-next-round">
               ${q.roundIndex < q.challenge.rounds.length - 1 ? `Next Round (${q.roundIndex + 2}/3) →` : '🏆 View Daily Summary'}
             </button>
-            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="daily-inspect">📖 Inspect</button>
+            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="daily-inspect">${bookIcon} Inspect</button>
             <button type="button" class="pq-btn" data-pq-banner="stop-quest">✕ Exit</button>
           </div>
         </div>
@@ -5581,7 +5586,7 @@ export class PassportQuestsController {
           <div class="pq-feedback ${isSolved ? 'is-win' : ''}">${escapeHtml(q.feedback)}</div>
           <div class="pq-actions-row">
             <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="next-mystery">🎵 Next Mystery</button>
-            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-target-dossier">📖 Open Dossier</button>
+            <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-target-dossier">${bookIcon} Open Dossier</button>
             <button type="button" class="pq-btn" data-pq-banner="stop-quest">Done</button>
           </div>
         </div>
@@ -5664,7 +5669,7 @@ export class PassportQuestsController {
             ? `
               <button type="button" class="pq-btn pq-btn-primary" data-pq-banner="next-borderhop">🧭 Next Route</button>
               <button type="button" class="pq-btn" data-pq-banner="random-borderhop">🎲 Random Route</button>
-              <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-border-end-dossier">📖 Open Dossier</button>
+              <button type="button" class="pq-btn pq-btn-teal" data-pq-banner="open-border-end-dossier">${bookIcon} Open Dossier</button>
               <button type="button" class="pq-btn" data-pq-banner="stop-quest">Done</button>
             `
             : `

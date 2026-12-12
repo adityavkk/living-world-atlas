@@ -16,8 +16,12 @@ export class WaterMirror {
     const y = lake.position.y;
     blend.value = 0;
     if (!level || camera.position.y <= y+.001) return;
+    // Small calm ponds retain a reflection at the lowest quality. The
+    // silhouette remains legible even on a quarter-resolution target.
+    const width = level === 1 ? 256 : 512;
     const mirror = this.camera;
-    const target = this.target ??= new WebGLRenderTarget(512, 320);
+    const target = this.target ??= new WebGLRenderTarget(width, width*5/8);
+    target.setSize(width,width*5/8);
     mirror.copy(camera, false);
     mirror.position.y = 2*y - camera.position.y;
     camera.getWorldDirection(this.forward);
@@ -60,8 +64,8 @@ export class WaterMirror {
   }
 }
 
-export function waterSurface(lake) {
-  return {lake, projection:{value:new Matrix4()}, reflection:{value:null}, blend:{value:0}};
+export function waterSurface(lake, calm = false) {
+  return {lake, calm, projection:{value:new Matrix4()}, reflection:{value:null}, blend:{value:0}};
 }
 
 export function waterShader(shader, surface, time) {
@@ -84,18 +88,18 @@ export function waterShader(shader, surface, time) {
     float vis=1.-smoothstep(.6,2.6,length(fwidth(q)));
     float capillary=sin(9.3*q.y+4.1*q.x+2.4*waveTime+wave*2.)*vis;
     vec3 perturb=vec3(.037*ripple,0.,.046*wave+.027*ripple+.009*capillary);
-    normal=normalize(normal+mat3(viewMatrix)*perturb*vis);
+    normal=normalize(normal+mat3(viewMatrix)*perturb*vis*${surface?.calm ? '.16' : '1.'});
     float sheen=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.84,.94),sheen*.53);
-    diffuseColor.rgb+=vis*smoothstep(1.72,2.,wave+ripple)*.065;
+    diffuseColor.rgb+=vis*smoothstep(1.72,2.,wave+ripple)*${surface?.calm ? '.009' : '.065'};
   `);
   if (!surface) return;
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
     vec4 projected=mirrorMatrix*vec4(waterPoint,1.);
     vec2 uvMirror=.5+.5*projected.xy/max(.0001,projected.w);
-    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis;
+    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis*${surface.calm ? '.085' : '1.'};
     vec2 mask=smoothstep(vec2(0.),vec2(.039),min(uvMirror,1.-uvMirror));
-    float fresnel=mirrorBlend*mask.x*mask.y*(.24+.49*sheen);
+    float fresnel=mirrorBlend*mask.x*mask.y*${surface.calm ? '(.63+.29*sheen)' : '(.24+.49*sheen)'};
     vec3 image=texture2D(mirrorMap,uvMirror).rgb;
     outgoingLight=mix(outgoingLight,image*vec3(.81,.93,1.),fresnel);
     #include <opaque_fragment>

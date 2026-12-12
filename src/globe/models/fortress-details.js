@@ -1,3 +1,4 @@
+import { titano, spis, petrovaradin } from './titano.js';
 import { gravensteen } from './gravensteen.js';
 import { mir } from './mir.js';
 import { kronborg } from './kronborg.js';
@@ -244,16 +245,17 @@ function kuressaare(ctx,p) {
   p.slab(0,63,12,14,5,22,'woodDark');
   for(const s of sides)p.slab(s*9,64,12,4,6,24,trim);
   p.slab(0,64,35,22,6,4,trim);
-  for(let j=0;j<19;j++)p.slab(0,68+j*3,12,23,2.85,2,'woodWarm');
+  for(let j=0;j<22;j++)p.slab(0,68+j*3,12,23,2.85,2,'woodWarm');
   for(const s of sides){
-    p.truss([s*11,68,21],[s*11,124,21],1,1,'woodDark');
-    for(let j=0;j<6;j++)p.slab(s*11,68+j*11,12,1,1,10,'woodDark');
-    for(let j=-4;j<=4;j++)p.slab(s*105,j*15,12,10,15,12,'graniteLt');
+    p.truss([s*11,68,21],[s*11,133,21],1,1,'woodDark');
+    for(let j=0;j<7;j++)p.slab(s*11,68+j*11,12,1,1,10,'woodDark');
+    for(let j=-2;j<=2;j++)p.tree(s*(98+5*Math.cos(j*7)),j*21,12,'broadleaf',.31+.14*Math.sin(j)**2);
     for(let j=0;j<3;j++)p.tree(s*(91-j*10),-68-j*9,12,'broadleaf',.9);
   }
 }
 
 const sites = {
+  SM: [/guaita|cesta tower/i,titano], SK: [/spi[šs] castle/i,spis], RS: [/petrovaradin/i,petrovaradin],
   EE: [/kuressaare/i, kuressaare], LV: [/turaida/i, turaida],
   MG: [/ambohimanga/i, ambohimanga], MD: [/soroca/i, soroca], LU: [/bock/i, bock],
   BE: [/gravensteen/i, gravensteen], BY: [/mir castle/i, mir], DK: [/kronborg/i, kronborg], PL: [/malbork/i, malbork]

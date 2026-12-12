@@ -112,14 +112,14 @@ function pristina(ctx) {
     [[0,0],[0,10],[7,10],[7,0],[0,0]],[[0,0],[0,10],[6,10],[7,7],[5,5],[0,5],[7,0]]
   ];
   glyphs.push(glyphs[0]);
-  p.slab(-55,94,14,95,8,1.5,'graniteLt');
+  p.slab(-42,113,14,97,9,2,'graniteLt');
   for(const [i,letter] of glyphs.entries()) {
-    const x=-99+13*i;
+    const x=-86+13*i;
     for(let j=1;j<letter.length;j++) {
       const [a,b]=letter[j-1],[c,d]=letter[j];
-      p.truss([x+a*1.3,94,b*1.35+15.5],[x+c*1.3,94,d*1.35+15.5],2.2,3,'gold');
+      p.truss([x+a*1.3,113,b*1.35+16],[x+c*1.3,113,d*1.35+16],2.2,3,'gold');
     }
-    if(i===1) p.slab(x+4,94,21,8,3,2,'gold');
+    if(i===1) p.slab(x+4,113,21.7,8,3,2,'gold');
   }
 }
 

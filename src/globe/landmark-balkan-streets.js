@@ -52,12 +52,11 @@ export function confluenceWater(water) {
       float drift=riverXZ.x-waveTime*.006;
       float eddy=sin(drift*92.+1.2*sin(drift*54.+danube*95.));
       float edge=.081-.067*join+.004*eddy+.003*sin(drift*37.);
-      float slack=.003+.026*smoothstep(-.175,.21,riverXZ.x);
+      float slack=.042+.045*smoothstep(-.175,.21,riverXZ.x);
       float sava=smoothstep(edge-slack,edge+slack,danube)
         *smoothstep(-.509,-.437,riverXZ.x)*(1.-smoothstep(-.074,.33,riverXZ.x));
-      vec3 streams=mix(vec3(.028,.184,.31),vec3(.086,.328,.196),sava);
-      float seam=1.-smoothstep(.001,.01,abs(danube-edge));
-      diffuseColor.rgb=streams+.019*eddy*sava+.054*seam*join*(1.-smoothstep(-.15,.18,riverXZ.x));
+      vec3 streams=mix(vec3(.035,.165,.222),vec3(.071,.241,.18),sava);
+      diffuseColor.rgb=streams+.006*eddy*sava;
     `);
   };
 }

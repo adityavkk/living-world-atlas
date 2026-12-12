@@ -318,7 +318,8 @@ function checkLandscape(landmark, country, model, label) {
     [/kuressaare/i,'saare',0,.202], [/kronborg/i,'sound',0,.202],
     [/gravensteen/i,'ghent',.222,0], [/malbork/i,'nogat',-.27,0],
     [/mir castle/i,'mir',0,-.38], [/turaida/i,'gauja',0,-.46],
-    [/ambohimanga/i,'rova']
+    [/ambohimanga/i,'rova'], [/petrovaradin/i,'novi',0,.30],
+    [/guaita fortress/i,'guaita'], [/cesta tower/i,'cesta'], [/spiš castle/i,'spis']
   ].find(([name]) => name.test(landmark.name));
   if (grounds) {
     const [,id,x,z] = grounds;
@@ -326,7 +327,10 @@ function checkLandscape(landmark, country, model, label) {
     if (id==='gauja')assert(landscape.group.getObjectByName('GaujaSandstone'),label+' missing river bluffs');
     if (id==='ghent')for(const [a,b] of [[-.187,0],[0,-.18],[0,.202]])
       assert(ground(a,b)<0,label+' interrupted moat');
-    if (id === 'rova') assert(ground(0,0) - ground(0,.34) > .08,label+' missing ridge');
+    if (id==='mir') {
+      assert(landscape.surface?.calm && makeLandscape(landmark,country,model,0).surface?.calm,label+' missing pond reflection');
+    }
+    if (['rova','guaita','cesta','spis'].includes(id)) assert(ground(0,0) - ground(0,.34) > (id==='spis'?.04:.08),label+' missing ridge');
     else {
       const water = landscape.surface.lake.position.y;
       assert(ground(0,0) > water && ground(x,z) < water,label+' flooded keep or missing channel');
@@ -693,6 +697,8 @@ assert.equal(budget.level, 1);
 // an affine resize or a different camera angle cannot change this signature.
 let previousParts, previousName;
 const layouts = new Map();
+const reliefs = {globe:new Set(), diorama:new Set()};
+const reliefGeometry = new Set();
 const structures = new Map();
 // Neighboring cells can contain overlaps. Never group the active landmark,
 // a site behind Earth, or a site beyond the edge of the viewport.
@@ -743,6 +749,10 @@ for (const country of countries) {
     }
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
+      if (built.group.userData.localRelief) {
+        reliefs[detail].add(label);
+        if(detail==='globe') reliefGeometry.add(built.group.children[0].geometry);
+      }
       assert.equal(built.modelId, info.modelId, label);
       if (built.modelId==='brandenburg_gate') {
         built.group.updateMatrixWorld(true);
@@ -822,7 +832,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,81);
+assert.equal(viewpoints.length,85);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);
@@ -848,6 +858,9 @@ const across=corner.finish(new Map());
 assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift the camera');
 assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
 assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
+assert.deepEqual(reliefs.globe,reliefs.diorama);
+assert.equal(reliefs.globe.size,45,'Missing location-specific terrain');
+assert.equal(reliefGeometry.size,reliefs.globe.size,'Different sites share the same cached relief');
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
   Math.max(...layouts.values()) + ' uses of the same layout and setting');

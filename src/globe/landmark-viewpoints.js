@@ -2,11 +2,15 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Petrovaradin Fortress',.56,.301,2.29,-.038,.046,.122],
+ ['Guaita Fortress',.395,.13,-.61,-.018,.102,.026],
+ ['Cesta Tower',.363,.18,.77,0,.082,.012],
+ ['Spiš Castle',.43,.24,.66,0,.071,.015],
  ['Kuressaare Episcopal',.369,.265,-.24,0,.075,.032],
  ['Kronborg Castle',.373,.226,-.218,.004,.063,.04],
  ['Gravensteen Castle',.373,.195,.71,.037,.055,.019],
  ['Gauja National Park',.645,.276,1.78,-.067,.019,-.182],
- ['Mir Castle Complex',.461,.193,-2.91,.012,.036,-.123],
+ ['Mir Castle Complex',.416,.178,-3.04,.009,.031,-.114],
  ['Malbork Teutonic',.588,.265,-1.12,-.02,.067,.074],
  ['Royal Hill of Ambohimanga',.304,.67,-.34,0,.062,.025],
  ['Odesa Opera Theatre',.598,.37,.31,.024,.036,.073],
@@ -61,7 +65,7 @@ const views = [
  ['Opéra & Place du Casino',.398,.242,.16,.044,.053,-.027],
  ['Reykjavík Old Harbour',.471,-.126,.34,0,.146,0],
  ['Tokyo Imperial Palace',.161,.273,-.093,0,.038,crossingZ-.011],
- ['Pristina National Library',.318,.057,.26,0,.059,.046],
+ ['Pristina National Library',.315,.197,.057,-.012,.048,.043],
  ['Baščaršija Historic',.329,.063,-.32,.012,.099,.033],
  ['Vaduz Städtle',.442,.138,-.33,.034,.094,-.031],
  ['Bran Castle',.418,.135,.52,0,.115,0],
@@ -109,8 +113,8 @@ export function alternateView(model, land, focusHeight, focusZ) {
 export function riverFraming(aspect, scenic) {
   const t = Math.min(1, Math.max(0, (1.31 - aspect) / .77));
   if (scenic) return {
-    ...scenic, x: scenic.x + (-.201 - scenic.x) * t, z: scenic.z + .085 * t,
-    yaw: scenic.yaw + (-1.95 - scenic.yaw) * t,
+    ...scenic, x: scenic.x + (-.143 - scenic.x) * t, z: scenic.z + .099 * t,
+    pitch: scenic.pitch + .134 * t, yaw: scenic.yaw + (-1.87 - scenic.yaw) * t,
     distance: Math.max(scenic.distance, Math.min(1.14, 1.044 / aspect))
   };
   return { x: -.05 - .151 * t, bearingOffset: -.695 * t, distance: Math.max(.731, Math.min(1.14, .96 / aspect)) };

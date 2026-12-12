@@ -1,3 +1,4 @@
+import { highFort } from './landmark-high-forts.js';
 import { graslei } from './landmark-graslei.js';
 import { kronborgGround, kronborgEarthworks } from './landmark-helsingor.js';
 import { malborkWard } from './landmark-malbork.js';
@@ -38,7 +39,7 @@ function outerCanal(x,z) {
 }
 export function castleGrounds(name,level){
   const result=sites.find(([re])=>re.test(name));
-  if(!result)return null;
+  if(!result)return highFort(name,level);
   const [,id,yaw,tilt]=result;
   const sea=id!=='rova';
   const datum=id==='gauja'?-.091:level-.01;
