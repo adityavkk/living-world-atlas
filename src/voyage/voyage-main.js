@@ -2774,6 +2774,8 @@ async function bootVoyageOdyssey() {
       !hud.isDrawerOpen() && !passportQuests?.activeQuest && !passportQuests?.isModalOpen() &&
       !compareUI?.isOpen() && !dossierUI?.isOpen();
     places.update(available, selectedPlace?.iso2, selectedPlace?.index);
+    // The dot layer replaces both the centre reticle and the raised models.
+    globe.browsingPlaces = craftFleet.browsingPlaces = places.active;
   });
 
   const bootSummary = logbook.getSummary();

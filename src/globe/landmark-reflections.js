@@ -84,9 +84,11 @@ export function waterShader(shader, surface, time) {
   `+shader.fragmentShader.replace('#include <normal_fragment_maps>', `
     #include <normal_fragment_maps>
     vec2 q=waterPoint.xz*80.;
-    float wave=sin(q.y*2.8+2.*sin(q.x*.48+waveTime)+waveTime);
-    float ripple=sin(q.y*4.-q.x+1.4*waveTime+1.7*cos(q.x*1.6));
-    float vis=1.-smoothstep(.6,2.6,length(fwidth(q)));
+    float swell=sin(dot(q, vec2(.41,.26))+waveTime*.73)+.62*cos(q.x*.87-q.y*.52-waveTime*.29);
+    float wave=.57*sin(q.y*2.8+2.*swell+waveTime)+.43*sin(q.y*1.9-q.x*1.8+waveTime*.7);
+    float ripple=sin(q.y*4.-q.x+1.4*waveTime+1.7*cos(q.x*1.6)+swell);
+    float overhead=abs(normalize(cameraPosition-waterPoint).y);
+    float vis=(1.-smoothstep(.45,1.65,length(fwidth(q))))*(1.-.81*smoothstep(.45,.85,overhead));
     float capillary=sin(9.3*q.y+4.1*q.x+2.4*waveTime+wave*2.)*vis;
     vec3 perturb=vec3(.037*ripple,0.,.046*wave+.027*ripple+.009*capillary);
     normal=normalize(normal+mat3(viewMatrix)*perturb*vis*${surface?.calm ? '.16' : '1.'});

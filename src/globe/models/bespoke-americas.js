@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { libertyFigure } from './liberty-figure.js';
 
 import { HALF_PI, q, attachMesh, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addGableRoof, addCactus, addTree } from './primitives.js';
 
@@ -212,56 +213,14 @@ export const builders = {
         addBox(ctx,.003,.014,.006,'archShadow',.042*side,.066,i*.014,0,0,.17*side);
       }
     }
-    // The standing knee draws folds diagonally across the skirt. The
-    // shoulder mantle returns across the chest and falls over the left arm.
+    libertyFigure(ctx);
     const copper='verdigris';
-    const n=hi?56:28;
-    attachMesh(ctx,'liberty_toga',()=>facetedRows([
-      [.132,.036,.032,-.003,.00],[.143,.036,.031,-.002,.15],
-      [.174,.029,.025,.001,.51],[.197,.027,.022,.002,.86],
-      [.211,.022,.019,-.001,1.06],[.228,.024,.021,-.003,1.5],
-      [.243,.030,.018,-.003,1.9],[.251,.021,.015,-.004,2.2],
-      [.255,.010,.010,-.003,2.2]
-    ].map(([y,w,d,offset,t])=>Array.from({length:n},(_,i)=>{
-      const a=i*2*Math.PI/n, fold=1+.079*Math.sin(a*12+t)+.042*Math.cos(a*7-2*t);
-      const knee=.008*Math.exp(-((Math.cos(a-.48)-1)**2*47+((y-.174)/.024)**2));
-      return [offset+w*fold*Math.sin(a),y,d*fold*Math.cos(a)+knee];
-    })),true),copper);
-    function drape(x,y,z,u,v,t,r){
-      const a=new THREE.Vector3(x,y,z), b=new THREE.Vector3(u,v,t);
-      const mid=a.clone().lerp(b,.5), span=b.sub(a);
-      const limb=addSphere(ctx,r,hi?10:7,hi?8:5,copper,mid.x,mid.y,mid.z,1,span.length()/(2*r)+.47,1);
-      limb.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),span.normalize());
-    }
-    for(let i=0;i<4;i++)drape(-.022,.218+i*.005,.009,.021,.246+i*.002,.012,.0052);
-    drape(.023,.244,0,.034,.175,-.003,.011);
-    drape(.025,.244,.005,.041,.206,.017,.010);
-    drape(.041,.206,.017,.019,.213,.032,.007);
-    addBox(ctx,.025,.043,.008,copper,.026,.208,.024,-.18,.24,-.24);
-    addSphere(ctx,.006,8,6,copper,.021,.216,.031,.92,1.28,.76);
-    // Neck, swept hair, brow and profile.
-    addCyl(ctx,.008,.011,.017,10,copper,-.003,.247);
-    addSphere(ctx,.015,hi?18:10,10,copper,-.003,.271,.002,.89,1.18,.95);
-    addSphere(ctx,.015,10,8,copper,-.003,.273,-.006,1.11,1.14,.97);
-    if(hi){
-      drape(-.003,.274,.014,-.003,.266,.017,.0021);
-      drape(-.006,.263,.014,0,.263,.014,.0012);
-      for(const side of [-1,1]){
-        drape(-.003+side*.002,.273,.015,-.003+side*.0095,.274,.012,.00165);
-        drape(-.003+side*.013,.278,0,-.003+side*.012,.256,-.004,.0049);
-      }
-    }
     addTorus(ctx,.016,.003,6,20,copper,-.003,.28,0,HALF_PI-.1);
     addDome(ctx,.016,.58,14,5,copper,-.003,.28);
     for(let i=-3;i<=3;i++){
       const a=i*.486;
       addCone(ctx,.0035,.021,5,copper,-.003+Math.sin(a)*.015,.279+Math.cos(a)*.008,0,0,0,-a);
     }
-    // A gathered sleeve, elbow, bare forearm and hand join the torch.
-    drape(-.021,.235,0,-.032,.258,.002,.013);
-    drape(-.033,.25,.002,-.043,.284,.004,.009);
-    drape(-.042,.28,.004,-.05,.314,.006,.007);
-    addSphere(ctx,.0068,9,7,copper,-.051,.314,.006,1,1.28,1);
     const torch=(a,b,y,h,mat=copper)=>addCyl(ctx,a,b,h,12,mat,-.052,y,.006);
     torch(.0045,.005,.303,.023);
     torch(.012,.005,.326,.011);

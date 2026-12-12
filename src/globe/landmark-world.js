@@ -385,7 +385,7 @@ export class LandmarkWorld {
     if (initial || this.reduced) {
       this.frame.copy(this.rotation);
       this.focus.copy(this.target);
-      this.distance = this.reduced ? this.home : 2.35;
+      this.distance = this.reduced ? this.home : 3.48;
       this.launch = !this.reduced ? 1 : 0;
     } else {
       const arc = this.frame.angleTo(this.rotation);
@@ -633,7 +633,10 @@ export class LandmarkWorld {
       this.launch = lerp(trip.from, 1, smoothstep(trip.elapsed, trip.from ? 0 : .52, trip.from ? .38 : 1.04));
       if (this.launch >= 1) return trip.done();
     } else if (this.launch > 0) {
-      this.launch = Math.max(0, this.launch - dt / .52);
+      // Ease the surface camera down as the eye swings over the target.
+      // Keep some vertical speed at the handoff into the clouds.
+      this.launch = Math.max(0, this.launch - dt / .48);
+      this.distance = 2.35 + 1.13 * this.launch;
     } else {
       this.frame.slerp(this.rotation, ease);
       const turning = this.frame.angleTo(this.rotation) > 0.009;
@@ -682,7 +685,8 @@ export class LandmarkWorld {
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
-    const approachClearance = this.model.modelId==='eiffel_tower' ? .396*smoothstep(d,.92,1.46) : 0;
+    const approachClearance = this.model.modelId==='eiffel_tower' ?
+      .396*smoothstep(d,.92,1.46)*(1-.65*smoothstep(d,1.25,1.62)) : 0;
     this.scene.fog.near = Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' || this.land.clearAir ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28+1.38*approachClearance, d + visibility);

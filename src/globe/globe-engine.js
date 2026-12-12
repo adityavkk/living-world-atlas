@@ -2430,7 +2430,7 @@ export class GlobeEngine {
    */
   _updateAmbientLandmarks() {
     if (!this._ambientLandmarksGroup || this._ambientLandmarkItems.length === 0) return;
-    if ((this._customCameraPose && !this._customAllowAmbient) || this.camDist >= 24.5) {
+    if (this.browsingPlaces || (this._customCameraPose && !this._customAllowAmbient) || this.camDist >= 24.5) {
       this._ambientLandmarksGroup.visible = false;
       return;
     }

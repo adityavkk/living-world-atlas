@@ -5,6 +5,7 @@
  * Captain's Logbook, and Grand Voyages slide-over drawers.
  */
 
+import { voyageIcon } from './voyage-icons.js';
 import { orbitalToolbar, bindOrbitalToolbar } from './orbital-tools.js';
 import { searchKey, placeIndex, renderPlaceResults, navigateResults, createPlaceSearch } from '../ui/place-search.js';
 
@@ -197,10 +198,10 @@ const CHALLENGE_LAUNCH_CARDS = [
 ];
 
 const SUN_MODES = {
-  daylight: { icon: '☀️', label: 'Daylight', title: 'Lighting: Daylight (Press D to cycle)' },
-  realtime: { icon: '🌅', label: 'Live Sun', title: 'Lighting: Live Solar Twilight (Press D to cycle)' },
-  live: { icon: '🌅', label: 'Live Sun', title: 'Lighting: Live Solar Twilight (Press D to cycle)' },
-  night: { icon: '🌙', label: 'Night & Aurora', title: 'Lighting: Starlit Night & Aurora (Press D to cycle)' },
+  daylight: { icon: 'sun', label: 'Daylight', title: 'Lighting: Daylight (Press D to cycle)' },
+  realtime: { icon: 'twilight', label: 'Live Sun', title: 'Lighting: Live Solar Twilight (Press D to cycle)' },
+  live: { icon: 'twilight', label: 'Live Sun', title: 'Lighting: Live Solar Twilight (Press D to cycle)' },
+  night: { icon: 'moon', label: 'Night & Aurora', title: 'Lighting: Starlit Night & Aurora (Press D to cycle)' },
 };
 
 const CARDINAL_LABELS = {
@@ -257,7 +258,7 @@ function geoDistAndCardinal(lat1, lon1, lat2, lon2) {
 function formatHeadingText(deg) {
   const norm = normalizeDeg(deg);
   const rounded = Math.round(norm) % 360;
-  return `${String(rounded).padStart(3, '0')}° ${degToCardinal(rounded)}`;
+  return `Heading ${String(rounded).padStart(3, '0')}°`;
 }
 
 function formatCoord(lat, lon) {
@@ -461,25 +462,25 @@ export class VoyageHUD {
       <header class="v-topbar" data-role="topbar" role="banner" aria-label="World Voyage Odyssey Navigation Bar">
         <div class="v-top-left">
           <button type="button" class="v-icon-btn" data-action="cycle-sun" title="Lighting: Daylight (Press D)" aria-label="Cycle daylight, twilight, and night">
-            <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">☀️</span>
+            <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
           </button>
           <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
-            <span class="v-btn-icon" aria-hidden="true">🗺️</span>
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
           </button>
           <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
-            <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">🔊</span>
+            <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
           </button>
           <button type="button" class="v-icon-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
-            <span class="v-btn-icon" aria-hidden="true">🔍</span>
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('search')}</span>
           </button>
           <button type="button" class="v-icon-btn" data-action="toggle-rudder" aria-pressed="false" title="Toggle Virtual Brass Rudder" aria-label="Toggle virtual touch rudder">
-            <span class="v-btn-icon" aria-hidden="true">☸️</span>
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('rudder')}</span>
           </button>
         </div>
 
-        <div class="v-compass-bar" aria-label="Compass and Location">
+        <div class="v-compass-bar" aria-label="Location and navigation">
           <div class="v-compass-top">
-            <span class="v-heading-readout" data-role="heading">078° E</span>
+            <span class="v-heading-readout" data-role="heading">Heading 078°</span>
             <div class="v-compass-viewport" data-role="compass-viewport" aria-hidden="true">
               <div class="v-compass-lubber"></div>
               <div class="v-compass-tape" data-role="compass-tape">${compassTicks}</div>
@@ -498,12 +499,12 @@ export class VoyageHUD {
 
         <div class="v-top-right">
           <button type="button" class="v-pill-btn" data-action="open-logbook" title="Captain's Logbook (Press L)" aria-label="Open Captain's Logbook">
-            <span class="v-btn-icon" aria-hidden="true">📖</span>
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('logbook')}</span>
             <span class="v-btn-label">Logbook</span>
             <span class="v-badge-pill" data-role="badge-count">0/197</span>
           </button>
           <button type="button" class="v-pill-btn" data-action="open-voyages" title="Grand Voyages &amp; Challenges (Press G)" aria-label="Open Grand Voyages and Challenges">
-            <span class="v-btn-icon" aria-hidden="true">🧭</span>
+            <span class="v-btn-icon" aria-hidden="true">${voyageIcon('compass')}</span>
             <span class="v-btn-label">Voyages</span>
           </button>
         </div>
@@ -530,7 +531,7 @@ export class VoyageHUD {
       <div class="v-port-banner" data-role="port-banner" role="region" aria-label="Country Journal Controls">
         <span class="v-port-banner-text" data-role="port-banner-text">Arrived in Port</span>
         <div class="v-port-banner-actions">
-          <button type="button" class="v-port-descend-btn" data-action="descend-country" data-role="port-descend-btn" hidden>⛵ Descend Here</button>
+          <button type="button" class="v-port-descend-btn" data-action="descend-country" data-role="port-descend-btn" hidden>Descend Here</button>
           <button type="button" class="v-port-resume-btn" data-action="resume-voyage" data-role="port-resume-btn">Resume<span class="v-resume-extra"> Voyage</span></button>
         </div>
       </div>
@@ -543,7 +544,7 @@ export class VoyageHUD {
             <div class="v-arrival-sub" data-role="arrival-sub"></div>
           </div>
           <button type="button" class="v-arrival-cta" data-action="dock-explore">
-            <span data-role="arrival-cta-icon" aria-hidden="true">⚓</span>
+            <span data-role="arrival-cta-icon" aria-hidden="true">${voyageIcon('anchor')}</span>
             <span data-role="arrival-cta-label">Drop Anchor</span>
             <kbd class="v-kbd" aria-hidden="true">Enter</kbd>
           </button>
@@ -552,25 +553,28 @@ export class VoyageHUD {
         <nav class="v-craft-bar" aria-label="Exploration Vantage Switcher">
           <div class="v-craft-segment" role="group" aria-label="Select exploration vantage">
             <button type="button" class="v-craft-btn is-active" data-craft="ship" aria-pressed="true" title="Sailing Caravel (Key 1)">
-              <span class="v-craft-emoji" aria-hidden="true">⛵</span>
-              <span class="v-craft-label">Caravel</span>
+              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('ship', 18)}</span>
+              <span class="v-craft-label v-craft-long">Caravel</span>
+              <span class="v-craft-label v-craft-short">Ship</span>
             </button>
             <button type="button" class="v-craft-btn" data-craft="balloon" aria-pressed="false" title="Hot-Air Balloon (Key 2)">
-              <span class="v-craft-emoji" aria-hidden="true">🎈</span>
+              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('balloon', 18)}</span>
               <span class="v-craft-label">Balloon</span>
             </button>
             <button type="button" class="v-craft-btn" data-craft="plane" aria-pressed="false" title="Explorer Seaplane (Key 3)">
-              <span class="v-craft-emoji" aria-hidden="true">✈️</span>
-              <span class="v-craft-label">Seaplane</span>
+              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('plane', 18)}</span>
+              <span class="v-craft-label v-craft-long">Seaplane</span>
+              <span class="v-craft-label v-craft-short">Plane</span>
             </button>
             <button type="button" class="v-craft-btn" data-craft="satellite" aria-pressed="false" title="Orbital Satellite View (Key 4)">
-              <span class="v-craft-emoji" aria-hidden="true">🛰️</span>
-              <span class="v-craft-label">Satellite</span>
+              <span class="v-craft-icon" aria-hidden="true">${voyageIcon('satellite', 18)}</span>
+              <span class="v-craft-label v-craft-long">Satellite</span>
+              <span class="v-craft-label v-craft-short">Orbit</span>
             </button>
           </div>
           <span class="v-craft-sep" aria-hidden="true"></span>
           <div class="v-telemetry-readout" aria-live="off">
-            <span class="v-telem-primary" data-role="telem-primary">Drifting 0 kt</span>
+            <span class="v-telem-primary" data-role="telem-primary">Speed 0 kt</span>
             <span class="v-telem-sub" data-role="telem-sub">Trade Winds</span>
           </div>
           <div class="v-balloon-alt" data-role="balloon-alt" hidden>
@@ -605,29 +609,29 @@ export class VoyageHUD {
           <p class="v-welcome-tagline">One living 3D Earth across four altitudes — sail oceans by Caravel, drift mountain winds by Balloon, cruise continents by Seaplane, or ascend to Orbital Satellite to scan all 197 nations.</p>
           <div class="v-welcome-crafts" role="group" aria-label="Choose starting altitude">
             <button type="button" class="v-welcome-craft-chip" data-action="welcome-start-craft" data-welcome-craft="ship">
-              <strong>⛵ Caravel</strong>
+              <strong>${voyageIcon('ship', 17)} Caravel</strong>
               <span>Oceans &amp; Straits</span>
             </button>
             <button type="button" class="v-welcome-craft-chip" data-action="welcome-start-craft" data-welcome-craft="balloon">
-              <strong>🎈 Balloon</strong>
+              <strong>${voyageIcon('balloon', 17)} Balloon</strong>
               <span>Mountain Winds</span>
             </button>
             <button type="button" class="v-welcome-craft-chip" data-action="welcome-start-craft" data-welcome-craft="plane">
-              <strong>✈️ Seaplane</strong>
+              <strong>${voyageIcon('plane', 17)} Seaplane</strong>
               <span>Global Horizon</span>
             </button>
             <button type="button" class="v-welcome-craft-chip is-orbital" data-action="welcome-start-craft" data-welcome-craft="satellite">
-              <strong>🛰️ Satellite</strong>
+              <strong>${voyageIcon('satellite', 17)} Satellite</strong>
               <span>Orbital View</span>
             </button>
           </div>
           <div class="v-welcome-actions">
-            <button type="button" class="v-btn-brass" data-action="dismiss-welcome">🌍 Begin Odyssey</button>
-            <button type="button" class="v-btn-ghost" data-action="welcome-voyages">🧭 Voyages &amp; Challenges</button>
+            <button type="button" class="v-btn-brass" data-action="dismiss-welcome">${voyageIcon('globe', 18)} Begin Odyssey</button>
+            <button type="button" class="v-btn-ghost" data-action="welcome-voyages">${voyageIcon('compass', 18)} Voyages &amp; Challenges</button>
           </div>
           <div class="v-welcome-hint">
             <span class="v-welcome-hint-desktop">WASD / Arrows steer · 1 2 3 4 switch vantage · Enter anchor or scan · Click Earth to explore</span>
-            <span class="v-welcome-hint-touch">Drag brass rudder or tap Earth to steer · Pinch to zoom · Tap 🛰️ Satellite for orbital view</span>
+            <span class="v-welcome-hint-touch">Drag brass rudder or tap Earth to steer · Pinch to zoom · Tap Orbit for satellite view</span>
           </div>
         </div>
       </div>
@@ -1267,7 +1271,7 @@ export class VoyageHUD {
     }
     if (knots <= 0) {
       return {
-        primary: 'Drifting 0 kt',
+        primary: 'Speed 0 kt',
         sub: windBelt,
       };
     }
@@ -1278,7 +1282,7 @@ export class VoyageHUD {
     );
     const windBonus = hasTailwind ? ' · Tailwind' : '';
     return {
-      primary: `${knots} kt · Globe Scale`,
+      primary: `Speed ${knots} kt`,
       sub: `${windBelt}${windBonus}`,
     };
   }
@@ -1336,7 +1340,7 @@ export class VoyageHUD {
         this._el.arrivalSub.textContent = subText;
       }
       if (this._el.arrivalCtaIcon) {
-        this._el.arrivalCtaIcon.textContent = actionIcon;
+        this._el.arrivalCtaIcon.innerHTML = voyageIcon('satellite', 17);
       }
       if (this._el.arrivalCtaLabel) {
         this._el.arrivalCtaLabel.textContent = actionLabel;
@@ -1439,7 +1443,7 @@ export class VoyageHUD {
       this._el.arrivalSub.textContent = subText;
     }
     if (this._el.arrivalCtaIcon) {
-      this._el.arrivalCtaIcon.textContent = actionIcon;
+      this._el.arrivalCtaIcon.innerHTML = voyageIcon(craft.id === 'ship' ? 'anchor' : craft.id, 17);
     }
     if (this._el.arrivalCtaLabel) {
       this._el.arrivalCtaLabel.textContent = actionLabel;
@@ -1503,7 +1507,7 @@ export class VoyageHUD {
   }
 
   showSighting(sighting) {
-    if (this._disposed || !sighting || !this._el.sightingToast) return;
+    if (this._disposed || this._lastCraftId === 'satellite' || !sighting || !this._el.sightingToast) return;
 
     const now = Date.now();
     const isString = typeof sighting === 'string';
@@ -1723,7 +1727,7 @@ export class VoyageHUD {
 
   setSunModeUI(mode) {
     const cfg = SUN_MODES[String(mode || 'daylight').toLowerCase()] || SUN_MODES.daylight;
-    if (this._el.sunIcon) this._el.sunIcon.textContent = cfg.icon;
+    if (this._el.sunIcon) this._el.sunIcon.innerHTML = voyageIcon(cfg.icon);
     if (this._el.sunBtn) {
       this._el.sunBtn.title = cfg.title;
       this._el.sunBtn.setAttribute('aria-label', cfg.title);
@@ -1744,7 +1748,7 @@ export class VoyageHUD {
 
   setMuteUI(muted) {
     const isMuted = Boolean(muted);
-    if (this._el.muteIcon) this._el.muteIcon.textContent = isMuted ? '🔇' : '🔊';
+    if (this._el.muteIcon) this._el.muteIcon.innerHTML = voyageIcon(isMuted ? 'muted' : 'sound');
     if (this._el.muteBtn) {
       this._el.muteBtn.classList.toggle('is-muted', isMuted);
       this._el.muteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
@@ -1881,15 +1885,15 @@ export class VoyageHUD {
         if (mode === 'orbital') {
           const nationPart = countryName ? ` · <strong>${escapeHtml(countryName)}</strong>` : '';
           this._el.portBannerText.innerHTML =
-            `🛰️ Orbital Scan${nationPart}`;
+            `${voyageIcon('satellite', 17)} Orbital Scan${nationPart}`;
         } else if (mode === 'preview') {
           const nationPart = countryName ? ` · <strong>${escapeHtml(countryName)}</strong>` : '';
           this._el.portBannerText.innerHTML =
-            `📖 Preview${nationPart}<span class="v-banner-extra"> · Travel to earn a stamp</span>`;
+            `${voyageIcon('logbook', 17)} Preview${nationPart}<span class="v-banner-extra"> · Travel to earn a stamp</span>`;
         } else if (mode === 'logbook') {
           const nationPart = countryName ? ` · <strong>${escapeHtml(countryName)}</strong>` : '';
           this._el.portBannerText.innerHTML =
-            `📖 Logbook${nationPart}<span class="v-banner-extra"> · Stamped</span>`;
+            `${voyageIcon('logbook', 17)} Logbook${nationPart}<span class="v-banner-extra"> · Stamped</span>`;
         } else {
           const craftId = portMeta?.craft || portMeta?.craftId || this._lastCraftId;
           const craft = CRAFT_META[craftId] || CRAFT_META.ship;
@@ -1900,7 +1904,7 @@ export class VoyageHUD {
               ? '<span class="v-banner-extra"> · New Stamp Earned</span>'
               : '';
           this._el.portBannerText.innerHTML =
-            `Arrived via <strong>${craft.icon} ${escapeHtml(craft.name)}</strong>` +
+            `Arrived via <strong>${voyageIcon(craft.id, 17)} ${escapeHtml(craft.name)}</strong>` +
             (nation ? ` · ${escapeHtml(nation)}` : '') +
             stampText;
         }
@@ -1918,13 +1922,8 @@ export class VoyageHUD {
               explicitCraft !== 'ship' &&
               explicitCraft !== 'plane' &&
               LANDLOCKED_ISO2.has(iso2));
-          const descendIcon = explicitCraft === 'plane'
-            ? '✈️'
-            : isLandlocked
-              ? '🎈'
-              : '⛵';
-          const craft = explicitCraft === 'plane' ? 'Seaplane' : isLandlocked ? 'Balloon' : 'Caravel';
-          this._el.portDescendBtn.textContent = `${descendIcon} Take ${craft}`;
+          const vehicle = CRAFT_META[explicitCraft === 'plane' ? 'plane' : isLandlocked ? 'balloon' : 'ship'];
+          this._el.portDescendBtn.innerHTML = `${voyageIcon(vehicle.id, 16)} Take ${vehicle.shortLabel}`;
           this._el.portDescendBtn.title = isLandlocked
             ? `Descend by Hot-Air Balloon over ${countryName || iso2}`
             : `Descend from orbit to explore ${countryName || iso2}`;

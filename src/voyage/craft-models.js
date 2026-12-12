@@ -4162,7 +4162,7 @@ export class VoyageCraftFleet {
   // ===========================================================================
 
   _updateSatScanSurface(t, scanRingScale, nightGlow) {
-    if (!this._craftRoot.visible || this._satScanFade <= 0.005) {
+    if (this.browsingPlaces || !this._craftRoot.visible || this._satScanFade <= 0.005) {
       this._satScanSurfaceGroup.visible = false;
       return;
     }

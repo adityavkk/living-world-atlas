@@ -452,7 +452,7 @@ export function paintStoryMapPlate(canvas, {
   ctx.save();
   for (const node of (placedVignettes || [])) {
     const startX = node.px;
-    const startY = node.py - 8;
+    const startY = node.py + (node.trueY - node.py > 20 ? 8 : -8);
     const dist = Math.hypot(startX - node.trueX, startY - node.trueY);
     if (dist <= 16) continue;
     const midX = (startX + node.trueX) * 0.5 + (startY - node.trueY) * 0.05;
@@ -465,9 +465,8 @@ export function paintStoryMapPlate(canvas, {
     ctx.quadraticCurveTo(midX, midY, node.trueX, node.trueY);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(78, 56, 41, 0.62)';
-    ctx.lineWidth = 1.35;
-    ctx.setLineDash([3.5, 3]);
+    ctx.strokeStyle = 'rgba(102, 59, 34, 0.84)';
+    ctx.lineWidth = 1.65;
     ctx.beginPath();
     ctx.moveTo(startX, startY);
     ctx.quadraticCurveTo(midX, midY, node.trueX, node.trueY);

@@ -444,6 +444,10 @@ body.living-world-spread .v-port-banner {
   transform: scale(1.12);
 }
 
+/* Keep the label on the far side of the illustration so the leader
+   remains visible between the picture and its exact coastal anchor. */
+.lw-vignette.lw-caption-above { flex-direction: column-reverse; }
+
 .lw-art-svg {
   display: block;
 }

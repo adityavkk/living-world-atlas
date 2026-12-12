@@ -88,6 +88,19 @@ function parisBanks(put, level, density) {
     const slope = x => -Math.atan((seine(x+0.001)-seine(x-0.001))/0.002);
     const xBoat = direction < 0 ? -0.18 : 0.246;
     excursion(frame(put,xBoat,seine(xBoat),slope(xBoat),1,level),true,full);
+    // Follow the river around both bends beyond the central bridges.
+    // Thin the paving and trees with distance instead of ending at the bridge.
+    for (const side of [-1,1]) for (let i=0;i<21;i++) {
+      const x=direction*(.467+i*.045), yaw=slope(x);
+      const part=frame(put,x,seine(x)+.078*side,yaw,-side,level);
+      const width=.047/Math.cos(yaw);
+      part(0xb69d81,0,.004,0,width,.025,.022);
+      part(0xdbcdb4,0,.017,-.009,width,.0025,.04);
+      if (i%2===0) {
+        part(0x57473a,0,.028,-.019,.004,.024,.004);
+        part(0x57703a,0,.044,-.019,.014,.015,.014,'crown');
+      }
+    }
     for (const side of [-1,1]) for (let i=0;i<count;i++) {
       const x=direction*(0.028+(i+0.5)*step), yaw=slope(x);
       const part=frame(put,x,seine(x)+0.076*side,yaw,-side,level);
