@@ -14,7 +14,8 @@ import {
 } from '../src/globe/landmark-models.js';
 import { BESPOKE_RULES } from '../src/globe/models/classifier.js';
 import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/registry.js';
-import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
+import { mammal, flock } from '../src/globe/models/forest-fauna.js';
+import { MATERIAL_SPECS, NIGHT_GLOW_SPECS, getMat } from '../src/globe/models/materials.js';
 import { batchTurntable, mergeMeshBucketToGeometry } from '../src/globe/models/batching.js';
 import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { semonkongWidth } from '../src/globe/landmark-waterways.js';
@@ -322,11 +323,17 @@ function checkLandscape(landmark, country, model, label) {
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
   if (model.modelId==='belgrade_fort'||landscape.castle==='gauja') checkRiverViews(landscape,model,landmark.name);
   const ground = landscape.terrainHeight;
+  if (/^To-Sua/.test(landmark.name)) {
+    assert(ground(.21,0)<.01 && Math.abs(landscape.heightAt(.21,0)-.01216)<1e-5, label+' Pacific missing');
+    assert(ground(-.16,0)>.042,label+' lava shelf missing');
+  }
   const rivers=model.group.userData.rivers;
   if (rivers) {
     forestOutlets++;
     const anchors=/SGang/.test(landmark.name)?[[-72,6],[-35,1],[6,9],[55,0]]:
-      /Dja Faunal/.test(landmark.name)?[[-27,17],[33,22]]:[];
+      /Dja Faunal/.test(landmark.name)?[[-27,17],[33,22]]:
+      /Manuel Antonio/.test(landmark.name)?[[-81,8]]:
+      /Kinabatangan/.test(landmark.name)?[[-71,98],[-30,112]]:[];
     const scale=siteProportions(model.modelId,model.form);
     for(const [u,v] of anchors)for(const dx of [-8,8])for(const dz of [-8,8]){
       const x=(u+dx)*scale.width/1000,z=(v+dz)*scale.depth/1000;
@@ -884,8 +891,23 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
     }
   }
 }
+// Inspect the actual material choices for every forest animal. A colour
+// swatch that looks right at globe scale can pick up tiles in close-up.
+function checkAnimalFinish(key) {
+  assert(MATERIAL_SPECS[key], 'Unknown wildlife material '+key);
+  const finish=getMat('diorama',key).customProgramCacheKey();
+  assert(!['tile','masonry'].includes(finish),'Architecture finish on wildlife '+key);
+  return {rotation:{set(){}}};
+}
+const anatomy={
+  oval:(x,z,y,w,d,h,key)=>checkAnimalFinish(key),
+  truss:(from,to,w,d,key)=>checkAnimalFinish(key)
+};
+for(const species of ['orangutan','chimp','gorilla','indri','panda','gibbon','capuchin','sloth',
+    'elephant','hippo','bison','ibex','jaguar','okapi']) mammal(anatomy,species,0,0,0);
+for(const species of ['monarch','bat','hornbill','blackParrot','parrot']) flock(anatomy,species,0,0,0,4);
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,85);
+assert.equal(viewpoints.length,95);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);

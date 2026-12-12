@@ -1,3 +1,4 @@
+import { woodlandLayer } from './landmark-woodland.js';
 import { desertHorizon, forestWaterways } from './landmark-wild-terrain.js';
 import { volcanicProfileId } from './models/volcanic-profiles.js';
 import { islandCoast } from './landmark-island-coasts.js';
@@ -276,14 +277,14 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId))));
   const plaza = !customCoast && !vigan && !mountainTown && !bock && !lekki && !bratislava && !yerevan && !modern && !/maputo central/i.test(landmark.name) && modelId !== 'pagoda_temple' && !urbanMosque && !adobe && !coast && !dry && !mountain && !savanna && (town ||
     /temple|mahal|mosque|pagoda|plaza|parthenon/.test(modelId));
-  const seaLevel = rivers ? level-.00042 : castle ? castle.datum : monaco ? -.034 : mapped==='bruges' ? .017 : bock ? .013 : channel ? level-0.0004 : waterBase ? level + 0.00016 : 0.0003;
+  const seaLevel = island?.garden ? .01216 : rivers ? level-.00042 : castle ? castle.datum : monaco ? -.034 : mapped==='bruges' ? .017 : bock ? .013 : channel ? level-0.0004 : waterBase ? level + 0.00016 : 0.0003;
   const phase = random() * Math.PI * 2;
   const habitat = habitatFor(landmark,country,model,biome,phase);
   const group = new THREE.Group();
   const river = bock || soroca || bratislava || paris || agra || /giza_pyramids|karnak_temple|abu_simbel|st_basils/.test(modelId);
   const bay = /christ_redeemer|statue_liberty|golden_gate|table_mountain/.test(modelId);
   const waterways=rivers && forestWaterways(rivers,siteProportions(modelId,model.form),level,phase);
-  const sea = !!rivers || (castle ? castle.sea : site ? site.sea : royal || winter || beirut || riga || palace || vaduz || townWater.has(mapped) || dunes || coastalPeak || skellig || !!channel || brunei || mekong || coast || canyon || river || bay);
+  const sea = !!island?.garden || !!rivers || (castle ? castle.sea : site ? site.sea : royal || winter || beirut || riga || palace || vaduz || townWater.has(mapped) || dunes || coastalPeak || skellig || !!channel || brunei || mekong || coast || canyon || river || bay);
   const density = [0.48, 0.8, 1][quality];
   const style = capeCoast ? 'veranda' : bock || quebec ? 'mansard' : brunei ? 'kampong' : bukhara ? 'bukhara' : nisa ? 'kopet_dag' : districtStyle(country, landmark, modelId, biome);
   const windows = { value: 0 };
@@ -625,13 +626,15 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
   const volcanicSoil = (volcanicId || volcano) && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
-  const segments = tidal?.segments?.(quality) ?? (quality === 0 && !canyon && !falls ? 128 : 180);
+  const segments = tidal?.segments?.(quality) ?? ((waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
   const terrain = new THREE.PlaneGeometry(5.6, 5.6, segments, segments);
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
   const colors = new Float32Array(p.count * 3);
   // Concentrate samples near the site, keeping the distant peaks inexpensive.
-  const warp = a => a * (0.28 + 0.72 * abs(a) / 2.8);
+  const inner = waterways || island?.garden ? .146 : .28;
+  const outer = (1-inner)/2.8;
+  const warp = a => a * (inner + outer * abs(a));
   for (let i = 0; i < p.count; i++) {
     const x = warp(p.getX(i)), z = warp(p.getZ(i)), r = hypot(x, z);
     const y = reliefAt(x, z);
@@ -698,7 +701,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       if(waterways.coast)tint.lerp(sand,.78*bank);
       else tint.setHex(habitat.soil).lerp(sand,.17*bank);
     }
-    if(island?.garden && y>seaLevel+.018) tint.setHex(0x699549);
+    if(island?.garden) tint.setHex(y<seaLevel+.029 ? 0x302f35 : 0x70a658);
     if (volcanicId==='virunga') tint.setHex(y<.051?0x6f904d:y<.165?0x386448:0x5c7650);
     desert?.tint(tint,x,z,y);
     mineral?.tint(tint,x,z,y);
@@ -717,7 +720,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   // The analytic relief can be higher than the low-detail mesh on a ridge.
   const stride = segments + 1;
   function cell(value) {
-    const original = (Math.sqrt(0.28 ** 2 + 4 * 0.72 / 2.8 * abs(value)) - 0.28) / (2 * 0.72 / 2.8);
+    const original = (Math.sqrt(inner ** 2 + 4 * outer * abs(value)) - inner) / (2 * outer);
     const unit = 0.5 + Math.sign(value) * original / 5.6;
     return max(0, min(segments - 1, Math.floor(unit * segments)));
   }
@@ -898,7 +901,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
   }
   if (merv) mervEarthworks(put, height, random);
-  const wildlife = model.variant==='turtle_beach' ? 'turtle' : mineral && /etosha/i.test(landmark.name) ? 'elephant' : modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
+  const wildlife = /^Kinabatangan/.test(landmark.name) ? 'elephant' : model.variant==='turtle_beach' ? 'turtle' : mineral && /etosha/i.test(landmark.name) ? 'elephant' : modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
   if (mekong) alongMekong(put, height, luang, random);
   if (harbor && !site && !customCoast) harborFront(put, random, seaLevel, height);
   if (modelId === 'geiranger') addFjordCliffs(group, put, quality, sculpture, caps);
@@ -947,14 +950,14 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (sea && y < seaLevel + (channel ? 0.00038 : 0.0035)) continue;
     if (island || volcanicId) {
       const h=(island?.garden?.82:island?.66:.79)*(.009+(.009+.005*sin(17*x-10*z)+.006*random())*random());
-      if(island?.garden && z>.104 && abs(x)<.094)continue;
-      if (sea && y<seaLevel+.018 && habitat.crown==='palm' && random()<.095) {
+      if(island?.garden && (x>.08 || y<seaLevel+.037 || z>.104 && abs(x)<.094))continue;
+      if (island?.garden && r<.48 && i%8===0 || sea && y<seaLevel+.018 && habitat.crown==='palm' && random()<.095) {
         plant(stand,x,y,z,.004,a,r);
       } else {
         put('trunk',0x543b2b,x,y+h*.3,z,.001,h*.66,.001);
         if(r<.32 && quality>0 && i%3===0)
           put('leafSprays',0x497b37,x,y+h*.74,z,h*.89,h*.83,h*.89,a);
-        put(r<.56&&quality>0?'leaves':'crown',pick([0x254e32,0x456b37,0x528142,0x728937,0x306940]),x,y+h*.7,z,h*.72,h*.65,h*.72,a);
+        put(i%4 ? 'rainCrown' : 'deciduous',pick([0x254e32,0x456b37,0x528142,0x728937,0x306940]),x,y+h*.7,z,h*.72,h*.65,h*.72,a);
       }
       continue;
     }
@@ -1097,7 +1100,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
   }
   for (const [kind, parts] of kinds) {
-    const layer = forestLayer(kind, density);
+    const layer = woodlandLayer(kind, density) ?? forestLayer(kind, density);
     const geometry = layer?.geometry ?? (kind === 'leaves' ? streetCanopy() :
       kind === 'pine' ? new THREE.ConeGeometry(1, 1, 7) :
       kind === 'sail' ? new THREE.ConeGeometry(1, 1, 3) :
@@ -1221,7 +1224,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     soroca ? 'Circular limestone fortress beside a bend of the Dniester.' :
     nisa ? 'Earthen ramparts below the Kopet Dag mountains with the marble skyline of Ashgabat beyond.' :
     simien ? 'Green Afroalpine escarpments, steep ravines and low highland vegetation.' : null;
-  return { group, caps, biome, castle:castle?.id, mapped, clearance:skyline?.finish(kinds), enclose:skyline?.enclose, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, vaduz, bearing: startYaw, tilt: startTilt,
+  return { group, caps, biome, clearAir: !!desert, castle:castle?.id, mapped, clearance:skyline?.finish(kinds), enclose:skyline?.enclose, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, vaduz, bearing: startYaw, tilt: startTilt,
     seafront, district: town ? style : null,
     surface, terrainHeight: height,
     heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),

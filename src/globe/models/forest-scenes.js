@@ -59,10 +59,20 @@ const forests = {
     grove('oak',3,42,17,83,46,79);
     flowers(-16,69,12,'violetBloom',8);
   },
-  Dja({grove,river,stem,flowers}) {
+  Dja({grove,river,stem,flowers,truss,birds}) {
     river([-12,49,79,51,-15],23);
-    grove('kapok',5,-61,-42,52,-69,145);
-    grove('rain',5,-51,-8,46,1,79);
+    // The river curls around a buttressed emergent with trailing lianas.
+    stem(-36,-38,11,184,'kapok');
+    grove('rain',5,3,-62,65,-48,102);
+    for(let i=0;i<6;i++) {
+      let a=[-63+i*10,-32,131+9*Math.sin(i)];
+      for(let j=1;j<=8;j++){
+        const b=[a[0]+3*Math.sin(j*.9+i),-32+j*2,131+9*Math.sin(i)-j*(8+i)];
+        truss(a,b,1.4,1.6,'forestDark');
+        a=b;
+      }
+    }
+    birds('hornbill',51,17,117,2);
     for(const [x,z,h] of [[-27,17,76],[33,22,59]]){
       stem(x,z,11,h,'fan');
       flowers(x+8,z+5,12,'coralPink',4);
@@ -84,22 +94,26 @@ const forests = {
       truss([x-34,-27,40],[x+34,-27,40],6,6,'woodWarm');
     }
     for(const [x,z,h,num] of [[-72,6,62,2],[-35,1,112,3],[6,9,93,3],[55,0,127,4]]){
-      const timber=num===3?'woodWarm':'cocoaHill';
-      round(x,z,10,7,h,timber,11);
+      const timber=num===3?'agedCedar':'cedarHeart';
+      round(x,z,10,7,h,timber,10);
+      // Weathered shafts and low-relief ovoid recesses in bare wood.
+      for(let i=0;i<5;i++) {
+        const a=i*1.22, dx=Math.sin(a),dz=Math.cos(a);
+        truss([x+9.6*dx,z+9.6*dz,12],[x+7*dx,z+7*dz,h-9*Math.sin(a)],.74,1,'cedarHeart');
+      }
       for(let j=0;j<num;j++){
         const y=18+j*(h-8)/num,w=9.5-j*.49;
         const beak=(j+num)%2;
-        oval(x,z+6,y+10,w,6,11,timber);
+        oval(x,z+4,y+10,w,5,11,timber);
         for(const s of [-1,1]){
-          oval(x+s*w*.47,z+10,y+13,4,2.1,2.95,'woodDark');
-          oval(x+s*w*.48,z+11.1,y+13,2.8,1.5,1.92,'travertine');
-          oval(x+s*w*.48,z+12.4,y+13,1.28,.6,1.57,'archShadow');
-          truss([x+s,z+10,y+16],[x+s*w,z+6,y+18],2.3,3,timber);
-          if(ctx.hi)oval(x+s*w*.69,z+8,y+7,2,1.8,3,'terracottaDk');
+          oval(x+s*w*.45,z+8,y+13,3.4,1.5,1.98,'cedarHollow');
+          oval(x+s*w*.46,z+8.8,y+13,2.3,1,1.13,timber);
+          truss([x+s,z+10,y+15],[x+s*w,z+6,y+17],2.3,3,timber);
+          if(ctx.hi)truss([x+s*7,z+6,y+9],[x+s*5,z+8,y+5],1.2,1.5,'cedarHeart');
         }
-        truss([x,z+11,y+14],[x,z+13+beak*5,y+8],3.5,4,'woodWarm');
-        oval(x,z+11,y+4,6,1.5,2.1,'woodDark');
-        slab(x,z+12,y+4,8,1.4,1,'terracottaDk');
+        truss([x,z+10,y+14],[x,z+12+beak*5,y+8],3.5,4,'agedCedar');
+        oval(x,z+8,y+4,5.9,1.5,1.7,'cedarHollow');
+        slab(x,z+9,y+4,8,1.4,1,timber);
       }
       if(num===3)for(const s of [-1,1])round(x+s*4,z,h+8,1.8,7,timber,3);
     }
@@ -137,10 +151,17 @@ const forests = {
     bridge([[-81,-5,138],[4,41,98],[86,23,133]],19,16,true);
     for(const x of [-72,-24,34,71]) flowers(x,58,12,'cherryBlossom');
   },
-  'Manuel Antonio'({grove,river,rock}) {
+  'Manuel Antonio'({grove,river,rock,animal,stem,truss}) {
     river([83,42,28,47,73],13,true);
-    grove('rain',7,-84,-57,79,-46,108);
-    grove('fan',3,-78,11,5,-27,93);
+    grove('fan',3,28,-53,72,-27,95);
+    stem(-64,-18,11,136,'rain');
+    stem(18,-27,11,116,'rain');
+    truss([-64,-18,53],[-45,6,67],7,6,'woodDark');
+    truss([-45,6,67],[10,6,67],5,5,'woodDark');
+    truss([10,6,67],[18,-27,68],5,6,'woodDark');
+    animal('sloth',-25,6,.91,44);
+    animal('capuchin',-17,6,-.78,69);
+    animal('capuchin',-81,8,.61);
     rock(78,60,16,33,21,24,'granite');
     rock(49,77,14,17,11,11,'graniteLt');
   },
@@ -276,11 +297,17 @@ const forests = {
     truss([-58,32,53],[43,22,80],8,8,'woodDark');
     animal('indri',-9,28,0.94,67);
   },
-  Kinabatangan({grove,river,animal,birds}) {
+  Kinabatangan({grove,river,animal,birds,truss,stem}) {
     river([-24,54,74,44,-33],21);
-    grove('kapok',4,-60,-54,38,-63,134);
-    animal('orangutan',-7,8,1.08);
-    animal('elephant',-65,76,0.69);
+    stem(-45,-13,11,161,'kapok');
+    stem(45,-44,11,118,'rain');
+    grove('wax',3,58,-79,81,-41,92);
+    truss([-45,-13,71],[-36,4,92],7,7,'woodDark');
+    truss([-36,4,92],[8,4,92],5,5,'woodDark');
+    truss([8,4,92],[45,-44,73],5,5,'woodDark');
+    animal('orangutan',-6,4,.88,39);
+    animal('elephant',-71,98,.68);
+    animal('elephant',-30,112,.34);
     birds('hornbill',54,36,106,2);
   },
   Monarch({grove,birds}) {
@@ -374,11 +401,16 @@ const forests = {
     grove('fan',2,-57,64,51,68,85);
     birds('blackParrot',6,58,125,2);
   },
-  'Tiwai Island'({grove,animal,river}) {
+  'Tiwai Island'({stem,animal,river,truss,flowers}) {
     river([-46,47,75,33,-5],26);
     river([-41,-66,-92,-65,-4],13);
-    grove('rain',5,-59,-22,57,-31,143);
-    animal('chimp',12,1,-0.85);
+    stem(-46,-32,11,127,'rain');
+    stem(40,-27,11,93,'rain');
+    truss([-46,-32,42],[-9,-15,50],7,9,'woodDark');
+    truss([-9,-15,50],[40,-27,38],6,7,'woodDark');
+    animal('chimp',4,17,-.78);
+    animal('chimp',-22,-21,.48,51);
+    flowers(36,6,12,'ochrePlaza',4);
   },
   Tacugama({grove,animal,truss,ridge}) {
     ridge('rolling',-43,-45,67,119);

@@ -126,7 +126,7 @@ export function lampGlow(group, lamps, height, seaLevel, time) {
 // receive identical displacement. The lower leaves sit in the crown's shade.
 export function streetCanopy() {
   const source = new THREE.IcosahedronGeometry(1, 0).attributes.position;
-  const vertices = [], colors = [];
+  const vertices = [], colors = [], normals = [];
   for (let branch=0; branch<7; branch++) {
     const angle = branch * 2.4;
     const a = Math.cos(angle), b = Math.sin(angle);
@@ -138,6 +138,10 @@ export function streetCanopy() {
       const r = radius*(1+0.18*Math.sin(u*13+v*97+w*51+angle));
       const y = centerY + v*r;
       vertices.push(a*spread + (u*a-w*b)*r, y, b*spread + (w*a+u*b)*r);
+      // Shade from the centre of each spray. Blend toward the axis of
+      // the complete crown so adjacent branches share a canopy of light.
+      const normal=new THREE.Vector3(u*a-w*b+.54*a,v+.71*y,w*a+u*b+.54*b).normalize();
+      normals.push(normal.x,normal.y,normal.z);
       const light=0.84+0.41*y+0.11*a;
       colors.push(light*(1+0.11*y),light,light*0.94);
     }
@@ -145,7 +149,7 @@ export function streetCanopy() {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geometry.computeVertexNormals();
+  geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   return geometry;
 }
 

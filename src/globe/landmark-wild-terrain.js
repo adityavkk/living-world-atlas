@@ -25,7 +25,10 @@ export function forestWaterways(survey, scale, level, phase) {
       shore=min(shore,(beach?bank:abs(bank))-channel-far);
     }
     const forest=level+.0003+smoothstep(r,.125,.29)*max(.006,y+.015);
-    return lerp(level-.013,forest,smoothstep(shore,-.013,.008));
+    // Keep the waterline in the nearly linear section of the bank.
+    // A flat shelf at sea level turns coarse triangles into jagged inlets.
+    const land=shore*.78+.002;
+    return level+Math.max(-.013,Math.min(forest-level,land));
   }
   return {terrain, coast};
 }

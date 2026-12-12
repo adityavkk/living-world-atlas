@@ -12,6 +12,20 @@ const MAT_POOLS = {
 // =============================================================================
 
 export const MATERIAL_SPECS = {
+  cedarHeart:      { color: 0x796554, roughness: 0.98, metalness: 0 },
+  cedarHollow:     { color: 0x4a4139, roughness: 0.97, metalness: 0 },
+  agedCedar:       { color: 0x9b8770, roughness: 0.98, metalness: 0 },
+  whaleSkin:       { color: 0x43586b, roughness: 0.38, metalness: 0 },
+  furSable:         { color: 0x312726, roughness: 0.96, metalness: 0 },
+  furInk:           { color: 0x140f11, roughness: 0.96, metalness: 0 },
+  furUmber:         { color: 0x56403a, roughness: 0.96, metalness: 0 },
+  furCream:         { color: 0xebe2cb, roughness: 0.96, metalness: 0 },
+  furTawny:         { color: 0xa88460, roughness: 0.96, metalness: 0 },
+  furAsh:           { color: 0x8e8b84, roughness: 0.96, metalness: 0 },
+  furRusset:        { color: 0xb95221, roughness: 0.96, metalness: 0 },
+  furSlate:         { color: 0x565759, roughness: 0.96, metalness: 0 },
+  furPearl:         { color: 0xc7c0b2, roughness: 0.96, metalness: 0 },
+  furHoney:         { color: 0xcd8735, roughness: 0.96, metalness: 0 },
   bedrock:         { color: 0xffffff, roughness: 0.91, metalness: 0 },
   scrub:           { color: 0xffffff, roughness: 0.92, metalness: 0 },
   marble:          { color: 0xf7f3eb, roughness: 0.40, metalness: 0.04 },
@@ -125,6 +139,10 @@ float grain(vec3 p) {
 `;
 
 const FINISH = {
+  pelage: `
+    float nap=grain(p * vec3(1730., 480., 1670.));
+    float fine=1.-smoothstep(.75, 2., length(fwidth(p))*1570.);
+    diffuseColor.rgb *= 1.+.12*weather+.14*grit+.24*nap*fine;`,
   bedrock: `
     // Inclined strata and short weathered cracks in object space.
     float ledge = dot(p, vec3(-112., 1270., 73.)) + 2.2*weather + .36*grit;
@@ -170,7 +188,7 @@ FINISH.tile = courses(true);
 FINISH.masonry = courses(false);
 
 function applyStudioFinish(mat, key) {
-  const finish = key === 'bedrock' || key === 'scrub' ? key : key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
+  const finish = key.startsWith('fur') ? 'pelage' : key === 'bedrock' || key === 'scrub' ? key : key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
     ROCK.has(key) ? 'rock' : LEAVES.has(key) ? 'leaf' : TILE.has(key) ? 'tile' :
     key === 'verdigris' ? 'copper' : METAL.has(key) ? 'metal' :
     key === 'marble' || key === 'marbleWarm' ? 'marble' : null;

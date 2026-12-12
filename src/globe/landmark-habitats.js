@@ -120,22 +120,24 @@ export function plant({ put, pick, random, habitat },x,y,z,size,a,r) {
   if (crown !== 'scrub') put('trunk',crown==='canopy'?0x684b36:0x5b432f,x,y+h*0.34,z,size*0.165,h*1.05,size*0.165);
   if (crown==='fir' || crown==='cypress') {
     const w=size*(crown==='fir'?0.77:0.38);
-    put('pine',shade,x,y+h*0.75,z,w,h*1.17,w);
-    if (close) put('pine',pick(greens),x,y+h*1.1,z,w*0.71,h*0.96,w*0.71);
+    put('firBoughs',shade,x,y+h*0.75,z,w,h*1.17,w);
+    if (close) put('firBoughs',pick(greens),x,y+h*1.1,z,w*0.71,h*0.96,w*0.71);
   } else if (crown==='palm' && close) {
     for(let j=0;j<6;j++) {
       const yaw=a+j*Math.PI/3, span=size*0.78;
-      put('crown',pick(greens),x+cos(yaw)*span,y+h,z-sin(yaw)*span,span*1.45,span*0.21,span*0.49,yaw,0.1+0.25*sin(j*5));
+      put('frond',pick(greens),x+cos(yaw)*span,y+h,z-sin(yaw)*span,span*1.45,span*0.21,span*0.49,yaw,0.1+0.25*sin(j*5));
     }
   } else {
     const broad = crown==='acacia' || crown==='palm';
     const w = size*(broad?1.45:crown==='canopy'?1.36:1), depth = size*(broad?0.38:crown==='scrub'?0.62:0.89);
-    put('crown',shade,x,y+h*0.95,z,w,depth,w*0.93,a);
+    const canopy=broad || crown==='scrub' ? 'umbrella' :
+      crown==='canopy' || crown==='mangrove' ? 'rainCrown' : 'deciduous';
+    put(canopy,shade,x,y+h*0.95,z,w,depth,w*0.93,a);
     if (!close) return;
     const lobes = crown==='canopy' ? 4 : 2;
     for(let j=0;j<lobes;j++) {
       const b=a+j*2.4, u=x+cos(b)*w*0.65, v=z+sin(b)*w*0.65;
-      put('crown',pick(greens),u,y+h*(0.9+0.17*sin(b)),v,w*0.68,depth*0.71,w*0.65,b);
+      put(canopy,pick(greens),u,y+h*(0.9+0.17*sin(b)),v,w*0.68,depth*0.71,w*0.65,b);
       if (crown==='mangrove') put('trunk',0x523e2e,u,y+h*0.23,v,size*0.1,h*0.8,size*0.1,b,0.44);
     }
   }

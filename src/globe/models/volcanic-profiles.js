@@ -16,7 +16,7 @@ const tints={
   pitons:[0x618c48,0x205441,0x736e58],
   virunga:[0x729453,0x265c40,0x756d60]
 };
-function tintSurface(geometry,id) {
+export function tintSurface(geometry,id) {
   if(geometry.attributes.color)return;
   const [base,wall,crest]=tints[id].map(c=>new Color(c)),c=new Color();
   const {position,normal}=geometry.attributes;
@@ -26,9 +26,9 @@ function tintSurface(geometry,id) {
     const slope=1-normal.getY(i);
     const n=sin(.09*x+.06*z)+.5*cos(.24*z-.13*x);
     if(id==='rum'){
-      const bed=y+.07*x+2*n;
-      c.copy(base).lerp(wall,smooth((y-23)/21))
-        .lerp(crest,.49*smooth((bed-61)/42)+.13*sin(.36*bed)+.14);
+      const bed=y+.07*x+.62*n;
+      c.copy(base).lerp(wall,smooth((y-20)/10))
+        .lerp(crest,.42*smooth((bed-61)/42)+.11*sin(.25*bed)+.23+.065*cos(.87*bed));
     }else if(id==='alma'){
       c.copy(base).lerp(wall,smooth((y-34)/34)).lerp(crest,smooth((y-66+5*n)/26));
     }else{
@@ -78,8 +78,8 @@ const cones=[
 
 // Karisimbi through Muhabura. The lower foreground cones have notched
 // rims and share a saddle with the higher mountain range behind them.
-const chain=[[-91,-21,59,63,48,.21],[-51,-57,83,79,96,.17],[-6,-5,77,74,64,.32],
-  [31,-70,63,57,72,.24],[74,-24,70,86,78,.23]];
+const chain=[[-93,-14,68,75,46,.16],[-54,-58,88,81,90,.16],[-9,-4,87,70,57,.27],
+  [24,-77,73,59,64,.19],[72,-25,77,90,76,.21]];
 
 // A broad, ribbed apron surrounds each summit. The windward lip
 // drops into the crater, exposing its inner wall from the valley.
@@ -88,15 +88,16 @@ function virunga(x,z) {
   for(const [cx,cz,w,d,rise,rim] of chain) {
     const u=(x-cx)/w,v=(z-cz)/d,b=atan2(v,u),t=hypot(u,v);
     const rib=sin(6*b+.85*t)+.5*sin(b*13-2*t)+.23*cos(23*b+t);
-    const r=t*(1+.052*rib+.045*cos(3*b));
-    const crest=1+(.022*rib-.055*sin(b))*smooth(t/rim);
+    const r=t*(1+(.03+.054*smooth((t-rim)/.36))*rib+.052*cos(3*b));
+    const crest=1+(.024*sin(3*b+cx)-.048*sin(b))*smooth(t/rim);
     const flank=crest*max(0,1-max(0,r-rim))**1.62;
     const bowl=(.65-1.2*rim)*.46*smooth((rim-r)/(.62*rim));
     const height=rise*(flank-bowl)*(.91+.09*smooth(t/rim));
     const join=max(0,10-abs(h-height));
     h=max(h,height)+join*join/40;
   }
-  return 6+h+12*hill(x/112,(z+34)/68);
+  const spurs=17*hill((x+72)/29,(z-41)/56)+13*hill((x-66)/38,(z-52)/48);
+  return 5+h+spurs+12*hill(x/112,(z+34)/68);
 }
 
 // The two lava domes have different crest lengths and leaning axes.
@@ -175,17 +176,29 @@ export function volcanicProfile(ctx) {
     return up<.44||n<-.83?'forestDark':n>.77?'emeraldLt':'emerald';
   }
   const ground=profileSurface(ctx,id,terrain,paint);
+  if(id==='virunga'){
+    // Montane forest fades into heath below the rims. Keep a small
+    // clearing between the two spurs at the edge of the bamboo belt.
+    for(let i=0;i<(ctx.hi?500:110);i++){
+      const r=127*sqrt((i+.5)/(ctx.hi?500:110)),a=2.4*i;
+      const x=r*cos(a)+3*sin(i*9),z=r*sin(a)+2*cos(i*7),y=ground(x,z);
+      if(y<17||y>61+9*sin(.08*x)||hypot(x*.88,z-79)<24||z>83&&abs(x)<27)continue;
+      if(abs(ground(x,z+2)-y)>2.6)continue;
+      const size=.76+.23*sin(i*19);
+      if(i%4===0)p.tree(x,z,y-1.6,'tropical',.3*size);
+      else p.rock(x,z,y-.6,4*size,4*size,6*size,i%3?'forestDark':'emerald');
+    }
+    mammal(p,'gorilla',-10,77,ground(-10,77),.36);
+    mammal(p,'gorilla',9,82,ground(9,82),-.21);
+    return true;
+  }
   for(let i=0;i<(ctx.hi?162:68);i++){
     const a=2.4*i,r=30+96*((i*.383)%1),x=cos(a)*r,z=sin(a)*r,y=ground(x,z);
-    if((id==='virunga'||id==='pitons')&&(y>58||abs(ground(x,z+2)-y)>2))continue;
-    if(y<17||y>94||id==='soufriere'&&y>53||id==='virunga'&&z>49&&abs(x)<46)continue;
+    if(id==='pitons'&&(y>58||abs(ground(x,z+2)-y)>2))continue;
+    if(y<17||y>94||id==='soufriere'&&y>53)continue;
     if(island&&y<23&&i%3===1)p.tree(x,z,y-2,'palm',.27);
     else if(i%5===0)p.tree(x,z,y-2,'tropical',.22+.06*cos(i));
     else p.rock(x,z,y-1,4+sin(a),5,4+cos(i),i%3?'emerald':'forestDark');
-  }
-  if(id==='virunga'){
-    mammal(p,'gorilla',-17,76,ground(-17,76),.67);
-    mammal(p,'gorilla',16,83,ground(16,83),-.38);
   }
   if(id==='nevis'||id==='bioko'){
     for(let i=0;i<5;i++) {

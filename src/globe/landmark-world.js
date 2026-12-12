@@ -331,7 +331,7 @@ export class LandmarkWorld {
       this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
     }
     if (this.land.castle) {
-      const distance = { gauja: .764, rova: .51, ghent: .548, nogat: .744, sound: .685, novi: .78 };
+      const distance = { gauja: .764, rova: .51, ghent: .548, nogat: .744, sound: .685, novi: .72, guaita: .589, cesta: .574 };
       this.home = Math.max(this.home, distance[this.land.castle] ?? .613);
     }
     if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
@@ -363,6 +363,7 @@ export class LandmarkWorld {
       this.homeYaw += framing.bearingOffset;
       this.home = Math.max(framing.distance, Math.min(1.52, this.home * 1.065));
     }
+    if (this.land.castle==='novi') this.focusHeight=.058;
     this.focusZ = ['nogat','novi'].includes(this.land.castle) ? .074 : 0;
     if (this.land.mapped==='tartu_university') {
       this.home=Math.max(this.home,.589);
@@ -874,8 +875,8 @@ export class LandmarkWorld {
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
     const approachClearance = this.model.modelId==='eiffel_tower' ? .396*smoothstep(d,.92,1.46) : 0;
-    this.scene.fog.near = Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance));
-    const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
+    this.scene.fog.near = Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));
+    const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' || this.land.clearAir ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28+1.38*approachClearance, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
       this.site.visible && d < 1.34 && !this.free ? Math.max(this.quality.level, this.land.surface?.calm ? 1 : 0) : 0);

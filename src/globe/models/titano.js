@@ -27,13 +27,14 @@ function relief(ctx,tag,stations,depth,green){
       // with talus widening toward the wooded foot of the cliff.
       const spur=w*(6*sin(.108*x)+3*cos(.211*x)+2*cut);
       const shelf=rim+spur,band=.46+.11*sin(x*.048)+cut*.034;
+      const toe=w*(depth+34+6*cos(.066*x)+spur*.55);
       const row=[pt(-115*w,0),pt(-91*w,.29+.06*cut),pt(-rim-9*w,.78,2),
         pt(-rim,1),pt(rim,1),pt(shelf+6*w,.88,2),pt(shelf+9*w,band+.13,5),
         pt(shelf+7*w,band+.08,6),pt(shelf+14*w,band,6),
-        pt(shelf+19*w,.22+.031*cut,9),pt((depth+35)*w,.11,9),pt(111*w,0)];
+        pt(shelf+19*w,.22+.031*cut,9),pt(toe,.08+.045*cos(x*.14),7),
+        pt(w*(116+9*cos(x*.065)),0)];
       strips.join(last,row,['olive','emeraldLt',rock,warm,rock,
-        spur>3?rock:'travertine',cut<0?'graniteLt':warm,rock,
-        spur>0?warm:'graniteLt',cut<0?'olive':rock,'olive']);
+        rock,'graniteLt',rock,spur>0?rock:'graniteLt','olive','olive']);
       last=row;
       continue;
     }
@@ -140,6 +141,15 @@ export function titano(ctx,p){
     p.slab(26,5,102,2,11,16,dark);
     addArchedWall(ctx,.017,.021,.004,.011,.017,rock,.028,.103,.005,PI/2);
   }
+  // Broken blocks at the foot of the escarpment lie in little fans below
+  // the spurs. Vary the size and bedding along the mountain.
+  for(const x of [-103,-87,-44,-35,8,20,74,84,101]){
+    const w=sqrt(1-(x/145)**2),z=(cesta?53:77)*w;
+    const h=6+(summit(x)-11)*.15;
+    p.rock(x,z,12+h*.45,10+4*cos(x),8,h,'limestone');
+    p.rock(x+3,z+8,13,7,7,h*.47,'graniteLt');
+    if(ctx.hi)p.rock(x-6,z+9,13,5,4,h*.28,'olive');
+  }
   for(const [x,z] of (cesta?[[33,63],[39,59],[45,67],[-108,39],[-99,43],[94,-41]]:
     [[73,70],[79,61],[92,59],[-98,55],[-106,49],[-91,63],[57,-85]])){
     p.tree(x,z,13,x%2?'cypress':'broadleaf',.47+.26*cos(x*.72)**2);
@@ -207,15 +217,17 @@ export function petrovaradin(ctx,p){
     [-21,75],[-18,60],[23,60],[30,77],[65,90],[83,55],[74,41],[85,18],
     [98,19],[115,-12],[91,-35],[77,-31],[58,-51],[58,-70],[24,-94],
     [0,-69],[-28,-64],[-46,-81],[-82,-68],[-78,-43],[-89,-24],[-114,0]];
+  const lift=21,start=ctx.group.children.length;
   const strips=terrainStrips(ctx,'petrovaradin-earthworks');
   let last;
   for(const [i,[x,z]] of trace.entries()){
     const at=(scale,y)=>[x*scale/1000,y/1000,z*scale/1000];
     const row=[at(.86,47),at(.94,47),at(.96,51),at(1,51),at(1,46),at(1.014,46),
       at(1.014,44),at(1.005,44),at(1.077,20),at(1.09,15),at(1.19,15),
-      at(1.21,26),at(1.265,26),at(1.34,10)];
+      at(1.21,26),at(1.265,26),at(1.282,19),at(1.306,6+sin(x*.14)*3),
+      at(1.34,10-lift)];
     strips.join(last,row,['olive','emeraldLt','olive','brick',warm,warm,warm,
-      'brick','granite','steppeGrass','brick','emeraldLt','olive']);
+      'brick','granite','steppeGrass','brick','emeraldLt','olive','graniteLt','olive']);
     last=row;
     if(!i)continue;
     const [u,v]=trace[i-1],a=atan2(v-z,x-u),length=hypot(x-u,z-v);
@@ -242,9 +254,9 @@ export function petrovaradin(ctx,p){
   // River gate, stone arch and a stepped approach across the ditch.
   p.slab(0,63,25,13,5,16,dark);
   addArchedWall(ctx,.023,.021,.005,.012,.016,rock,0,.025,.066);
-  for(let i=0;i<16;i++){
-    const h=i<4?27:27-(i-3)*1.29;
-    p.slab(0,68+i*3.6,10,15,4,h-10,warm);
+  for(let i=0;i<20;i++){
+    const h=i<4?27:27-(i-3)*2.32;
+    p.slab(0,68+i*3.6,10-lift,15,4,h-10+lift,warm);
     for(const sign of [-1,1])p.slab(sign*7,68+i*3.6,h,2,4,3,rock);
   }
   for(const [x,z,w,d,h,a] of [[-6,-34,109,21,24,0],[-59,1,54,18,18,PI/2],
@@ -275,4 +287,5 @@ export function petrovaradin(ctx,p){
   p.cone(x,z,120,8,17,'verdigris');
   p.oval(x,z,137,2,2,2,'gold');
   for(let i=0;i<6;i++)p.tree(-57+13*i,54,47,'broadleaf',.29);
+  for(const mesh of ctx.group.children.slice(start))mesh.position.y+=lift/1000;
 }

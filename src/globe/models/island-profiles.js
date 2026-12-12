@@ -100,8 +100,8 @@ export function islandProfile(ctx){
     }
   }
   if(id==='to-sua'){
-    // A sunken pool in an undulating lava terrace. The coastal edge
-    // meets the landscape below the lawn on all sides.
+    // Bury the garden outskirts in the mainland. On the seaward side
+    // cut the profile short where it meets the basalt escarpment.
     const lip=a=>69-11*cos(a)+3*sin(5*a)+2*cos(9*a);
     const rim=(a,r,h)=>{
       const w=3.5*cos(7*a)+1.8*sin(13*a)+4*sin(3*a);
@@ -109,12 +109,39 @@ export function islandProfile(ctx){
     };
     sweep(ctx.hi?88:44,t=>{
       const a=t*PI*2,h=lip(a),at=(r,y)=>rim(a,r,y);
-      const arch=Math.sqrt(Math.max(0,1-((a-2.4)/.38)**2));
+      const arch=Math.sqrt(Math.max(0,1-((a-2.52)/.36)**2));
       const sill=21+24*arch+2*sin(11*a);
-      return [at(141,7),at(133,51-12*cos(a)),at(113,63-11*cos(a)),
+      const lawn=(r,y)=>{
+        const [x,z]=at(r,y);
+        return [Math.min(x,98+1.6*sin(z*.09)+.025*(r-110)),z,y];
+      };
+      return [lawn(141,7),lawn(134,56-12*cos(a)),lawn(112,64-11*cos(a)),
         at(86,h-2),at(68,h),at(61,h-4),at(59,h-10),at(61,h-16),
         at(58+sin(17*a),sill+5),at(57,sill),at(62+17*arch,sill-5),at(63+18*arch,7)];
-    },[dark,woods,'emeraldLt','emeraldLt',leaf,woods,dark,'volcanicAsh',dark,'archShadow','pitchTar']);
+    },[dark,'emeraldLt','emeraldLt','emeraldLt',leaf,woods,dark,'volcanicAsh',dark,'archShadow','pitchTar']);
+
+    // The upper lava flow breaks into a lower wave-cut bench, with
+    // irregular channels and rock pools just above the reach of the surf.
+    const scarp=z=>104+3*sin(.083*z)+1.8*cos(.24*z);
+    const toe=z=>scarp(z)+(25+5*cos(.13*z)+2*sin(.55*z))*Math.max(0,1-(z/97)**4);
+    sweep(ctx.hi?88:42,t=>{
+      const z=194*(.5-t),x=scarp(z),lip=toe(z);
+      const h=62-.1*z+1.4*sin(.47*z),joint=2.8*sin(.58*z);
+      const point=(u,y)=>[u,z,y];
+      return [point(lip+2,6),point(lip-1,16+sin(.37*z)),point(.6*lip+.4*x,18),
+        point(x+3,19+joint),point(x,27+joint),point(x+3,31+joint),
+        point(x+1,h-10+joint),point(x-1,h-4),point(x-4,h),point(91,h-1),point(85,h-10)];
+    },['pitchTar',dark,'pitchTar','pitchTar',dark,'pitchTar',dark,woods,'emeraldLt','emeraldLt']);
+    for(const [x,z,w,d] of [[119,-49,5,8],[116,-25,4,5],[121,4,7,11],[116,39,5,6],[114,58,3,6]]){
+      p.oval(x,z,18,w,d,1.1,'turquoise',sin(z)*.4);
+      p.oval(x+1,z-1,19,1,d*.42,.42,'saltMirror');
+    }
+    for(let j=-16;j<=16;j++){
+      const z=j*4.8,x=toe(z);
+      p.rock(x-2,z,14,4+2*sin(j),5,4+3*cos(j*2),'pitchTar');
+      p.oval(x+3,z,13,3+sin(j),5+2*cos(j),.95,foam,.37*sin(j*4));
+      if(j%3===0)p.oval(x+9,z+3,12.9,1,6+2*cos(j),.55,'saltMirror',.35*cos(j));
+    }
     // A sheltered, brighter lens of water inside the shadowed undercut.
     sweep(ctx.hi?60:30,t=>{
       const a=2*PI*t;
@@ -158,14 +185,14 @@ export function islandProfile(ctx){
         frond.rotation.x=-.35-.25*sin(j);
       }
     }
-    for(const [a,scale] of [[-2.85,.6],[-2.54,.34],[-1.89,.48],[-1.67,.63],[-1.13,.38],[1.3,.43],[1.91,.64],[2.1,.36],[2.68,.47]]){
+    for(const [a,scale] of [[-2.85,.6],[-2.54,.34],[-1.89,.48],[-1.67,.63],[-1.13,.38],[.91,.43],[2.24,.58],[2.4,.34],[2.68,.47]]){
       const [x,z]=rim(a,106,0);
       p.tree(x,z,55-11*cos(a),'palm',scale);
     }
     // Low beds in the gaps between the taller palms.
     if(ctx.hi)for(let j=0;j<44;j++){
       const a=j*2.4;
-      if(cos(a)>.63||cos(a)<-.97)continue;
+      if(cos(a)>.63||cos(a)<-.97||sin(a)>.84)continue;
       const [x,z]=rim(a,108+8*sin(j*6.9),0);
       clump(x,z,63-11*cos(a),9+4*sin(j),6,5+3*sin(j*4),j%3?leaf:woods,a);
       if(j%4===0)for(let i=0;i<3;i++){

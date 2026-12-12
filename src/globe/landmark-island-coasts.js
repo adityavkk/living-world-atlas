@@ -16,18 +16,21 @@ export function islandCoast(country,landmark){
   const beach=['lalomanu','beau vallon','anse source','anibare bay','bathsheba','negril','maracas bay','bahia de las aguilas'].includes(id);
   const ledge=id==='mapu'||id==='alofaaga';
   const open=['yasawa islands','nosy be','banana islands'].includes(id);
-  const yaw=inlet?.26:cliff?-.29:id==='anse source'?.19:-.12;
-  const tilt=id==='to-sua'?29:cliff?6:flats?16:9;
+  const yaw=id==='to-sua'?.37:inlet?.26:cliff?-.29:id==='anse source'?.19:-.12;
+  const tilt=id==='to-sua'?26:cliff?6:flats?16:9;
   const water=flats?(id==='orango islands'?0x278474:0x25aebb):cliff?0x146687:0x188e9d;
   function terrain(x,z,r,waves,y,sea){
     const shoal=sea-.027;
-    // Continue the planted lava shelf under the outer garden, keeping the
-    // full depth of the well clear of the coarser landscape triangles.
+    // The eastern seacliff runs beside the garden. Hide the coarse mesh
+    // behind the hand-cut rock wall and ease it back out at either end.
     if(id==='to-sua'){
-      const edge=.217+.017*sin(29*x)+.016*sin(48*x)+.011*waves-z;
-      const shelf=smoothstep(r,.084,.116)*smoothstep(edge,-.013,.012);
-      const inland=smoothstep(r,.15,.38);
-      return lerp(shoal,sea+.051-.085*z*(1-inland)+inland*(.021*waves+.53*y),shelf);
+      const reach=smoothstep(abs(z),.073,.099);
+      const offshore=.101+.023*sin(30*z)+.014*waves;
+      const edge=lerp(lerp(.094,.116,reach),offshore,smoothstep(abs(z),.102,.164))-x;
+      const shelf=smoothstep(r,.085,.111)*smoothstep(edge,-.008,.006);
+      const inland=smoothstep(r,.139,.36);
+      const lawn=.051-.098*z*(1-inland)+inland*(.021*waves+.53*y);
+      return lerp(shoal,sea+lawn,shelf);
     }
     if(beach||ledge){
       const u=MathUtils.clamp((1000*x+(id==='negril'?25:0))/(id==='negril'?90:119),-1,1);

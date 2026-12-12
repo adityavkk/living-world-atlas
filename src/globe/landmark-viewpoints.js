@@ -2,6 +2,16 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Manuel Antonio',.179,.143,.18,-.022,.055,.008],
+ ['Kinabatangan River',.313,.177,-.19,-.009,.073,.03],
+ ['Tiwai Island',.211,.178,.33,-.009,.047,.017],
+ ['SGang Gwaay',.283,.1,.49,-.007,.067,.005],
+ ['Dja Faunal',.358,.197,.43,.009,.098,.004],
+ ['Volcanoes National Park (Virunga',.294,.24,.13,0,.055,.044],
+ ['Atacama Desert',.261,.123,-.34,0,.054,.054],
+ ['Wadi Rum',.337,.14,.27,-.006,.053,.054],
+ ['To-Sua Ocean',.352,.724,.86,.03,.05,.014],
+ ['Gros Piton & Petit Piton',.344,.18,-.34,0,.083,.015],
  ['Petrovaradin Fortress',.56,.301,2.29,-.038,.046,.122],
  ['Guaita Fortress',.395,.13,-.61,-.018,.102,.026],
  ['Cesta Tower',.363,.18,.77,0,.082,.012],

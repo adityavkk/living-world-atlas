@@ -1,8 +1,8 @@
-import { LatheGeometry, Vector2 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Vector2 } from 'three';
 import { addCyl, attachMesh } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 import { terrainStrips } from './nature-relief.js';
-import { profileSurface } from './volcanic-profiles.js';
+import { profileSurface, tintSurface } from './volcanic-profiles.js';
 
 const sites=[
   [/tassili/i,'tassili'],[/wadi rum/i,'rum'],[/miradouro da lua/i,'lua'],[/tsodilo/i,'tsodilo'],
@@ -27,37 +27,74 @@ const fins=[[-79,-26,37,68,83],[-50,-39,30,66,106],[-47,5,23,43,68],
 function rum(x,z) {
   let h=0;
   for(const [u,v,w,d,k] of fins){
-    const a=(x-u+.14*(z-v))/w,b=(z-v)/d;
-    const angle=atan2(b,a);
-    const r=hypot(a,b)*(1+.071*sin(6*angle)+.042*cos(11*angle+u));
-    const joints=abs(sin(.19*x+.056*z+.43*sin(.1*z)));
-    const cap=.84+.14*joints+.044*cos(.21*z);
-    const wall=1-fade((r+.071*(1-joints)-.47)/.43);
-    h=max(h,k*(wall*cap*.81+.24*max(0,1.3-r)**1.6));
+    const r=hypot((x-u+.14*(z-v))/w,(z-v)/d);
+    h=max(h,k*.24*max(0,1.3-r)**1.6);
   }
   return 4+h+7*hill((x+26)/69,(z-72+13*sin(.04*x))/17)+1.5*sin(.067*x+.05*z);
 }
 
-// A freestanding rock bridge with a wind-cut undercroft. Each section
-// thins towards the span and flares out where it meets the sand.
-function rockBridge(ctx){
+// Stack closed horizontal contours so that even the vertical faces
+// can carry projecting beds and recessed, wind-scoured seams.
+function sandstone(ctx,p,ground){
+  const mesh=attachMesh(ctx,'rumFins'+ctx.hi,()=>{
+    const geometry=new BufferGeometry(),positions=[],indices=[];
+    const slices=ctx.hi?72:22,levels=ctx.hi?53:15;
+    for(const [u,v,w,d,k] of fins){
+      const start=positions.length/3;
+      for(let j=0;j<=levels;j++){
+        const t=j/levels;
+        const width=.71+.29*exp(-t*9)-.16*t-.55*fade((t-.77)/.23);
+        for(let i=0;i<slices;i++){
+          const a=2*PI*i/slices;
+          const flute=sin(6*a+u+t)+.48*cos(11*a+v-.57*t)+.23*sin(23*a+3*t);
+          const cap=1+.074*sin(3*a+v)+.03*flute;
+          const y=14+k*t*(1+(cap-1)*fade((1-t)/.21));
+          const bed=y+.07*u+.84*sin(a*3+.03*y);
+          const recess=.057*hill((bed-39)/4,0)+.039*hill((bed-74)/2,0);
+          const r=width*(1+.11*flute+.022*sin(bed*.42)+.013*sin(bed*.91)-recess);
+          const z=v+d*r*sin(a);
+          positions.push((u+w*r*cos(a)-.14*(z-v)+3*t)/1000,y/1000,z/1000);
+          if(j===levels)continue;
+          const l=start+j*slices+i,m=start+j*slices+(i+1)%slices;
+          indices.push(l,l+slices,m);
+          if(j<levels-1)indices.push(m,l+slices,m+slices);
+        }
+      }
+    }
+    geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  },'bedrock');
+  tintSurface(mesh.geometry,'rum');
+  // Irregular stone arch. The sides merge into sloping abutments and
+  // expose a darker underside where the soft lower beds have eroded.
   const skin=terrainStrips(ctx,'rumBridge'+ctx.hi);
-  const steps=ctx.hi?44:22;
+  const steps=ctx.hi?76:26;
   let last;
   for(let i=0;i<=steps;i++){
-    const t=2*i/steps-1,x=37+43*t,z=55-10*t+2*sin(6*t);
-    const top=55-8*t*t+2*sin(6*t)+sin(21*t)-36*fade((abs(t)-.74)/.26);
-    const foot=12+34*(1-fade((abs(t)-.29)/.37));
+    const t=2*i/steps-1,x=32+54*t,z=52-11*t+2*sin(6*t);
+    const top=57-7*t*t+3*sin(6*t)+.85*sin(21*t)-39*fade((abs(t)-.62)/.38);
+    const foot=11+33*(1-fade((abs(t+.04)-.16)/.43));
     const row=[];
-    for(let j=0;j<=16;j++){
-      const a=j*PI/8;
-      const depth=(8+7*abs(t))*(1+.09*cos(4*a+4*t)+.07*sin(19*t));
-      row.push([x/1000,(foot+(top-foot)*(.5+.5*cos(a)))/1000,(z+depth*sin(a))/1000]);
+    for(let j=0;j<=24;j++){
+      const a=j*PI/12;
+      const y=foot+(top-foot)*(.5+.5*cos(a));
+      const depth=(7+12*abs(t))*(1+.08*cos(4*a+4*t)+.07*sin(19*t)+.048*sin(.73*y+t));
+      row.push([(x+1.8*sin(.21*y+2*t))/1000,y/1000,(z+depth*sin(a))/1000]);
     }
-    skin.join(last,row,Array(16).fill('roseStone'));
+    skin.join(last,row,Array(24).fill('bedrock'));
     last=row;
   }
   skin.finish();
+  tintSurface(ctx.group.children.at(-1).geometry,'rum');
+  // Fallen blocks along the feet of the bridge and canyon walls.
+  for(const [u,v] of [[-9,62],[73,48],[-56,37],[95,27],[-90,6]]){
+    for(let i=0;i<(ctx.hi?17:6);i++){
+      const x=u+14*sin(i*2.4+u),z=v+11*cos(i*3.7+v),s=1.1+3.4*(i%7)/7;
+      p.rock(x,z,ground(x,z)-.5,s*1.45,s,s*.93,i%3?'adobe':'roseStone');
+    }
+  }
 }
 
 export function drylandProfile(ctx) {
@@ -108,9 +145,9 @@ export function drylandProfile(ctx) {
     }
     if(id==='alma'){
       const u=x-25,v=z+72,r=hypot(u,v*1.18),a=atan2(v,u);
-      const rib=sin(9*a+.028*r)+.43*sin(19*a);
+      const rib=sin(5*a+.063*r)+.41*sin(9*a+.18*r)+.2*sin(17*a);
       const flank=max(0,1-max(0,r-10)/79)**1.84;
-      const cone=flank*(78+rib*4*fade(r/12))-10*hill(u/6,v/5);
+      const cone=flank*(78+rib*6*fade((r-12)/23))-8*hill((u-2)/8,v/6)+3*hill((u+7)/9,v/11);
       const foothills=32*hill((x+58)/48,(z+77)/35)+21*hill((x-81)/35,(z+49)/31);
       return 16+.54*n+(foothills+cone+2*n)*fade((-z-5)/36);
     }
@@ -245,7 +282,7 @@ export function drylandProfile(ctx) {
     const x=93*cos(i*2.4),z=58+17*sin(i*4);
     p.tree(x,z,ground(x,z)-1,'acacia',.26+.13*(1+sin(i)));
   }
-  if(id==='rum')rockBridge(ctx);
+  if(id==='rum')sandstone(ctx,p,ground);
   if(!oasis&&id!=='alma'&&id!=='rum')for(let i=0;i<32;i++){
     const x=93*sin(i*2.4),z=51+27*cos(i*1.81),y=ground(x,z);
     if(y<16)continue;
@@ -254,11 +291,12 @@ export function drylandProfile(ctx) {
   return true;
 }
 
-// A representative part of the array. Each telescope tracks the same
-// patch of sky, with its quadrupod and subreflector on the optical axis.
+// Subarrays pointing at different targets. Rotate the elevation
+// bearings in azimuth before tilting the dish about the shared axle.
 function observatory(ctx,p,ground) {
-  const stations=[[-92,9],[-53,-9],[-12,3],[36,-5],[87,5],
-    [-82,58],[-42,39],[5,48],[52,38],[90,58],[-24,88],[29,86]];
+  const stations=[[-98,6,0],[-57,-8,0],[-17,-2,0],[35,-5,1],[86,4,1],
+    [-94,51,2],[-50,35,2],[4,43,1],[57,42,3],[91,62,3],[-23,85,2],[38,87,3]];
+  const pointing=[[-1.25,.98],[1.37,.62],[-.82,.58],[2.58,1.17]];
   const paths=terrainStrips(ctx,'almaRoad'+ctx.hi);
   function road(x,z,u,v) {
     const d=hypot(u-x,v-z),dx=1.6*(v-z)/d,dz=1.6*(x-u)/d;
@@ -275,29 +313,59 @@ function observatory(ctx,p,ground) {
   }
   road(-116,24,116,24);
   road(5,24,5,115);
-  for(const [x,z] of stations){
+  road(-61,24,-61,68);
+  road(-61,68,-38,68);
+  for(const [x,z,target] of stations){
     if(z>75)road(5,z,x,z);
     else road(x,24,x,z);
-    const y=ground(x,z),tilt=.86;
+    const y=ground(x,z),[yaw,tilt]=pointing[target];
+    const turn=(u,v,h)=>[x+u*cos(yaw)+v*sin(yaw),z+v*cos(yaw)-u*sin(yaw),y+h];
+    const point=(u,v,h)=>turn(u,v*cos(tilt)+h*sin(tilt),17+h*cos(tilt)-v*sin(tilt));
     p.round(x,z,y-1.2,8,2,'graniteLt',9);
     p.round(x,z,y+.8,5,2,'ironDark');
-    p.round(x,z,y+2.8,4.3,5,'whitewash',5);
+    p.round(x,z,y+2.8,4.5,5,'whitewash',5);
     for(const sign of [-1,1]){
-      p.truss([x+3*sign,z,y+6],[x+4*sign,z,y+15],2.1,4,'titanium');
+      p.truss(turn(3*sign,0,6),turn(4*sign,0,17),2.3,4,'whitewash');
+      p.truss(turn(3.6*sign,-3,7),turn(4*sign,0,16),1.3,1.6,'steel');
+      p.oval(...turn(4.4*sign,0,17),1.15,2,2,'steel',yaw);
     }
-    p.truss([x-5,z,y+14],[x+5,z,y+14],3,3,'ironDark');
-    p.slab(x,z,y+13,6,6,4,'steel');
-    const point=(u,v,h)=>[x+u,z+v*cos(tilt)+h*sin(tilt),y+14+h*cos(tilt)-v*sin(tilt)];
-    attachMesh(ctx,'almaDish'+ctx.hi,()=>{
-      const profile=[[0,1],[4,1.5],[8,2.8],[12,5.2],[12,5.9],[9,4.15],[6,2.9],[3,2.15],[0,1.9]];
-      return new LatheGeometry(profile.map(([r,h])=>new Vector2(r/1000,h/1000)),ctx.hi?32:14);
-    },'whitewash',x/1000,(y+14)/1000,z/1000,tilt);
+    p.truss(turn(-5,0,17),turn(5,0,17),3,3,'ironDark');
+    p.truss(point(0,0,-2.5),point(0,0,4.4),5.8,5.8,'steel');
+    const dish=attachMesh(ctx,'almaDish'+ctx.hi,()=>{
+      const profile=[[0,4],[4,4.5],[8,6],[12,8.5],[12,9.1],[9,7.13],[6,5.73],[3,4.88],[0,4.6]];
+      return new LatheGeometry(profile.map(([r,h])=>new Vector2(r/1000,h/1000)),ctx.hi?36:14);
+    },'whitewash',x/1000,(y+17)/1000,z/1000);
+    dish.rotation.set(tilt,yaw,0,'YXZ');
+    const spoke=(a,r,h)=>point(r*cos(a),r*sin(a),h);
     for(let i=0;i<4;i++){
       const a=PI*(i*.5+.25);
-      p.truss(point(10*cos(a),10*sin(a),4.7),point(0,0,12),.54,.54,'ironDark');
-      if(ctx.hi)p.truss(point(11*cos(a),11*sin(a),4.5),point(0,0,0),1,1,'steel');
+      p.truss(spoke(a,10,7.66),point(0,0,15),.41,.41,'steel');
     }
-    p.oval(...point(0,0,12),1.32,1.22,1.22,'steel');
+    for(let i=0;i<(ctx.hi?12:4);i++){
+      const a=2*PI*i/(ctx.hi?12:4);
+      p.truss(spoke(a,2,1),spoke(a,11.6,8.25),.9,.9,'titanium');
+      if(ctx.hi){
+        p.truss(spoke(a,7,4.75),spoke(a+PI/6,7,4.75),.58,.58,'ironDark');
+        p.truss(spoke(a,7,4.75),spoke(a+PI/6,10.5,7.45),.46,.46,'steel');
+      }
+    }
+    p.oval(...point(0,0,15),1.45,1.32,1.32,'ironDark');
   }
   paths.finish();
+
+  // A low technical building, rooftop cooling units and a service pickup.
+  const y=ground(-61,78);
+  p.slab(-61,78,y-2,29,13,7,'limestone');
+  p.slab(-61,78,y+5,30,14,1,'titanium');
+  p.slab(-64,84.6,y+2,20,.4,1.6,'ironDark');
+  p.slab(-50,84.6,y,4,.5,4,'steel');
+  for(const x of [-69,-64,-59])p.slab(x,77,y+6,3,4,1.4,'steel');
+  if(ctx.hi){
+    const deck=ground(-45,68)+.45;
+    p.slab(-45,68,deck+.75,8,3.2,1.5,'ochrePlaza');
+    p.slab(-44,68,deck+2.25,3.6,3,1.35,'ironDark');
+    p.slab(-44,68,deck+3.6,3.9,3.2,.4,'ochrePlaza');
+    for(const x of [-47.4,-42.6])for(const z of [66.5,69.5])
+      p.oval(x,z,deck+.94,1,.52,1,'pitchTar');
+  }
 }

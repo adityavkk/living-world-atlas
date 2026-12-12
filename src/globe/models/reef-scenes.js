@@ -92,10 +92,10 @@ function reefShelf(ctx) {
   for (let i = 0; i < count; i++) {
     const a = start + span*i/(count-1);
     const x = width * Math.cos(a)/1000, z = depth * Math.sin(a)/1000;
-    addPoly(ctx, 'dodeca', 0.032, i % 3 ? 'sandLight' : 'travertineLt', x, 0.016, z, 0.95, 0.37, 1.18, -a);
+    addPoly(ctx, 'dodeca', 0.032, i % 3 ? 'sandLight' : 'limestone', x, 0.016, z, 0.95, 0.37, 1.18, -a);
     if (ctx.hi) for (let j = 0; j < 4; j++) {
       const b = 2.4 * j + a;
-      addPoly(ctx, 'icosa', 0.01, j % 2 ? 'terracotta' : 'ochrePlaza',
+      addPoly(ctx, 'icosa', 0.01, j % 2 ? 'coralPink' : 'ochrePlaza',
         x + 0.017 * Math.cos(b), 0.025, z + 0.018 * Math.sin(b), 1.4, 0.78, 1, b);
     }
     const scale = 0.98 - 0.27*Math.sin(a) + 0.14*Math.cos(i*2.2);
@@ -114,7 +114,7 @@ function reefShelf(ctx) {
 function seaFan(ctx, x, z, size, yaw) {
   const point = (u,h) => new THREE.Vector3(x+size*u*Math.cos(yaw), 0.019+size*h, z+size*u*Math.sin(yaw));
   const joint = point(0,0.021);
-  taper(ctx,point(0,0),joint,0.006*size,'terracotta');
+  taper(ctx,point(0,0),joint,0.006*size,'coralPink');
   const n = ctx.hi ? 5 : 3;
   for (let j = -n; j <= n; j++) {
     const a = 1.09*j/n;
@@ -201,7 +201,7 @@ function whaleShape(ctx, name, sections, x, y, z, yaw = 0) {
     geo.setIndex(indices);
     geo.computeVertexNormals();
     return geo;
-  }, 'slateRoof', x, y, z, 0, yaw);
+  }, 'whaleSkin', x, y, z, 0, yaw);
 }
 
 function spray(ctx, x, y, z, h, width) {
@@ -235,7 +235,7 @@ function whaleBay(ctx) {
     [0.078, 0.026, 0.009, 0.013], [0.082, 0.026, 0.001, 0.001]
   ], -0.02, 0, 0.038);
   addSphere(ctx, 0.019, 12, 6, 'titanium', 0.027, 0.015, 0.038, 1.82, 0.53, 1.57);
-  addPoly(ctx, 'octa', 0.015, 'slateRoof', -0.051, 0.039, 0.038, 1.12, 1.08, 0.34).rotation.z = 0.53;
+  addPoly(ctx, 'octa', 0.015, 'whaleSkin', -0.051, 0.039, 0.038, 1.12, 1.08, 0.34).rotation.z = 0.53;
   for (const side of [-1, 1]) {
     addSphere(ctx, 0.014, 9, 5, 'titanium', -0.016, 0.015, 0.038 + side * 0.043, 2.61, 0.42, 0.78).rotation.y = side * 0.63;
     addSphere(ctx, 0.003, 7, 4, 'pitchTar', 0.016, 0.027, 0.038 + side * 0.029);
@@ -245,7 +245,7 @@ function whaleBay(ctx) {
   }
   spray(ctx, 0.009, 0.046, 0.038, 0.057, 0.012);
   // The diving companion's tailstock rises from a separate eddy.
-  addCyl(ctx, 0.012, 0.022, 0.056, 10, 'slateRoof', 0.052, 0.009, -0.047, 0.28).scale.z = 0.78;
+  addCyl(ctx, 0.012, 0.022, 0.056, 10, 'whaleSkin', 0.052, 0.009, -0.047, 0.28).scale.z = 0.78;
   const lobe = [[0.008, 0.002, 0.011, 0.011], [0.022, 0.01, 0.014, 0.009],
     [0.038, 0.02, 0.01, 0.006], [0.051, 0.035, 0.0038, 0.003], [0.054, 0.043, 0.0005, 0.0005]];
   whaleShape(ctx, 'flukes', [

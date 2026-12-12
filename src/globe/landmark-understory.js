@@ -209,7 +209,7 @@ export function understory({put,height,density,sea,seaLevel,landmark,phase,kinds
   const sprays=[];
   const yaw=new THREE.Matrix4();
   const taper=new THREE.Vector3(0.83,0.82,0.86);
-  for (const [matrix,color] of kinds.get('crown')||[]) {
+  for (const name of ['rainCrown','umbrella','deciduous','crown']) for (const [matrix,color] of kinds.get(name)||[]) {
     const e=matrix.elements;
     const r=hypot(e[12],e[14]);
     // Wildlife and other miniature details can share the crown primitive.
