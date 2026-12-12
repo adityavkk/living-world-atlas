@@ -1,3 +1,4 @@
+import { waterside } from './waterside-parts.js';
 import { khalifa } from './skyline-icons.js';
 import * as THREE from 'three';
 
@@ -265,39 +266,106 @@ export const builders = {
 
   // 34. HAGIA SOPHIA (TR)
   hagia_sophia(ctx) {
-    const hi = ctx.hi;
-    addBox(ctx, 0.204, 0.016, 0.182, 'limestone', 0, 0, 0);
-    addBox(ctx, 0.134, 0.096, 0.126, 'roseStone', 0, 0.016, 0);
-    const dSegs = hi ? 14 : 8;
-    addDome(ctx, 0.044, 0.82, dSegs, 5, 'slateRoof', 0, 0.108,  0.044);
-    addDome(ctx, 0.044, 0.82, dSegs, 5, 'slateRoof', 0, 0.108, -0.044);
-    addCyl(ctx, 0.058, 0.060, 0.030, dSegs, 'marbleWarm', 0, 0.110, 0);
-    addCyl(ctx, 0.062, 0.062, 0.012, dSegs, 'windowAmber', 0, 0.116, 0);
-    addDome(ctx, 0.060, 0.92, dSegs, 6, 'slateRoof', 0, 0.138, 0);
-    addCyl(ctx, 0.0025, 0.004, 0.028, 5, 'gold', 0, 0.194, 0);
-    // Buttressed side aisles and smaller exedrae below the two half-domes.
-    for (const side of [-1, 1]) {
-      for (const z of [-0.042, 0.042]) {
-        addBox(ctx, 0.034, 0.074, 0.042, 'brick', side * 0.065, 0.016, z);
-        addDome(ctx, 0.026, 0.8, dSegs, 4, 'slateRoof', side * 0.058, 0.09, z);
-      }
-      addBox(ctx, 0.022, 0.101, 0.03, 'travertine', side * 0.068, 0.016, 0);
-    }
-    addBox(ctx, 0.109, 0.042, 0.024, 'archShadow', 0, 0.016, 0.065);
-    for (let i = -2; i <= 2; i++) {
-      addArchedWall(ctx, 0.022, 0.045, 0.012, 0.015, 0.034, 'roseStone', i * 0.022, 0.016, 0.08);
-    }
-    if (hi) {
-      for (let i = 0; i < 20; i++) {
-        const a = i * TWO_PI / 20;
-        addCyl(ctx, 0.003, 0.004, 0.023, 5, 'marbleWarm', Math.cos(a) * 0.061, 0.111, Math.sin(a) * 0.061);
+    const p=waterside(ctx), {hi}=ctx;
+    const {PI,sin,cos}=Math, sides=[-1,1];
+    const plaster='pastelCoral', trim='travertineLt', lead='slateRoof', stone='roseStone';
+    addCyl(ctx,.147,.15,.014,hi?48:28,'limestone');
+    const drum=(x,z,y,r,h,mat)=>addCyl(ctx,r/1000,r/1000,h/1000,hi?32:16,mat,x/1000,y/1000,z/1000);
+    function windows(x,z,y,r,h,n,arc=TWO_PI) {
+      for(let j=0;j<n;j++){
+        const a=(j+.5)*arc/n-arc/2,w=r*arc/n*.53;
+        const u=x+r*sin(a),v=z+r*cos(a);
+        p.slab(u,v,y,w,2,h,j%3?'operaGlass':'windowAmber',a);
+        if(hi) p.oval(u,v,y+h,w*.5,1.1,w*.5,j%3?'operaGlass':'windowAmber',a);
       }
     }
-    const corners = [[-0.082, -0.072], [0.082, -0.072], [-0.082, 0.072], [0.082, 0.072]];
-    for (const [mx, mz] of corners) {
-      addCyl(ctx, 0.0085, 0.0115, 0.196, hi ? 8 : 5, 'marbleWarm', mx, 0.016, mz);
-      addCyl(ctx, 0.013, 0.013, 0.008, hi ? 8 : 5, 'lanternWarm', mx, 0.162, mz);
-      addCone(ctx, 0.0095, 0.062, hi ? 8 : 5, 'slateRoof', mx, 0.212, mz);
+    // The great dome springs from forty arched lights. A shallow lead
+    // shell with meridional seams covers the pendentives below the drum.
+    p.slab(0,0,14,100,100,104,plaster);
+    drum(0,0,114,54,18,stone);
+    drum(0,0,117,54.7,2,trim);
+    windows(0,0,120,54,9,hi?40:24);
+    drum(0,0,131,55,3,lead);
+    addDome(ctx,.055,.81,hi?48:24,12,lead,0,.134,0);
+    if(hi)for(let j=0;j<20;j++) {
+      const a=j*PI/10;
+      let last;
+      for(let k=0;k<=7;k++) {
+        const t=k*.21,r=55*cos(t),next=[r*sin(a),r*cos(a),134+44.6*sin(t)];
+        if(k)p.truss(last,next,.96,1.15,'steel');
+        last=next;
+      }
+    }
+    p.round(0,0,177,1,15,'gold',2);
+    p.oval(0,0,182,3,3,3,'gold');
+    addTorus(ctx,.003,.0008,5,18,'gold',0,.192,0,0,0,PI*.78,PI*1.44);
+
+    for(const s of sides) {
+      // East and west conches with a lower exedra to either side.
+      const z=46*s;
+      drum(0,z,14,44,79,plaster);
+      drum(0,z,90,45,3,trim);
+      attachMesh(ctx,'sophiaConch'+hi,()=>new THREE.SphereGeometry(.046,hi?24:12,
+        hi?10:6,0,PI,0,HALF_PI),lead,0,.093,z/1000,0,s<0?PI:0,0,1,.77,1);
+      for(let j=-4;j<=4;j++){
+        const a=j*.28;
+        p.slab(44*sin(a),z+s*44*cos(a),73,5,2,12,j%3?'operaGlass':'windowAmber',s*a);
+      }
+      p.slab(0,s*85,14,109,23,39,stone);
+      p.slab(0,s*85,52,114,26,4,lead);
+      for(let j=-3;j<=3;j++){
+        p.slab(j*15,s*97,15,11,2,27,j%3?'operaGlass':'woodDark');
+        addArchedWall(ctx,.015,.034,.007,.010,.028,trim,j*.015,.014,s*.100);
+        p.slab(j*15,s*100,45,10,6,3,plaster);
+      }
+      for(const t of sides) {
+        const u=46*t,v=s*65;
+        drum(u,v,14,22,54,stone);
+        drum(u,v,66,23,3,trim);
+        windows(u,v,55,22,8,12);
+        addDome(ctx,.023,.82,hi?18:10,5,lead,u/1000,.069,v/1000);
+        // Great transverse buttresses step down toward the aisle roofs.
+        for(const [dx,b,w] of [[56,113,19],[69,94,14],[80,73,11]]){
+          p.slab(s*dx,t*37,14,w,20,b-14,dx===69?trim:stone);
+          p.slab(s*dx,t*37,b,w+2,23,3,lead);
+        }
+        p.slab(s*56,t*37,115,21,20,5,plaster);
+        addPyramid(ctx,.012,.012,lead,s*.056,.120,t*.037);
+      }
+      // Rows of paired windows below each large lunette.
+      p.slab(62*s,0,14,31,69,46,plaster);
+      p.slab(62*s,0,59,31,71,3,lead);
+      for(let j=-2;j<=2;j++){
+        for(const y of [23,43,69,87]){
+          const u=s*(y<60?78:50);
+          p.slab(u,j*10,y,2,5.5,11,j%2?'operaGlass':'windowAmber');
+          p.slab(u,j*10,y-1,3,8,1.3,trim);
+        }
+      }
+      addTorus(ctx,.027,.0021,5,22,trim,.0505*s,.086,0,0,HALF_PI,0,PI);
+      for(const y of [19,38,56])p.slab(78*s,0,y,3,57,1.7,trim);
+      for(let j=-1;j<=1;j++)p.slab(50*s,j*9,101,2,5,7,'operaGlass');
+    }
+    // The southeast minaret is fired brick. The later western pair has
+    // broader shafts, corbelled balconies and fluted lower galleries.
+    for(const sx of sides)for(const sz of sides){
+      const u=sx*87,v=sz*77,r=sz>0?9:7.4,y=sz>0?164:159;
+      const fabric=sx>0&&sz<0?'terracotta':'marbleWarm';
+      p.slab(u,v,14,23,23,26,stone);
+      p.round(u,v,40,r+1,16,fabric,14.6);
+      p.round(u,v,56,r*.78,y-63,fabric,r+1);
+      p.round(u,v,y-7,r+4,7,trim,r*.78);
+      p.round(u,v,y,r+4.5,2.4,'marbleWarm');
+      p.round(u,v,y+2,r*.68,28,fabric,r*.77);
+      p.round(u,v,y+9,r+3.9,1.7,trim);
+      for(let j=0;j<(hi?16:8);j++){
+        const a=TWO_PI*j/(hi?16:8);
+        p.round(u+(r+3)*sin(a),v+(r+3)*cos(a),y+2,.85,7,trim);
+        if(j%4===0)p.slab(u+r*.72*sin(a),v+r*.72*cos(a),y+14,2.2,1.7,7,'archShadow',a);
+      }
+      addCone(ctx,(r+1)/1000,.044,hi?16:9,lead,u/1000,(y+30)/1000,v/1000);
+      p.round(u,v,y+72,.65,7,'gold');
+      p.oval(u,v,y+77,1.35,1.35,1.6,'gold');
     }
   },
 

@@ -27,6 +27,11 @@ const { sin,cos,abs,min,max,hypot,PI } = Math;
 const cream=0xf6e4c8, timber=0x69422f, iron=0x3e4544;
 const awnings=[0xbc5136,0x3e7873,0x34728b,0xe4a439];
 
+export function quayEdge(id,side,z) {
+  const site=towns[id], t=min(1,max(0,(abs(z)-.13)/.4));
+  return side*site.half+site.bend*sin(z*4.9)*t*t*(3-2*t);
+}
+
 export function bridgeTown(id,street) {
   const site=towns[id];
   if (!site) return;
@@ -37,10 +42,7 @@ export function bridgeTown(id,street) {
     const value=sin(phase+43.089*i+17.276*j)*30251.542;
     return value-Math.floor(value);
   };
-  const bank=(side,z)=>{
-    const t=min(1,max(0,(abs(z)-.13)/.4));
-    return side*site.half+site.bend*sin(z*4.9)*t*t*(3-2*t);
-  };
+  const bank=(side,z)=>quayEdge(id,side,z);
   const angle=z=>Math.atan((bank(1,z+.003)-bank(1,z-.003))/.006);
   const clear=lj ? .054 : .034;
 
@@ -96,15 +98,13 @@ export function bridgeTown(id,street) {
     const palette=site.walls;
     const color=palette[Math.floor(seed*palette.length)];
     const tile=site.tile[Math.floor(sample(x*91,z)*site.tile.length)];
-    const bay=front && ottoman;
     const face=-side*d/2;
     part(lj?'house':'block',color,0,(base+top)/2,0,d,top-base,w);
     if (high-low>.003) {
       part('terrace',0x9b8268,0,(high+base)/2,0,d+.002,high-base+.002,w+.001);
     }
-    const eave=bay?timber:cream;
-    const run=d/2+.002, rise=run*(lj ? .88 : ottoman ? .51 : .65);
-    if (rich || front) part('terrace',eave,0,top,0,d+.003,.002,w+.002);
+    const run=d/2+.002, rise=run*(lj ? .88 : .65);
+    if (rich || front) part('terrace',cream,0,top,0,d+.003,.002,w+.002);
     // Two roof planes meet along a terrace. A smaller solid attic seals
     // the end gables, especially at the interrupted corners of each block.
     part('terrace',tile,0,top+rise*.25,0,d*.61,rise*.52,w);
@@ -115,12 +115,7 @@ export function bridgeTown(id,street) {
     if (!front) return;
     const door=face-side*.0008;
     part('terrace',0x493932,door,high+.005,0,.002,.01,w*.37);
-    if (bay) {
-      // Projecting timber-supported upper rooms of the Balkan bazaar.
-      part('terrace',timber,door,high+.012,0,.008,.002,w);
-      part('terrace',cream,door,high+.017,0,.006,.009,w*.88);
-      for(const k of [-1,1]) part('terrace',0x44372e,door-side*.003,high+.017,k*w*.2,.001,.006,w*.22);
-    } else if (porto) {
+    if (porto) {
       part('terrace',cream,door,high+.016,0,.005,.0016,w*.8);
       part('terrace',iron,door-side*.002,high+.019,0,.001,.0013,w*.8);
       if(rich) for(const k of [-1,1]) part('terrace',iron,door-side*.002,high+.017,k*w*.35,.001,.004,.001);
@@ -152,7 +147,7 @@ export function bridgeTown(id,street) {
         const x=bank(side,z)+side*(distance+.006*(q-.5));
         const r=hypot(x,z);
         if(r>.536 || r<.158)continue;
-        if(!porto && dir<0 && lane===0 && side===(skopje?-1:1) && i<4)continue;
+        if(lj && dir<0 && lane===0 && side===1 && i<4)continue;
         if(abs(abs(z)-.254)<spacing*.45 && lane>0) {
           if(lane%2===0)tree(x,z,.022);
           continue;
@@ -211,9 +206,7 @@ export function bridgeTown(id,street) {
     }
   }
 
-  // Three different market forms occupy the reserved bank: Plečnik's
-  // riverside colonnade, the covered lanes of Skopje or timber booths
-  // selling textiles by the Lumbardhi. All use a low continuous arcade.
+  // Plečnik's colonnade and Skopje’s covered lanes follow the river.
   function market() {
     const side=skopje?-1:1;
     for(let i=0;i<4;i++) {
@@ -221,7 +214,7 @@ export function bridgeTown(id,street) {
       const x=bank(side,z)+side*.049;
       const y=height(x,z),top=y+(lj ? .029 : skopje ? .024 : .019);
       const shift=(u,v)=>[x+u*cos(turn)+v*sin(turn),z-u*sin(turn)+v*cos(turn)];
-      const color=lj?0xeee0c4:skopje?0xb78f6c:0xeae2cb;
+      const color=lj?0xeee0c4:0xb78f6c;
       put('terrace',color,x,(top+y)/2-.003,z,.029,top-y+.006,w+.001,turn);
       const [u,v]=shift(-side*.015,0);
       put('terrace',timber,u,y+.008,v,.002,.016,w*.94,turn);
@@ -236,7 +229,7 @@ export function bridgeTown(id,street) {
         put('bazaarDome',0x62716e,x,top,z,w*.48,.013,w*.48,turn);
         put('terrace',0xd49c3e,x,top+.014,z,.002,.005,.002,turn);
       } else {
-        put('terrace',lj?0xb56243:0x995135,x,top+.003,z,.037,.005,w+.002,turn);
+        put('terrace',0xb56243,x,top+.003,z,.037,.005,w+.002,turn);
       }
       put('terrace',awnings[i],a,y+.013,b,.011,.002,w*.82,turn,side*.23);
       put('terrace',timber,a,y+.003,b,.008,.006,w*.72,turn);
@@ -276,12 +269,12 @@ export function bridgeTown(id,street) {
   for(const side of [-1,1]) {
     approach(side);
     for(const dir of [-1,1]) {
-      streets(side,dir);
+      if(!ottoman)streets(side,dir);
       embankment(side,dir);
       if(porto)ribeira(side,dir);
     }
   }
-  if(!porto)market();
+  if(lj||skopje)market();
   if (porto||lj) {
     boat(-.224,1);
     boat(.316,-1);

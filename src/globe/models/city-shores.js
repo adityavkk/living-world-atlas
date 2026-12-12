@@ -1,4 +1,4 @@
-import { Shape, ShapeGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Shape, ShapeGeometry } from 'three';
 import { addArchedWall, addCone, addCyl, attachMesh } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 
@@ -250,20 +250,72 @@ function dili(ctx) {
   p.oval(44,-20,110,18,18,18,'verdigris');
   for(const [x,y,w,h] of [[38,113,6,7],[41,104,3,5],[50,114,7,4],[52,109,3,6]])
     p.oval(x,-4,y,w,2,h,copper);
-  p.round(44,-20,127,7,32,copper,13);
-  p.round(44,-20,158,11,19,copper,7);
-  for(const s of [-1,1]) {
-    for(const i of [1,2]) p.truss([44+s*4*i,-10,129],[44+s*i*2,-13,161],1.6,3,'woodWarm');
-    p.truss([44+s*6,-20,171],[44+s*27,-18,175],10,12,copper);
-    p.truss([44+s*26,-18,175],[44+s*42,-16,181],7,7,copper);
-    p.oval(44+s*45,-16,182,5,3,2.8,copper).rotation.z=s*.42;
-    p.truss([44+s*7,-20,158],[44+s*29,-18,172],6,6,copper);
+  // Sculpt the tunic and sleeves from closed fabric sections. The long
+  // folds release below the waist, while the bell sleeves hang vertically
+  // beneath the raised elbows. The forearms and palms clear both cuffs.
+  attachMesh(ctx,'cristo-rei-robe-'+ctx.hi,()=>{
+    const vertices=[],indices=[],n=ctx.hi?48:24;
+    function loft(rows,point,flip=false) {
+      const base=vertices.length/3;
+      const face=(a,b,c)=>flip?indices.push(a,c,b):indices.push(a,b,c);
+      for(const [i,row] of rows.entries()){
+        for(let j=0;j<n;j++){
+          const [x,z,y]=point(row,2*PI*j/n);
+          vertices.push((44+x)/1000,y/1000,(z-20)/1000);
+          if(!i)continue;
+          const a=base+n*(i-1)+j,b=base+n*(i-1)+(j+1)%n;
+          face(a,b,b+n);face(a,b+n,a+n);
+        }
+      }
+      for(const end of [0,rows.length-1]){
+        const start=base+n*end,center=vertices.length/3;
+        for(let k=0;k<3;k++){
+          let v=0;
+          for(let j=0;j<n;j++)v+=vertices[3*(start+j)+k];
+          vertices.push(v/n);
+        }
+        for(let j=0;j<n;j++){
+          const a=start+j,b=start+(j+1)%n;
+          if(end)face(center,a,b);else face(center,b,a);
+        }
+      }
+    }
+    loft([[126,12,8,0],[128,12.5,8.3,0],[138,10.4,7,.65],[150,9,5.8,.9],
+      [161,8,5.2,.4],[165,7.6,5.4,0],[173,9.8,6.4,0],[182,12,6.2,0],
+      [185,12,5.8,0],[188,8,4.4,0],[189,3.9,3.8,0]],([h,w,d,z],a)=>{
+      const fold=(h<165?.096:.042)*sin(8*a+.033*h+sin(a));
+      return [(1+fold)*w*sin(a),z+(1+fold)*d*cos(a),h];
+    });
+    for(const s of [-1,1]){
+      loft([[6,180,5.4,7],[11,179,6.1,9],[16,178,5.4,9.8],[21,179.7,5,9.2],
+        [25,180.5,5,10.4],[29,180.8,5.9,11.8],[30,181,5.95,12]],([u,h,d,r],a)=>
+        [s*(u+.9*sin(a)),u*.09+d*cos(a)*(1+.08*cos(6*a)),h+r*sin(a)],s>0);
+    }
+    const geo=new BufferGeometry();
+    geo.setAttribute('position',new Float32BufferAttribute(vertices,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  },copper);
+  p.round(44,-20,186,3.1,8,copper);
+  p.oval(44,-21,197,5.5,5,7.3,dark);
+  p.oval(44,-18,196,4.45,4.25,5.7,copper);
+  p.oval(44,-15.1,192.6,3.25,1.7,3.25,dark);
+  p.oval(44,-13.7,195.9,.76,.94,1.65,copper);
+  for(const s of [-1,1]){
+    p.oval(44+s*4.2,-20,194,1.7,3.2,5.7,dark);
+    p.truss([44,-13.6,179],[44+s*6,-16.6,188],1.4,1.6,'woodWarm');
+    p.oval(44+s*33,-17,190,6,2.35,2.55,copper).rotation.z=s*.34;
+    p.oval(44+s*39,-16,193,3.2,1.36,2.2,copper).rotation.z=s*.69;
+    p.oval(44+s*37.5,-15.7,194.5,.86,.8,1.75,copper);
+    if(ctx.hi) {
+      p.truss([44+s*.75,-13.9,197.2],[44+s*3,-14.5,197.5],.48,.47,dark);
+      for(let k=0;k<4;k++) {
+        const x=44+s*(39+k*.85);
+        p.oval(x,-16,195.3-k*.69,.55,.74,1.92-.18*k,copper).rotation.z=-s*(.61+k*.086);
+      }
+    }
   }
-  p.round(44,-20,175,4,7,copper);
-  p.oval(44,-21,186,7,6,9,dark);
-  p.oval(44,-17,185,5.6,5,7,copper);
-  p.oval(44,-13,182,4,2,4,dark);
-  p.oval(44,-11.8,185,1,1,2,copper);
   // Rows of handwoven tais on the shaded market racks.
   for (const [x,z] of [[-84,9],[-70,-50]]) {
     for(const s of [-1,1]) for(const t of [-1,1]) p.round(x+32*s,z+t*16,12,1.5,32,timber);

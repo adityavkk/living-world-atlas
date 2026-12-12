@@ -588,14 +588,24 @@ function classicalGallery(ctx, spain) {
   }
   addBox(ctx,0.121,0.011,0.05,'travertineLt',0,0.108,0.026);
   if(spain) {
-    addBox(ctx,0.121,0.025,0.05,'limestone',0,0.119,0.026);
-    for(const y of [.119,.141])addBox(ctx,.124,.003,.052,'travertineLt',0,y,.026);
-    for(let j=-6;j<=6;j++){
-      const u=.0082*j;
-      addBox(ctx,.005,.009,.0025,'travertineLt',u,.124,.052);
-      addSphere(ctx,.0024,6,4,'marbleWarm',u,.135,.052);
-      addStrut(ctx,[u-.003,.126,.052],[u+.003,.132,.052],.0014,.0016,'marble');
+    // A recessed sculpted frieze above the Doric portico. Vary the
+    // grouping, garment folds and profile of the standing figures.
+    addBox(ctx,.117,.017,.042,'travertine',0,.119,.023);
+    addBox(ctx,.112,.013,.0018,'sandstone',0,.12,.045);
+    for(const [y,w,d] of [[.118,.124,.051],[.134,.122,.049],[.137,.125,.051]])
+      addBox(ctx,w,.0026,d,'travertineLt',0,y,.024);
+    for(const s of sides)for(const z of [.005,.023,.042])
+      addBox(ctx,.004,.014,.004,'marbleWarm',s*.058,.12,z);
+    for(let j=-7;j<=7;j++){
+      const x=.0071*j,y=.12,h=.008+.0018*Math.cos(2*j);
+      addCyl(ctx,.0016,.0028,h,7,'marbleWarm',x,y,.046);
+      addSphere(ctx,.00165,8,5,'marbleWarm',x+.0004,y+h+.001,.046);
+      for(const sign of sides){
+        addStrut(ctx,[x+sign*.0008,y+h-.001,.046],[x+sign*.003,y+h*(.63+.27*Math.cos(j+sign)),.047],.0012,.0014,'marbleWarm');
+        if(ctx.hi)addStrut(ctx,[x,y+h-.001,.047],[x+sign*.0017,y,.048],.00065,.0007,'travertineLt');
+      }
     }
+    for(let i=-10;i<=10;i++)addBox(ctx,.0025,.003,.003,'marbleWarm',i*.0056,.115,.05);
     const p=waterside(ctx);
     for(const s of sides) {
       facade(ctx,s*0.089,0.021,0.049,0.05,0.087,'travertine',3,2);

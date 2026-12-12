@@ -1,0 +1,320 @@
+import { bridgeTown, quayEdge } from './landmark-bridge-town.js';
+
+const { abs, min, max, hypot, cos, sin, PI, atan2 } = Math;
+const stone=0xe7d5b6, ivory=0xfbf0d8, wood=0x603d2d, bronze=0x384642;
+const coats=[0xa8453c,0xf9e4bf,0x398a96,0x444963,0xe19731,0x6d8144,0x314a51];
+const roofs=[0xaa4a2d,0xc56241,0x973c2a,0xd58152];
+const greens=[0x617d39,0x40653b,0x819647,0x385d39,0x66914b];
+const sides=[-1,1];
+
+export function balkanTint(id,tint,x,z,y) {
+  const r=hypot(x,z);
+  if (y<.003 || r>.84) return;
+  if(id==='belgrade_fort') {
+    const garden=r>.102 && (x<.19 && z<.266 || z<-.23 || x<-.25);
+    tint.setHex(garden?0x7b9b50:0xcab994);
+  } else if(id==='zadar_forum') tint.setHex(z>-.165 || r<.3 ? 0xe4d3b2:0xb4ae7e);
+  else if(id==='prizren_bridge') {
+    const slope=x>.072 && z<-.02 && x<.26 && z>-.285 && y>.043;
+    tint.setHex(slope ? (y>.094 ? 0x98a85c : 0x65904d) : 0xd7be95);
+  } else tint.setHex(abs(x)<.28 ? 0xe1d2b9:0xc6b49b);
+  tint.multiplyScalar(1+.043*cos(96*x+sin(38*z))+.032*sin(93*z));
+}
+
+export function balkanDistrict(id,street) {
+  const {put,height,density,random,seaLevel,kinds,districtLot}=street;
+  const kosovo=id==='prizren_bridge', coast=id==='zadar_forum', park=id==='belgrade_fort';
+  const rich=density>.75, walkers=[];
+  const index=(kind)=>kinds.get(kind)?.length||0;
+  const pick=palette=>palette[Math.floor(random()*palette.length)];
+
+  // Followers share the bridge's instanced layers, each route owns only its
+  // appended matrix range. Sample the walking surface once at construction.
+  function stroll(xz,count,surface=height) {
+    const nodes=Array.from({length:49},(_,i)=>{
+      const [x,z]=xz(i/48);
+      return [x,surface(x,z)+.001,z];
+    });
+    const distance=nodes.slice(1).reduce((s,[x,,z],i)=>s+hypot(x-nodes[i][0],z-nodes[i][2]),0);
+    for(let i=0;i<Math.ceil(count*density);i++) {
+      const u=random(),h=.0041+.0018*random(),v=(i%2?-1:1)*(.003+.002*random())/distance;
+      walkers.push({nodes,u,h,v,body:index('walker')*16,head:index('walkerHead')*16});
+      put('walker',pick(coats),0,0,0,.34*h,.77*h,.30*h);
+      put('walkerHead',i%3 ? wood : 0xc8905d,0,0,0,.27*h,.27*h,.27*h);
+    }
+  }
+  function move(seconds,layers) {
+    const body=layers.get('walker').instanceMatrix,head=layers.get('walkerHead').instanceMatrix;
+    for(const p of walkers) {
+      const phase=p.u+p.v*seconds,t=phase-Math.floor(phase),i=Math.floor(48*t);
+      const a=p.nodes[i],b=p.nodes[i+1],f=48*t-i;
+      const x=a[0]+f*(b[0]-a[0]),z=a[2]+f*(b[2]-a[2]),y=a[1]+f*(b[1]-a[1]);
+      const h=p.h*min(1,26*t,26*(1-t))*(1+.022*sin(seconds*11+7*p.u));
+      body.array[p.body+12]=head.array[p.head+12]=x;
+      body.array[p.body+14]=head.array[p.head+14]=z;
+      body.array[p.body+13]=y+.39*h;head.array[p.head+13]=y+.89*h;
+      body.array[p.body+5]=.78*h;head.array[p.head+5]=.26*h;
+    }
+    body.needsUpdate=head.needsUpdate=true;
+  }
+
+  function path(xz,n,width,color=stone) {
+    let [ax,az]=xz(0),ay=height(ax,az);
+    for(let i=1;i<=n;i++) {
+      const [x,z]=xz(i/n),y=height(x,z),run=hypot(x-ax,z-az);
+      put('terrace',color,(x+ax)/2,(y+ay)/2-.001,(z+az)/2,hypot(run,y-ay)+.001,.004,width,
+        atan2(az-z,x-ax),atan2(y-ay,run));
+      ax=x;ay=y;az=z;
+    }
+  }
+  function tree(x,z,size,spire=false) {
+    const y=height(x,z);
+    if(y<seaLevel+.002)return;
+    put('trunk',wood,x,y+size*.4,z,.17*size,1.35*size,.17*size);
+    const c=pick(greens);
+    if(spire) {
+      put('crown',0x264f3b,x,y+size*1.3,z,size*.33,size*1.18,size*.32);
+    } else {
+      put('crown',c,x,y+size*1.22,z,size*.82,size*.82,size*.76,x*88);
+      if(rich && size>.013)put('crown',c,x+.45*size,y+size,z+.25*size,size*.61,size*.59,size*.6);
+    }
+  }
+  function lamp(x,z) {
+    const y=height(x,z);
+    put('terrace',bronze,x,y+.006,z,.001,.015,.001);
+    put('streetlight',0xffddaa,x,y+.014,z,.0027,.003,.0027);
+    put('pine',bronze,x,y+.016,z,.0028,.002,.0028);
+  }
+  function cafe(x,z,i) {
+    const y=height(x,z);
+    put('terrace',wood,x,y+.005,z,.001,.01,.001);
+    put('turret',ivory,x,y+.003,z,.004,.001,.004);
+    put('pine',[0xb9372d,ivory,0x3d7978,0xd79c3e][i%4],x,y+.011,z,.009,.004,.009);
+    for(const k of sides) {
+      put('terrace',wood,x+k*.0055,y+.0013,z,.003,.003,.004);
+      if(random()>.4)put('terrace',pick(coats),x+k*.0055,y+.0035,z,.0025,.003,.0025);
+    }
+  }
+
+  // Local +z faces the street. Sample corners before extending the
+  // foundations and adding eaves, oriels, shutters and shopfronts.
+  function house(x,z,w,d,h,yaw,style,front=true) {
+    const c=cos(yaw),s=sin(yaw);
+    let high=height(x,z),low=high;
+    for(const a of sides)for(const b of sides) {
+      const y=height(x+c*a*w/2+s*b*d/2,z-s*a*w/2+c*b*d/2);
+      low=min(low,y);high=max(high,y);
+    }
+    if(low<seaLevel+.001 || high-low>.021)return;
+    const facade=(kind,color,u,y,v,width,thickness,t)=>
+      put(kind,color,x+c*u+s*v,y,z-s*u+c*v,width,thickness,t,yaw);
+    const bay=style==='timber',civic=style==='civic',palace=style==='danube';
+    const top=high+h,base=low-.004;
+    const wall=pick(bay ? [ivory,0xe6d3ac,0xffecc6,0xf0dfbf] :
+      coast ? [ivory,0xcfb795,0xe3be90,0xf9cf9b] : [0xf6ce94,0xead2b4,0xc68a70,0xe7b075,ivory]);
+    const tile=civic ? 0x72797b : palace ? pick([0x535f62,0x9e543a,0x678980]) : pick(roofs);
+    const rise=min(w,d)*(civic?.13:bay?.23:.31);
+    districtLot?.(x,z,w*abs(c)+d*abs(s),d*abs(c)+w*abs(s),top+rise);
+    facade('block',wall,0,(base+top)*.5,0,w,top-base,d);
+    facade('terrace',bay?wood:ivory,0,top,0,w+.003,.002,d+.003);
+    // The paired roof pitches span the entire facade, including the eaves.
+    const run=d/2+.002;
+    for(const k of sides)put('tiles',tile,x+k*s*run/2,top+rise/2,z+k*c*run/2,
+      hypot(run,rise)+.001,.0025,w+.004,yaw+PI/2,k*atan2(rise,run));
+    facade('terrace',tile,0,top+rise*.26,0,w,rise*.53,d*.55);
+    if(rich && random()<.52)facade('terrace',stone,w*.31,top+rise*.84,0,.004,.011,.004);
+    if(!front)return;
+    const f=d/2;
+    facade('terrace',wood,0,high+.005,f,.007,.011,.0018);
+    if(bay && h>.019) {
+      facade('terrace',wood,0,top-.013,f,w*.91,.002,.009);
+      facade('terrace',wall,0,top-.007,f+.002,w*.85,.011,.005);
+      for(let i=-1;i<=1;i++)facade('terrace',i===1?0x80613d:0x3a4140,i*w*.26,top-.007,f+.005,w*.16,.007,.001);
+      facade('terrace',wood,0,top,f+.004,w*.92,.002,.006);
+    } else if(coast) {
+      for(const k of sides) {
+        facade('terrace',0x315646,k*w*.24,top-.009,f,w*.18,.009,.002);
+        facade('terrace',ivory,k*w*.24,top-.014,f,w*.22,.0015,.004);
+      }
+    } else if(civic||palace) {
+      for(const k of sides)facade('terrace',ivory,k*w*.44,high+h/2,f,.003,h,.003);
+      facade('terrace',stone,0,top-.011,f,w,.002,.005);
+      if(palace)facade('terrace',bronze,0,top-.008,f+.002,w*.62,.002,.001);
+    }
+    if(h>.017 && random()>.33)facade('terrace',pick(coats),0,high+.011,f+.003,w*.67,.0016,.007);
+  }
+
+  function bridges() {
+    bridgeTown(id,street);
+    const bank=(side,z)=>quayEdge(id,side,z);
+    for(const side of sides) for(const dir of sides) {
+      stroll(t=>{
+        const z=dir*(.136+.318*t);
+        return [bank(side,z)+side*.0075,z];
+      },14,(x,z)=>max(.036,height(x+side*.0015,z)));
+      // A band of kiosks on Prizren's west quay and an open arcade
+      // opposite the Old Bazaar on the Vardar. Keep the landing unobstructed.
+      for(let row=0;row<7;row++) {
+        const lane=.047+row*.063;
+        const spacing=kosovo?.041:side>0?.06:.039;
+        const start=row===0?.137:.032;
+        for(let j=0;j<13;j++) {
+          const z=dir*(start+(j+.5)*spacing);
+          const x=bank(side,z)+side*(lane+.007*sin(32*z+row));
+          if(hypot(x,z)>.505 || hypot(x,z)<.154) continue;
+          if(kosovo && side>0 && dir<0 && x<.258 && z>-.287)continue;
+          if(!kosovo && dir<0 && row===0 && z>-.303)continue;
+          if(!kosovo && side>0 && row===1 && dir<0 && z>-.284)continue;
+          if((j+row*3)%7===3 || random()<(rich?.11:.22)) {
+            tree(x,z,dir>0?.01:.019);continue;
+          }
+          const front=row===0 || j===0;
+          const civic=!kosovo && side>0;
+          const h=(civic?.034:.023)+random()*(civic?.033:.019);
+          const angle=-side*PI/2+Math.atan((bank(side,z+.01)-bank(side,z-.01))/.02);
+          house(x,z,spacing*(.77+.15*random()),.032+.01*random(),
+            dir>0 && row<2 ? .014+random()*.009 : h,angle+.13*sin(14*z+row*8),
+            civic?'civic':kosovo?'timber':'bazaar',front || rich && row<2);
+        }
+      }
+    }
+    if(kosovo) {
+      // Switchbacks from the gate into the woods. The first terrace is
+      // deliberately clear to keep the curtain walls visible from below.
+      const climb=t=>[.112+t*.124+.019*sin(t*16),-.026-.23*t];
+      path(climb,52,.008,0xc8a877);stroll(climb,11);
+      for(let i=0;i<92*density;i++) {
+        const z=-.044-.232*random(),x=.083+random()*.179;
+        if(hypot(x,z)<.15 || abs(x-climb((-z-.026)/.23)[0])<.014)continue;
+        tree(x,z,.008+.012*random(),i%7===0);
+      }
+      for(let j=0;j<6;j++)cafe(-.138,-.043-.014*j,j);
+      return;
+    }
+    // Columned museum frontage. A stepped podium and wings embrace
+    // a glazed rotunda, a counterpoint to the low lead bazaar domes.
+    const x=.151,z=-.193,y=height(x,z);
+    for(const side of sides) {
+      const v=z+side*.055;
+      house(x,v,.061,.056,.05,-PI/2,'civic',false);
+      for(let i=-3;i<=3;i++) {
+        put('turret',ivory,x-.035,y+.024,v+i*.009,.0023,.045,.0023);
+        put('terrace',stone,x-.035,y+.046,v+i*.009,.006,.003,.006);
+      }
+      put('terrace',ivory,x-.032,y+.049,v,.017,.006,.065);
+    }
+    for(let j=0;j<3;j++)put('terrace',stone,x-.019+j*.002,y+j*.002,z,.046-j*.004,.003,.176);
+    put('turret',0x5a797e,x,y+.031,z,.034,.057,.034);
+    for(let j=0;j<22;j++) {
+      const a=j*PI/11;
+      put('turret',ivory,x+.037*sin(a),y+.032,z+.037*cos(a),.0025,.055,.0025);
+    }
+    put('turret',ivory,x,y+.06,z,.042,.006,.042);
+    put('bazaarDome',0x647e7c,x,y+.063,z,.037,.023,.037);
+    put('turret',0xc39043,x,y+.087,z,.003,.008,.003);
+    for(let i=0;i<7;i++) {
+      const u=.19+.021*i;
+      cafe(u,.025,i);if(i%2)lamp(u,-.023);
+    }
+  }
+
+  function kalemegdan() {
+    // A fan of paths leaves the drawbridge towards the old town.
+    const avenue=t=>[.236*t,.115+.184*t-.032*sin(t*PI)];
+    const loop=t=>[.157*cos(5*t-1.82),.174*sin(5*t-1.82)];
+    const terrace=t=>[-.159-.065*t,.024+.279*t];
+    for(const way of [avenue,loop,terrace]) {
+      path(way,54,.014);stroll(way,25);
+    }
+    for(let i=0;i<18;i++) {
+      const t=(i+.5)/18,[x,z]=loop(t);
+      lamp(x*1.078,z*1.078);
+      if(i%2===1) {
+        const a=5*t-1.82,u=x*.913,v=z*.913,y=height(u,v);
+        put('terrace',wood,u,y+.002,v,.015,.003,.004,-a-PI/2);
+        put('terrace',wood,u*.985,y+.004,v*.985,.015,.003,.001,-a-PI/2);
+      }
+    }
+    for(let i=0;i<10;i++) {
+      const [x,z]=avenue((i+.5)/10);
+      for(const side of sides) {
+        const u=x-side*.014,v=z+side*.018,y=height(u,v);
+        put('crown',0x427338,u,y+.002,v,.012,.004,.006,-.68);
+        for(let j=-1;j<=1;j++)put('crown',i%2?0xefac34:0xb7392e,u+j*.005,y+.005,v+j*.004,.003,.0025,.003);
+      }
+    }
+    for(let i=0;i<380*density;i++) {
+      const x=random()*.63-.424,z=random()*.81-.416,r=hypot(x,z);
+      if(r<.13 || r>.407 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
+      if(abs(x+.159+.23*(z-.024))<.017 || x>0 && (z>.264 || abs(z-avenue(min(1,x/.236))[1])<.035))continue;
+      tree(x,z,.009+.016*random());
+    }
+    for(let row=0;row<4;row++)for(let i=-4;i<7;i++) {
+      const x=.232+row*.058,z=.061*i+.018;
+      if(hypot(x,z)>.408)continue;
+      house(x,z,.052,.046,.039+random()*.049,-PI/2,'danube',row<2);
+    }
+    for(let i=-3;i<4;i++) {
+      const x=i*.058,z=.331+.015*cos(i*2);
+      if(abs(x+.43*z)<.1)continue;
+      house(x,z,.052,.039,.032+random()*.021,PI,'danube');
+      cafe(x,z-.034,i+3);
+    }
+    // Excursion boats on the Sava and the Danube at the confluence.
+    for(const [x,z,a] of [[.059,-.322,-1.23],[-.323,.204,.145],[-.269,.044,-.27]]) {
+      const y=seaLevel;
+      put('hull',0x26536a,x,y+.001,z,.013,.007,.048,a);
+      put('terrace',ivory,x,y+.006,z,.019,.004,.066,a);
+      put('terrace',0x345860,x,y+.011,z,.016,.006,.055,a);
+      put('terrace',ivory,x,y+.015,z,.02,.002,.058,a);
+      for(const k of sides)put('streetlight',ivory,x+k*.024*sin(a),y+.017,z+k*.024*cos(a),.003,.003,.003);
+    }
+  }
+
+  function riva() {
+    // Follow the actual coastal contour past the Sea Organ.
+    const edge=x=>{
+      let a=-.04,b=.18;
+      for(let k=0;k<10;k++) {
+        const mid=(a+b)/2;
+        if(height(x,mid)>seaLevel+.007)a=mid;else b=mid;
+      }
+      return a;
+    };
+    for(const side of sides) {
+      const promenade=t=>{const x=side*(.11+t*.26);return [x,edge(x)-.015];};
+      path(promenade,27,.021,ivory);stroll(promenade,22);
+      for(let i=0;i<13;i++) {
+        const [x,z]=promenade((i+.5)/13);
+        if(i%3===1)lamp(x,z+.008);
+        if(side>0 && i<3)continue;
+        if(i%2)cafe(x,z-.017,i);
+        else tree(x,z-.02,.013,i%4===0);
+      }
+    }
+    // Greeting to the Sun, a blue mosaic disc on the western tip.
+    const x=.141,z=edge(x)-.043,y=height(x,z);
+    put('turret',0xd5b777,x,y+.0006,z,.024,.002,.024);
+    put('turret',0x21538f,x,y+.0014,z,.022,.002,.022);
+    for(let i=-4;i<=4;i++) {
+      const w=2*Math.sqrt(.022**2-(i*.0047)**2);
+      for(const a of [0,PI/2])put('terrace',0x74c5c4,x+sin(a)*i*.0047,y+.0026,z+cos(a)*i*.0047,w,.00035,.0006,a);
+    }
+    for(let row=0;row<8;row++)for(let j=-8;j<=8;j++) {
+      const x=j*.042+.009*sin(row*2),z=-.005-row*.046+.05*x;
+      if(hypot(x,z)>.344 || abs(x)<.134 && z>-.15 || abs(x)<.182 && z>-.04)continue;
+      if(j===-5 || row===3 && j%3===0) { tree(x,z,.017,true);continue; }
+      house(x,z,.037,.033,.026+random()*.026,-.05,'stone',row<4 || abs(j)<4);
+    }
+    for(const [u,v,a] of [[-.235,.175,-.83],[.23,.23,.49],[-.32,.36,-.35],[.32,.116,.08]]) {
+      put('hull',ivory,u,seaLevel+.001,v,.007,.005,.027,a);
+      put('terrace',wood,u,seaLevel+.025,v,.001,.054,.001,a);
+      for(const k of sides)put('sail',k>0?ivory:0xe3c7a0,u+k*.008*sin(a),seaLevel+.024,v+k*.008*cos(a),
+        .0016,k>0?.046:.036,.013,a);
+    }
+  }
+  if(park)kalemegdan();
+  else if(coast)riva();
+  else bridges();
+  return move;
+}

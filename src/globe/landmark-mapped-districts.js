@@ -18,7 +18,7 @@ const plans = {
   brandenburg_gate:['Berlin',.22], petronas_towers:['KL',.2], burj_khalifa:['Dubai',.215],
   bayterek:['Astana',.205], tirana:['Macedonian',.35], madrid:['Castilian',.345],
   plovdiv_theatre:['Balkan',.34], sarajevo:['Balkan',.35], narikala:['Georgian',.34],
-  tunis:['Tunisian',.182], riga_centre:['Baltic',.20], zadar_forum:['Dalmatian',.38]
+  tunis:['Tunisian',.182], riga_centre:['Baltic',.20], zadar_forum:['Dalmatian',.37]
 };
 
 // Wall finishes, roof finishes, typical number of storeys when OSM has
@@ -35,7 +35,7 @@ const styles = {
   Moldovan:[[0xe4d2ae,0xead6c7,0xfaf3e3],[0x627a86,0x557767,0x7f6257],4,.007],
   Cypriot:[[0xf1d483,0xdfbd83,0xf2e9d1],[0xc4b799,0xddd0b7,0xa45132],2,0],
   Equatorial:[[0xe5bc82,0xcf895f,0xe3dcca],[0x779a90,0x6b807d,0x90523d],1,.005],
-  Guinean:[[0xeeaf59,0xe1a69a,0x95cbc6],[0x507980,0xc76b4c,0x7c827f],2,.008],
+  Guinean:[[0xe2b965,0xcb7351,0x8dbbb3],[0x527b7f,0x9a8471,0x748681],1,.003],
   Berlin:[[0xe4ded3,0xbeb7ad,0xeac29c],[0x515659,0x778994,0x8d7053],5,.003],
   KL:[[0x6599a8,0xc7cbca,0x638396],[0x459488,0x9ba9a9,0x636b74],6,0],
   Dubai:[[0xb4ad90,0x7eafb6,0x537285],[0x708995,0xbeb5a1,0xdbcead],8,0],
@@ -143,7 +143,13 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || (sea && height(x,z)<seaLevel+.002)) return false;
+    if ((key==='prizren_bridge'||key==='skopje_bridge') && z>0 && abs(x)<.105) return false;
+    if (key==='belgrade_fort' && z>0 && abs(x+.43*z)<.10) return false;
     if (key==='petronas_towers' && batuClearing(x,z)) return false;
+    if(key==='riga_centre' && (x<-.224 || z>-.183&&abs(x)<.186&&z<.12))return false;
+    if(key==='brandenburg_gate' && (abs(x)<.217 && z<.227 || x<-.214 && z>-.12))return false;
+    if(key==='bissau' && abs(x)<.206 && z<.18 && z>-.196)return false;
+    if(key==='tartu_university' && abs(x)<.023 && z>-.342 && z<-.12)return false;
     if (key==='amsterdam_canals' && Math.abs(z-.066)<.069) return false;
     if (key==='bruges' && Math.abs(z-.077)<.052 && abs(x)<.27)return false;
     if (key==='taipei_101' && abs(x)<.25 && abs(z)<.166) return false;

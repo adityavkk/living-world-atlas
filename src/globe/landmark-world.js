@@ -327,6 +327,9 @@ export class LandmarkWorld {
   fit() {
     const { radius, topY } = this.model;
     this.home = Math.min(1.52, Math.max((topY + radius * 0.42) / 0.56, radius * 3.24 / this.camera.aspect, 0.39));
+    if (this.model.modelId==='wat_arun'||this.model.modelId==='hagia_sophia') {
+      this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
+    }
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
@@ -345,6 +348,14 @@ export class LandmarkWorld {
       this.focusHeight = 0.062;
     }
     this.focusZ = 0;
+    if (this.model.modelId==='juba_nile') {
+      this.home = Math.max(this.home, .53);
+      this.focusHeight = .073;
+    }
+    if (this.model.modelId==='dili_statue') {
+      this.home = Math.max(this.home, .51);
+      this.focusHeight = .126;
+    }
     if (this.model.modelId === 'mosque_minaret' && this.model.form === 11) {
       this.home = Math.max(this.home, this.height < 460 && this.width > this.height ? .65 : .59);
       this.focusZ = 0.051;
@@ -535,6 +546,10 @@ export class LandmarkWorld {
       this.uplight.intensity=.054;
       this.uplight.position.set(-.012,.098,.161);
     }
+    if (night && this.model.modelId==='dili_statue') {
+      this.uplight.position.set(.079,.155,.076);
+      this.uplight.intensity=.068;
+    }
     if (night && this.land.mapped==='kuwait_towers') {
       this.uplight.position.set(-.048,.112,-.21);
       this.uplight.intensity=.14;
@@ -671,8 +686,11 @@ export class LandmarkWorld {
   boundTarget() {
     // Progressively resist the edge of the illustrated area.
     const r = Math.hypot(this.target.x, this.target.z);
-    if (r > 0.42) {
-      const ratio = (0.42 + 0.14 * Math.tanh((r - 0.42) / 0.14)) / r;
+    // A view across a river can start well outside the usual pan radius.
+    // Leave room to drag around that point without snapping back to town.
+    const limit = Math.max(.42, Math.hypot(this.viewpoint.x, this.viewpoint.z) + .08);
+    if (r > limit) {
+      const ratio = (limit + 0.14 * Math.tanh((r - limit) / 0.14)) / r;
       this.target.x *= ratio;
       this.target.z *= ratio;
     }

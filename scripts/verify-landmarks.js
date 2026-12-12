@@ -19,6 +19,7 @@ import { batchTurntable } from '../src/globe/models/batching.js';
 import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { semonkongWidth } from '../src/globe/landmark-waterways.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
+import { LandmarkWorld } from '../src/globe/landmark-world.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
 // One pixel per degree makes sphere orientation and date-line wrap explicit.
@@ -246,6 +247,26 @@ function checkLandscape(landmark, country, model, label) {
   if(landscape.mapped==='shibuya'){
     assert(landscape.group.getObjectByName('signLight')?.count>=30,label+' missing scramble crossing signs');
     assert(landscape.terrainHeight(0,crossingZ)>landscape.terrainHeight(0,.12)+.015,label+' missing moat');
+  }
+  if(['hagia_sophia','wat_arun'].includes(model.modelId)){
+    const thai=model.modelId==='wat_arun';
+    assert(landscape.surface?.lake,label+' missing river reflections');
+    const bank=thai?-.305:-.368;
+    assert(landscape.terrainHeight(0,bank)<-.01,label+' river is dry');
+    assert(landscape.terrainHeight(0,bank-.24)>.009,label+' opposite shore is flooded');
+    assert(landscape.terrainHeight(0,0)>.008,label+' temple site is flooded');
+    if(!thai)assert(landscape.terrainHeight(.59,0)<-.01,label+' missing strait');
+  }
+  if(landscape.mapped==='riga_centre'){
+    assert(landscape.terrainHeight(-.41,0)<-.01,label+' missing Daugava');
+    for(const x of [-.61,-.18])assert(landscape.terrainHeight(x,0)>.01,label+' missing riverbank');
+  }
+  if(['zadar_forum','belgrade_fort'].includes(model.modelId)){
+    const layer=landscape.group.getObjectByName('walker');
+    assert(layer?.count>0,label+' missing promenade walkers');
+    const previous=layer.instanceMatrix.array.slice();
+    landscape.update(3,false);
+    assert(previous.some((v,i)=>v!==layer.instanceMatrix.array[i]),label+' static encounter');
   }
   if(model.modelId==='kuwait_towers'){
     for(const z of [0,.08,.16,.24]) assert(landscape.terrainHeight(0,z)>.015,label+' detached point');
@@ -637,8 +658,20 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,46);
-for(const view of viewpoints)assert(Object.values(view).every(Number.isFinite));
+assert.equal(viewpoints.length,58);
+for(const view of viewpoints) {
+  assert(Object.values(view).every(Number.isFinite));
+  const target = new Vector3(view.x, view.y, view.z);
+  // A small drag on arrival must not displace the focal point on the other bank.
+  const camera = { viewpoint: view, target, model: { topY: 1 } };
+  target.x += .001;
+  LandmarkWorld.prototype.boundTarget.call(camera);
+  assert.equal(target.x,view.x+.001);
+  assert.equal(target.z,view.z);
+  target.z = -10;
+  LandmarkWorld.prototype.boundTarget.call(camera);
+  assert(Math.hypot(target.x,target.z)<.8);
+}
 const roofs=streetClearance();
 roofs.add(.18,.15,.013,.026,.083);
 const safeHeight=roofs.finish(new Map());

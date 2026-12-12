@@ -181,7 +181,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const { landmark, country: place } = site;
     find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = landmark.name;
-    const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','vigan_street'].includes(world.model.modelId);
+    const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','vigan_street','wat_arun','hagia_sophia'].includes(world.model.modelId);
     const scaleNote = composite ? 'This illustration brings separate sites together in one view.' : '';
     find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
       landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
@@ -193,10 +193,13 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     find('.lx-line').textContent = landmark.tagline || '';
     find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
+    details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
+    if (composite && !world.land.mapped) details.append(' ' + scaleNote);
     if (world.land.mapped) {
       const note = document.createElement('p');
-      note.textContent = (scaleNote ? scaleNote + ' ' : '') + 'Selected streets and building outlines use map data. Additional buildings, heights, shorelines and scale are illustrated. ';
+      note.textContent = (composite ? 'Composite view. ' : '') +
+        'Mapped streets and buildings with illustrated surroundings and scale. ';
       for (const [name, url] of [
         ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
         ['OpenFreeMap', 'https://openfreemap.org/'],
@@ -497,7 +500,8 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         const i = group ? group[0].index : world.pick(e.clientX, e.clientY);
         marker.hidden = i < 0;
         if (i >= 0) {
-          marker.textContent = group ? group.length + ' landmarks · Click to choose' : sites[i].landmark.name;
+          marker.textContent = group ? sites[i].landmark.name.split(' & ')[0] +
+            ' and ' + (group.length - 1) + ' more' : sites[i].landmark.name;
           marker.style.left = Math.max(8, Math.min(world.width - marker.offsetWidth - 8, e.clientX + 14)) + 'px';
           marker.style.top = Math.max(8, e.clientY - marker.offsetHeight - 9) + 'px';
         }

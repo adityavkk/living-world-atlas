@@ -31,6 +31,8 @@ export function clusterSites(points, width, height, selected, spacing) {
 
 export function globeClusters(host, world) {
   const pool = [];
+  const anchor=host.appendChild(document.createElement('div'));
+  anchor.className='lx-orbit-anchor';
   const mask = world.dots.geometry.getAttribute('occluded');
   const last = world.viewKey.clone();
   // The camera can still be easing when a badge is pressed. Projecting
@@ -59,9 +61,29 @@ export function globeClusters(host, world) {
     // At whole-Earth scale, group cities into larger territories. Restore
     // finer picking progressively as the viewer approaches a continent.
     const orbit = Math.min(1, Math.max(0, (world.distance - 8) / (world.far - 8)));
-    const spacing = width < 720 ? 30 + 9*orbit : 26 + 21*orbit;
+    const spacing = width < 720 ? 32 + 14*orbit : 28 + 29*orbit;
     const groups = clusterSites(projections, width, height, index, spacing);
     const u = projections[2 * index], v = projections[2 * index + 1];
+    // A small set of count badges leaves coastlines and night lights
+    // legible at planetary altitude. Smaller groups stay interactive.
+    const major=new Set();
+    const limit=Math.round((width<720?4:7)+(1-orbit)*20);
+    const ranked=groups.filter(g=>g.hits.length>2).sort((a,b)=>b.hits.length-a.hits.length);
+    for(const g of ranked){
+      if(major.size>=limit)break;
+      if(horizonPixels-Math.hypot(g.x-width/2,g.y-height/2)<20)continue;
+      if([...major].some(c=>Math.hypot(c.x-g.x,c.y-g.y)<spacing*1.48))continue;
+      major.add(g);
+    }
+    const name=world.sites[index].country.name;
+    const labelWidth=name.length*7+18;
+    anchor.hidden=!(orbit>.42 && v>107 && u>labelWidth/2 && u<width-labelWidth/2 &&
+      horizonPixels-Math.hypot(u-width/2,v-height/2)>45);
+    if(!anchor.hidden){
+      if(anchor.textContent!==name)anchor.textContent=name;
+      anchor.style.transform='translate('+Math.round(u)+'px,'+Math.round(v-24)+'px) translate(-50%,-100%)';
+      if(groups.some(g=>g.hits.length>1 && Math.abs(g.x-u)<labelWidth*.5+10 && Math.abs(g.y-v+33)<19))anchor.hidden=true;
+    }
     mask.array.fill(0);
     shown = [];
     for (const group of groups) {
@@ -86,6 +108,7 @@ export function globeClusters(host, world) {
       const el = pool[i] ??= host.appendChild(document.createElement('span'));
       el.hidden = false;
       el.classList.toggle('lx-selected', matches(hits));
+      el.classList.toggle('lx-small-cluster', !major.has(group));
       el.style.opacity = String(Math.min(1, (inset - 12) / 16));
       const count = String(hits.length);
       if (el.textContent !== count) el.textContent = count;
@@ -97,7 +120,7 @@ export function globeClusters(host, world) {
   }
   function pick(x, y, touch) {
     const { projections: p, index } = world;
-    let best = Math.min(touch ? 22 : 12, Math.hypot(x - p[2*index], y - p[2*index+1]));
+    let best = Math.min(touch ? 22 : 14, Math.hypot(x - p[2*index], y - p[2*index+1]));
     let hits;
     for (const c of shown) {
       const distance = Math.hypot(x - c.x, y - c.y);

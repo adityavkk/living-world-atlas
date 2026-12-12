@@ -23,7 +23,7 @@ const towns = {
   bern_old_town:['arcade',[0xb8b6a1,0xada88d,0xd6c7ac],[0x965035,0x6a483d,0x845141],3,.011]
 };
 export const townPlans = Object.fromEntries(Object.keys(towns).map(key=>[key,[key,
-  key==='rauma_town' ? .44 : key==='tartu_university' ? .237 : key==='thimphu' ? .211 : .163]]));
+  key==='belgrade_fort' ? .43 : key==='rauma_town' ? .44 : key==='tartu_university' ? .237 : key==='thimphu' ? .211 : .163]]));
 export const townStyles = Object.fromEntries(Object.entries(towns).map(([key,row])=>[key,row.slice(1)]));
 
 const {min,max,hypot,abs,cos,sin,round}=Math;

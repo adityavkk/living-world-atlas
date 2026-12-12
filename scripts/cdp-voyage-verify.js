@@ -357,6 +357,14 @@ async function checkLandmarkExplorer(cdp, touch) {
         return { x: r.x + r.width/2, y: r.y + r.height/2, n: Number(el.textContent) };
       }).filter(p => Math.hypot(p.x-720,p.y-450) < 180).sort((a,b) => b.n-a.n)[0];
     })()`);
+    const clusterStyle = await cdp.eval(`(() => {
+      const pins = [...document.querySelectorAll('.lx-counts:not([hidden]) span:not([hidden])')];
+      return { dots: pins.filter(el => el.classList.contains('lx-small-cluster')).length,
+        counts: pins.filter(el => !el.classList.contains('lx-small-cluster')).length };
+    })()`);
+    if (!clusterStyle.dots || !clusterStyle.counts || clusterStyle.counts>8)
+      throw new Error('Unexpected whole-Earth markers '+JSON.stringify(clusterStyle));
+    console.log('[Earth markers]',clusterStyle);
     if (!(badge?.n > 1)) throw new Error('Missing globe clusters');
     for (const type of ['mousePressed', 'mouseReleased']) {
       await cdp.send('Input.dispatchMouseEvent', { type, x: badge.x, y: badge.y, button: 'left', clickCount: 1 });

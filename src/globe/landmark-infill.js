@@ -4,7 +4,7 @@
 // separate from these illustrations.
 const {floor,ceil,hypot,sin,abs,min,max,round} = Math;
 export function streetLots(style,blocks,paths) {
-  if(!['Gulf','Tunisian','Equatorial','Guinean','Pristina','thimphu','brazzaville'].includes(style)) return blocks;
+  if(!['Berlin','Baltic','tartu_university','Gulf','Tunisian','Equatorial','Guinean','Pristina','thimphu','brazzaville'].includes(style)) return blocks;
   const dim=270, occupied=new Uint8Array(dim*dim);
   function cells(x,z,w,d,write) {
     const left=floor((x-w)/6)+135,right=ceil((x+w)/6)+135;

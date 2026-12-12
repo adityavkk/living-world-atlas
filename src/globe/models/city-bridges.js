@@ -43,14 +43,19 @@ export function bridgeGround(id, x, z) {
     const approach = 1 - ramp(0.014, 0.042, abs(z));
     return quay + ramp(0.013, 0.055, d) * (hillside + (0.066 - hillside) * approach);
   }
-  // Castle knolls grow directly out of the eastern quay, leaving space
-  // for the approach road and the riverfront market.
-  if ((id === 'ljubljana_bridge' || id === 'prizren_bridge') && x > 0) {
-    const lj = id === 'ljubljana_bridge';
-    // Keep the southernmost castle slope north of the three bridge landings.
-    const dz = z + (lj ? .062 : .05);
-    const distance = hypot((x - .098)*1.05, dz*(lj && dz>0 ? 2.12 : 1));
-    return quay + (lj ? 0.061 : 0.083) * (1 - ramp(0.013, 0.06, distance)) * ramp(0.016, 0.033, d);
+  if (id === 'prizren_bridge' && x > 0) {
+    // Kalaja is the spur of a long forested ridge above the Lumbardhi.
+    // Leave a flat towpath and approach street below the retaining wall.
+    const dz = z + .069, spine = .114 - .37 * dz;
+    const shoulder = hypot((x-spine)*.88, dz*(dz>0 ? 2.32 : .43));
+    const ridge = .064*(1-ramp(.021,.116,shoulder));
+    const flank = .047*ramp(.079,.245,x)*ramp(.02,.17,-z)*(1-ramp(.21,.51,-z));
+    return quay + (ridge + flank)*ramp(.007,.039,d) + .014*ramp(.05,.23,d);
+  }
+  if (id === 'ljubljana_bridge' && x > 0) {
+    const dz = z + .062;
+    const distance = hypot((x - .098)*1.05, dz*(dz>0 ? 2.12 : 1));
+    return quay + .061 * (1 - ramp(.013, .06, distance)) * ramp(.016, .033, d);
   }
   return quay + 0.014 * ramp(0.05, 0.23, d);
 }
@@ -142,6 +147,11 @@ function townHouse(ctx, id, x, z, width, depth, h, wall, roof = 'terracottaDk') 
   addBox(ctx, width + 0.002, 0.002, depth + 0.002, 'marbleWarm', x, top - 0.002, z);
   addGableRoof(ctx, depth + 0.003, width + 0.0025, 0.0075, roof, x, top, z, PI / 2);
   const front = x - Math.sign(x) * width / 2;
+  if(id==='prizren_bridge') {
+    addBox(ctx,width+.004,.002,depth+.003,'woodDark',x,top-.002,z);
+    addBox(ctx,.006,.002,depth+.001,'woodDark',front,top-.011,z);
+    for(const k of sides) addBox(ctx,.0015,.012,.0016,'woodDark',front,top-.012,z+k*depth*.45);
+  }
   const floors = ctx.hi ? max(1, Math.floor(h / 0.01)) : 1;
   for (let j = 0; j < floors; j++) {
     for (const s of sides) addBox(ctx, 0.0014, 0.005, 0.004, j % 2 ? 'windowAmber' : 'slateBlue',
@@ -252,25 +262,23 @@ function porto(ctx) {
   }
 }
 
-function citadel(ctx, id, x, z, lj) {
-  const y = bridgeGround(id, x, z);
-  const wall = lj ? 'travertine' : 'limestone';
+function ljubljanaCastle(ctx, x, z) {
+  const y = bridgeGround('ljubljana_bridge', x, z);
+  const wall = 'travertine';
   for (const side of sides) {
     addBox(ctx, 0.044, y - 0.009, 0.006, wall, x, 0.024, z + side * 0.018);
     addBox(ctx, 0.006, y - 0.01, 0.035, wall, x + side * 0.02, 0.024, z);
     for (const end of sides) {
       const u = x + side * 0.02, v = z + end * 0.018;
-      const h = lj && end === 1 && side === -1 ? 0.043 : 0.022;
+      const h = end === 1 && side === -1 ? 0.043 : 0.022;
       addBox(ctx, 0.012, y + h - 0.022, 0.012, wall, u, 0.022, v);
-      if (lj) addCone(ctx, 0.011, 0.013, 4, 'terracottaDk', u, y + h, v, 0, PI / 4);
+      addCone(ctx, 0.011, 0.013, 4, 'terracottaDk', u, y + h, v, 0, PI / 4);
       addBox(ctx, 0.003, 0.006, 0.001, 'archShadow', u, y + h - 0.008, v + 0.006);
     }
     for (let i = -2; i <= 2; i++) addBox(ctx, 0.0035, 0.004, 0.006, wall, x + i * 0.006, y + 0.015, z + side * 0.018);
   }
-  if (lj) {
-    addBox(ctx, 0.03, 0.021, 0.017, 'travertineLt', x, y - 0.003, z);
-    addGableRoof(ctx, 0.034, 0.02, 0.011, 'terracottaDk', x, y + 0.018, z);
-  }
+  addBox(ctx, 0.03, 0.021, 0.017, 'travertineLt', x, y - 0.003, z);
+  addGableRoof(ctx, 0.034, 0.02, 0.011, 'terracottaDk', x, y + 0.018, z);
 }
 
 function ljubljana(ctx) {
@@ -304,7 +312,7 @@ function ljubljana(ctx) {
       mesh.rotateOnWorldAxis(axis, -turn);
     }
   }
-  citadel(ctx, 'ljubljana_bridge', 0.098, -0.062, true);
+  ljubljanaCastle(ctx, 0.098, -0.062);
   // Franciscan church, rose plaster frontage and paired copper bell towers.
   addBox(ctx, 0.046, 0.046, 0.037, 'pastelCoral', -0.102, 0.044, -0.049);
   addGableRoof(ctx, 0.05, 0.041, 0.017, 'terracotta', -0.102, 0.09, -0.049);
@@ -370,6 +378,44 @@ function skopje(ctx) {
   }
 }
 
+function kalaja(ctx) {
+  const grade=(x,z)=>bridgeGround('prizren_bridge',x,z);
+  // The lower bailey drops towards the river, with a separate high wall
+  // dividing it from the grassy summit. Short courses follow the spur.
+  function curtain(points, rise) {
+    for(let i=1;i<points.length;i++) {
+      const [ax,az]=points[i-1],[bx,bz]=points[i];
+      const n=Math.ceil(hypot(bx-ax,bz-az)/.008);
+      const dx=(bx-ax)/n, dz=(bz-az)/n, yaw=Math.atan2(-dz,dx);
+      const w=hypot(dx,dz)+.0011;
+      for(let j=0;j<n;j++) {
+        const x=ax+(j+.5)*dx,z=az+(j+.5)*dz;
+        const a=grade(x-dx/2,z-dz/2),b=grade(x+dx/2,z+dz/2);
+        const bottom=min(a,b)-.009, top=max(a,b)+rise+.001*sin(i+j*3);
+        addBox(ctx,w,top-bottom,.0047,'travertine',x,bottom,z,0,yaw);
+        addBox(ctx,w,.0016,.0054,'limestone',x,top,z,0,yaw);
+        if(ctx.hi && j%3!==2) addBox(ctx,.003,.0024,.004,'graniteLt',x,top+.0015,z,0,yaw);
+      }
+    }
+  }
+  curtain([[.081,-.046],[.086,-.073],[.104,-.091],[.116,-.082],[.132,-.047],
+    [.118,-.034],[.097,-.029],[.081,-.046]],.009);
+  curtain([[.09,-.075],[.101,-.053],[.124,-.048],[.13,-.052]],.009);
+  for (const [x,z,r] of [[.085,-.069,.006],[.096,-.03,.0055],[.128,-.048,.0055],[.104,-.088,.005]]) {
+    const y=grade(x,z);
+    addCyl(ctx,r,r+.0009,.025,8,'travertine',x,y-.011,z);
+    addCyl(ctx,r+.0003,r+.0003,.0018,8,'limestone',x,y+.014,z);
+    addCyl(ctx,r-.001,r-.001,.0006,8,'graniteLt',x,y+.0158,z);
+  }
+  const y=grade(.111,-.036);
+  addBox(ctx,.014,.022,.008,'limestone',.111,y-.01,-.036,0,.23);
+  addBox(ctx,.005,.009,.002,'archShadow',.112,y-.007,-.0318,0,.23);
+  addGableRoof(ctx,.016,.01,.004,'terracottaDk',.111,y+.012,-.036,.23);
+  for(const [x,z] of [[.076,-.06],[.081,-.035],[.088,-.088],[.122,-.026],[.134,-.032]]) {
+    addTree(ctx,'broadleaf',x,grade(x,z)-.003,z,.33);
+  }
+}
+
 function prizren(ctx) {
   quays(ctx, 'prizren_bridge');
   // The hump rises above a broader central opening. The stone parapets
@@ -385,7 +431,7 @@ function prizren(ctx) {
     }
   }
   for (const side of sides) addCyl(ctx, 0.004, 0.006, 0.018, 5, 'granite', side * 0.035, 0.009, 0.013);
-  citadel(ctx, 'prizren_bridge', 0.098, -0.05, false);
+  kalaja(ctx);
   // Sinan Pasha Mosque, a single lead dome and pencil minaret.
   addBox(ctx, 0.046, 0.041, 0.046, 'limestone', -0.095, 0.036, -0.048);
   addCyl(ctx, 0.023, 0.025, 0.01, 8, 'travertine', -0.095, 0.077, -0.048);

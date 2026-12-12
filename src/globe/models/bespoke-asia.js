@@ -2,7 +2,7 @@ import { petronas, bayterek } from './skyline-icons.js';
 import * as THREE from 'three';
 import { waterside } from './waterside-parts.js';
 
-import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addLotusTower, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree, addMiniTorii } from './primitives.js';
+import { TWO_PI, HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addStupaBell, addVolcanoCone, addAlpineMassifPeak, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree, addMiniTorii } from './primitives.js';
 
 // Steps ascend toward the back of the scene. Each tread extends down to the base.
 function stairway(ctx, x, y, z, width, rise, run, count, material) {
@@ -1281,23 +1281,110 @@ export const builders = {
   },
 
   wat_arun(ctx) {
-    addCyl(ctx, 0.146, 0.151, 0.012, 16, 'turquoise');
-    addBox(ctx, 0.207, 0.023, 0.188, 'marbleWarm', 0, 0.012, -0.005);
-    for (let i = 0; i < 3; i++) {
-      const w = 0.135 - i * 0.022;
-      addBox(ctx, w, 0.021, w, i === 1 ? 'verdigris' : 'whitewash', 0, 0.035 + i * 0.021, 0);
-    }
-    stairway(ctx, 0, 0.035, 0.087, 0.029, 0.063, 0.046, ctx.hi ? 9 : 5, 'limestone');
-    for (const [x, z] of [[0, 0], [-0.074, -0.069], [0.074, -0.069], [-0.074, 0.062], [0.074, 0.062]]) {
-      const y = x ? 0.035 : 0.098;
-      const h = x ? 0.116 : 0.201;
-      const r = x ? 0.021 : 0.043;
-      addLotusTower(ctx, r, h, ctx.hi ? 12 : 8, 'marble', x, y, z);
-      for (const t of ctx.hi ? [0.15, 0.30, 0.48, 0.64, 0.80] : [0.30, 0.64]) {
-        const band = r * (1.20 - t);
-        addCyl(ctx, band, band + 0.003, 0.006, 8, t < 0.4 ? 'verdigris' : 'gold', x, y + t * h, z);
+    const {hi}=ctx,p=waterside(ctx),{sin,cos,PI}=Math;
+    const cream='marbleWarm', white='whitewash', green='verdigris', brass='museumBrass';
+    addCyl(ctx,.147,.15,.014,hi?48:24,cream);
+    // The porcelain-inlaid prangs have deeply recessed corners and a
+    // fluted, slightly convex crown with courses of ceramic ornament.
+    function prang(x,z,y,r,h,main=false){
+      const n=main?(hi?64:32):(hi?32:16);
+      const profile=[[0,.98,cream],[.045,1,'emerald'],[.068,1.03,white],[.09,.924,green],
+        [.11,.875,cream],[.218,.82,brass],[.236,.9,white],[.258,.9,green],
+        [.279,.8,cream],[.358,.72,'terracotta'],[.378,.79,white],[.405,.78,brass],
+        [.428,.63,white],[.466,.69,green],[.485,.65,cream],[.534,.6,white],
+        [.553,.623,green],[.566,.59,cream],[.641,.55,white],[.66,.564,brass],
+        [.673,.533,cream],[.746,.454,white],[.764,.46,green],[.78,.422,cream],
+        [.843,.336,white],[.856,.348,brass],[.875,.303,cream],[.926,.205,white],
+        [.946,.226,green],[.961,.18,brass],[1,.101]];
+      const rings=profile.map(([t,w])=>Array.from({length:n},(_,i)=>{
+        const a=i*TWO_PI/n;
+        const lobes=t>.42 ? .047*cos(n*a*.5) : .078*cos(4*a)+.064*cos(8*a);
+        return [w*(1+lobes)*sin(a),t,w*(1+lobes)*cos(a)];
+      }));
+      // Batch all equal-colour courses on each tower into shared geometry.
+      const bands=new Map();
+      for(let i=1;i<rings.length;i++) {
+        const material=profile[i-1][2];
+        if(!bands.has(material))bands.set(material,[]);
+        bands.get(material).push(i);
       }
-      addCone(ctx, 0.005, 0.031, 6, 'gold', x, y + h - 0.009, z);
+      for(const [mat,rows] of bands)attachMesh(ctx,'arunPrang_'+n+'_'+mat,()=>{
+        const verts=[];
+        for(const j of rows) {
+          const a=rings[j-1],b=rings[j];
+          for(let k=0;k<n;k++) {
+            const m=(k+1)%n;
+            verts.push(...a[k],...a[m],...b[k],...b[k],...a[m],...b[m]);
+          }
+        }
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+        g.computeVertexNormals();
+        return g;
+      },mat,x/1000,y/1000,z/1000,0,0,0,r/1000,h/1000,r/1000);
+      for(let i=0;i<4;i++){
+        const a=i*HALF_PI, dx=sin(a),dz=cos(a),w=.53*r;
+        const u=x+dx*r*.9,v=z+dz*r*.9;
+        p.slab(u,v,y+h*.095,w,r*.49,h*.223,white,a);
+        p.slab(u+dx*r*.25,v+dz*r*.25,y+h*.119,w*.63,r*.05,h*.146,'forestDark',a);
+        p.slab(u+dx*r*.28,v+dz*r*.28,y+h*.137,w*.34,r*.05,h*.108,'windowAmber',a);
+        p.roof(u,v,y+h*.318,r*.64,r*.64,h*.101,green,a+HALF_PI);
+        if(main||hi)for(const s of [-1,1]){
+          const q=s*r*.32;
+          p.truss([u+dx*r*.34+q*dz,v+dz*r*.34-q*dx,y+h*.315],
+            [u+dx*r*.34,v+dz*r*.34,y+h*.419],r*.053,r*.05,brass);
+        }
+      }
+      if(main&&hi)for(let j=0;j<24;j++) {
+        const a=j*PI/12;
+        for(const [t,w] of [[.59,.624],[.707,.533],[.812,.402]]) {
+          p.oval(x+r*w*sin(a),z+r*w*cos(a),y+t*h,1.8,1.5,2.8,j%2?'vermilion':'cobalt',a);
+        }
+      }
+      p.round(x,z,y+h*.993,r*.14,h*.029,brass,r*.18);
+      addCone(ctx,r*.00014,h*.00011,8,'gold',x/1000,(y+1.022*h)/1000,z/1000);
+      if(main) {
+        for(let i=0;i<4;i++)p.round(x,z,y+h*1.04+3*i,4.1-.65*i,1.4,'gold');
+        p.round(x,z,y+h*1.114,.7,11,brass);
+        p.truss([x-4,z,y+h*1.136],[x+4,z,y+h*1.136],1.3,1.3,'gold');
+      }
+    }
+    for(let k=0;k<3;k++){
+      const y=14+k*19,w=137-20*k;
+      p.slab(0,0,y,w,w,19,cream);
+      p.slab(0,0,y+1,w+4,w+4,2,'slateBlue');
+      p.slab(0,0,y+14,w+4,w+4,3,green);
+      p.slab(0,0,y+17,w+7,w+7,2,white);
+      for(let i=0;i<4;i++){
+        const a=HALF_PI*i,dx=sin(a),dz=cos(a);
+        for(let j=-4;j<=4;j++) {
+          if(Math.abs(j)<2)continue;
+          const q=w*j*.103;
+          const u=dx*w*.5+q*dz,v=dz*w*.5-q*dx;
+          p.slab(u,v,y+4,6,2.6,9,(k+j)%2?'terracottaDk':'forestDark',a);
+          if(hi)p.oval(u+1.6*dx,v+1.6*dz,y+8,1.85,1.5,3,brass,a);
+        }
+      }
+    }
+    for(let i=0;i<4;i++) {
+      const a=i*HALF_PI,dx=sin(a),dz=cos(a),n=hi?18:10;
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,r=112-65*t;
+        p.slab(dx*r,dz*r,14,23,65/n+.1,(j+1)*57/n,'limestone',a);
+      }
+      for(const s of [-1,1]){
+        p.truss([dx*113+dz*12*s,dz*113-dx*12*s,18],
+          [dx*47+dz*12*s,dz*47-dx*12*s,76],3.5,4.5,white);
+        p.round(dx*112+dz*12*s,dz*112-dx*12*s,14,2.7,10,green);
+      }
+    }
+    prang(0,0,71,39,175,true);
+    for(const s of [-1,1])for(const t of [-1,1]){
+      const x=s*82,z=t*82;
+      p.slab(x,z,14,48,48,7,'limestone');
+      p.slab(x,z,21,44,44,4,green);
+      p.slab(x,z,25,42,42,5,white);
+      prang(x,z,30,18,94);
     }
   },
 
