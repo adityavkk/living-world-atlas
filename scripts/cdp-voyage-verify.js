@@ -261,7 +261,20 @@ async function checkLandmarkExplorer(cdp, touch) {
   const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
   const click = id => cdp.eval(`document.querySelector('[data-lx="${id}"]').click()`);
   await cdp.eval('document.querySelector(".diorama-explore").click()');
-  await sleep(1500);
+  // The scenic control becomes usable after the opening descent settles.
+  // Test the visible button, including first-use shader compilation on touch.
+  const ready = await cdp.eval(`new Promise(resolve => {
+    const until = performance.now() + 4500;
+    function check() {
+      const button = document.querySelector('[data-lx="viewpoint"]');
+      const state = window.__voyageApp.getLandmarkExplorerStats();
+      if (button?.offsetHeight && state && !state.flight && !state.orbital) return resolve(true);
+      if (performance.now() >= until) return resolve(false);
+      requestAnimationFrame(check);
+    }
+    check();
+  })`);
+  if (!ready) throw new Error('Scenic control unavailable after arrival ' + JSON.stringify(await stats()));
   const start = await stats();
   if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
   await checkLocationContrast(cdp);
