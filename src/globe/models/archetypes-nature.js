@@ -640,6 +640,25 @@ export const builders = {
   coral_atoll(ctx, { variant } = {}) {
     addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 26 : 14, 'oceanDeep');
     addCyl(ctx, 0.127, 0.134, 0.004, ctx.hi ? 24 : 14, 'turquoise', 0, 0.01, 0);
+    if (variant === 'majuro') {
+      // Low library and museum by the lagoon with a shaded public veranda.
+      addBox(ctx, 0.214, 0.012, 0.064, 'sandLight', 0, 0.011, -0.055);
+      addBox(ctx, 0.125, 0.043, 0.045, 'whitewash', 0, 0.023, -0.057);
+      addGableRoof(ctx, 0.14, 0.069, 0.019, 'terracottaDk', 0, 0.066, -0.053);
+      for (let i = -3; i <= 3; i++) {
+        addBox(ctx, 0.012, i ? 0.015 : 0.028, 0.002, i ? 'slateBlue' : 'woodDark', i * 0.017, i ? 0.041 : 0.023, -0.034);
+        addBox(ctx, 0.003, 0.043, 0.003, 'marble', i * 0.02, 0.023, -0.023);
+      }
+      addBox(ctx, 0.132, 0.006, 0.018, 'travertine', 0, 0.017, -0.025);
+      for (let i = 0; i < 9; i++) {
+        const a = i * 0.37;
+        addPoly(ctx, 'dodeca', 0.028, 'sandLight', Math.cos(a) * 0.112, 0.014, Math.sin(a) * 0.09 - 0.009, 0.55, 0.24, 1.03, -a);
+      }
+      for (const x of [-0.09, 0.084, 0.103]) addTree(ctx, 'palm', x, 0.022, -0.048, x < 0 ? 1.46 : 1.07);
+      for (const x of [-0.037, -0.026]) addPoly(ctx, 'dodeca', 0.008, 'woodDark', x, 0.015, 0.037, 0.5, 0.5, 3.1);
+      addSurf(ctx, 0, 0, 0.128, 0.44, 2.31);
+      return;
+    }
     if (variant === 'beach') {
       addCyl(ctx, 0.095, 0.103, 0.009, 15, 'sandLight', 0, 0.011, -0.042).scale.x = 1.27;
       addDome(ctx, 0.08, 0.48, 12, 4, 'olive', -0.024, 0.016, -0.059);
@@ -673,10 +692,11 @@ export const builders = {
     addTree(ctx, 'palm', -0.031, 0.029, -0.086, 1.38);
     addTree(ctx, 'palm', 0.05, 0.028, -0.079, 1.18);
     for (const [x, z] of [[0.081, 0.047], [-0.06, 0.061], [0.049, 0.088]]) {
-      addPoly(ctx, 'icosa', 0.012, 'coralPink', x, 0.018, z, 1.42, 0.62, 1);
-      for (const side of [-1, 1]) {
-        addStrut(ctx, [x, 0.018, z], [x + side * 0.01, 0.034, z], 0.006, 0.006, 'pastelCoral');
-        if (ctx.hi) addCyl(ctx, 0.002, 0.003, 0.009, 5, 'coralPink', x + side * 0.01, 0.032, z);
+      // Overlapping plates of reef break the surface at low tide.
+      for (let i = 0; i < (ctx.hi ? 8 : 4); i++) {
+        const a = i * 2.4, r = 0.004 * Math.sqrt(i);
+        addPoly(ctx, 'dodeca', 0.008, i % 3 ? 'pastelCoral' : 'coralPink',
+          x + Math.sin(a) * r, 0.016 + 0.0009 * i, z + Math.cos(a) * r, 1.18, 0.28, 0.9, a);
       }
     }
     if (variant !== 'blue_hole') addSphere(ctx, 0.006, 5, 4, 'beaconCyan', 0.024, 0.016, 0.034);

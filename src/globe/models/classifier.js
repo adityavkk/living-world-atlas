@@ -35,6 +35,14 @@ const ARCHETYPE_LABELS = {
 };
 
 const ARCHETYPE_VARIANT_LABELS = {
+  'adobe_citadel:blue_medina':     'Blue Hillside Medina',
+  'adobe_citadel:coral_port':      'Coral-Stone Trading Port',
+  'adobe_citadel:stone_quarter':   'Limestone Old City',
+  'adobe_citadel:tower_houses':    'Terraced Tower Houses',
+  'adobe_citadel:medina':          'Courtyard Medina',
+  'adobe_citadel:excavation':      'Excavated Settlement',
+  'adobe_citadel:cliff_niches':    'Sandstone Cliff Niches',
+  'coral_atoll:majuro':           'Majuro Lagoon and Cultural Museum',
   'mosque_minaret:sahel':          'Sahelian Earthen Mosque',
   'pagoda_temple:dzong':           'Bhutanese Dzong',
   'pagoda_temple:temple_hall':     'Tiered Temple Hall',

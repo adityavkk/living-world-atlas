@@ -247,14 +247,25 @@ export const builders = {
         const x1 = u1 * 0.064;
         const y0 = 0.094 + 0.168 * u0 * u0;
         const y1 = 0.094 + 0.168 * u1 * u1;
-        addStrut(ctx, [x0, y0, cz], [x1, y1, cz], 0.0042, 0.0042, 'vermilion');
+        addStrut(ctx, [x0, y0, cz], [x1, y1, cz], 0.0026, 0.0026, 'vermilion');
         if (hi && i > 0) {
-          addStrut(ctx, [x0, 0.084, cz], [x0, y0, cz], 0.0020, 0.0020, 'vermilion');
+          addStrut(ctx, [x0, 0.084, cz], [x0, y0, cz], 0.0011, 0.0011, 'vermilion');
         }
+      }
+      for (const sign of [-1, 1]) for (let j = 1; j < 7; j++) {
+        const x = sign * (0.064 + j * 0.066 / 7);
+        addStrut(ctx, [x, 0.084, cz], [x, 0.262 - 0.178 * j / 7, cz], 0.001, 0.001, 'vermilion');
       }
       // Approach span cables
       addStrut(ctx, [-0.130, 0.084, cz], [-0.064, 0.262, cz], 0.0040, 0.0040, 'vermilion');
       addStrut(ctx, [ 0.130, 0.084, cz], [ 0.064, 0.262, cz], 0.0040, 0.0040, 'vermilion');
+    }
+    // Scale in world space to keep the diagonal cables seated on the deck.
+    const compression = new THREE.Matrix4().makeScale(1, 0.53, 1);
+    for (const mesh of ctx.group.children) {
+      mesh.updateMatrix();
+      mesh.matrix.premultiply(compression);
+      mesh.matrixAutoUpdate = false;
     }
   },
 

@@ -106,6 +106,16 @@ export function getGlacierFjordVariant({ biome = 'temperate', country = null, la
 export function getArchetypeVariant(archetype, ctxInfo) {
   const name = stripDiacritics(ctxInfo.landmark?.name).toLowerCase();
   const iso = ctxInfo.country?.iso2 || ctxInfo.landmark?.iso2;
+  if (archetype === 'adobe_citadel') {
+    if (/chefchaouen/.test(name)) return 'blue_medina';
+    if (/port |shangani|stone town|lamu|jeddah|muharraq/.test(name)) return 'coral_port';
+    if (/jerusalem|hebron/.test(name)) return 'stone_quarter';
+    if (/bamiyan|bandiagara/.test(name)) return 'cliff_niches';
+    if (/mohenjo-daro|sarazm|merv|al zubarah|loropeni|nisa\b/.test(name)) return 'excavation';
+    if (iso === 'YE' || /rijal almaa/.test(name)) return 'tower_houses';
+    if (/medina|quarter|souq|casbah|harar|yazd|ghadames|caravan|margilan/.test(name)) return 'medina';
+  }
+  if (archetype === 'coral_atoll' && /majuro/.test(name)) return 'majuro';
   if (archetype === 'mosque_minaret' && ['NE', 'BF', 'CI'].includes(iso)) return 'sahel';
   if (archetype === 'pagoda_temple' && iso === 'BT') return 'dzong';
   if (archetype === 'pagoda_temple' && ['TH', 'LA', 'KH', 'LK', 'VN'].includes(iso)) return 'temple_hall';

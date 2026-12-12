@@ -2,6 +2,8 @@ import { Shape, ExtrudeGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addCone, addPyramid, addDome, addOnionDome, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
 import { getTimberVillageVariant } from './variants.js';
 
+import { historicQuarter, excavation } from './historic-quarters.js';
+
 const sides = [-1, 1];
 
 // Recess the glazing behind the arch so its jambs cast a visible shadow.
@@ -548,7 +550,9 @@ export const builders = {
     taper(ctx, 0.064, 0.043, 0.014, 'travertine', 0, 0.234, -0.006);
   },
 
-  adobe_citadel(ctx) {
+  adobe_citadel(ctx, { variant } = {}) {
+    if (variant === 'excavation' || variant === 'cliff_niches') return excavation(ctx, variant === 'cliff_niches');
+    if (variant) return historicQuarter(ctx, variant);
     addCyl(ctx, 0.140, 0.148, 0.014, 16, 'sandLight', 0, 0, 0);
     addBox(ctx, 0.160, 0.072, 0.126, 'adobe', 0, 0.014, -0.010);
     taper(ctx, 0.116, 0.084, 0.152, 'terracotta', 0, 0.060, -0.018);

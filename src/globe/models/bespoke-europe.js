@@ -626,7 +626,7 @@ export const builders = {
     const hi = ctx.hi;
     const rx = 0.132;
     const rz = 0.108;
-    const count = hi ? 20 : 10;
+    const count = hi ? 38 : 18;
     const avgPerim = TWO_PI * Math.sqrt((rx * rx + rz * rz) * 0.5);
     const baseBayW = (avgPerim / count) * 1.07;
 
@@ -635,7 +635,7 @@ export const builders = {
     baseDisc.scale.set(1.04, 1, 0.88);
 
     // Recessed elliptical sandy arena floor + central hypogeum masonry chambers
-    const arena = addCyl(ctx, 0.078, 0.080, 0.010, hi ? 20 : 10, 'sandLight', 0, 0.012, 0);
+    const arena = addCyl(ctx, 0.078, 0.080, 0.010, hi ? 38 : 18, 'sandLight', 0, 0.012, 0);
     arena.scale.set(1.05, 1, 0.84);
     if (hi) {
       addBox(ctx, 0.090, 0.006, 0.006, 'travertine', 0, 0.020, 0);
@@ -648,19 +648,19 @@ export const builders = {
     const caveaSteps = hi ? 4 : 2;
     for (let s = 0; s < caveaSteps; s++) {
       const rOuter = 0.090 + s * 0.0095;
-      const hStep = 0.030 + s * 0.030;
-      const ring = addCyl(ctx, rOuter, rOuter - 0.008, hStep, hi ? 20 : 10, s % 2 === 0 ? 'travertine' : 'marbleWarm', 0, 0.014, 0, 0, 0, 0, true);
+      const hStep = 0.027 + s * 0.022;
+      const ring = addCyl(ctx, rOuter, rOuter - 0.008, hStep, hi ? 38 : 18, s % 2 === 0 ? 'travertine' : 'marbleWarm', 0, 0.014, 0, 0, 0, 0, true);
       ring.scale.set(1.06, 1, 0.86);
     }
 
     // Recessed dark vaulted inner ambulatory drum (creates deep dark arch silhouettes!)
-    const darkCore = addCyl(ctx, 0.118, 0.120, 0.138, hi ? 20 : 10, 'archShadow', 0, 0.014, 0, 0, 0, 0, true);
+    const darkCore = addCyl(ctx, 0.113, 0.116, hi ? 0.099 : 0.135, hi ? 38 : 18, 'archShadow', 0, 0.014, 0, 0, 0, 0, true);
     darkCore.scale.set(1.05, 1, 0.86);
 
     // Warm golden inner Roman night-glow galleries visible right THROUGH the real open arches!
-    const glow1 = addCyl(ctx, 0.115, 0.115, 0.022, hi ? 18 : 10, 'windowAmber', 0, 0.026, 0, 0, 0, 0, true);
+    const glow1 = addCyl(ctx, 0.1165, 0.1165, 0.022, hi ? 18 : 10, 'windowAmber', 0, 0.026, 0, 0, 0, 0, true);
     glow1.scale.set(1.05, 1, 0.86);
-    const glow2 = addCyl(ctx, 0.114, 0.114, 0.020, hi ? 18 : 10, 'windowAmber', 0, 0.080, 0, 0, 0, 0, true);
+    const glow2 = addCyl(ctx, 0.115, 0.115, 0.020, hi ? 18 : 10, 'windowAmber', 0, 0.080, 0, 0, 0, 0, true);
     glow2.scale.set(1.05, 1, 0.86);
 
     // Build 3 stacked arched colonnade tiers + taller northern 4th-tier attic wall with stepped ruin!
@@ -700,6 +700,10 @@ export const builders = {
           sx, 1, 1,
           { segs: archCurveSegs }
         );
+        addBox(ctx, localChord * 1.02, 0.005, bayDepth + 0.003, 'limestone', px, yB + tierH - 0.0045, pz, 0, ry);
+        if (hi) addCyl(ctx, 0.0017, 0.002, tierH - 0.005, 6, 'marbleWarm',
+          px + 0.007 * Math.sin(ry) + 0.47 * localChord * Math.cos(ry), yB,
+          pz + 0.007 * Math.cos(ry) - 0.47 * localChord * Math.sin(ry));
       }
 
       // Taller surviving Northern Attic Wall with pilaster bays & square windows!
@@ -713,32 +717,10 @@ export const builders = {
       }
     }
 
-    // Crisp travertine cornice belt courses separating the tiers!
-    const cornices = hi
-      ? [
-          { y: 0.064, full: true },
-          { y: 0.116, full: true },
-          { y: 0.168, full: false, start: -Math.PI * 0.96, arc: Math.PI * 1.24 },
-          { y: 0.219, full: false, start: -Math.PI * 0.88, arc: Math.PI * 1.06 }
-        ]
-      : [
-          { y: 0.084, full: true },
-          { y: 0.156, full: true },
-          { y: 0.226, full: false, start: -Math.PI * 0.88, arc: Math.PI * 1.06 }
-        ];
-    for (const c of cornices) {
-      const ring = addTorus(
-        ctx,
-        1.0,
-        0.0048,
-        hi ? 5 : 3,
-        hi ? 24 : 12,
-        'marbleWarm',
-        0, c.y, 0,
-        HALF_PI, 0, c.full ? 0 : c.start,
-        c.full ? TWO_PI : c.arc
-      );
-      ring.scale.set(rx + 0.004, rz + 0.004, 1);
+    // Keep the arcade, seating and attic on a single vertical scale.
+    for (const mesh of ctx.group.children) {
+      mesh.position.y *= 0.49;
+      mesh.scale.y *= 0.49;
     }
   },
 
