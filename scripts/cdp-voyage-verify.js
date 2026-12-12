@@ -639,17 +639,24 @@ async function checkAtlasPlaces(cdp) {
     const journal = await cdp.eval(`(() => {
       const drawer = document.querySelector('#dossier-root').getBoundingClientRect();
       const place = window.__voyageApp.projectPlace(36.1069, -112.1129);
-      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-port-descend-btn, .dossier-expand-btn')];
+      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-craft-btn, .dossier-expand-btn')];
       const clipped = targets.filter(el => {
         const r = el.getBoundingClientRect();
         return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
           r.right > innerWidth || r.bottom > innerHeight;
       }).map(el => el.className || el.tagName);
-      return { coverage: drawer.height / innerHeight, controls: targets.length, clipped,
+      const nav = [...document.querySelectorAll('.v-craft-btn, .v-top-left button:not([data-action=toggle-rudder]), .v-top-right button')];
+      for (const el of nav) {
+        const b = el.getBoundingClientRect();
+        if (b.width < 44 || b.height < 44 || !el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))) {
+          clipped.push(el.dataset.action || el.dataset.craft);
+        }
+      }
+      return { coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
         inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < drawer.top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (journal.coverage > .38 || journal.controls < 8 || journal.clipped.length || !journal.inFrame) {
+    if (journal.coverage > .38 || journal.controls < 11 || journal.nav !== 10 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
   }
@@ -1351,13 +1358,14 @@ async function main() {
       window.__voyageApp.openOrbitalScan('JP');
       await new Promise(r => setTimeout(r, 700));
       const bannerTxt = document.querySelector('[data-role="port-banner-text"]')?.textContent?.trim() || '';
-      const hasDescendBtn = Boolean(document.querySelector('[data-role="port-descend-btn"]:not([hidden])'));
+      const ship = document.querySelector('.v-craft-btn[data-craft="ship"]');
+      const hasDescendBtn = !!ship?.offsetWidth && !ship.disabled && ship.getAttribute('aria-label')?.includes('Japan');
       const afterScan = window.__voyageApp.getLogbookSummary();
       const landmarks3d = window.__voyageApp.getActiveLandmarkModels?.()?.length || 0;
       const jpBroken = [...document.querySelectorAll('#dossier-root img')].filter(i => !i.complete || i.naturalWidth === 0).length;
 
-      // Test Descend Here from Satellite JP scan -> lands in Caravel/Balloon near JP!
-      window.__voyageApp.descendToCountry('JP');
+      // Use the same dock as the voyage, launching at the selected country.
+      ship.click();
       await new Promise(r => setTimeout(r, 400));
       const descendedCraft = window.__voyageApp.getState().craft;
       const descendedLoc = window.__voyageApp.getSense()?.nearbyPort?.iso2 || window.__voyageApp.getSense()?.currentCountry?.iso2 || null;
@@ -1399,9 +1407,11 @@ async function main() {
     await sleep(650);
     const explorerTouch = await checkLandmarkExplorer(cdp, true);
     await checkJournalPicker(cdp);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
     await sleep(300);
     const explorerDesktop = await checkLandmarkExplorer(cdp, false);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const flight = await checkConstrainedExplorer(cdp);
     await checkAtlasPlaces(cdp);
     await cdp.keyTap('Escape', 'Escape');

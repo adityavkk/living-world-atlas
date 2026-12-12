@@ -155,6 +155,12 @@ export const EARTH_FRAG = /* glsl */ `
     // of Greenwich and the equator. Limit local contrast in deep shade.
     float fade = smoothstep(.0, .0035*exp2(lod), inside) * cell.z;
     vec3 local = textureLod(tile, q, lod+.86).rgb;
+    // Enhance ridges at their actual ground position using the slope
+    // across two neighbouring pixels, attenuated at grazing angles.
+    vec2 light = vec2(.00064,.00042);
+    vec3 rise = textureLod(tile, q-light,lod).rgb-textureLod(tile,q+light,lod).rgb;
+    float slope = dot(rise,vec3(.25,.6,.15))/(.08+dot(local,vec3(.25,.6,.15)));
+    ratio += .26*clamp(slope,-.66,.66)/(1.+lod);
     float sharp = dot(sampleRGB - local, vec3(.25,.6,.15));
     ratio += clamp(.52*sharp/(.045+dot(local,vec3(.25,.6,.15))),-.19,.19);
     return base * mix(1., clamp(ratio, .43, 1.92), fade);
@@ -314,13 +320,15 @@ export const EARTH_FRAG = /* glsl */ `
       vec3 light = textureLod(uNightMap,uv,0.).rgb;
       float built = smoothstep(.025,.52, light.r - .45*light.b);
       if (built>.001) {
-        float district = noise3(p*955.+vec3(11.1,2.7,.5));
-        float roofs = noise3(p*5230.+district*1.3);
-        float grain = noise3(p*16300.);
-        float density = smoothstep(.14,.76,built+.48*(district-.5)+.31*(roofs-.5));
-        vec3 town = vec3(.27,.242,.215)*(.57+.53*roofs+.32*grain);
-        town = mix(town,vec3(.108,.137,.145),.75*smoothstep(.73,.89,district));
-        dayAlbedo = mix(dayAlbedo,town, .77*detail*density*dayBoostClamped*landMask);
+        // A continuous ramp keeps peripheral development in the local
+        // palette. Only the brightest city cores take the pale stone tint.
+        float district = noise3(p*1680.+vec3(11.1,2.7,.5));
+        float roofs = noise3(p*6380.+district*1.3);
+        float density = smoothstep(.14,1.1,built+.29*(district-.5));
+        vec3 town = mix(dayAlbedo,vec3(.37,.292,.215),.28+.32*roofs);
+        float glint = smoothstep(.62,.86,roofs)*density;
+        town += vec3(.105,.093,.081)*glint;
+        dayAlbedo = mix(dayAlbedo,town, .88*detail*density*dayBoostClamped*landMask);
       }
     }
 

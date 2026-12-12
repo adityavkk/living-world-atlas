@@ -695,7 +695,7 @@ export class VoyageHUD {
   _bindEvents() {
     this._onHudClick = (e) => {
       const craftBtn = e.target.closest?.('[data-craft]');
-      if (craftBtn) {
+      if (craftBtn && !craftBtn.disabled) {
         if (nowMs() < this._suppressCraftClicksUntil) return;
         const craftId = craftBtn.getAttribute('data-craft');
         if (craftId) {
@@ -872,7 +872,7 @@ export class VoyageHUD {
 
       if (e.pointerType === 'touch' || e.pointerType === 'pen') {
         const craftBtn = e.target.closest?.('[data-craft]');
-        if (craftBtn) {
+        if (craftBtn && !craftBtn.disabled) {
           e.preventDefault?.();
           const craftId = craftBtn.getAttribute('data-craft');
           if (craftId) {
@@ -1861,6 +1861,18 @@ export class VoyageHUD {
     this._hudRoot?.classList.toggle('is-orbital-journal', isOpen && portMeta?.mode === 'orbital');
     document.body?.classList.toggle('voyage-dossier-open', this._dossierOpen);
 
+    const orbital = isOpen && portMeta?.mode === 'orbital';
+    const name = portMeta?.country?.name || portMeta?.countryName || portMeta?.iso2;
+    for (const btn of this._el.craftBtns) {
+      const id = btn.dataset.craft;
+      const craft = CRAFT_META[id];
+      btn.disabled = !!(orbital && id === 'ship' && (portMeta.isLandlocked ?? LANDLOCKED_ISO2.has(portMeta.iso2)));
+      const action = id === 'satellite' ? 'Satellite · Close journal' :
+        btn.disabled ? 'Caravel unavailable inland' : craft.launchLabel + ' · ' + name;
+      btn.title = orbital ? action : craft.shortLabel + ' (Key ' + btn.getAttribute('aria-keyshortcuts') + ')';
+      if (orbital) btn.setAttribute('aria-label',action);
+      else btn.removeAttribute('aria-label');
+    }
     if (this._dossierOpen) {
       this._lastArrivalKey = '';
       this._el.arrivalPill?.classList.remove('is-visible');
@@ -1908,7 +1920,7 @@ export class VoyageHUD {
         }
       }
 
-      const showDescend = Boolean((mode === 'orbital' || mode === 'preview') && iso2);
+      const showDescend = Boolean(mode === 'preview' && iso2);
       if (this._el.portDescendBtn) {
         if (showDescend) {
           const explicitCraft = portMeta?.descendCraft;

@@ -58,17 +58,9 @@ export function halongSeascape({group, put, seaLevel, quality}) {
   rock.setIndex(indices);
   rock.computeVertexNormals();
   const stone=new MeshStandardMaterial({vertexColors:true,roughness:.96});
-  stone.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 crag;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ncrag=position;');
-    shader.fragmentShader='varying vec3 crag;\n'+shader.fragmentShader.replace('#include <color_fragment>', `
-      #include <color_fragment>
-      float seam=dot(crag,vec3(392.,28.,803.));
-      float folds=sin(seam+2.2*cos(crag.y*112.+.32*seam))*.17;
-      float beds=sin(crag.y*850.+seam*.18)*.093;
-      diffuseColor.rgb*=1.+(folds+beds)*(1.-smoothstep(1.,3.,fwidth(seam)));
-    `);
-  };
+  // Keep weathering in object space, with no periodic layer lines.
+  // The rough joint colours interpolate along each vertical facet.
+  stone.flatShading=true;
   const stacks=new Mesh(rock,stone);
   stacks.receiveShadow=true;
   group.add(stacks);

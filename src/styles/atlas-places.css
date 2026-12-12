@@ -136,37 +136,34 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
 .v-orbital-tools .v-layers-toggle[aria-expanded="true"] { background: rgba(229,184,105,.15); }
 .v-orbital-tools .v-layers-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 
-/* The journal supplies the country title, close button and navigation.
-   Keep just the map actions on the open part of Earth. */
-.is-orbital-journal :is(.v-compass-bar, .v-top-right, .v-craft-bar,
-  .v-port-banner-text, .v-port-resume-btn, [data-action="toggle-fog"]) {
-  display: none;
+/* A journal shares the live map's navigation. Keep the same controls
+   mounted and move the dock above the collapsed sheet on narrow maps. */
+.is-orbital-journal :is(.v-compass-bar,.v-port-banner.is-visible) { display: none; }
+.is-orbital-journal .v-topbar { display: flex; justify-content: space-between; }
+.is-orbital-journal .v-craft-btn:disabled { opacity:.52; cursor:default; }
+@media (min-width: 861px) {
+  .is-orbital-journal .v-topbar { right: calc(var(--drawer-w, 410px) + 32px); }
 }
-.is-orbital-journal .v-port-banner.is-visible {
-  top: max(12px, env(safe-area-inset-top));
-  left: auto;
-  right: calc(var(--drawer-w, 410px) + 32px);
-  padding: 0;
-  border: none;
-  background: none;
-  box-shadow: none;
-  transform: none;
-  max-width: none;
-}
-.is-orbital-journal .v-port-descend-btn {
-  color: var(--ivory);
-  border-color: var(--v-border);
-  background: var(--v-glass-deep);
-  box-shadow: var(--v-shadow-soft);
-  gap: 8px;
+@media (min-width: 861px) and (max-width: 1110px) {
+  .is-orbital-journal .v-top-right :is(.v-btn-label,.v-badge-pill),
+  .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
+  .is-orbital-journal .v-top-right button { width:44px; padding:0; }
 }
 @media (max-width: 860px), (orientation: portrait) and (max-width: 1080px) {
-  .is-orbital-journal .v-port-banner.is-visible {
-    right: max(14px, env(safe-area-inset-right));
+  .is-orbital-journal .v-topbar { right:max(10px,env(safe-area-inset-right)); }
+  body.dossier-open:not(.dossier-expanded):not(.living-world-spread):not(.compare-open)
+  .is-orbital-journal .v-bottom-dock {
+    left:50%;
+    bottom:calc(var(--portrait-peek-h,46dvh) + max(18px,env(safe-area-inset-bottom) + 14px));
+    max-width:calc(100vw - 24px);
+    opacity:1 !important;
+    visibility:visible !important;
   }
+  .is-orbital-journal .v-craft-bar { pointer-events:auto; }
+  .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
 }
-@media (max-width: 740px) {
-  .is-orbital-journal .v-top-left [data-action="cycle-sun"] { display: none; }
+@media (max-height: 530px) and (max-width: 860px) {
+  body.dossier-open .is-orbital-journal .v-bottom-dock { display:none; }
 }
 
 /* Leave the map interactive while slow regional tiles arrive. */

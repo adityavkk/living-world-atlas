@@ -1540,6 +1540,17 @@ async function bootVoyageOdyssey() {
     return radioSpin;
   }
 
+  // The same craft controls serve the map and the open country journal.
+  // The camera may be over a landmark or offshore, so route using the
+  // inspected country rather than inferring it from the centre pixel.
+  function chooseCraft(id) {
+    if (isSatelliteMode() && openPortIso2 && dossierUI?.isOpen?.()) {
+      if (id === 'satellite') return closePortJournal();
+      return descendToCountry(openPortIso2, id);
+    }
+    return selectCraft(id);
+  }
+
   function selectCraft(nextId, opts = {}) {
     const id = String(nextId || '').toLowerCase();
     if (!ALL_CRAFTS.has(id)) return physics.getState().craft;
@@ -2668,7 +2679,7 @@ async function bootVoyageOdyssey() {
     lensConfigs: LENS_CONFIGS,
     callbacks: {
       onVisitLandmark: visitLandmark,
-      onSelectCraft: (craftId) => selectCraft(craftId),
+      onSelectCraft: chooseCraft,
       onDockOrExplore: (isoOrCountry) => dockAndExplore(isoOrCountry),
       onToggleCameraMode: () => toggleCameraMode(),
       onCycleSun: () => cycleSunMode(),
@@ -2812,7 +2823,7 @@ async function bootVoyageOdyssey() {
       // Never hijack keys 1-4 while playing the 8-pad scale instrument studio on the Music tab!
       if (dossierUI?.isOpen?.() && dossierUI.getActiveTab?.() === 'music') return;
       hud?.dismissWelcome?.();
-      selectCraft(craftId);
+      chooseCraft(craftId);
     },
     onDockOrExplore: () => {
       if (hud?.isWelcomeVisible?.()) {
