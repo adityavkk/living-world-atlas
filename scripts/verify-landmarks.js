@@ -76,7 +76,12 @@ const expectedRoutes = [
   [/naqsh-e jahan/, 'mosque_minaret', null, 'desert'],
   [/pula roman|byblos|kato paphos/, 'ancient_ruins', null, 'coast'],
   [/molinere underwater/, 'coral_atoll', 'sculpture_garden'],
-  [/dili waterfront/, 'colonial_plaza', 'quayside'],
+  [/dili waterfront/, 'dili_statue', null],
+  [/erbil citadel/, 'erbil_tell', null],
+  [/old tbilisi/, 'narikala', null],
+  [/victoria clocktower/, 'victoria_clock', null],
+  [/segou niger/, 'segou_town', null],
+  [/museum of islamic art.*doha/, 'doha_museum', null],
   [/sundarbans/, 'lake_wetland', 'mangrove'],
   [/uros floating/, 'lake_wetland', 'reed_islands'],
   [/okavango inland/, 'lake_wetland', 'delta'],
@@ -181,6 +186,28 @@ function checkLandscape(landmark, country, model, label) {
     assert(Math.abs(positions[12]-x)>.001,label+' stationary pedestrians');
     const low=makeLandscape(landmark,country,model,0);
     assert(!low.surface,label+' low quality must skip reflection pass');
+  }
+  if (model.modelId==='coastal_dunes' && model.variant!=='lagoon') {
+    for(const x of [-.26,0,.26]) {
+      assert(landscape.terrainHeight(x,0)>.011,label+' interrupted coastal sand');
+      assert(landscape.terrainHeight(x,.20)<.01,label+' land across open water');
+    }
+  }
+  if (/bock casemates/i.test(label)) {
+    assert(landscape.district && landscape.terrainHeight(0,-.08)>.08,label+' missing old quarter');
+    assert(landscape.terrainHeight(0,.089)<.01,label+' blocked Alzette');
+  }
+  if (/rabaul caldera/i.test(label)) {
+    assert(landscape.terrainHeight(0,-.22)>.014,label+' disconnected north shore');
+    assert(landscape.terrainHeight(0,.22)<0,label+' closed caldera');
+  }
+  if (model.modelId==='doha_museum') {
+    assert(landscape.terrainHeight(0,-.11)>.009,label+' causeway interrupted');
+    assert(landscape.terrainHeight(.14,0)<0,label+' missing bay');
+  }
+  if (['venice_campanile','narikala'].includes(model.modelId)) {
+    assert(landscape.caps.some(m=>m.userData.quayWater),label+' turntable water left on river');
+    assert(landscape.terrainHeight(0,.102)<0,label+' land across river');
   }
   if (/eiffel tower/i.test(label)) {
     assert(parts('puddledIron').reduce((sum,m)=>sum+m.geometry.attributes.position.count,0)>12000,

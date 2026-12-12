@@ -1,3 +1,4 @@
+import { pilgrimageHill, timberSanctuary } from './timber-sanctuaries.js';
 import { addBox, addCyl, addDome, addCone, addArchedWall, addGableRoof, addTree, addPoly, HALF_PI } from './primitives.js';
 
 function arcade(ctx, x, z, y, bays, wall, depth = 0.008) {
@@ -10,23 +11,12 @@ function arcade(ctx, x, z, y, bays, wall, depth = 0.008) {
 // Enclosed courts in the Caucasus and Balkans, steep timber churches and
 // low Romanesque naves have very different profiles from a Gothic west front.
 export function sanctuary(ctx, variant) {
-  const timber = variant === 'timber_church', cloister = variant === 'cloister';
-  const wall = timber ? 'woodWarm' : cloister ? 'travertine' : 'limestone';
-  const roof = timber ? 'woodDark' : 'terracottaDk';
+  const cloister = variant === 'cloister';
+  const wall = cloister ? 'travertine' : 'limestone';
+  const roof = 'terracottaDk';
   addCyl(ctx, 0.141, 0.15, 0.013, 24, 'olive');
-  if (variant === 'crosses') {
-    addDome(ctx, 0.124, 0.49, 18, 7, 'savannaGrass', 0, 0.012, 0);
-    for (let i = 0; i < (ctx.hi ? 60 : 21); i++) {
-      const a = 2.4 * i, r = 0.11 * Math.sqrt(i / (ctx.hi ? 60 : 21));
-      const x = r * Math.sin(a), z = r * Math.cos(a);
-      const h = 0.12 - 0.63 * r + 0.016 * Math.sin(7 * i);
-      const y = 0.012 + 0.06 * Math.sqrt(1 - (r / 0.124) ** 2) - 0.006;
-      const mat = ['woodWarm', 'woodDark', 'ironBronze', 'marbleWarm'][i % 4];
-      addBox(ctx, 0.006, h, 0.005, mat, x, y, z);
-      addBox(ctx, 0.39 * h, 0.006, 0.005, mat, x, y + 0.7 * h, z);
-    }
-    return;
-  }
+  if (variant === 'crosses') return pilgrimageHill(ctx);
+  if (variant === 'timber_church') return timberSanctuary(ctx);
   if (cloister) {
     for (const sign of [-1, 1]) {
       addBox(ctx, 0.018, 0.04, 0.155, wall, sign * 0.094, 0.013, 0);
@@ -37,9 +27,9 @@ export function sanctuary(ctx, variant) {
     arcade(ctx, 0, 0.085, 0.013, 8, wall, 0.018);
     addGableRoof(ctx, 0.195, 0.025, 0.012, roof, 0, 0.048, 0.085);
   }
-  const h = timber ? 0.057 : 0.077;
+  const h = 0.077;
   addBox(ctx, 0.081, h, 0.121, wall, 0, 0.013, 0);
-  addGableRoof(ctx, 0.13, 0.097, timber ? 0.057 : 0.031, roof, 0, h + 0.013, 0, HALF_PI);
+  addGableRoof(ctx, 0.13, 0.097, 0.031, roof, 0, h + 0.013, 0, HALF_PI);
   for (const side of [-1, 1]) for (let i = -2; i <= 2; i++) {
     addBox(ctx, 0.003, h * 0.47, 0.008, 'windowAmber', side * 0.041, 0.021 + h * 0.24, i * 0.022);
   }
@@ -60,12 +50,12 @@ export function sanctuary(ctx, variant) {
       addCyl(ctx, 0.004, 0.007, 0.02, 8, 'gold', 0, 0.223, -0.014);
     }
   } else {
-    const x = timber ? 0 : -0.065, z = timber ? 0.053 : -0.018;
+    const x = -0.065, z = -0.018;
     addBox(ctx, 0.044, 0.137, 0.044, wall, x, 0.013, z);
     addBox(ctx, 0.017, 0.035, 0.046, 'woodDark', x, 0.013, z);
     arcade(ctx, x, z, 0.15, 2, wall, 0.044);
     addBox(ctx, 0.055, 0.006, 0.055, wall, x, 0.185, z);
-    addCone(ctx, 0.043, timber ? 0.087 : 0.032, 4, roof, x, 0.191, z, 0, Math.PI / 4);
+    addCone(ctx, 0.043, 0.032, 4, roof, x, 0.191, z, 0, Math.PI / 4);
     for (const sign of [-1, 1]) addTree(ctx, 'broadleaf', sign * 0.086, 0.013, 0.045, 1.08);
   }
 }

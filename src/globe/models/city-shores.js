@@ -1,0 +1,217 @@
+import { Shape, ShapeGeometry } from 'three';
+import { addArchedWall, addCone, addCyl, attachMesh } from './primitives.js';
+import { waterside } from './waterside-parts.js';
+
+export const rules = [
+  ['doha_museum','adobe_citadel','Doha Museum of Islamic Art and Souq Waqif','QA',/museum of islamic art/],
+  ['victoria_clock','colonial_plaza','Victoria Clocktower and Sir Selwyn Clarke Market','SC',/victoria clocktower/],
+  ['dili_statue','colonial_plaza','Dili Cristo Rei and Tais Market','TL',/dili waterfront/],
+  ['segou_town','adobe_citadel','Ségou waterfront and pottery guilds','ML',/segou niger/]
+].map(([modelId,archetype,label,country,pattern]) =>
+  ({modelId,archetype,label,match:(name,iso)=>country===iso && pattern.test(name)}));
+
+const {PI,cos,sin}=Math;
+const pale='marbleWarm', shadow='archShadow', timber='woodDark';
+const dyes=['vermilion','cobalt','gold','emerald','crimson','violetBloom'];
+
+// Plan coordinates are in thousandths, in east, south, elevation order.
+// The explorer replaces the turntable's water with one continuous sea.
+function coast(ctx,material,z) {
+  addCyl(ctx,.146,.15,.012,ctx.hi?48:28,material);
+  if (z===0) addCyl(ctx,.145,.145,.002,48,'oceanDeep',0,.011,0).userData.quayWater=true;
+  else if (z) {
+    const mesh=attachMesh(ctx,'shore-cut'+z,()=>{
+      const s=new Shape(), end=Math.asin(z/145);
+      s.absarc(0,0,.145,PI+end,2*PI-end,false);
+      s.closePath();
+      return new ShapeGeometry(s,24).rotateX(-PI/2);
+    },'oceanDeep',0,.013,0);
+    mesh.userData.quayWater=true;
+  }
+  return waterside(ctx);
+}
+
+function boat(ctx,p,x,z,r,dhow=false) {
+  const start=ctx.group.children.length;
+  p.canoe(x,z,r);
+  if(dhow) {
+    p.round(x,z,18,1,35,timber);
+    p.truss([x-18,z,33],[x+12,z,57],1.4,1.4,timber);
+    p.slab(x-6,z,25,17,10,2,pale);
+    for(const a of [-13,1]) p.round(x+a,z,18,.8,8,timber);
+    p.slab(x+10,z,18,7,10,7,'woodWarm');
+  } else {
+    for(let j=-1;j<=1;j++) p.oval(x+j*7,z,21,3.7,4,4,j?'terracotta':'sandstone');
+  }
+  for(const m of ctx.group.children.slice(start)) m.userData.quayBoat=true;
+}
+
+function doha(ctx) {
+  const p=coast(ctx,'travertine',0);
+  const stone='travertineLt';
+  p.slab(0,-9,-2,215,147,19,'travertine');
+  p.slab(0,-107,-1,47,90,18,stone);
+  p.slab(0,-9,17,209,140,2,pale);
+  // The atrium is cut back between the cantilevering stone galleries.
+  p.slab(-12,-14,19,123,95,46,stone);
+  p.slab(-12,-14,65,93,81,27,pale);
+  addCyl(ctx,.033,.053,.017,4,stone,-.012,.092,-.014,0,PI/4);
+  p.slab(-12,-14,109,45,45,28,pale);
+  addCyl(ctx,.017,.031,.008,4,stone,-.012,.137,-.014,0,PI/4);
+  for (const s of [-1,1]) {
+    p.slab(-12+s*43,36,19,35,17,47,pale);
+    p.slab(-12+s*35,29,66,23,9,26,stone);
+    p.slab(-12+s*61,-9,25,6,82,3,'operaGlass');
+    if(ctx.hi) for(let i=0;i<7;i++) p.slab(-12+s*64,-44+i*11,25,1,1,3,'gold');
+    for (let j=0;j<4;j++) {
+      const a=j*PI/2;
+      p.slab(-12+sin(a)*22.6+cos(a)*s*5,-14+cos(a)*22.6-sin(a)*s*5,114,6,1,15,'operaGlass',a);
+    }
+  }
+  p.slab(-12,34,19,51,2,46,'slateRoof');
+  p.slab(-12,27,65,49,2,23,'operaGlass');
+  for(let i=-2;i<=2;i++) {
+    p.slab(-12+10*i,35.5,19,1,1,46,'ironBronze');
+    p.slab(-12+10*i,28.5,65,1,1,23,'ironBronze');
+    if(ctx.hi) p.slab(-12,35.8,41+i*8,51,1,1,'windowAmber');
+  }
+  for(let i=0;i<4;i++) addArchedWall(ctx,.011,.026,.005,.007,.019,stone,.061+i*.011,.019,.044);
+  p.slab(77.5,34,44,45,25,2,pale);
+  p.slab(79,7,19,38,62,17,'limestone');
+  p.slab(79,5,36,39,65,2,stone);
+  for(const s of [-1,1]) for(let j=0;j<3;j++) p.tree(17*s,-90-j*21,17,'palm',.39);
+  p.tree(-93,34,19,'palm',.57);
+  boat(ctx,p,42,99,33,true);
+}
+
+function victoria(ctx) {
+  const p=coast(ctx,'travertine');
+  const metal='titanium', trim='ironDark';
+  p.slab(0,18,12,46,224,1,'granite');
+  p.slab(0,18,12,266,34,.8,'granite');
+  p.round(0,18,13,36,3,pale);
+  p.round(0,18,16,32,2,'emeraldLt');
+  for(const [w,y,h,mat] of [[43,18,4,trim],[37,22,5,metal],[31,27,21,'steel'],[35,48,4,metal],
+    [23,52,56,metal],[30,108,5,trim],[34,113,33,metal],[40,146,4,'steel']]) p.slab(0,18,y,w,w,h,mat);
+  for(let j=0;j<4;j++) {
+    const a=j*PI/2, face=(u,v,y,w,d,h,m)=>p.slab(u*cos(a)+v*sin(a),18+v*cos(a)-u*sin(a),y,w,d,h,m,a);
+    for(const s of [-1,1]) face(s*10,11,52,2,3,56,'steel');
+    face(0,11.6,57,12,1,45,trim);
+    if(ctx.hi) for(let k=-1;k<=1;k++) face(k*3,12.4,58,1,1,43,metal);
+    for (const [depth,r,m] of [[17,15,trim],[18.4,12.7,'windowAmber']])
+      addCyl(ctx,r/1000,r/1000,.002,24,m,sin(a)*depth/1000,.1295,.018+cos(a)*depth/1000,PI/2,0,-a);
+    const hand=(u,y)=>p.truss([21*sin(a),18+21*cos(a),129.5],[u*cos(a)+21*sin(a),18+21*cos(a)-u*sin(a),y],1.5,1.5,trim);
+    hand(-6,134); hand(7,137);
+    if(ctx.hi) for(let i=0;i<12;i++) face(10.8*sin(i*PI/6),20.6,129+10.8*cos(i*PI/6),1,.7,1.6,trim);
+    const x=16*(sin(a)+cos(a)), z=18+16*(cos(a)-sin(a));
+    p.round(x,z,144,1.7,17,metal);
+    p.oval(x,z,161,2,2,2,'gold');
+  }
+  addCyl(ctx,.010,.027,.017,4,metal,0,.15,.018,0,PI/4);
+  p.round(0,18,167,7,9,trim);
+  p.oval(0,18,176,8,8,6,metal);
+  addCone(ctx,.004,.016,8,metal,0,.18,.018);
+  // Airy corrugated market hall with open bays and fruit counters.
+  for(const x of [-63,6,75]) {
+    const z=x?-62:-86;
+    p.slab(x,z,12,59,46,4,'sandLight');
+    p.roof(x,z,49,65,53,16,'terracottaDk');
+    p.roof(x,z,64,59,14,5,'vermilion');
+    for(const s of [-1,1]) for(let j=-2;j<=2;j++) p.slab(x+j*14,z+s*20,16,2,2,34,'emerald');
+    for(let i=-1;i<=1;i++) {
+      p.slab(x+i*17,z+14,16,16,10,8,'woodWarm');
+      for(let j=-1;j<=1;j++) p.oval(x+i*17+j*4,z+14,25,3,4,3,dyes[2+i]);
+    }
+    p.slab(x,z+20,44,59,2,5,'whitewash');
+    p.slab(x,z,40,50,3,2,'windowAmber');
+  }
+  for(const [x,z] of [[-111,-13],[117,-16],[-82,63],[75,75],[-51,-104]]) p.tree(x,z,12,'palm',.65);
+}
+
+function dili(ctx) {
+  const p=coast(ctx,'olive',45);
+  p.bank(44,-20,84,84,75,'olive');
+  p.bank(73,-36,54,64,53,'emerald');
+  for(let i=0;i<10;i++) {
+    const a=i*.25;
+    p.rock(43+79*cos(a),-21+81*sin(a),14,11,10,9+4*cos(i),'granite');
+  }
+  // Stairs descend the headland from the pedestal to the waterfront.
+  for(let i=0;i<16;i++) {
+    const a=(i+1)*.083;
+    p.slab(44,-20+83*sin(a),63*cos(a),15,10,23,'limestone');
+  }
+  const copper='ironBronze', dark='woodDark';
+  p.round(44,-20,77,24,10,'limestone',29);
+  p.round(44,-20,87,17,10,'granite',22);
+  p.oval(44,-20,110,18,18,18,'verdigris');
+  for(const [x,y,w,h] of [[38,113,6,7],[41,104,3,5],[50,114,7,4],[52,109,3,6]])
+    p.oval(x,-4,y,w,2,h,copper);
+  p.round(44,-20,127,7,32,copper,13);
+  p.round(44,-20,158,11,19,copper,7);
+  for(const s of [-1,1]) {
+    for(const i of [1,2]) p.truss([44+s*4*i,-10,129],[44+s*i*2,-13,161],1.6,3,'woodWarm');
+    p.truss([44+s*6,-20,171],[44+s*27,-18,175],10,12,copper);
+    p.truss([44+s*26,-18,175],[44+s*42,-16,181],7,7,copper);
+    p.oval(44+s*45,-16,182,5,3,2.8,copper).rotation.z=s*.42;
+    p.truss([44+s*7,-20,158],[44+s*29,-18,172],6,6,copper);
+  }
+  p.round(44,-20,175,4,7,copper);
+  p.oval(44,-21,186,7,6,9,dark);
+  p.oval(44,-17,185,5.6,5,7,copper);
+  p.oval(44,-13,182,4,2,4,dark);
+  p.oval(44,-11.8,185,1,1,2,copper);
+  // Rows of handwoven tais on the shaded market racks.
+  for (const [x,z] of [[-84,9],[-70,-50]]) {
+    for(const s of [-1,1]) for(const t of [-1,1]) p.round(x+32*s,z+t*16,12,1.5,32,timber);
+    p.roof(x,z,44,77,46,14,'terracotta');
+    for(let j=0;j<6;j++) {
+      const X=x+(j-2.5)*10;
+      p.slab(X,z+13,18,9,1,26,dyes[j]);
+      for(let k=0;k<(ctx.hi?4:2);k++) p.slab(X,z+14,21+k*5,9,1,1,k%2?'gold':pale);
+    }
+  }
+  for (const [x,z] of [[-40,31],[-119,-24],[10,-91],[90,-77]]) p.tree(x,z,12,'palm',.58);
+  boat(ctx,p,-46,86,31);
+}
+
+function segou(ctx) {
+  const p=coast(ctx,'sandLight',73);
+  p.slab(0,66,2,225,13,12,'adobe');
+  for(const [x,z,w,h] of [[-54,-36,93,49],[43,-48,85,57],[0,-7,54,85]]) {
+    p.slab(x,z,12,w,54,h,'adobe');
+    p.slab(x,z,12+h,w+3,57,3,'roseStone');
+    p.slab(x,z,15+h,w-3,51,2,'sandstone');
+    for(let i=-2;i<=2;i++) {
+      const X=x+i*w*.22;
+      addCyl(ctx,.004,.009,(h+13)/1000,4,'adobe',X/1000,.012,(z+28)/1000,0,PI/4);
+      p.oval(X,z+28,h+25,2.8,2.8,3,pale);
+      if(i<2) {
+        p.slab(X+w*.11,z+27,20,6,2,12,timber);
+        p.slab(X+w*.11,z+28,h+1,5,1,6,'windowAmber');
+      }
+      for(let j=0;j<(ctx.hi?3:1);j++) p.slab(X,z+33,h-6-j*11,2.5,11,2.5,timber);
+    }
+    if(x) for(let j=-2;j<=2;j++) addArchedWall(ctx,w/5000,.03,.005,w/7600,.024,'sandstone',(x+j*w/5)/1000,.012,(z+41)/1000);
+    if(x) p.slab(x,z+35,41,w+1,18,3,'woodWarm');
+  }
+  p.slab(0,24,12,11,9,32,timber);
+  for(const [x,z] of [[-101,41],[-63,39],[72,31]]) {
+    for(const s of [-1,1]) p.round(x+s*15,z-6,12,1.6,24,timber);
+    p.slab(x,z-6,34,33,2,2,timber);
+    p.slab(x,z-5,17,24,1,17,'woodWarm');
+    if(ctx.hi) for(let j=-2;j<3;j++) p.slab(x+4*j,z-4,19,1,1,13,pale);
+    for(let i=-1;i<=1;i++) {
+      const X=x+i*12, r=i?5:7;
+      p.oval(X,z+6,12+r,r,r,r+1,'terracotta');
+      p.round(X,z+6,12+1.7*r,.7*r,3,'roseStone',r*.48);
+      p.round(X,z+6,15+1.7*r,.5*r,.5,shadow);
+    }
+  }
+  p.tree(-108,-60,12,'broadleaf',.6);
+  p.tree(105,-29,12,'broadleaf',.81);
+  boat(ctx,p,-57,101,31);
+  boat(ctx,p,33,118,37);
+}
+
+export const builders={doha_museum:doha,victoria_clock:victoria,dili_statue:dili,segou_town:segou};

@@ -323,7 +323,12 @@ async function checkLandmarkExplorer(cdp, touch) {
     }
     const offered = await cdp.eval(`document.querySelectorAll('.lx-search:not([hidden]) .lx-results button').length`);
     if (offered !== badge.n) throw new Error('Marker count and chooser disagree ' + JSON.stringify({badge, offered}));
-    console.log('[Earth cluster]', { count: badge.n, offered });
+    const selected = await cdp.eval(`(() => {
+      const active=document.querySelector('.lx-counts .lx-selected:not([hidden])');
+      return !!active && active.textContent === document.querySelector('.lx-list-title').dataset.count;
+    })()`);
+    if (!selected) throw new Error('Cluster highlight missing or mismatched');
+    console.log('[Earth cluster]', { count: badge.n, offered, selected });
     await cdp.screenshot('explorer-cluster');
     await cdp.keyTap('Escape', 'Escape');
     // During a zoom, compare the physical ends of the callouts against

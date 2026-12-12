@@ -17,7 +17,7 @@ export const precinctPaving=`
   {
     vec2 q=mat2(plan.x,plan.y,-plan.y,plan.x)*p;
     vec2 grid=abs(mod(p,plan.w)-.5*plan.w);
-    float field=1.-smoothstep(.50,.91,r);
+    float field=1.-smoothstep(.38,.66,r);
     float alley=min(grid.x,grid.y);
     float margin=abs(q.x)-.116;
     float side=abs(q.y)-.153;
@@ -61,7 +61,7 @@ export const precinctPaving=`
     float bridge=1.-step(.25,abs(plan.z-3.));
     float park=1.-step(.25,abs(plan.z-1.));
     float zone=max(max(.78*pave*(1.-bridge),.95*plaza),.86*lane);
-    float fabric=(1.-smoothstep(.32,.75,r))*(.76-.33*park);
+    float fabric=(1.-smoothstep(.30,.68,r))*(.76-.33*park);
     vec3 base=mix(diffuseColor.rgb,stone*.66,fabric);
     diffuseColor.rgb=mix(base,tint,field*zone);
   }`;

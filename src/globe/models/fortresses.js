@@ -1,3 +1,4 @@
+import { hillFort, ridgeCastle, courtDetails } from './fortress-details.js';
 import { coastalForts } from './coastal-forts.js';
 import { historicQuarter, excavation } from './historic-quarters.js';
 import { addPoly, addStrut, addTree, addBox, addCyl, addCone, addDome, addSphere, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
@@ -5,22 +6,12 @@ import { sides, taper, stairs, portal } from './architecture-details.js';
 import { addRelief, terrainStrips } from './nature-relief.js';
 import { courtyardCastle } from './historic-stonework.js';
 
-// The ridge follows the descending rock shelf in courtyardCastle. These
-// extra roofs land directly on the three parapets, including their merlons.
 function fortifiedCourt(ctx, variant, form) {
+  if (variant === 'ridge_fort') return ridgeCastle(ctx, form);
   courtyardCastle(ctx, variant);
+  courtDetails(ctx, variant === 'brick_keep');
   if (form === 0) return;
   const wall = variant === 'brick_keep' ? 'brick' : 'limestone';
-  if (variant === 'ridge_fort') {
-    const towers = [[], [-1], [-1, 0, 1], [0], [-1, 1], [-1, 0]][form];
-    for (const i of towers) {
-      const x = i * 0.088;
-      const y = 0.202 - i * 0.028;
-      addBox(ctx, 0.055, 0.015, 0.061, wall, x, y - 0.014, -0.014);
-      addPyramid(ctx, 0.036, i ? 0.050 : 0.072, 'terracottaDk', x, y, -0.014);
-    }
-    return;
-  }
   const gate = form % 2 === 1;
   if (gate) {
     addBox(ctx, 0.055, 0.054, 0.036, wall, 0, 0.084, 0.074);
@@ -195,31 +186,23 @@ function shakiPalace(ctx) {
 function regionalFort(ctx, form) {
   const mesa = form === 8, hill = form === 11;
   addCyl(ctx, 0.143, 0.149, 0.014, 24, mesa || form === 6 ? 'sandLight' : 'olive');
-  if (form === 6 || form === 9) {
-    // Ring walls with a broad, buttressed drum at Baku or five towers at Soroca.
-    const round = form === 9;
-    const stone = round ? 'graniteLt' : 'travertine';
+  if (form === 6) {
+    // Ring walls with a broad, buttressed drum at Baku.
+    const stone = 'travertine';
     for (let i = 0; i < 20; i++) {
       const a = Math.PI * i / 10, x = 0.095 * Math.sin(a), z = 0.095 * Math.cos(a);
-      const h = round ? 0.091 : 0.047;
+      const h = 0.047;
       if (i) addBox(ctx, 0.034, h, 0.014, stone, x, 0.014, z, 0, a);
       else addArchedWall(ctx, 0.035, h, 0.015, 0.019, 0.033, stone, x, 0.014, z);
       addBox(ctx, 0.012, 0.011, 0.015, stone, x, h + 0.014, z, 0, a);
-      if (round && i % 4 === 2) {
-        addCyl(ctx, 0.028, 0.032, 0.132, 14, stone, x, 0.014, z);
-        addBox(ctx, 0.007, 0.019, 0.058, 'archShadow', x, 0.112, z, 0, a);
-        addCone(ctx, 0.034, 0.058, 14, 'terracottaDk', x, 0.146, z);
-      }
     }
-    if (!round) {
-      addCyl(ctx, 0.051, 0.064, 0.192, 20, stone, -0.018, 0.014, -0.014);
-      addBox(ctx, 0.054, 0.192, 0.031, stone, 0.049, 0.014, -0.014);
-      for (let i = 0; i < 7; i++) {
-        addCyl(ctx, 0.054, 0.055, 0.004, 20, 'limestone', -0.018, 0.141 + 0.01 * i, -0.014);
-        addBox(ctx, 0.005, 0.014, 0.034, 'archShadow', 0.062, 0.031 + 0.023 * i, -0.014);
-      }
-      addCyl(ctx, 0.049, 0.049, 0.002, 20, 'granite', -0.018, 0.206, -0.014);
+    addCyl(ctx, 0.051, 0.064, 0.192, 20, stone, -0.018, 0.014, -0.014);
+    addBox(ctx, 0.054, 0.192, 0.031, stone, 0.049, 0.014, -0.014);
+    for (let i = 0; i < 7; i++) {
+      addCyl(ctx, 0.054, 0.055, 0.004, 20, 'limestone', -0.018, 0.141 + 0.01 * i, -0.014);
+      addBox(ctx, 0.005, 0.014, 0.034, 'archShadow', 0.062, 0.031 + 0.023 * i, -0.014);
     }
+    addCyl(ctx, 0.049, 0.049, 0.002, 20, 'granite', -0.018, 0.206, -0.014);
     return;
   }
   if (mesa || hill) {
@@ -293,6 +276,7 @@ function regionalFort(ctx, form) {
 
 export const fortresses = {
   fortress_castle(ctx, { variant, form = 0 } = {}) {
+    if (hillFort(ctx)) return;
     if (form === 12 && variant === 'citadel') return shakiPalace(ctx);
     if (form >= 6) return regionalFort(ctx, form);
     if (['ridge_fort', 'stone_keep', 'brick_keep'].includes(variant)) return fortifiedCourt(ctx, variant, form);

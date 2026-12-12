@@ -1,3 +1,4 @@
+import { sanMarco } from './san-marco.js';
 import { eiffelTower } from './paris-ironwork.js';
 import { geiranger, lofoten } from './norwegian-coast.js';
 import * as THREE from 'three';
@@ -1503,22 +1504,7 @@ export const builders = {
   },
 
   // 49. VENICE GRAND CANAL & PIAZZA SAN MARCO (IT)
-  venice_campanile(ctx) {
-    const hi = ctx.hi;
-    addCyl(ctx, 0.138, 0.144, 0.012, hi ? 18 : 10, 'turquoise', 0, 0, 0);
-    addBox(ctx, 0.178, 0.016, 0.152, 'marbleWarm', 0, 0.010, -0.008);
-    addBox(ctx, 0.108, 0.072, 0.078, 'marble', 0.028, 0.026, -0.028);
-    const dSegs = hi ? 12 : 7;
-    addDome(ctx, 0.028, 1.15, dSegs, 5, 'gold', 0.028, 0.098, -0.028);
-    addDome(ctx, 0.020, 1.15, dSegs, 4, 'verdigris', -0.004, 0.098, -0.028);
-    addDome(ctx, 0.020, 1.15, dSegs, 4, 'verdigris',  0.060, 0.098, -0.028);
-    addBox(ctx, 0.040, 0.208, 0.040, 'brick', -0.052, 0.026, 0.020);
-    addBox(ctx, 0.043, 0.036, 0.043, 'marble', -0.052, 0.232, 0.020);
-    addBox(ctx, 0.046, 0.022, 0.046, 'windowAmber', -0.052, 0.238, 0.020);
-    addPyramid(ctx, 0.028, 0.084, 'terracotta', -0.052, 0.268, 0.020);
-    addSphere(ctx, 0.008, 6, 4, 'gold', -0.052, 0.354, 0.020);
-    addTorus(ctx, 0.034, 0.008, 5, hi ? 12 : 8, 'marble', 0.026, 0.012, 0.078, 0, 0, 0, Math.PI);
-  },
+  venice_campanile: sanMarco,
 
   // 50. MONT-SAINT-MICHEL TIDAL ABBEY (FR)
   mont_saint_michel(ctx) {

@@ -22,6 +22,10 @@ const profiles = {
 };
 
 export function districtStyle(country, landmark, id, biome) {
+  if (id==='varanasi_ghats') return 'punjab';
+  if (id==='dili_statue'||id==='victoria_clock') return 'veranda';
+  if (id==='segou_town'||id==='doha_museum'||id==='erbil_tell') return 'medina';
+  if (id==='narikala') return 'tile';
   if (id === 'modern_skyline') {
     return { IL: 'stone', EG: 'stone', QA: 'medina', LI: 'alpine', XK: 'pristina', ER: 'medina' }[country.iso2] || 'skyline';
   }

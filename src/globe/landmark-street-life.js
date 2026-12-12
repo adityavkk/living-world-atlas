@@ -11,6 +11,13 @@ const coats = [0xb93b33, 0xe29d30, 0x539194, 0xf2e3c6, 0x25425d, 0x66538a];
 const iron = 0x293940, glass = 0x243b4a;
 const { cos, sin, abs, hypot, PI } = Math;
 
+export function pedestrian(put, height, x, z, index) {
+  const y = height(x, z);
+  put('terrace', 0x30394a, x, y + 0.0011, z, 0.0015, 0.0028, 0.0012);
+  put('terrace', coats[index % coats.length], x, y + 0.0035, z, 0.002, 0.0027, 0.0016);
+  put('crown', index%2 ? 0xd79a6c : 0x916044, x, y + 0.0056, z, 0.00097, 0.00112, 0.00097);
+}
+
 // Build the obstacle list before adding vehicles. In particular the stations,
 // bridge approaches and planted courtyards are not always on the street grid.
 function lots(kinds, height) {
@@ -189,12 +196,7 @@ export function streetLife({ put, height, style, density, sea, seaLevel, paris, 
     if (paris && busy) put('terrace', iron, x, y + 0.0218, z, 0.0012, 0.002, 0.0012);
   }
 
-  function person(x, z, index) {
-    const y = height(x, z);
-    put('terrace', 0x30394a, x, y + 0.0011, z, 0.0015, 0.0028, 0.0012);
-    put('terrace', coats[index % coats.length], x, y + 0.0035, z, 0.002, 0.0027, 0.0016);
-    put('crown', index%2 ? 0xd79a6c : 0x916044, x, y + 0.0056, z, 0.00097, 0.00112, 0.00097);
-  }
+  const person = (x,z,index) => pedestrian(put,height,x,z,index);
 
   function cycle(x, z) {
     const y = height(x, z);

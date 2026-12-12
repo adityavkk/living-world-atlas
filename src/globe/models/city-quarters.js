@@ -331,24 +331,63 @@ function riga(ctx) {
     p.slab(x,39,32,54,5,3,pale);
     p.clock(x,43,h+24,8);
   }
-  // Projecting bays and paired carved faces along Alberta Street.
-  for(const [i,z] of [-58,-13,32].entries()) {
-    const wall=[pale,'pastelBlue','ochrePlaza'][i], x=79, h=81+9*(i%2);
-    p.slab(x,z,12,43,44,h,wall);
-    p.slab(x,z,12+h,48,45,4,'limestone');
-    p.roof(x,z,16+h,45,45,17,zinc,PI/2);
-    for(const s of [-1,1]) {
-      const v=z+s*12;
-      p.slab(53,v,30,11,14,53,pale);
-      for(let j=0;j<3;j++) {
-        p.slab(47,v,33+j*16,2,9,11,'windowAmber');
-        p.slab(49,v,45+j*16,6,15,2,'limestone');
+  // Alberta Street turns the corner onto the square. Alternating blue
+  // tile, plaster masks and narrow oriels continue around both elevations.
+  for (const [i,z] of [-57,-14,29].entries()) {
+    const top=[94,105,97][i];
+    p.slab(77,z,12,58,42,top-12,i===2?'pastelBlue':i===1?pale:'ochrePlaza');
+    p.slab(77,z,top,61,44,3,pale);
+    p.roof(77,z,top+3,46,61,16,zinc,PI/2);
+    for(const j of [-1,0,1]) {
+      const v=z+13*j;
+      for(const x of [47,107]) {
+        p.slab(x,v,33,4,11,top-32,pale);
+        for(let k=0;k<3;k++) p.slab(x,v,36+17*k,6,7,12,(k+j)%2?'operaGlass':'windowAmber');
       }
-      p.oval(51,v,87,4,5,7,pale);
-      p.oval(47,v,86,2,1,2,'limestone');
+      p.arch(46,v,12,13,21,4,pale,PI/2);
     }
-    for(const dx of [-12,0,12]) for(const y of [23,42,61]) p.slab(x+dx,z+22,y,6,2,13,'operaGlass');
-    p.slab(x,z+24,75,39,6,3,pale);
+    for(const s of [-1,1]) {
+      p.slab(77,z+s*20,12,62,3,top-12,pale);
+      p.oval(45,z+s*12,top-7,4,4,6,'limestone');
+    }
+  }
+  // Broad glazed bow windows and a crowning fan framed by two sphinxes.
+  p.slab(77,52,12,55,4,85,'pastelBlue');
+  p.slab(77,55,12,18,3,23,'woodDark');
+  p.arch(77,57,12,20,25,5,pale);
+  for(const s of [-1,1]) {
+    const x=77+s*19;
+    p.slab(x,56,12,18,10,68,pale);
+    p.slab(x,62,12,10,2,16,'operaGlass');
+    for(let j=0;j<3;j++) {
+      const y=32+j*17;
+      p.slab(x,63,y,14,3,12,(s+j)%2?'windowAmber':'operaGlass');
+      p.slab(x,65,y,1,2,12,pale);
+      p.slab(x,61,y-2,21,11,2,'limestone');
+      p.slab(77+s*5,56,y,6,2,12,'operaGlass');
+      if(ctx.hi) p.oval(x,65,y+13,3,1.5,2,'gold');
+    }
+    for (const u of [-8,8]) p.slab(x+u,64,29,2,3,54,'marble');
+    p.slab(x,59,82,21,15,4,'limestone');
+    p.oval(x,59,92,7,5,9,pale);
+    for (const k of [-1,1]) {
+      p.oval(x+k*2.4,64,94,1.4,0.8,1,'ironBronze');
+      p.truss([x+s*6,60,93],[x+s*9,59,108],2,3,pale);
+    }
+    p.oval(x,64,91,1.5,2,3,'limestone');
+    p.round(x,57,99,4,7,pale);
+    p.oval(x,57,108,3.5,3.5,4,'gold');
+  }
+  p.oval(77,56,94,13,5,15,pale);
+  p.oval(77,61,94,10,2,11,'slateBlue');
+  for(let i=-2;i<=2;i++) {
+    p.truss([77,64,86],[77+9*sin(i*.62),64,94+10*cos(i*.62)],1.3,1.3,pale);
+    p.oval(77+11*sin(i*.62),61,94+13*cos(i*.62),1.5,1.5,1.5,'gold');
+  }
+  for(const x of [-104,30,95]) {
+    p.round(x,81,12,1.2,21,'ironDark');
+    p.oval(x,81,35,3,3,4,'lanternWarm');
+    p.spire(x,81,38,3.5,3,'ironDark');
   }
   p.round(-32,78,12,10,6,'graniteLt');
   p.round(-32,78,18,5,14,pale);

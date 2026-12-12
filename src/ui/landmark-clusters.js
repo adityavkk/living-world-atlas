@@ -78,6 +78,7 @@ export function globeClusters(host, world) {
       const i = shown.length;
       const el = pool[i] ??= host.appendChild(document.createElement('span'));
       el.hidden = false;
+      el.classList.remove('lx-selected');
       el.style.opacity = String(Math.min(1, (inset - 12) / 16));
       const count = String(hits.length);
       if (el.textContent !== count) el.textContent = count;
@@ -97,5 +98,8 @@ export function globeClusters(host, world) {
     }
     return hits;
   }
-  return { draw, pick };
+  function highlight(hits) {
+    pool.forEach((el,i)=>el.classList.toggle('lx-selected',!!hits && shown[i]?.hits===hits));
+  }
+  return { draw, pick, highlight };
 }

@@ -1,3 +1,4 @@
+import { forestCrossing } from './forest-crossings.js';
 import { waterfallCanyon, coastalLighthouse } from './nature-cliffs.js';
 import { desertArchDunes, saltFlatMirror, karstCaves, geothermalSprings } from './nature-geology.js';
 import { baobabSavanna, rainforestCanopy } from './nature-groves.js';
@@ -16,7 +17,10 @@ export const builders = {
   waterfall_canyon: waterfallCanyon,
   desert_arch_dunes: desertArchDunes,
   baobab_savanna: baobabSavanna,
-  rainforest_canopy: rainforestCanopy,
+  rainforest_canopy(ctx,options) {
+    if (/nyungwe|lekki/i.test(ctx.landmark?.name)) return forestCrossing(ctx);
+    return rainforestCanopy(ctx,options);
+  },
   coastal_lighthouse: coastalLighthouse,
   terraced_hills: terracedHills,
   lake_wetland: lakeWetland,

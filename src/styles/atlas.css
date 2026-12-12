@@ -9047,7 +9047,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-group button { padding-inline: 7px; }
 }
 @media (max-height: 560px) {
-  .lx-place { width: min(282px, 100% - 205px); padding: 17px 10px 5px; }
+  .lx-place { width: min(250px, 100% - 205px); padding: 15px 9px 4px; }
   .lx-place h2 { margin-block: 4px; }
   .lx-foot .lx-pager { margin-top: 2px; }
   .lx-foot .lx-nav button { padding-inline: 8px; }
@@ -9067,7 +9067,7 @@ html.keyboard-open .atlas-lens-legend {
   .lx-folded .lx-place {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 142px;
-    width: min(342px, 100% - 205px);
+    width: min(308px, 100% - 205px);
     margin: 0;
   }
   .lx-folded .lx-handle { width: calc(100% - 142px); right: auto; }
@@ -9097,6 +9097,21 @@ html.keyboard-open .atlas-lens-legend {
   font: 650 11px/18px var(--font-sans);
   text-align: center;
 }
+.lx-counts .lx-selected, .lx-list-title[data-count]::before {
+  color: #04282b;
+  background: #83f9dc;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #132e3c, 0 0 0 5px #88fadc98, 0 0 23px #44ebdf;
+}
+.lx-counts .lx-selected { z-index: 1; opacity: 1 !important; }
+.lx-list-title[data-count] { display: flex; align-items: center; gap: 12px; }
+.lx-list-title[data-count]::before {
+  content: attr(data-count);
+  flex: 0 0 22px;
+  font: 700 11px/22px var(--font-sans);
+  text-align: center;
+}
+
 .lx-map-type {
   position: absolute;
   inset: 0;

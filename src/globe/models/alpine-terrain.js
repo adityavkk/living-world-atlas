@@ -41,7 +41,7 @@ const strata = ['roseStone', 'sandLight', 'verdigris', 'dolomitePink', 'ochrePla
 
 // A surface shared by both the far and near slopes. Use a smoothly varying
 // normal across the material boundaries, retaining a hint of the local facet.
-function drawSurface(ctx, key, columns, finish, rough) {
+export function drawSurface(ctx, key, columns, finish, rough) {
   const groups = new Map();
   const cells = columns[0].length;
   for (let i = 0; i < columns.length; i++) for (let j = 0; j < cells; j++) {
@@ -94,11 +94,12 @@ export function massif(ctx, id, [shape, color, snow, heights, cover, water]) {
   const snowfield = ice || id === 'Aoraki' || id === 'Tavan Bogd' || id === 'Rwenzori';
   const scale = special[id] || rise[shape];
   const phase = heights[1] * 0.08 + heights.at(-2) * 0.19;
-  const n = (ctx.hi ? 38 : 18) + heights.length;
-  const m = ctx.hi ? 38 : 19;
+  const n = ice ? (ctx.hi ? 95 : 45) : (ctx.hi ? 38 : 18) + heights.length;
+  const m = ice ? (ctx.hi ? 67 : 29) : (ctx.hi ? 38 : 19);
   addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 32 : 16, water || soil);
   // A glacial trough turns towards the viewer, widening above its tongue.
-  const trough = z => (ice ? -18 : 6) + 13 * sin(0.043 * z + phase);
+  const blancIce = z => -31+13*sin(0.039*z+0.75);
+  const trough = z => 6 + 13 * sin(0.043 * z + phase);
   const iceWidth = z => 6 + 19 * (1 - smooth(-39, 67, z));
   function level(x, z) {
     const radius = hypot(x, z);
@@ -124,9 +125,24 @@ export function massif(ctx, id, [shape, color, snow, heights, cover, water]) {
     const shoulders = (36 + 14 * flank + 6 * spur) * bell((abs(x) - 85) / 36, (z - 2) / 64);
     h += max(0, shoulders) * (1 - 0.7 * slope);
     if (ice) {
-      const dome = 260 * bell((x + 34) / 68, (z + 53) / 66) + 24 * bell((x + 41) / 38, (z + 62) / 28);
-      h = max(dome, 0.69 * h) + 4.5 * spur * smooth(15, 60, h);
-      h += 64 * bell((x + 86) / 29, (z - 8) / 55) + 62 * bell((x - 74) / 34, (z - 12) / 42);
+      // The snow dome, Dôme du Goûter to its west and the serrated
+      // Chamonix aiguilles share one backbone. A pair of icefalls cuts
+      // that backbone into buttresses above the Arve floodplain.
+      const back = -53 + 12*sin(0.065*x) + 0.12*x;
+      const distance = abs(z-back);
+      const crestline = profile(heights,x,0.06+0.47*smooth(3,72,distance));
+      const rim = (1-smooth(105,143,radius))*(1-smooth(39,66,z));
+      const slope = (z>back ? 1-smooth(0,117,distance) : 1-smooth(0,86,distance));
+      const fold = x+0.22*z+3*sin(z*0.08);
+      const crag = sin(fold*0.24)+0.44*sin(fold*0.42+z*0.024)+0.29*cos(0.52*x-0.18*z);
+      const channel = min(abs(x-blancIce(z))/17,abs(x-blancIce(z)-72)/13);
+      const snowcap = bell((x+34)/28,(z+56)/24);
+      const rock = 15*crag+11*spur+6*cos(0.089*z+0.05*x);
+      const aiguilles = 67*bell((x-65)/29,(z+6)/25)*(0.92+0.32*crag);
+      const face = crestline*slope+17*snowcap+aiguilles+rock*(1-0.87*snowcap);
+      const floor = 188-1.53*(z+47)+4*cos(z*0.48)+2*sin(x*0.4);
+      const cut = smooth(-55,-22,z)*(1-smooth(0.18,1.26,channel));
+      return 10+0.52*max(0,face-cut*(face-min(face*0.96,floor)))*rim;
     }
     if (snowfield) {
       const valley = bell((x - trough(z)) / (iceWidth(z) * 1.6), (z - 9) / 62);
@@ -154,6 +170,15 @@ export function massif(ctx, id, [shape, color, snow, heights, cover, water]) {
   function finish(x, y, z, up) {
     const rib = sin(0.098 * x + phase + 0.061 * z) + 0.47 * cos(0.19 * z - 0.17 * x);
     const h = (y - 10) / scale;
+    if (ice) {
+      const channel = min(abs(x-blancIce(z))/13,abs(x-blancIce(z)-72)/9);
+      if (channel<1 && z>-43 && z<48 && y>16)
+        return channel>0.76 || sin(0.47*z+0.09*x)>0.69 ? 'iceBlue' : 'snow';
+      if (y<16 || (y<38 && up>0.52)) return rib<0.12?'olive':'emerald';
+      if (y>122+rib*6 || (y>78+rib*12 && up>0.48) || (y>53 && up>0.83)) return 'snow';
+      if (y>82 && up>0.41) return 'graniteLt';
+      return up<0.33 && rib<0.32 ? 'basalt' : 'granite';
+    }
     if (shape === 'stratum') {
       const band = (0.54 * z + 0.13 * x + 0.48 * h + 6 * rib) / 13;
       return strata[((Math.floor(band) % 7) + 7) % 7];
@@ -224,6 +249,7 @@ export function massif(ctx, id, [shape, color, snow, heights, cover, water]) {
     }
     return 0.012;
   };
+  if (ice) return detail;
   let planted = 0;
   for (let step = 0; step < grid.length; step++) {
     // Alternate valley sides so the plant budget covers both foothills.

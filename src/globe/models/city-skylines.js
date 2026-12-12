@@ -1,3 +1,4 @@
+import { skanderbeg } from './clock-square.js';
 import { CylinderGeometry } from 'three';
 import { HALF_PI, attachMesh, addBox, addCyl, addDome, addSphere, addTree, addTorus,
   addPyramid, addCone, addGableRoof, addStrut, addArchedWall } from './primitives.js';
@@ -194,28 +195,88 @@ function whiteCity(ctx) {
 }
 
 function vaduz(ctx) {
-  addBox(ctx,0.188,0.088,0.107,'pitchTar',-0.011,0.014,-0.039);
-  // A recessed, lit gallery and thin glazing bars below the polished
-  // black concrete monolith. Let reflected light catch the parapet.
-  addBox(ctx,0.158,0.025,0.109,'slateBlue',0,0.014,-0.039);
-  for(let i=-4;i<4;i++) {
-    const x=(i+.5)*.017;
-    addBox(ctx,.014,.021,.001,i%3?'windowAmber':'glassSky',x,.015,.016);
-    addBox(ctx,.014,.003,.001,'ironBronze',x,.033,.0167);
-  }
-  addBox(ctx,.189,.0016,.108,'titanium',-.011,.102,-.039);
-  addBox(ctx,.167,.002,.009,'titanium',0,.039,.019);
-  addBox(ctx,.056,.002,.013,'basalt',.025,.014,.023);
-  for (const s of sides) {
-    addBox(ctx,.003,.06,.109,'basalt',-.011+s*.093,.041,-.039);
-    addBox(ctx,.006,.002,.005,'windowAmber',s*.076,.036,.018);
-  }
-  for(let i=-4;i<=4;i++) addBox(ctx,0.002,0.025,0.11,'titanium',i*0.017,0.014,-0.039);
-  addBox(ctx,0.082,0.009,0.065,'basalt',0,0.014,0.063);
+  // The Kunstmuseum's polished basalt volume spans a long recessed lobby.
+  // A shorter side wing leaves the older gables visible along Städtle.
+  addBox(ctx,.133,.049,.085,'pitchTar',.030,.039,-.037);
+  addBox(ctx,.115,.025,.066,'operaGlass',.03,.014,-.045);
+  addBox(ctx,.135,.0017,.087,'ironDark',.030,.088,-.037);
+  addBox(ctx,.127,.0015,.079,'basalt',.030,.0897,-.037);
   for(const s of sides) {
-    addTorus(ctx,0.032,0.007,6,22,'ironBronze',0,0.059,0.063,0,s*0.75,s*0.28);
-    addTree(ctx,'broadleaf',0.084*s,0.014,0.067,0.86);
+    addBox(ctx,.013,.025,.085,'pitchTar',.03+s*.06,.014,-.037);
+    addBox(ctx,.001,.005,.056,'ironDark',.03+s*.0665,.042,-.041);
   }
+  addBox(ctx,.115,.002,.023,'titanium',.03,.037,-.001);
+  for(let i=-4;i<=4;i++) {
+    const x=.03+i*.0115;
+    addBox(ctx,.011,.02,.002,i%3?'glassSky':'windowAmber',x,.015,-.005);
+    addBox(ctx,.001,.023,.006,'titanium',x-.0055,.014,-.004);
+    addBox(ctx,.011,.001,.003,'ironDark',x,.031,-.003);
+    if(i%2) addBox(ctx,.001,.004,.003,'windowAmber',x,.032,.005);
+  }
+  // Narrow Swiss houses with projecting eaves, green shutters and a
+  // decorated civic gable frame the square beside the modern gallery.
+  for(let i=0;i<3;i++) {
+    const z=-.065+i*.053, x=-.077;
+    const h=i===1?.083:i===2?.052:.061, w=i===1?.056:.046;
+    addBox(ctx,w,h,.052,i===1?'ochrePlaza':'marbleWarm',x,.014,z);
+    addBox(ctx,w+.004,.003,.053,'woodWarm',x,.014+h,z);
+    addGableRoof(ctx,.055,w+.013,.029,'terracottaDk',x,.017+h,z,HALF_PI);
+    for(const s of sides) {
+      addBox(ctx,.002,h,.053,'woodWarm',x+s*(w/2-.002),.014,z);
+      addBox(ctx,w+.001,.003,.053,'travertine',x,.036,z);
+      for(let j=0;j<3;j++) {
+        const u=z+(j-1)*.016;
+        for(let k=0;k<(i===1?3:2);k++) {
+          const y=.04+k*.017;
+          addBox(ctx,.002,.010,.007,(j+k)%3?'operaGlass':'windowAmber',x+s*w/2,y,u);
+          if(ctx.hi) for(const dx of sides)
+            addBox(ctx,.002,.010,.002,'emerald',x+s*w/2,y,u+dx*.005);
+        }
+      }
+    }
+    for(let j=-1;j<=1;j++) portal(ctx,x+j*.014,.014,z+.026,.014,.02,'travertine');
+    if(i===1) {
+      addBox(ctx,.008,.03,.009,'brick',x-.012,.106,z-.012);
+      addBox(ctx,.01,.003,.011,'marbleWarm',x-.012,.136,z-.012);
+    }
+    if(i===2) {
+      for(const s of sides) {
+        addBox(ctx,.009,.014,.003,s<0?'windowAmber':'operaGlass',x+s*.011,.043,z+.026);
+        addBox(ctx,.014,.002,.005,'woodWarm',x+s*.011,.041,z+.026);
+        addBox(ctx,.01,.002,.004,'crimson',x+s*.011,.043,z+.028);
+      }
+      addCyl(ctx,.008,.008,.002,16,'whitewash',x,.079,z+.028,HALF_PI);
+      addTorus(ctx,.008,.0012,5,16,'gold',x,.079,z+.03);
+      addStrut(ctx,[x,.079,z+.031],[x-.004,.083,z+.031],.001,.001,'ironDark');
+      addStrut(ctx,[x,.079,z+.031],[x+.004,.079,z+.031],.001,.001,'ironDark');
+    }
+  }
+  addBox(ctx,.185,.001,.05,'limestone',.005,.014,.04);
+  for(let i=0;i<6;i++) addBox(ctx,.001,.0008,.065,'graniteLt',-.039+i*.026,.015,.034);
+  addBox(ctx,.05,.005,.035,'basalt',.028,.015,.042);
+  for(const s of sides)
+    addTorus(ctx,.019,.0032,7,28,'ironBronze',.028,.041,.042,0,s*.79,s*.21);
+  for (const x of [-.058,.087]) {
+    addTree(ctx,'broadleaf',x,.014,.084,.66);
+    addBox(ctx,.026,.003,.007,'woodWarm',x,.021,.101);
+    for(const side of sides) addBox(ctx,.003,.007,.006,'ironDark',x+side*.009,.014,.101);
+  }
+  for(const x of [-.019,.014]) {
+    addCyl(ctx,.001,.001,.026,5,'woodWarm',x,.014,.101);
+    addCone(ctx,.014,.006,9,x<0?'crimson':'marbleWarm',x,.040,.101);
+    addCyl(ctx,.007,.007,.002,10,'whitewash',x,.024,.101);
+    for(const s of sides) addBox(ctx,.005,.006,.006,'woodWarm',x+s*.010,.014,.101);
+  }
+  for (const [x,z] of [[-.032,.054],[.091,.036],[-.04,-.042]]) {
+    addCyl(ctx,.001,.0015,.024,6,'ironDark',x,.015,z);
+    addSphere(ctx,.003,8,5,'lanternWarm',x,.04,z);
+  }
+  for(const [x,z,jacket] of [[-.023,.012,'slateBlue'],[-.015,.017,'vermilion'],[.06,.07,'ochrePlaza'],[-.039,.079,'emerald']]) {
+    addBox(ctx,.003,.007,.003,'ironDark',x,.015,z);
+    addCyl(ctx,.0024,.002,.007,6,jacket,x,.022,z);
+    addSphere(ctx,.002,7,5,'adobe',x,.031,z);
+  }
+
 }
 
 export const modernCities = { EG:alexandria, XK:pristina, ER:asmara, QA:doha, IL:whiteCity, LI:vaduz };
@@ -328,6 +389,13 @@ function classicalGallery(ctx, spain) {
   addBox(ctx,0.121,0.011,0.05,'travertineLt',0,0.108,0.026);
   if(spain) {
     addBox(ctx,0.121,0.025,0.05,'limestone',0,0.119,0.026);
+    for(const y of [.119,.141])addBox(ctx,.124,.003,.052,'travertineLt',0,y,.026);
+    for(let j=-6;j<=6;j++){
+      const u=.0082*j;
+      addBox(ctx,.005,.009,.0025,'travertineLt',u,.124,.052);
+      addSphere(ctx,.0024,6,4,'marbleWarm',u,.135,.052);
+      addStrut(ctx,[u-.003,.126,.052],[u+.003,.132,.052],.0014,.0016,'marble');
+    }
     for(const s of sides) facade(ctx,s*0.089,0.021,0.049,0.05,0.087,'travertine',3,2);
     addBox(ctx,0.027,0.018,0.021,'graniteLt',0,0.014,0.111);
     addSphere(ctx,0.011,8,5,'ironBronze',0,0.043,0.111,0.62,1.25,0.67);
@@ -435,9 +503,20 @@ function balkanSquare(ctx, tirana) {
   addCyl(ctx,0.015,0.009,0.013,10,'travertine',minaret,0.13,-0.014);
   addCone(ctx,0.011,0.054,10,'slateRoof',minaret,0.173,-0.014);
   if(tirana) {
+    skanderbeg(ctx);
+    for(const i of [-1,1]){
+      addBox(ctx,.003,.06,.087,'roseStone',x+i*.042,.014,-.043);
+      addBox(ctx,.091,.003,.089,'terracotta',x,.065+.009*i,-.043);
+    }
+    for(let j=0;j<6;j++)addCyl(ctx,.0018,.0023,.038,8,'travertine',x+(j-2.5)*.019,.014,.022);
+    addCyl(ctx,.004,.004,.008,10,'gold',x,.128,-.043);
     addBox(ctx,0.035,0.137,0.035,'limestone',0.064,0.014,-0.046);
-    addCyl(ctx,0.013,0.013,0.036,12,'marble',0.064,0.129,-0.064,HALF_PI);
-    addBox(ctx,0.002,0.009,0.037,'ironDark',0.064,0.129,-0.064+0.018);
+    addCyl(ctx,.013,.013,.003,20,'slateRoof',.064,.129,-.028,HALF_PI);
+    addCyl(ctx,.011,.011,.003,20,'marble',.064,.129,-.026,HALF_PI);
+    for(const y of [.034,.096,.112,.146])addBox(ctx,.04,.003,.04,'whitewash',.064,y,-.046);
+    for(let j=0;j<4;j++)addBox(ctx,.005,.008,.002,'woodDark',.064,.043+j*.013,-.028);
+    addBox(ctx,.0018,.009,.001,'ironDark',.064,.129,-.024);
+    addBox(ctx,.007,.0015,.001,'ironDark',.067,.129,-.024);
     addPyramid(ctx,0.024,0.039,'terracotta',0.064,0.151,-0.046);
     for(let i=0;i<4;i++) addTree(ctx,'broadleaf',0.089,0.014,0.001+i*0.026,0.47);
   } else {
@@ -450,7 +529,16 @@ function balkanSquare(ctx, tirana) {
     addCyl(ctx,0.023,0.026,0.009,8,'limestone',0,0.014,0.079);
     addCyl(ctx,0.013,0.016,0.049,8,'woodWarm',0,0.023,0.079);
     addCyl(ctx,0.016,0.032,0.012,8,'woodDark',0,0.072,0.079);
-    addDome(ctx,0.016,0.85,8,5,'verdigris',0,0.084,0.079);
+    addDome(ctx,.016,.85,8,5,'verdigris',0,.084,.079);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4;
+      const x=.016*Math.sin(a),z=.079+.016*Math.cos(a);
+      addBox(ctx,.0026,.047,.0026,'woodDark',x,.025,z);
+      addBox(ctx,.006,.022,.002,'operaGlass',x*.87,.046,.079+(z-.079)*.87,0,a+Math.PI/8);
+      addBox(ctx,.003,.008,.003,'museumBrass',x,.033,z);
+    }
+    for(const y of [.027,.043,.069])addCyl(ctx,.018,.018,.002,8,'woodWarm',0,y,.079);
+    for(let j=0;j<3;j++)addDome(ctx,.012,.72,14,6,'slateRoof',x+.065,.065,-.075+j*.032);
   }
 }
 

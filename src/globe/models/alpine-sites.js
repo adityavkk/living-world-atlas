@@ -1,3 +1,4 @@
+import { chamonix } from './mountain-village.js';
 import { addBox, addCyl, addCone, addDome, addGableRoof, addPoly, addStrut, addTree } from './primitives.js';
 import { addBluff, addRelief } from './nature-relief.js';
 import { massif, road, stream, summit } from './alpine-terrain.js';
@@ -26,7 +27,7 @@ const ranges = {
   Sinai: ['horn', 'gold', 0, [0, 71, 136, 172, 151, 200, 176, 110, 84, 133, 87, 60, 0]],
   Basilé: ['cone', 'rainforest', 0, [191, 115, 0.08], 'tropical', 'turquoise'],
   Sibebe: ['granite', 'alpine', 0, [0, 40, 91, 162, 189, 186, 178, 153, 105, 46, 0], 'acacia'],
-  'Mont Blanc': ['cirque', 'ice', 101, [0, 128, 201, 217, 252, 275, 269, 216, 140, 162, 221, 134, 188, 95, 0]],
+  'Mont Blanc': ['cirque', 'ice', 101, [0,101,132,178,208,187,223,257,273,254,226,211,169,197,158,192,172,208,137,161,127,78,0]],
   Gergeti: ['horn', 'alpine', 151, [0, 69, 92, 155, 137, 200, 244, 216, 123, 108, 56, 0]],
   Olympus: ['cirque', 'lime', 194, [0, 104, 144, 192, 178, 212, 176, 159, 110, 131, 91, 0], 'pine'],
   Nimba: ['meadow', 'rainforest', 0, [0, 74, 139, 150, 194, 180, 147, 144, 81, 0], 'tropical'],
@@ -271,17 +272,7 @@ function details(ctx, id, row) {
       }
       break;
     case 'Mont Blanc':
-      // Short granite aiguilles emerge from an eastern shoulder of the ice
-      // basin. The snow and blue ice run continuously down the central gully.
-      for (const [x, z, h, r] of [[0.059, -0.023, 0.139, 0.044], [0.033, -0.012, 0.111, 0.04], [0.084, -0.027, 0.115, 0.036]]) {
-        addRelief(ctx, 'snowy', x, z, r, h, x * 18, 'granite', 'graniteLt');
-      }
-      hamlet(ctx, row, [[0.008, 0.083, 0.018, 0.013], [0.026, 0.067, 0.016, 0.018],
-        [0.046, 0.074, 0.018, 0.015], [0.067, 0.061, 0.019, 0.017], [0.079, 0.085, 0.014, 0.013]], 'woodWarm', 'slateRoof');
-      for (const x of [-0.091, -0.073, -0.056, 0.098, 0.107]) {
-        const z = 0.046 + Math.sin(x * 49) * 0.024;
-        addTree(ctx, 'pine', x, Math.max(0.011, row.level(x, z)-0.004), z, 0.4 + 0.14 * Math.cos(210 * x));
-      }
+      chamonix(ctx, row.level);
       break;
     case 'Sulaiman-Too': {
       const [x, y, z] = row(-42)[3];

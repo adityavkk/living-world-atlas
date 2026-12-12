@@ -1,3 +1,6 @@
+import * as clock from './clock-square.js';
+import * as shores from './city-shores.js';
+import * as hills from './city-hills.js';
 import * as forums from './city-forums.js';
 import * as nile from './nile-quay.js';
 import * as quarters from './city-quarters.js';
@@ -19,6 +22,9 @@ export const BESPOKE_BUILDERS = {
   ...bridges.builders,
   ...quarters.builders,
   ...forums.builders,
+  ...clock.builders,
+  ...hills.builders,
+  ...shores.builders,
   ...nile.builders,
   ...regional.builders,
   ...living.builders,
@@ -40,6 +46,9 @@ export const REGIONAL_RULES = [
   ...bridges.rules,
   ...quarters.rules,
   ...forums.rules,
+  ...clock.rules,
+  ...hills.rules,
+  ...shores.rules,
   ...nile.rules,
   ...regional.rules,
   ...living.rules,

@@ -1,3 +1,5 @@
+import { oldQuayGround } from './landmark-old-quays.js';
+import { shoreRelief } from './landmark-shore-streets.js';
 // District heights and the foreground architecture share a water datum.
 // Each section continues all the way to the edge of the landscape.
 import { MathUtils } from 'three';
@@ -5,7 +7,9 @@ import { bridgeGround } from './models/city-bridges.js';
 const { smoothstep,lerp }=MathUtils;
 const { sin,cos,abs,min,max,hypot }=Math;
 const views = {
-  porto_bridge:[.22,10], ljubljana_bridge:[.26,17], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
+  venice_campanile:[.12,10], varanasi_ghats:[-.23,4], narikala:[.29,7],
+  doha_museum:[.43,9], dili_statue:[-.32,8], segou_town:[.24,8], victoria_clock:[-.27,9],
+  porto_bridge:[.39,5], ljubljana_bridge:[.26,17], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
   bern_old_town:[-.29,16], krumlov_castle:[.29,13], warsaw_castle:[-.24,10],
   belgrade_fort:[-.45,15], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
   nyhavn:[-.51,7], bryggen_wharf:[.46,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
@@ -19,7 +23,11 @@ export function citySite(id,iso,variant) {
   const [bearing,tilt]=views[id];
   const bridge=id.endsWith('_bridge') && id!=='tower_bridge';
   const sea=id!=='taipei_101';
+  const oldQuay=['narikala','venice_campanile','varanasi_ghats'].includes(id);
+  const shore=['doha_museum','segou_town','victoria_clock','dili_statue'].includes(id);
   function relief(x,z,waves,y,datum) {
+    if(shore) return shoreRelief(id,x,z,waves,y,datum);
+    if(oldQuay) return oldQuayGround(id,x,z,waves,y,datum);
     const r=hypot(x,z), rise=smoothstep(r,.157,.42);
     if(bridge) {
       const bank=bridgeGround(id,x,z);
@@ -73,5 +81,5 @@ export function citySite(id,iso,variant) {
     }
     return lerp(bed,plain,smoothstep(d,-.017,.019));
   }
-  return {sea,bearing,tilt,bridge,relief};
+  return {sea,bearing,tilt,bridge,shore,oldQuay,relief};
 }

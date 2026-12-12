@@ -60,17 +60,26 @@ export function kopetDag(x, z, waves, ground) {
   const crest = 0.35 + 0.075*waves + 0.046*cos(26*x) + 0.021*sin(57*x+z*16);
   const cuts = 0.062*abs(sin(21*x-11*z+waves)) + 0.022*abs(cos(63*x+z*17));
   const folds = (crest-cuts)*smoothstep(range,0.2,0.88);
+  // Leave a valley beyond the historic enclosure for the modern city.
+  const valley=smoothstep(x,.035,.21)*(1-smoothstep(-z,.4,.64))*smoothstep(-z,.08,.23);
   const piedmont = 0.033 + 0.044*abs(waves) + 0.029*sin(25*x+z*14);
-  return lerp(ground, max(folds, piedmont), smoothstep(r,0.19,0.44));
+  return lerp(ground, lerp(max(folds, piedmont),.044,valley), smoothstep(r,0.19,0.44));
 }
 
 export function nisaFoothills(put, height, random) {
   // Distant marble towers of Ashgabat are confined to one side of the
   // valley, separated from the citadel by open steppe.
   for (let i=0; i<50; i++) {
-    const x = 0.48+random()*0.44, z = -0.18+random()*0.29;
-    const top = height(x,z) + 0.046 + random()*0.068;
+    const x=.138+.042*(i%10), z=-.267-.046*Math.floor(i/10);
+    const green=i%4===0;
+    const top=height(x,z)+.032+.009*Math.floor(7*random());
     put('block', i%2 ? 0xeadfd4 : 0xe9e2d1, x, top/2, z, 0.033, top, 0.025);
-    put('terrace', 0xc6bba2, x, top, z, 0.036, 0.005, 0.028);
+    put('terrace',0xfff4de,x,top,z,.036,.004,.028);
+    for(let k=1;k<=3;k++)put('terrace',0xf2edde,x,top-.013*k,z,.035,.0016,.026);
+    if(green) {
+      put('turret',0xf5ebda,x,top+.005,z,.012,.008,.012);
+      put('crown',i%8 ? 0x368f86:0xdfaf4c,x,top+.009,z,.011,.009,.011);
+      put('terrace',0xeccd86,x,top+.018,z,.001,.008,.001);
+    }
   }
 }

@@ -224,6 +224,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   function hideList() {
     cancelAnimationFrame(announcementFrame);
     panel.hidden = true;
+    clusters.highlight(null);
     control('search').setAttribute('aria-expanded', 'false');
     control('nearby').setAttribute('aria-expanded', 'false');
     stage.focus({ preventScroll: true });
@@ -235,6 +236,8 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     details.hidden = true;
     control('info').setAttribute('aria-expanded', 'false');
     marker.hidden = true;
+    clusters.highlight(kind==='cluster' ? hits : null);
+    delete title.dataset.count;
     listMode = kind;
     panel.hidden = false;
     for (const key of ['search', 'nearby']) control(key).setAttribute('aria-expanded', String(kind === key));
@@ -242,6 +245,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     input.hidden = kind !== 'search';
     if (kind === 'cluster') {
       title.textContent = 'Choose a landmark here';
+      title.dataset.count=String(hits.length);
       choices = hits;
     } else if (kind === 'nearby') {
       title.textContent = 'Near ' + sites[world.index].landmark.name;

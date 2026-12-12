@@ -195,6 +195,39 @@ function porto(ctx) {
       }
     }
   }
+  // Highlight the paved lower crossing separately from the blue metro.
+  // Pale cantilevered footways and a white bus catch light below the arch.
+  addBox(ctx,.189,.0008,.014,'graniteLt',0,.036,0);
+  for (const side of sides) {
+    const edge=side*.0105;
+    addBox(ctx,.19,.0023,.005,'travertineLt',0,.035,edge);
+    addBox(ctx,.189,.0015,.0014,'titanium',0,.040,side*.0123);
+    addBox(ctx,.189,.0026,.0015,'steel',0,.032,side*.0122);
+    for(let j=-6;j<=6;j++) {
+      const x=j*.0145;
+      addBox(ctx,.001,.004,.001,'ironDark',x,.037,side*.0123);
+      if(j%3===0) {
+        addBox(ctx,.0022,.006,.0012,'ironDark',x,.040,side*.0123);
+        addBox(ctx,.0026,.002,.002,'lanternWarm',x,.046,side*.0123);
+      }
+      if(ctx.hi) addStrut(ctx,[x,.029,side*.007],[x,.034,side*.012],.0012,.0014,iron);
+    }
+  }
+  for (const [x,z,w,paint] of [[-.026,.003,.022,'whitewash'],[.031,-.003,.012,'vermilion'],[.055,.003,.011,'ochrePlaza']]) {
+    addBox(ctx,w,.0035,.005,paint,x,.037,z);
+    addBox(ctx,w-.002,.0025,.0048,'slateBlue',x,.0405,z);
+    addBox(ctx,w-.002,.0012,.005,paint,x,.043,z);
+    for (const s of sides) {
+      addBox(ctx,.0026,.0018,.0054,'pitchTar',x+s*w*.32,.0367,z);
+      if (w>.02) addBox(ctx,.001,.0026,.005,paint,x+s*.004,.0405,z);
+    }
+  }
+  for(const [i,x] of [-.061,-.057,-.018,.012,.017,.042].entries()) {
+    const z=i%3?.0108:-.0108;
+    addBox(ctx,.0014,.0028,.0014,'ironDark',x,.037,z);
+    addBox(ctx,.002,.003,.0019,['crimson','whitewash','ochrePlaza'][i%3],x,.0398,z);
+    addPoly(ctx,'icosa',.0011,'adobe',x,.0436,z);
+  }
   // Two blue and silver light-rail cars on the high deck.
   for (const x of [-0.039, -0.015]) {
     addBox(ctx, 0.023, 0.006, 0.008, 'slateBlue', x, 0.102, 0);

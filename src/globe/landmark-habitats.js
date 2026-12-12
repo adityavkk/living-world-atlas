@@ -33,7 +33,11 @@ const habitats = {
 function profile(landmark, country, model, biome) {
   const { name, lat } = landmark, { iso2 } = country;
   const { modelId: id, variant } = model;
-  if (variant === 'mangrove') return 'mangrove';
+  if (id === 'coastal_dunes') {
+    return variant === 'baltic' ? 'taiga' : variant === 'pacific' ? 'cay' : 'erg';
+  }
+  if (variant === 'mangrove' || /lekki/i.test(name)) return 'mangrove';
+  if (/nyungwe/i.test(name)) return 'rainforestRidge';
   if (/skellig michael/i.test(name)) return 'atlantic';
   if (/dark view|boyoma|annandale|bouma|karera|bass[ií]n bleu|kpatawee/i.test(name)) return 'rainforestRidge';
   if (/gishora|kigali|rwenzori/i.test(name)) return 'highland';

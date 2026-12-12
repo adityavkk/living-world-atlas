@@ -43,7 +43,7 @@ export function addDune(ctx, x, z, span, height, depth, yaw, mat) {
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     return geometry;
-  }, mat, x, 0.01, z, 0, yaw, 0, span, height, depth);
+  }, mat, x, 0.01, z, 0, yaw, 0, span, height, depth).userData.dune = true;
 }
 
 // Eroded ledges share a footprint, with a narrow notch under the caprock.
