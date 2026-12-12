@@ -87,6 +87,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   }
   const random = seededRandom(seed);
   const isfahan = modelId === 'mosque_minaret' && model.form === 6;
+  const brunei = modelId === 'mosque_minaret' && model.form === 11;
+  const marineKarst = modelId === 'karst_caves' && waterBase && model.form === 2;
   const highveld = modelId === 'waterfall_canyon' && model.form === 8;
   const simien = /simien mountains/i.test(landmark.name);
   const galleries = modelId === 'karst_caves' && model.variant === 'inland' && model.form === 4;
@@ -146,7 +148,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const group = new THREE.Group();
   const river = paris || agra || /giza_pyramids|karnak_temple|abu_simbel|st_basils/.test(modelId);
   const bay = /christ_redeemer|statue_liberty|golden_gate|table_mountain/.test(modelId);
-  const sea = mekong || coast || canyon || river || bay;
+  const sea = brunei || mekong || coast || canyon || river || bay;
   const density = [0.48, 0.8, 1][quality];
   const style = districtStyle(country, landmark, modelId, biome);
   const windows = { value: 0 };
@@ -162,8 +164,17 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
     if (paris) y *= 0.145;
     if (urbanMosque) y *= dry ? 0.51 : 0.14;
+    if (urbanMosque && model.form >= 8 && model.form <= 10) {
+      y = lerp(0.0145, y, smoothstep(r, 0.144, 0.26));
+    }
     if (isfahan && abs(x) < 0.17 && z > -0.15 && z < 0.54) y = 0;
-    if (mekong) {
+    if (brunei) {
+      const margin = hypot(x, (z-0.061)*0.84);
+      y = lerp(-0.019, y + 0.026, smoothstep(margin, 0.204, 0.254));
+    } else if (marineKarst) {
+      const seaWall = abs(x + 0.08*sin(z*7)) - 0.235 + 0.091*waves;
+      y = lerp(-0.025, y + 0.074, smoothstep(seaWall, 0, 0.13)*smoothstep(r,0.29,0.49));
+    } else if (mekong) {
       y = laoValley(x, z, waves, y, luang);
     } else if (style === 'blue') {
       y += (0.104 * smoothstep(-z, 0.1, 0.56) + 0.159 * ridge) * (0.92 + 0.34 * waves);
@@ -420,6 +431,21 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       }
     }
   }
+  if (brunei) {
+    // Ceremonial stone barge and the bridge across the artificial lagoon.
+    put('quay', 0xe3caa1, 0, 0.007, -0.14, 0.042, 0.012, 0.162);
+    put('quay', 0xf4e9cc, 0, 0.006, 0.119, 0.016, 0.009, 0.066);
+    put('hull', 0xf7efdd, 0, 0.006, 0.164, 0.091, 0.016, 0.032);
+    put('terrace', 0x9a611e, 0, 0.02, 0.164, 0.145, 0.004, 0.041);
+    for (const side of [-1, 1]) {
+      put('terrace', 0xf6dc8a, side*0.078, 0.024, 0.164, 0.037, 0.009, 0.031, 0, side*0.64);
+      for (const z of [0.151,0.177]) {
+        put('turret', 0xf4e9cc, side*0.025, 0.035, z, 0.002, 0.028, 0.002);
+      }
+    }
+    put('roof', 0x286f68, 0, 0.055, 0.164, 0.055, 0.017, 0.033, Math.PI/4);
+    put('turret', 0xd09424, 0, 0.066, 0.164, 0.002, 0.018, 0.002);
+  }
   if (merv) mervEarthworks(put, height, random);
   const wildlife = modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
   if (mekong) alongMekong(put, height, luang, random);
@@ -545,7 +571,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (birds) group.add(birds.flock);
   // Open along the main sightline of each landscape.
   let startYaw = bearing;
-  if (wetland && model.form === 6) startYaw = 0.67;
+  if (modelId === 'mosque_minaret' && model.form === 8) startYaw = -0.38;
+  else if (brunei) startYaw = 0.42;
+  else if (wetland && model.form === 6) startYaw = 0.67;
   else if (sary) startYaw = -0.15;
   else if (simien) startYaw = 0.34;
   else if (agra) startYaw = 0.095;

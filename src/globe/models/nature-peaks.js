@@ -1,7 +1,7 @@
 import { valleyScene } from './valley-scenes.js';
 import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addAlpineMassifPeak, addGableRoof, addTree } from './primitives.js';
 import { getAlpinePeakVariant, getGlacierFjordVariant } from './variants.js';
-import { addSurf, addRelief } from './nature-relief.js';
+import { addSurf, addRelief, terrainStrips } from './nature-relief.js';
 
 export function glacierFjord(ctx, { biome, country, landmark, variant = getGlacierFjordVariant({ biome, country, landmark }) } = {}) {
   const hi = ctx.hi;
@@ -256,6 +256,39 @@ export function alpinePeak(ctx, { biome, country, landmark, form = 0, variant = 
   addBox(ctx, 0.010, 0.008, 0.020, 'windowAmber', -0.024, 0.016, 0.084);
 }
 
+// Walk the ridgelines over the rim and down into a recessed crater. The
+// broken lip on the near side reveals the floor from an oblique approach.
+function volcanicVent(ctx, form, x, z, radius, h, mouth, apron, floor) {
+  const n = ctx.hi ? 36 : 18;
+  const strips = terrainStrips(ctx, ['vent',n,form,x,z,radius,h,mouth,apron,floor].join('_'));
+  const broad = mouth > 0.4;
+  const drift = [0.014, -0.012, 0.01, 0, -0.008, 0.013][form];
+  let last;
+  for (let i = 0; i <= n; i++) {
+    const a = TWO_PI*(i%n)/n;
+    const rib = 0.062*Math.cos(7*a+form) + 0.044*Math.sin(11*a);
+    const notch = Math.max(0,Math.cos(a-1.4-form*0.11)) ** 4;
+    const erosion = form === 3 ? 0.16 : 1;
+    const rim = 1 + erosion*(rib + 0.07*Math.cos(3*a) - 0.29*notch);
+    function point(r, rise, bend = 0) {
+      const w = radius*r*(1 + erosion*rib);
+      return [x+w*Math.cos(a+bend)+drift*rise, 0.011+h*rise, z+w*Math.sin(a+bend)*0.89];
+    }
+    const row = [point(1,0), point(0.82+mouth*0.14,0.13+rib*erosion,0.054),
+      point(0.48+mouth*0.45,0.44+rib*erosion,0.018),
+      point(mouth+0.12,0.79*rim), point(mouth,rim), point(mouth*0.84,rim-0.055),
+      point(mouth*0.68,broad ? 0.28 : 0.54)];
+    strips.join(last,row,[apron, broad ? apron : 'volcanicAsh', 'volcanicAsh',
+      i%5 ? 'basalt' : 'granite', 'granite', 'basalt']);
+    last = row;
+  }
+  strips.finish();
+  const level = broad ? 0.33 : 0.61;
+  const r = radius*mouth*0.84;
+  const bed = addCyl(ctx,r,r,0.006,n,floor,x+drift*level,0.005+h*level,z);
+  bed.scale.z = 0.89;
+}
+
 export function volcanoPeak(ctx, { biome, variant, form = 0 } = {}) {
   const hi = ctx.hi;
   const isMed = biome === 'mediterranean';
@@ -267,16 +300,35 @@ export function volcanoPeak(ctx, { biome, variant, form = 0 } = {}) {
 
   if (variant === 'caldera') {
     addCyl(ctx, 0.144, 0.15, 0.012, hi ? 24 : 12, baseMat, 0, 0, 0);
-    addRelief(ctx, 'caldera', 0, 0, 0.142, 0.106, 0, 'granite', 'basalt');
-    addCyl(ctx, 0.086, 0.086, 0.006, hi ? 24 : 14, 'turquoise', 0, 0.036, 0);
-    addPoly(ctx, 'dodeca', 0.017, 'basalt', -0.032, 0.042, -0.014, 1.3, 0.7, 1);
-    if (hi) addTorus(ctx, 0.056, 0.0014, 4, 16, 'waterFoam', 0, 0.0425, 0, HALF_PI, 0, 0.4, 1.5);
+    const grass = form === 1, ice = form === 3;
+    const shore = grass ? 'savannaGrass' : ice ? 'snow' : 'emerald';
+    const h = grass ? 0.065 : ice ? 0.14 : 0.101;
+    volcanicVent(ctx,form,0,0,0.137,h,0.68,shore,grass ? 'savannaGrass' : 'turquoise');
+    const y = 0.011+h*0.33;
+    if (grass) {
+      addCyl(ctx,0.024,0.024,0.002,16,'turquoise',-0.021,y,0.006).scale.z = 0.61;
+      for (let i = -1; i <= 1; i++) addTree(ctx,'broadleaf',0.02+i*0.012,y,-0.026,0.21);
+    } else if (form === 2) {
+      // The narrow causeway separating the two Sete Cidades basins.
+      addBox(ctx,0.005,0.005,0.125,'limestone',0.014,y-0.002,0,0,0.19);
+      addCyl(ctx,0.029,0.029,0.002,16,'emeraldLt',0.036,y,-0.007).scale.z = 1.25;
+    } else if (form === 4) {
+      for (const s of [-1,1]) addRelief(ctx,'cone',s*0.051,-0.061,0.053,0.167+s*0.024,0.1*s,'emerald','granite');
+    } else if (!ice) {
+      for (let i = 0; i < 8; i++) addTree(ctx,'tropical',0.10*Math.cos(i),0.037,0.088*Math.sin(i),0.73);
+    }
     return;
   }
 
   if (variant === 'quiet') {
     addCyl(ctx, 0.145, 0.15, 0.013, hi ? 24 : 14, baseMat);
-    addRange(ctx, form, 'cone', 0.223, [[skirtMat, 'volcanicAsh'], [baseMat, 'basalt']]);
+    if (form === 5) {
+      volcanicVent(ctx,form,-0.052,-0.009,0.083,0.214,0.13,skirtMat,'basalt');
+      volcanicVent(ctx,form,0.06,0.008,0.073,0.135,0.28,baseMat,'emerald');
+    } else if (form === 1 || form === 0) {
+      volcanicVent(ctx,form,0,0,0.132,form ? 0.127 : 0.168,form ? 0.51 : 0.42,
+        skirtMat,form ? 'basalt' : 'turquoise');
+    } else addRange(ctx, form, 'cone', 0.223, [[skirtMat, 'volcanicAsh'], [baseMat, 'basalt']]);
     for (let i = 0; i < 5; i++) {
       const a = 1.54 + i * 0.38;
       addPoly(ctx, 'icosa', 0.021, i % 2 ? 'basalt' : 'granite',
@@ -287,6 +339,25 @@ export function volcanoPeak(ctx, { biome, variant, form = 0 } = {}) {
 
   // 1. Biome-colored foothill terrace base
   addCyl(ctx, 0.144, 0.148, 0.012, hi ? 22 : 12, baseMat, 0, 0, 0);
+
+  if (form !== 2) {
+    const h = [0.124,0.142,0,0.245,0.211,0.156][form];
+    const mouth = [0.58,0.36,0,0.093,0.31,0.41][form];
+    const x = form === 1 || form === 5 ? -0.029 : 0;
+    volcanicVent(ctx,form,x,-0.006,x ? 0.104 : 0.131,h,mouth,skirtMat,'lavaEmber');
+    if (form === 1 || form === 5) {
+      volcanicVent(ctx,form,0.067,-0.021,0.061,0.098,0.32,'granite','basalt');
+    }
+    if (form === 4) addRelief(ctx,'cone',-0.076,-0.049,0.048,0.157,-0.13,'emerald','basalt');
+    if (form === 3) {
+      addStrut(ctx,[0.012,0.249,0],[0.038,0.177,0.017],0.004,0.002,'lavaEmber');
+    }
+    if (isTrop) for (const side of [-1,1]) {
+      addTree(ctx,'tropical',side*0.086,0.012,0.075,0.74);
+      addTree(ctx,'palm',side*0.069,0.012,0.092,0.65);
+    }
+    return;
+  }
 
   // 2. Tall sharply sculptural stratovolcano (h=0.255, rBot=0.132, rTop=0.028)
   //    in lighter warm volcanic charcoal-slate (NEVER a flat black blob!)

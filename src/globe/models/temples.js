@@ -1,3 +1,4 @@
+import { bukhara, yasawi, maleFridayMosque } from './mosque-landmarks.js';
 import { templeGrounds } from './temple-grounds.js';
 import { isfahan, badshahi } from './mosque-squares.js';
 import { HALF_PI, addBox, addCyl, addCone, addDome, addOnionDome, addSphere, addStrut, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
@@ -88,6 +89,9 @@ export const temples = {
     const stone = form === 2 ? 'roseStone' : biome === 'desert' ? 'marbleWarm' : 'marble';
     const n = ctx.hi ? 18 : 10;
     addBox(ctx, 0.214, 0.016, 0.182, 'travertine', 0, 0, 0);
+    if (form === 8) return bukhara(ctx);
+    if (form === 9) return yasawi(ctx);
+    if (form === 10) return maleFridayMosque(ctx);
     if (form === 1) return mosqueCourt(ctx, stone);
     if (form === 3) return towerAndMausoleum(ctx, tile);
     if (form === 5) {
@@ -120,7 +124,7 @@ export const temples = {
     addBox(ctx, 0.036, 0.003, 0.024, 'turquoise', 0, 0.016, 0.079);
     for (const s of sides) {
       for (const x of [0.042, 0.062]) portal(ctx, s * x, 0.026, 0.043, 0.020, 0.056, stone, true, 'windowAmber');
-      if (form === 0) for (const z of [-0.055, 0.027]) {
+      if (form === 0 || form === 11) for (const z of [-0.055, 0.027]) {
         addCyl(ctx, 0.017, 0.018, 0.013, 8, stone, s * 0.058, 0.104, z);
         addDome(ctx, 0.018, 1.2, 8, 4, tile, s * 0.058, 0.117, z);
       }
@@ -129,7 +133,10 @@ export const temples = {
         addOnionDome(ctx, 0.025, 0.049, n, tile, s * 0.057, 0.124, -0.014);
         minaret(ctx, s * 0.089, -0.068, 0.224, 'sandstone', tile);
       }
-      minaret(ctx, s * 0.089, 0.044, form === 4 ? 0.153 : 0.212, stone, tile);
+      if (form === 11) {
+        if (s < 0) minaret(ctx, -0.089, -0.04, 0.243, stone, 'gold');
+        addBox(ctx, 0.062, 0.003, 0.045, 'turquoise', 0.061*s, 0.016, 0.066);
+      } else minaret(ctx, s * 0.089, 0.044, form === 4 ? 0.153 : 0.212, stone, tile);
     }
     if (ctx.hi) for (const z of [-0.048, -0.014, 0.020]) {
       addBox(ctx, 0.149, 0.042, 0.014, 'operaGlass', 0, 0.040, z);

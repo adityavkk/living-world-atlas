@@ -82,6 +82,27 @@ export function historicQuarter(ctx, variant) {
     }
   }
   if (reef && form % 2) addTree(ctx, 'palm', -0.093, 0.028, 0.009, 1.1);
+  if (stone && form === 6) {
+    // A covered market through the limestone quarter of Nablus. Soap
+    // bars dry in tapering open rings beside the front workshop.
+    for (let i = 0; i < 6; i++) {
+      const z = 0.088 - i*0.032;
+      addArchedWall(ctx, 0.046, 0.051, 0.032, 0.036, 0.046, wall, 0, 0.012, z);
+      addDome(ctx, 0.016, 0.53, 10, 4, 'travertine', 0, 0.063, z);
+    }
+    for (const [x,z] of [[0.085,0.058],[0.064,0.093],[0.101,0.023]]) {
+      for (let i = 0; i < 9; i++) {
+        const radius = 0.015 - 0.0009*i;
+        const count = ctx.hi ? 9 : 5;
+        for (let j = 0; j < count; j++) {
+          const a = (j+0.5*(i%2))*2*Math.PI/count;
+          addBox(ctx, radius*5.9/count, 0.004, 0.0045, i%2 ? 'marbleWarm' : 'sandLight',
+            x+radius*Math.sin(a), 0.012+i*0.004, z+radius*Math.cos(a), 0, a);
+        }
+      }
+    }
+    return;
+  }
   if (!reef && !tower) {
     addArchedWall(ctx, 0.057, 0.052, 0.032, 0.031, 0.042, wall, 0, blue ? 0.042 : 0.012, -0.004);
     const y = blue ? 0.07 : 0.012;

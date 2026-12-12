@@ -287,13 +287,20 @@ export class LandmarkWorld {
       this.home = Math.min(1.52, Math.max(0.59, 0.84 / this.camera.aspect));
       this.focusHeight = 0.062;
     }
+    this.focusZ = 0;
+    if (this.model.modelId === 'mosque_minaret' && this.model.form === 11) {
+      this.home = Math.max(this.home, 0.59);
+      this.focusZ = 0.051;
+    }
     if (this.model.modelId === 'mosque_minaret' && this.model.form === 6) {
+      this.focusZ = 0.17;
       this.home = Math.max(this.home, 0.75);
       this.focusHeight = 0.034;
     }
     if (this.model.modelId === 'taj_mahal') {
       this.home = Math.max(this.home, 0.59);
       this.focusHeight = 0.048;
+      this.focusZ = 0.086;
     }
     if (this.model.modelId === 'waterfall_canyon' && this.model.form === 8) {
       this.home = Math.max(this.home, 0.59);
@@ -419,8 +426,7 @@ export class LandmarkWorld {
     this.yaw = this.land.bearing;
     const pitch = { taj_mahal: 17, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
     this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
-    const square = this.model.modelId === 'mosque_minaret' && this.model.form === 6;
-    this.target.set(0, this.focusHeight, square ? 0.17 : this.model.modelId === 'taj_mahal' ? 0.086 : 0);
+    this.target.set(0, this.focusHeight, this.focusZ);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;
@@ -552,7 +558,7 @@ export class LandmarkWorld {
       else this.pan((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
       this.boundTarget();
     }
-    if (factor > 1) this.target.lerp(new THREE.Vector3(0, this.focusHeight, 0), smoothstep(next / this.home, 0.65, 1.4));
+    if (factor > 1) this.target.lerp(new THREE.Vector3(0, this.focusHeight, this.focusZ), smoothstep(next / this.home, 0.65, 1.4));
     this.zoom = next;
   }
 

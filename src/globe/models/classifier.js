@@ -415,7 +415,7 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
   }
 
   // 2g. Earthen Adobe / Mudbrick / Pueblo Cliff Dwellings / Coral-Stone MENA, Silk Road Oasis, Red Sea & Sahel Citadels
-  if (/\b(ksar|kasbah|mudbrick|adobe|chaco\s+canyon|taos\s+pueblo|bandelier|acoma|cliff\s+dwellings|casas\s+grandes|diriyah|at-turaif|timbuktu|chinguetti|djenne|chan\s+chan|yazd|khiva|itchan\s+kala|shibam|ait\s+benhaddou|harar|ghadames|agadez|tichitt|jeddah|al-balad|suakin|massawa|merv|margilan|rijal\s+almaa|nizwa|bahla|sanaa|sana'a|bandiagara|dogon|stone\s+town|m'zab|chefchaouen|hebron|jerusalem|bamiyan|mohenjo-daro|al\s+zubarah|al-jahra\s+red\s+palace|sarazm|loropeni|sukur|kasubi|niagassola)\b/.test(name)) {
+  if (/\b(ksar|kasbah|mudbrick|adobe|chaco\s+canyon|taos\s+pueblo|bandelier|acoma|cliff\s+dwellings|casas\s+grandes|diriyah|at-turaif|timbuktu|chinguetti|djenne|chan\s+chan|yazd|khiva|itchan\s+kala|shibam|ait\s+benhaddou|harar|ghadames|agadez|tichitt|jeddah|al-balad|suakin|massawa|merv|margilan|rijal\s+almaa|nizwa|bahla|sanaa|sana'a|bandiagara|dogon|stone\s+town|m'zab|chefchaouen|hebron|nablus|jerusalem|bamiyan|mohenjo-daro|al\s+zubarah|al-jahra\s+red\s+palace|sarazm|loropeni|sukur|kasubi|niagassola)\b/.test(name)) {
     return 'adobe_citadel';
   }
   if (ADOBE_REGION_ISOS.has(iso)

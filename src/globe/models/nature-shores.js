@@ -89,21 +89,36 @@ export function coralAtoll(ctx, { variant } = {}) {
     return;
   }
   if (variant === 'beach') {
-    // A granite headland at Anse Source, a sweep of open sand at Beau Vallon.
-    if (ctx.form === 2) {
-      for (let i = 0; i < 5; i++) {
-        const x = 0.054 + i * 0.014, z = 0.047 - i * 0.021;
-        addPoly(ctx, 'dodeca', 0.023, i % 2 ? 'granite' : 'graniteLt', x, 0.023, z, 1.17, 1.22 + i * 0.32, 1.26);
-      }
+    // Width and length of the beach, height of the inland ridge, then
+    // the positions of the palm groves and exposed granite.
+    const [width,depth,rise,palms,rocks] = [
+      [122,75,20,[-88,-63,-35,22,41],0],
+      [117,59,27,[-69,-43,38,54],1],
+      [119,87,38,[-71,-23],5],
+      [127,82,22,[-84,-39,58],0],
+      [104,92,69,[-59,22,61],2],
+      [112,79,51,[-63,-42,-16,49,70],3]
+    ][ctx.form];
+    addCyl(ctx, depth/1000, (depth+6)/1000, 0.009, 24, 'sandLight', 0, 0.011, -0.042).scale.x = width/depth;
+    addDome(ctx, 0.064, rise/64, 12, 4, 'olive', -0.024, 0.016, -0.059);
+    if (rise > 45) {
+      addDome(ctx, 0.049, rise/55, 10, 4, 'emerald', 0.041, 0.016, -0.072);
+      for (let i = -1; i <= 1; i++) addTree(ctx, 'tropical', 0.041+i*0.021, 0.013+rise*0.00076, -0.072, 0.71);
     }
-    if (ctx.form === 5) for (let i = -1; i < 2; i++) addTree(ctx, 'palm', i * 0.03, 0.022, -0.066, 1.39 + 0.29 * i);
-    addCyl(ctx, 0.095, 0.103, 0.009, 15, 'sandLight', 0, 0.011, -0.042).scale.x = 1.27;
-    addDome(ctx, 0.08, 0.48, 12, 4, 'olive', -0.024, 0.016, -0.059);
-    for (const side of [-1, 1]) {
-      addTree(ctx, 'palm', side * 0.057, 0.019, -0.003, 1.46 + side * 0.25);
-      addPoly(ctx, 'dodeca', 0.027, 'graniteLt', side * 0.094, 0.023, 0.003, 1.16, 1.51, 1.26);
-      addPoly(ctx, 'icosa', 0.017, 'granite', side * 0.113, 0.018, 0.032, 1.2, 0.9, 1);
-      addSurf(ctx, 0, -0.042, 0.104 + 0.006 * side, 0.68, 1.8);
+    for (const x of palms) {
+      const z = (depth-9)*Math.sqrt(1-(x/width)**2)-42;
+      addTree(ctx,'palm',x/1000,0.019,z/1000,1.16+0.34*Math.sin(x));
+    }
+    for (let i = 0; i < rocks; i++) {
+      const x = 0.068 + i * 0.011, z = 0.037 - i * 0.02;
+      addPoly(ctx, 'dodeca', 0.023, i % 2 ? 'granite' : 'graniteLt', x, 0.023, z, 1.17, 1.22 + i * 0.32, 1.26);
+    }
+    for (const r of [depth+9, depth+16]) {
+      for (let i = -6; i <= 6; i++) {
+        const a = i*0.18;
+        addPoly(ctx, 'icosa', 0.001, 'waterFoam', (width+8)*Math.sin(a)/1000,
+          0.014, r*Math.cos(a)/1000-0.042, 13, 0.8, 1.5, a);
+      }
     }
     return;
   }
@@ -113,21 +128,28 @@ export function coralAtoll(ctx, { variant } = {}) {
   } else {
     addCyl(ctx, 0.071, 0.075, 0.003, 12, 'saltMirror', 0, 0.012, 0.01).scale.z = 0.8;
   }
-  // Broken sandy reef enclosing an open lagoon with a pass to the southeast.
-  for (let i = 0; i < 10; i++) {
-    const a = i * 0.49 + 1.45;
-    const x = Math.cos(a) * 0.099;
-    const z = Math.sin(a) * 0.095;
-    addPoly(ctx, 'dodeca', 0.034, 'sandLight', x, 0.015, z, 0.75, 0.32, 1.29, -a);
-    if (i >= 3 && i <= 8) {
-      addPoly(ctx, 'icosa', 0.03, i % 2 ? 'emerald' : 'olive', x, 0.024, z, 0.7, 0.54, 1.25, -a);
+  // The pass opens into a different side of each lagoon. Palms track
+  // the raised parts of the rim, leaving low sand spits at the tips.
+  const [start,span,count,rx,rz,groves] = [
+    [1.4,5.1,12,98,97,[3,5,7]],
+    [2.6,3.8,9,107,84,[2,6]],
+    [1.8,4.9,11,87,105,[4,5,8]],
+    [2.1,5.4,13,98,91,[2,3,7,9]],
+    [2.4,3.9,10,97,99,[2,6,7]],
+    [1.5,4.4,12,103,88,[4,6,7,8,9]]
+  ][ctx.form];
+  for (let i = 0; i < count; i++) {
+    const a = start+span*i/(count-1);
+    const x = Math.cos(a)*rx/1000, z = Math.sin(a)*rz/1000;
+    const width = 0.66+0.18*Math.sin(i*2.3)+ (ctx.form === 5 ? 0.22 : 0);
+    addPoly(ctx, 'dodeca', 0.034, 'sandLight', x, 0.015, z, width, 0.32, 1.17, -a);
+    if (i > 0 && i < count-1) {
+      addPoly(ctx, 'icosa', 0.03, i % 2 ? 'emerald' : 'olive', x, 0.024, z, width*0.86, 0.45, 1.14, -a);
     }
+    if (groves.includes(i)) addTree(ctx,'palm',x,0.028,z,1.17+0.24*Math.cos(i));
+    if (i%3 !== 0) addPoly(ctx, 'icosa', 0.001, 'waterFoam',
+      (rx+31)*Math.cos(a)/1000, 0.014, (rz+31)*Math.sin(a)/1000, 1.6, 1.2, 23, -a);
   }
-  addSurf(ctx, 0, 0, 0.129, 1.7, 2.18);
-  addSurf(ctx, 0, 0, 0.132, 4.22, 1.86);
-  addTree(ctx, 'palm', -0.076, 0.028, -0.052, 1.68);
-  addTree(ctx, 'palm', -0.031, 0.029, -0.086, 1.38);
-  addTree(ctx, 'palm', 0.05, 0.028, -0.079, 1.18);
   for (const [x, z] of [[0.081, 0.047], [-0.06, 0.061], [0.049, 0.088]]) {
     // Overlapping plates of reef break the surface at low tide.
     for (let i = 0; i < (ctx.hi ? 8 : 4); i++) {
@@ -136,7 +158,12 @@ export function coralAtoll(ctx, { variant } = {}) {
         x + Math.sin(a) * r, 0.016 + 0.0009 * i, z + Math.cos(a) * r, 1.18, 0.28, 0.9, a);
     }
   }
-  if (variant !== 'blue_hole') addSphere(ctx, 0.006, 5, 4, 'beaconCyan', 0.024, 0.016, 0.034);
+  if (variant !== 'blue_hole' && ctx.form % 2) {
+    // Outrigger canoe crossing the sheltered water.
+    addPoly(ctx, 'dodeca', 0.005, 'woodWarm', 0.014, 0.016, 0.031, 5.5, 0.84, 1);
+    addPoly(ctx, 'icosa', 0.002, 'woodDark', 0.014, 0.015, 0.045, 9, 1, 1);
+    for (const x of [0.004, 0.024]) addBox(ctx, 0.0015, 0.002, 0.017, 'woodWarm', x, 0.016, 0.038);
+  }
 }
 
 export function lakeWetland(ctx, { variant, biome, form = 0 } = {}) {

@@ -245,7 +245,7 @@ for (const country of countries) {
     for (const detail of ['globe', 'diorama']) {
       const built = createLandmarkModel(landmark, country, { detail });
       assert.equal(built.modelId, info.modelId, label);
-      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 7, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
+      assert(Number.isInteger(built.form) && built.form >= 0 && built.form <= ({ adobe_citadel: 6, ancient_ruins: 6, lake_wetland: 7, pagoda_temple: 12, mosque_minaret: 11, waterfall_canyon: 12 }[info.modelId] ?? 5), label);
       if (/hula valley|okavango/.test(name)) {
         assert.equal(info.variant, 'delta', label);
         assert.equal(built.form, name.includes('okavango') ? 7 : 6, label);

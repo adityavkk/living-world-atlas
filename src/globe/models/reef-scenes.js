@@ -78,26 +78,53 @@ function fish(ctx, x, z, r, mat) {
 function reefShelf(ctx) {
   addCyl(ctx, 0.123, 0.132, 0.005, ctx.hi ? 24 : 14, 'turquoise', 0, 0.01);
   addCyl(ctx, 0.08, 0.084, 0.003, 14, 'saltMirror', 0, 0.014, 0.019).scale.z = 0.78;
-  // A raised crescent with a channel through the near side.
-  for (let i = 0; i < 12; i++) {
-    const a = 2.3 + i * 0.44;
-    const x = 0.093 * Math.cos(a), z = 0.083 * Math.sin(a);
+  // Each plan places colonies directly on the raised ledge. Leave the
+  // middle of the dive clear for the animated school.
+  const form = ctx.form || 0;
+  const [start, span, count, width, depth, colonies] = [
+    [2.3, 4.84, 12, 93, 83, 't-s-t--s-t-s'],
+    [2.8, 3.3, 10, 98, 69, 's-s-s-f-t-'],
+    [1.7, 4.1, 11, 87, 85, 'tt--t-t-s-f'],
+    [3.2, 4.2, 10, 91, 80, 'f-s-f-s-s-'],
+    [2.4, 3.5, 9, 85, 82, 's-f-f-t-f'],
+    [2.6, 4.6, 12, 91, 75, 't-s-f--f-t-f']
+  ][form];
+  for (let i = 0; i < count; i++) {
+    const a = start + span*i/(count-1);
+    const x = width * Math.cos(a)/1000, z = depth * Math.sin(a)/1000;
     addPoly(ctx, 'dodeca', 0.032, i % 3 ? 'sandLight' : 'travertineLt', x, 0.016, z, 0.95, 0.37, 1.18, -a);
     if (ctx.hi) for (let j = 0; j < 4; j++) {
       const b = 2.4 * j + a;
       addPoly(ctx, 'icosa', 0.01, j % 2 ? 'terracotta' : 'ochrePlaza',
         x + 0.017 * Math.cos(b), 0.025, z + 0.018 * Math.sin(b), 1.4, 0.78, 1, b);
     }
+    const scale = 0.98 - 0.27*Math.sin(a) + 0.14*Math.cos(i*2.2);
+    if (colonies[i] === 's') staghorn(ctx, x, z, scale, (i+form)%3 ? 'coralPink' : 'violetBloom', a);
+    if (colonies[i] === 't') tableCoral(ctx, x, z, scale);
+    if (colonies[i] === 'f') seaFan(ctx, x, z, scale, Math.sin(a*2)*0.77);
   }
-  staghorn(ctx, -0.06, -0.052, 1.43, 'coralPink', 1.3);
-  staghorn(ctx, 0.078, -0.021, 1.12, 'violetBloom', -0.4);
-  staghorn(ctx, 0.064, 0.057, 0.75, 'coralPink', 0.5);
-  tableCoral(ctx, 0.015, -0.079, 1.23);
-  tableCoral(ctx, -0.09, 0.019, 0.91);
-  if (ctx.hi) tableCoral(ctx, -0.06, 0.061, 0.62);
-  fish(ctx, 0.012, -0.004, 0.015, 'gold');
-  fish(ctx, -0.021, 0.037, 0.012, 'vermilion');
-  if (ctx.hi) fish(ctx, 0.009, 0.059, 0.009, 'vermilion');
+  const school = [3,5,2,6,3,4][form];
+  for (let i = 0; i < (ctx.hi ? school : 2); i++) {
+    fish(ctx, 0.026*Math.cos(form+i*2.4), 0.013*i-0.012, 0.014-i*0.0013,
+      i%2 ? 'vermilion' : form%2 ? 'slateBlue' : 'gold');
+  }
+}
+
+// Flattened branching fans grow perpendicular to the current.
+function seaFan(ctx, x, z, size, yaw) {
+  const point = (u,h) => new THREE.Vector3(x+size*u*Math.cos(yaw), 0.019+size*h, z+size*u*Math.sin(yaw));
+  const joint = point(0,0.021);
+  taper(ctx,point(0,0),joint,0.006*size,'terracotta');
+  const n = ctx.hi ? 5 : 3;
+  for (let j = -n; j <= n; j++) {
+    const a = 1.09*j/n;
+    const fork = point(0.024*Math.sin(a),0.021+0.033*Math.cos(a));
+    taper(ctx,joint,fork,0.0036*size,'coralPink');
+    for (const side of [-1,1]) {
+      const tip = point(0.036*Math.sin(a+side*0.08),0.024+0.053*Math.cos(a+side*0.08));
+      taper(ctx,fork,tip,0.0026*size,'pastelCoral',0.32);
+    }
+  }
 }
 
 // Narrow feet, overhanging stone, and clumps of foliage following each ridge.

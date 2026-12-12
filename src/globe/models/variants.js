@@ -142,7 +142,7 @@ export function getArchetypeVariant(archetype, ctxInfo) {
   if (archetype === 'adobe_citadel') {
     if (/chefchaouen|sidi bou said/.test(name)) return 'blue_medina';
     if (/port |shangani|stone town|lamu|jeddah|muharraq/.test(name)) return 'coral_port';
-    if (/jerusalem|hebron/.test(name)) return 'stone_quarter';
+    if (/jerusalem|nablus|hebron/.test(name)) return 'stone_quarter';
     if (/bamiyan|bandiagara/.test(name)) return 'cliff_niches';
     if (/mohenjo-daro|sarazm|merv|al zubarah|loropeni|nisa\b/.test(name)) return 'excavation';
     if (iso === 'YE' || /rijal almaa/.test(name)) return 'tower_houses';

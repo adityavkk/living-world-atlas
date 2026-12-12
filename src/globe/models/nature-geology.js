@@ -1,5 +1,5 @@
 import { HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addCactus, addTree } from './primitives.js';
-import { addDune, addBluff, addSurf, terrainStrips } from './nature-relief.js';
+import { addDune, addBluff, addSurf, addRelief, terrainStrips } from './nature-relief.js';
 
 // Basin centres, radii, depth ratios and shore directions. Keep the palms
 // along the edge of each pool where the dunes fall away.
@@ -39,17 +39,46 @@ export function desertArchDunes(ctx, { variant, form = 0 } = {}) {
     return;
   }
   addDune(ctx, -0.046, 0.082, 0.074, 0.034, 0.036, -0.12, 'sandLight');
-  if (variant === 'badlands') {
-    for (const side of [-1, 1]) {
-      addBluff(ctx, side * 0.068, -0.016, 0.049, 0.141 + side * wind * 0.18, side * 0.26,
-        'roseStone', 'adobe', 'terracotta');
-      addPoly(ctx, 'dodeca', 0.032, 'terracotta', side * 0.088, 0.046, 0.01, 0.85, 1.42, 1.15);
+  if (variant === 'badlands') return badlands(ctx, form);
+  sandstoneBridge(ctx, form);
+}
+
+// Follow the exposed beds around an erosional basin or along a scarp.
+// Each cross-section goes from the scree over the rim to the back slope.
+function badlands(ctx, form) {
+  if (form === 4) {
+    for (const [x,z,r,h] of [[-0.037,-0.022,0.087,0.196], [0.063,-0.029,0.06,0.127], [0.025,0.065,0.04,0.078]]) {
+      addRelief(ctx, 'dome', x, z, r, h, x * 16, 'roseStone', 'adobe');
     }
-    addBluff(ctx, 0, -0.055, 0.055, ridge * 1.46, 0.13, 'adobe', 'limestone', 'roseStone');
-    addBluff(ctx, -0.04, 0.039, 0.032, 0.094, 0.27, 'roseStone', 'adobe', 'sandstone');
     return;
   }
-  sandstoneBridge(ctx, form);
+  const n = ctx.hi ? 68 : 36;
+  const surface = terrainStrips(ctx, `scarp_${form}_${n}`);
+  const basin = form === 2, fluted = form === 0, red = form === 3;
+  let previous;
+  for (let i = 0; i <= n; i++) {
+    const t = i * 2 / n - 1;
+    const rib = Math.cos(34 * t) + 0.65 * Math.sin(21 * t + form);
+    const shoulder = Math.min(1, (1 - Math.abs(t)) * 5);
+    const h = (red ? 0.128 : fluted ? 0.151 : 0.112) * shoulder *
+      (0.94 + (fluted ? 0.22 : 0.048) * rib + 0.15 * Math.sin(5 * t) - (basin ? 0.44 * t * t : 0));
+    const face = 0.081 - (fluted ? 0.013 : 0.007) * rib;
+    function point(r, y) {
+      const height = 0.012 + y * h;
+      return basin ? [r * Math.sin(2.36 * t), height, -r * Math.cos(2.36 * t)]
+        : [0.128 * t, height, (0.083 - r) * Math.sqrt(1 - t * t * 0.8)];
+    }
+    const row = [point(0.004, 0), point(face - 0.032, 0.24), point(face - 0.018, 0.37),
+      point(face - 0.016, 0.43), point(face, 0.69), point(face - 0.006, 0.74),
+      point(face, 0.94), point(face + 0.004, 1), point(fluted ? face + 0.012 : 0.118, 0.98), point(0.146, 0)];
+    const rock = red ? 'terracotta' : 'adobe';
+    surface.join(previous, row, ['sandstone', rock, 'limestone', rock, 'sandstone',
+      red ? 'roseStone' : rock, 'adobe', 'sandstone', rock], true);
+    previous = row;
+  }
+  surface.finish();
+  if (form === 1) for (const x of [-0.073, 0.044, 0.08]) addTree(ctx, 'acacia', x, 0.014, 0.065, 1.18);
+  if (red) addBluff(ctx, 0.065, 0.059, 0.033, 0.073, 0.4, 'terracotta', 'adobe', 'sandstone');
 }
 
 // Natural bridges sampled along the span, from left buttress to right.
@@ -66,7 +95,7 @@ const bridges = {
     [8,-14,201,229,19], [24,-11,182,225,22], [33,-7,141,213,28], [49,-3,121,167,15]]
 };
 
-function sandstoneBridge(ctx, form) {
+function sandstoneBridge(ctx, form, limestone = false) {
   const survey = bridges[form] ?? bridges[2];
   const supports = form === 1
     ? [[-72,-22,47,168], [51,-4,48,141], [85,-39,30,196], [91,20,25,104], [-51,44,24,83]]
@@ -75,15 +104,16 @@ function sandstoneBridge(ctx, form) {
       : [[-83,8,49,145], [78,-37,46,142], [-66,-44,47,184], [86,19,35,71]];
   for (const [x,z,r,h] of supports) {
     addBluff(ctx, x / 1000, z / 1000, r / 1000, h / 1000, x / 100,
-      'terracotta', 'adobe', 'roseStone');
+      limestone ? 'limestone' : 'terracotta', 'adobe', limestone ? 'travertine' : 'roseStone');
   }
-  const surface = terrainStrips(ctx, 'sandbridge_' + form);
+  const surface = terrainStrips(ctx, 'sandbridge_' + form + '_' + limestone);
   let previous;
   for (const [x,z,low,high,depth] of survey) {
     const row = [[0.89,-0.84], [1,0.05], [0.95,0.75], [0.69,0.92], [0.6,1],
       [0.19,0.83], [0,0.34], [0.07,-0.68], [0.44,-1], [0.89,-0.84]]
       .map(([v,w]) => [x / 1000, (low + (high - low) * v) / 1000, (z + depth * w) / 1000]);
-    surface.join(previous, row, ['roseStone', 'roseStone', 'terracotta', 'adobe', 'terracotta',
+    surface.join(previous, row, limestone ? ['limestone', 'travertine', 'limestone', 'adobe', 'limestone',
+      'limestone', 'granite', 'travertine', 'limestone'] : ['roseStone', 'roseStone', 'terracotta', 'adobe', 'terracotta',
       'terracotta', 'terracottaDk', 'terracotta', 'roseStone']);
     previous = row;
   }
@@ -180,6 +210,25 @@ export function karstCaves(ctx, { variant, form = 0 } = {}) {
   if (variant === 'inland') {
     addCyl(ctx, 0.144, 0.15, 0.012, hi ? 22 : 12, 'sandLight', 0, 0, 0);
     if (form === 4) return caveGalleries(ctx);
+    if (form === 0) {
+      sandstoneBridge(ctx, 2, true);
+      for (const x of [-0.092, 0.076]) addTree(ctx, 'pine', x, 0.012, 0.057, 1.08);
+      return;
+    }
+    if (form === 2) {
+      // Steep, isolated mogotes rising from a common valley floor.
+      for (const [x,z,r,h] of [[-0.058,-0.012,0.061,0.157], [0.032,-0.055,0.061,0.136],
+        [0.084,0.013,0.035,0.106], [-0.003,0.063,0.048,0.077]]) {
+        addRelief(ctx, 'dome', x, z, r, h, z * 11, 'granite', 'emerald');
+      }
+      return;
+    }
+    if (form === 5) {
+      for (let i = -5; i <= 5; i++) {
+        const h = 0.126 + 0.066 * Math.cos(i * 2.32) + 0.044 * Math.cos(i * 0.54);
+        addRelief(ctx, 'arid', 0.019 * i, -0.06 + 0.002 * i * i, 0.028, h, 0.42 * i, 'granite', 'limestone');
+      }
+    }
     addArchedWall(ctx, 0.166, 0.128, 0.104, width, height, 'sandstone', 0, 0.01, -0.012);
     addBox(ctx, width + 0.008, height, 0.012, 'archShadow', 0, 0.011, -0.055);
     // Overlapping ledges and fractured jambs break up the regular arch.
@@ -202,7 +251,35 @@ export function karstCaves(ctx, { variant, form = 0 } = {}) {
 
   // Glowing emerald-turquoise subterranean river emerging from the cavern!
   addCyl(ctx, 0.144, 0.150, 0.012, hi ? 20 : 12, 'turquoise', 0, 0, 0);
-  // Dramatic real hollowed limestone CAVERN ARCH rock massif!
+  if (form === 0 || form === 1) {
+    sandstoneBridge(ctx, form === 0 ? 2 : 1, true);
+    addSurf(ctx, 0, 0.007, 0.064, 0.31, 2.35);
+    return;
+  }
+  if (form === 2) {
+    // Forested limestone stacks separated by navigable saltwater channels.
+    for (const [x,z,r,h] of [[-0.059,-0.033,0.055,0.181],[0.056,-0.064,0.045,0.113],
+      [0.084,0.009,0.029,0.156],[-0.021,0.072,0.023,0.056]]) {
+      addRelief(ctx, 'dome', x, z, r, h, z*23, 'granite', 'emerald');
+      // Broken ledges carry pockets of rainforest down the exposed cliffs.
+      for (let i = 0; i < (hi ? 19 : 8); i++) {
+        const a = i*2.4 + z*11, t = 0.38+0.51*Math.sin(i*0.85)**2;
+        const width = (0.97-0.49*t)*r;
+        addPoly(ctx, 'icosa', r*0.21, i%3 ? 'emerald' : 'forestDark',
+          x+Math.cos(a)*width, 0.01+h*t, z+Math.sin(a)*width*0.83, 1.14, 1.48, 1.12, a);
+      }
+      addSurf(ctx, x, z, r*1.08, 0.45, 1.92);
+    }
+    return;
+  }
+  if (form === 5) {
+    // A seawater sinkhole enclosed by a fern-covered volcanic rim.
+    addRelief(ctx, 'caldera', 0, 0, 0.122, 0.101, 0.3, 'basalt', 'emerald');
+    addCyl(ctx, 0.082, 0.082, 0.034, 20, 'turquoise', 0, 0.01, 0).scale.z = 0.85;
+    for (let i = 0; i < 8; i++) addBox(ctx, 0.013, 0.002, 0.003, 'woodWarm', 0, 0.045 + i * 0.005, -0.039 - i * 0.004);
+    for (const side of [-1, 1]) addStrut(ctx, [side * 0.006, 0.043, -0.037], [side * 0.006, 0.085, -0.071], 0.002, 0.003, 'woodDark');
+    return;
+  }
   addArchedWall(ctx, 0.158, 0.156, 0.094, width, height, 'granite', 0, 0.010, -0.012, 0, 1, 1, 1, { segs: hi ? 8 : 5 });
   // Dark mystical cave interior recess + glowing turquoise subterranean grotto light!
   addBox(ctx, width + 0.008, height, 0.016, 'archShadow', 0, 0.012, -0.054);
