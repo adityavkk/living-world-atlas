@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-b6695433';
+const CACHE_NAME = 'lwa-cache-d575224a';
 
 const PRECACHE_URLS = [
   './',
@@ -9,6 +9,7 @@ const PRECACHE_URLS = [
   './voyage.bundle.js',
   './atlas.css',
   './voyage.css',
+  './living-worlds.css',
   './manifest.json',
   './icon-180.png',
   './icon-192.png',

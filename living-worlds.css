@@ -1,0 +1,1017 @@
+/* ==========================================================================
+   Living Country Worlds — *Maps*-Caliber Illustrated & 3D Storybook Stage
+   Aesthetic: Aleksandra & Daniel Mizieliński "Maps" × Barefoot World Atlas ×
+              Tiny Glade × Dorfromantik × Obsidian-Brass Museum Frame
+   Strict P1 Ergonomics: >= 44×44px touch targets, 0 bare :hover rules,
+                         native pan-y scroll, 0px horizontal overflow.
+   ========================================================================== */
+
+:root {
+  --lw-paper: #f6efe0;
+  --lw-paper-warm: #ece1c8;
+  --lw-paper-card: #fbf6ea;
+  --lw-ink: #4e3829;
+  --lw-ink-soft: #755b46;
+  --lw-accent: #ce6849;
+  --lw-secondary: #dfab4f;
+  --lw-border-brass: rgba(229, 184, 105, 0.44);
+  --lw-shadow-folio: 0 24px 64px rgba(4, 10, 22, 0.56), 0 0 0 1px rgba(244, 232, 200, 0.25) inset;
+}
+
+/* Hide voyage bottom dock cleanly while the open storybook folio breathes */
+body.living-world-open:not(.living-world-globe-peek) .v-bottom-dock {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Hide port banner in Full-Spread mode so the full-bleed double-page spread shines cleanly */
+body.living-world-spread .v-port-banner {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* ==========================================================================
+   1. Stage Frame Positioning (Zero Overlap across Desktop & ALL 9 iPads)
+   ========================================================================== */
+
+.lw-stage {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 118px);
+  left: max(14px, env(safe-area-inset-left));
+  right: calc(var(--drawer-w, 410px) + max(14px, env(safe-area-inset-right)) + 14px);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 25;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(14px) scale(0.985);
+  transition:
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 280ms ease;
+}
+
+.lw-stage.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+/* Medium Landscape (e.g., iPad 10th Landscape 1024×768 where drawer is 368px) */
+@media (max-width: 1100px) and (min-width: 861px) and (orientation: landscape) {
+  .lw-stage {
+    right: calc(368px + max(12px, env(safe-area-inset-right)) + 12px);
+    left: max(12px, env(safe-area-inset-left));
+    top: calc(max(10px, env(safe-area-inset-top)) + 116px);
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Portrait Tablets & Narrow Viewports (ALL Portrait iPads: 744×1133, 768×1024, 820×1180, 834×1194, 1024×1366)
+   Matches exact atlas.css bottom-sheet media query & sits cleanly ABOVE #dossier-root with 0px overlap! */
+@media (max-width: 860px), (orientation: portrait) and (max-width: 1080px) {
+  body.living-world-open:not(.living-world-globe-peek) {
+    --portrait-peek-h: 44dvh;
+  }
+
+  .lw-stage {
+    top: calc(max(10px, env(safe-area-inset-top)) + 114px);
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(var(--portrait-peek-h, 44dvh) + 10px);
+  }
+}
+
+/* Full-Bleed Double-Page Storybook Spread Mode (Desktop & iPad Portrait!) */
+.lw-stage.is-full-spread {
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 48;
+}
+
+/* Globe Peek Mode: collapses into ONLY the crisp top-left floating pill so 3D Earth is 100% interactive */
+.lw-stage.is-globe-peek {
+  pointer-events: none;
+  bottom: auto;
+  right: auto;
+  max-width: calc(100vw - 24px);
+}
+
+.lw-stage.is-globe-peek .lw-stage-frame {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  width: auto;
+  height: auto;
+}
+
+.lw-stage.is-globe-peek .lw-toolbar {
+  position: static;
+  pointer-events: auto;
+  padding: 0;
+  justify-content: flex-start;
+  background: transparent;
+}
+
+.lw-stage.is-globe-peek .lw-toolbar-right {
+  display: none;
+}
+
+/* ==========================================================================
+   2. Luxury Illustrated Folio Frame & Floating Toolbar
+   ========================================================================== */
+
+.lw-stage-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--lw-paper);
+  border: 1.5px solid var(--lw-border-brass);
+  box-shadow: var(--lw-shadow-folio);
+}
+
+.lw-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.lw-mode-segment,
+.lw-toolbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.lw-mode-segment {
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(62, 44, 31, 0.92);
+  border: 1.25px solid rgba(223, 179, 98, 0.52);
+  box-shadow: 0 8px 22px rgba(46, 31, 19, 0.28), 0 0 0 1px rgba(255, 248, 232, 0.12) inset;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.lw-mode-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(244, 239, 230, 0.84);
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background 150ms ease, color 150ms ease, transform 120ms ease;
+}
+
+.lw-mode-btn.is-active {
+  background: linear-gradient(180deg, #f3d082 0%, #d49f46 100%);
+  color: #1c140c;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(213, 162, 74, 0.35);
+}
+
+.lw-mode-btn:active {
+  transform: scale(0.96);
+}
+
+.lw-tool-pill {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(78, 56, 41, 0.28);
+  background: rgba(251, 246, 234, 0.92);
+  color: var(--lw-ink);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  box-shadow: 0 6px 18px rgba(48, 34, 22, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: transform 120ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.lw-tool-pill:active {
+  transform: scale(0.96);
+}
+
+.lw-seal-dot {
+  color: var(--lw-accent);
+  font-size: 0.9rem;
+}
+
+.lw-discovery-pill {
+  border-color: rgba(206, 104, 73, 0.42);
+}
+
+/* ==========================================================================
+   3. Category Filter Strip (Clean Airy Pill Bar)
+   ========================================================================== */
+
+.lw-filter-strip {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 340px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+  padding: 2px;
+}
+
+.lw-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.lw-filter-chip {
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(78, 56, 41, 0.22);
+  background: rgba(251, 246, 234, 0.84);
+  color: var(--lw-ink-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.lw-filter-chip.is-active {
+  background: var(--lw-ink);
+  color: var(--lw-paper-card);
+  border-color: var(--lw-ink);
+}
+
+.lw-filter-chip:active {
+  transform: scale(0.96);
+}
+
+/* On compact split viewports (<= 1120px) show filter strip cleanly ONLY in Full Spread mode to keep map ultra-serene */
+@media (max-width: 1180px) {
+  .lw-stage:not(.is-full-spread) .lw-filter-strip {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   4. Story-Map Cotton-Paper Surface, Hand-Lettered Cartouche & Vignettes
+   ========================================================================== */
+
+.lw-story-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.lw-map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.lw-static-canvas {
+  z-index: 1;
+}
+
+.lw-live-canvas {
+  z-index: 2;
+}
+
+.lw-cartouche {
+  position: absolute;
+  top: 66px;
+  left: 18px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(310px, calc(100% - 36px));
+  padding: 8px 14px 8px 10px;
+  border-radius: 14px;
+  background: rgba(251, 246, 234, 0.92);
+  border: 1.5px solid rgba(78, 56, 41, 0.34);
+  box-shadow: 0 8px 22px rgba(78, 56, 41, 0.14), 0 0 0 2px rgba(251, 246, 234, 0.65) inset;
+  pointer-events: none;
+}
+
+.lw-cartouche-flag {
+  width: 34px;
+  height: 23px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(78, 56, 41, 0.32);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e6dac2;
+}
+
+.lw-cartouche-flag svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.lw-cartouche-copy {
+  min-width: 0;
+}
+
+.lw-cartouche-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.lw-cartouche-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--lw-ink);
+  letter-spacing: 0.015em;
+}
+
+.lw-cartouche-endonym {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--lw-accent);
+}
+
+.lw-cartouche-tagline {
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.74rem;
+  color: var(--lw-ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lw-vignette-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.lw-vignette {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 126px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+  animation: lwFloatIdle 4.2s ease-in-out var(--lw-float-delay, 0s) infinite;
+  will-change: transform;
+  transition: filter 160ms ease;
+}
+
+@keyframes lwFloatIdle {
+  0%, 100% { transform: translate3d(-50%, -50%, 0); }
+  50% { transform: translate3d(-50%, calc(-50% - 3px), 0); }
+}
+
+@keyframes lwPopBounce {
+  0% { transform: translate(-50%, -50%) scale(1); }
+  38% { transform: translate(-50%, -56%) scale(1.18); }
+  70% { transform: translate(-50%, -48%) scale(0.96); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+.lw-vignette.is-popping {
+  animation: lwPopBounce 420ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+.lw-vignette.is-selected {
+  z-index: 16;
+}
+
+.lw-vignette:active {
+  transform: translate(-50%, -50%) scale(0.93);
+}
+
+.lw-vignette-art {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  padding: 2px;
+  background: radial-gradient(circle, var(--lw-halo, rgba(213, 162, 74, 0.25)) 0%, rgba(78, 56, 41, 0.08) 54%, rgba(255, 250, 238, 0) 76%);
+  transition: transform 180ms ease;
+}
+
+.lw-vignette.is-selected .lw-vignette-art {
+  filter: drop-shadow(0 0 10px rgba(213, 162, 74, 0.85)) drop-shadow(0 5px 8px rgba(78, 56, 41, 0.3));
+  transform: scale(1.12);
+}
+
+.lw-art-svg {
+  display: block;
+}
+
+.lw-vignette-caption {
+  width: max-content;
+  max-width: 122px;
+  padding: 2px 6px;
+  border-radius: 9px;
+  background: rgba(251, 246, 234, 0.96);
+  border: 1px solid rgba(78, 56, 41, 0.32);
+  color: var(--lw-ink);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(78, 56, 41, 0.14);
+}
+
+.lw-stage.is-compact .lw-vignette {
+  width: 108px;
+}
+
+.lw-stage.is-compact .lw-vignette-caption {
+  width: max-content;
+  max-width: 104px;
+  padding: 2px 5px;
+  font-size: 11px;
+  line-height: 1.14;
+}
+
+.lw-stage.is-compact .lw-cartouche {
+  top: 56px;
+  left: 10px;
+  max-width: 224px;
+  padding: 5px 10px 5px 8px;
+}
+
+.lw-stage.is-compact .lw-cartouche-tagline {
+  display: none;
+}
+
+.lw-stage.is-compact .lw-cartouche-title {
+  font-size: 0.9rem;
+}
+
+/* Inner zero-padding clamp span guarantees 0px of a 3rd line can EVER leak into pill padding! */
+.lw-vignette-caption-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.lw-vignette.is-selected .lw-vignette-caption {
+  background: var(--lw-ink);
+  color: #fbf6ea;
+  border-color: var(--lw-secondary);
+}
+
+.lw-vignette-seal {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d59f42;
+  color: #fffaf0;
+  border: 1.5px solid #fbf6ea;
+  font-size: 0.6rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1.4, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.lw-vignette.is-discovered .lw-vignette-seal {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   5. 3D Extruded Living Country Island Surface
+   ========================================================================== */
+
+.lw-3d-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 36% 24%, #ffebc0 0%, #f5d89e 35%, #dfbc86 64%, #8fb1b8 100%);
+  transition: background 380ms ease;
+}
+
+.lw-3d-surface.is-night {
+  background: radial-gradient(circle at 50% 40%, #264069 0%, #152745 55%, #0a1529 100%);
+}
+
+.lw-3d-surface.is-night .lw-3d-hint {
+  background: rgba(15, 25, 45, 0.84);
+  border-color: rgba(235, 195, 118, 0.36);
+  color: #f4ead6;
+}
+
+.lw-stage.has-field-card .lw-3d-hint {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.lw-3d-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lw-3d-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(251, 246, 234, 0.88);
+  border: 1px solid rgba(78, 56, 41, 0.25);
+  color: var(--lw-ink);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(48, 34, 22, 0.14);
+}
+
+/* ==========================================================================
+   6. Warm Vellum Storybook Field Card (Discovery Popover)
+   ========================================================================== */
+
+.lw-field-card {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  max-width: 560px;
+  max-height: min(300px, 54%);
+  overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  border-radius: 16px;
+  background: rgba(251, 246, 234, 0.97);
+  border: 1.5px solid rgba(78, 56, 41, 0.36);
+  box-shadow: 0 18px 44px rgba(34, 22, 12, 0.32), 0 0 0 2px rgba(255, 252, 244, 0.7) inset;
+  color: var(--lw-ink);
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lw-field-card.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Keep the sculpted 3D Island hero unobstructed while ALL action buttons stay visible with 0 scrollbar */
+.lw-stage[data-mode="3d"] .lw-field-card {
+  max-width: 500px;
+  max-height: min(304px, 56%);
+}
+
+.lw-stage[data-mode="3d"] .lw-card-inner {
+  padding: 10px 12px;
+  gap: 11px;
+}
+
+.lw-stage[data-mode="3d"] .lw-card-photo-wrap {
+  width: 86px;
+  height: 74px;
+}
+
+.lw-stage[data-mode="3d"] .lw-card-story {
+  font-size: 0.78rem;
+  line-height: 1.38;
+  margin-bottom: 5px;
+}
+
+.lw-stage[data-mode="3d"] .lw-card-fact {
+  padding: 5px 8px;
+  margin-bottom: 7px;
+  font-size: 0.72rem;
+}
+
+.lw-card-inner {
+  display: flex;
+  gap: 14px;
+  padding: 13px 14px;
+  align-items: flex-start;
+}
+
+.lw-card-visual {
+  flex: 0 0 auto;
+}
+
+.lw-card-art-medallion {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 40%, #fffdf8 0%, #efe3c8 100%);
+  border: 1.5px solid rgba(78, 56, 41, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lw-card-photo-wrap {
+  position: relative;
+  width: 102px;
+  height: 86px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(78, 56, 41, 0.28);
+  background: #dfd1b5;
+}
+
+.lw-card-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lw-card-art-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(251, 246, 234, 0.94);
+  border: 1px solid rgba(78, 56, 41, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lw-card-art-badge svg {
+  width: 28px;
+  height: 28px;
+}
+
+.lw-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lw-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lw-card-ribbon {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.lw-card-local {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--lw-ink-soft);
+}
+
+.lw-card-close {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: -10px;
+  margin-right: -10px;
+  margin-bottom: -10px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--lw-ink);
+  font-size: 1.35rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.lw-card-close:active {
+  background: rgba(78, 56, 41, 0.12);
+}
+
+.lw-card-title {
+  margin: 4px 0 4px;
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--lw-ink);
+}
+
+.lw-card-story {
+  margin: 0 0 6px;
+  font-size: 0.81rem;
+  line-height: 1.44;
+  color: #3d2c20;
+  -webkit-user-select: text;
+}
+
+.lw-card-fact {
+  margin: 0 0 9px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(223, 171, 79, 0.16);
+  border-left: 3px solid var(--lw-secondary);
+  font-size: 0.75rem;
+  line-height: 1.38;
+  color: #543b28;
+  -webkit-user-select: text;
+}
+
+.lw-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lw-card-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(78, 56, 41, 0.28);
+  background: #f5ebd4;
+  color: var(--lw-ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 120ms ease, background 150ms ease;
+}
+
+.lw-card-btn.is-accent {
+  background: var(--lw-accent);
+  border-color: var(--lw-accent);
+  color: #fffaf2;
+}
+
+.lw-card-btn.is-next {
+  margin-left: auto;
+  background: var(--lw-ink);
+  border-color: var(--lw-ink);
+  color: #fbf6ea;
+}
+
+.lw-card-btn:active {
+  transform: scale(0.96);
+}
+
+/* ==========================================================================
+   7. Dossier Integration Button (Clean Storybook Gateway in Dossier)
+   ========================================================================== */
+
+.dossier-living-world-cta {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(235, 195, 118, 0.55);
+  background: linear-gradient(135deg, rgba(235, 195, 118, 0.22) 0%, rgba(206, 104, 73, 0.18) 100%);
+  color: #f9ebd0;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  touch-action: manipulation;
+  transition: transform 140ms ease, background 160ms ease;
+}
+
+.dossier-living-world-cta:active {
+  transform: scale(0.98);
+}
+
+.dossier-living-world-cta-sub {
+  font-family: var(--font-sans);
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+/* ==========================================================================
+   8. Hover Rules Strictly Gated Inside (hover: hover) and (pointer: fine)
+   ========================================================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .lw-mode-btn:not(.is-active):hover {
+    background: rgba(255, 255, 255, 0.11);
+    color: #fffaf0;
+  }
+
+  .lw-tool-pill:hover {
+    background: #fffdf8;
+    border-color: rgba(78, 56, 41, 0.45);
+  }
+
+  .lw-filter-chip:not(.is-active):hover {
+    background: #fbf6ea;
+    color: var(--lw-ink);
+  }
+
+  .lw-vignette:hover {
+    z-index: 15;
+    transform: translate(-50%, -54%) scale(1.09);
+  }
+
+  .lw-vignette:hover .lw-vignette-art {
+    filter: drop-shadow(0 6px 10px rgba(78, 56, 41, 0.3));
+  }
+
+  .lw-card-btn:hover {
+    filter: brightness(1.05);
+  }
+
+  .lw-card-close:hover {
+    background: rgba(78, 56, 41, 0.1);
+  }
+
+  .dossier-living-world-cta:hover {
+    background: linear-gradient(135deg, rgba(235, 195, 118, 0.32) 0%, rgba(206, 104, 73, 0.26) 100%);
+  }
+}
+
+/* ==========================================================================
+   9. Compact Tablet & Portrait Responsive Refinements
+   ========================================================================== */
+
+@media (max-width: 920px) {
+  .lw-toolbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .lw-mode-btn {
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+
+  .lw-tool-pill {
+    padding: 0 10px;
+    font-size: 0.72rem;
+  }
+
+  .lw-cartouche {
+    top: 60px;
+    left: 12px;
+    padding: 6px 11px 6px 8px;
+  }
+
+  .lw-cartouche-title {
+    font-size: 0.92rem;
+  }
+
+  .lw-cartouche-tagline {
+    font-size: 0.69rem;
+  }
+
+  .lw-vignette-caption {
+    width: max-content;
+    max-width: 104px;
+    font-size: 11px;
+    line-height: 1.14;
+    padding: 2px 5px;
+  }
+
+  .lw-card-inner {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .lw-card-visual {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lw-card-art-medallion {
+    width: 56px;
+    height: 56px;
+  }
+
+  .lw-card-art-medallion svg {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .lw-stage:not(.is-full-spread) .lw-btn-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-vignette,
+  .lw-vignette.is-popping {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .lw-stage,
+  .lw-field-card,
+  .lw-vignette-seal {
+    transition: none !important;
+  }
+}
