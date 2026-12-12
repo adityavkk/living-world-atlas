@@ -8,6 +8,7 @@ import {
   generateTravelPostcardDataUrl,
   getBiomeVisualMeta
 } from './media-theater.js';
+import { phoneLandmarks, bindJournalPlaces } from './journal-places.js';
 import { AudioVisualizer } from './audio-visualizer.js';
 import { SCALES } from '../audio/ethno-audio.js';
 import { openLandmarkExplorer } from './landmark-explorer.js';
@@ -2495,6 +2496,7 @@ export class DossierUI {
             Visit <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14M11 4l6 6-6 6"/></svg>
           </button>` : ''}
         </div>
+        ${phoneLandmarks(landmarks, name => this._escapeHtml(name))}
         ${landmarksStripHtml}
         <div class="place-tools">
           <button type="button" data-action="inspect-model" aria-expanded="${this._inspecting}" aria-controls="landmark-model-inspector">
@@ -2695,15 +2697,11 @@ export class DossierUI {
         if (targetIso) this.onSelectNeighbor?.(targetIso);
       });
     });
-    panel.querySelectorAll('[data-landmark-index]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.landmarkIndex);
-        const lm = landmarks[idx];
-        if (lm) {
-          this.setActiveLandmark(idx);
-          this.onSelectLandmark?.(lm, idx);
-        }
-      });
+    bindJournalPlaces(panel, landmarks.length, () => this._selectedLandmark()?.index ?? 0, idx => {
+      const lm = landmarks[idx];
+      if (!lm) return;
+      this.setActiveLandmark(idx);
+      this.onSelectLandmark?.(lm, idx);
     });
   }
 

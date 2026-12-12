@@ -21,22 +21,25 @@ export function noiseVolume() {
 // The cloud deck is composited directly over the live globe. It needs
 // no second atlas projection, and outlines stay registered at every pitch.
 export function approachLayer(uniforms) {
-  const plane = new THREE.PlaneGeometry(13, 13, 128, 128);
-  plane.rotateX(-Math.PI / 2);
+  const plane = new THREE.PlaneGeometry(2, 2, 96, 96);
   const layer = new THREE.Mesh(plane, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
     uniforms,
     vertexShader: `
       varying vec3 ground;
       void main(){
-        ground=position;
-        vec2 p=position.xz;
+        // Project the full viewport onto the undulating cloud deck. Even
+        // at a low pitch or on a very wide display it covers every corner.
+        vec3 ray=vec3(position.x/projectionMatrix[0][0],position.y/projectionMatrix[1][1],-1.)*mat3(viewMatrix);
+        vec3 slope=ray/min(-.18,ray.y);
+        vec2 p=cameraPosition.xz-slope.xz*cameraPosition.y;
         float ridges=sin(p.x*17.+sin(p.y*13.))*cos(p.y*19.-p.x*6.);
-        ground.y=.028*ridges + .054*sin(p.x*4.7)*cos(p.y*7.);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(ground,1.);
+        float height=.028*ridges + .054*sin(p.x*4.7)*cos(p.y*7.);
+        ground=cameraPosition+slope*(height-cameraPosition.y);
+        gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, reveal;
+      uniform float seconds, night, approach, altitude, surface;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ground;
@@ -71,31 +74,30 @@ export function approachLayer(uniforms) {
         cloud*=mix(vec3(1.),vec3(.53,.69,.87)+.36*shadow,cover);
         float depth=1.-transmittance;
         vec3 color=cloud*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
-        // Clear the destination through an opening in the cloud deck.
-        float radius=length(ground.xz+vec2(.09,-.13));
-        float gap=(1.-smoothstep(.12,.78,radius))*(1.-smoothstep(1.72,2.025,altitude));
-        float alpha=depth*(.88-.07*cover)*(1.-.81*gap);
         float fade=smoothstep(1.48,1.79,altitude)*(1.-smoothstep(2.09,2.35,altitude));
-        alpha*=fade*min(1.,approach*3.);
-        if(reveal<1.){
-          // The opening follows the cloud density. Each ray sees either
-          // the map or the district, with an opaque cloud at the boundary.
+        float alpha=depth*(.88-.07*cover)*fade*min(1.,approach*3.);
+        // Broad blue hollows under the brighter ray-marched cloud tops
+        // carry the parallax through the fully opaque part of the flight.
+        float hollow=texture(grain,vec3(ground.xz*.048,.337)+drift).r;
+        vec3 haze=mix(vec3(.095,.218,.44),vec3(.56,.74,.93),
+          smoothstep(.22,.8,.56*hollow+.44*shadow));
+        haze*=mix(vec3(1.),vec3(.065,.096,.18),night);
+        if(surface>0.){
           vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
-          float edge=.8*length(uv-.5)+.23*(shadow-.5)+.155*(depth-.5);
-          float side=edge-mix(-.35,.915,reveal);
-          float veil=1.-smoothstep(.0,.145,abs(side));
-          vec3 mist=mix(vec3(.73,.83,.94),vec3(.07,.11,.21),night);
-          color=mix(color,mist,veil*(1.-depth));
-          alpha=mix(alpha,1.,veil);
-          if(side>=0.){
-            color=mix(texture2D(atlas,uv).rgb,color,alpha);
-            alpha=1.;
-          }
+          vec3 sky=mix(haze,texture2D(atlas,uv).rgb,surface);
+          color=mix(sky,color,alpha);
+          alpha=1.;
+        } else {
+          // Only the local scene can show through the retreating mist.
+          float mist=(1.+surface)*(1.-alpha);
+          color=(color*alpha+haze*mist)/max(.0001,alpha+mist);
+          alpha+=mist;
         }
         gl_FragColor=vec4(color,alpha);
         #include <colorspace_fragment>
       }`
   }));
+  layer.frustumCulled = false;
   layer.renderOrder = 12;
   return layer;
 }

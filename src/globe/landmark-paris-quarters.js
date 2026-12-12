@@ -1,7 +1,10 @@
+export const etoileCenter = { x: .492, z: -1.105 };
+export const avenue = .213, crossStreet = .168;
+
 // Diagonal avenues through the left-bank neighbourhoods. Integer endpoints
 // are shared by the paving shader and building plots, so traffic on the
 // original cross streets still runs clear of the new pointed corner lots.
-const cuts = [
+export const cuts = [
   [-1, 0, -5, 4], [-1, 4, -5, 0],
   [1, 2, 3, 0], [1, 2, 5, 6]
 ];
@@ -80,26 +83,7 @@ export function parisParcel({ put, height, density, frontage, avenue, crossStree
   const dx=avenue/norm, dz=slope*crossStreet/norm;
   const yaw=-Math.atan2(dz,dx);
   for(const side of [-1,1]) {
-    // Clip a strip parallel to the cut against the existing pavements.
-    // Each lot gets a pair of faces and a choice of garden or corner wing.
     const nx=-dz*side, nz=dx*side;
-    const tangentLimit = (h,n,t) => (Math.sign(t)*h-.046*n)/t;
-    const end = dir => Math.min(tangentLimit(width/2,nx,dir*dx),
-      tangentLimit(crossStreet/2-.018,nz,dir*dz));
-    const lo=-end(-1), hi=end(1);
-    const mid=(lo+hi)*.5;
-    frontage(x+nx*.033+mid*dx,z+nz*.033+mid*dz,hi-lo,.026,yaw,.17+plan*.72,-side);
-    const u=Math.sign(nx)*(width/2-.019), v=side*.05;
-    if ((side>0 && plan<.39) || (side<0 && plan>.82)) {
-      const y=offset(u,v);
-      put('turret',0x709048,x+u,y-.001,z+v,.015,.003,.015);
-      for(const sign of [-1,1]){
-        put('trunk',0x63492a,x+u+sign*.008,y+.009,z+v,.002,.021,.002);
-        put('crown',0x587935,x+u+sign*.008,y+.021,z+v,.009,.011,.009);
-      }
-    } else {
-      frontage(x+u,z+v,.037,.031,0,.15+plan*.5,side);
-    }
     // Align plane trees and parked cars with the new street edge.
     for (const k of [-1,0,1]) {
       const pos = k*.036;

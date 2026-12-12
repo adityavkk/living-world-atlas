@@ -105,7 +105,8 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
   toggle.hidden = true;
   toggle.className = 'v-orbital-btn';
   toggle.dataset.atlasPlaces = '';
-  toggle.setAttribute('aria-pressed', 'false');
+  toggle.setAttribute('role', 'switch');
+  toggle.setAttribute('aria-checked', 'false');
   toggle.setAttribute('aria-label', 'Places');
   toggle.title = 'Show landmark markers on Earth';
   toggle.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -163,14 +164,14 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
       return { index, km: anchor.angleTo(latLonToVec3(lat, lon, 1)) * 6371 };
     }).sort((a, b) => a.km - b.km);
     find('h2').textContent = hits.length + (browse ? ' places in view' : ' places by distance');
-    results.replaceChildren(...ordered.map(({ index, km }, i) => {
+    results.replaceChildren(...ordered.map(({ index, km }) => {
       const { country, landmark } = sites[index];
       const button = document.createElement('button');
       button.type = 'button';
       button.dataset.place = index;
       button.textContent = landmark.name;
       const subtitle = document.createElement('small');
-      subtitle.textContent = country.name + (browse ? '' : i === 0 ? ' · Map point' :
+      subtitle.textContent = country.name + (browse ? '' :
         ' · ' + Math.round(km).toLocaleString() + ' km away');
       button.append(subtitle);
       return button;
@@ -227,8 +228,7 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
 
   function setActive(value) {
     enabled = !!value;
-    toggle.classList.toggle('is-active', enabled);
-    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.setAttribute('aria-checked', String(enabled));
     toggle.title = enabled ? 'Hide places · Down arrow to browse' : 'Show landmark markers on Earth';
     update(available, currentCountry, currentIndex);
   }

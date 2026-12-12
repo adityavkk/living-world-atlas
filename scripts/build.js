@@ -126,10 +126,10 @@ async function build() {
 
   // 3. Copy static shells, CSS, PWA manifest, and PNG + SVG icons
   const cssOut = path.join(distDir, 'atlas.css');
-  const cssSize = copyFileSafe(
-    path.join(rootDir, 'src', 'styles', 'atlas.css'),
-    cssOut
-  );
+  const atlasStyles = ['atlas.css', 'landmark-explorer.css', 'journal-places.css']
+    .map(file => fs.readFileSync(path.join(rootDir, 'src', 'styles', file), 'utf8')).join('\n');
+  fs.writeFileSync(cssOut, atlasStyles);
+  const cssSize = Buffer.byteLength(atlasStyles);
   const indexHtmlOut = path.join(distDir, 'index.html');
   copyFileSafe(
     path.join(rootDir, 'src', 'index.html'),

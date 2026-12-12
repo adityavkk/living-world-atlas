@@ -1,4 +1,4 @@
-import { parisBoulevards, parisParcel } from './landmark-paris-quarters.js';
+import { parisBoulevards, parisParcel, etoileCenter, avenue, crossStreet } from './landmark-paris-quarters.js';
 import { operaDistrict } from './landmark-harbour-boulevard.js';
 import { pedestrian } from './landmark-pedestrians.js';
 // Group houses into short street frontages. Separate foundations let the
@@ -305,9 +305,6 @@ function oldTown({ put, height }) {
   put('crown',0xdfb85e,x,grade+0.132,z+0.04,0.003,0.004,0.003);
 }
 
-// Two blocks between Seine crossings. Use the same coordinates in the
-// terrain material so the pavement follows even the low-detail ground mesh.
-const avenue = 0.213, crossStreet = 0.168;
 // Shared by the water cut, quays, bridge decks, embankments and river boats.
 export const seine = x => -0.329 + 0.081 * Math.sin(4.8*x) - 0.039 * Math.cos(6.2*x);
 
@@ -361,7 +358,7 @@ function foundation(height, x, z, w, d) {
 }
 
 function parisBlocks({ put, height, density }) {
-  const zinc = [0x475569, 0x677684, 0x76838d, 0x536171, 0x455466, 0x899ca6, 0x758689, 0x65646e];
+  const zinc = [0x29374c, 0x667991, 0x95aeb8, 0x3d596b, 0x354352, 0x9faeb5, 0x5e817d, 0x785f59, 0x43536b, 0x695c64];
   const limestone = profiles.mansard.walls;
   const extent = density < 0.7 ? 4 : 5;
   function frontage(x, z, length, depth, yaw, seed, side=1) {
@@ -375,7 +372,7 @@ function parisBlocks({ put, height, density }) {
       const u = x+dx*t, v = z+dz*t;
       const [base, grade] = foundation(height, u, v,
         Math.abs(dx)*span+Math.abs(dz)*depth, Math.abs(dz)*span+Math.abs(dx)*depth);
-      const top = grade + 0.025 + 0.006 * Math.round(3*seed + 1.9*lot);
+      const top = grade + 0.023 + 0.0065 * Math.round(3.9*seed + 2.4*lot);
       const near = detailRange(density, Math.hypot(u,v), lot);
       const front = yaw + (side < 0 ? Math.PI : 0);
       if (near) streetFacade(put,'paris',u,v,front,span,depth,grade,top,lot,near);
@@ -388,7 +385,17 @@ function parisBlocks({ put, height, density }) {
       // Some lots have a recessed attic or a corner pavilion. On the other
       // roofs only the two zinc pitches lean, keeping every facade vertical.
       const roof = zinc[Math.floor(plotNoise(seed,k)*zinc.length)];
-      if (lot > 0.87 && k === 0) {
+      const pitch = plotNoise(k+9,seed);
+      if (pitch>.82 && span>.036) {
+        // Two pitches and a ridge cap over an older tiled house.
+        const half=depth/2, rise=.009+pitch*.006;
+        for(const s of [-1,1]){
+          put('terrace',lot<.38?0x9e5940:roof,u-dz*s*half/2,top+.001+rise*.5,v+dx*s*half/2,
+            Math.hypot(half,rise)+.002,.002,span,yaw-Math.PI/2,-s*Math.atan2(rise,half));
+        }
+        put('terrace',0xc2b39c,u,top+rise+.001,v,span,.0025,.003,yaw);
+        put('terrace',roof,u,top+rise*.28,v,span-.001,rise*.56,half,yaw);
+      } else if (lot > 0.79 && k === 0) {
         const radius = Math.min(span,depth)*0.68;
         put('mansard', roof, u, top+0.010, v, radius, 0.021, radius, yaw+Math.PI/4);
         put('turret', 0x606e71, u, top+0.022, v, 0.004, 0.009, 0.004);
@@ -413,7 +420,10 @@ function parisBlocks({ put, height, density }) {
             place(0x314253,offset,top+0.005,depth/2+0.0006,0.004,0.005,0.001);
             if(near===2) place(roof,offset,top+0.010,depth/2-0.002,0.0085,0.0015,0.007);
           }
-          if (lot<0.49) place(0x9cb5bc,0,top+0.0125,0,span*0.32,0.002,depth*0.22);
+          if (lot<.62) {
+            place(0xa7d1de,0,top+.0125,0,span*.53,.0024,depth*.29);
+            for(const s of [-1,0,1]) place(0x3c5861,s*span*.15,top+.0138,0,.001,.001,depth*.31);
+          }
         }
         if (density > 0.7 || k === 0) {
           const step = span*(lot-0.5)*0.7;
@@ -441,7 +451,7 @@ function parisBlocks({ put, height, density }) {
       if (j === -1) near = Math.max(near, river + 0.142);
       const d = far - near, z = (near + far)/2;
       if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
-      if (Math.hypot(x-.443,z+.914)<.207) continue;
+      if (Math.hypot(x-etoileCenter.x,z-etoileCenter.z)<.207) continue;
       const plan = plotNoise(i,j);
       if (parisParcel(quarter, i, j, plan, w)) continue;
       const wing = Math.min(0.026 + 0.018*plan, d*0.31);
@@ -461,8 +471,27 @@ function parisBlocks({ put, height, density }) {
         frontage(x, z, d-2*wing, wing*0.78, Math.PI/2, plotNoise(j,i));
         continue;
       }
-      put('trunk', 0x644531, x, height(x,z)+0.010, z, 0.004, 0.025, 0.004);
-      put('crown', 0x547341, x, height(x,z)+0.027, z, 0.017, 0.023, 0.017);
+      // Long glazed passages, laundry courts and planted inner gardens.
+      const y = height(x,z);
+      if (plan<.25 && d>.12) {
+        const run = w-2*wing;
+        put('house',0xc2ad90,x,y+.006,z,run,.021,.031);
+        for (const s of [-1,1])
+          put('terrace',0x90b7bd,x,y+.020,z+s*.008,.019,.002,run,Math.PI/2,s*.39);
+        for (let k=-3;k<=3;k++)
+          put('terrace',0x355350,x+k*run*.14,y+.02,z,.0017,.006,.034);
+      } else if (plan>.69) {
+        put('turret',0xe6cb9f,x,y-.001,z,.019,.006,.019);
+        put('turret',0x66a6a5,x,y+.002,z,.016,.002,.016);
+        put('turret',0xe2deb7,x,y+.008,z,.002,.014,.002);
+      } else {
+        for (let k=0;k<1+Math.floor(3*plan);k++) {
+          const u=x+(k-.5)*.026,v=z+(plotNoise(i+k,j)-.5)*.015;
+          const grade=height(u,v);
+          put('trunk',0x644531,u,grade+.010,v,.003,.024,.003);
+          put('crown',k?0x375931:0x73924e,u,grade+.021,v,.012,.015,.012);
+        }
+      }
     }
   }
   for (const side of [-1,1]) for (const lane of [0.089,0.158]) {

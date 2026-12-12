@@ -382,6 +382,9 @@ export class VoyageControls {
     if (isEditableTarget(e.target) || isEditableTarget(activeEl)) return;
 
     const code = e.code || '';
+    // Preserve native button and link activation even in the steerable orbital journal.
+    if (e.defaultPrevented || ((code === 'Enter' || code === 'Space') &&
+        e.target?.closest?.('button, a[href], [role="button"], summary'))) return;
 
     // Escape always works (including while paused / viewing Dossier or Drawers)
     if (code === 'Escape' || e.key === 'Escape') {

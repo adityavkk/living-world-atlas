@@ -84,7 +84,7 @@ import { stripDiacritics } from '../src/globe/models/variants.js';
   local.position.y = 2.35;
   local.up.set(0, 0, -1);
   local.lookAt(0, 0, 0);
-  const flight = new LandmarkFlight({ scene: new Scene(), camera }, new Scene());
+  const flight = new LandmarkFlight({ scene: new Scene(), camera });
   for (let step = 0; step <= 100; step++) {
     flight.pose(local, new Quaternion(), step / 100);
     assert(flight.camera.position.length() > 10, 'Flight crossed Earth');

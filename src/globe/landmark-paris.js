@@ -1,7 +1,12 @@
+import { parisCorners } from './landmark-paris-corners.js';
+import { cuts, avenue, crossStreet, etoileCenter } from './landmark-paris-quarters.js';
+
 // Keep the scale cues in the public gardens consistent with the tower.
 // Visitors are around two millimetres in world space, in groups and
 // queues rather than scattered independently over the lawn.
-export function champDeMars({put, height, density, random}) {
+export function champDeMars(street) {
+  const {put, height, density, random} = street;
+  parisCorners(street,cuts,avenue,crossStreet);
   etoile(put,height);
   const coats=[0x6f937f,0x983823,0x303341,0xd6b99d,0x495478,0x92999c,0x36465c,0x983b3d];
   const leaves=[0x415c2d,0x556f2d,0x708033,0x34502b,0x6f7733,0x435f37,0x7e8749];
@@ -78,7 +83,7 @@ export function champDeMars({put, height, density, random}) {
 // Keep radial paths open and carry the allées to the edge of the view.
 function etoile(put,height) {
   const {PI,sin,cos}=Math;
-  const x=.443,z=-.914,base=height(x,z);
+  const {x,z}=etoileCenter, base=height(x,z);
   const stone=0xd8be94,pale=0xffedca,bronze=0x555544;
   put('turret',0x9e958a,x,base-.006,z,.116,.014,.116);
   put('turret',stone,x,base+.002,z,.092,.004,.092);

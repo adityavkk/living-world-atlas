@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
-import { arrivalDistance } from '../src/globe/landmark-flight.js';
+import { arrivalDistance, departureDistance } from '../src/globe/landmark-flight.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
 import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
@@ -10,15 +10,27 @@ import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
 assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');
 assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathedral');
 for (const fps of [30, 60, 120]) {
+  // Even a fast hop needs a frame with only clouds between the two scales.
+  const inCloud = d => d >= 1.84 && d <= 1.94;
+  let ascent = .23, crossed = false;
+  for (let frame = 0; frame < fps && ascent < 2.35; frame++) {
+    const next = departureDistance(ascent, 2.35, 1 / fps);
+    assert(next > ascent && next <= 2.35);
+    crossed ||= inCloud(next);
+    ascent = next;
+  }
+  assert(crossed && ascent === 2.35, 'Departure skipped the cloud deck or stalled');
   for (const target of [.23, .69, 1.14]) {
     let distance = 2.35, cloudFrames = 0;
+    let descended = false;
     for (let frame = 0; frame < fps * 3 && distance - target > .002; frame++) {
       const next = arrivalDistance(distance, target, 1 / fps);
       assert(next < distance && next >= target, 'Arrival stopped or overshot the landmark');
       if (next > 1.65 && next < 2.35) cloudFrames++;
+      descended ||= inCloud(next);
       distance = next;
     }
-    assert(distance - target <= .002 && cloudFrames / fps > .2 && cloudFrames / fps < .5);
+    assert(descended && distance - target <= .002 && cloudFrames / fps > .2 && cloudFrames / fps < .5);
   }
 }
 

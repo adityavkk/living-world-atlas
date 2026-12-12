@@ -284,6 +284,13 @@ async function checkLandmarkExplorer(cdp, touch) {
   })()`);
   if (before.camera.flying || before.mode !== 'globe') throw new Error('The journal covered Earth with a second map');
   await cdp.eval('document.querySelector(".diorama-explore").click()');
+  const entering = await cdp.eval(`(() => {
+    const state = window.__voyageApp.getLandmarkExplorerStats();
+    return { distance: state.distance, flight: state.flight,
+      hidden: getComputedStyle(document.querySelector('.lx-foot')).visibility === 'hidden' };
+  })()`);
+  if (entering.flight && entering.distance > 1.85 && !entering.hidden)
+    throw new Error('Visit controls obscured the Earth approach');
   // The scenic control becomes usable after the opening descent settles.
   // Test the visible button, including first-use shader compilation on touch.
   const ready = await cdp.eval(`new Promise(resolve => {
@@ -298,6 +305,8 @@ async function checkLandmarkExplorer(cdp, touch) {
     check();
   })`);
   if (!ready) throw new Error('Scenic control unavailable after arrival ' + JSON.stringify(await stats()));
+  if (await cdp.eval(`getComputedStyle(document.querySelector('.lx-foot')).visibility !== 'visible'`))
+    throw new Error('Visit controls missing on the ground');
   const start = await stats();
   if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
   await checkLocationContrast(cdp);
@@ -570,6 +579,37 @@ async function checkLandmarkExplorer(cdp, touch) {
   console.log('[Landmark explorer]', { touch, fps, p95, ok });
   if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
   return { fps, p95 };
+}
+
+async function checkJournalPicker(cdp) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(420);
+  const getIndex = () => cdp.eval('window.__voyageApp.getPlaceState().selected?.index');
+  const start = await getIndex();
+  const point = await cdp.eval(`(() => {
+    const r = document.querySelector('.journal-places [data-place-step="1"]').getBoundingClientRect();
+    return { x: r.x + r.width/2, y: r.y + r.height/2 };
+  })()`);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await sleep(420);
+  const next = await getIndex();
+  await cdp.eval(`document.querySelector('.journal-places [data-place-step="-1"]').focus()`);
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  const previous = await getIndex();
+  const choose = index => cdp.eval(`(() => {
+    const picker = document.querySelector('.journal-places select');
+    picker.value = "${index}";
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    return window.__voyageApp.getPlaceState().selected?.index;
+  })()`);
+  const chosen = await choose(next);
+  console.log('[Journal touch, Enter and menu]', { start, next, previous, chosen });
+  if (!Number.isInteger(start) || !Number.isInteger(next) || next === start || previous !== start || chosen !== next) {
+    throw new Error('Phone landmark chooser lost the selected place or closed its journal');
+  }
+  await choose(start);
 }
 
 async function checkAtlasPlaces(cdp) {
@@ -1318,6 +1358,7 @@ async function main() {
     await cdp.eval("window.__voyageApp.openOrbitalScan('FR'); true");
     await sleep(650);
     const explorerTouch = await checkLandmarkExplorer(cdp, true);
+    await checkJournalPicker(cdp);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
     await sleep(300);
     const explorerDesktop = await checkLandmarkExplorer(cdp, false);

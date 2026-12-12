@@ -12,6 +12,13 @@ export function arrivalDistance(distance, target, dt) {
   return Math.max(next, Math.min(distance, 2.35) - speed * Math.min(dt, .025));
 }
 
+// A short hop to another site has a much faster ascent than "back to
+// Earth". Both must cross at least one frame of the cloud-only interval.
+export function departureDistance(distance, next, dt) {
+  if (distance >= 2.1 || next <= 1.65) return next;
+  return Math.min(next, Math.max(1.65, distance) + 3.3 * Math.min(dt, .025));
+}
+
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
@@ -22,7 +29,7 @@ export class LandmarkFlight {
     this.camera = camera.clone();
     this.buffer = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace });
     this.size = new THREE.Vector2();
-    this.reveal = { value: 0 };
+    this.surface = { value: 0 };
   }
 
   pose(local, frame, back) {
@@ -55,10 +62,10 @@ export class LandmarkFlight {
   }
 
   draw(renderer, local, frame, distance, back) {
-    // The cloud shader opens a moving window onto the district. Once it
-    // fills the frame, the globe is no longer sampled or rendered.
-    this.reveal.value = THREE.MathUtils.clamp((2.04 - distance) / .32, 0, 1);
-    if (this.reveal.value === 1) return false;
+    // Positive visibility is the live map, negative is the district.
+    // In between, neither surface contributes a pixel to the cloud deck.
+    this.surface.value = smoothstep(distance, 1.94, 2.07) + smoothstep(distance, 1.68, 1.84) - 1;
+    if (this.surface.value <= 0) return false;
     this.pose(local, frame, back);
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.

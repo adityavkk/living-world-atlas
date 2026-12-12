@@ -2693,7 +2693,7 @@ export class LabelEngine {
 
       const fontSize = isSel ? 11.0 : 10.2;
       const font = `600 ${fontSize}px ${FONT_SANS}`;
-      const shortName = landmarkCaption(lm.name, 24);
+      const shortName = landmarkCaption(lm.name, 28);
       const labelText = `${style.icon} ${shortName}`;
       const textW = this._measureTracked(font, labelText, 0);
 

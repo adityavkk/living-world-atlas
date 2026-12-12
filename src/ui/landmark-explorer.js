@@ -87,7 +87,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   if (start < 0) { onExit(); return null; }
   const world = new LandmarkWorld(globe, sites, Boolean(night));
   const dialog = document.createElement('dialog');
-  dialog.className = 'landmark-explorer';
+  dialog.className = 'landmark-explorer lx-arriving';
   dialog.setAttribute('aria-labelledby', 'lx-name');
   dialog.innerHTML = markup();
   const find = selector => dialog.querySelector(selector);
@@ -309,10 +309,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital;
     compass.style.transform = `rotate(${world.yaw}rad)`;
+    const arriving = world.flight && world.distance > 1.66;
     const closeUp = !orbital && world.distance < world.home * 0.79;
-    const state = [orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic].join();
+    const state = [arriving, orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic].join();
     if (state === lastState) return;
     lastState = state;
+    dialog.classList.toggle('lx-arriving', arriving);
     const scenic = control('viewpoint');
     scenic.hidden = !world.viewpoint || orbital || world.flight;
     scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
@@ -332,6 +334,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   // Give icon-only controls a touch equivalent of desktop hover help.
   let holdTimer, heldButton, holdX, holdY;
   dialog.addEventListener('pointerdown', e => {
+    dialog.classList.remove('lx-keyboard');
     clearTimeout(holdTimer);
     heldButton = null;
     const button = e.target.closest('button[title]');
@@ -370,6 +373,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   });
   dialog.addEventListener('cancel', e => { e.preventDefault(); leave(); });
   dialog.addEventListener('keydown', e => {
+    dialog.classList.add('lx-keyboard');
     e.stopPropagation();
     if (e.key === 'Escape') {
       e.preventDefault();

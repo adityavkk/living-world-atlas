@@ -1,5 +1,6 @@
 // Lower-detail blocks behind the street-level neighbourhood. Read the
 // terrain before adding a block so bays and steep ridges stay clear.
+import { etoileCenter } from './landmark-paris-quarters.js';
 import { seine } from './landmark-districts.js';
 
 export function cityEdge({ put, height, style, density, sea, seaLevel, paris, phase, kinds }) {
@@ -20,7 +21,7 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
     const r = Math.hypot(x,z);
     if (r>1.61 || lot<0.08) continue;
     if (paris) {
-      if (Math.hypot(x-.443,z+.914)<.175 || (z < -1.19 && Math.abs(x-.2)<.3)) continue;
+      if (Math.hypot(x-etoileCenter.x,z-etoileCenter.z)<.195 || (z < -1.38 && Math.abs(x-.2)<.27)) continue;
       if (Math.abs(z-seine(x))<0.16) continue;
       if (Math.abs(x)<(density<0.7?0.9:1.11) && Math.abs(z)<1.06 && r<(density<0.7?1.06:1.31)) continue;
     } else if (r<end+0.08) continue;
@@ -58,16 +59,16 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
   // into slabs and stepped-back glass crowns across the western horizon.
   const stone=0xdfded8, glassWall=0x516578;
   for(const s of [-1,1]) {
-    const x=.202+s*.079,z=-1.332;
+    const x=.202+s*.079,z=-1.566;
     const b=height(x,z);
     put('block',glassWall,x,(b+.231)/2-.005,z,.042,.241-b,.113);
     for(const sign of [-1,1])put('terrace',stone,x,.125,z+sign*.055,.043,.218,.005);
   }
-  put('terrace',stone,.202,.22,-1.332,.204,.035,.116);
-  put('terrace',glassWall,.202,.24,-1.332,.184,.005,.1);
+  put('terrace',stone,.202,.22,-1.566,.204,.035,.116);
+  put('terrace',glassWall,.202,.24,-1.566,.184,.005,.1);
   for (let i=0;i<20;i++) {
-    const x = 0.024+0.055*(i%7), z = -1.31-0.063*Math.floor(i/7);
-    if (Math.abs(x-.202)<.136 && z> -1.425) continue;
+    const x = 0.024+0.055*(i%7), z = -1.55-0.063*Math.floor(i/7);
+    if (Math.abs(x-.202)<.136 && z> -1.67) continue;
     const n = noise(i,1);
     const y = height(x,z), h = 0.087 + n*0.105;
     const glass = [0x567285,0x7f959e,0x658697,0x74879c][i%4];

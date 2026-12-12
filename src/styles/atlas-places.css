@@ -112,3 +112,26 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
 @media (max-width: 600px) {
   .atlas-places-picker { top: calc(max(10px, env(safe-area-inset-top)) + 118px); max-height: calc(100% - 232px); }
 }
+
+/* Places is an independent switch. Layers opens a disclosure. */
+.v-orbital-tools [data-atlas-places]::after {
+  content: '';
+  width: 28px;
+  height: 16px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 8px center, #f5f0e8 5px, transparent 6px), #536477;
+}
+.v-orbital-tools [data-atlas-places][aria-checked="true"]::after {
+  background: radial-gradient(circle at 20px center, #112737 5px, transparent 6px), var(--gold-bright);
+}
+.v-orbital-tools .v-layers-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-left: 4px;
+}
+.v-orbital-tools .v-layers-toggle[aria-expanded="true"] { background: rgba(229,184,105,.15); }
+.v-orbital-tools .v-layers-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }

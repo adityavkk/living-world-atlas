@@ -9,7 +9,7 @@ import { LandscapeQuality } from './landmark-quality.js';
 import { approachLayer, noiseVolume } from './landmark-approach.js';
 import { semonkongWidth, zambeziScale } from './landmark-waterways.js';
 import { atmosphere } from './landmark-habitats.js';
-import { LandmarkFlight, arrivalDistance } from './landmark-flight.js';
+import { LandmarkFlight, arrivalDistance, departureDistance } from './landmark-flight.js';
 import { makeLandscape } from './landmark-landscape.js';
 
 const { clamp, smoothstep, lerp, degToRad } = THREE.MathUtils;
@@ -118,7 +118,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
-      atlas: { value: this.route.buffer.texture }, reveal: this.route.reveal,
+      atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
       dive: { value: 0 }, grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
@@ -630,7 +630,9 @@ export class LandmarkWorld {
     if (this.returning) {
       const trip = this.returning;
       trip.elapsed += dt;
-      this.distance = lerp(trip.start, 2.35, smoothstep(trip.elapsed, 0, .52));
+      const next = lerp(trip.start, 2.35, smoothstep(trip.elapsed, 0, .52));
+      this.distance = departureDistance(this.distance, next, dt);
+      if (this.distance < 2.35) trip.elapsed = Math.min(trip.elapsed, .52);
       this.launch = lerp(trip.from, 1, smoothstep(trip.elapsed, trip.from ? 0 : .52, trip.from ? .38 : 1.04));
       if (this.launch >= 1) return trip.done();
     } else if (this.launch > 0) {
@@ -646,7 +648,8 @@ export class LandmarkWorld {
         this.distance = arrivalDistance(this.distance, desired, dt);
       } else {
         const travel = this.flight && !this.departure ? 1 - Math.exp(-dt * 5.1) : ease;
-        this.distance *= (desired / this.distance) ** travel;
+        const next = this.distance * (desired / this.distance) ** travel;
+        this.distance = this.departure ? departureDistance(this.distance, next, dt) : next;
       }
       if (!turning && Math.abs(this.zoom - this.distance) < 0.002) {
         this.distance = this.zoom;

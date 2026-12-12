@@ -1381,7 +1381,7 @@ export class VoyageHUD {
     let subText = port?.subtitle || port?.portName || port?.landmarkName || senseState?.portSubtitle || '';
     if (!subText && port?.nearestLandmark?.name) {
       const lm = port.nearestLandmark;
-      const nearbyName = window.innerWidth <= 600 ? landmarkCaption(lm.name, 20) : lm.name;
+      const nearbyName = landmarkCaption(lm.name, window.innerWidth <= 600 ? 20 : 28);
       let lmDistKm = Number.isFinite(lm.distanceKm) ? Math.round(lm.distanceKm) : null;
       let lmCardinal = lm.cardinal || '';
       if (
