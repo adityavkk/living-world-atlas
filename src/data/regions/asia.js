@@ -19,7 +19,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "santoor_persia",
+    musicTrackId: "wa_af_rubab",
     instruments: [
       {
         id: "afghan_rubab",
@@ -123,7 +123,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "duduk_armenia",
+    musicTrackId: "wa_am_duduk",
     instruments: [
       {
         id: "duduk",
@@ -227,7 +227,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "santoor_persia",
+    musicTrackId: "wa_az_mugham",
     instruments: [
       {
         id: "azerbaijani_tar",
@@ -331,7 +331,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "darbuka_middle_east",
+    musicTrackId: "wa_sa_khaleeji",
     instruments: [
       {
         id: "fjiri_mirwas",
@@ -435,7 +435,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_yaman",
-    musicTrackId: "sitar_raga",
+    musicTrackId: "wa_bd_baul",
     instruments: [
       {
         id: "dotara",
@@ -539,7 +539,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_yaman",
-    musicTrackId: "himalayan_folk",
+    musicTrackId: "wa_bt_himalayan",
     instruments: [
       {
         id: "dramnyen",
@@ -643,7 +643,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "pelog",
-    musicTrackId: "gamelan_indonesia",
+    musicTrackId: "wa_my_zapin",
     instruments: [
       {
         id: "gulintangan",
@@ -739,7 +739,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "pelog",
-    musicTrackId: "khaen_southeast_asia",
+    musicTrackId: "wa_kh_pinpeat",
     instruments: [
       {
         id: "roneat_ek",
@@ -843,7 +843,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "chinese_pentatonic",
-    musicTrackId: "guzheng_china",
+    musicTrackId: "wa_cn_guzheng",
     instruments: [
       {
         id: "guzheng",
@@ -956,7 +956,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "slavic_balkan",
     scaleId: "balkan_aksak",
-    musicTrackId: "duduk_armenia",
+    musicTrackId: "wa_ge_polyphony",
     instruments: [
       {
         id: "panduri",
@@ -1060,7 +1060,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_yaman",
-    musicTrackId: "sitar_raga",
+    musicTrackId: "wa_in_sitar",
     instruments: [
       {
         id: "sitar",
@@ -1173,7 +1173,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "pelog",
-    musicTrackId: "gamelan_indonesia",
+    musicTrackId: "wa_id_gamelan",
     instruments: [
       {
         id: "gamelan",
@@ -1286,7 +1286,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "santoor_persia",
+    musicTrackId: "wa_ir_santur",
     instruments: [
       {
         id: "santoor",
@@ -1390,7 +1390,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_iq_maqam",
     instruments: [
       {
         id: "iraqi_oud",
@@ -1494,7 +1494,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_il_klezmer",
     instruments: [
       {
         id: "kinnor_oud",
@@ -1598,7 +1598,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "yo_pentatonic",
-    musicTrackId: "koto_japan",
+    musicTrackId: "wa_jp_koto",
     instruments: [
       {
         id: "koto",
@@ -1702,7 +1702,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_jo_oud",
     instruments: [
       {
         id: "bedouin_rababa",
@@ -1806,7 +1806,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "komuz_central_asia",
+    musicTrackId: "wa_kz_dombra",
     instruments: [
       {
         id: "dombra",
@@ -1902,7 +1902,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_sa_khaleeji",
     instruments: [
       {
         id: "kuwaiti_oud",
@@ -2006,7 +2006,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "komuz_central_asia",
+    musicTrackId: "wa_kz_dombra",
     instruments: [
       {
         id: "komuz",
@@ -2102,7 +2102,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "slendro",
-    musicTrackId: "khaen_southeast_asia",
+    musicTrackId: "wa_kh_pinpeat",
     instruments: [
       {
         id: "lao_khaen",
@@ -2206,7 +2206,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "darbuka_middle_east",
+    musicTrackId: "wa_lb_levant",
     instruments: [
       {
         id: "lebanese_oud",
@@ -2310,7 +2310,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "slendro",
-    musicTrackId: "gamelan_indonesia",
+    musicTrackId: "wa_my_zapin",
     instruments: [
       {
         id: "sape",
@@ -2414,7 +2414,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_bhairav",
-    musicTrackId: "indian_ocean_percussion",
+    musicTrackId: "wa_lk_baila",
     instruments: [
       {
         id: "bodu_beru",
@@ -2510,7 +2510,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "morin_khuur_mongolia",
+    musicTrackId: "wa_mn_morin",
     instruments: [
       {
         id: "morin_khuur",
@@ -2614,7 +2614,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "slendro",
-    musicTrackId: "khaen_southeast_asia",
+    musicTrackId: "wa_kh_pinpeat",
     instruments: [
       {
         id: "saung_gauk",
@@ -2718,7 +2718,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_bhairav",
-    musicTrackId: "nepali_sarangi",
+    musicTrackId: "wa_np_sarangi",
     instruments: [
       {
         id: "madal",
@@ -2822,7 +2822,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "korean_pyeongjo",
-    musicTrackId: "gayageum_korea",
+    musicTrackId: "wa_kr_gayageum",
     instruments: [
       {
         id: "kp_gayageum",
@@ -2926,7 +2926,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_ae_gulf",
     instruments: [
       {
         id: "omani_oud",
@@ -3030,7 +3030,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_bhairav",
-    musicTrackId: "tabla_rhythm",
+    musicTrackId: "wa_pk_qawwali",
     instruments: [
       {
         id: "pakistani_sarangi",
@@ -3134,7 +3134,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_jo_oud",
     instruments: [
       {
         id: "palestinian_oud",
@@ -3238,7 +3238,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "slendro",
-    musicTrackId: "gamelan_indonesia",
+    musicTrackId: "wa_ph_rondalla",
     instruments: [
       {
         id: "kulintang",
@@ -3342,7 +3342,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "darbuka_middle_east",
+    musicTrackId: "wa_ae_gulf",
     instruments: [
       {
         id: "qatari_mirwas",
@@ -3446,7 +3446,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_sa_khaleeji",
     instruments: [
       {
         id: "saudi_oud",
@@ -3550,7 +3550,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "chinese_pentatonic",
-    musicTrackId: "guzheng_china",
+    musicTrackId: "wa_tw_erhu",
     instruments: [
       {
         id: "sg_guzheng",
@@ -3654,7 +3654,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "korean_pyeongjo",
-    musicTrackId: "gayageum_korea",
+    musicTrackId: "wa_kr_gayageum",
     instruments: [
       {
         id: "gayageum",
@@ -3758,7 +3758,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "south_asian_raga",
     scaleId: "raga_yaman",
-    musicTrackId: "tabla_rhythm",
+    musicTrackId: "wa_lk_baila",
     instruments: [
       {
         id: "geta_bera",
@@ -3862,7 +3862,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_lb_levant",
     instruments: [
       {
         id: "syrian_oud",
@@ -3966,7 +3966,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "chinese_pentatonic",
-    musicTrackId: "erhu_china",
+    musicTrackId: "wa_tw_erhu",
     instruments: [
       {
         id: "tw_erhu",
@@ -4070,7 +4070,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "santoor_persia",
+    musicTrackId: "wa_ir_santur",
     instruments: [
       {
         id: "pamiri_rubab",
@@ -4174,7 +4174,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "pelog",
-    musicTrackId: "khaen_southeast_asia",
+    musicTrackId: "wa_th_ranat",
     instruments: [
       {
         id: "ranat_ek",
@@ -4278,7 +4278,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "southeast_asian_gamelan",
     scaleId: "pelog",
-    musicTrackId: "gamelan_indonesia",
+    musicTrackId: "wa_id_gamelan",
     instruments: [
       {
         id: "timor_lakadou_sasando",
@@ -4382,7 +4382,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "saz_turkey",
+    musicTrackId: "wa_tr_baglama",
     instruments: [
       {
         id: "baglama_saz",
@@ -4486,7 +4486,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "komuz_central_asia",
+    musicTrackId: "wa_uz_dutar",
     instruments: [
       {
         id: "turkmen_dutar",
@@ -4590,7 +4590,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_hijaz",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_ae_gulf",
     instruments: [
       {
         id: "emirati_oud",
@@ -4694,7 +4694,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "mongolian_pentatonic",
-    musicTrackId: "komuz_central_asia",
+    musicTrackId: "wa_uz_dutar",
     instruments: [
       {
         id: "uzbek_dutar",
@@ -4798,7 +4798,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "east_asian_pentatonic",
     scaleId: "chinese_pentatonic",
-    musicTrackId: "dan_bau_vietnam",
+    musicTrackId: "wa_vn_danbau",
     instruments: [
       {
         id: "dan_bau",
@@ -4902,7 +4902,7 @@ export const ASIA_DATA = {
     },
     musicRegion: "middle_east_maqam",
     scaleId: "maqam_bayati",
-    musicTrackId: "oud_arabic",
+    musicTrackId: "wa_ae_gulf",
     instruments: [
       {
         id: "qanbus",

@@ -4002,7 +4002,7 @@ export class VoyageCraftFleet {
   }
 
   _updateOrbitTrail(dt, isSatActive, speedNorm, satEffectiveScale, nightGlow, twilightGlow) {
-    if (this._orbitFade <= 0.005) {
+    if (!this._craftRoot.visible || this._orbitFade <= 0.005) {
       this._orbMesh.visible = false;
       if (this._orbCount > 0) this._resetOrbitTrailBuffer();
       return;
@@ -4039,7 +4039,13 @@ export class VoyageCraftFleet {
         const distMoved = this._vSatTailWorld.distanceTo(this._vTmp1);
         const minStep = 0.042 * satEffectiveScale;
 
-        if (distMoved >= minStep || (distMoved >= 0.004 && this._orbTimer >= 0.055)) {
+        // Guard against long-range teleports (e.g. country-to-country Orbital Scan hops) stretching a giant chord
+        if (distMoved > 1.2) {
+          this._resetOrbitTrailBuffer();
+          this._orbCount = 1;
+          this._writeOrbitTrailSample(0, this._vSatTailWorld, this._vRight, 0, satEffectiveScale);
+          this._orbTimer = 0;
+        } else if (distMoved >= minStep || (distMoved >= 0.004 && this._orbTimer >= 0.055)) {
           const nextCount = Math.min(this._orbCount + 1, MAX_ORBIT_TRAIL_SAMPLES);
           for (let i = nextCount - 1; i >= 1; i--) {
             const pDst = i * 3;
@@ -4156,7 +4162,7 @@ export class VoyageCraftFleet {
   // ===========================================================================
 
   _updateSatScanSurface(t, scanRingScale, nightGlow) {
-    if (this._satScanFade <= 0.005) {
+    if (!this._craftRoot.visible || this._satScanFade <= 0.005) {
       this._satScanSurfaceGroup.visible = false;
       return;
     }

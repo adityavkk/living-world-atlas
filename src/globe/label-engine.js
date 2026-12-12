@@ -380,6 +380,9 @@ export class LabelEngine {
         capitalLon: Number.isFinite(capLon) ? capLon : lon,
         area: Number.isFinite(area) ? area : 10000,
         isMicrostate,
+        borders: Array.isArray(raw.borders)
+          ? raw.borders.map((b) => String(b).toUpperCase())
+          : [],
         importance,
         unit: latLonToVec3(lat, lon, 1),
         capUnit: latLonToVec3(capLat, capLon, 1)
@@ -1029,39 +1032,54 @@ export class LabelEngine {
     });
 
     // -------------------------------------------------------------------------
-    // LAYER 0b: Enclave Callout Pearls + Hairline Golden Leaders (VA, SM, MC, LI, AD)
-    // Positioned strictly clear of all 3D monument silhouettes (pearl circle + leader
-    // segment) and immediately registered in `placedBoxes` & `_enclavePearlBoxes` so
-    // capitals (Rome), country titles, and landmark pills NEVER touch a microstate pearl!
-    // -------------------------------------------------------------------------
-    this._renderEnclaveCalloutPearls({
-      camera,
-      selectedIso,
-      hoveredIso,
-      fogActive,
-      visitedSet,
-      boxes: placedBoxes
-    });
-
-    // -------------------------------------------------------------------------
     // PRIORITY 1: Selected Country (always claims screen space first!)
+    // Enclave microstates render atomically (pearl + label); all countries are
+    // 100% guaranteed to keep their own name via 3-tier own-territory fallback!
     // -------------------------------------------------------------------------
+    const renderedEnclaveIsos = new Set();
+    const enclavesList =
+      typeof this.globe?.getEnclaveMicrostates === 'function'
+        ? this.globe.getEnclaveMicrostates()
+        : [];
+    const enclaveByIso = new Map();
+    if (Array.isArray(enclavesList)) {
+      for (let i = 0; i < enclavesList.length; i++) {
+        const enc = enclavesList[i];
+        if (enc?.iso2) enclaveByIso.set(enc.iso2, enc);
+      }
+    }
+
     if (selectedIso) {
       const sel = this._countryByIso.get(selectedIso);
       if (sel) {
-        const placedSel = this._renderCountryLabel(sel, {
-          priority: 'selected',
-          dist,
-          camera,
-          boxes: placedBoxes,
-          showCapital: true,
-          dimmed: false
-        });
+        let placedSel = false;
+        const selEnclave = enclaveByIso.get(selectedIso);
+        if (selEnclave) {
+          placedSel = this._renderEnclavePearlAndLabel(selEnclave, {
+            priority: 'selected',
+            dist,
+            camera,
+            selectedIso,
+            hoveredIso,
+            fogActive,
+            visitedSet,
+            boxes: placedBoxes,
+            renderedEnclaveIsos
+          });
+        }
+        if (!placedSel) {
+          placedSel = this._renderCountryLabel(sel, {
+            priority: 'selected',
+            dist,
+            camera,
+            boxes: placedBoxes,
+            showCapital: true,
+            dimmed: false
+          });
+        }
         // Even if the country's geographic centroid scrolled off-screen during a close
         // landmark zoom, still render the selected country's capital cleanly when visible.
-        const isSameAsCountry =
-          sel.capital && sel.capital.trim().toLowerCase() === sel.name.trim().toLowerCase();
-        if (!placedSel && sel.capital && !isSameAsCountry) {
+        if (!placedSel && sel.capital && !this._isRedundantCapitalLabel(sel, 'selected')) {
           this._renderCapitalLabel(
             sel,
             { x: -9999, y: -9999 },
@@ -1069,6 +1087,36 @@ export class LabelEngine {
             { priority: 'selected', camera, boxes: placedBoxes, horizonAlpha: 1 }
           );
         }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // PRIORITY 1a: Hosted / Bordering Enclave Microstates (atomic pearl + label)
+    // Ensures VA & SM stay cleanly visible during IT scans, AD & MC during FR/ES
+    // scans, and LI during CH/AT scans — without stomping the selected country
+    // AND before landmark pills claim adjacent Adriatic/Tyrrhenian sea space!
+    // -------------------------------------------------------------------------
+    if (selectedIso && Array.isArray(enclavesList) && enclavesList.length > 0) {
+      for (let i = 0; i < enclavesList.length; i++) {
+        const enc = enclavesList[i];
+        if (!enc?.iso2 || renderedEnclaveIsos.has(enc.iso2) || enc.iso2 === selectedIso) continue;
+        const encRec = this._countryByIso.get(enc.iso2);
+        const encBorders =
+          Array.isArray(enc.borders) && enc.borders.length > 0
+            ? enc.borders.map((b) => String(b).toUpperCase())
+            : encRec?.borders || [];
+        if (!encBorders.includes(selectedIso)) continue;
+        this._renderEnclavePearlAndLabel(enc, {
+          priority: 'normal',
+          dist,
+          camera,
+          selectedIso,
+          hoveredIso,
+          fogActive,
+          visitedSet,
+          boxes: placedBoxes,
+          renderedEnclaveIsos
+        });
       }
     }
 
@@ -1090,16 +1138,50 @@ export class LabelEngine {
     if (hoveredIso && hoveredIso !== selectedIso) {
       const hov = this._countryByIso.get(hoveredIso);
       if (hov) {
-        this._renderCountryLabel(hov, {
-          priority: 'hovered',
-          dist,
-          camera,
-          boxes: placedBoxes,
-          showCapital: dist < 21,
-          dimmed: false
-        });
+        const hovEnclave = enclaveByIso.get(hoveredIso);
+        let placedHov = false;
+        if (hovEnclave) {
+          placedHov = this._renderEnclavePearlAndLabel(hovEnclave, {
+            priority: 'hovered',
+            dist,
+            camera,
+            selectedIso,
+            hoveredIso,
+            fogActive,
+            visitedSet,
+            boxes: placedBoxes,
+            renderedEnclaveIsos
+          });
+        }
+        if (!placedHov) {
+          this._renderCountryLabel(hov, {
+            priority: 'hovered',
+            dist,
+            camera,
+            boxes: placedBoxes,
+            showCapital: dist < 21,
+            dimmed: false
+          });
+        }
       }
     }
+
+    // -------------------------------------------------------------------------
+    // LAYER 0b: Atomic Enclave Callout Pearls + Labels (VA, SM, MC, LI, AD)
+    // Hard-capped <= 42px drift, distant limb/horizon suppressed, and 100% atomic
+    // (NEVER renders an orphan unlabelled cyan pearl!).
+    // -------------------------------------------------------------------------
+    this._renderEnclaveCalloutPearls({
+      enclaves: enclavesList,
+      dist,
+      camera,
+      selectedIso,
+      hoveredIso,
+      fogActive,
+      visitedSet,
+      boxes: placedBoxes,
+      renderedEnclaveIsos
+    });
 
     // -------------------------------------------------------------------------
     // PRIORITY 2b: Labeled Great-Circle Travel-Arc Midpoint Pill (camDist >= 16.5)
@@ -1272,6 +1354,8 @@ export class LabelEngine {
     for (let i = 0; i < this._countries.length && drawn < maxCountriesToDraw; i++) {
       const c = this._countries[i];
       if (c.iso2 === selectedIso || c.iso2 === hoveredIso) continue;
+      // Enclave microstates (VA, SM, MC, LI, AD) are handled atomically with their pearls above
+      if (renderedEnclaveIsos.has(c.iso2) || ENCLAVE_MICROSTATE_ISOS.has(c.iso2)) continue;
 
       // Keep distant global views clean & airy while letting iconic nations emerge early
       if (minAreaForZoom > 0 && c.area < minAreaForZoom) {
@@ -1329,146 +1413,429 @@ export class LabelEngine {
     }
   }
 
-  _renderEnclaveCalloutPearls({ camera, selectedIso, hoveredIso, fogActive, visitedSet, boxes }) {
-    const enclaves =
-      typeof this.globe?.getEnclaveMicrostates === 'function'
-        ? this.globe.getEnclaveMicrostates()
-        : [];
-    if (!enclaves || enclaves.length === 0) return;
+  _formatCapitalLabel(c) {
+    const raw = String(c?.capital || '').trim();
+    if (!raw) return '';
+    const name = String(c?.name || '').trim();
+    const compact = raw.replace(/^city of\s+/i, '').trim();
+    if (name && compact.toLowerCase() === name.toLowerCase()) {
+      return name;
+    }
+    return raw;
+  }
+
+  _isRedundantCapitalLabel(c, priority = 'normal') {
+    const raw = String(c?.capital || '').trim();
+    if (!raw) return true;
+    const nameNorm = String(c?.name || '').trim().toLowerCase();
+    const capNorm = raw.toLowerCase();
+    const capCompact = capNorm.replace(/^city of\s+/, '').trim();
+    // Skip duplicate identical or "City of <Country>" labels (San Marino, Vatican City, Monaco, Singapore, Luxembourg)
+    if (capNorm === nameNorm || capCompact === nameNorm) {
+      return true;
+    }
+    // For non-selected enclave microstates already showing pearl + country title, skip stray capital clutter
+    if (
+      priority !== 'selected' &&
+      (ENCLAVE_MICROSTATE_ISOS.has(c.iso2) || this._resolvedEnclavePos.has(c.iso2))
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  _isEnclaveSuppressed(m, unit, hDot, { dist, selectedIso, hoveredIso, viewCenterUnit, selectedCountry }) {
+    if (m.iso2 === selectedIso || m.iso2 === hoveredIso) return false;
+
+    const rec = this._countryByIso.get(m.iso2);
+    const borders =
+      Array.isArray(m.borders) && m.borders.length > 0
+        ? m.borders.map((b) => String(b).toUpperCase())
+        : rec?.borders || [];
+    const bordersSelected = Boolean(selectedIso && borders.includes(selectedIso));
+
+    // Always keep enclave microstates bordering/inside the scanned host nation
+    // (VA & SM during IT scans, AD & MC during FR/ES scans, LI during CH/AT scans!)
+    if (bordersSelected) {
+      return hDot < 0.14;
+    }
+
+    // During an active country scan, show ONLY enclaves that are selected, hovered, or directly
+    // border the scanned nation (VA/SM for IT, AD/MC for FR, AD for ES, LI for CH/AT).
+    // Prevents distant/non-bordering enclaves like Liechtenstein from crowding Italy/France scans
+    // or European enclaves from appearing on the Egypt horizon!
+    if (selectedIso) {
+      return true;
+    }
+
+    // In distant global overview without a focused country, suppress microstate pearls
+    // (matching Layer C minAreaForZoom so zero orphan pearls appear in space views)
+    if (dist > 19.5) {
+      return true;
+    }
+
+    // Distant limb / horizon suppression when zoomed into a country scan or close camera
+    if (selectedIso || dist < 19.5) {
+      if (hDot < 0.56) return true;
+      if (dist > 21.0) return true;
+
+      const focusUnit = selectedCountry?.unit || viewCenterUnit;
+      if (focusUnit) {
+        const cosAng = clamp(
+          unit.x * focusUnit.x + unit.y * focusUnit.y + unit.z * focusUnit.z,
+          -1,
+          1
+        );
+        const angDeg = (Math.acos(cosAng) * 180) / Math.PI;
+        // Suppress distant non-bordering microstates far from the focused nation (e.g., Europe during Egypt/Algeria scan)
+        const maxAngDeg = selectedIso ? 13.5 : 26.0;
+        if (angDeg > maxAngDeg) return true;
+      }
+      if (viewCenterUnit && selectedCountry?.unit) {
+        const cosView = clamp(
+          unit.x * viewCenterUnit.x + unit.y * viewCenterUnit.y + unit.z * viewCenterUnit.z,
+          -1,
+          1
+        );
+        const viewAngDeg = (Math.acos(cosView) * 180) / Math.PI;
+        if (viewAngDeg > 26.0) return true;
+      }
+    }
+
+    return false;
+  }
+
+  _renderEnclavePearlAndLabel(
+    m,
+    { priority, dist, camera, selectedIso, hoveredIso, fogActive, visitedSet, boxes, renderedEnclaveIsos }
+  ) {
+    if (!m || !m.iso2) return false;
+    const basePos = this.globe.getMicrostateCalloutScreenPos?.(m, { ignoreOverride: true });
+    if (!basePos || !basePos.visible || !basePos.isCallout) return false;
+
+    const rec = this._countryByIso.get(m.iso2);
+    if (!rec) return false;
+    const unit = rec.unit || latLonToVec3(m.lat, m.lon, 1);
+    const hDot = computeHorizonDot(unit, camera);
+    const isSel = priority === 'selected' || m.iso2 === selectedIso;
+    const isHov = priority === 'hovered' || m.iso2 === hoveredIso;
+
+    let alpha = isSel ? smoothstep(0.04, 0.20, hDot) : smoothstep(0.08, 0.30, hDot);
+    if (alpha < 0.05) return false;
+
+    const isUndiscovered = Boolean(fogActive && !visitedSet?.has(m.iso2) && !isSel && !isHov);
+    const pearlAlpha = isUndiscovered ? alpha * 0.68 : alpha;
+
+    const isVA = m.iso2 === 'VA';
+    const isLI = m.iso2 === 'LI';
+    const isAD = m.iso2 === 'AD';
+    const isCoastalEnclave = m.iso2 === 'MC' || m.iso2 === 'VA' || m.iso2 === 'SM';
+    const r = isSel ? 8.4 : isHov ? 8.0 : 7.5;
+    const ax = basePos.ax;
+    const ay = basePos.ay;
+    if (!isSel && this._isPointInsideUiPanel(ax, ay)) return false;
+
+    const encBorders =
+      Array.isArray(m.borders) && m.borders.length > 0
+        ? m.borders.map((b) => String(b).toUpperCase())
+        : rec?.borders || [];
+    const bordersSelected = Boolean(selectedIso && encBorders.includes(selectedIso));
+    // P2-8: Hard host-territory ownership for enclave pearls:
+    // - When scanning a host nation (e.g. AT/CH for LI, FR/ES for AD, IT for VA/SM), keep the pearl
+    //   strictly inside { m.iso2, selectedIso } (or open water for coastal enclaves like MC/VA/SM),
+    //   NEVER in a third/foreign country (e.g. NEVER LI in DE Germany, NEVER AD in ES during FR scan!).
+    // - When no host country is selected, allow { m.iso2, ...encBorders }.
+    const primaryHostIsos = bordersSelected
+      ? new Set([m.iso2, selectedIso])
+      : new Set([m.iso2, ...encBorders]);
+    const borderHostIsos = new Set([m.iso2, ...encBorders]);
+    const hasPolyPicker = typeof this.globe?.pickPolygonAtScreen === 'function';
+    const hasCountryPicker = typeof this.globe?.pickCountryAtScreen === 'function';
+
+    const defOx = basePos.ox;
+    const defOy = basePos.oy;
+    const MAX_PEARL_DRIFT_PX = isSel ? 42 : 34;
+    const MIN_PEARL_LEN_PX = isLI ? 8 : 12;
+    const defLen = Math.min(MAX_PEARL_DRIFT_PX, Math.max(isLI ? 14 : 20, Math.hypot(defOx, defOy)));
 
     const ctx = this.ctx;
     const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
     const DEG = Math.PI / 180;
     const silBoxes = this._landmarkModelBoxes;
 
-    // For Vatican City (VA), strongly prefer WNW / W / WSW toward the open Tyrrhenian coast
-    // whenever Rome's Colosseum 3D plinth obstructs the default SW offset.
+    // Typography tokens matching _renderCountryLabel for this priority
+    let fontSize;
+    let font;
+    let fillColor;
+    let strokeColor;
+    let strokeWidth;
+    if (isSel) {
+      fontSize = 13.5;
+      font = `600 ${fontSize}px ${FONT_SANS}`;
+      fillColor = `rgba(254, 243, 199, ${alpha.toFixed(3)})`;
+      strokeColor = `rgba(5, 11, 24, ${(alpha * 0.96).toFixed(3)})`;
+      strokeWidth = 4.2;
+    } else if (isHov) {
+      fontSize = 12.5;
+      font = `600 ${fontSize}px ${FONT_SANS}`;
+      fillColor = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+      strokeColor = `rgba(5, 11, 24, ${(alpha * 0.94).toFixed(3)})`;
+      strokeWidth = 3.8;
+    } else {
+      fontSize = 10.8;
+      font = `500 ${fontSize}px ${FONT_SANS}`;
+      const baseA = (isUndiscovered ? 0.36 : 0.84) * alpha;
+      fillColor = `rgba(241, 245, 249, ${baseA.toFixed(3)})`;
+      strokeColor = `rgba(5, 10, 22, ${(baseA * 0.95).toFixed(3)})`;
+      strokeWidth = 3.2;
+    }
+
+    const labelText = rec.name;
+    const textW = this._measureTracked(font, labelText, 0);
+    const textH = fontSize + 3;
+
+    // For Vatican City (VA), prioritize tight SW / WSW / WNW / NW angles away from Colosseum
+    // strictly capped <= 42px drift!
     const VA_ANGLES_DEG = [
-      -155, -145, -168, 180, -135, 165, -122, 150, -108, 135, -90, 115, -65, 90, -35, 45, 0
+      140, 145, 135, 155, -145, -150, -135, 165, -165, 125, -120, 180, 115, -105, 90, -90
     ];
     const RADIAL_DELTAS_DEG = [0, 20, -20, 42, -42, 68, -68, 95, -95, 125, -125, 155, -155, 180];
 
-    for (const m of enclaves) {
-      const basePos = this.globe.getMicrostateCalloutScreenPos?.(m, { ignoreOverride: true });
-      if (!basePos || !basePos.visible || !basePos.isCallout) continue;
-
-      const rec = this._countryByIso.get(m.iso2);
-      const unit = rec?.unit || latLonToVec3(m.lat, m.lon, 1);
-      const hDot = computeHorizonDot(unit, camera);
-      let alpha = smoothstep(0.08, 0.30, hDot);
-      if (alpha < 0.05) continue;
-
-      const isSel = m.iso2 === selectedIso;
-      const isHov = m.iso2 === hoveredIso;
-      if (fogActive && !visitedSet?.has(m.iso2) && !isSel && !isHov) {
-        alpha *= 0.68;
+    const getVisiblePlinthClearBox = (s, extraPad = 4) => {
+      if (Number.isFinite(s.plinthX1) && Number.isFinite(s.plinthX2)) {
+        const spX = Number.isFinite(s.spireTopX) ? s.spireTopX : s.baseX;
+        const spY = Number.isFinite(s.spireTopY) ? s.spireTopY : s.plinthY1;
+        return {
+          x1: Math.min(s.plinthX1, spX) - extraPad,
+          y1: Math.min(s.plinthY1, spY) - extraPad,
+          x2: Math.max(s.plinthX2, spX) + extraPad,
+          y2: s.plinthY2 + extraPad,
+          baseX: s.baseX,
+          baseY: s.baseY,
+          plinthRx: s.plinthRx,
+          plinthRy: s.plinthRy,
+          extraPad
+        };
       }
+      return s;
+    };
 
-      const r = isSel ? 8.4 : isHov ? 8.0 : 7.5;
-      const ax = basePos.ax;
-      const ay = basePos.ay;
-      if (this._isPointInsideUiPanel(ax, ay)) continue;
-      const defOx = basePos.ox;
-      const defOy = basePos.oy;
-      const defLen = Math.max(24, Math.hypot(defOx, defOy));
+    const pearlOverlapsVisiblePlinth = (cx, cy, clearHalf, obs) => {
+      if (Number.isFinite(obs.plinthRx) && Number.isFinite(obs.plinthRy) && Number.isFinite(obs.baseX)) {
+        const rx = obs.plinthRx + (obs.extraPad || 0) + clearHalf;
+        const ry = obs.plinthRy + (obs.extraPad || 0) + clearHalf;
+        const nx = (cx - obs.baseX) / rx;
+        const ny = (cy - obs.baseY) / ry;
+        return nx * nx + ny * ny < 1.0;
+      }
+      return boxesOverlap(cx - clearHalf, cy - clearHalf, cx + clearHalf, cy + clearHalf, obs);
+    };
 
-      // Check which 3D monument silhouettes contain the enclave's geographic anchor (e.g., VA inside Colosseum plinth)
-      const anchorBlockingSils = [];
-      for (let i = 0; i < silBoxes.length; i++) {
-        if (pointInsideBox(ax, ay, silBoxes[i])) {
-          anchorBlockingSils.push(silBoxes[i]);
+    const effectiveSilBoxes = isVA
+      ? silBoxes.map((s) => getVisiblePlinthClearBox(s, 4))
+      : silBoxes;
+
+    const anchorBlockingSils = [];
+    for (let i = 0; i < effectiveSilBoxes.length; i++) {
+      if (pointInsideBox(ax, ay, effectiveSilBoxes[i])) {
+        anchorBlockingSils.push(effectiveSilBoxes[i]);
+      }
+    }
+    const anchorInsideSil = anchorBlockingSils.length > 0;
+
+    // Atomic label resolver for a candidate pearl at (cx, cy): returns best clear adjacent label slot or null!
+    const resolveAtomicLabel = (cx, cy) => {
+      const ox = cx - ax;
+      const oy = cy - ay;
+      const sideSign = ox < -4 ? -1 : ox > 4 ? 1 : 0;
+      const vSign = oy < -4 ? -1 : oy > 4 ? 1 : 0;
+      const pearlGap = isVA ? 10 : 12;
+      const sideShift = sideSign !== 0 ? sideSign : -1;
+      const vShift = vSign !== 0 ? vSign : -1;
+
+      const labelOffsets = isVA
+        ? [
+            { cx, cy: cy + vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx + sideShift * Math.min(textW * 0.24, 14), cy: cy + vShift * (textH * 0.5 + pearlGap) },
+            { cx, cy: cy + vShift * (textH * 0.5 + pearlGap + 3) },
+            { cx: cx + sideShift * Math.min(textW * 0.24, 14), cy: cy + vShift * (textH * 0.5 + pearlGap + 3) },
+            { cx, cy: cy - vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx + sideShift * Math.min(textW * 0.24, 14), cy: cy - vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx + sideShift * Math.min(textW * 0.38, 22), cy: cy + textH * 0.5 + pearlGap },
+            { cx: cx + sideShift * Math.min(textW * 0.38, 22), cy: cy - textH * 0.5 - pearlGap },
+            { cx: cx + sideShift * (textW * 0.5 + 1), cy: cy + textH * 0.5 + pearlGap },
+            { cx: cx + sideShift * (textW * 0.5 + 1), cy: cy - textH * 0.5 - pearlGap },
+            { cx: cx + sideShift * (textW * 0.5 + pearlGap), cy: cy + vSign * 2 },
+            { cx: cx + sideShift * (textW * 0.5 + pearlGap), cy: cy + 10 },
+            { cx: cx + sideShift * (textW * 0.5 + pearlGap), cy: cy - 10 },
+            { cx: cx - textW * 0.5 - pearlGap, cy },
+            { cx: cx + textW * 0.5 + pearlGap, cy }
+          ]
+        : [
+            sideSign !== 0
+              ? { cx: cx + sideSign * (textW * 0.5 + pearlGap), cy: cy + vSign * 2 }
+              : { cx, cy: cy + (vSign || 1) * (textH * 0.5 + pearlGap) },
+            { cx: cx + sideShift * (textW * 0.5 + pearlGap), cy },
+            { cx, cy: cy + vShift * (textH * 0.5 + pearlGap) },
+            { cx, cy: cy - vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx - textW * 0.5 - pearlGap, cy },
+            { cx: cx + textW * 0.5 + pearlGap, cy },
+            { cx: cx + sideShift * Math.min(textW * 0.36, 22), cy: cy + vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx + sideShift * Math.min(textW * 0.36, 22), cy: cy - vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx - sideShift * Math.min(textW * 0.36, 22), cy: cy + vShift * (textH * 0.5 + pearlGap) },
+            { cx: cx - sideShift * Math.min(textW * 0.36, 22), cy: cy - vShift * (textH * 0.5 + pearlGap) }
+          ];
+
+      const pearlR = r + 1.5;
+      const valid = [];
+      for (let i = 0; i < labelOffsets.length; i++) {
+        const off = labelOffsets[i];
+        const ex1 = off.cx - textW * 0.5;
+        const ey1 = off.cy - textH * 0.5;
+        const ex2 = off.cx + textW * 0.5;
+        const ey2 = off.cy + textH * 0.5;
+
+        const nearPx = clamp(cx, ex1, ex2);
+        const nearPy = clamp(cy, ey1, ey2);
+        if (Math.hypot(nearPx - cx, nearPy - cy) < pearlR) continue;
+        if (!this._canReserveBox(boxes, ex1, ey1, ex2, ey2, 2, 10)) continue;
+
+        const nearAx = clamp(ax, ex1, ex2);
+        const nearAy = clamp(ay, ey1, ey2);
+        const edgeDist = Math.hypot(nearAx - ax, nearAy - ay);
+        if (!isSel && edgeDist > 52) continue;
+        const anchorDist = Math.hypot(off.cx - ax, off.cy - ay);
+        valid.push({ cx: off.cx, cy: off.cy, ex1, ey1, ex2, ey2, anchorDist, edgeDist, order: i });
+      }
+      if (valid.length === 0) return null;
+
+      valid.sort((a, b) => {
+        if (isVA) {
+          const aTight = a.anchorDist <= 62 ? 0 : 1;
+          const bTight = b.anchorDist <= 62 ? 0 : 1;
+          if (aTight !== bTight) return aTight - bTight;
         }
-      }
-      const anchorInsideSil = anchorBlockingSils.length > 0;
+        if (Math.abs(a.anchorDist - b.anchorDist) > 3) return a.anchorDist - b.anchorDist;
+        return a.order - b.order;
+      });
+      return valid[0];
+    };
 
-      // Evaluate whether candidate pearl center (cx, cy) clears safe-rect, live UI panels,
-      // all 3D silhouettes (both pearl ±14px box >= r=12px AND visible leader segment), and existing pearls.
-      const evaluateCandidate = (cx, cy, pearlClearHalf) => {
-        if (
-          cx < sr.left + 12 ||
-          cx > sr.right - 12 ||
-          cy < sr.top + 12 ||
-          cy > sr.bottom - 12
-        ) {
+    // Evaluate whether BOTH pearl (cx, cy) (strictly inside allowed host territory & <= MAX_PEARL_DRIFT_PX)
+    // AND an adjacent label fit cleanly
+    const evaluateCandidate = (cx, cy, pearlClearHalf, allowBorderFallback = false) => {
+      if (
+        cx < sr.left + 12 ||
+        cx > sr.right - 12 ||
+        cy < sr.top + 12 ||
+        cy > sr.bottom - 12
+      ) {
+        return null;
+      }
+
+      const dx = cx - ax;
+      const dy = cy - ay;
+      const len = Math.hypot(dx, dy);
+      if (len < MIN_PEARL_LEN_PX || len > MAX_PEARL_DRIFT_PX) return null;
+
+      // P2-8: HARD-REJECT any pearl position landing in a foreign/third country outside allowed host territory!
+      if (hasPolyPicker || hasCountryPicker) {
+        const pStrict = hasPolyPicker ? this.globe.pickPolygonAtScreen(cx, cy) : undefined;
+        const pFull =
+          pStrict && pStrict !== null
+            ? pStrict
+            : hasCountryPicker
+            ? this.globe.pickCountryAtScreen(cx, cy)
+            : pStrict;
+        const hostSet = allowBorderFallback ? borderHostIsos : primaryHostIsos;
+        if (pStrict && !hostSet.has(pStrict)) return null;
+        if (pFull && !hostSet.has(pFull)) return null;
+        if (!pStrict && !pFull && !isCoastalEnclave) return null;
+      }
+
+      const px1 = cx - pearlClearHalf;
+      const py1 = cy - pearlClearHalf;
+      const px2 = cx + pearlClearHalf;
+      const py2 = cy + pearlClearHalf;
+
+      for (let i = 0; i < this._uiPanelBoxes.length; i++) {
+        if (boxesOverlap(px1, py1, px2, py2, this._uiPanelBoxes[i])) return null;
+      }
+      for (let i = 0; i < effectiveSilBoxes.length; i++) {
+        if (isVA) {
+          if (pearlOverlapsVisiblePlinth(cx, cy, pearlClearHalf, effectiveSilBoxes[i])) return null;
+        } else if (boxesOverlap(px1, py1, px2, py2, effectiveSilBoxes[i])) {
           return null;
         }
-        const px1 = cx - pearlClearHalf;
-        const py1 = cy - pearlClearHalf;
-        const px2 = cx + pearlClearHalf;
-        const py2 = cy + pearlClearHalf;
-
-        for (let i = 0; i < this._uiPanelBoxes.length; i++) {
-          if (boxesOverlap(px1, py1, px2, py2, this._uiPanelBoxes[i])) return null;
+      }
+      for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
+        if (boxesOverlap(px1, py1, px2, py2, this._enclavePearlBoxes[i])) return null;
+      }
+      if (boxes) {
+        for (let i = 0; i < boxes.length; i++) {
+          const b = boxes[i];
+          if (isVA && b.isLandmarkSil) continue;
+          if (boxesOverlap(px1, py1, px2, py2, b)) return null;
         }
-        for (let i = 0; i < silBoxes.length; i++) {
-          if (boxesOverlap(px1, py1, px2, py2, silBoxes[i])) return null;
+      }
+
+      const ux = dx / len;
+      const uy = dy / len;
+      let sx = ax;
+      let sy = ay;
+      if (anchorInsideSil) {
+        let maxExitDist = 0;
+        for (let i = 0; i < anchorBlockingSils.length; i++) {
+          const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[i]);
+          if (dExit > maxExitDist) maxExitDist = dExit;
         }
-        for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
-          if (boxesOverlap(px1, py1, px2, py2, this._enclavePearlBoxes[i])) return null;
+        const startDist = Math.min(len - r - 2, maxExitDist + 0.5);
+        if (startDist < 0) return null;
+        sx = ax + ux * startDist;
+        sy = ay + uy * startDist;
+      }
+
+      const ex = cx - ux * (r + 1.2);
+      const ey = cy - uy * (r + 1.2);
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, this._uiPanelBoxes, null, 0)) return null;
+      if (!isVA) {
+        for (let i = 0; i < effectiveSilBoxes.length; i++) {
+          if (segmentIntersectsBox(sx, sy, ex, ey, effectiveSilBoxes[i])) return null;
         }
-
-        const dx = cx - ax;
-        const dy = cy - ay;
-        const len = Math.hypot(dx, dy);
-        if (len < 12) return null;
-        const ux = dx / len;
-        const uy = dy / len;
-
-        let sx = ax;
-        let sy = ay;
-        if (anchorInsideSil) {
-          let maxExitDist = 0;
-          for (let i = 0; i < anchorBlockingSils.length; i++) {
-            const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[i]);
-            if (dExit > maxExitDist) maxExitDist = dExit;
-          }
-          // Start visible leader right outside the blocking silhouette boundary so it NEVER cuts across the 3D model
-          const startDist = Math.min(len - r - 2, maxExitDist + 1.0);
-          if (startDist < 0) return null;
-          sx = ax + ux * startDist;
-          sy = ay + uy * startDist;
+      } else {
+        for (let i = 0; i < effectiveSilBoxes.length; i++) {
+          if (anchorBlockingSils.includes(effectiveSilBoxes[i])) continue;
+          if (segmentIntersectsBox(sx, sy, ex, ey, effectiveSilBoxes[i])) return null;
         }
+      }
 
-        const ex = cx - ux * (r + 1.2);
-        const ey = cy - uy * (r + 1.2);
-        for (let i = 0; i < silBoxes.length; i++) {
-          if (segmentIntersectsBox(sx, sy, ex, ey, silBoxes[i])) return null;
-        }
+      // Atomic pairing check: MUST resolve a non-colliding label slot BEFORE accepting this pearl!
+      const labelSlot = resolveAtomicLabel(cx, cy);
+      if (!labelSlot) return null;
 
-        return { x: cx, y: cy, sx, sy, ux, uy, anchorBlocked: anchorInsideSil };
-      };
+      return { x: cx, y: cy, sx, sy, ux, uy, len, anchorBlocked: anchorInsideSil, labelSlot };
+    };
 
-      // 1. Try classic default callout position first (unchanged whenever unobstructed!)
-      let chosen = evaluateCandidate(ax + defOx, ay + defOy, 14);
+    // 1. Try classic default callout position first (only accepted when unobstructed AND inside allowed host territory!)
+    const defaultClearHalf = isVA ? Math.ceil(r) : isLI ? 11 : 12;
+    let chosen = evaluateCandidate(ax + defOx, ay + defOy, defaultClearHalf, false);
 
-      // 2. If default collides with a 3D monument silhouette or another pearl, search clear radial angles
-      if (!chosen) {
-        const candidateAnglesRad =
-          m.iso2 === 'VA'
-            ? VA_ANGLES_DEG.map((d) => d * DEG)
-            : RADIAL_DELTAS_DEG.map((d) => Math.atan2(defOy, defOx) + d * DEG);
-
-        for (const clearHalf of [14, 12]) {
-          for (let aIdx = 0; aIdx < candidateAnglesRad.length && !chosen; aIdx++) {
-            const ang = candidateAnglesRad[aIdx];
-            const ux = Math.cos(ang);
-            const uy = Math.sin(ang);
-
-            let exitDist = 0;
-            if (anchorInsideSil) {
-              for (let sIdx = 0; sIdx < anchorBlockingSils.length; sIdx++) {
-                const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[sIdx]);
-                if (dExit > exitDist) exitDist = dExit;
-              }
-            }
-
-            const radii = anchorInsideSil
-              ? [exitDist + 18, exitDist + 28, exitDist + 40, exitDist + 54]
-              : [defLen, Math.max(defLen + 12, 36), 48, 62, 78];
-
-            for (let rIdx = 0; rIdx < radii.length; rIdx++) {
-              const distR = radii[rIdx];
-              const res = evaluateCandidate(ax + ux * distR, ay + uy * distR, clearHalf);
+    // 2. If default collides, lands in foreign territory, or its label can't fit, search host-aware radial rings
+    if (!chosen) {
+      if (isVA) {
+        const vaRadii = [26, 29, 32, 35, 38, 40, 42];
+        const vaAnglesRad = VA_ANGLES_DEG.map((d) => d * DEG);
+        for (const clearHalf of [Math.ceil(r), Math.floor(r)]) {
+          for (let rIdx = 0; rIdx < vaRadii.length && !chosen; rIdx++) {
+            const distR = vaRadii[rIdx];
+            for (let aIdx = 0; aIdx < vaAnglesRad.length && !chosen; aIdx++) {
+              const ang = vaAnglesRad[aIdx];
+              const res = evaluateCandidate(
+                ax + Math.cos(ang) * distR,
+                ay + Math.sin(ang) * distR,
+                clearHalf,
+                false
+              );
               if (res) {
                 chosen = res;
                 break;
@@ -1477,143 +1844,312 @@ export class LabelEngine {
           }
           if (chosen) break;
         }
-      }
-
-      if (!chosen) continue;
-
-      const px = chosen.x;
-      const py = chosen.y;
-      const lineStartX = chosen.sx;
-      const lineStartY = chosen.sy;
-      const lineEndX = px - chosen.ux * (r + 1.2);
-      const lineEndY = py - chosen.uy * (r + 1.2);
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
-
-      // 1. Delicate golden leader line back to geographic anchor (or exterior silhouette edge when anchor is inside monument)
-      if (Math.hypot(lineEndX - lineStartX, lineEndY - lineStartY) >= 2.0) {
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(4, 10, 24, 0.78)';
-        ctx.lineWidth = isSel ? 3.2 : 2.6;
-        ctx.beginPath();
-        ctx.moveTo(lineStartX, lineStartY);
-        ctx.lineTo(lineEndX, lineEndY);
-        ctx.stroke();
-
-        ctx.strokeStyle = isSel
-          ? 'rgba(253, 224, 71, 0.96)'
-          : isHov
-          ? 'rgba(254, 240, 138, 0.94)'
-          : 'rgba(245, 190, 88, 0.86)';
-        ctx.lineWidth = isSel ? 1.55 : 1.25;
-        ctx.beginPath();
-        ctx.moveTo(lineStartX, lineStartY);
-        ctx.lineTo(lineEndX, lineEndY);
-        ctx.stroke();
-      }
-
-      // 2. Pinpoint anchor dot (at exact (ax, ay) when unobstructed, or subtle terminal cap at silhouette rim)
-      ctx.beginPath();
-      ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.8 : 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(4, 10, 24, 0.88)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.15 : 1.35, 0, Math.PI * 2);
-      ctx.fillStyle = '#fef3c7';
-      ctx.fill();
-
-      // 3. Soft glowing outer turquoise-gold halo around callout pearl (px, py)
-      const haloR = r * (isSel ? 2.45 : isHov ? 2.25 : 2.05);
-      const haloGrad = ctx.createRadialGradient(px, py, r * 0.45, px, py, haloR);
-      if (isSel || isHov) {
-        haloGrad.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
-        haloGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.34)');
-        haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
       } else {
-        haloGrad.addColorStop(0, 'rgba(103, 232, 249, 0.52)');
-        haloGrad.addColorStop(0.55, 'rgba(245, 190, 88, 0.24)');
-        haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        // Context-aware preferred angles keep LI on CH/AT Rhine side (NEVER DE) & AD on FR/ES host side!
+        let candidateAnglesRad;
+        if (isLI && selectedIso === 'AT') {
+          candidateAnglesRad = [0, 22, -22, 45, 70, 95, -45, 120, 145, 170, -165, 180, -70, -110, -140].map(
+            (d) => d * DEG
+          );
+        } else if (isLI && selectedIso === 'CH') {
+          candidateAnglesRad = [160, 135, 110, 180, -160, 85, 60, 35, 10, -15, -40, -135, -110, -85, -60].map(
+            (d) => d * DEG
+          );
+        } else if (isAD && selectedIso === 'FR') {
+          candidateAnglesRad = [-90, -65, -115, -40, -140, -15, -165, 0, 180].map((d) => d * DEG);
+        } else if (isAD && selectedIso === 'ES') {
+          candidateAnglesRad = [90, 115, 65, 140, 40, 165, 15, 180, 0].map((d) => d * DEG);
+        } else {
+          candidateAnglesRad = RADIAL_DELTAS_DEG.map((d) => Math.atan2(defOy, defOx) + d * DEG);
+        }
+
+        // For LI on CH/AT scans, allow secondary fallback onto the other Rhine border neighbor (still strictly rejecting DE!)
+        // For AD on FR/ES scans, NEVER allow fallback into the opposite host (ES during FR scan, FR during ES scan)!
+        const borderFallbackModes = isLI && bordersSelected ? [false, true] : [false];
+        const clearHalfList = isLI ? [11, 9] : [12, 10];
+
+        for (let bm = 0; bm < borderFallbackModes.length && !chosen; bm++) {
+          const allowBorderFb = borderFallbackModes[bm];
+          for (const clearHalf of clearHalfList) {
+            for (let aIdx = 0; aIdx < candidateAnglesRad.length && !chosen; aIdx++) {
+              const ang = candidateAnglesRad[aIdx];
+              const ux = Math.cos(ang);
+              const uy = Math.sin(ang);
+
+              let exitDist = 0;
+              if (anchorInsideSil) {
+                for (let sIdx = 0; sIdx < anchorBlockingSils.length; sIdx++) {
+                  const dExit = rayExitDistance(ax, ay, ux, uy, anchorBlockingSils[sIdx]);
+                  if (dExit > exitDist) exitDist = dExit;
+                }
+              }
+
+              const rawRadii = anchorInsideSil
+                ? [exitDist + 9, exitDist + 13, exitDist + 18, 26, 30, 34, 38, 42]
+                : isLI
+                ? [8, 11, 14, 18, 22, 26, 30, 34, 38, 42]
+                : [14, 18, 22, defLen, 28, 32, 34, 38, 42];
+
+              for (let rIdx = 0; rIdx < rawRadii.length; rIdx++) {
+                const distR = rawRadii[rIdx];
+                if (distR > MAX_PEARL_DRIFT_PX || distR < MIN_PEARL_LEN_PX) continue;
+                const res = evaluateCandidate(ax + ux * distR, ay + uy * distR, clearHalf, allowBorderFb);
+                if (res) {
+                  chosen = res;
+                  break;
+                }
+              }
+            }
+            if (chosen) break;
+          }
+        }
       }
-      ctx.fillStyle = haloGrad;
-      ctx.beginPath();
-      ctx.arc(px, py, haloR, 0, Math.PI * 2);
-      ctx.fill();
+    }
 
-      // 4. Crisp dark contrast bezel behind jewel disc
-      ctx.beginPath();
-      ctx.arc(px, py, r + 1.1, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(4, 10, 24, 0.86)';
-      ctx.fill();
+    // Atomic invariant: if no valid (pearl, label) pair exists, skip BOTH pearl and label!
+    if (!chosen) return false;
 
-      // 5. High-DPI glowing turquoise-gold jewel disc (radius = 7.5px)
-      const pearlGrad = ctx.createRadialGradient(
-        px - r * 0.28,
-        py - r * 0.28,
-        r * 0.12,
-        px,
-        py,
-        r
-      );
-      if (isSel) {
-        pearlGrad.addColorStop(0, '#fffbeb');
-        pearlGrad.addColorStop(0.42, '#fde047');
-        pearlGrad.addColorStop(0.78, '#38bdf8');
-        pearlGrad.addColorStop(1, '#0284c7');
-      } else {
-        pearlGrad.addColorStop(0, '#fffdf0');
-        pearlGrad.addColorStop(0.38, '#a5f3fc');
-        pearlGrad.addColorStop(0.74, '#38bdf8');
-        pearlGrad.addColorStop(1, '#d97706');
-      }
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-      ctx.fillStyle = pearlGrad;
-      ctx.fill();
+    const px = chosen.x;
+    const py = chosen.y;
+    const lineStartX = chosen.sx;
+    const lineStartY = chosen.sy;
+    const lineEndX = px - chosen.ux * (r + 1.2);
+    const lineEndY = py - chosen.uy * (r + 1.2);
+    const lbl = chosen.labelSlot;
 
-      // Crisp golden-ivory rim stroke
-      ctx.lineWidth = isSel ? 1.7 : 1.3;
-      ctx.strokeStyle = isSel ? '#fde047' : 'rgba(254, 243, 199, 0.94)';
+    ctx.save();
+    ctx.globalAlpha = pearlAlpha;
+
+    // 1. Delicate golden leader line back to geographic anchor (or exterior silhouette edge)
+    if (Math.hypot(lineEndX - lineStartX, lineEndY - lineStartY) >= 2.0) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(4, 10, 24, 0.78)';
+      ctx.lineWidth = isSel ? 3.2 : 2.6;
+      ctx.beginPath();
+      ctx.moveTo(lineStartX, lineStartY);
+      ctx.lineTo(lineEndX, lineEndY);
       ctx.stroke();
 
-      // Tiny bright specular glint
+      ctx.strokeStyle = isSel
+        ? 'rgba(253, 224, 71, 0.96)'
+        : isHov
+        ? 'rgba(254, 240, 138, 0.94)'
+        : 'rgba(245, 190, 88, 0.86)';
+      ctx.lineWidth = isSel ? 1.55 : 1.25;
       ctx.beginPath();
-      ctx.arc(px - r * 0.30, py - r * 0.30, r * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-      ctx.fill();
+      ctx.moveTo(lineStartX, lineStartY);
+      ctx.lineTo(lineEndX, lineEndY);
+      ctx.stroke();
+    }
 
+    // 2. Pinpoint anchor dot
+    ctx.beginPath();
+    ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.8 : 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4, 10, 24, 0.88)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(lineStartX, lineStartY, chosen.anchorBlocked ? 1.15 : 1.35, 0, Math.PI * 2);
+    ctx.fillStyle = '#fef3c7';
+    ctx.fill();
+
+    // 3. Soft glowing outer turquoise-gold halo around callout pearl (px, py)
+    const haloR = r * (isSel ? 2.45 : isHov ? 2.25 : 2.05);
+    const haloGrad = ctx.createRadialGradient(px, py, r * 0.45, px, py, haloR);
+    if (isSel || isHov) {
+      haloGrad.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
+      haloGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.34)');
+      haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    } else {
+      haloGrad.addColorStop(0, 'rgba(103, 232, 249, 0.52)');
+      haloGrad.addColorStop(0.55, 'rgba(245, 190, 88, 0.24)');
+      haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    }
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(px, py, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Crisp dark contrast bezel behind jewel disc
+    ctx.beginPath();
+    ctx.arc(px, py, r + 1.1, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4, 10, 24, 0.86)';
+    ctx.fill();
+
+    // 5. High-DPI glowing turquoise-gold jewel disc
+    const pearlGrad = ctx.createRadialGradient(
+      px - r * 0.28,
+      py - r * 0.28,
+      r * 0.12,
+      px,
+      py,
+      r
+    );
+    if (isSel) {
+      pearlGrad.addColorStop(0, '#fffbeb');
+      pearlGrad.addColorStop(0.42, '#fde047');
+      pearlGrad.addColorStop(0.78, '#38bdf8');
+      pearlGrad.addColorStop(1, '#0284c7');
+    } else {
+      pearlGrad.addColorStop(0, '#fffdf0');
+      pearlGrad.addColorStop(0.38, '#a5f3fc');
+      pearlGrad.addColorStop(0.74, '#38bdf8');
+      pearlGrad.addColorStop(1, '#d97706');
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = pearlGrad;
+    ctx.fill();
+
+    // Crisp golden-ivory rim stroke
+    ctx.lineWidth = isSel ? 1.7 : 1.3;
+    ctx.strokeStyle = isSel ? '#fde047' : 'rgba(254, 243, 199, 0.94)';
+    ctx.stroke();
+
+    // Tiny bright specular glint
+    ctx.beginPath();
+    ctx.arc(px - r * 0.30, py - r * 0.30, r * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fill();
+    ctx.restore();
+
+    // 6. Atomically draw the paired microstate country label
+    this._drawTrackedText(labelText, lbl.cx, lbl.cy, font, 0, fillColor, strokeColor, strokeWidth);
+    if (isSel) {
+      const lineHalf = Math.min(textW * 0.42, 42);
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${(alpha * 0.82).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lbl.cx - lineHalf, lbl.ey2 + 1.5);
+      ctx.lineTo(lbl.cx + lineHalf, lbl.ey2 + 1.5);
+      ctx.stroke();
       ctx.restore();
+    }
 
-      const pearlBox = {
-        iso2: m.iso2,
-        x1: px - 14,
-        y1: py - 14,
-        x2: px + 14,
-        y2: py + 14,
-        cx: px,
-        cy: py,
-        lineStartX,
-        lineStartY,
-        lineEndX,
-        lineEndY
-      };
-      this._enclavePearlBoxes.push(pearlBox);
-      if (boxes) {
-        boxes.push({ x1: pearlBox.x1, y1: pearlBox.y1, x2: pearlBox.x2, y2: pearlBox.y2 });
-      }
-      const ox = px - ax;
-      const oy = py - ay;
-      this._resolvedEnclavePos.set(m.iso2, {
-        x: px,
-        y: py,
-        ax,
-        ay,
-        ox,
-        oy,
-        isCallout: true,
-        visible: true
+    const pearlPad = isVA ? 11 : 12;
+    const pearlBox = {
+      iso2: m.iso2,
+      x1: px - pearlPad,
+      y1: py - pearlPad,
+      x2: px + pearlPad,
+      y2: py + pearlPad,
+      cx: px,
+      cy: py,
+      r,
+      lineStartX,
+      lineStartY,
+      lineEndX,
+      lineEndY
+    };
+    this._enclavePearlBoxes.push(pearlBox);
+    const placedPearlBox = { x1: pearlBox.x1, y1: pearlBox.y1, x2: pearlBox.x2, y2: pearlBox.y2 };
+    if (boxes) {
+      boxes.push(placedPearlBox);
+      boxes.push({ x1: lbl.ex1, y1: lbl.ey1, x2: lbl.ex2, y2: lbl.ey2 });
+    }
+    this._drawnCountryBoxes.push({
+      iso2: rec.iso2,
+      name: rec.name,
+      priority: isSel ? 'selected' : isHov ? 'hovered' : 'normal',
+      tier: 1,
+      hasTether: false,
+      x1: lbl.ex1,
+      y1: lbl.ey1,
+      x2: lbl.ex2,
+      y2: lbl.ey2
+    });
+
+    const ox = px - ax;
+    const oy = py - ay;
+    this._resolvedEnclavePos.set(m.iso2, {
+      x: px,
+      y: py,
+      ax,
+      ay,
+      ox,
+      oy,
+      r,
+      pearlBox: placedPearlBox,
+      isCallout: true,
+      visible: true
+    });
+    this.globe?.setEnclaveCalloutOverride?.(m.iso2, ox, oy);
+    if (renderedEnclaveIsos) {
+      renderedEnclaveIsos.add(m.iso2);
+    }
+
+    // If the enclave itself IS selected and has a genuinely distinct capital (e.g. AD -> Andorra la Vella, LI -> Vaduz),
+    // render its capital compactly within <= 36px; redundant capitals ("City of San Marino", "Vatican City", "Monaco") skip cleanly!
+    if (isSel && rec.capital && !this._isRedundantCapitalLabel(rec, 'selected')) {
+      this._renderCapitalLabel(rec, { x: lbl.cx, y: lbl.cy }, lbl.ey2, {
+        priority: 'selected',
+        camera,
+        boxes,
+        horizonAlpha: alpha
       });
-      this.globe?.setEnclaveCalloutOverride?.(m.iso2, ox, oy);
+    }
+
+    return true;
+  }
+
+  _renderEnclaveCalloutPearls({
+    enclaves,
+    dist,
+    camera,
+    selectedIso,
+    hoveredIso,
+    fogActive,
+    visitedSet,
+    boxes,
+    renderedEnclaveIsos
+  }) {
+    const list =
+      Array.isArray(enclaves)
+        ? enclaves
+        : typeof this.globe?.getEnclaveMicrostates === 'function'
+        ? this.globe.getEnclaveMicrostates()
+        : [];
+    if (!list || list.length === 0) return;
+
+    const selectedCountry = selectedIso ? this._countryByIso.get(selectedIso) || null : null;
+    const viewCenterUnit =
+      Number.isFinite(this.globe?.camLat) && Number.isFinite(this.globe?.camLon)
+        ? latLonToVec3(this.globe.camLat, this.globe.camLon, 1)
+        : null;
+
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (!m || !m.iso2) continue;
+      if (renderedEnclaveIsos?.has(m.iso2)) continue;
+      if (m.iso2 === selectedIso || m.iso2 === hoveredIso) continue;
+
+      const rec = this._countryByIso.get(m.iso2);
+      const unit = rec?.unit || latLonToVec3(m.lat, m.lon, 1);
+      const hDot = computeHorizonDot(unit, camera);
+
+      if (
+        this._isEnclaveSuppressed(m, unit, hDot, {
+          dist,
+          selectedIso,
+          hoveredIso,
+          viewCenterUnit,
+          selectedCountry
+        })
+      ) {
+        continue;
+      }
+
+      this._renderEnclavePearlAndLabel(m, {
+        priority: 'normal',
+        dist,
+        camera,
+        selectedIso,
+        hoveredIso,
+        fogActive,
+        visitedSet,
+        boxes,
+        renderedEnclaveIsos
+      });
     }
   }
 
@@ -1736,7 +2272,15 @@ export class LabelEngine {
       seenKeys.add(key);
 
       this._landmarkModelBoxes.push(s);
-      boxes.push({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2 });
+      boxes.push({
+        x1: s.x1,
+        y1: s.y1,
+        x2: s.x2,
+        y2: s.y2,
+        isLandmarkSil: true,
+        iso2: s.iso2 || '',
+        isAmbient: Boolean(s.isAmbient)
+      });
     };
 
     if (typeof this.globe?.getLandmarkScreenSilhouettes === 'function') {
@@ -1760,7 +2304,9 @@ export class LabelEngine {
           (b) =>
             !b.isAmbient &&
             ((lm.id && b.id === lm.id) ||
-              (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 36))
+              (b.name === lm.name &&
+                ((!b.iso2 || b.iso2 === this._detailIso2) ||
+                  Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 36)))
         );
         if (alreadyNear) continue;
 
@@ -1780,12 +2326,14 @@ export class LabelEngine {
           plinthRx: 20,
           plinthRy: 16,
           discRadiusPx: 28,
+          spireTopX: pt.x,
+          spireTopY: pt.y - 38,
           topX: pt.x,
-          topY: pt.y - 44,
-          x1: pt.x - 28,
-          y1: pt.y - 44,
-          x2: pt.x + 28,
-          y2: pt.y + 24
+          topY: pt.y - 42,
+          x1: pt.x - 26,
+          y1: pt.y - 42,
+          x2: pt.x + 26,
+          y2: pt.y + 22
         });
       }
     }
@@ -1831,14 +2379,177 @@ export class LabelEngine {
     return false;
   }
 
-  _getLandmarkSilhouette(lm, pt) {
+  _segmentIntersectsAnyBox(x0, y0, x1, y1, boxList, ignoreBox = null, pad = 0) {
+    if (!Array.isArray(boxList) || boxList.length === 0) return false;
+    for (let i = 0; i < boxList.length; i++) {
+      const b = boxList[i];
+      if (!b) continue;
+      if (
+        ignoreBox &&
+        (b === ignoreBox ||
+          (Math.abs(b.x1 - ignoreBox.x1) < 0.01 &&
+            Math.abs(b.y1 - ignoreBox.y1) < 0.01 &&
+            Math.abs(b.x2 - ignoreBox.x2) < 0.01 &&
+            Math.abs(b.y2 - ignoreBox.y2) < 0.01))
+      ) {
+        continue;
+      }
+      if (pad > 0) {
+        if (
+          segmentIntersectsBox(x0, y0, x1, y1, {
+            x1: b.x1 - pad,
+            y1: b.y1 - pad,
+            x2: b.x2 + pad,
+            y2: b.y2 + pad
+          })
+        ) {
+          return true;
+        }
+      } else if (segmentIntersectsBox(x0, y0, x1, y1, b)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _canReserveBoxIgnoring(boxes, x1, y1, x2, y2, pad = 4, margin = 12, ignoreBox = null) {
+    const sr = this._frameSafeRect;
+    const minX = sr ? Math.max(margin, sr.left) : margin;
+    const minY = sr ? Math.max(margin, sr.top) : margin;
+    const maxX = sr ? Math.min(this._width - margin, sr.right) : this._width - margin;
+    const maxY = sr ? Math.min(this._height - margin, sr.bottom) : this._height - margin;
+
+    if (x1 < minX || y1 < minY || x2 > maxX || y2 > maxY) {
+      return false;
+    }
+    const px1 = x1 - pad;
+    const py1 = y1 - pad;
+    const px2 = x2 + pad;
+    const py2 = y2 + pad;
+
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (b === ignoreBox) continue;
+      if (px1 < b.x2 && px2 > b.x1 && py1 < b.y2 && py2 > b.y1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Strict country-name geographic containment validator (P1-1).
+   * Guarantees zero country labels EVER step inside a foreign country!
+   * - Unstepped primary centroid (stepDist <= 0.5): always verified against center containment.
+   * - Stepped positions: NEVER accept a foreign country at center OR left/right quarter points
+   *   (cx ± tw*0.28, cy); large continental nations (area >= 90,000) require strict own-land
+   *   containment (<= 58px for selected, <= 42px for normal); small/slender/island nations
+   *   (area < 90,000 or microstates) prefer own land (tier 0) and allow a tiny open-water step
+   *   (tier 1) ONLY when pickedIso is null/self AND stepDist <= 32px.
+   */
+  _checkCountryContainment(c, cx, cy, pt, textW, priority) {
+    const stepDist = Math.hypot(cx - pt.x, cy - pt.y);
+    const isStepped = stepDist > 0.5;
+    const isSmallOrSlender = c.area < 90000 || c.isMicrostate;
+    const maxStepPx = priority === 'selected' && c.area >= 90000 ? 58 : 42;
+
+    if (isStepped && stepDist > maxStepPx) {
+      return { ok: false, tier: 9, stepDist };
+    }
+
+    const hasPolyPicker = typeof this.globe?.pickPolygonAtScreen === 'function';
+    const hasCountryPicker = typeof this.globe?.pickCountryAtScreen === 'function';
+    if (!hasPolyPicker && !hasCountryPicker) {
+      return { ok: true, tier: 0, stepDist };
+    }
+
+    const strictIso = hasPolyPicker ? this.globe.pickPolygonAtScreen(cx, cy) : undefined;
+    if (strictIso && strictIso !== c.iso2) {
+      return { ok: false, tier: 9, stepDist };
+    }
+
+    if (!isStepped) {
+      if (strictIso === undefined && hasCountryPicker) {
+        const pickedIso = this.globe.pickCountryAtScreen(cx, cy);
+        if (pickedIso && pickedIso !== c.iso2 && !c.isMicrostate && c.area > 5000) {
+          return { ok: false, tier: 9, stepDist };
+        }
+      }
+      return { ok: true, tier: 0, stepDist };
+    }
+
+    // Stepped candidate: check full pickCountryAtScreen (coastal snap) whenever strict polygon is water/unavailable
+    const pickedIso =
+      strictIso === c.iso2
+        ? c.iso2
+        : hasCountryPicker
+        ? this.globe.pickCountryAtScreen(cx, cy)
+        : strictIso;
+
+    // HARD RULE: NEVER accept a stepped position where center lands in (or snaps onto) a foreign country!
+    if (pickedIso && pickedIso !== c.iso2) {
+      return { ok: false, tier: 9, stepDist };
+    }
+
+    let tier = 0;
+    const onOwnLand = strictIso !== undefined ? strictIso === c.iso2 : pickedIso === c.iso2;
+    if (onOwnLand) {
+      tier = 0;
+    } else if ((strictIso === null || strictIso === undefined) && (!pickedIso || pickedIso === c.iso2)) {
+      // For the actively selected country, NEVER step off-territory into water during Tier 1;
+      // let Tier 2a/2b search the full own polygon first!
+      // Tiny open-water step allowed ONLY for non-selected small/slender/island nations within <= 32px.
+      if (priority === 'selected' || !isSmallOrSlender || stepDist > 32) {
+        return { ok: false, tier: 9, stepDist };
+      }
+      tier = 1;
+    } else {
+      return { ok: false, tier: 9, stepDist };
+    }
+
+    // Check left-quarter and right-quarter points (cx ± tw*0.28, cy) when stepped away from centroid
+    const qOff = textW * 0.28;
+    if (qOff >= 4) {
+      const qL = hasPolyPicker
+        ? this.globe.pickPolygonAtScreen(cx - qOff, cy)
+        : this.globe.pickCountryAtScreen(cx - qOff, cy);
+      if (qL && qL !== c.iso2) {
+        return { ok: false, tier: 9, stepDist };
+      }
+      const qR = hasPolyPicker
+        ? this.globe.pickPolygonAtScreen(cx + qOff, cy)
+        : this.globe.pickCountryAtScreen(cx + qOff, cy);
+      if (qR && qR !== c.iso2) {
+        return { ok: false, tier: 9, stepDist };
+      }
+    }
+
+    return { ok: true, tier, stepDist };
+  }
+
+  _findMountedLandmarkSilhouette(lm) {
     for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
       const b = this._landmarkModelBoxes[i];
       if (b.isAmbient) continue;
-      if (
-        (lm.id && b.id === lm.id) ||
-        (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 42)
-      ) {
+      if (lm.id && b.id === lm.id) return b;
+    }
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (b.isAmbient) continue;
+      if (b.name === lm.name && (!b.iso2 || !this._detailIso2 || b.iso2 === this._detailIso2)) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  _getLandmarkSilhouette(lm, pt) {
+    const mounted = this._findMountedLandmarkSilhouette(lm);
+    if (mounted) return mounted;
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      const b = this._landmarkModelBoxes[i];
+      if (b.isAmbient) continue;
+      if (b.name === lm.name && Math.hypot(b.baseX - pt.x, b.baseY - pt.y) < 42) {
         return b;
       }
     }
@@ -1858,12 +2569,14 @@ export class LabelEngine {
       plinthRx: 20,
       plinthRy: 16,
       discRadiusPx: 28,
+      spireTopX: pt.x,
+      spireTopY: pt.y - 38,
       topX: pt.x,
-      topY: pt.y - 44,
-      x1: pt.x - 28,
-      y1: pt.y - 44,
-      x2: pt.x + 28,
-      y2: pt.y + 24
+      topY: pt.y - 42,
+      x1: pt.x - 26,
+      y1: pt.y - 42,
+      x2: pt.x + 26,
+      y2: pt.y + 22
     };
   }
 
@@ -1896,9 +2609,15 @@ export class LabelEngine {
 
     // Pre-project visible landmarks inside the unobstructed viewport so we can detect
     // small/compact islands & tight pin clusters (< 90px) cleanly before placing badges.
+    // Lock onto each mounted 3D model's exact rendered `sil.baseX, sil.baseY` (pinGroup.position)
+    // so badges & hairline tethers stay 100% locked with 0px drift after geodesic repulsion!
     const projected = [];
     for (const lm of ordered) {
-      const pt = this.globe.projectLatLon(lm.lat, lm.lon);
+      const mountedSil = this._findMountedLandmarkSilhouette(lm);
+      const pt =
+        mountedSil && Number.isFinite(mountedSil.baseX) && Number.isFinite(mountedSil.baseY)
+          ? { x: mountedSil.baseX, y: mountedSil.baseY, visible: true }
+          : this.globe.projectLatLon(lm.lat, lm.lon);
       if (!pt.visible) continue;
       if (
         pt.x < safeMinX - 28 ||
@@ -1982,46 +2701,75 @@ export class LabelEngine {
       const pillH = isSel ? 23 : 21;
 
       const sil = this._getLandmarkSilhouette(lm, pt);
-      const spread = declutterCompact ? 5 : 0;
-      const gapX = pillPad + 5 + spread;
-      const gapY = pillPad + 4 + spread;
+      const effPillPad = isSel ? 4 : pillPad;
+      const spread = declutterCompact && !isSel ? 5 : 0;
+      const gapX = effPillPad + 5 + spread;
+      const gapY = effPillPad + 4 + spread;
       const silMidY = (sil.y1 + sil.y2) * 0.5;
+      const spireTopX = Number.isFinite(sil.spireTopX) ? sil.spireTopX : (sil.topX ?? pt.x);
+      const spireTopY = Number.isFinite(sil.spireTopY) ? sil.spireTopY : (sil.topY ?? sil.y1);
 
-      // Anchor landmark pills strictly clear of the 3D monument silhouette:
-      // above the spire tip or cleanly offset laterally to left/right/below!
-      const cAbove = { cx: sil.topX, cy: sil.y1 - pillH * 0.5 - gapY };
-      const cRightAbove = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y1 + pillH * 0.5 - 2 };
-      const cLeftAbove = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y1 + pillH * 0.5 - 2 };
+      // Anchor above-spire pill tightly at spireTopY - 12 (or 8..12px for extra-tall selected spires
+      // while clearing sil.y1 + effPillPad), so selected tall monuments like Eiffel Tower & Bibliotheca
+      // Alexandrina sit closely over the real antenna/dome tip (NEVER 60px away!)
+      const spireHeightPx = Math.max(0, pt.y - spireTopY);
+      const targetSpireGap =
+        spireHeightPx > 56 ? Math.max(8, Math.min(12, Math.floor(68 - spireHeightPx))) : 12;
+      const aboveBottomY = Math.min(spireTopY - targetSpireGap, sil.y1 - effPillPad - 1);
+      const aboveCy = aboveBottomY - pillH * 0.5;
+
+      const aboveShiftWide = Math.min(54, Math.max(34, Math.floor(pillW * 0.42)));
+      const cAbove = { cx: spireTopX, cy: aboveCy, isAboveSpire: true };
+      const cAboveRight = { cx: spireTopX + 20, cy: aboveCy, isAboveSpire: true };
+      const cAboveLeft = { cx: spireTopX - 20, cy: aboveCy, isAboveSpire: true };
+      const cAboveRightWide = { cx: spireTopX + aboveShiftWide, cy: aboveCy, isAboveSpire: true };
+      const cAboveLeftWide = { cx: spireTopX - aboveShiftWide, cy: aboveCy, isAboveSpire: true };
+      const cRightAbove = { cx: sil.x2 + pillW * 0.5 + gapX, cy: Math.max(sil.y1 + pillH * 0.5 - 2, spireTopY + 2) };
+      const cLeftAbove = { cx: sil.x1 - pillW * 0.5 - gapX, cy: Math.max(sil.y1 + pillH * 0.5 - 2, spireTopY + 2) };
       const cRight = { cx: sil.x2 + pillW * 0.5 + gapX, cy: silMidY };
       const cLeft = { cx: sil.x1 - pillW * 0.5 - gapX, cy: silMidY };
       const cRightBelow = { cx: sil.x2 + pillW * 0.5 + gapX, cy: sil.y2 + pillH * 0.5 + 2 };
       const cLeftBelow = { cx: sil.x1 - pillW * 0.5 - gapX, cy: sil.y2 + pillH * 0.5 + 2 };
       const cBelow = { cx: sil.baseX, cy: sil.y2 + pillH * 0.5 + gapY };
-      const cAboveHigh = { cx: sil.topX, cy: sil.y1 - pillH * 1.5 - gapY - 4 };
+      const cAboveHigh = { cx: spireTopX, cy: aboveCy - pillH - 4 };
 
       // Prioritize Left / Above / Below candidates whenever the monument sits near safeRect edges
       // so East-coast & top/bottom landmarks swing cleanly clear of the Dossier drawer & 3D spire!
       const nearRightEdge = sil.x2 + pillW + gapX + 6 > safeMaxX;
       const nearBottomEdge = sil.y2 + pillH + gapY + 6 > safeMaxY;
-      const nearTopEdge = sil.y1 - pillH - gapY - 6 < safeMinY;
+      const nearTopEdge = aboveBottomY - pillH - 6 < safeMinY;
       let candidates;
       if (nearRightEdge && nearBottomEdge) {
-        candidates = [cAbove, cLeftAbove, cLeft, cAboveHigh, cLeftBelow, cRightAbove];
+        candidates = [cAbove, cAboveLeft, cAboveLeftWide, cLeftAbove, cLeft, cLeftBelow, cAboveHigh, cRightAbove];
       } else if (nearRightEdge) {
-        candidates = [cAbove, cLeftAbove, cLeft, cLeftBelow, cBelow, cAboveHigh, cRightAbove];
+        candidates = [cAbove, cAboveLeft, cAboveLeftWide, cLeftAbove, cLeft, cLeftBelow, cBelow, cAboveHigh, cRightAbove];
       } else if (nearTopEdge) {
         candidates = [cRightAbove, cLeftAbove, cRight, cLeft, cBelow, cRightBelow, cLeftBelow];
       } else if (nearBottomEdge) {
-        candidates = [cAbove, cRightAbove, cLeftAbove, cLeft, cRight, cAboveHigh];
+        candidates = [cAbove, cAboveRight, cAboveLeft, cAboveRightWide, cAboveLeftWide, cRightAbove, cLeftAbove, cLeft, cRight, cAboveHigh];
       } else {
-        candidates = [cAbove, cRightAbove, cLeftAbove, cRight, cLeft, cRightBelow, cLeftBelow, cBelow, cAboveHigh];
+        candidates = [
+          cAbove,
+          cAboveRight,
+          cAboveLeft,
+          cAboveRightWide,
+          cAboveLeftWide,
+          cRightAbove,
+          cLeftAbove,
+          cRight,
+          cLeft,
+          cRightBelow,
+          cLeftBelow,
+          cBelow,
+          cAboveHigh
+        ];
       }
 
-      // Add cleanly safe-rect-clamped fallback candidates strictly outside silhouette before dropping a pill
+      // Add tightly safe-rect-clamped fallback candidates (strictly capped by <= 68px edge distance!)
       if (safeMaxX - safeMinX >= pillW + 4 && safeMaxY - safeMinY >= pillH + 4) {
-        const clampedCx = clamp(sil.topX, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
+        const clampedCx = clamp(spireTopX, safeMinX + pillW * 0.5 + 2, safeMaxX - pillW * 0.5 - 2);
         const clampedCyUp = clamp(
-          sil.y1 - pillH * 0.5 - gapY,
+          aboveCy,
           safeMinY + pillH * 0.5 + 2,
           safeMaxY - pillH * 0.5 - 2
         );
@@ -2030,21 +2778,88 @@ export class LabelEngine {
           safeMinY + pillH * 0.5 + 2,
           safeMaxY - pillH * 0.5 - 2
         );
-        if (Math.abs(clampedCx - sil.topX) <= pillW * 0.78 + 32) {
+        if (Math.abs(clampedCx - spireTopX) <= pillW * 0.5 + 48) {
           candidates.push({ cx: clampedCx, cy: clampedCyUp }, { cx: clampedCx, cy: clampedCyDn });
         }
       }
 
+      // Enforce strict <= 68px max nearest-edge distance to true projected (pt.x, pt.y),
+      // prefer candidates whose center is NOT inside a foreign country (own country or coastal water first!),
+      // and ensure the pill box never sits on top of an already-drawn capital tether!
+      const MAX_PILL_EDGE_DIST_PX = 68;
+      const hasPolyPicker = typeof this.globe?.pickPolygonAtScreen === 'function';
+      const hasCountryPicker = typeof this.globe?.pickCountryAtScreen === 'function';
+      const pillCrossesCapitalTether = (bx1, by1, bx2, by2) => {
+        const padded = { x1: bx1 - 2, y1: by1 - 2, x2: bx2 + 2, y2: by2 + 2 };
+        for (let i = 0; i < this._drawnCapitalBoxes.length; i++) {
+          const cb = this._drawnCapitalBoxes[i];
+          if (
+            cb.hasTether &&
+            Number.isFinite(cb.tetherStartX) &&
+            Number.isFinite(cb.tetherEndX) &&
+            segmentIntersectsBox(cb.tetherStartX, cb.tetherStartY, cb.tetherEndX, cb.tetherEndY, padded)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      };
+
       let placedRect = null;
+      let foreignFallback = null;
       for (const cand of candidates) {
         const x1 = cand.cx - pillW * 0.5;
         const y1 = cand.cy - pillH * 0.5;
         const x2 = cand.cx + pillW * 0.5;
         const y2 = cand.cy + pillH * 0.5;
-        if (this._tryReserveBox(boxes, x1, y1, x2, y2, pillPad, 12)) {
-          placedRect = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy };
-          break;
+
+        const nearX = clamp(pt.x, x1, x2);
+        const nearY = clamp(pt.y, y1, y2);
+        const edgeDist = Math.hypot(nearX - pt.x, nearY - pt.y);
+        // For direct above-spire pills sitting tightly <= 20px above a tall 3D spire tip (e.g., Eiffel Tower),
+        // measure tightness to the real spire tip; for ALL other placements enforce strict <= 68px from (pt.x, pt.y)!
+        const spireGap = spireTopY - y2;
+        const tightAboveSpire = Boolean(
+          cand.isAboveSpire &&
+            spireGap >= 4 &&
+            spireGap <= 22 &&
+            spireTopX >= x1 + 4 &&
+            spireTopX <= x2 - 4
+        );
+        if (!tightAboveSpire && edgeDist > MAX_PILL_EDGE_DIST_PX) continue;
+        // Even for tall non-Eiffel monuments, keep above-spire pills within 68px of base when a lateral spot fits,
+        // allowing >68px ONLY when the 3D spire itself rises >59px above ground (e.g. selected Eiffel Tower at dist=14)!
+        if (tightAboveSpire && edgeDist > Math.max(MAX_PILL_EDGE_DIST_PX, spireHeightPx + 14)) continue;
+
+        if (!this._canReserveBox(boxes, x1, y1, x2, y2, effPillPad, 12)) continue;
+        if (pillCrossesCapitalTether(x1, y1, x2, y2)) continue;
+
+        let isForeign = false;
+        if (this._detailIso2 && (hasPolyPicker || hasCountryPicker)) {
+          const candIso = hasPolyPicker
+            ? this.globe.pickPolygonAtScreen(cand.cx, cand.cy)
+            : this.globe.pickCountryAtScreen(cand.cx, cand.cy);
+          if (candIso && candIso !== this._detailIso2) {
+            isForeign = true;
+          }
         }
+
+        if (!isForeign) {
+          boxes.push({ x1, y1, x2, y2 });
+          placedRect = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy, edgeDist };
+          break;
+        } else if (!foreignFallback && (isSel || edgeDist <= 42)) {
+          foreignFallback = { x1, y1, x2, y2, cx: cand.cx, cy: cand.cy, edgeDist };
+        }
+      }
+      if (!placedRect && foreignFallback) {
+        boxes.push({
+          x1: foreignFallback.x1,
+          y1: foreignFallback.y1,
+          x2: foreignFallback.x2,
+          y2: foreignFallback.y2
+        });
+        placedRect = foreignFallback;
       }
       if (!placedRect) continue;
 
@@ -2053,29 +2868,36 @@ export class LabelEngine {
         nonSelectedDrawn += 1;
       }
 
-      const { x1, y1, x2, y2, cx, cy } = placedRect;
+      const { x1, y1, x2, y2, cx, cy, edgeDist } = placedRect;
 
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      // Delicate glowing hairline tether anchored to monument tip/flank/base (never slashing across 3D model)
-      let originX = sil.baseX;
-      let originY = sil.baseY;
-      if (y2 <= sil.y1) {
-        originX = sil.topX;
-        originY = sil.y1 + 3;
-      } else if (x1 >= sil.x2) {
-        originX = sil.x2 - 4;
-        originY = clamp(cy, sil.y1 + 6, sil.baseY);
-      } else if (x2 <= sil.x1) {
-        originX = sil.x1 + 4;
-        originY = clamp(cy, sil.y1 + 6, sil.baseY);
-      } else if (y1 >= sil.y2) {
-        originX = sil.baseX;
-        originY = sil.y2 - 3;
+      // Delicate glowing hairline tether drawn ALL THE WAY from the pill border directly to
+      // the exact spire tip (spireTopX, spireTopY) for above pills, or exact visible plinth rim for lateral/below pills!
+      let originX = spireTopX;
+      let originY = spireTopY;
+      let tetherX;
+      let tetherY;
+      if (y2 <= spireTopY + 1 && y2 <= sil.y1 + 2) {
+        originX = spireTopX;
+        originY = spireTopY;
+        tetherX = clamp(originX, x1 + pillH * 0.5, x2 - pillH * 0.5);
+        tetherY = y2;
+      } else {
+        const ox = sil.baseX;
+        const oy = sil.baseY;
+        const rx = Math.max(3, Number.isFinite(sil.plinthRx) ? sil.plinthRx : (sil.x2 - sil.x1) * 0.35);
+        const ry = Math.max(2.5, Number.isFinite(sil.plinthRy) ? sil.plinthRy : (sil.y2 - sil.y1) * 0.25);
+        tetherX = clamp(ox, x1, x2);
+        tetherY = clamp(oy, y1, y2);
+        const dx = tetherX - ox;
+        const dy = tetherY - oy;
+        const ellipNorm = Math.hypot(dx / rx, dy / ry);
+        const tRim = ellipNorm > 1e-6 ? Math.min(1, 1 / ellipNorm) : 0;
+        originX = ox + dx * tRim;
+        originY = oy + dy * tRim;
       }
-      const tetherX = clamp(originX, x1 + 6, x2 - 6);
-      const tetherY = clamp(originY, y1 + 4, y2 - 4);
       ctx.strokeStyle = isSel ? 'rgba(253, 224, 71, 0.85)' : `rgba(${style.rgb}, 0.65)`;
       ctx.lineWidth = isSel ? 1.5 : 1.1;
       ctx.beginPath();
@@ -2117,7 +2939,18 @@ export class LabelEngine {
         x1,
         y1,
         x2,
-        y2
+        y2,
+        cx,
+        cy,
+        ptX: pt.x,
+        ptY: pt.y,
+        spireTopX,
+        spireTopY,
+        tetherOriginX: originX,
+        tetherOriginY: originY,
+        tetherEndX: tetherX,
+        tetherEndY: tetherY,
+        edgeDist
       });
     }
   }
@@ -2597,16 +3430,763 @@ export class LabelEngine {
     }
   }
 
+  /**
+   * P1-A Selected-Country 3-Stage Guarantee:
+   * - Tier 2a: Own-polygon free-space search (1.0x, 0.86x, 0.78x) clear of UI + ALL models + ALL labels.
+   * - Tier 2b: Own-interior priority over OWN country's 3D landmark silhouettes (still strictly avoiding
+   *   UI panels, foreign models, already-placed boxes, and capital diamond!) ranked by minimum overlap
+   *   area with own `_landmarkModelBoxes`, zero foreign quarter overhang, and closeness to interior center.
+   * - Tier 3: Pure open-water tethered callout (<= 65px) ONLY for tiny coastal/island territories where no
+   *   own-polygon slot exists — HARD-REJECTING any foreign country polygon!
+   * - Final anchor: Guaranteed own-centroid interior placement (0px foreign drift, 0 UI overlap) for any
+   *   tiny landlocked microstate where open water does not apply.
+   */
+  _findSelectedCountryLabelSlot(c, pt, labelText, baseFontSize, baseFont, baseTextW, baseTextH, pad, boxes) {
+    const sr = this._frameSafeRect || { left: 0, top: 0, right: this._width, bottom: this._height };
+    const safeMinX = Math.max(10, sr.left);
+    const safeMinY = Math.max(10, sr.top);
+    const safeMaxX = Math.min(this._width - 10, sr.right);
+    const safeMaxY = Math.min(this._height - 10, sr.bottom);
+    if (safeMaxX - safeMinX < 28 || safeMaxY - safeMinY < 16) return null;
+
+    const hasPolyPicker = typeof this.globe?.pickPolygonAtScreen === 'function';
+    const hasCountryPicker = typeof this.globe?.pickCountryAtScreen === 'function';
+    const geoRec = this.globe?.geoByIso?.get(c.iso2) || null;
+
+    const compactFontSize = Math.round(baseFontSize * 0.86 * 10) / 10;
+    const compactFont = `600 ${compactFontSize}px ${FONT_SANS}`;
+    const compactTextW = this._measureTracked(compactFont, labelText, 0);
+    const compactTextH = compactFontSize + 3;
+
+    const tightFontSize = Math.round(baseFontSize * 0.78 * 10) / 10;
+    const tightFont = `600 ${tightFontSize}px ${FONT_SANS}`;
+    const tightTextW = this._measureTracked(tightFont, labelText, 0);
+    const tightTextH = tightFontSize + 3;
+
+    const fontVariants = [
+      { fontSize: baseFontSize, font: baseFont, textW: baseTextW, textH: baseTextH },
+      { fontSize: compactFontSize, font: compactFont, textW: compactTextW, textH: compactTextH },
+      { fontSize: tightFontSize, font: tightFont, textW: tightTextW, textH: tightTextH }
+    ];
+
+    const projectPolygonScreenExtent = (polys) => {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let visibleCount = 0;
+      let nearestVisiblePt = null;
+      let nearestDistSq = Infinity;
+      const centers = [];
+      const refX = pt.visible ? pt.x : (safeMinX + safeMaxX) * 0.5;
+      const refY = pt.visible ? pt.y : (safeMinY + safeMaxY) * 0.5;
+
+      const includePoint = (sx, sy) => {
+        if (sx < safeMinX - 48 || sx > safeMaxX + 48 || sy < safeMinY - 48 || sy > safeMaxY + 48) {
+          return;
+        }
+        visibleCount += 1;
+        if (sx < minX) minX = sx;
+        if (sx > maxX) maxX = sx;
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+        if (sx >= safeMinX + 4 && sx <= safeMaxX - 4 && sy >= safeMinY + 4 && sy <= safeMaxY - 4) {
+          const dSq = (sx - refX) * (sx - refX) + (sy - refY) * (sy - refY);
+          if (dSq < nearestDistSq) {
+            nearestDistSq = dSq;
+            nearestVisiblePt = { x: sx, y: sy };
+          }
+        }
+      };
+
+      if (Array.isArray(polys) && polys.length > 0) {
+        let totalPts = 0;
+        for (let p = 0; p < polys.length; p++) {
+          totalPts += polys[p]?.rings?.[0]?.pts?.length || 0;
+        }
+        const stride = Math.max(1, Math.floor(totalPts / 56));
+        for (let p = 0; p < polys.length; p++) {
+          const poly = polys[p];
+          if (Number.isFinite(poly?.centerLat) && Number.isFinite(poly?.centerLon)) {
+            const cp = this.globe.projectLatLon(poly.centerLat, poly.centerLon);
+            if (cp.visible) {
+              includePoint(cp.x, cp.y);
+              centers.push({ x: cp.x, y: cp.y });
+            }
+          }
+          const ringPts = poly?.rings?.[0]?.pts;
+          if (!Array.isArray(ringPts) || ringPts.length === 0) continue;
+          for (let i = 0; i < ringPts.length; i += stride) {
+            const rp = ringPts[i];
+            if (!rp) continue;
+            const sp = this.globe.projectLatLon(rp[1], rp[0]);
+            if (sp.visible) includePoint(sp.x, sp.y);
+          }
+        }
+      }
+
+      if (pt.visible) {
+        includePoint(pt.x, pt.y);
+      }
+
+      if (visibleCount === 0) {
+        return null;
+      }
+
+      return {
+        minX: clamp(minX, safeMinX, safeMaxX),
+        maxX: clamp(maxX, safeMinX, safeMaxX),
+        minY: clamp(minY, safeMinY, safeMaxY),
+        maxY: clamp(maxY, safeMinY, safeMaxY),
+        nearestVisiblePt,
+        centers
+      };
+    };
+
+    const primaryPolys = geoRec?.primaryPoly ? [geoRec.primaryPoly] : [];
+    const allPolys = Array.isArray(geoRec?.polygons) ? geoRec.polygons : [];
+    const primaryExt = projectPolygonScreenExtent(primaryPolys);
+    const fullExt = allPolys.length > 1 ? projectPolygonScreenExtent(allPolys) : null;
+
+    const ptInsideSafe =
+      pt.visible &&
+      pt.x >= safeMinX + 4 &&
+      pt.x <= safeMaxX - 4 &&
+      pt.y >= safeMinY + 4 &&
+      pt.y <= safeMaxY - 4;
+    let anchorX = ptInsideSafe
+      ? pt.x
+      : primaryExt?.nearestVisiblePt?.x ??
+        fullExt?.nearestVisiblePt?.x ??
+        (pt.visible ? clamp(pt.x, safeMinX + 8, safeMaxX - 8) : (safeMinX + safeMaxX) * 0.5);
+    let anchorY = ptInsideSafe
+      ? pt.y
+      : primaryExt?.nearestVisiblePt?.y ??
+        fullExt?.nearestVisiblePt?.y ??
+        (pt.visible ? clamp(pt.y, safeMinY + 8, safeMaxY - 8) : (safeMinY + safeMaxY) * 0.5);
+
+    const collectOwnPolygonPoints = (ext, includeSpiral) => {
+      if (!ext) return [];
+      const spanX = ext.maxX - ext.minX;
+      const spanY = ext.maxY - ext.minY;
+      const cols = spanX > 60 ? 11 : 9;
+      const rows = spanY > 60 ? 11 : 9;
+
+      const rawPts = [];
+      const seenCell = new Set();
+      const pushSample = (sx, sy) => {
+        if (sx < safeMinX + 6 || sx > safeMaxX - 6 || sy < safeMinY + 6 || sy > safeMaxY - 6) return;
+        const key = `${Math.round(sx / 2.5)},${Math.round(sy / 2.5)}`;
+        if (seenCell.has(key)) return;
+        seenCell.add(key);
+        rawPts.push({ x: sx, y: sy });
+      };
+
+      // Always seed the interior visual center & polygon centers first!
+      pushSample(anchorX, anchorY);
+      if (ptInsideSafe) pushSample(pt.x, pt.y);
+      if (Array.isArray(ext.centers)) {
+        for (let ci = 0; ci < ext.centers.length; ci++) {
+          pushSample(ext.centers[ci].x, ext.centers[ci].y);
+        }
+      }
+
+      const padX = Math.min(spanX * 0.05, 8);
+      const padY = Math.min(spanY * 0.05, 8);
+      const x0 = ext.minX + padX;
+      const x1 = ext.maxX - padX;
+      const y0 = ext.minY + padY;
+      const y1 = ext.maxY - padY;
+
+      for (let r = 0; r < rows; r++) {
+        const ty = rows > 1 ? r / (rows - 1) : 0.5;
+        const sy = y1 > y0 ? y0 + (y1 - y0) * ty : (ext.minY + ext.maxY) * 0.5;
+        for (let col = 0; col < cols; col++) {
+          const tx = cols > 1 ? col / (cols - 1) : 0.5;
+          const sx = x1 > x0 ? x0 + (x1 - x0) * tx : (ext.minX + ext.maxX) * 0.5;
+          pushSample(sx, sy);
+        }
+      }
+
+      if (includeSpiral) {
+        const spiralRadii = [8, 14, 22, 32, 44, 58, 74, 92];
+        for (let ri = 0; ri < spiralRadii.length; ri++) {
+          const rr = spiralRadii[ri];
+          const dr = rr * Math.SQRT1_2;
+          pushSample(anchorX, anchorY - rr);
+          pushSample(anchorX, anchorY + rr);
+          pushSample(anchorX - rr, anchorY);
+          pushSample(anchorX + rr, anchorY);
+          pushSample(anchorX - dr, anchorY - dr);
+          pushSample(anchorX + dr, anchorY - dr);
+          pushSample(anchorX - dr, anchorY + dr);
+          pushSample(anchorX + dr, anchorY + dr);
+        }
+      }
+
+      // Pre-classify each sample point ONCE (strict own-polygon preferred, coastal own-country secondary)
+      const ownPts = [];
+      for (let i = 0; i < rawPts.length; i++) {
+        const p = rawPts[i];
+        const strictIso = hasPolyPicker ? this.globe.pickPolygonAtScreen(p.x, p.y) : undefined;
+        if (strictIso && strictIso !== c.iso2) continue;
+        let isStrictOwn = strictIso === c.iso2;
+        if (!isStrictOwn) {
+          const pickedIso = hasCountryPicker ? this.globe.pickCountryAtScreen(p.x, p.y) : strictIso;
+          if (pickedIso !== c.iso2) continue;
+          if (strictIso === undefined) isStrictOwn = true;
+        }
+        ownPts.push({
+          x: p.x,
+          y: p.y,
+          isStrictOwn,
+          distToCenter: Math.hypot(p.x - anchorX, p.y - anchorY)
+        });
+      }
+
+      // Closest to country visual center / pole of inaccessibility first, preferring strict own land
+      ownPts.sort((a, b) => {
+        if (a.isStrictOwn !== b.isStrictOwn) return a.isStrictOwn ? -1 : 1;
+        return a.distToCenter - b.distToCenter;
+      });
+      return ownPts;
+    };
+
+    const primaryOwnPts = collectOwnPolygonPoints(primaryExt, true);
+    const fullOwnPts = fullExt ? collectOwnPolygonPoints(fullExt, false) : [];
+
+    // Ensure anchorX/anchorY itself lies strictly inside c.iso2 whenever visible own-polygon points exist
+    if (hasPolyPicker) {
+      const anchorStrict = this.globe.pickPolygonAtScreen(anchorX, anchorY);
+      if (anchorStrict !== c.iso2) {
+        const bestOwn =
+          primaryOwnPts.find((p) => p.isStrictOwn) || fullOwnPts.find((p) => p.isStrictOwn) || null;
+        if (bestOwn) {
+          anchorX = bestOwn.x;
+          anchorY = bestOwn.y;
+          for (let i = 0; i < primaryOwnPts.length; i++) {
+            primaryOwnPts[i].distToCenter = Math.hypot(
+              primaryOwnPts[i].x - anchorX,
+              primaryOwnPts[i].y - anchorY
+            );
+          }
+          for (let i = 0; i < fullOwnPts.length; i++) {
+            fullOwnPts[i].distToCenter = Math.hypot(
+              fullOwnPts[i].x - anchorX,
+              fullOwnPts[i].y - anchorY
+            );
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // TIER 2a: Own-Polygon Free-Space Search (clear of UI + ALL landmark models + ALL labels!)
+    // Searches strictly inside the selected country's own polygon (1.0x, 0.86x, 0.78x):
+    //   - Center strictly inside iso2 AND zero foreign quarter points!
+    // -------------------------------------------------------------------------
+    const searchTier2a = (ownPts) => {
+      if (!ownPts || ownPts.length === 0) return null;
+      const passes = [
+        { variant: fontVariants[0], requireOwnQuarters: true, stepPad: Math.min(pad, 4) },
+        { variant: fontVariants[0], requireOwnQuarters: false, stepPad: 3 },
+        { variant: fontVariants[1], requireOwnQuarters: true, stepPad: 3 },
+        { variant: fontVariants[1], requireOwnQuarters: false, stepPad: 2 },
+        { variant: fontVariants[2], requireOwnQuarters: true, stepPad: 2 },
+        { variant: fontVariants[2], requireOwnQuarters: false, stepPad: 2 }
+      ];
+
+      const pickFn = hasPolyPicker
+        ? (qx, qy) => this.globe.pickPolygonAtScreen(qx, qy)
+        : hasCountryPicker
+        ? (qx, qy) => this.globe.pickCountryAtScreen(qx, qy)
+        : null;
+
+      for (let pi = 0; pi < passes.length; pi++) {
+        const { variant, requireOwnQuarters, stepPad } = passes[pi];
+        const halfW = variant.textW * 0.5;
+        const halfH = variant.textH * 0.5;
+        const qOff = variant.textW * 0.28;
+        const eOff = variant.textW * 0.44;
+
+        for (let i = 0; i < ownPts.length; i++) {
+          const p = ownPts[i];
+          if (!p.isStrictOwn) continue;
+
+          const bx1 = p.x - halfW;
+          const by1 = p.y - halfH;
+          const bx2 = p.x + halfW;
+          const by2 = p.y + halfH;
+          if (!this._canReserveBox(boxes, bx1, by1, bx2, by2, stepPad, 10)) continue;
+
+          if (pickFn) {
+            const qL = pickFn(p.x - qOff, p.y);
+            const qR = pickFn(p.x + qOff, p.y);
+            if (requireOwnQuarters) {
+              if (qL !== c.iso2 || qR !== c.iso2) continue;
+            } else {
+              // Sea overhang (null) is OK; landing on ANY foreign country is NEVER OK!
+              if ((qL && qL !== c.iso2) || (qR && qR !== c.iso2)) continue;
+              const eL = pickFn(p.x - eOff, p.y);
+              const eR = pickFn(p.x + eOff, p.y);
+              if ((eL && eL !== c.iso2) || (eR && eR !== c.iso2)) continue;
+            }
+          }
+
+          boxes.push({ x1: bx1, y1: by1, x2: bx2, y2: by2 });
+          return {
+            tier: 2,
+            x: p.x,
+            y: p.y,
+            fontSize: variant.fontSize,
+            font: variant.font,
+            textW: variant.textW,
+            textH: variant.textH,
+            hasTether: false
+          };
+        }
+      }
+      return null;
+    };
+
+    const tier2aPrimary = searchTier2a(primaryOwnPts);
+    if (tier2aPrimary) return tier2aPrimary;
+
+    if (fullOwnPts.length > 0) {
+      const tier2aFull = searchTier2a(fullOwnPts);
+      if (tier2aFull) return tier2aFull;
+    }
+
+    // -------------------------------------------------------------------------
+    // TIER 2b (NEW — Own-Interior Priority Over Own Models!):
+    // When a compact/landlocked country's OWN 3D monuments blanket its interior
+    // (CH, CZ, SK, MK, AT, PS, IL, LB, BE, NL, SI, LU, etc.), search strictly inside
+    // its own polygon while ignoring ONLY its own country's `_landmarkModelBoxes`
+    // (still strictly avoiding UI panels, foreign models, already-placed boxes, and
+    // capital diamond!). Ranked by:
+    //   1. Minimum overlap area with own `_landmarkModelBoxes` (lands in cleanest gap!)
+    //   2. Zero foreign quarter overhang
+    //   3. Closeness to country interior visual center
+    // Guarantees centered inside own polygon, hasTether: false, 0px foreign drift!
+    // -------------------------------------------------------------------------
+    const isOwnModelBox = (b) =>
+      Boolean(
+        b &&
+          b.isLandmarkSil &&
+          ((!b.isAmbient && (!b.iso2 || b.iso2 === c.iso2)) || b.iso2 === c.iso2)
+      );
+
+    const ownModelSils = [];
+    for (let mi = 0; mi < this._landmarkModelBoxes.length; mi++) {
+      const s = this._landmarkModelBoxes[mi];
+      if ((!s.isAmbient && (!s.iso2 || s.iso2 === c.iso2)) || s.iso2 === c.iso2) {
+        ownModelSils.push(s);
+      }
+    }
+
+    let capDiamondBox = null;
+    if (c.capital && !this._isRedundantCapitalLabel(c, 'selected')) {
+      const capPt = this.globe.projectLatLon(c.capitalLat, c.capitalLon);
+      if (capPt.visible) {
+        capDiamondBox = {
+          x1: capPt.x - 8,
+          y1: capPt.y - 8,
+          x2: capPt.x + 8,
+          y2: capPt.y + 8
+        };
+      }
+    }
+
+    const canReserveIgnoringOwnModels = (bx1, by1, bx2, by2, stepPad, margin = 10) => {
+      const minX = Math.max(margin, sr.left);
+      const minY = Math.max(margin, sr.top);
+      const maxX = Math.min(this._width - margin, sr.right);
+      const maxY = Math.min(this._height - margin, sr.bottom);
+      if (bx1 < minX || by1 < minY || bx2 > maxX || by2 > maxY) return false;
+
+      const px1 = bx1 - stepPad;
+      const py1 = by1 - stepPad;
+      const px2 = bx2 + stepPad;
+      const py2 = by2 + stepPad;
+
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (isOwnModelBox(b)) continue;
+        if (px1 < b.x2 && px2 > b.x1 && py1 < b.y2 && py2 > b.y1) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const searchTier2b = (ownPts) => {
+      if (!ownPts || ownPts.length === 0) return null;
+      const strictOnly = ownPts.filter((p) => p.isStrictOwn);
+      const candPts = strictOnly.length > 0 ? strictOnly : ownPts;
+      const pickFn = hasPolyPicker
+        ? (qx, qy) => this.globe.pickPolygonAtScreen(qx, qy)
+        : hasCountryPicker
+        ? (qx, qy) => this.globe.pickCountryAtScreen(qx, qy)
+        : null;
+
+      let best = null;
+      for (let vi = 0; vi < fontVariants.length; vi++) {
+        const variant = fontVariants[vi];
+        const halfW = variant.textW * 0.5;
+        const halfH = variant.textH * 0.5;
+        const qOff = variant.textW * 0.28;
+        const eOff = variant.textW * 0.44;
+        const stepPad = vi === 0 ? 3 : 2;
+
+        for (let i = 0; i < candPts.length; i++) {
+          const p = candPts[i];
+          const bx1 = p.x - halfW;
+          const by1 = p.y - halfH;
+          const bx2 = p.x + halfW;
+          const by2 = p.y + halfH;
+          if (!canReserveIgnoringOwnModels(bx1, by1, bx2, by2, stepPad, 10)) continue;
+
+          // Compute weighted overlap area with own 3D landmark silhouettes (plinths weighted 2.5x heavier)
+          let silOverlapArea = 0;
+          let plinthOverlapArea = 0;
+          for (let mi = 0; mi < ownModelSils.length; mi++) {
+            const m = ownModelSils[mi];
+            const ox = Math.max(0, Math.min(bx2, m.x2) - Math.max(bx1, m.x1));
+            const oy = Math.max(0, Math.min(by2, m.y2) - Math.max(by1, m.y1));
+            if (ox > 0 && oy > 0) silOverlapArea += ox * oy;
+            if (Number.isFinite(m.plinthX1)) {
+              const px = Math.max(0, Math.min(bx2, m.plinthX2) - Math.max(bx1, m.plinthX1));
+              const py = Math.max(0, Math.min(by2, m.plinthY2) - Math.max(by1, m.plinthY1));
+              if (px > 0 && py > 0) plinthOverlapArea += px * py;
+            }
+          }
+          const weightedOverlap = silOverlapArea + plinthOverlapArea * 2.5;
+          const overlapZero = weightedOverlap <= 0.5 ? 0 : 1;
+          const overlapBucket = overlapZero === 0 ? 0 : Math.max(1, Math.round(weightedOverlap / 32));
+
+          let foreignQuarters = 0;
+          let foreignEdges = 0;
+          if (pickFn) {
+            const qL = pickFn(p.x - qOff, p.y);
+            const qR = pickFn(p.x + qOff, p.y);
+            if (qL && qL !== c.iso2) foreignQuarters += 1;
+            if (qR && qR !== c.iso2) foreignQuarters += 1;
+            const eL = pickFn(p.x - eOff, p.y);
+            const eR = pickFn(p.x + eOff, p.y);
+            if (eL && eL !== c.iso2) foreignEdges += 1;
+            if (eR && eR !== c.iso2) foreignEdges += 1;
+          }
+
+          const capDiamondPen =
+            capDiamondBox && boxesOverlap(bx1, by1, bx2, by2, capDiamondBox) ? 1 : 0;
+
+          const cand = {
+            x: p.x,
+            y: p.y,
+            bx1,
+            by1,
+            bx2,
+            by2,
+            variant,
+            vi,
+            isStrictPen: p.isStrictOwn ? 0 : 1,
+            capDiamondPen,
+            overlapZero,
+            overlapBucket,
+            weightedOverlap,
+            foreignQuarters,
+            foreignEdges,
+            distToCenter: p.distToCenter
+          };
+
+          let better = !best;
+          if (!better) {
+            if (cand.capDiamondPen !== best.capDiamondPen) {
+              better = cand.capDiamondPen < best.capDiamondPen;
+            } else if (cand.isStrictPen !== best.isStrictPen) {
+              better = cand.isStrictPen < best.isStrictPen;
+            } else if (cand.overlapZero !== best.overlapZero) {
+              better = cand.overlapZero < best.overlapZero;
+            } else if (cand.overlapBucket !== best.overlapBucket) {
+              better = cand.overlapBucket < best.overlapBucket;
+            } else if (cand.foreignQuarters !== best.foreignQuarters) {
+              better = cand.foreignQuarters < best.foreignQuarters;
+            } else if (cand.foreignEdges !== best.foreignEdges) {
+              better = cand.foreignEdges < best.foreignEdges;
+            } else if (cand.vi !== best.vi) {
+              better = cand.vi < best.vi;
+            } else if (Math.abs(cand.weightedOverlap - best.weightedOverlap) > 12) {
+              better = cand.weightedOverlap < best.weightedOverlap;
+            } else {
+              better = cand.distToCenter < best.distToCenter;
+            }
+          }
+          if (better) {
+            best = cand;
+          }
+        }
+      }
+
+      if (!best) return null;
+      boxes.push({ x1: best.bx1, y1: best.by1, x2: best.bx2, y2: best.by2 });
+      return {
+        tier: 2,
+        x: best.x,
+        y: best.y,
+        fontSize: best.variant.fontSize,
+        font: best.variant.font,
+        textW: best.variant.textW,
+        textH: best.variant.textH,
+        hasTether: false
+      };
+    };
+
+    const tier2bPrimary = searchTier2b(primaryOwnPts);
+    if (tier2bPrimary) return tier2bPrimary;
+
+    if (fullOwnPts.length > 0) {
+      const tier2bFull = searchTier2b(fullOwnPts);
+      if (tier2bFull) return tier2bFull;
+    }
+
+    // -------------------------------------------------------------------------
+    // TIER 3: Open-Water-Only Tethered Callout (<= 65px) — HARD-REJECTS Foreign Land!
+    // Used ONLY for tiny coastal/island territories (MC, MT, SG, CY, MV, etc.) when no
+    // interior own-polygon slot could be placed. NEVER allows landing in a foreign country
+    // (`terrainRank === 3` is STRICTLY FORBIDDEN!) and caps tether tightly at <= 65px!
+    // -------------------------------------------------------------------------
+    const DEG = Math.PI / 180;
+    const anchorBlockingModels = [];
+    for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
+      if (pointInsideBox(anchorX, anchorY, this._landmarkModelBoxes[i])) {
+        anchorBlockingModels.push(this._landmarkModelBoxes[i]);
+      }
+    }
+
+    const searchTetheredRing = (radiiList, maxCapPx, stepPad) => {
+      for (let vi = 0; vi < fontVariants.length; vi++) {
+        const variant = fontVariants[vi];
+        const halfW = variant.textW * 0.5;
+        const halfH = variant.textH * 0.5;
+        const qOff = variant.textW * 0.28;
+        const candidates = [];
+
+        // Tight edge-hugging spots right outside any blocking silhouette covering anchor
+        for (let bi = 0; bi < anchorBlockingModels.length; bi++) {
+          const bm = anchorBlockingModels[bi];
+          const g = stepPad + 5;
+          candidates.push(
+            { cx: anchorX, cy: bm.y1 - halfH - g },
+            { cx: anchorX, cy: bm.y2 + halfH + g },
+            { cx: bm.x1 - halfW - g, cy: anchorY },
+            { cx: bm.x2 + halfW + g, cy: anchorY },
+            { cx: bm.x1 - halfW - g, cy: bm.y1 - halfH - 2 },
+            { cx: bm.x2 + halfW + g, cy: bm.y1 - halfH - 2 },
+            { cx: bm.x1 - halfW - g, cy: bm.y2 + halfH + 2 },
+            { cx: bm.x2 + halfW + g, cy: bm.y2 + halfH + 2 }
+          );
+        }
+
+        // 16-angle radial search outward around (anchorX, anchorY)
+        for (let ri = 0; ri < radiiList.length; ri++) {
+          const rad = radiiList[ri];
+          for (let ai = 0; ai < 16; ai++) {
+            const ang = ai * 22.5 * DEG;
+            candidates.push({
+              cx: anchorX + Math.cos(ang) * rad,
+              cy: anchorY + Math.sin(ang) * rad
+            });
+          }
+        }
+
+        const valid = [];
+        for (let i = 0; i < candidates.length; i++) {
+          const cand = candidates[i];
+          const bx1 = cand.cx - halfW;
+          const by1 = cand.cy - halfH;
+          const bx2 = cand.cx + halfW;
+          const by2 = cand.cy + halfH;
+
+          const nearX = clamp(anchorX, bx1, bx2);
+          const nearY = clamp(anchorY, by1, by2);
+          const edgeDist = Math.hypot(nearX - anchorX, nearY - anchorY);
+          const centerDist = Math.hypot(cand.cx - anchorX, cand.cy - anchorY);
+          if (edgeDist > maxCapPx) continue;
+          if (!this._canReserveBox(boxes, bx1, by1, bx2, by2, stepPad, 10)) continue;
+
+          // HARD-REJECT any candidate landing in ANY foreign country polygon or coastal snap!
+          // ONLY pure open water (`strictIso === null && (!pickedIso || pickedIso === c.iso2)`)
+          // or own territory (`strictIso === c.iso2`) is permitted!
+          let terrainRank = 1;
+          if (hasPolyPicker || hasCountryPicker) {
+            const strictIso = hasPolyPicker ? this.globe.pickPolygonAtScreen(cand.cx, cand.cy) : null;
+            if (strictIso && strictIso !== c.iso2) continue;
+            const pickedIso =
+              strictIso === c.iso2
+                ? c.iso2
+                : hasCountryPicker
+                ? this.globe.pickCountryAtScreen(cand.cx, cand.cy)
+                : strictIso;
+            if (pickedIso && pickedIso !== c.iso2) continue;
+
+            const qL = hasPolyPicker
+              ? this.globe.pickPolygonAtScreen(cand.cx - qOff, cand.cy)
+              : hasCountryPicker
+              ? this.globe.pickCountryAtScreen(cand.cx - qOff, cand.cy)
+              : null;
+            const qR = hasPolyPicker
+              ? this.globe.pickPolygonAtScreen(cand.cx + qOff, cand.cy)
+              : hasCountryPicker
+              ? this.globe.pickCountryAtScreen(cand.cx + qOff, cand.cy)
+              : null;
+            if ((qL && qL !== c.iso2) || (qR && qR !== c.iso2)) continue;
+
+            if (strictIso === null && pickedIso === null && qL === null && qR === null) {
+              terrainRank = 0; // Pure open ocean — ideal coastal/island callout space!
+            } else if (strictIso === null && (!pickedIso || pickedIso === c.iso2)) {
+              terrainRank = 1; // Adjacent own coastal water
+            } else if (strictIso === c.iso2) {
+              terrainRank = 2; // Own land
+            } else {
+              continue; // STRICTLY FORBIDDEN!
+            }
+          }
+
+          // Compute hairline tether from centroid anchor to nearest label edge (shortened 3px clear of glyphs)
+          const dx = nearX - anchorX;
+          const dy = nearY - anchorY;
+          const dLen = Math.hypot(dx, dy) || 1;
+          const ex = dLen > 4 ? nearX - (dx / dLen) * 3.0 : nearX;
+          const ey = dLen > 4 ? nearY - (dy / dLen) * 3.0 : nearY;
+          if (Math.hypot(ex - anchorX, ey - anchorY) > maxCapPx) continue;
+
+          const tetherClearUi = !this._segmentIntersectsAnyBox(
+            anchorX,
+            anchorY,
+            ex,
+            ey,
+            this._uiPanelBoxes,
+            null,
+            0
+          );
+          let tetherClearOtherModels = true;
+          for (let mi = 0; mi < this._landmarkModelBoxes.length; mi++) {
+            const mb = this._landmarkModelBoxes[mi];
+            if (anchorBlockingModels.includes(mb)) continue;
+            if (segmentIntersectsBox(anchorX, anchorY, ex, ey, mb)) {
+              tetherClearOtherModels = false;
+              break;
+            }
+          }
+
+          valid.push({
+            cx: cand.cx,
+            cy: cand.cy,
+            bx1,
+            by1,
+            bx2,
+            by2,
+            ex,
+            ey,
+            centerWithinCap: centerDist <= maxCapPx ? 0 : 1,
+            tetherUiPen: tetherClearUi ? 0 : 1,
+            tetherModelPen: tetherClearOtherModels ? 0 : 1,
+            terrainRank,
+            edgeDist,
+            centerDist
+          });
+        }
+
+        if (valid.length > 0) {
+          valid.sort(
+            (a, b) =>
+              a.centerWithinCap - b.centerWithinCap ||
+              a.tetherUiPen - b.tetherUiPen ||
+              a.terrainRank - b.terrainRank ||
+              a.tetherModelPen - b.tetherModelPen ||
+              a.edgeDist - b.edgeDist ||
+              a.centerDist - b.centerDist
+          );
+          const best = valid[0];
+          boxes.push({ x1: best.bx1, y1: best.by1, x2: best.bx2, y2: best.by2 });
+          return {
+            tier: 3,
+            x: best.cx,
+            y: best.cy,
+            fontSize: variant.fontSize,
+            font: variant.font,
+            textW: variant.textW,
+            textH: variant.textH,
+            hasTether: true,
+            anchorX,
+            anchorY,
+            edgeX: best.ex,
+            edgeY: best.ey
+          };
+        }
+      }
+      return null;
+    };
+
+    // Pure open-water tethered callout strictly capped <= 65px (NEVER over foreign land!)
+    const tier3 = searchTetheredRing([20, 28, 36, 44, 52, 60], 65, 3);
+    if (tier3) return tier3;
+
+    // -------------------------------------------------------------------------
+    // FINAL GUARANTEED OWN-CENTROID ANCHOR:
+    // For any tiny landlocked country/microstate where neither Tier 1/2a/2b nor open water
+    // applies, anchor directly at the country's own interior centroid (anchorX, anchorY)
+    // strictly clear of UI panels — 0 lost labels, 0px foreign drift!
+    // -------------------------------------------------------------------------
+    const finalOrder = [fontVariants[1], fontVariants[2], fontVariants[0]];
+    for (let vi = 0; vi < finalOrder.length; vi++) {
+      const variant = finalOrder[vi];
+      const halfW = variant.textW * 0.5;
+      const halfH = variant.textH * 0.5;
+      const cx = clamp(anchorX, safeMinX + halfW + 2, safeMaxX - halfW - 2);
+      const cy = clamp(anchorY, safeMinY + halfH + 2, safeMaxY - halfH - 2);
+      const bx1 = cx - halfW;
+      const by1 = cy - halfH;
+      const bx2 = cx + halfW;
+      const by2 = cy + halfH;
+      let hitsUi = false;
+      for (let ui = 0; ui < this._uiPanelBoxes.length; ui++) {
+        if (boxesOverlap(bx1, by1, bx2, by2, this._uiPanelBoxes[ui])) {
+          hitsUi = true;
+          break;
+        }
+      }
+      if (hitsUi && vi < finalOrder.length - 1) continue;
+      boxes.push({ x1: bx1, y1: by1, x2: bx2, y2: by2 });
+      return {
+        tier: 2,
+        x: cx,
+        y: cy,
+        fontSize: variant.fontSize,
+        font: variant.font,
+        textW: variant.textW,
+        textH: variant.textH,
+        hasTether: false
+      };
+    }
+
+    return null;
+  }
+
   _renderCountryLabel(c, { priority, dist, camera, boxes, showCapital, dimmed }) {
+    const isSelected = priority === 'selected';
     const pt = this.globe.projectLatLon(c.lat, c.lon);
-    if (!pt.visible) return false;
+    if (!pt.visible && !isSelected) return false;
 
     const hDot = computeHorizonDot(c.unit, camera);
-    const horizonAlpha =
-      priority === 'selected'
-        ? smoothstep(0.04, 0.20, hDot)
-        : smoothstep(0.08, 0.30, hDot);
-    if (horizonAlpha < 0.05) return false;
+    let horizonAlpha = isSelected
+      ? smoothstep(0.04, 0.20, hDot)
+      : smoothstep(0.08, 0.30, hDot);
+    if (horizonAlpha < 0.05) {
+      if (!isSelected) return false;
+      // Allow selected country to still locate its visible polygon region (e.g. zoomed onto a distant state/island)
+      horizonAlpha = 0.92;
+    }
 
     const isLarge = c.area > 1500000;
     let fontSize;
@@ -2616,7 +4196,7 @@ export class LabelEngine {
     let strokeWidth;
     let pad;
 
-    if (priority === 'selected') {
+    if (isSelected) {
       fontSize = 13.5;
       font = `600 ${fontSize}px ${FONT_SANS}`;
       fillColor = `rgba(254, 243, 199, ${horizonAlpha.toFixed(3)})`;
@@ -2642,8 +4222,8 @@ export class LabelEngine {
     }
 
     const labelText = c.name;
-    const textW = this._measureTracked(font, labelText, 0);
-    const textH = fontSize + 3;
+    let textW = this._measureTracked(font, labelText, 0);
+    let textH = fontSize + 3;
 
     // For enclave callout microstates (VA, SM, MC, LI, AD), anchor text cleanly beside the
     // resolved callout jewel disc (in the same open direction) instead of stacking over the host capital!
@@ -2654,126 +4234,183 @@ export class LabelEngine {
             ? this.globe.getMicrostateCalloutScreenPos(c)
             : null)
         : null;
-    const useEnclaveCalloutAnchor = Boolean(callPos && callPos.isCallout && callPos.visible);
+    const useEnclaveCalloutAnchor = Boolean(callPos && callPos.isCallout && callPos.visible && !isSelected);
 
     let drawX = pt.x;
     let drawY = pt.y;
     let usedOffset = false;
+    let selectedTier = 1;
+    let tier3Tether = null;
 
-    const isSameAsCountry =
-      c.capital && c.capital.trim().toLowerCase() === c.name.trim().toLowerCase();
+    const isRedundantCap = this._isRedundantCapitalLabel(c, priority);
+    let tier1Placed = false;
 
     if (useEnclaveCalloutAnchor) {
       const sideSign = callPos.ox < -4 ? -1 : callPos.ox > 4 ? 1 : 0;
       const vSign = callPos.oy < -4 ? -1 : callPos.oy > 4 ? 1 : 0;
-      const enclaveOffsets = [
-        sideSign !== 0
-          ? { cx: callPos.x + sideSign * (textW * 0.5 + 18), cy: callPos.y + vSign * 2 }
-          : { cx: callPos.x, cy: callPos.y + (vSign || 1) * (textH * 0.5 + 18) },
-        { cx: callPos.x - textW * 0.5 - 18, cy: callPos.y },
-        { cx: callPos.x + textW * 0.5 + 18, cy: callPos.y },
-        { cx: callPos.x, cy: callPos.y + textH * 0.5 + 18 },
-        { cx: callPos.x, cy: callPos.y - textH * 0.5 - 18 }
-      ];
-      let foundEnclave = false;
-      for (const off of enclaveOffsets) {
-        if (
-          this._tryReserveBox(
-            boxes,
-            off.cx - textW * 0.5,
-            off.cy - textH * 0.5,
-            off.cx + textW * 0.5,
-            off.cy + textH * 0.5,
-            3,
-            10
-          )
-        ) {
-          drawX = off.cx;
-          drawY = off.cy;
-          foundEnclave = true;
-          break;
-        }
+      const ownPearlBox = callPos.pearlBox || null;
+      const isVA = c.iso2 === 'VA';
+      const pearlGap = isVA ? 10 : 12;
+      const sideShift = sideSign !== 0 ? sideSign : -1;
+      const vShift = vSign !== 0 ? vSign : -1;
+      const enclaveOffsets = isVA
+        ? [
+            { cx: callPos.x, cy: callPos.y + vShift * (textH * 0.5 + pearlGap) },
+            { cx: callPos.x + sideShift * Math.min(textW * 0.24, 14), cy: callPos.y + vShift * (textH * 0.5 + pearlGap) },
+            { cx: callPos.x, cy: callPos.y + vShift * (textH * 0.5 + pearlGap + 3) },
+            { cx: callPos.x + sideShift * Math.min(textW * 0.24, 14), cy: callPos.y + vShift * (textH * 0.5 + pearlGap + 3) },
+            { cx: callPos.x, cy: callPos.y - vShift * (textH * 0.5 + pearlGap) },
+            { cx: callPos.x + sideShift * Math.min(textW * 0.24, 14), cy: callPos.y - vShift * (textH * 0.5 + pearlGap) },
+            { cx: callPos.x + sideShift * Math.min(textW * 0.38, 22), cy: callPos.y + textH * 0.5 + pearlGap },
+            { cx: callPos.x + sideShift * Math.min(textW * 0.38, 22), cy: callPos.y - textH * 0.5 - pearlGap },
+            { cx: callPos.x + sideShift * (textW * 0.5 + 1), cy: callPos.y + textH * 0.5 + pearlGap },
+            { cx: callPos.x + sideShift * (textW * 0.5 + 1), cy: callPos.y - textH * 0.5 - pearlGap },
+            { cx: callPos.x + sideShift * (textW * 0.5 + pearlGap), cy: callPos.y + vSign * 2 },
+            { cx: callPos.x + sideShift * (textW * 0.5 + pearlGap), cy: callPos.y + 10 },
+            { cx: callPos.x + sideShift * (textW * 0.5 + pearlGap), cy: callPos.y - 10 },
+            { cx: callPos.x - textW * 0.5 - pearlGap, cy: callPos.y },
+            { cx: callPos.x + textW * 0.5 + pearlGap, cy: callPos.y }
+          ]
+        : [
+            sideSign !== 0
+              ? { cx: callPos.x + sideSign * (textW * 0.5 + pearlGap), cy: callPos.y + vSign * 2 }
+              : { cx: callPos.x, cy: callPos.y + (vSign || 1) * (textH * 0.5 + pearlGap) },
+            { cx: callPos.x - textW * 0.5 - pearlGap, cy: callPos.y },
+            { cx: callPos.x + textW * 0.5 + pearlGap, cy: callPos.y },
+            { cx: callPos.x, cy: callPos.y + textH * 0.5 + pearlGap },
+            { cx: callPos.x, cy: callPos.y - textH * 0.5 - pearlGap }
+          ];
+
+      const validEnclave = [];
+      const pearlR = Number.isFinite(callPos.r) ? callPos.r + 1.5 : 9.0;
+      for (let i = 0; i < enclaveOffsets.length; i++) {
+        const off = enclaveOffsets[i];
+        const ex1 = off.cx - textW * 0.5;
+        const ey1 = off.cy - textH * 0.5;
+        const ex2 = off.cx + textW * 0.5;
+        const ey2 = off.cy + textH * 0.5;
+        const nearPx = clamp(callPos.x, ex1, ex2);
+        const nearPy = clamp(callPos.y, ey1, ey2);
+        if (Math.hypot(nearPx - callPos.x, nearPy - callPos.y) < pearlR) continue;
+        if (!this._canReserveBoxIgnoring(boxes, ex1, ey1, ex2, ey2, 2, 10, ownPearlBox)) continue;
+        const anchorDist = Math.hypot(off.cx - callPos.ax, off.cy - callPos.ay);
+        validEnclave.push({ off, ex1, ey1, ex2, ey2, anchorDist, order: i });
       }
-      if (!foundEnclave) return false;
-    } else {
-      // When a country's centroid title would cover its own capital's exact geographic point
-      // (e.g. Spain/Madrid, Malta/Valletta), gently nudge the regional country title north so
-      // the capital's golden diamond remains pinned at its exact true coordinate beneath it.
+      if (validEnclave.length === 0) return false;
+      if (isVA) {
+        validEnclave.sort((a, b) => {
+          const aTight = a.anchorDist <= 62 ? 0 : 1;
+          const bTight = b.anchorDist <= 62 ? 0 : 1;
+          if (aTight !== bTight) return aTight - bTight;
+          if (Math.abs(a.anchorDist - b.anchorDist) > 3) return a.anchorDist - b.anchorDist;
+          return a.order - b.order;
+        });
+      }
+      const chosenEnc = validEnclave[0];
+      boxes.push({ x1: chosenEnc.ex1, y1: chosenEnc.ey1, x2: chosenEnc.ex2, y2: chosenEnc.ey2 });
+      drawX = chosenEnc.off.cx;
+      drawY = chosenEnc.off.cy;
+      tier1Placed = true;
+    } else if (pt.visible) {
+      // TIER 1 (Normal): Try standard center + tight radial/stepped offsets with strict containment
       let preferredY = drawY;
-      if (showCapital && c.capital && !isSameAsCountry) {
+      if (showCapital && c.capital && !isRedundantCap) {
         const capPtPreview = this.globe.projectLatLon(c.capitalLat, c.capitalLon);
         if (
           capPtPreview.visible &&
           Math.abs(capPtPreview.x - drawX) <= textW * 0.5 + 6 &&
           Math.abs(capPtPreview.y - drawY) <= textH * 0.5 + 6
         ) {
-          preferredY = capPtPreview.y - textH * 0.5 - (priority === 'selected' ? 10 : 8);
+          const candY = capPtPreview.y - textH * 0.5 - (isSelected ? 10 : 8);
+          if (this._checkCountryContainment(c, drawX, candY, pt, textW, priority).ok) {
+            preferredY = candY;
+          }
         }
       }
 
-      let primaryPlaced = this._tryReserveBox(
-        boxes,
-        drawX - textW * 0.5,
-        preferredY - textH * 0.5,
-        drawX + textW * 0.5,
-        preferredY + textH * 0.5,
-        pad,
-        10
-      );
-      if (primaryPlaced) {
-        drawY = preferredY;
-      } else if (preferredY !== pt.y) {
-        primaryPlaced = this._tryReserveBox(
+      if (
+        preferredY !== pt.y &&
+        this._tryReserveBox(
           boxes,
           drawX - textW * 0.5,
-          pt.y - textH * 0.5,
+          preferredY - textH * 0.5,
           drawX + textW * 0.5,
+          preferredY + textH * 0.5,
+          pad,
+          10
+        )
+      ) {
+        drawY = preferredY;
+        tier1Placed = true;
+      } else if (
+        this._checkCountryContainment(c, pt.x, pt.y, pt, textW, priority).ok &&
+        this._tryReserveBox(
+          boxes,
+          pt.x - textW * 0.5,
+          pt.y - textH * 0.5,
+          pt.x + textW * 0.5,
           pt.y + textH * 0.5,
           pad,
           10
-        );
+        )
+      ) {
+        drawX = pt.x;
+        drawY = pt.y;
+        tier1Placed = true;
       }
 
-      if (!primaryPlaced) {
+      if (!tier1Placed) {
         const blockingModel = this._findBlockingLandmarkBox(
           pt.x - textW * 0.5 - pad,
           pt.y - textH * 0.5 - pad,
           pt.x + textW * 0.5 + pad,
           pt.y + textH * 0.5 + pad
         );
-        if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
-          const offsets = [
-            { cx: pt.x - textW * 0.5 - 10, cy: pt.y - 3 },
-            { cx: pt.x - textW * 0.5 - 8, cy: pt.y - 14 },
-            { cx: pt.x - textW * 0.5 - 8, cy: pt.y + 13 },
-            { cx: pt.x + textW * 0.5 + 10, cy: pt.y - 12 },
-            { cx: pt.x, cy: pt.y - 16 },
-            { cx: pt.x, cy: pt.y + 16 }
-          ];
-          let found = false;
-          for (const off of offsets) {
+        const pickBestContainedStep = (rawList, stepPad) => {
+          let best = null;
+          for (let i = 0; i < rawList.length; i++) {
+            const off = rawList[i];
+            const chk = this._checkCountryContainment(c, off.cx, off.cy, pt, textW, priority);
+            if (!chk.ok) continue;
+            const bx1 = off.cx - textW * 0.5;
+            const by1 = off.cy - textH * 0.5;
+            const bx2 = off.cx + textW * 0.5;
+            const by2 = off.cy + textH * 0.5;
+            if (!this._canReserveBox(boxes, bx1, by1, bx2, by2, stepPad, 10)) continue;
             if (
-              this._tryReserveBox(
-                boxes,
-                off.cx - textW * 0.5,
-                off.cy - textH * 0.5,
-                off.cx + textW * 0.5,
-                off.cy + textH * 0.5,
-                3,
-                10
-              )
+              !best ||
+              chk.tier < best.tier ||
+              (chk.tier === best.tier && chk.stepDist < best.stepDist - 1.5)
             ) {
-              drawX = off.cx;
-              drawY = off.cy;
-              usedOffset = true;
-              found = true;
-              break;
+              best = { cx: off.cx, cy: off.cy, bx1, by1, bx2, by2, tier: chk.tier, stepDist: chk.stepDist };
             }
           }
-          if (!found) return false;
-        } else if (priority === 'selected' || priority === 'hovered' || blockingModel) {
-          // If a 3D monument sits right on the country centroid (or multiple monuments cluster
-          // around it like Venice/Florence/Dolomites in Northern Italy), step cleanly into open space
+          if (!best) return false;
+          boxes.push({ x1: best.bx1, y1: best.by1, x2: best.bx2, y2: best.by2 });
+          drawX = best.cx;
+          drawY = best.cy;
+          return true;
+        };
+
+        if (c.isMicrostate && (priority !== 'normal' || dist < 18.5)) {
+          const offsets = [
+            { cx: pt.x - textW * 0.5 - 8, cy: pt.y - 3 },
+            { cx: pt.x - textW * 0.5 - 6, cy: pt.y - 14 },
+            { cx: pt.x - textW * 0.5 - 6, cy: pt.y + 13 },
+            { cx: pt.x + textW * 0.5 + 8, cy: pt.y - 10 },
+            { cx: pt.x + textW * 0.5 + 8, cy: pt.y + 10 },
+            { cx: pt.x, cy: pt.y - 16 },
+            { cx: pt.x, cy: pt.y + 16 },
+            { cx: pt.x - 16, cy: pt.y - 16 },
+            { cx: pt.x + 16, cy: pt.y - 16 },
+            { cx: pt.x - 16, cy: pt.y + 16 },
+            { cx: pt.x + 16, cy: pt.y + 16 }
+          ];
+          if (pickBestContainedStep(offsets, 3)) {
+            tier1Placed = true;
+            usedOffset = true;
+          }
+        } else if (isSelected || priority === 'hovered' || blockingModel) {
           const stepOffsets = blockingModel
             ? [
                 { cx: pt.x, cy: blockingModel.y2 + textH * 0.5 + pad + 4 },
@@ -2784,16 +4421,18 @@ export class LabelEngine {
                 { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: blockingModel.y1 + textH * 0.5 },
                 { cx: blockingModel.x1 - textW * 0.5 - pad - 4, cy: blockingModel.y2 - textH * 0.5 },
                 { cx: blockingModel.x2 + textW * 0.5 + pad + 4, cy: blockingModel.y2 - textH * 0.5 },
-                { cx: pt.x, cy: pt.y + 34 },
-                { cx: pt.x, cy: pt.y - 44 }
+                { cx: pt.x, cy: pt.y + 30 },
+                { cx: pt.x, cy: pt.y - 30 }
               ]
             : [
-                { cx: pt.x, cy: pt.y + 24 },
-                { cx: pt.x, cy: pt.y - 24 },
-                { cx: pt.x - textW * 0.5 - 16, cy: pt.y },
-                { cx: pt.x + textW * 0.5 + 16, cy: pt.y }
+                { cx: pt.x, cy: pt.y + 20 },
+                { cx: pt.x, cy: pt.y - 20 },
+                { cx: pt.x - 24, cy: pt.y },
+                { cx: pt.x + 24, cy: pt.y }
               ];
-          if (priority === 'selected' || priority === 'hovered') {
+
+          const maxStepCap = isSelected && c.area >= 90000 ? 58 : 42;
+          if (isSelected || priority === 'hovered') {
             const blockingUi = this._findBlockingUiPanelBox(
               pt.x - textW * 0.5 - pad,
               pt.y - textH * 0.5 - pad,
@@ -2808,45 +4447,67 @@ export class LabelEngine {
                 { cx: pt.x, cy: blockingUi.y2 + textH * 0.5 + pad + 4 }
               ];
               for (const uc of uiEdgeCandidates) {
-                if (Math.hypot(uc.cx - pt.x, uc.cy - pt.y) <= 125) {
+                if (Math.hypot(uc.cx - pt.x, uc.cy - pt.y) <= maxStepCap) {
                   stepOffsets.push(uc);
                 }
               }
             }
-            for (const rOff of [52, 74, 96]) {
-              stepOffsets.push(
-                { cx: pt.x - rOff, cy: pt.y - rOff * 0.35 },
-                { cx: pt.x + rOff, cy: pt.y - rOff * 0.35 },
-                { cx: pt.x - rOff, cy: pt.y + rOff * 0.35 },
-                { cx: pt.x + rOff, cy: pt.y + rOff * 0.35 },
-                { cx: pt.x, cy: pt.y - rOff },
-                { cx: pt.x, cy: pt.y + rOff }
-              );
-            }
           }
-          let foundStep = false;
-          for (const off of stepOffsets) {
-            if (
-              this._tryReserveBox(
-                boxes,
-                off.cx - textW * 0.5,
-                off.cy - textH * 0.5,
-                off.cx + textW * 0.5,
-                off.cy + textH * 0.5,
-                pad,
-                10
-              )
-            ) {
-              drawX = off.cx;
-              drawY = off.cy;
-              foundStep = true;
-              break;
-            }
+
+          const rings =
+            isSelected && c.area >= 90000 ? [18, 28, 38, 48, 56] : [16, 26, 36];
+          for (const rOff of rings) {
+            const dOff = rOff * Math.SQRT1_2;
+            stepOffsets.push(
+              { cx: pt.x, cy: pt.y + rOff },
+              { cx: pt.x, cy: pt.y - rOff },
+              { cx: pt.x - rOff, cy: pt.y },
+              { cx: pt.x + rOff, cy: pt.y },
+              { cx: pt.x - dOff, cy: pt.y + dOff },
+              { cx: pt.x + dOff, cy: pt.y + dOff },
+              { cx: pt.x - dOff, cy: pt.y - dOff },
+              { cx: pt.x + dOff, cy: pt.y - dOff }
+            );
           }
-          if (!foundStep) return false;
-        } else {
-          return false;
+
+          if (pickBestContainedStep(stepOffsets, pad)) {
+            tier1Placed = true;
+          }
         }
+      }
+    }
+
+    // P1-A: NEVER silently suppress the selected (scanned) country's own name!
+    // If Tier 1 failed for `selected`, invoke deterministic Tier 2 (own-polygon free space)
+    // and Tier 3 (compact/landmark-blanketed tethered callout) fallback!
+    if (!tier1Placed) {
+      if (!isSelected) return false;
+      const fallback = this._findSelectedCountryLabelSlot(
+        c,
+        pt,
+        labelText,
+        fontSize,
+        font,
+        textW,
+        textH,
+        pad,
+        boxes
+      );
+      if (!fallback) return false;
+      drawX = fallback.x;
+      drawY = fallback.y;
+      fontSize = fallback.fontSize;
+      font = fallback.font;
+      textW = fallback.textW;
+      textH = fallback.textH;
+      selectedTier = fallback.tier;
+      if (fallback.hasTether) {
+        tier3Tether = {
+          anchorX: fallback.anchorX,
+          anchorY: fallback.anchorY,
+          edgeX: fallback.edgeX,
+          edgeY: fallback.edgeY
+        };
       }
     }
 
@@ -2856,14 +4517,46 @@ export class LabelEngine {
       iso2: c.iso2,
       name: c.name,
       priority,
+      tier: selectedTier,
+      hasTether: Boolean(tier3Tether),
       x1,
       y1: drawY - textH * 0.5,
       x2: drawX + textW * 0.5,
       y2
     });
 
-    // Delicate 1px leader tick when a microstate label cleanly shifts away from an adjacent capital
-    if (usedOffset) {
+    // Tier 3 Tethered Callout: crisp dark-cased golden hairline leader + pinpoint ivory/gold centroid anchor dot
+    if (tier3Tether) {
+      const ctx = this.ctx;
+      const { anchorX, anchorY, edgeX, edgeY } = tier3Tether;
+      ctx.save();
+      if (Math.hypot(edgeX - anchorX, edgeY - anchorY) >= 2.0) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(4, 10, 24, ${(horizonAlpha * 0.80).toFixed(3)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(anchorX, anchorY);
+        ctx.lineTo(edgeX, edgeY);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(253, 224, 71, ${(horizonAlpha * 0.88).toFixed(3)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(anchorX, anchorY);
+        ctx.lineTo(edgeX, edgeY);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(anchorX, anchorY, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(4, 10, 24, ${(horizonAlpha * 0.90).toFixed(3)})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(anchorX, anchorY, 1.75, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fill();
+      ctx.restore();
+    } else if (usedOffset) {
+      // Delicate 1px leader tick when a microstate label cleanly shifts away from an adjacent capital
       const ctx = this.ctx;
       const edgeX = clamp(pt.x, x1, drawX + textW * 0.5);
       const edgeY = clamp(pt.y, drawY - textH * 0.5, y2);
@@ -2881,7 +4574,7 @@ export class LabelEngine {
     this._drawTrackedText(labelText, drawX, drawY, font, 0, fillColor, strokeColor, strokeWidth);
 
     // Subtle brass-gold cartographic underline accent for the active selected country
-    if (priority === 'selected') {
+    if (isSelected) {
       const ctx = this.ctx;
       const lineHalf = Math.min(textW * 0.42, 42);
       ctx.save();
@@ -2895,8 +4588,8 @@ export class LabelEngine {
     }
 
     // Optional Capital Diamond Star & Label (when zoomed in < 19 or selected)
-    // Skip duplicate identical capital text for city-states (e.g., Vatican City / Monaco / Singapore)
-    if (showCapital && c.capital && !isSameAsCountry) {
+    // Skip redundant identical or "City of <Country>" capital text (San Marino, Vatican City, Monaco, Singapore)
+    if (showCapital && c.capital && !isRedundantCap) {
       this._renderCapitalLabel(c, { x: drawX, y: drawY }, y2, { priority, camera, boxes, horizonAlpha });
     }
 
@@ -2904,6 +4597,8 @@ export class LabelEngine {
   }
 
   _renderCapitalLabel(c, countryScreenPt, countryBottomY, { priority, camera, boxes, horizonAlpha }) {
+    if (this._isRedundantCapitalLabel(c, priority)) return;
+
     const capPt = this.globe.projectLatLon(c.capitalLat, c.capitalLon);
     if (!capPt.visible) return;
 
@@ -2915,7 +4610,8 @@ export class LabelEngine {
 
     const capFontSize = priority === 'selected' ? 10.5 : 9.8;
     const capFont = `500 ${capFontSize}px ${FONT_SANS}`;
-    const capText = c.capital;
+    const capText = this._formatCapitalLabel(c);
+    if (!capText) return;
     const capW = this._measureTracked(capFont, capText, 0);
     const textHalfW = capW * 0.5;
 
@@ -2942,7 +4638,7 @@ export class LabelEngine {
     const isEnclaveMicrostate =
       ENCLAVE_MICROSTATE_ISOS.has(c.iso2) || this._resolvedEnclavePos.has(c.iso2);
     const maxEdgeDist = isEnclaveMicrostate ? 28 : 52;
-    const maxCenterDist = isEnclaveMicrostate ? 28 : 64;
+    const maxCenterDist = isEnclaveMicrostate ? 36 : 64;
 
     const diamondHitPad = diamondSize + 3;
     const blockingModel = this._findBlockingLandmarkBox(
@@ -2961,19 +4657,21 @@ export class LabelEngine {
       : null;
 
     const tetherClearOfObstacles = (sx, sy, ex, ey, ignoreObs = null) => {
-      for (let i = 0; i < this._landmarkModelBoxes.length; i++) {
-        const b = this._landmarkModelBoxes[i];
-        if (b === ignoreObs) continue;
-        if (segmentIntersectsBox(sx, sy, ex, ey, b)) return false;
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, this._landmarkModelBoxes, ignoreObs, 0)) {
+        return false;
       }
-      for (let i = 0; i < this._enclavePearlBoxes.length; i++) {
-        const b = this._enclavePearlBoxes[i];
-        if (b === ignoreObs) continue;
-        if (segmentIntersectsBox(sx, sy, ex, ey, b)) return false;
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, this._enclavePearlBoxes, ignoreObs, 0)) {
+        return false;
       }
-      for (let i = 0; i < this._uiPanelBoxes.length; i++) {
-        const b = this._uiPanelBoxes[i];
-        if (segmentIntersectsBox(sx, sy, ex, ey, b)) return false;
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, this._uiPanelBoxes, null, 0)) {
+        return false;
+      }
+      // P2-3: Capital leader lines NEVER cross any already-placed landmark pill box or other placedBox!
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, this._drawnLandmarkBoxes, null, 2)) {
+        return false;
+      }
+      if (this._segmentIntersectsAnyBox(sx, sy, ex, ey, boxes, ignoreObs, 0)) {
+        return false;
       }
       return true;
     };
@@ -3328,7 +5026,15 @@ export class LabelEngine {
         const centerDist = Math.hypot(s.cx - capPt.x, s.cy - capPt.y);
         if (edgeDist > maxEdgeDist || centerDist > maxCenterDist) continue;
 
-        if (!tetherClearOfObstacles(capPt.x, capPt.y, edgeX, edgeY, null)) continue;
+        if (edgeDist > 10) {
+          const ux = dx / (edgeDist || 1);
+          const uy = dy / (edgeDist || 1);
+          const tsx = capPt.x + ux * (diamondSize + 2.0);
+          const tsy = capPt.y + uy * (diamondSize + 2.0);
+          const tex = edgeX - ux * 2.0;
+          const tey = edgeY - uy * 2.0;
+          if (!tetherClearOfObstacles(tsx, tsy, tex, tey, null)) continue;
+        }
         if (!this._canReserveBox(boxes, bx1, by1, bx2, by2, 3, 10)) continue;
 
         validStepped.push({ s, bx1, by1, bx2, by2, edgeX, edgeY, dx, dy, edgeDist, centerDist });

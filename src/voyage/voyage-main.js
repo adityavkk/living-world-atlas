@@ -823,6 +823,33 @@ async function bootVoyageOdyssey() {
     physics.setOrbitalDriftPaused?.(shouldPause && !radioSpin);
   }
 
+  function syncSatelliteCraftVisibility(craftId = null) {
+    if (!craftFleet) return;
+    const activeCraft = craftId || physics?.getState?.()?.craft;
+    // Hide 3D Orbital Satellite spacecraft + scan cone/ring/trail whenever scanning a country or
+    // inspecting a 3D monument in Satellite mode so solar panels NEVER cover Eiffel Tower, Giza, or Italy!
+    // Low-altitude crafts (Caravel / Balloon / Seaplane) are NEVER affected.
+    const hideSatellite =
+      activeCraft === 'satellite' &&
+      Boolean(
+        openPortIso2 ||
+          globe?.selectedLandmark ||
+          dossierUI?.isOpen?.() ||
+          compareUI?.isOpen?.()
+      );
+    const craftGroup = craftFleet.getCraftGroup?.();
+    if (craftGroup) {
+      craftGroup.visible = !hideSatellite;
+    }
+    if (hideSatellite) {
+      if (craftFleet._satGroup) craftFleet._satGroup.visible = false;
+      if (craftFleet._satScanSurfaceGroup) craftFleet._satScanSurfaceGroup.visible = false;
+      if (craftFleet._orbMesh) craftFleet._orbMesh.visible = false;
+    } else if (activeCraft === 'satellite') {
+      if (craftFleet._satGroup) craftFleet._satGroup.visible = true;
+    }
+  }
+
   function syncControlsPausedState() {
     const modalOrDrawer = Boolean(hud?.isDrawerOpen?.() || passportQuests?.isModalOpen?.());
     // In Satellite mode, keep canvas controls active while Dossier or Compare is open so users can
@@ -834,6 +861,7 @@ async function bootVoyageOdyssey() {
       modalOrDrawer || Boolean(dossierUI?.isOpen?.() || compareUI?.isOpen?.())
     );
     syncOrbitalDriftPaused();
+    syncSatelliteCraftVisibility();
   }
 
   function computeDioramaNightMode(mode = currentSunMode, country = null) {
@@ -861,18 +889,30 @@ async function bootVoyageOdyssey() {
   }
 
   function computeSmartOrbitalDist(iso2, country) {
-    if (typeof globe?._computeSmartFramingDist === 'function') {
-      try {
-        const d = globe._computeSmartFramingDist(iso2, country);
-        if (Number.isFinite(d)) return clamp(d, 13.4, 26.5);
-      } catch {}
+    const code = String(iso2 || country?.iso2 || '').trim().toUpperCase();
+    if (country?.isMicrostate || (country?.area && country.area < 4500)) {
+      return 11.65;
     }
-    const area = Number(country?.area) || 120000;
-    if (area < 5000) return 14.0;
-    if (area < 80000) return 15.6;
-    if (area < 600000) return 17.4;
-    if (area < 2500000) return 19.6;
-    return 22.8;
+
+    // Compute viewport-aspect-independent orbital target distance directly from country span
+    // so VoyageCamera's pre-portrait `tiltDist` stays identical on Desktop & iPad Portrait
+    // (VoyageCamera applies single-stage portrait breathing to `effDist` without weakening tilt).
+    const geoRec = (worldRefs?.geoByIso || globe?.geoByIso)?.get?.(code) || null;
+    let effSpan = null;
+    if (geoRec?.mainSpanDeg != null && Number.isFinite(geoRec.mainSpanDeg)) {
+      effSpan = geoRec.mainSpanDeg;
+    } else if (geoRec?.primaryPoly) {
+      const p = geoRec.primaryPoly;
+      const cosLat = Math.max(0.28, Math.cos(p.centerLat * DEG2RAD));
+      effSpan = Math.max(p.latSpan, Math.min(72, p.lonSpan * cosLat));
+    }
+
+    if (effSpan !== null) {
+      return clamp(11.55 + effSpan * 0.34, 11.65, 19.2);
+    }
+
+    const area = Number(country?.area) || 100000;
+    return clamp(11.55 + Math.log10(Math.max(100, area)) * 1.15, 11.65, 19.2);
   }
 
   function getSafeSatelliteViewCenter() {
@@ -902,13 +942,19 @@ async function bootVoyageOdyssey() {
     }
   }
 
+  function getCachedAdmin1(iso2) {
+    const code = String(iso2 || '').trim().toUpperCase();
+    if (!code) return null;
+    const cached = admin1Cache.get(code);
+    return cached && typeof cached.then !== 'function' ? cached : null;
+  }
+
   function applyCountryDetailAsync(country) {
     if (!country) return;
     const code = country.iso2;
     const reqId = ++detailRequestSeq;
     const landmarks = Array.isArray(country.landmarks) ? country.landmarks : [];
-    const cached = admin1Cache.get(code);
-    const immediateAdmin1 = cached && typeof cached.then !== 'function' ? cached : null;
+    const immediateAdmin1 = getCachedAdmin1(code);
 
     globe.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
     labelEngine.setCountryDetail(code, { admin1: immediateAdmin1, landmarks });
@@ -919,7 +965,11 @@ async function bootVoyageOdyssey() {
       loadAdmin1ForIso2(code).then((admin1) => {
         if (reqId !== detailRequestSeq || openPortIso2 !== code) return;
         globe.setCountryDetail(code, { admin1, landmarks });
-        labelEngine.setCountryDetail(code, { admin1, landmarks });
+        labelEngine.setCountryDetail(code, {
+          admin1,
+          landmarks,
+          selectedLandmark: globe?.selectedLandmark || undefined
+        });
         dossierUI?.setAdmin1Data?.(code, admin1);
         livingWorldStage?.setAdmin1Data?.(code, admin1);
       });
@@ -951,11 +1001,14 @@ async function bootVoyageOdyssey() {
     dossierUI?.setActiveLandmark?.(Number.isFinite(idx) ? idx : -1);
     labelEngine?.setSelectedLandmark?.(landmark);
     globe?.focusLandmark?.(landmark, { fly: false, notify: false });
+    syncSatelliteCraftVisibility();
     if (fly && isSatelliteMode()) {
       const lat = Number(landmark.lat);
       const lon = Number(landmark.lon ?? landmark.lng);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        flySatelliteTo(lat, lon, 14.0);
+        const countryDist = country ? computeSmartOrbitalDist(country.iso2, country) : 12.6;
+        const lmDist = clamp(Math.min(12.6, countryDist), 11.65, 12.6);
+        flySatelliteTo(lat, lon, lmDist);
       }
     }
     const lmName = landmark.name || 'Landmark';
@@ -1023,13 +1076,13 @@ async function bootVoyageOdyssey() {
       ) {
         const curHdg = physics.getState().headingDeg;
         physics.teleportTo(fullCountry.lat, fullCountry.lon, { headingDeg: curHdg, craft: 'satellite' });
+        craftFleet.resetTrails();
         voyageCamera.resetOrbitOffset?.();
       }
 
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
@@ -1037,9 +1090,11 @@ async function bootVoyageOdyssey() {
         distanceKm: null,
         isVisited: isFieldStamped,
         isOrbitalScan: true,
-        canDescend: true
+        canDescend: true,
+        admin1Data: getCachedAdmin1(code)
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1078,16 +1133,17 @@ async function bootVoyageOdyssey() {
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
         prevCountry: null,
         distanceKm: null,
         isVisited: false,
-        canDescend: true
+        canDescend: true,
+        admin1Data: getCachedAdmin1(code)
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       const descendCraft =
@@ -1123,16 +1179,17 @@ async function bootVoyageOdyssey() {
       openPortIso2 = code;
       globe.selectCountry(code, { fly: false, prevIso2: null });
       labelEngine.setSelected(code);
-      applyCountryDetailAsync(fullCountry);
 
       dossierUI.open(fullCountry, {
         depthTier: currentDepth,
         prevCountry: null,
         distanceKm: null,
         isVisited: true,
-        canDescend: isSatelliteMode()
+        canDescend: isSatelliteMode(),
+        admin1Data: getCachedAdmin1(code)
       });
       livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+      applyCountryDetailAsync(fullCountry);
 
       const summary = logbook.getSummary();
       hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -1202,16 +1259,17 @@ async function bootVoyageOdyssey() {
     // Highlight country + Admin-1 + sculpted 3D monuments on globe (without hijacking follow camera!)
     globe.selectCountry(code, { fly: false, prevIso2: null });
     labelEngine.setSelected(code);
-    applyCountryDetailAsync(fullCountry);
 
     dossierUI.open(fullCountry, {
       depthTier: currentDepth,
       prevCountry,
       distanceKm: distFromPrev,
       isVisited: true,
-      travelIcon: CRAFT_ICONS[craftState.craft] || '⛵'
+      travelIcon: CRAFT_ICONS[craftState.craft] || '⛵',
+      admin1Data: getCachedAdmin1(code)
     });
     livingWorldStage?.open?.(fullCountry, { mode: 'story' });
+    applyCountryDetailAsync(fullCountry);
 
     const summary = logbook.getSummary();
     hud?.updateBadgeCount?.(summary.visitedCount, normalizedCountries.length, summary.orbitalScanCount);
@@ -2540,7 +2598,7 @@ async function bootVoyageOdyssey() {
         const country = code ? countryByIso2.get(code) : null;
         if (isSatelliteMode() && country) {
           if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            flySatelliteTo(lat, lon, 14.4);
+            flySatelliteTo(lat, lon, Math.min(14.4, computeSmartOrbitalDist(code, country)));
           } else {
             flySatelliteTo(country.lat, country.lon, computeSmartOrbitalDist(code, country));
           }
@@ -2893,6 +2951,7 @@ async function bootVoyageOdyssey() {
   voyageCamera.update(initState, 0.016, { immediate: true });
   const initSunDir = globe.getSunDirection();
   craftFleet.update(initState, 0.016, 0, initSunDir, globe.camDist, globe.getDaylightBoost());
+  syncSatelliteCraftVisibility(initState.craft);
   worldSensor.setBeaconsVisible(
     !isSatelliteMode() && !hud.isWelcomeVisible() && !dossierUI.isOpen() && !compareUI?.isOpen?.()
   );
@@ -3007,6 +3066,7 @@ async function bootVoyageOdyssey() {
     // 4. Update 3D craft models, solar panels, billowing sails, propeller, burner glow, wakes & contrails
     const sunDir = globe.getSunDirection();
     craftFleet.update(state, dt, elapsedSec, sunDir, globe.camDist, globe.getDaylightBoost());
+    syncSatelliteCraftVisibility(state.craft);
 
     // 5. Update spatial world sensor (988 landmarks, 78 physical features, 3D horizon beacons)
     //    Keep low-altitude horizon beacons hidden in Satellite mode, Welcome card, Dossier & Compare!
@@ -3188,6 +3248,8 @@ async function bootVoyageOdyssey() {
     getGrandVoyages: () => GRAND_VOYAGES,
     setCraft: (id, opts = {}) => selectCraft(id, opts),
     isSatelliteMode: () => isSatelliteMode(),
+    isSatelliteMeshVisible: () =>
+      Boolean(craftFleet?.getCraftGroup?.()?.visible && craftFleet?._satGroup?.visible),
     getLastLowAltCraft: () => lastLowAltCraft,
     descendToCountry: (iso2, preferredCraft = null) => descendToCountry(iso2, preferredCraft),
     flySatelliteTo: (lat, lon, dist = null) => flySatelliteTo(lat, lon, dist),
@@ -3272,6 +3334,7 @@ async function bootVoyageOdyssey() {
           globe.camDist,
           globe.getDaylightBoost()
         );
+        syncSatelliteCraftVisibility(res.state.craft);
       }
       if (logbook.routeSamples.length !== lastRouteCount) {
         lastRouteCount = logbook.routeSamples.length;

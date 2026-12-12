@@ -22,7 +22,7 @@ const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 const EARTH_MEAN_RADIUS_KM = 6371;
 
-const MIN_CAM_DIST = 12.6;
+const MIN_CAM_DIST = 11.5;
 const MAX_CAM_DIST = 42.0;
 const DEFAULT_CAM_LAT = 20;
 const DEFAULT_CAM_LON = 18;
@@ -44,8 +44,8 @@ const ENCLAVE_CALLOUT_OFFSETS = {
   VA: [-22, 18],  // SW toward Tyrrhenian Sea, clean away from Rome (E/SE)
   SM: [28, -8],   // ENE toward Adriatic Sea, clean away from Rimini (NE)
   MC: [2, 24],    // SSE into Mediterranean Sea, clean away from Nice (W) & VA (E)
-  LI: [-4, -27],  // NNW into open Lake Constance corridor, clear of Feldkirch, Zurich, Munich & CH
-  AD: [-24, -12]  // WNW away from Barcelona (SE) & Toulouse (N)
+  LI: [14, 10],   // ESE along Alpine Rhine border (CH/AT), NEVER north into Germany (DE)
+  AD: [10, -22]   // NNE into France (FR) clear of Spain (ES) & Barcelona (SE)
 };
 const DEFAULT_ENCLAVE_CALLOUT_OFFSET = [-22, -14];
 
@@ -1301,6 +1301,9 @@ export class GlobeEngine {
     this._silEast = new THREE.Vector3();
     this._silNorth = new THREE.Vector3();
     this._silSamplePt = new THREE.Vector3();
+    this._pickRayDir = new THREE.Vector3();
+    this._pickLat = 0;
+    this._pickLon = 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -3193,24 +3196,63 @@ export class GlobeEngine {
     const country = this.countryByIso.get(code) || { iso2: code };
     const pinScale = this._computeLandmarkPinScale();
     this._currentLandmarkPinScale = pinScale;
+    const scanDist = this._computeSmartFramingDist(code, country);
+    const scanPinScale = clamp((scanDist - GLOBE_RADIUS) / 6.55, 0.25, 0.92);
     const nowMs = performance.now();
     this._landmarksSpawnStartMs = nowMs;
     if (!this._admin1FadeStartMs) this._admin1FadeStartMs = nowMs;
 
     let maxTopY = 0.28;
 
+    // Build models first so iterative geodesic repulsion knows each monument's exact plinth footprint & height
+    const staged = [];
     for (let i = 0; i < normalizedLandmarks.length; i++) {
       const lm = normalizedLandmarks[i];
-      const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
-
       const model = createLandmarkModel(lm, country, { detail: 'globe' });
       model.group.scale.y *= LANDMARK_RELIEF_Y_SCALE;
       const modelTopLocalY = Math.max(0.24, model.topY || 0.28) * LANDMARK_RELIEF_Y_SCALE;
       if (modelTopLocalY > maxTopY) maxTopY = modelTopLocalY;
 
+      const origDir = latLonToVec3(lm.lat, lm.lon, 1).normalize();
+      const origPoly = this._pickPolygonAtLatLon(lm.lat, lm.lon);
+      const isCapitalAnchor =
+        Number.isFinite(country.capitalLat) &&
+        Number.isFinite(country.capitalLon) &&
+        angularDistanceDeg(lm.lat, lm.lon, country.capitalLat, country.capitalLon) < 0.35;
+
+      staged.push({
+        idx: i,
+        lm,
+        model,
+        modelTopLocalY,
+        modelRadius: model.radius || 0.11,
+        origLat: lm.lat,
+        origLon: lm.lon,
+        renderLat: lm.lat,
+        renderLon: lm.lon,
+        origDir,
+        dir: origDir.clone(),
+        origOnPoly: origPoly === code,
+        isAnchored: isCapitalAnchor || (i === 0 && !Number.isFinite(country.capitalLat)),
+        isPrimary: i === 0,
+        pairScale: 1.0
+      });
+    }
+
+    // P2-6: Lightweight iterative geodesic repulsion pass so adjacent 3D landmark plinths
+    // in the same country (e.g. IT Dolomites vs Venice, FR Eiffel Tower vs Chambord) never overlap!
+    if (staged.length > 1) {
+      this._resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale);
+    }
+
+    for (let i = 0; i < staged.length; i++) {
+      const entry = staged[i];
+      const { lm, model, modelTopLocalY, modelRadius } = entry;
+      const colorHex = LANDMARK_KIND_COLORS[lm.kind] ?? LANDMARK_KIND_COLORS.heritage;
+
       const pinGroup = new THREE.Group();
-      const basePos = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
-      const normal = basePos.clone().normalize();
+      const normal = entry.dir.clone().normalize();
+      const basePos = normal.clone().multiplyScalar(LANDMARK_PIN_BASE_RADIUS);
       pinGroup.position.copy(basePos);
       pinGroup.quaternion.setFromUnitVectors(UP_VEC, normal);
       // Start tiny for crisp staggered spring-pop entrance in _renderFrame()
@@ -3219,7 +3261,7 @@ export class GlobeEngine {
       pinGroup.renderOrder = 6;
 
       // Subtle radial dark contact AO shadow disc right under the miniature plinth (y = 0.002)
-      const shadowDiameter = Math.max(0.23, (model.radius || 0.11) * 2.45);
+      const shadowDiameter = Math.max(0.23, modelRadius * 2.45);
       const shadowMat = new THREE.MeshBasicMaterial({
         map: this._landmarkShadowTex,
         transparent: true,
@@ -3273,18 +3315,20 @@ export class GlobeEngine {
         label: model.label,
         isBespoke: Boolean(model.isBespoke),
         normal,
+        renderLat: entry.renderLat,
+        renderLon: entry.renderLon,
         nightMaterials: Array.isArray(model.nightMaterials) ? model.nightMaterials : [],
         shadowMat,
         ringMesh,
         ringMat,
         selectedRingMesh,
         selRingMat,
-        compactScale,
+        compactScale: compactScale * entry.pairScale,
         staggerMs: i * 55,
         phaseOffset: (i * 0.27) % 1,
         currentBoost: 1.0,
         modelTopLocalY,
-        modelRadius: model.radius || 0.11
+        modelRadius
       });
     }
 
@@ -3310,6 +3354,255 @@ export class GlobeEngine {
     // Immediately hide any ambient world anchor belonging to the newly selected country
     this._currentLandmarkPinScale = this._computeLandmarkPinScale();
     this._updateAmbientLandmarks();
+  }
+
+  /**
+   * P2-6 / P2-7: Lightweight iterative geodesic repulsion + oblique-spire pair scaling between
+   * landmarks of the same country so adjacent 3D plinths & full oblique mesh boxes (e.g. JP Fuji
+   * vs Tokyo, IT Dolomites vs Venice, FR Eiffel vs Chambord) have 0px overlap with tight fidelity:
+   * - Non-capital landmarks strictly capped at <= 0.35° geodesic shift (~14–18px max, NEVER 37px!)
+   * - Capital landmarks stay anchored except a gentle <= 0.15° counter-nudge when a close neighbor
+   *   (< 1.3° away, e.g. Tokyo <-> Mount Fuji) sits right beside it
+   * - Tall nearby pairs (< 1.4°, topY > 0.22) that would still graze in projected oblique view
+   *   receive a refined <= 0.82x pairScale so BOTH plinths AND full 3D mesh boxes have 0px overlap!
+   */
+  _resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale) {
+    const n = staged.length;
+    if (n < 2) return;
+
+    const effBaseScale = scanPinScale * compactScale;
+    const MAX_NON_CAPITAL_NUDGE_RAD = 0.35 * DEG2RAD;
+    const MAX_CAPITAL_NUDGE_RAD = 0.15 * DEG2RAD;
+    const CLOSE_NEIGHBOR_RAD = 1.3 * DEG2RAD;
+    const TALL_PAIR_DIST_RAD = 1.4 * DEG2RAD;
+    const OBLIQUE_COS = Math.cos(26.5 * DEG2RAD);
+    const OBLIQUE_SIN = Math.sin(26.5 * DEG2RAD);
+
+    const tAB = new THREE.Vector3();
+    const tBA = new THREE.Vector3();
+    const perp = new THREE.Vector3();
+    const dirT = new THREE.Vector3();
+    const cand = new THREE.Vector3();
+    const fallbackAxis = new THREE.Vector3(0, 1, 0);
+
+    const angBetween = (a, b) => Math.acos(clamp(a.dot(b), -1, 1));
+
+    const computePairMinSepRad = (a, b, includeObliqueSpire = true) => {
+      const ra = Math.max(a.modelRadius || 0.13, 0.145) * effBaseScale * a.pairScale;
+      const rb = Math.max(b.modelRadius || 0.13, 0.145) * effBaseScale * b.pairScale;
+      let minArc = (ra + rb) * 1.18;
+      if (includeObliqueSpire) {
+        const dLat = Math.abs(a.renderLat - b.renderLat);
+        const midLat = (a.renderLat + b.renderLat) * 0.5;
+        const dLon = Math.abs(wrapDeltaLon(a.renderLon, b.renderLon)) * Math.max(0.25, Math.cos(midLat * DEG2RAD));
+        const nsAlign = dLat / Math.max(1e-4, Math.hypot(dLat, dLon));
+        const south = a.renderLat < b.renderLat ? a : b;
+        const southTopH = (south.modelTopLocalY || 0.28) * effBaseScale * south.pairScale;
+        minArc += southTopH * 0.46 * nsAlign;
+      }
+      return minArc / LANDMARK_PIN_BASE_RADIUS;
+    };
+
+    // Exact 2D oblique-projected mesh+silhouette bounding-box grazing check in local tangent arc units
+    const wouldObliqueBoxesOverlap = (a, b, scaleMult = 1.0) => {
+      const midLat = (a.renderLat + b.renderLat) * 0.5;
+      const cosLat = Math.max(0.25, Math.cos(midLat * DEG2RAD));
+      const dEast = wrapDeltaLon(b.renderLon, a.renderLon) * cosLat * DEG2RAD * LANDMARK_PIN_BASE_RADIUS;
+      const dNorth = (b.renderLat - a.renderLat) * DEG2RAD * LANDMARK_PIN_BASE_RADIUS;
+
+      const sA = effBaseScale * a.pairScale * scaleMult;
+      const sB = effBaseScale * b.pairScale * scaleMult;
+      const rA = Math.max(a.modelRadius || 0.13, 0.145) * sA * 1.15;
+      const rB = Math.max(b.modelRadius || 0.13, 0.145) * sB * 1.15;
+      const hA = (a.modelTopLocalY || 0.28) * sA;
+      const hB = (b.modelTopLocalY || 0.28) * sB;
+
+      // Projected horizontal (East-West) intervals (with +5px silhouette breathing margin ~0.018 arc)
+      const padArc = 0.018;
+      const ax1 = -rA - padArc;
+      const ax2 = rA + padArc;
+      const bx1 = dEast - rB - padArc;
+      const bx2 = dEast + rB + padArc;
+      if (ax2 <= bx1 || bx2 <= ax1) return false;
+
+      // Projected vertical (Screen-Up / North-South) intervals under 26.5° oblique tilt
+      const ay1 = -rA * OBLIQUE_COS - padArc;
+      const ay2 = Math.max(rA * OBLIQUE_COS, hA * OBLIQUE_SIN) + padArc;
+      const by1 = dNorth - rB * OBLIQUE_COS - padArc;
+      const by2 = dNorth + Math.max(rB * OBLIQUE_COS, hB * OBLIQUE_SIN) + padArc;
+      return ay2 > by1 && by2 > ay1;
+    };
+
+    const canPlaceAt = (entry, candDir, maxNudgeRad, allowCoastalFallback) => {
+      if (angBetween(entry.origDir, candDir) > maxNudgeRad) return false;
+      const ll = vec3ToLatLon(candDir);
+      const polyIso = this._pickPolygonAtLatLon(ll.lat, ll.lon);
+      if (polyIso === code) return true;
+      if (allowCoastalFallback && !entry.origOnPoly && polyIso === null) {
+        return this._pickCountryAtLatLon(ll.lat, ll.lon) === code;
+      }
+      return false;
+    };
+
+    const tryNudgeEntry = (entry, tangent, stepRad, maxNudgeRad) => {
+      if (stepRad <= 1e-6 || maxNudgeRad <= 1e-6) return false;
+      perp.crossVectors(entry.dir, tangent);
+      if (perp.lengthSq() < 1e-10) {
+        perp.crossVectors(entry.dir, fallbackAxis);
+      }
+      if (perp.lengthSq() < 1e-10) return false;
+      perp.normalize();
+
+      const slideAnglesDeg = [0, 28, -28, 56, -56, 80, -80];
+      const stepScales = [1.0, 0.65, 0.35];
+
+      // Pass 1: strictly inside own land polygon; Pass 2 (coastal sites only): own-country coastal snap
+      const passModes = entry.origOnPoly ? [false] : [false, true];
+      for (let p = 0; p < passModes.length; p++) {
+        const allowCoastal = passModes[p];
+        for (let ai = 0; ai < slideAnglesDeg.length; ai++) {
+          const rad = slideAnglesDeg[ai] * DEG2RAD;
+          const c = Math.cos(rad);
+          const s = Math.sin(rad);
+          dirT
+            .copy(tangent)
+            .multiplyScalar(c)
+            .addScaledVector(perp, s)
+            .normalize();
+          for (let si = 0; si < stepScales.length; si++) {
+            const d = stepRad * stepScales[si];
+            cand
+              .copy(entry.dir)
+              .multiplyScalar(Math.cos(d))
+              .addScaledVector(dirT, Math.sin(d))
+              .normalize();
+            if (canPlaceAt(entry, cand, maxNudgeRad, allowCoastal)) {
+              entry.dir.copy(cand);
+              const ll = vec3ToLatLon(cand);
+              entry.renderLat = ll.lat;
+              entry.renderLon = wrapLon(ll.lon);
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    };
+
+    // 8 lightweight iterations resolve pairwise plinth/spire contact cleanly while staying inside borders
+    // and strictly respecting the <= 0.35° non-capital / <= 0.15° close-neighbor capital caps!
+    const MAX_ITERS = 8;
+    for (let iter = 0; iter < MAX_ITERS; iter++) {
+      let anyMoved = false;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = staged[i];
+          const b = staged[j];
+          const distRad = angBetween(a.dir, b.dir);
+          const minSepRad = computePairMinSepRad(a, b, true);
+          const obliqueOverlap = wouldObliqueBoxesOverlap(a, b, 1.0);
+          if (distRad >= minSepRad && !obliqueOverlap) continue;
+
+          const deficit = Math.max(minSepRad - distRad, obliqueOverlap ? 0.004 : 0);
+          const dotAB = clamp(a.dir.dot(b.dir), -1, 1);
+
+          // Unit tangent from a -> b at b
+          tAB.copy(b.dir).addScaledVector(a.dir, -dotAB);
+          if (tAB.lengthSq() < 1e-10) {
+            tAB.crossVectors(a.dir, fallbackAxis);
+            if (tAB.lengthSq() < 1e-10) tAB.set(1, 0, 0);
+          }
+          tAB.normalize();
+
+          // Unit tangent from b -> a at a
+          tBA.copy(a.dir).addScaledVector(b.dir, -dotAB);
+          if (tBA.lengthSq() < 1e-10) {
+            tBA.copy(tAB).negate();
+          } else {
+            tBA.normalize();
+          }
+
+          const origDistRad = angBetween(a.origDir, b.origDir);
+          const isCloseNeighbor = origDistRad < CLOSE_NEIGHBOR_RAD;
+          let wa;
+          let wb;
+          let maxNudgeA = Math.min(MAX_NON_CAPITAL_NUDGE_RAD, minSepRad * 0.55);
+          let maxNudgeB = Math.min(MAX_NON_CAPITAL_NUDGE_RAD, minSepRad * 0.55);
+
+          if (a.isAnchored && !b.isAnchored) {
+            if (isCloseNeighbor) {
+              wa = 0.28;
+              wb = 0.72;
+              maxNudgeA = MAX_CAPITAL_NUDGE_RAD;
+              maxNudgeB = MAX_NON_CAPITAL_NUDGE_RAD;
+            } else {
+              wa = 0.0;
+              wb = 1.0;
+              maxNudgeA = 0;
+              maxNudgeB = MAX_NON_CAPITAL_NUDGE_RAD;
+            }
+          } else if (b.isAnchored && !a.isAnchored) {
+            if (isCloseNeighbor) {
+              wa = 0.72;
+              wb = 0.28;
+              maxNudgeA = MAX_NON_CAPITAL_NUDGE_RAD;
+              maxNudgeB = MAX_CAPITAL_NUDGE_RAD;
+            } else {
+              wa = 1.0;
+              wb = 0.0;
+              maxNudgeA = MAX_NON_CAPITAL_NUDGE_RAD;
+              maxNudgeB = 0;
+            }
+          } else if (a.isPrimary && !b.isPrimary) {
+            wa = 0.30;
+            wb = 0.70;
+          } else if (b.isPrimary && !a.isPrimary) {
+            wa = 0.70;
+            wb = 0.30;
+          } else {
+            wa = 0.48;
+            wb = 0.52;
+          }
+
+          const movedB = wb > 0 ? tryNudgeEntry(b, tAB, deficit * wb * 0.65, maxNudgeB) : false;
+          const movedA = wa > 0 ? tryNudgeEntry(a, tBA, deficit * wa * 0.65, maxNudgeA) : false;
+          if (movedA || movedB) anyMoved = true;
+        }
+      }
+      if (!anyMoved) break;
+    }
+
+    // Post-nudge oblique mesh & plinth clearance pass:
+    // If two nearby same-country models (< 1.4° apart, tall topY > 0.22) or any border-constrained pair
+    // would still graze in projected oblique view after capped gentle separation, apply subtle <= 0.82x
+    // pairScale so BOTH plinths AND full 3D mesh bounding boxes have 0px overlap!
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const a = staged[i];
+        const b = staged[j];
+        const origDistRad = angBetween(a.origDir, b.origDir);
+        const distRad = angBetween(a.dir, b.dir);
+        const minSepRad = computePairMinSepRad(a, b, true);
+        const bothTallNearby =
+          origDistRad < TALL_PAIR_DIST_RAD &&
+          ((a.modelTopLocalY || 0) > 0.22 || (b.modelTopLocalY || 0) > 0.22);
+        const grazing = distRad < minSepRad || wouldObliqueBoxesOverlap(a, b, 1.0);
+        if (grazing) {
+          let targetScale = bothTallNearby ? 0.82 : 0.86;
+          a.pairScale = Math.min(a.pairScale, targetScale);
+          b.pairScale = Math.min(b.pairScale, targetScale);
+          // If an ultra-tight pair still grazes in oblique silhouette at 0.82x, tighten gently down to 0.72x
+          if (wouldObliqueBoxesOverlap(a, b, 1.0)) {
+            a.pairScale = Math.min(a.pairScale, 0.76);
+            b.pairScale = Math.min(b.pairScale, 0.76);
+            if (wouldObliqueBoxesOverlap(a, b, 1.0)) {
+              a.pairScale = Math.min(a.pairScale, 0.72);
+              b.pairScale = Math.min(b.pairScale, 0.72);
+            }
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -3413,17 +3706,22 @@ export class GlobeEngine {
     this.selectedLandmark = target;
     this._detailVersion += 1;
 
+    let matchedPinItem = null;
     for (const item of this._landmarkPinItems) {
       const isSel =
         item.landmark === target ||
         (item.landmark.id && item.landmark.id === target.id) ||
         item.landmark.name === target.name;
       item.selectedRingMesh.visible = isSel;
+      if (isSel) matchedPinItem = item;
     }
 
+    const focusLat = Number.isFinite(matchedPinItem?.renderLat) ? matchedPinItem.renderLat : target.lat;
+    const focusLon = Number.isFinite(matchedPinItem?.renderLon) ? matchedPinItem.renderLon : target.lon;
+
     if (fly) {
-      const targetDist = clamp(Math.min(this.camDist * 0.88, 13.4), MIN_CAM_DIST + 0.4, 14.8);
-      this.flyToLatLon(target.lat, target.lon, targetDist, { durationMs: 720 });
+      const targetDist = clamp(Math.min(this.camDist * 0.88, 12.6), MIN_CAM_DIST + 0.15, 13.4);
+      this.flyToLatLon(focusLat, focusLon, targetDist, { durationMs: 720 });
     }
 
     if (notify) {
@@ -3432,7 +3730,7 @@ export class GlobeEngine {
         : this.selectedIso2
         ? this.countryByIso.get(this.selectedIso2) || null
         : null;
-      const screenPos = this.projectLatLon(target.lat, target.lon);
+      const screenPos = this.projectLatLon(focusLat, focusLon);
       this.onSelectLandmark?.(target, activeCountry, screenPos);
     }
 
@@ -3456,7 +3754,7 @@ export class GlobeEngine {
     const results = [];
     const basePinScale = this._computeLandmarkPinScale();
     const isLowAltCustom = Boolean(this._customCameraPose && !this._customAllowAmbient);
-    const customPoseScale = isLowAltCustom ? 0.78 : 1.0;
+    const customPoseScale = this._customCameraPose ? 0.78 : 1.0;
     const minDot = isLowAltCustom ? 0.01 : 0.05;
 
     const projectBase = (worldPt) => {
@@ -3482,7 +3780,12 @@ export class GlobeEngine {
 
     const pushItem = (item, effScale, isAmbient, isSelectedOrHovered) => {
       const lm = item.landmark;
-      const basePt = latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
+      // Lock 100% onto each 3D model's actual rendered world position (`pinGroup.position`)
+      // so silhouettes, labels & tethers stay locked with 0px drift after geodesic repulsion!
+      const basePt =
+        item.group?.position && item.group.position.lengthSq() > 1
+          ? this._silBasePt.copy(item.group.position)
+          : latLonToVec3Into(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS, this._silBasePt);
       const baseS = projectBase(basePt);
       if (!baseS.visible) return;
       if (
@@ -3587,40 +3890,42 @@ export class GlobeEngine {
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, baseDiscR));
       includeSample(this._silSamplePt.copy(basePt).addScaledVector(north, -baseDiscR));
 
-      // Project 5th point: monument spire/crown top with 1.15x headroom
+      // Project 5th point: EXACT real monument spire/crown tip directly along rendered `normal`
       const topH = (item.modelTopLocalY || 0.28) * effScale;
-      const modelLift = topH * 1.15;
-      const topPt = latLonToVec3Into(
-        lm.lat,
-        lm.lon,
-        LANDMARK_PIN_BASE_RADIUS + modelLift,
-        this._silTopPt
-      );
+      const topPt = this._silTopPt.copy(basePt).addScaledVector(normal, topH);
       const topS = includeSample(topPt);
-      const topScreenX = topS ? topS.x : baseS.x;
+      const spireTopX = topS ? topS.x : baseS.x;
+      const spireTopY = topS ? topS.y : baseS.y;
 
-      // Also include upper crown rim (+north, ±east at actual crown height) so wide flat-topped
-      // monuments (Colosseum, Parthenon, Pont du Gard) never clip above y1 at 37° oblique tilt!
-      const crownR = (item.modelRadius || 0.13) * effScale;
+      // Include compact upper-body shoulder samples (without projecting full plinth radius northward
+      // above pointed spires like Eiffel Tower, which created a 25-33px phantom empty sky gap!).
+      const crownSideR = (item.modelRadius || 0.13) * effScale * 0.48;
+      const shoulderH = topH * 0.68;
       includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(north, crownR)
+        this._silSamplePt.copy(basePt).addScaledVector(normal, shoulderH).addScaledVector(east, crownSideR)
       );
       includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, crownR)
+        this._silSamplePt.copy(basePt).addScaledVector(normal, shoulderH).addScaledVector(east, -crownSideR)
       );
-      includeSample(
-        this._silSamplePt.copy(basePt).addScaledVector(normal, topH).addScaledVector(east, -crownR)
-      );
+      if (topH <= visiblePlinthR * 1.45) {
+        // Wide flat-topped monuments (Colosseum, Parthenon, Great Wall) keep tight northern rim protection
+        includeSample(
+          this._silSamplePt
+            .copy(basePt)
+            .addScaledVector(normal, topH * 0.72)
+            .addScaledVector(north, crownSideR * 0.55)
+        );
+      }
 
       const rawMinX = Math.max(baseS.x - maxHalfPx, minX);
       const rawMaxX = Math.min(baseS.x + maxHalfPx, maxX);
       const rawMinY = Math.max(baseS.y - maxHalfPx * 1.4, minY);
       const rawMaxY = Math.min(baseS.y + maxHalfPx, maxY);
 
-      const x1 = rawMinX - 6;
-      const x2 = rawMaxX + 6;
-      const y1 = rawMinY - 6;
-      const y2 = rawMaxY + 6;
+      const x1 = rawMinX - 5;
+      const x2 = rawMaxX + 5;
+      const y1 = rawMinY - 3;
+      const y2 = rawMaxY + 5;
       const discRadiusPx = Math.max((rawMaxX - rawMinX) * 0.5, (rawMaxY - rawMinY) * 0.5);
 
       results.push({
@@ -3639,7 +3944,9 @@ export class GlobeEngine {
         plinthRx,
         plinthRy,
         discRadiusPx,
-        topX: topScreenX,
+        spireTopX,
+        spireTopY,
+        topX: spireTopX,
         topY: y1,
         x1,
         y1,
@@ -3690,7 +3997,7 @@ export class GlobeEngine {
   }
 
   _computeLandmarkPinScale() {
-    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.34, 0.92);
+    const baseScale = clamp((this.camDist - GLOBE_RADIUS) / 6.55, 0.25, 0.92);
     if (!this._customCameraPose || this._customAllowAmbient) return baseScale;
     return baseScale * clamp((this.camDist - GLOBE_RADIUS) / 4.2, 0.32, 0.82);
   }
@@ -3757,12 +4064,15 @@ export class GlobeEngine {
     if (this._landmarkPinItems.length > 0) {
       for (const item of this._landmarkPinItems) {
         const lm = item.landmark;
-        const basePt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
+        const basePt =
+          item.group?.position && item.group.position.lengthSq() > 1
+            ? item.group.position
+            : latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS);
         const baseScreen = this._projectWorldPoint(basePt);
         if (!baseScreen.visible) continue;
 
         const modelLift = item.modelTopLocalY * pinScale * (item.compactScale ?? 1) * customPoseScale;
-        const topPt = latLonToVec3(lm.lat, lm.lon, LANDMARK_PIN_BASE_RADIUS + modelLift);
+        const topPt = basePt.clone().addScaledVector(item.normal, modelLift);
         const topScreen = this._projectWorldPoint(topPt);
 
         const dPx = topScreen.visible
@@ -4320,6 +4630,105 @@ export class GlobeEngine {
   }
 
   /**
+   * Zero-allocation analytical ray-sphere intersection at NDC (ndcX, ndcY) against the exact
+   * origin-centered Earth sphere of radius GLOBE_RADIUS (2 dot products + 1 sqrt, no Raycaster).
+   * Writes hit coordinates into `this._pickLat` and `this._pickLon` and returns true on hit.
+   */
+  _intersectGlobeAtNdc(ndcX, ndcY) {
+    const cam = this.camera;
+    if (!cam) return false;
+    cam.updateMatrixWorld();
+
+    const te = cam.matrixWorld.elements;
+    const ox = te[12];
+    const oy = te[13];
+    const oz = te[14];
+
+    const dir = this._pickRayDir
+      .set(ndcX, ndcY, 0.5)
+      .applyMatrix4(cam.projectionMatrixInverse)
+      .applyMatrix4(cam.matrixWorld);
+    let dx = dir.x - ox;
+    let dy = dir.y - oy;
+    let dz = dir.z - oz;
+    const dLenSq = dx * dx + dy * dy + dz * dz;
+    if (dLenSq < 1e-12) return false;
+    const invDLen = 1 / Math.sqrt(dLenSq);
+    dx *= invDLen;
+    dy *= invDLen;
+    dz *= invDLen;
+
+    const b = ox * dx + oy * dy + oz * dz;
+    const c = ox * ox + oy * oy + oz * oz - GLOBE_RADIUS * GLOBE_RADIUS;
+    if (b > 0 && c > 0) return false;
+    const disc = b * b - c;
+    if (disc < 0) return false;
+    const sqrtDisc = Math.sqrt(disc);
+    let t = -b - sqrtDisc;
+    if (t < 0) t = -b + sqrtDisc;
+    if (t < 0) return false;
+
+    const hx = ox + t * dx;
+    const hy = oy + t * dy;
+    const hz = oz + t * dz;
+    const invR = 1 / GLOBE_RADIUS;
+    this._pickLat = Math.asin(clamp(hy * invR, -1, 1)) * RAD2DEG;
+    this._pickLon = wrapLon(Math.atan2(-hz, hx) * RAD2DEG);
+    return true;
+  }
+
+  /**
+   * Fast zero-allocation analytical ray-sphere country picker at container-relative CSS pixels (cssX, cssY).
+   * Matches `pickCountryAtLatLon(lat, lon)` (strict polygons + enclaves + coastal snap) and automatically
+   * honors active `camera.setViewOffset`.
+   * @param {number} cssX
+   * @param {number} cssY
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickCountryAtScreen(cssX, cssY) {
+    if (!this.camera || this._width <= 0 || this._height <= 0) return null;
+    if (!Number.isFinite(cssX) || !Number.isFinite(cssY)) return null;
+    const ndcX = (cssX / this._width) * 2 - 1;
+    const ndcY = -(cssY / this._height) * 2 + 1;
+    if (ndcX < -1.15 || ndcX > 1.15 || ndcY < -1.15 || ndcY > 1.15) return null;
+    if (!this._intersectGlobeAtNdc(ndcX, ndcY)) return null;
+    return this._pickCountryAtLatLon(this._pickLat, this._pickLon);
+  }
+
+  /**
+   * Fast zero-allocation strict polygon-only picker at container-relative CSS pixels (cssX, cssY).
+   * Returns sovereign ISO-2 strictly on land polygons (plus VA/ES micro-enclaves) and `null` over open water.
+   * @param {number} cssX
+   * @param {number} cssY
+   * @returns {string|null} ISO-2 code or null
+   */
+  pickPolygonAtScreen(cssX, cssY) {
+    if (!this.camera || this._width <= 0 || this._height <= 0) return null;
+    if (!Number.isFinite(cssX) || !Number.isFinite(cssY)) return null;
+    const ndcX = (cssX / this._width) * 2 - 1;
+    const ndcY = -(cssY / this._height) * 2 + 1;
+    if (ndcX < -1.15 || ndcX > 1.15 || ndcY < -1.15 || ndcY > 1.15) return null;
+    if (!this._intersectGlobeAtNdc(ndcX, ndcY)) return null;
+    const lat = this._pickLat;
+    const lon = this._pickLon;
+    if (this._pickDisputedAtLatLon(lat, lon)) return null;
+    if (
+      this.countryByIso.has('VA') &&
+      angularDistanceDeg(lat, lon, 41.903, 12.453) <= 0.022
+    ) {
+      return 'VA';
+    }
+    if (
+      this.countryByIso.has('ES') &&
+      (angularDistanceDeg(lat, lon, 35.889, -5.321) <= 0.075 ||
+        angularDistanceDeg(lat, lon, 35.292, -2.938) <= 0.065)
+    ) {
+      return 'ES';
+    }
+    return this._pickPolygonAtLatLon(lat, lon);
+  }
+
+  /**
    * Public disputed / non-self-governing territory polygon picker at (lat, lon).
    * @param {number} lat
    * @param {number} lon
@@ -4435,7 +4844,12 @@ export class GlobeEngine {
 
     this.clearHover();
 
-    const previous = prevIso2 ? String(prevIso2).toUpperCase() : this.selectedIso2;
+    const previous =
+      prevIso2 === null
+        ? null
+        : prevIso2
+          ? String(prevIso2).toUpperCase()
+          : this.selectedIso2;
     // Clear stale Admin-1 / Landmark pins if switching to a different country
     if (this._detailIso2 && this._detailIso2 !== code) {
       this.clearCountryDetail();
@@ -4474,7 +4888,7 @@ export class GlobeEngine {
     const portraitBoost = aspect < 1 ? 1 / Math.max(aspect, 0.78) : 1;
 
     if (country?.isMicrostate || (country?.area && country.area < 4500)) {
-      return 13.5;
+      return 11.65;
     }
 
     let effSpan = null;
@@ -4487,17 +4901,17 @@ export class GlobeEngine {
     }
 
     if (effSpan !== null) {
-      // Crisp 8K-tuned country framing: microstates 13.5, Bhutan ~14.2, Fiji ~14.5,
-      // Italy ~16.2, Japan ~17.0, large continents capped cleanly at 19.2 (21.2 portrait)
-      const base = clamp(13.4 + effSpan * 0.24, 13.5, 19.2);
+      // Crisp 8K-tuned country framing: microstates 11.65, small EU (CH/MK/SK/CZ/AT) ~12.2–13.3,
+      // FR/IT/JP ~14.5, large continents capped cleanly at 19.2 (21.2 portrait)
+      const base = clamp(11.55 + effSpan * 0.34, 11.65, 19.2);
       if (aspect < 1) {
-        return clamp(13.4 + (base - 13.4) * portraitBoost, 13.5, 21.2);
+        return clamp(11.55 + (base - 11.55) * portraitBoost, 11.65, 21.2);
       }
       return base;
     }
 
     const area = country?.area || 100000;
-    return clamp(13.4 + Math.log10(Math.max(100, area)) * 0.85, 13.5, 19.2);
+    return clamp(11.55 + Math.log10(Math.max(100, area)) * 1.15, 11.65, 19.2);
   }
 
   // ---------------------------------------------------------------------------
@@ -4799,18 +5213,21 @@ export class GlobeEngine {
   }
 
   _computeTargetTiltRad() {
-    if (this._customCameraPose || this.camDist >= 21.8) return 0;
-    const zoomT = smoothstep(21.8, 13.0, this.camDist);
-    let maxTilt;
-    if (this.selectedLandmark) {
-      maxTilt = 37 * DEG2RAD;
-    } else if (this._detailIso2 || this.selectedIso2) {
-      maxTilt = 26.5 * DEG2RAD;
-    } else {
-      maxTilt = 18 * DEG2RAD;
-    }
+    if (this._customCameraPose) return 0;
     const polarFade = clamp((84 - Math.abs(this.camLat)) / 12, 0, 1);
-    return zoomT * maxTilt * polarFade;
+    const hasSelectedLm = Boolean(this.selectedLandmark);
+    const hasDetailCountry = Boolean(this._detailIso2 || this.selectedIso2);
+    if (hasSelectedLm || hasDetailCountry) {
+      if (this.camDist >= 24.0) return 0;
+      const zoomT = smoothstep(21.5, 13.0, this.camDist);
+      const maxTiltDeg = hasSelectedLm ? 37.0 : 26.5;
+      const rawTiltDeg = 16.0 + (maxTiltDeg - 16.0) * zoomT;
+      const farFade = 1 - smoothstep(21.5, 24.0, this.camDist);
+      return rawTiltDeg * farFade * polarFade * DEG2RAD;
+    }
+    if (this.camDist >= 21.8) return 0;
+    const zoomT = smoothstep(21.8, 13.0, this.camDist);
+    return zoomT * 18.0 * polarFade * DEG2RAD;
   }
 
   _applyCameraTransform() {
@@ -6810,6 +7227,15 @@ export class GlobeEngine {
     if (this._pearlUniforms) {
       this._pearlUniforms.uTime.value = this._elapsedSec;
       this._pearlUniforms.uPinScale.value = this._currentPearlScale;
+    }
+    // Suppress unlabelled 3D ocean-microstate dots while scanning a non-microstate country
+    // (prevents orphan unlabelled Malta/Luxembourg dots on iPad Portrait scans while keeping
+    // ocean microstate pearls interactive during free global/regional exploration!)
+    if (this._microstatePinsMesh) {
+      const showOceanPins =
+        !this.selectedIso2 ||
+        this.oceanMicrostates.some((m) => m.iso2 === this.selectedIso2);
+      this._microstatePinsMesh.visible = showOceanPins;
     }
     if (this._hoverGroup) {
       for (const child of this._hoverGroup.children) {
