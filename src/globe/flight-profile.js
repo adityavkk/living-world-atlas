@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { harbourHeight } from './harbour-flight.js';
+import { harbourHeight, paris } from './harbour-flight.js';
 import { valleyScale, floodplainLift } from './landmark-flight.js';
 import { MAX_VALLEY_SCALE, YAMUNA_APPROACH, YAMUNA_REVEAL } from './river-courses.js';
 
@@ -17,6 +17,8 @@ export function flightProfile(port, river, night) {
       return 1;
     },
     descentRate(d) {
+      if (port === paris) return 1+.18*(1-smoothstep(d,1.,1.32))-
+        .51*smoothstep(d,1.63,1.84)*(1-.66*smoothstep(d,2.2,2.35));
       if (port) return 1-.55*smoothstep(d,1.37,1.84);
       if (!plain) return 1;
       const basin = smoothstep(d,1.72,1.9);
@@ -27,9 +29,17 @@ export function flightProfile(port, river, night) {
       const vertical = lerp(tilt,Math.PI/2-.0001,overhead);
       if (port) {
         // Keep north locked to the chart until the eye tilts toward the quay.
-        const yaw = lerp(bearing,port.yaw,smoothstep(d,home,1.94));
-        return { overhead, pitch:vertical, yaw, lift:harbourHeight(d)-d,
-          scale:1, valley:0, showDistrict:d<=2.25, sky:2.35 };
+        const delta = port.yaw-bearing;
+        const turn = port === paris ? Math.atan2(Math.sin(delta),Math.cos(delta)) : delta;
+        const yaw = bearing + turn*smoothstep(d,home,1.94);
+        // Once the last blocks are gone only the globe needs to keep
+        // climbing. Keep the local eye inside its far clipping plane.
+        const height = harbourHeight(d,port);
+        // Centre on the tower before the lift begins. Otherwise setting
+        // the eye radius for the first time also drops the focus offset.
+        const focus = port === paris ? lerp(overhead,1,smoothstep(d,1.4,1.71)) : overhead;
+        return { overhead:focus, pitch:vertical, yaw, lift:(port === paris ? Math.min(80,height) : height)-d,
+          scale:1, valley:0, showDistrict:d<=(port === paris ? 2.055 : 2.25), sky:2.35 };
       }
       const bank = .23*smoothstep(d,1.73,1.99)*(1-smoothstep(d,2.02,2.35));
       const arrival = arriving ? smoothstep(d/home,1,2.8) : 0;

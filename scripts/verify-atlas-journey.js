@@ -8,6 +8,8 @@ import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
 import { harbourFrame, harbourHeight, harbourOf, harbourProjection } from '../src/globe/harbour-flight.js';
+import { flightProfile } from '../src/globe/flight-profile.js';
+import { seine } from '../src/globe/landmark-districts.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
@@ -203,6 +205,82 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   }
   console.log('Asynchronous tile orientation, cancellation and bitmap disposal passed');
 }
+
+// Paris previously dissolved a kilometre of streets over tens of kilometres
+// of regional meanders. Exercise the actual return clock and the matrix sent
+// to the shader, including a tilted, panned start and a missing arrival map.
+{
+  const imagery = new RegionalMap({});
+  imagery.destination = 'eiffel_tower';
+  const port = harbourOf(imagery.destination);
+  const axes = harbourFrame(new Quaternion(),port);
+  const survey = axes.clone().invert();
+  const bridge = new Vector3(0,0,seine(0));
+  const crossing = bridge.clone().applyQuaternion(survey).multiplyScalar(port.km);
+  assert(Math.hypot(crossing.x+.195,crossing.z+.18) < .015, 'Pont d’Iéna missed the surveyed reach');
+  const camera = new PerspectiveCamera(42,1,.25,420);
+  const flight = new LandmarkFlight({camera,regionalImagery:imagery});
+  const {uHarbour,uHarbourPlane,uArrivalTile} = imagery.uniforms;
+  for (const night of [false,true]) for (const loaded of [0,1]) {
+    uArrivalTile.value.set(516,669,loaded);
+    const profile = flightProfile(port,0,night);
+    for (const [width,height] of [[390,844],[1280,800]]) {
+      const local = new PerspectiveCamera(46,width/height);
+      const home = Math.max(.684,.471/local.aspect);
+      let d=home, elapsed=0, last=0, lastEye=0, frames=0, target=null;
+      const renderer = {
+        shadowMap:{enabled:true}, getRenderTarget:()=>target, setRenderTarget:t=>{target=t;},
+        getDrawingBufferSize:size=>size.set(width,height),
+        render() {
+          assert.equal(target,flight.buffer, 'The chart disappeared under Paris');
+          if (d>2.055) return;
+          const view = profile.pose(d,home,.15,.78);
+          assert(view.showDistrict);
+          assert(Math.abs(uHarbour.value.w-(d+view.lift)*port.km)<1e-6, 'Paris map scale diverged from the streets');
+          const eye = flight.camera.position.clone().applyQuaternion(axes);
+          eye.y -= GLOBE_RADIUS;
+          const rangeKm = eye.length() * 6371 / GLOBE_RADIUS / flight.camera.zoom;
+          assert(Math.abs(rangeKm-uHarbour.value.w)<1e-6, 'Paris globe zoom disagrees with the chart');
+          local.position.setLength(d+view.lift);
+          local.updateMatrixWorld();
+          for (const point of [bridge,new Vector3(.53,0,seine(.53)),new Vector3(0,0,.52)]) {
+            const pixel = point.clone().project(local);
+            const hit = new Vector3((1+pixel.x)*width/2,(1+pixel.y)*height/2,1).applyMatrix3(uHarbourPlane.value);
+            const km = point.clone().applyQuaternion(survey).multiplyScalar(port.km);
+            assert(Math.hypot(hit.x/hit.z-km.x,hit.y/hit.z+km.z)<1e-6, 'Paris projection drift at '+d);
+          }
+          frames++;
+        }
+      };
+      while (d<2.35 && elapsed<2) {
+        elapsed+=profile.ascentRate(d)/60;
+        d=departureDistance(home,elapsed,true);
+        if (d<1.4 || d>=2.35) continue;
+        const {pitch,yaw,overhead,lift}=profile.pose(d,home,.15,.78);
+        const focus=new Vector3(.13,.159,-.04).multiplyScalar(1-overhead);
+        local.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(focus);
+        local.lookAt(focus);
+        local.updateMatrixWorld();
+        if (d<=2.055) {
+          const eye = lift>0 ? d+lift : local.position.length();
+          assert(eye>lastEye, 'Paris camera reversed as it left the tower');
+          lastEye=eye;
+        }
+        if (d<=1.735) continue;
+        assert.equal(flight.draw(renderer,local,axes,d,0,night),false);
+        assert.equal(target,null);
+        assert.equal(uHarbour.value.length(),0,'Paris registration leaked into the live globe');
+        assert(flight.range>last && (!last || flight.range<1.21*last), 'Paris ascent stalled or jumped at '+d);
+        last=flight.range;
+      }
+      assert(frames>24 && last>1.15,'Paris ascent skipped the district or regional view');
+    }
+  }
+  flight.dispose();
+  imagery.dispose();
+  console.log('Paris bridges, gardens and regional ascent aligned by day and night');
+}
+
 // At the closest regional zoom, clipping the globe reveals the sky behind
 // it. Check the full tilted near plane and the actual regional camera speed.
 {

@@ -1,5 +1,6 @@
 import { PCFSoftShadowMap, WebGLRenderTarget } from 'three';
 import { LandmarkWorld } from '../globe/landmark-world.js';
+import { harbourOf } from '../globe/harbour-flight.js';
 
 export function visitSites(countries) {
   return countries.flatMap(country => (country.landmarks || []).map((landmark, i) => ({
@@ -107,7 +108,7 @@ function primeView(renderer, world, entry, stage) {
     if (stage === 'map') {
       // Allocate the viewport attachment in the idle pass. Otherwise
       // the first frame of the harbour zoom reallocates a 1px target.
-      if (entry.model.modelId === 'statue_liberty' || entry.model.modelId === 'porto_bridge') {
+      if (harbourOf(entry.model.modelId)) {
         const size = renderer.getDrawingBufferSize(world.route.size);
         world.route.buffer.setSize(size.x, size.y);
       }

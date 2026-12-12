@@ -1,4 +1,5 @@
 import { harbourDistricts } from './harbour-districts.js';
+import { parisDistrict } from './paris-approach.js';
 import * as THREE from 'three';
 
 /**
@@ -84,7 +85,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uArrival;
   uniform vec3 uArrivalTile;
   uniform float uArrivalSpan;
-  uniform vec3 uHarbour;
+  uniform vec4 uHarbour;
   uniform mat3 uHarbourPlane;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
@@ -182,6 +183,7 @@ export const EARTH_FRAG = /* glsl */ `
   }
 
   ${harbourDistricts}
+  ${parisDistrict}
   void main() {
     vec3 p = normalize(vObj);
 
@@ -350,14 +352,19 @@ export const EARTH_FRAG = /* glsl */ `
       float ratio = max(footprint.x,footprint.y);
       ivec2 dims = textureSize(uArrival,0);
       bool packedPort = dims.x > dims.y;
-      if (packedPort) {
-        vec2 pos = vec2(harbourUV.x,north+.5)*1024.;
-        vec2 spanKm=uHarbour.z>0. ? vec2(.0072) : vec2(.0193);
-        float lod=max(0.,log2(max(.001,length(fwidth(harbourKm)/spanKm)*.707)));
-        districtInk = innerChart(pos,uHarbour.z>0.,lod);
-        inset*=vec2(960.)/vec2(dims);
+      float width = float(packedPort ? dims.x-dims.y : dims.x);
+      if (packedPort && abs(uHarbour.z)>.0001) {
+        if (uHarbour.w>.5) {
+          if (uHarbour.w<36.) districtInk=parisChart(harbourKm,vec2(dims));
+        } else {
+          vec2 pos = vec2(harbourUV.x,north+.5)*1024.;
+          vec2 spanKm=uHarbour.z>0. ? vec2(.0072) : vec2(.0193);
+          float lod=max(0.,log2(max(.001,length(fwidth(harbourKm)/spanKm)*.707)));
+          districtInk = innerChart(pos,uHarbour.z>0.,lod);
+        }
       }
-      float texels = (packedPort ? 960. : float(dims.x))/uArrivalSpan;
+      if (packedPort) inset*=vec2(width)/vec2(dims);
+      float texels = width/uArrivalSpan;
       float insetLod = max(0.,log2(max(.001,ratio)*texels*.125));
       vec3 city = textureLod(uArrival,inset,insetLod).rgb;
       float footprintAtScale = ratio*5./uArrivalSpan;
@@ -655,19 +662,19 @@ export const EARTH_FRAG = /* glsl */ `
           float built = smoothstep(-.05,.13,ink.r-ink.g);
           float road = smoothstep(.68,.96,ink.r);
           float district = smoothstep(.20,.54,ink.r)*built;
-          // Anchor pools of window light to city blocks. Pavement
-          // changes the odds of finding a lamp, never the colour of
-          // an entire road. Blend to their area mean below pixel size.
-          vec2 cell=uv*vec2(172000.,86000.);
-          float occupancy=.08+.38*cityCover+.22*district+.25*road;
-          vec2 jitter=vec2(hash31(vec3(floor(cell),3.)),hash31(vec3(floor(cell),11.)));
-          vec2 delta=fract(cell)-(.16+.68*jitter);
-          float lit=step(1.-occupancy,hash31(vec3(floor(cell),7.)));
-          float glow=exp(-25.*dot(delta,delta))*lit;
-          float pixel=max(footprint.x,footprint.y);
-          float light=mix(glow,.12*occupancy,smoothstep(.012,.066,pixel));
-          vec3 lamps=mix(vec3(.38,.21,.088),vec3(.26,.275,.25),jitter.x*.55)
-              *light*(.32+.57*cityCover);
+          // Light follows connected paving, with quieter pools in
+          // residential blocks. Resolve windows only where the road
+          // network still has enough pixels to separate the façades.
+          float parcel=noise3(p*24200.);
+          float shops=smoothstep(.38,.81,parcel+.15*district);
+          float boulevard=road*(.045+.114*shops);
+          float quarter=(.023+.056*shops)*district*(.43+.57*cityCover);
+          float scatter=noise3(p*78100.+parcel);
+          float lit=smoothstep(.52,.89,scatter)*smoothstep(.33,.67,parcel);
+          float resolved=1.-smoothstep(.013,.071,max(footprint.x,footprint.y));
+          float windows=mix(.038,lit,resolved)*(.024+.19*district+.12*road);
+          vec3 lamps=mix(vec3(.78,.37,.13),vec3(.61,.52,.37),parcel)
+            *(boulevard+quarter+windows);
           vec3 slate=mix(vec3(.014,.029,.047),vec3(.039,.042,.064),district);
           moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
           cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);
@@ -748,14 +755,27 @@ export const EARTH_FRAG = /* glsl */ `
         }
       }
 
-      if (abs(uHarbour.z)>.0001 && mapInset.a>.001) {
+      if (abs(uHarbour.z)>.0001) {
         vec2 km=harbourKm*vec2(1.,-1.);
         // The broad map stays outside the inset while local high-resolution
         // blocks appear inside it. Ease between levels in map coordinates.
         float close=abs(uHarbour.z)*mapInset.a;
-        vec3 ink=mix(mapInset.rgb,districtInk.rgb,districtInk.a);
-        vec3 district=waterfront(km,ink,uHarbour.z>0.,nightModeMask);
-        surfaceColor=mix(surfaceColor,district,close*(.62+.38*districtInk.a));
+        if (uHarbour.w>.5) {
+          if (uArrivalTile.z<1. && uHarbour.w<65.) {
+            vec3 plan=parisLights(km,parisPlan(harbourKm),nightModeMask);
+            float missing=(1.-uArrivalTile.z)*(1.-smoothstep(4.,65.,uHarbour.w))
+              *(1.-smoothstep(2.,12.,length(km)));
+            surfaceColor=mix(surfaceColor,plan,missing);
+          }
+          if (close*districtInk.a>.001) {
+            vec3 district=parisLights(km,districtInk.rgb,nightModeMask);
+            surfaceColor=mix(surfaceColor,district,close*districtInk.a);
+          }
+        } else if (mapInset.a>.001) {
+          vec3 ink=mix(mapInset.rgb,districtInk.rgb,districtInk.a);
+          vec3 district=waterfront(km,ink,uHarbour.z>0.,nightModeMask);
+          surfaceColor=mix(surfaceColor,district,close*(.62+.38*districtInk.a));
+        }
       }
 
       // --- Soft Fresnel Atmospheric Horizon Sheen ---

@@ -50,7 +50,9 @@ async function draw(input) {
   const cache = '.cache/geo/'+region.name+(zoom === 10 ? '' : '-'+zoom);
   fs.mkdirSync(cache,{recursive:true});
   const span = region.span ?? 5;
-  const side = region.detail ? 192 : zoom>10 ? 1536/span : Math.min(300,Math.floor(2048/span));
+  // Keep the original Paris region at 1500 px beside the enlarged banks.
+  const compact = region.detail && region.name !== 'paris';
+  const side = zoom>10 ? 1536/span : compact ? 192 : Math.min(300,Math.floor(2048/span));
   const canvas = createCanvas(span*side,span*side), ctx = canvas.getContext('2d');
   ctx.fillStyle = region.name === 'agra' ? '#b9a46e' : '#88975d';
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -146,7 +148,7 @@ async function draw(input) {
       trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});
       // Only large rivers have mapped banks at z10. A hairline keeps
       // smaller tributaries from growing into kilometre-wide channels.
-      const riverPen = region.detail ? ['#426478',.48] : region.name === 'agra' ? ['#407486',2.5] : ['#306895',3.1];
+      const riverPen = compact ? ['#426478',.48] : region.name === 'agra' ? ['#407486',2.5] : ['#306895',1.42];
       trace('waterway',{river:riverPen});
     }
     ctx.restore();
@@ -182,7 +184,7 @@ async function draw(input) {
     dst.drawImage(canvas,0,district.height-canvas.height);
     dst.drawImage(district,canvas.width,0);
   }
-  const quality = region.detail ? 77 : region.name === 'agra' ? 73 : 85;
+  const quality = compact ? 77 : region.name === 'agra' ? 73 : 85;
   await sharp(image.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));
   console.log(region.name);
 }

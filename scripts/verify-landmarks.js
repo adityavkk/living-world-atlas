@@ -628,6 +628,15 @@ function checkLandscape(landmark, country, model, label) {
   }
   // Follow each bend beyond the landmark footprint and sample both banks.
   if (model.modelId === 'porto_bridge') {
+    // The overhead approach also sees the slopes beyond the quay models.
+    const houses = landscape.group.getObjectByName('house');
+    const banks = [0, 0], matrix = new Matrix4(), count = instances('house');
+    for (let i=0; i<count; i++) {
+      houses.getMatrixAt(i, matrix);
+      const {12:x, 14:z} = matrix.elements;
+      if (Math.hypot(x,z) > 1.15) banks[Number(x > douro(z))]++;
+    }
+    assert(banks.every(n => n >= 100), label+' outer streets missing on Douro banks '+banks);
     for (const z of [-1.38,-1.12,-.82,-.67,-.45,-.27,.27,.45,.67,.82,1.12,1.38]) {
       const x = douro(z);
       assert(landscape.terrainHeight(x,z) < 0, label+' Douro blocked');

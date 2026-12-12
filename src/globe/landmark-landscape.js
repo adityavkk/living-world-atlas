@@ -1,6 +1,6 @@
 import { harbourSurface } from './harbour-surface.js';
 import { douroHalfWidth, yamuna, yamunaWidth, yamunaFields } from './river-courses.js';
-import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
+import { halongSeascape, bayTerrain, bayWater, bayShore } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
 import { basaltBench, basaltCoast, cloudForest, forestEdge } from './landmark-montane.js';
@@ -815,9 +815,13 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
   const plan = new THREE.Vector4(...precinctPlan(modelId,style,landmark,phase));
   const titano = mapped === 'san_marino';
   const quays = castle?.id==='ghent';
-  ground.material.customProgramCacheKey = () => agra ? 'yamuna' : quays ? 'ghent' : mapped==='rauma_town' ? 'rauma' : titano ? 'titano' : precinct ? 'precinct' : paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
+  ground.material.customProgramCacheKey = () => halong ? 'tonkin-headlands' : agra ? 'yamuna' : quays ? 'ghent' : mapped==='rauma_town' ? 'rauma' : titano ? 'titano' : precinct ? 'precinct' : paved ? (plaza ? 'city-plaza' : 'city-blocks') : paris ? 'paris-avenues' : plaza && !agra ? 'avenues' : 'outdoors';
   ground.material.onBeforeCompile = shader => {
     shader.uniforms.plan={value:plan};
+    if (paris) {
+      shader.uniforms.parisNight = windows;
+      shader.fragmentShader = 'uniform float parisNight;\n' + shader.fragmentShader;
+    }
     if (agra) {
       shader.vertexShader = 'attribute float farmland; varying float fieldMix;\n' +
         shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfieldMix = farmland;');
@@ -854,6 +858,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
       float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
       float grit = fract(sin(dot(floor(p*680.),vec2(13.14,94.23)))*1635.51)-.5;
       diffuseColor.rgb *= .98 + .042*detail + .14*grit*(1.-smoothstep(.0004,.002,length(fwidth(p))));`);
+    if (halong) bayShore(shader,seaLevel);
   };
   ground.receiveShadow = true;
   group.add(ground);

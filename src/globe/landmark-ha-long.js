@@ -9,6 +9,23 @@ export function bayTerrain(x,z,datum) {
   return datum-.038+.057*smoothstep(shore,-.036,.018)+ridge*smoothstep(shore,.068,.39);
 }
 
+// The steep waterline can cross a grid cell twice. Clip its narrow
+// apron to the same analytic shore as the aerial chart and shoals,
+// keeping the real relief and the submerged channels for the camera.
+export function bayShore(shader, datum) {
+  shader.uniforms.tideLine={value:datum};
+  shader.vertexShader='uniform float tideLine;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>', `#include <begin_vertex>
+    transformed.y=max(transformed.y,tideLine+.0008);`);
+  shader.fragmentShader=shoreGLSL+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    float beachDistance=tonkinShore(terrainXZ);
+    if(beachDistance<0.)discard;
+    float beachEdge=smoothstep(.003,.026,beachDistance);
+    diffuseColor.rgb=mix(vec3(.54,.443,.26),diffuseColor.rgb,beachEdge);
+  `);
+}
+
 export function bayWater(water,night) {
   const compile=water.onBeforeCompile;
   water.customProgramCacheKey=()=>'tonkin-shoals';
@@ -18,7 +35,8 @@ export function bayWater(water,night) {
     shader.fragmentShader=shoreGLSL+'uniform float bayNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 bay=waterPoint.xz;
-      float shallow=smoothstep(-.23,.01,tonkinShore(bay));
+      float inlet=tonkinShore(bay);
+      float shallow=smoothstep(-.23,.01,inlet);
       float offshore=smoothstep(.54,1.82,cameraPosition.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.114,.158),
         (.17+.77*offshore)*(1.-.53*shallow));
@@ -34,6 +52,9 @@ export function bayWater(water,night) {
       float aerial=smoothstep(.28,1.36,cameraPosition.y);
       vec3 tide=outgoingLight/(1.+outgoingLight*mix(1.8,6.8,aerial));
       tide*=mix(vec3(.84,.86,1.),vec3(.46,.39,.76),aerial);
+      // Moonlight caught on the shelf separates the capes from the
+      // channels at high angles, without a specular flash at the horizon.
+      tide+=aerial*(vec3(.002,.010,.021)+vec3(.004,.026,.024)*shallow);
       outgoingLight=mix(outgoingLight,tide,bayNight);
       outgoingLight+=bayNight*(1.-.84*aerial)*vec3(.31,.69,.86)*(.014+.035*shallow+
         shine*(.15+.64*smoothstep(.18,1.6,ripple+wave))*vis);
@@ -53,8 +74,14 @@ function shoreVillage(put,height,level) {
       put('house',i%3?0xeddbb1:0x79b2ab,x,y+h*.5-.005,z,.025,h+.01,.021,a);
       put('terrace',i%4?0xad5439:0x487487,x,y+h,z,.027,.003,.025,a);
     }
+    if(i%3===0) {
+      const u=x+.014*sin(a),v=z+.014*cos(a);
+      put('trunk',0x665740,u,y+.008,v,.001,.018,.001);
+      put('streetlight',0xffcf83,u,y+.017,v,.0036,.003,.0036);
+    }
     if(i%6===0){
       put('terrace',0x875f3f,x,level+.005,z+.067,.009,.009,.086);
+      put('streetlight',0xffcf83,x,level+.011,z+.104,.003,.004,.003);
       put('hull',i%4?0x8b492e:0x28547b,x+.012,level+.004,z+.096,.006,.004,.021);
     }
   }

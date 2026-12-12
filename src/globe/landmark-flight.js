@@ -1,5 +1,5 @@
 import { YAMUNA_APPROACH } from './river-courses.js';
-import { harbourHeight, harbourOf, harbourProjection } from './harbour-flight.js';
+import { harbourHeight, harbourOf, harbourProjection, paris } from './harbour-flight.js';
 import * as THREE from 'three';
 import { BAY_KM_PER_UNIT } from './tonkin-coast.js';
 import { GLOBE_RADIUS } from './globe-engine.js';
@@ -106,7 +106,7 @@ export class LandmarkFlight {
     camera.zoom = Math.max(1,finalZoom) ** closeReach;
     const port = harbourOf(this.imagery?.destination);
     if (port && distance < 2.35) {
-      const heightKm = harbourHeight(distance) * port.km;
+      const heightKm = harbourHeight(distance,port) * port.km;
       const mappedZoom = Math.hypot(range, floor) * (6371 / GLOBE_RADIUS) / heightKm;
       camera.zoom = mappedZoom ** (1 - smoothstep(distance,2.235,2.35));
     }
@@ -149,6 +149,7 @@ export class LandmarkFlight {
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
     const port = harbourOf(this.imagery?.destination);
+    if (port === paris) this.range /= this.camera.zoom;
     const floodplain = !night && this.imagery?.destination === 'taj_mahal';
     const direct = night && !port ? this.surface.value === 1 : distance >= (floodplain ? YAMUNA_APPROACH : 2.35);
     const shadows = renderer.shadowMap.enabled;
@@ -172,8 +173,11 @@ export class LandmarkFlight {
     const opacityAbove = cloud?.value;
     try {
       if (port && district) {
-        const strength = 1-smoothstep(distance,2.18,2.34);
-        district.set(.5+port.lon/360,.5+port.lat/180,port.yaw ? strength : -strength);
+        const strength = 1-(port === paris ? smoothstep(distance,2.075,2.21) : smoothstep(distance,2.18,2.34));
+        // Paris uses physical view height to carry the street lighting
+        // into the coarser region independently of screen resolution.
+        district.set(.5+port.lon/360,.5+port.lat/180,port.yaw ? strength : -strength,
+          port === paris ? harbourHeight(distance,port)*port.km : 0);
       }
       // Close to the surface a single orbital cloud texel can hide a
       // whole harbour. Hand cloud shading over to the local sky here.
@@ -206,7 +210,7 @@ export class LandmarkFlight {
       }
       renderer.render(this.scene, this.camera);
     } finally {
-      if (port && district) district.set(0,0,0);
+      if (port && district) district.set(0,0,0,0);
       if (cloud) cloud.value = opacityAbove;
       if (inset) inset.z = opacity;
       if (sun) for (const uniforms of lighting) uniforms.uSunDir.value.copy(sun);

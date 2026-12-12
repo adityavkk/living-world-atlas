@@ -1,3 +1,4 @@
+import { douroStreets } from './harbour-neighbourhoods.js';
 import { douro, douroHalfWidth } from './river-courses.js';
 // Frontages follow the same centre line as bridgeGround in city-bridges.
 // The first pair of elevations are the landing and quay respectively.
@@ -391,6 +392,7 @@ export function bridgeTown(id,street) {
     }
   }
   if(porto) {
+    douroStreets(street);
     serraDoPilar();
     // Pick out both deck railings and the iron arch on the night approach.
     for(const side of [-1,1]) {
@@ -428,9 +430,8 @@ export function bridgeTown(id,street) {
       tree(x0+.052*cos(turn),z0-.052*sin(turn),.019);
       lamp(x0-.052*cos(turn),z0+.052*sin(turn));
     }
-    // Continue the Douro valley past the surveyed quarter. Plant in
-    // groves on the shoulders, leaving open meadows between them.
-    for(let j=0;j<60;j++){
+    // Group trees on the shoulders of the valley beyond the quays.
+    for(let j=0;j<36;j++){
       const a=j*2.4,r=1.14+.52*sample(j,12);
       const x=r*cos(a),z=r*sin(a);
       for(let i=0;i<(rich?15:8);i++){

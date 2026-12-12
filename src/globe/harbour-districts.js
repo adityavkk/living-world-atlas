@@ -35,11 +35,13 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
     float grain=hash31(vec3(floor(lamps),1.8));
     float clear=1.-smoothstep(.38,1.22,length(fwidth(lamps)));
     if(night>.5){
-      vec2 spot=fract(lamps)-.5;
-      float bulb=mix(.039,exp(-22.*dot(spot,spot))*smoothstep(.31,.95,grain),clear);
+      // Paving and roof masks carry the shape of Ribeira into the
+      // terrain. Follow that fabric instead of placing a light per cell.
+      float terraces=noise3(vec3(km*19.,.27));
+      float bulb=mix(.056,.016+.105*grain*grain,clear)*(.51+.98*terraces);
       vec3 walls=mix(vec3(.038,.054,.081),vec3(.012,.033,.052),trees);
       walls=mix(walls,vec3(.071,.027,.023),roof);
-      walls+=vec3(.82,.44,.14)*(road*.086+bulb*(.84*roof+.36*road+.094));
+      walls+=vec3(.82,.44,.14)*(road*(.052+.093*terraces)+bulb*(.54*roof+.44*road+.12));
       return mix(walls,vec3(.004,.016,.048),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);
@@ -58,7 +60,7 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
   vec3 ground;
   if (night>.5) {
     float lit=smoothstep(.49,.95,tile);
-    float glow=exp(-23.*dot(fract(lot)-.5,fract(lot)-.5));
+    float glow=.06+.49*noise3(vec3(p*37.,.54));
     float lamps=mix(.069,lit*(.04+glow),detail)*(.10+.72*built+.21*paving);
     vec3 hue=vec3(.38,.31,.223);
     ground=vec3(.021,.037,.072)+hue*lamps+brick*vec3(.038,.011,.003);

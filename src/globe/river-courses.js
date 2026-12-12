@@ -156,7 +156,7 @@ vec3 cropFields(vec2 p) {
   vec2 field=seed<.34?rows.yx:rows;
   vec2 q=field*vec2(9.+floor(seed*5.),18.-floor(seed*6.))+seed*17.;
   float crop=fract(sin(dot(floor(q),vec2(7.91,34.11)))*1742.);
-  vec3 leaves=mix(vec3(.111,.163,.049),vec3(.261,.294,.108),.31*seed+.69*crop);
+  vec3 leaves=mix(vec3(.144,.175,.064),vec3(.329,.297,.135),.31*seed+.69*crop);
   vec3 loam=mix(leaves,vec3(.378,.288,.125),smoothstep(.58,.94,crop));
   vec2 margin=.5-abs(fract(q)-.5);
   float pixel=max(.001,length(fwidth(p)));
@@ -172,12 +172,12 @@ vec3 cropFields(vec2 p) {
   if (sin(valley.x*.53-.21*valley.y)+.62*cos(valley.y*.64)<0.)
     farms=mat2(.52,-.854,.854,.52)*farms;
   float farm=parcelSeed(floor(farms));
-  vec3 straw=mix(vec3(.164,.195,.075),vec3(.523,.367,.182),farm);
+  vec3 straw=mix(vec3(.145,.192,.073),vec3(.48,.353,.168),farm);
   float canal=min(abs(fract(farms.x)-.5),abs(fract(farms.y)-.5));
   straw*=.82+.18*smoothstep(.0,.038+pixel,canal);
   float beltTint=parcelSeed(floor(rows*.48));
-  straw=mix(straw,vec3(.571,.435,.253),.13+.40*beltTint);
-  soil=mix(soil,straw,smoothstep(.002,.034,pixel));
+  straw=mix(straw,vec3(.51,.416,.24),.09+.32*beltTint);
+  soil=mix(soil,straw,smoothstep(.001,.068,pixel));
   return valleyOutskirts(p,soil,pixel);
 
 }`;

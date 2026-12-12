@@ -1,5 +1,5 @@
 import { arrivalMaps, arrivalURL } from './arrival-maps.js';
-import { Texture, SRGBColorSpace, Matrix3, Vector3 } from 'three';
+import { Texture, SRGBColorSpace, Matrix3, Vector3, Vector4 } from 'three';
 
 // Blue Marble, August 2004. Tiles are row-major, starting at the NW corner
 // of the world. Match the source's north-down numbering at both poles.
@@ -156,7 +156,7 @@ export class RegionalMap {
       uArrival: { value: base },
       uArrivalTile: { value: new Vector3() },
       uArrivalSpan: { value: 5 },
-      uHarbour: { value: new Vector3() },
+      uHarbour: { value: new Vector4(0,0,0,0) },
       uHarbourPlane: { value: new Matrix3() },
       ...this.relief.uniforms,
       uChart: this.chart.uniforms.uRegional,

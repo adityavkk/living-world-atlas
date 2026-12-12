@@ -34,7 +34,7 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, harbour, valleyScale;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, harbourRadius, paris, valleyScale;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
@@ -57,7 +57,19 @@ export function approachLayer(uniforms) {
         return mix(ground,vec3(.09,.173,.084)*(.68+.6*grove),1.-smoothstep(.09,.22,bank));
       }
 
+      vec3 tonkinMoonlight(float coast,vec2 bay) {
+        float shelf=smoothstep(-.32,.012,coast);
+        float ridge=texture(grain,vec3(.047*bay,.48)).r;
+        vec3 channel=vec3(.006,.033,.077)+vec3(.004,.039,.021)*shelf;
+        vec3 cape=vec3(.054,.112,.066)*(.67+.81*ridge);
+        return mix(channel,cape,smoothstep(-.007,.024,coast));
+      }
+      float moonlitCoast(float height){
+        return .90*(1.-smoothstep(1.963,2.135,height));
+      }
+
       void main(){
+        float harbour=max(step(.5,harbourRadius),paris);
         // Intersect each layer at its own height. Nearby billows rush past
         // the camera and leave the ray as it descends below their tops.
         vec2 slope=ray.xz/min(-.22,ray.y);
@@ -142,9 +154,21 @@ export function approachLayer(uniforms) {
             // stays fixed as the camera descends. Outside it we still
             // see the actual regional terrain, right up to the horizon.
             vec2 quay=eye.xz-slope*eye.y;
-            float edge=length(quay)+.07*(plume-.5);
-            float margin=smoothstep(1.12,1.65,edge)*smoothstep(1.735,1.95,altitude);
-            high=max(margin,smoothstep(2.115,2.232,altitude));
+            if (paris>.5) {
+              // Retain the actual gardens and bridges. Only their outer
+              // blocks meet the chart until they subtend a few pixels.
+              float district=length(quay*vec2(1.39,1.05))+.078*(plume-.5);
+              // At Alma the mapped Seine starts curling east. Meet it
+              // upstream of the turn, before it enters at the top edge.
+              float alma=smoothstep(.35,.62,quay.x)*(1.-smoothstep(.02,.48,quay.y));
+              float border=1.29*(1.-smoothstep(1.735,1.845-.076*alma,altitude));
+              float distant=smoothstep(1.889,1.986,altitude);
+              high=smoothstep(.79+border,1.09+border,district+1.14*distant);
+            } else {
+              float edge=length(quay)+.07*(plume-.5);
+              float margin=smoothstep(1.12,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);
+              high=max(margin,smoothstep(2.115,2.232,altitude));
+            }
             fog*=.08;
           }
           if(limestoneBay>.5) {
@@ -157,11 +181,9 @@ export function approachLayer(uniforms) {
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
             vec3 cape=mix(sea,land,smoothstep(-.058,.072,coast));
-            cape*=mix(vec3(1.),vec3(.12,.225,.38),night);
-            map=mix(map,cape,.79*(1.-smoothstep(1.93,2.01,altitude)));
-            // Raise moonlit foothills and open channels together, with no
-            // sharp change when the first islets appear.
-            map+=night*vec3(.010,.026,.037)*smoothstep(1.85,2.035,altitude);
+            cape=mix(cape,tonkinMoonlight(coast,bay),night);
+            float relief=mix(.79*(1.-smoothstep(1.93,2.01,altitude)),moonlitCoast(altitude),night);
+            map=mix(map,cape,relief);
             fog*=.34;
           }
           // Project the actual floodplain onto the cloud opening. Along
@@ -174,7 +196,11 @@ export function approachLayer(uniforms) {
             // Follow the wider valley beyond the two surveyed arms.
             float x=lot.x;
             float tail=x-clamp(x,-11.,11.);
-            float trunk=yamuna(clamp(x,-11.,11.))+.64*tail+.76*sin(tail*.69)+.24*sin(tail*2.3);
+            // Extend the surveyed reach along broad asymmetric bends. Filter
+            // bank detail when it becomes narrower than a screen pixel.
+            float arc=tail*(.234+.032*sin(.11*tail));
+            float trunk=yamuna(clamp(x,-11.,11.))+.635*tail+
+              1.25*sin(arc)+.59*sin(.48*tail+.61*sin(.25*tail));
             float bank=abs(lot.y-trunk);
             // From the first visible rooftops all the way to street
             // level the camera sees a single mesh. Only the surrounding
@@ -189,7 +215,7 @@ export function approachLayer(uniforms) {
             float reveal=1.-smoothstep(2.314,${YAMUNA_APPROACH},altitude);
             float width=.074+.012*sin(x*13.)+.008*cos(x*22.)+.005*sin(x*34.);
             width+=.0043*(scale-1.);
-            float blur=.006+.003*scale;
+            float blur=max(.006+.002*scale,.54*fwidth(lot.y-trunk));
             float channel=1.-smoothstep(width-blur,width+blur,bank);
             float inner=1.-smoothstep(2.29,2.386,altitude);
             vec3 valley=alluvium(lot,bank);
@@ -217,8 +243,10 @@ export function approachLayer(uniforms) {
         // Continue the same lift when the globe renders directly to
         // the canvas above the shared pass. Ease out in orbit.
         if (night>.5 && limestoneBay>.5 && surface>=1.) {
-          float moon=.105*(1.-smoothstep(2.035,2.57,altitude));
-          color=mix(color,vec3(.095,.25,.37),moon/max(.0001,alpha+moon));
+          vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
+          float moon=moonlitCoast(altitude)*(1.-alpha);
+          vec3 lit=tonkinMoonlight(tonkinShore(bay),bay);
+          color=(color*alpha+lit*moon)/max(.0001,alpha+moon);
           alpha+=moon;
         }
         // Adapt to moonlight as the local shoreline emerges. Attenuate

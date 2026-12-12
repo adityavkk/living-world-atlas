@@ -1,4 +1,4 @@
-import { harbourFrame, harbourOf } from './harbour-flight.js';
+import { harbourFrame, harbourOf, paris } from './harbour-flight.js';
 import { positionEye } from './landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
@@ -130,7 +130,7 @@ export class LandmarkWorld {
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
       floodplain: { value: 0 }, valleyScale: { value: 1 },
-      limestoneBay: { value: 0 }, harbour: { value: 0 },
+      limestoneBay: { value: 0 }, harbourRadius: { value: 0 }, paris: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
@@ -407,7 +407,8 @@ export class LandmarkWorld {
     this.needsNeighbors = true;
     this.uniforms.limestoneBay.value = Number(this.model.modelId === 'ha_long_bay');
     this.port = harbourOf(this.model.modelId);
-    this.uniforms.harbour.value = Number(!!this.port);
+    this.uniforms.harbourRadius.value = this.port?.radius ?? 0;
+    this.uniforms.paris.value = Number(this.port === paris);
     this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);

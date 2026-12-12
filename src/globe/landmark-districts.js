@@ -345,6 +345,12 @@ export const parisStreets = `
   park = mix(vec3(.564,.496,.396),park,smoothstep(-.001,.004,court));
   diffuseColor.rgb = mix(diffuseColor.rgb,park,extent);
   ${parisGrounds}
+  // The individual lamps become subpixel on the climb. Keep their
+  // light on the actual avenues between the roofs, clear of the lawn.
+  float aerial = parisNight*smoothstep(1.38,2.84,cameraPosition.y);
+  float boulevardLight = 1.-smoothstep(-.003,.006+edgeAA,road);
+  totalEmissiveRadiance += vec3(.169,.088,.033)*aerial*city*(
+    boulevardLight*(1.-extent)+.39*path*extent);
 `;
 
 // Keep plots, roof colours and heights independent of the terrain's random

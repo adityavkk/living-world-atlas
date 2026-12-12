@@ -42,3 +42,33 @@ export function boroughStreets({box, height, lime}, quality) {
     if(height(x,z)>.01)lime(x,z,i,1.12);
   }
 }
+
+// The iron bridge spans local X, so the eastings of both survey layers
+// run along -Z. Keep smaller terraces between the detailed core and
+// the regional chart, with trees in the steepest gaps on Gaia's slope.
+export function douroStreets({put,height,quality,seaLevel}) {
+  const roofs=[0xb55e41,0x9e4936,0xb37552,0xa8634a,0x945343];
+  for (const [u,v,w,d,angle] of survey.porto.lots) {
+    const x=v/1000,z=-u/1000,r=hypot(x,z),seed=abs(u*31-v*19);
+    if(r<1.10 || (quality===0 && (r>1.72 || seed%3===1)))continue;
+    const y=height(x,z),a=angle/100+Math.PI/2;
+    if(y<seaLevel+.009)continue;
+    const span=min(.059,.006+w*.00092),depth=min(.045,.005+d*.00091);
+    const dx=.5*span*cos(a),dz=-.5*span*sin(a);
+    const high=Math.max(y,height(x+dx,z+dz),height(x-dx,z-dz));
+    if(high-y>.02)continue;
+    const eaves=high+.009+.014*abs(sin(seed));
+    const base=y-.019;
+    put('house',walls[seed%6],x,(base+eaves)/2,z,span,eaves-base,depth,a);
+    put('tiles',roofs[seed%5],x,eaves+.001,z,span+.001,.003,depth+.001,a);
+  }
+  for (const [u,v,s,t] of survey.porto.streets) {
+    const x=(v+t)/2000,z=-(u+s)/2000;
+    const y=height(x,z);
+    if(y<seaLevel+.008)continue;
+    const span=hypot(v-t,u-s)/1000;
+    const slope=atan2(height(t/1000,-s/1000)-height(v/1000,-u/1000),span);
+    put('terrace',0xada095,x,y-.001,z,span+.002,.003,.009,atan2(s-u,t-v),slope);
+    if((u+v)%3===0)put('streetlight',0xffd597,x,y+.008,z,.003,.002,.003);
+  }
+}
