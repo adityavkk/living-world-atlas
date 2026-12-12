@@ -1028,6 +1028,10 @@ async function bootVoyageOdyssey() {
     const previous = selectedPlace;
     visiting = true;
     places?.update(false);
+    // The flight borrows the voyage scene while the helm's frame loop is
+    // paused. A nearby beacon would otherwise grow to fill the destination.
+    // Normal visibility resumes on the first voyage frame after return.
+    worldSensor.setBeaconsVisible(false);
     syncControlsPausedState();
     syncDioramaNightMode(country);
     const finish = () => {
