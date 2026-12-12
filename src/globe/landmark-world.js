@@ -1,3 +1,4 @@
+import { WaterMirror } from './landmark-reflections.js';
 import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
 import { createLandmarkModel } from './landmark-models.js';
@@ -63,16 +64,18 @@ function skyDome(uniforms) {
         float h=max(0.,n.y);
         vec3 horizon=mix(dayHorizon,vec3(.137,.212,.353),night);
         vec3 zenith=mix(daySky,vec3(.014,.028,.094),night);
-        vec3 col=mix(horizon,zenith,1.-exp(-h*6.4));
-        vec2 p=n.xz*2.45/(h+.09)+vec2(seconds*.016,0.);
-        float clouds=.58*noise(p)+.26*noise(2.7*p)+.16*noise(5.6*p);
+        vec3 col=mix(horizon,zenith,1.-exp(-h*5.7));
+        vec2 p=n.xz*1.94/(h+.087)+vec2(seconds*.012,0.);
+        float clouds=.48*noise(p)+.24*noise(2.7*p)+.15*noise(5.6*p)+.09*noise(11.3*p)+.04*noise(29.*p);
+        float haze=(1.-smoothstep(.0,.28,h))*(1.-night);
+        col=mix(col,vec3(1.,.945,.86),.45*haze);
         col=mix(col,mix(vec3(1.,.985,.94),vec3(.24,.31,.46),night),
-          smoothstep(cloudBase,cloudBase+.23,clouds)*smoothstep(.012,.15,h)*.76);
+          smoothstep(cloudBase,cloudBase+.23,clouds)*smoothstep(.002,.122,h)*.9);
         float sun=max(0.,dot(n,normalize(vec3(-.54,.31,-.86))));
         col+=vec3(1.,.87,.63)*(.36*pow(sun,22.)+smoothstep(.99916,.9994,sun))*(1.-night);
         // The sun bloom extends below the geometric horizon. Fade it
         // above the waterline so the lower sky matches the fogged ground.
-        col=mix(horizon,col,smoothstep(0.,.085,h));
+        col=mix(horizon,col,smoothstep(0.,.046,h));
         col=mix(col,vec3(.012,.028,.068)+.025*noise(n.xy*5.),space);
         vec2 st=vec2(atan(n.x,n.z),asin(n.y))*151.;
         float star=hash(floor(st));
@@ -232,6 +235,7 @@ export class LandmarkWorld {
     this.sites = sites;
     this.night = night;
     this.scene = new THREE.Scene();
+    this.mirror = new WaterMirror();
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.002, 175);
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.uniforms = {
@@ -309,6 +313,10 @@ export class LandmarkWorld {
     // Low relief subjects use a nominal picking height. Centre the camera
     // on their actual silhouette to keep the foreground clear of the dock.
     this.focusHeight = this.model.modelId === 'giza_pyramids' ? 0.021 : topY * 0.44;
+    if (this.model.modelId === 'eiffel_tower') {
+      this.home = Math.max(0.684,0.471/this.camera.aspect);
+      this.focusHeight = 0.159;
+    }
     if (this.model.modelId === 'victoria_iguazu_falls') {
       this.home = Math.min(1.52, Math.max(0.59, 0.84 / this.camera.aspect));
       this.focusHeight = 0.062;
@@ -345,6 +353,7 @@ export class LandmarkWorld {
       this.home = Math.max(this.home,0.46);
       this.focusZ = -0.027;
     }
+    if (this.land.district && this.model.modelId!=='eiffel_tower') this.home = Math.max(this.home,0.462);
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
@@ -356,6 +365,15 @@ export class LandmarkWorld {
     for (const cap of land.caps) model.group.remove(cap);
     land.caps.length = 0;
     const monument = batchTurntable(model.group);
+    if (model.modelId === 'eiffel_tower') for (const beam of monument.children) {
+      if (beam.material.name !== 'ironBronze') continue;
+      const finish = beam.material = beam.material.clone();
+      finish.userData.sharedAsset = false;
+      finish.emissive.setHex(0xff831e);
+      finish.userData.dayEmissive = 0.024;
+      finish.userData.nightEmissive = 0.42;
+      model.nightMaterials.push(finish);
+    }
     if (model.modelId === 'victoria_iguazu_falls') monument.scale.copy(zambeziScale);
     if (model.modelId === 'mosque_minaret' && model.form === 6) {
       monument.scale.setScalar(2);
@@ -435,18 +453,24 @@ export class LandmarkWorld {
   setLight(night) {
     this.night = night;
     this.uniforms.night.value = Number(night);
-    const [horizon,sky,cloudBase] = atmosphere(this.land.habitat);
+    const style=this.land.district;
+    const [horizon,sky,cloudBase] = this.land.underwater || !style ? atmosphere(this.land.habitat)
+      : style==='mansard' ? [0xf3d9b5,0x397cbd,.47]
+      : /nordic|alpine|danube/.test(style) ? [0xcedce0,0x3877a9,.43]
+      : /medina|persia|stone|yemeni/.test(style) ? [0xf4dabc,0x3685bf,.61]
+      : this.land.seafront || this.land.surface ? [0xcfe4e6,0x1b71be,.51]
+      : [0xe7d8c5,0x3778b6,.49];
     this.scene.fog.color.setHex(horizon);
     this.uniforms.dayHorizon.value.copy(this.scene.fog.color).convertLinearToSRGB();
     this.uniforms.daySky.value.setHex(sky).convertLinearToSRGB();
     this.uniforms.cloudBase.value = cloudBase;
     if (night) this.scene.fog.color.copy(NIGHT_HAZE);
-    this.sun.color.set(night ? 0x9fbfff : 0xffebc9);
+    this.sun.color.set(night ? 0x9fbfff : this.land.district ? 0xffdda7 : 0xffebc9);
     const urban = !!this.land.district;
-    this.sun.position.set(urban ? -0.83 : -0.62, urban ? 0.84 : 1, 0.52);
-    this.sun.intensity = urban ? (night ? 0.94 : 2.88) : (night ? 1.55 : 2.52);
-    this.hemi.color.set(night ? 0x9cb2e5 : 0xf4faff);
-    this.hemi.groundColor.set(night ? 0x544c78 : 0xe3c292);
+    this.sun.position.set(urban ? -0.92 : -0.62, urban ? 0.62 : 1, urban ? 0.33 : 0.52);
+    this.sun.intensity = urban ? (night ? 0.94 : 3.45) : (night ? 1.55 : 2.52);
+    this.hemi.color.set(night ? 0x9cb2e5 : urban ? 0xb5d8ff : 0xf4faff);
+    this.hemi.groundColor.set(night ? 0x544c78 : urban ? 0xc4aea1 : 0xe3c292);
     this.hemi.intensity = urban ? (night ? 0.84 : 1.10) : (night ? 1.14 : 1.53);
     this.rim.intensity = urban ? (night ? 0.39 : 0.84) : 1;
     this.rim.color.set(night ? 0x789cff : 0xffebbf);
@@ -458,8 +482,8 @@ export class LandmarkWorld {
       this.rim.color.set(0x8ceefd);
     }
     const tower = this.model.modelId === 'eiffel_tower';
-    this.uplight.position.set(tower ? 0.024 : 0.072, tower ? 0.088 : 0.038, 0.18);
-    this.uplight.intensity = night && (tower || this.model.nightMaterials.length) ? (tower ? 0.13 : 0.046) : 0;
+    this.uplight.position.set(tower ? 0.024 : 0.072, tower ? 0.141 : 0.038, 0.18);
+    this.uplight.intensity = night && (tower || this.model.nightMaterials.length) ? (tower ? 0.216 : 0.046) : 0;
     for (const mat of this.model.nightMaterials) {
       mat.emissiveIntensity = night ? mat.userData.nightEmissive : mat.userData.dayEmissive;
     }
@@ -473,7 +497,7 @@ export class LandmarkWorld {
     this.spin = false;
     this.flight = false;
     this.yaw = this.land.bearing;
-    const pitch = { taj_mahal: 17, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
+    const pitch = { eiffel_tower: 8.5, taj_mahal: 17, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
     this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
     this.target.set(0, this.focusHeight, this.focusZ);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
@@ -678,8 +702,8 @@ export class LandmarkWorld {
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
     u.dotSize.value = renderer.getPixelRatio() * (6 + 4 * (1 - smoothstep(d, 4, 22)) + 5 * (1 - smoothstep(d, 0.9, 5)));
     // The real globe and its country outlines remain visible through
-    // breaks in the cloud deck. Swap surfaces only inside the opaque bank.
-    u.planetOpacity.value = this.free ? 1 : smoothstep(d, 1.83, 1.886);
+    // breaks in the cloud deck as the city comes into view below.
+    u.planetOpacity.value = this.free ? 1 : smoothstep(d, 1.794, 1.947);
     this.earth.visible = u.planetOpacity.value > 0;
     // Warm the district buffers once behind the opaque Earth. Uploading
     // them during the first transparent cloud frame can stall the descent.
@@ -688,6 +712,8 @@ export class LandmarkWorld {
     this.scene.fog.near = Math.max(0.04, d - 0.055);
     const visibility = this.land.underwater ? 0.45 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
     this.scene.fog.far = Math.min(2.28, d + visibility);
+    this.mirror.draw(renderer, this.scene, camera, this.land.surface,
+      this.site.visible && d < 1.34 && !this.free ? this.quality.level : 0);
     renderer.render(this.scene, camera);
   }
 
@@ -713,6 +739,7 @@ export class LandmarkWorld {
     if (this.idle) cancelIdleCallback(this.idle);
     for (const entry of this.cache.values()) release(entry.root);
     this.cache.clear();
+    this.mirror.dispose();
     this.uniforms.grain.value.dispose();
     this.uniforms.landMask.value?.dispose();
     release(this.scene);

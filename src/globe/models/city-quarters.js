@@ -1,0 +1,424 @@
+import { ExtrudeGeometry, Path, Shape, ShapeGeometry } from 'three';
+import { addArchedWall, addCone, addCyl, addDome, attachMesh } from './primitives.js';
+import { addRelief } from './nature-relief.js';
+import { waterside } from './waterside-parts.js';
+
+export const rules = [
+  ['rauma_town', 'timber_village', 'Old Rauma timber lanes', 'FI', /old rauma/],
+  ['bryggen_wharf', 'timber_village', 'Bryggen merchant wharf', 'NO', /bryggen/],
+  ['nicosia_walls', 'colonial_plaza', 'Venetian bastions of Nicosia', 'CY', /nicosia/],
+  ['lviv_rynok', 'colonial_plaza', 'Lviv Rynok Square', 'UA', /lviv/],
+  ['riga_centre', 'colonial_plaza', 'Riga guildhalls and Alberta Street', 'LV', /district of riga/],
+  ['bangui_quay', 'colonial_plaza', 'Bangui cathedral and Oubangui quay', 'CF', /bangui oubangui/]
+].map(([modelId, archetype, label, country, pattern]) =>
+  ({ modelId, archetype, label, match: (name, iso) => iso === country && pattern.test(name) }));
+
+const { PI, sin, cos } = Math;
+const pale = 'marbleWarm', zinc = 'slateRoof', shadow = 'archShadow';
+const paints = ['pastelCoral','ochrePlaza','pastelBlue','whitewash','verdigris','roseStone'];
+
+function town(ctx, material) {
+  addCyl(ctx,0.146,0.15,0.012,ctx.hi?48:24,material);
+  const parts=waterside(ctx);
+  function arch(x,z,y,w,h,d,mat,angle=0) {
+    addArchedWall(ctx,w/1000,h/1000,d/1000,w*0.00069,h*0.00079,mat,x/1000,y/1000,z/1000,angle);
+  }
+  function spire(x,z,y,r,h,mat,n=8) {
+    addCone(ctx,r/1000,h/1000,n,mat,x/1000,y/1000,z/1000);
+  }
+  // Elevations use local coordinates so trim follows the angle of each street.
+  function elevation(x,z,yaw=0) {
+    return (u,v,y,w,d,h,mat) => parts.slab(x+u*cos(yaw)+v*sin(yaw),z-u*sin(yaw)+v*cos(yaw),y,w,d,h,mat,yaw);
+  }
+  function clock(x,z,y,r) {
+    for(const [radius,depth,mat] of [[r,1,'gold'],[r*0.8,1.4,'whitewash']]) {
+      parts.oval(x,z,y,radius,depth,radius,mat);
+    }
+    parts.truss([x,z+1.5,y],[x-r*0.45,z+1.5,y+r*0.31],1,1,shadow);
+    parts.truss([x,z+1.5,y],[x+r*0.25,z+1.5,y+r*0.65],0.9,0.9,shadow);
+  }
+  function cross(x,z,y) {
+    parts.slab(x,z,y,1.7,1.7,10,'ironDark');
+    parts.slab(x,z,y+6,7,1.7,1.6,'ironDark');
+  }
+  return {...parts,arch,spire,elevation,clock,cross,hi:ctx.hi};
+}
+
+// Only the turntable needs a water cap and a raised waterline for the
+// boats. In the explorer the live river takes over at the edge of the quay.
+function waterfront(ctx, p, stone) {
+  const water=attachMesh(ctx,'merchant-harbour-water',()=>{
+    const shape=new Shape();
+    const end=Math.asin(70/145);
+    shape.absarc(0,0,0.145,PI+end,2*PI-end,false);
+    shape.closePath();
+    return new ShapeGeometry(shape,24).rotateX(-PI/2);
+  },'oceanDeep',0,0.013,0);
+  water.userData.quayWater=true;
+  p.slab(0,58,0,229,24,17,stone);
+  for(let i=-5;i<=5;i++) {
+    p.slab(20*i,69,16,19.7,4,3,'limestone');
+    if(i%2) p.round(i*20,64,17,1.8,6,'ironDark');
+  }
+  return function boat(x,z,r,color,cargo) {
+    const start=ctx.group.children.length;
+    p.canoe(x,z,r,color);
+    if(cargo) {
+      for(let i=-2;i<=2;i++) {
+        const u=x+i*r*0.23;
+        p.oval(u,z,21,4,4,3,i%2?'savannaGrass':'gold');
+        if(ctx.hi) p.oval(u+2,z+2,23,2,2,2,i%2?'emeraldLt':'ochrePlaza');
+      }
+    } else {
+      p.slab(x,z,20,23,10,8,'whitewash');
+      p.slab(x,z+5,23,18,1,4,'operaGlass');
+      p.slab(x,z,28,25,12,2,zinc);
+    }
+    for(const m of ctx.group.children.slice(start)) m.userData.quayBoat=true;
+  };
+}
+
+function rauma(ctx) {
+  const p=town(ctx,'travertine');
+  // The lane bends around the market cottages on its way to Holy Cross.
+  for(let i=-8;i<=8;i++) {
+    const z=15*i, x=13*sin(0.51*i);
+    p.slab(x,z,12,27,20,0.8,'graniteLt',0.39*cos(0.51*i));
+    if(ctx.hi) for(let j=-1;j<=1;j++) {
+      p.slab(x+j*6,z+2*j,12.8,4.9,3,0.6,'limestone',0.26*cos(i));
+    }
+  }
+  function cottage(x,z,w,h,angle,index) {
+    const wall=paints[index%paints.length], face=p.elevation(x,z,angle);
+    face(0,0,12,w+1,27,3,'granite');
+    face(0,0,15,w,26,h,wall);
+    face(0,0,14+h,w+3,30,2,pale);
+    p.roof(x,z,16+h,w+5,33,11,index%2?zinc:'terracottaDk',angle);
+    face(-w*0.25,-4,22+h,5,5,10,'brick');
+    for(const side of [-1,1]) {
+      face(side*(w/2-1),13,15,2,2,h,pale);
+      face(side*w*0.29,13,19,9,2,12,pale);
+      face(side*w*0.29,14,20,6,1.2,9,'windowAmber');
+      if(ctx.hi) {
+        face(side*w*0.29,14.7,20,0.8,1,9,pale);
+        face(side*w*0.29,14.7,25,6,1,1,pale);
+        face(side*w*0.29,14.5,31,11,2,1.4,pale);
+      }
+    }
+    face(0,13,15,8,2,14,'woodDark');
+    face(0,16,13,11,6,3,'graniteLt');
+    face(0,16,30,12,8,2,wall);
+    for(const s of [-1,1]) face(5*s,19,15,1.4,1.4,15,pale);
+  }
+  for(const [i,row] of [
+    [-49,76,48,22,1.66],[-41,19,52,25,1.48],[-58,-39,50,20,1.38],
+    [53,73,49,24,-1.42],[48,15,50,21,-1.74],[72,-41,48,23,-1.36],
+    [-95,29,47,20,1.57],[99,9,51,25,-1.57]
+  ].entries()) cottage(...row,i);
+  p.slab(-16,-84,12,77,37,37,'limestone');
+  p.roof(-16,-84,49,82,42,29,zinc);
+  for(let i=-2;i<=2;i++) {
+    p.slab(-17+i*13,-65,24,5,2,16,'slateBlue');
+    p.slab(-13+i*13,-63,12,3,6,32,'graniteLt');
+  }
+  p.slab(26,-84,12,27,37,72,'whitewash');
+  for(const x of [20,32]) p.slab(x,-65,63,5,2,12,shadow);
+  p.slab(26,-84,83,31,40,3,pale);
+  p.spire(26,-84,86,20,39,'verdigris');
+  p.cross(26,-84,124);
+  for(const [x,z] of [[-87,-60],[-75,85],[90,65],[58,-86]]) p.tree(x,z,12,'broadleaf',0.55);
+}
+
+function bryggen(ctx) {
+  const p=town(ctx,'graniteLt'), boat=waterfront(ctx,p,'woodWarm');
+  for(const [x,z,r,h] of [[-69,-63,42,98],[-14,-76,55,135],[42,-72,53,109],[85,-52,38,81]]) {
+    addRelief(ctx,'rolling',x/1000,z/1000,r/1000,h/1000,x*0.03,'forestDark','olive');
+  }
+  for(let i=-5;i<=5;i++) p.tree(i*19,-41,12,'pine',0.72+0.17*cos(i*4));
+  const walls=['brick','ochrePlaza','whitewash','terracottaDk','adobe','crimson','ochrePlaza'];
+  for(const [i,wall] of walls.entries()) {
+    const x=(i-3)*32, front=34+cos(2*i)*3, h=[47,58,52,54,48,62,51][i], y=17+h;
+    const length=69+4*(i%3), mid=front-length/2;
+    p.slab(x,mid,12,30,length,5,'woodDark');
+    p.slab(x,mid,17,28,length,h,wall);
+    // Colour continues up the gable wall under a separate tile covering.
+    p.roof(x,mid,y,length,28,19,wall,PI/2);
+    const cap=i%2?'terracottaDk':zinc;
+    for(const s of [-1,1]) {
+      const panel=p.slab(x+s*7.7,mid,y+8.5,26,length+4,2,cap);
+      panel.rotation.z=-s*0.91;
+      p.truss([x+s*16,front+2,y-1],[x,front+2,y+20],2,2,'woodDark');
+      p.slab(x+s*13,front,17,1.8,2,h,'woodDark');
+    }
+    for(let j=0;j<3;j++) {
+      const level=17+j*h/3;
+      for(const dx of [-8.5,0,8.5]) {
+        const hatch=dx===0;
+        if(ctx.hi) p.slab(x+dx,front,level+2,hatch?8:6,2,hatch?13:10,pale);
+        p.slab(x+dx,front+1,level+3,hatch?6:4.5,2,hatch?11:7,hatch?'woodDark':'windowAmber');
+      }
+      p.slab(x,front+1,level,28,2,1.5,i%2?pale:'woodDark');
+    }
+    p.slab(x,front+1,y,6,2,8,shadow);
+    p.slab(x,front+4,y+10,2,11,2,'woodDark');
+    if(ctx.hi) p.slab(x,front+9,y+1,0.7,0.7,10,'woodDark');
+  }
+  for(let i=-8;i<=8;i++) p.slab(i*13,48,13,12.7,35,4,'woodWarm');
+  for(const x of [-82,-74,-10,63]) {
+    p.round(x,49,17,3.6,9,'woodDark');
+    p.round(x,49,19,4,4,'adobe');
+  }
+  for(const x of [-75,55]) {
+    p.slab(x,80,15,17,32,3,'woodWarm');
+    for(const s of [-1,1]) p.round(x+s*6,92,0,2,22,'woodDark');
+  }
+  boat(-9,96,42,'terracottaDk',false);
+}
+
+function nicosia(ctx) {
+  const p=town(ctx,'olive');
+  p.round(0,0,12,102,6,'travertine');
+  // A continuous, pierced enceinte, with broad rounded shoulders at the two
+  // flanks of each of the eleven bastions and a point projecting into the moat.
+  function belt(y,h,offset,inner,material) {
+    attachMesh(ctx,'nicosia-belt-'+offset,()=>{
+      const wall=new Shape(), court=new Path();
+      const sector=2*PI/11;
+      for(let j=0;j<11;j++) {
+        const a=(j+0.5)*sector;
+        const at=(u,v)=>[(sin(a)*(v+offset)+cos(a)*u)/1000,(sin(a)*u-cos(a)*(v+offset))/1000];
+        if(!j) wall.moveTo(...at(-28,100));
+        wall.lineTo(...at(-14,103));
+        wall.quadraticCurveTo(...at(-26,109),...at(-21,121));
+        wall.lineTo(...at(0,140));
+        wall.lineTo(...at(21,121));
+        wall.quadraticCurveTo(...at(26,109),...at(14,103));
+        wall.lineTo(...at(28,100));
+      }
+      wall.closePath();
+      court.absarc(0,0,inner/1000,0,2*PI,true);
+      wall.holes.push(court);
+      return new ExtrudeGeometry(wall,{depth:h/1000,curveSegments:12,bevelEnabled:false}).rotateX(-PI/2);
+    },material,0,y/1000,0);
+  }
+  belt(12,16,0,96,'sandstone');
+  belt(28,3,1,95,'travertineLt');
+  belt(31,1.5,-3,98,'savannaGrass');
+  for(const j of [0,4,8]) {
+    const a=j*2*PI/11;
+    p.slab(105*sin(a),105*cos(a),12,21,4,17,shadow,a);
+    p.arch(109*sin(a),109*cos(a),12,27,21,6,'limestone',a);
+    p.slab(109*sin(a),109*cos(a),33,29,7,2,pale,a);
+    p.slab(126*sin(a),126*cos(a),12,16,29,1,'sandLight',a);
+  }
+  // Büyük Han's linked galleries enclose an open court and central kiosk.
+  for(let j=0;j<4;j++) {
+    const a=j*PI/2, wall=p.elevation(-21,23,a);
+    wall(0,29,18,73,14,20,'adobe');
+    for(let i=-2;i<=2;i++) {
+      const x=-21+sin(a)*21+i*11*cos(a), z=23+cos(a)*21-i*11*sin(a);
+      p.arch(x,z,18,11,10,3,'limestone',a);
+      if(ctx.hi) p.arch(x,z,28,11,10,3,'travertineLt',a);
+      addDome(ctx,0.006,0.84,8,4,'graniteLt',(x+sin(a)*6)/1000,0.038,(z+cos(a)*6)/1000);
+    }
+  }
+  p.round(-21,23,18,8,15,'limestone');
+  addDome(ctx,0.009,0.77,12,5,zinc,-0.021,0.033,0.023);
+  p.slab(20,-42,18,55,28,29,'limestone');
+  p.roof(20,-42,47,57,31,14,'sandstone');
+  for(const x of [-4,44]) {
+    p.round(x,-29,18,4,61,'travertineLt',6);
+    p.round(x,-29,66,6,3,'limestone');
+    p.spire(x,-29,79,5,21,zinc);
+  }
+  for (const [x,z] of [[-65,-33],[-37,-47],[8,-73],[66,-15],[48,15],[49,44],[-14,76],[-73,18]]) {
+    p.slab(x,z,18,24,18,15,pale);
+    p.roof(x,z,33,26,20,7,'terracotta');
+  }
+}
+
+function lviv(ctx) {
+  const p=town(ctx,'graniteLt');
+  // Townhouses step along three sides, leaving the near arcade visible.
+  for(const side of [-1,0,1]) {
+    const yaw=side*PI/2, face=p.elevation(side*88,side?0:-91,-yaw);
+    for(let i=-2;i<=2;i++) {
+      const u=i*33, index=i+2+2*(side+1), h=45+7*(index%3);
+      const wall=paints[index%6];
+      face(u,0,12,32,29,h,wall);
+      const x=side?side*88:u, z=side?side*u:-91;
+      p.roof(x,z,12+h,33,32,13,index%2?zinc:'terracottaDk',yaw);
+      face(u,0,11+h,32,32,3,pale);
+      face(u,15,12,11,2,14,'woodDark');
+      for(const dx of [-9,0,9]) {
+        face(u+dx,15,30,5,2,9,'windowAmber');
+        face(u+dx,15,43,5,2,9,'operaGlass');
+      }
+      if(index%2) {
+        face(u,17,27,24,7,2,pale);
+        face(u,20,32,24,1,1.4,'gold');
+        for(const dx of [-11,0,11]) face(u+dx,20,29,1,1,4,'ironDark');
+      } else face(u,18,25,29,9,3,index%4?'crimson':'emerald');
+    }
+  }
+  p.slab(0,-9,12,94,53,40,'travertineLt');
+  p.roof(0,-9,52,98,59,18,'verdigris');
+  for(let i=-3;i<=3;i++) {
+    p.arch(i*13,21,12,13,21,7,'limestone');
+    p.slab(i*13,18,37,6,2,12,'windowAmber');
+    p.slab(i*13,23,33,13,5,3,pale);
+  }
+  p.slab(0,4,44,28,29,83,'marbleWarm');
+  for (const y of [67,98,124]) p.slab(0,4,y,33,34,4,'limestone');
+  for(const x of [-7,0,7]) p.slab(x,19,77,3,2,14,shadow);
+  p.clock(0,19,112,9);
+  for (const s of [-1,1]) for (let j=-2;j<=2;j++) {
+    p.slab(j*7,4+s*15,128,4,3,5,pale);
+    if(Math.abs(j)<2) p.slab(s*15,4+j*7,128,3,4,5,pale);
+  }
+  p.round(0,4,127,1,28,'ironBronze');
+  p.slab(9,4,144,18,1,5,'gold');
+  p.slab(9,4,149,18,1,5,'slateBlue');
+  for (const x of [-52,52]) for(const z of [-58,63]) {
+    p.round(x,z,12,14,4,'limestone');
+    p.round(x,z,16,12,1.6,'turquoise');
+    p.round(x,z,17,3,10,'granite');
+    p.oval(x,z,30,2.8,2.8,6,'verdigris');
+    p.oval(x,z,37,2,2,2,'verdigris');
+  }
+  for (const x of [-73,73]) {
+    p.tree(x,87,12,'broadleaf',0.58);
+    for(const u of [-12,12]) {
+      p.round(x+u,83,12,1,16,'woodDark');
+      p.spire(x+u,83,28,10,5,'crimson');
+    }
+  }
+}
+
+function riga(ctx) {
+  const p=town(ctx,'travertineLt');
+  // St Peter's copper lanterns rise behind the stepped guildhall gables.
+  p.slab(-36,-63,12,79,43,56,'brick');
+  p.roof(-36,-63,68,81,45,22,'terracottaDk');
+  p.slab(-43,-55,63,28,28,53,'brick');
+  for(const x of [-50,-43,-36]) p.slab(x,-41,91,4,2,17,shadow);
+  for(const [y,r,h] of [[115,19,17],[136,13,15],[155,9,9]]) {
+    p.round(-43,-55,y,r*0.64,h,'verdigris',r);
+    p.round(-43,-55,y+h,r*0.7,5,'ironBronze');
+    p.round(-43,-55,y+h+1,r*0.82,2,'verdigris');
+  }
+  p.spire(-43,-55,168,7,27,'verdigris');
+  p.oval(-43,-55,196,2.5,2.5,3,'gold');
+  for(const [x,h] of [[-59,60],[-4,73]]) {
+    p.slab(x,7,12,52,61,h,'brick');
+    p.roof(x,5,12+h,58,52,37,'terracottaDk',PI/2);
+    for (let i=0;i<6;i++) {
+      const w=54-i*8, y=12+h+6*i;
+      p.slab(x,39,y,w,6,6,'brick');
+      p.slab(x,39,y+5,w+1,7,1.6,pale);
+      for(const s of [-1,1]) p.oval(x+s*(w/2-2),42,y+7,1.6,1.6,2,'gold');
+    }
+    p.slab(x,40,h+47,1.2,1.2,11,'gold');
+    p.truss([x-5,40,h+54],[x+7,40,h+57],1.3,1.3,'gold');
+    for(const dx of [-18,-6,6,18]) {
+      p.arch(x+dx,39,12,12,20,5,'travertine');
+      for(const y of [37,54]) {
+        p.slab(x+dx,38,y,7,2,12,'operaGlass');
+        if (ctx.hi) p.slab(x+dx,40,y,1,2,12,pale);
+      }
+      p.slab(x+dx,39,50,10,4,2,pale);
+    }
+    p.slab(x,39,32,54,5,3,pale);
+    p.clock(x,43,h+24,8);
+  }
+  // Projecting bays and paired carved faces along Alberta Street.
+  for(const [i,z] of [-58,-13,32].entries()) {
+    const wall=[pale,'pastelBlue','ochrePlaza'][i], x=79, h=81+9*(i%2);
+    p.slab(x,z,12,43,44,h,wall);
+    p.slab(x,z,12+h,48,45,4,'limestone');
+    p.roof(x,z,16+h,45,45,17,zinc,PI/2);
+    for(const s of [-1,1]) {
+      const v=z+s*12;
+      p.slab(53,v,30,11,14,53,pale);
+      for(let j=0;j<3;j++) {
+        p.slab(47,v,33+j*16,2,9,11,'windowAmber');
+        p.slab(49,v,45+j*16,6,15,2,'limestone');
+      }
+      p.oval(51,v,87,4,5,7,pale);
+      p.oval(47,v,86,2,1,2,'limestone');
+    }
+    for(const dx of [-12,0,12]) for(const y of [23,42,61]) p.slab(x+dx,z+22,y,6,2,13,'operaGlass');
+    p.slab(x,z+24,75,39,6,3,pale);
+  }
+  p.round(-32,78,12,10,6,'graniteLt');
+  p.round(-32,78,18,5,14,pale);
+  p.oval(-32,78,40,4,4,10,'verdigris');
+  p.oval(-32,78,52,3,3,3,'verdigris');
+  p.truss([-32,78,43],[-42,78,58],2.3,2.3,'verdigris');
+}
+
+function bangui(ctx) {
+  const p=town(ctx,'olive'), boat=waterfront(ctx,p,'adobe');
+  for(const [x,z,r,h] of [[-72,-59,41,42],[-19,-82,48,78],[40,-78,44,63],[82,-53,36,49]]) {
+    addRelief(ctx,'rolling',x/1000,z/1000,r/1000,h/1000,z*0.03,'forestDark','emerald');
+  }
+  p.slab(-34,0,12,113,86,3,'travertine');
+  p.slab(-34,-9,15,64,75,49,'brick');
+  p.roof(-34,-9,64,80,67,21,'terracottaDk',PI/2);
+  p.slab(-34,29,15,54,5,49,'brick');
+  p.roof(-34,29,64,6,54,21,'brick',PI/2);
+  p.cross(-34,29,84);
+  for (const s of [-1,1]) {
+    const x=-34+s*35;
+    p.slab(x,18,15,22,28,84,'brick');
+    for(const dx of [-9,9]) p.slab(x+dx,33,15,3,5,88,'terracottaDk');
+    for (const y of [16,44,72]) {
+      p.slab(x,32,y,14,2,20,shadow);
+      p.arch(x,34,y,16,23,3,'brick');
+      p.slab(x,36,y+22,19,4,1.8,'terracotta');
+      if(ctx.hi) for(const dx of [-3,0,3]) p.slab(x+dx,34,y,1,2,14,'ironBronze');
+    }
+    p.slab(x,18,99,25,31,3,'terracottaDk');
+    p.slab(x,18,102,20,25,2,'sandstone');
+    p.truss([-34,33,85],[-34+s*27,33,64],3,3,'terracottaDk');
+    for(const z of [-38,-24,-10]) {
+      p.slab(-34+s*33,z,15,5,4,40,'terracottaDk');
+      p.slab(-34+s*32,z+6,26,2,4,21,'slateBlue');
+    }
+  }
+  for(let i=-1;i<=1;i++) {
+    p.slab(-34+i*15,32,15,13,2,21,shadow);
+    p.arch(-34+i*15,35,15,15,25,6,'brick');
+  }
+  for (let i=-2;i<=2;i++) {
+    p.slab(-34+i*8,32,44,6,2,14,'operaGlass');
+    p.arch(-34+i*8,33,43,8,18,2,'terracottaDk');
+  }
+  // Boganda Museum, a shaded street gallery opposite the brick nave.
+  p.slab(67,-3,12,73,52,6,'limestone');
+  p.slab(67,-10,18,64,29,28,'ochrePlaza');
+  p.roof(67,-3,46,79,56,14,zinc);
+  for(let i=-2;i<=2;i++) {
+    p.slab(67+13*i,5,20,7,2,18,i?'slateBlue':'woodDark');
+    p.slab(67+15*i,19,18,3,3,28,pale);
+  }
+  p.slab(67,19,43,70,5,4,pale);
+  for (const x of [-104,22,100]) p.tree(x,14,12,'tropical',0.78);
+  for (const x of [-91,4,52,85]) p.tree(x,47,14,'palm',0.67);
+  for(let i=0;i<4;i++) p.slab(-34,40+i*5,12,27,7,5,'sandLight');
+  // A narrow landing between the two long trading pirogues.
+  p.slab(-4,82,15,14,37,3,'woodWarm');
+  for (const x of [-10,2]) p.round(x,95,0,1.6,22,'woodDark');
+  boat(-55,85,38,'vermilion',true);
+  boat(53,91,42,'slateBlue',true);
+  boat(-13,117,43,'woodDark',true);
+}
+
+export const builders = {
+  rauma_town: rauma,
+  bryggen_wharf: bryggen,
+  nicosia_walls: nicosia,
+  lviv_rynok: lviv,
+  riga_centre: riga,
+  bangui_quay: bangui
+};

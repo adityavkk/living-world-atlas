@@ -1,0 +1,77 @@
+// District heights and the foreground architecture share a water datum.
+// Each section continues all the way to the edge of the landscape.
+import { MathUtils } from 'three';
+import { bridgeGround } from './models/city-bridges.js';
+const { smoothstep,lerp }=MathUtils;
+const { sin,cos,abs,min,max,hypot }=Math;
+const views = {
+  porto_bridge:[.22,10], ljubljana_bridge:[.26,17], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
+  bern_old_town:[-.29,16], krumlov_castle:[.29,13], warsaw_castle:[-.24,10],
+  belgrade_fort:[-.45,15], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
+  nyhavn:[-.51,7], bryggen_wharf:[.46,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
+  zadar_forum:[.34,15], hanoi_lake:[-.25,8], odesa_opera:[-.19,11],
+  valletta:[.41,7], tartu_university:[-.16,4], taipei_101:[.28,2]
+};
+
+export function citySite(id,iso,variant) {
+  if(variant==='bastion' && iso==='MT') id='valletta';
+  if(!views[id])return null;
+  const [bearing,tilt]=views[id];
+  const bridge=id.endsWith('_bridge') && id!=='tower_bridge';
+  const sea=id!=='taipei_101';
+  function relief(x,z,waves,y,datum) {
+    const r=hypot(x,z), rise=smoothstep(r,.157,.42);
+    if(bridge) {
+      const bank=bridgeGround(id,x,z);
+      if (bank==null) return .025+.57*y;
+      const ridge = id==='porto_bridge' ? .075*smoothstep(abs(x),.19,.52) :
+        id==='ljubljana_bridge' || id==='prizren_bridge' ? .054*smoothstep(-z,.33,.95):0;
+      return lerp(bank,.024+.44*y,smoothstep(abs(x),.45,.85))+ridge*smoothstep(bank,.005,.032);
+    }
+    if(id==='taipei_101')return .012+.18*y*rise+.24*smoothstep(r,.82,1.9)*(.78+.35*waves);
+    const bed=datum-.027;
+    const plain = .012 + rise*(.009+.29*y);
+    if(id==='nyhavn'){
+      const left=z+.007+.014*waves*rise;
+      const right=.145+.011*waves*rise-z;
+      const channel=min(left,right)+.35*max(0,x-.69);
+      return lerp(.027+.26*y*rise,bed,smoothstep(channel,-.011,.012));
+    }
+    if(id==='valletta'){
+      // Fortified limestone spur, with the two harbours on opposite sides.
+      const ledge=min(.11-.36*z-abs(x)+.013*waves,.048-z-.28*abs(x));
+      const town=lerp(.061,.035+.4*y,smoothstep(r,.173,.47));
+      const opposite=abs(x+.07)-.51+.072*sin(z*14)+.03*waves;
+      return lerp(bed,town,max(smoothstep(ledge,-.037,.024),smoothstep(opposite,-.021,.09)));
+    }
+    if(['bryggen_wharf','zadar_forum','hanoi_lake','bangui_quay','juba_nile','odesa_opera'].includes(id)){
+      const lake=id==='hanoi_lake', bergen=id==='bryggen_wharf', juba=id==='juba_nile';
+      const river=juba||id==='bangui_quay';
+      const bank=id==='odesa_opera'?.185:juba?.035:.07;
+      let edge=bank-z+rise*(.023*waves+.037*sin(7*x));
+      if(lake)edge=max(edge,hypot(x*.82,z-.294)-.239);
+      if(bergen)edge=max(edge,z-.38+.124*sin(x*4));
+      if(river)edge=max(edge,z-(juba?.27:.39)-.052*sin(x*7));
+      const mountain=bergen ? .34*smoothstep(-z,.21,1.23)*(.74+.22*waves):
+        juba ? .215*smoothstep(-z,.42,.89)*max(0,1-abs(x+.21)*1.6)*(.9+.13*waves):0;
+      return lerp(bed,plain+mountain,smoothstep(edge,-.013,.006));
+    }
+    let d;
+    switch(id) {
+      case 'belgrade_fort':
+        d=min(abs(z+.3+.09*sin(x*4))-.067,abs(x+.27+.063*sin(z*6))-.058+max(0,-z-.26)); break;
+      case 'bern_old_town':
+        d=abs(hypot(x-.032,min(0,z-.018))-.253)-.048; break;
+      case 'krumlov_castle':
+        d=abs(z-.281+.105*sin(5*x+.25))-.041;break;
+      case 'stockholm_palace':
+        d=min(abs(z+.23+.03*sin(9*x))-.066,abs(x-.239+.037*sin(z*6))-.064);break;
+      case 'tartu_university':
+        d=abs(z+.31-.074*cos(x*5))-.038;break;
+      default:
+        d=abs(z+.35+.088*sin(x*5))-.063;
+    }
+    return lerp(bed,plain,smoothstep(d,-.017,.019));
+  }
+  return {sea,bearing,tilt,bridge,relief};
+}

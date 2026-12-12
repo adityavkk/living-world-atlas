@@ -195,7 +195,21 @@ function whiteCity(ctx) {
 
 function vaduz(ctx) {
   addBox(ctx,0.188,0.088,0.107,'pitchTar',-0.011,0.014,-0.039);
+  // A recessed, lit gallery and thin glazing bars below the polished
+  // black concrete monolith. Let reflected light catch the parapet.
   addBox(ctx,0.158,0.025,0.109,'slateBlue',0,0.014,-0.039);
+  for(let i=-4;i<4;i++) {
+    const x=(i+.5)*.017;
+    addBox(ctx,.014,.021,.001,i%3?'windowAmber':'glassSky',x,.015,.016);
+    addBox(ctx,.014,.003,.001,'ironBronze',x,.033,.0167);
+  }
+  addBox(ctx,.189,.0016,.108,'titanium',-.011,.102,-.039);
+  addBox(ctx,.167,.002,.009,'titanium',0,.039,.019);
+  addBox(ctx,.056,.002,.013,'basalt',.025,.014,.023);
+  for (const s of sides) {
+    addBox(ctx,.003,.06,.109,'basalt',-.011+s*.093,.041,-.039);
+    addBox(ctx,.006,.002,.005,'windowAmber',s*.076,.036,.018);
+  }
   for(let i=-4;i<=4;i++) addBox(ctx,0.002,0.025,0.11,'titanium',i*0.017,0.014,-0.039);
   addBox(ctx,0.082,0.009,0.065,'basalt',0,0.014,0.063);
   for(const s of sides) {

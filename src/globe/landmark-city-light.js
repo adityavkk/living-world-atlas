@@ -195,3 +195,24 @@ function reflectedLamps(group, points, sea, time) {
   patch.renderOrder=3;
   group.add(patch);
 }
+
+// Tiled planes use the long axis of each roof as the course direction.
+// Scale in world units to preserve the tile size across the neighbourhood.
+export function roofFinish(material) {
+  material.customProgramCacheKey = () => 'shingle-courses';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader='varying vec2 courses;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>',`#include <begin_vertex>
+      courses=position.zx*vec2(length(instanceMatrix[2].xyz),length(instanceMatrix[0].xyz))*vec2(720.,498.);`);
+    shader.fragmentShader='varying vec2 courses;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      vec2 footprint=fwidth(courses);
+      float visible=1.-smoothstep(.23,1.07,max(footprint.x,footprint.y));
+      vec2 tile=courses+vec2(.5*mod(floor(courses.y),2.),0.);
+      float patina=fract(sin(dot(floor(tile),vec2(25.91,31.26)))*2510.7);
+      float lip=smoothstep(.7,1.,fract(tile.y));
+      float rib=cos(tile.x*6.28318);
+      diffuseColor.rgb*=1.+visible*(.15*(patina-.5)-.31*lip+.084*rib);
+      diffuseColor.rgb*=.95+.05*sin(1.52*tile.x)*sin(.37*tile.y);`);
+  };
+}

@@ -1,4 +1,4 @@
-import { addBox, addCyl, addCone, addGableRoof, addPoly, addStrut, addTree } from './primitives.js';
+import { addBox, addCyl, addCone, addDome, addGableRoof, addPoly, addStrut, addTree } from './primitives.js';
 import { addBluff, addRelief } from './nature-relief.js';
 import { massif, road, stream, summit } from './alpine-terrain.js';
 
@@ -26,7 +26,7 @@ const ranges = {
   Sinai: ['horn', 'gold', 0, [0, 71, 136, 172, 151, 200, 176, 110, 84, 133, 87, 60, 0]],
   Basilé: ['cone', 'rainforest', 0, [191, 115, 0.08], 'tropical', 'turquoise'],
   Sibebe: ['granite', 'alpine', 0, [0, 40, 91, 162, 189, 186, 178, 153, 105, 46, 0], 'acacia'],
-  'Mont Blanc': ['cirque', 'ice', 149, [0, 128, 201, 217, 252, 275, 269, 216, 140, 162, 221, 134, 188, 95, 0]],
+  'Mont Blanc': ['cirque', 'ice', 101, [0, 128, 201, 217, 252, 275, 269, 216, 140, 162, 221, 134, 188, 95, 0]],
   Gergeti: ['horn', 'alpine', 151, [0, 69, 92, 155, 137, 200, 244, 216, 123, 108, 56, 0]],
   Olympus: ['cirque', 'lime', 194, [0, 104, 144, 192, 178, 212, 176, 159, 110, 131, 91, 0], 'pine'],
   Nimba: ['meadow', 'rainforest', 0, [0, 74, 139, 150, 194, 180, 147, 144, 81, 0], 'tropical'],
@@ -40,7 +40,7 @@ const ranges = {
   Wilhelm: ['horn', 'jungle', 188, [0, 71, 128, 137, 182, 226, 164, 151, 173, 85, 0]],
   Kokoda: ['ravine', 'rainforest', 0, [0, 98, 126, 121, 84, 58, 128, 168, 133, 102, 56, 0], 'tropical'],
   Vinicunca: ['stratum', 'gold', 0, [0, 35, 63, 95, 111, 134, 166, 172, 157, 123, 74, 65, 0]],
-  'Sulaiman-Too': ['cirque', 'gold', 0, [0, 62, 104, 68, 125, 108, 146, 74, 95, 60, 79, 38, 0]],
+  'Sulaiman-Too': ['cirque', 'gold', 0, [0, 62, 104, 68, 125, 108, 146, 74, 95, 60, 79, 38, 0], 'broadleaf'],
   'Thaba Bosiu': ['mesa', 'clay', 0, [0, 41, 101, 123, 122, 126, 117, 120, 119, 72, 0]],
   Sehlabathebe: ['meadow', 'grass', 0, [0, 72, 96, 63, 55, 72, 87, 109, 122, 83, 0]],
   'Sani Top': ['mesa', 'grass', 0, [0, 119, 155, 140, 104, 95, 136, 167, 162, 91, 0]],
@@ -120,6 +120,24 @@ function pool(ctx, x, z, size, depth, color = 'turquoise') {
   addCyl(ctx, size * 0.97, size, 0.003, 16, color, x, 0.014, z, 0, -0.26).scale.z = depth;
 }
 
+// Seat each house independently along a contour. The foundations and
+// balconies stay upright when the timber street climbs a mountainside.
+function hamlet(ctx, row, lots, wall, roof, flat = false) {
+  lots.forEach(([x, z, w, h], i) => {
+    const base = Math.max(0.013, row.level(x, z));
+    const top = base + h;
+    const d = w * 0.83;
+    addBox(ctx, w, top-0.009, d, i % 3 ? wall : 'marbleWarm', x, 0.009, z);
+    if (flat) addBox(ctx, w + 0.002, 0.002, d + 0.002, roof, x, top, z);
+    else {
+      addGableRoof(ctx, w + 0.003, d + 0.002, 0.008, roof, x, top, z);
+      addBox(ctx, w + 0.001, 0.002, d + 0.003, 'woodDark', x, top-0.005, z);
+      if (ctx.hi) addBox(ctx, 0.003, 0.011, 0.003, 'granite', x + w * 0.28, top, z);
+    }
+    for (const side of [-1, 1]) addBox(ctx, 0.003, 0.004, 0.002, 'windowAmber', x + side * w * 0.23, top-0.011, z + d * 0.5);
+  });
+}
+
 function village(ctx, x, z, count, wall, roof, flat = false) {
   for (let i = 0; i < count; i++) {
     const px = x + (i - (count - 1) / 2) * 0.024;
@@ -164,7 +182,7 @@ function waterfall(ctx, id, row, x, width) {
     if (i % 2) addPoly(ctx, 'icosa', width * 0.6, 'waterFoam', px, y + 0.002, z + 0.003, 1.1, 0.6, 0.9);
   }
   const [px, , pz] = points[10];
-  stream(ctx, id, [[px * 1000, pz * 1000, 14, 6], [x + 17, 72, 14, 8], [x - 8, 101, 14, 12], [0, 130, 14, 16]]);
+  stream(ctx, id, [[px * 1000, pz * 1000, 14, 6], [x + 7, 105, 14, 8], [x - 8, 116, 14, 12], [0, 130, 14, 16]]);
 }
 
 function details(ctx, id, row) {
@@ -233,12 +251,16 @@ function details(ctx, id, row) {
       }
       break;
     case 'Hallstatt':
-      // A rock shelf carries both tiers of timber houses and the church.
-      addPoly(ctx, 'dodeca', 0.057, 'granite', -0.035, 0.009, 0.044, 1.58, 0.38, 0.87);
-      village(ctx, -0.034, 0.032, 6, 'woodWarm', 'slateRoof');
-      village(ctx, -0.061, 0.061, 4, 'marbleWarm', 'terracottaDk');
-      chapel(ctx, 0.008, 0.016, 0.062, 'whitewash', 'slateRoof');
-      addBox(ctx, 0.011, 0.004, 0.033, 'woodWarm', -0.034, 0.013, 0.091);
+      // An irregular terraced street descends to the church landing.
+      addPoly(ctx, 'dodeca', 0.048, 'granite', -0.031, 0.009, 0.045, 1.65, 0.24, 0.77);
+      hamlet(ctx, row, [[-0.089, 0.019, 0.017, 0.018], [-0.063, 0.022, 0.019, 0.024],
+        [-0.039, 0.015, 0.02, 0.019], [-0.016, 0.018, 0.018, 0.024], [0.009, 0.024, 0.022, 0.015]], 'woodWarm', 'slateRoof');
+      hamlet(ctx, row, [[-0.086, 0.046, 0.021, 0.028], [-0.062, 0.053, 0.019, 0.029],
+        [-0.038, 0.046, 0.019, 0.021]], 'travertine', 'terracottaDk');
+      addBox(ctx, 0.049, 0.01, 0.034, 'graniteLt', 0.002, 0.008, 0.052);
+      chapel(ctx, 0.006, 0.018, 0.051, 'whitewash', 'slateRoof');
+      addBox(ctx, 0.008, 0.004, 0.033, 'woodWarm', -0.034, 0.013, 0.081);
+      for (const z of [0.073, 0.094]) addCyl(ctx, 0.001, 0.001, 0.009, 6, 'woodDark', -0.03, 0.01, z);
       break;
     case 'Theth':
       stream(ctx, id, [[8, -15, 39, 5], [10, 16, 20, 7], [-14, 45, 17, 9], [-26, 70, 16, 7], [8, 107, 15, 13], [0, 138, 14, 9]]);
@@ -249,27 +271,48 @@ function details(ctx, id, row) {
       }
       break;
     case 'Mont Blanc':
-      for (const [x, h, r] of [[0.079, 0.218, 0.026], [0.051, 0.173, 0.024], [0.102, 0.128, 0.019]]) {
-        addRelief(ctx, 'snowy', x, 0.009, r, h, x * 18, 'basalt', 'graniteLt');
+      // Short granite aiguilles emerge from an eastern shoulder of the ice
+      // basin. The snow and blue ice run continuously down the central gully.
+      for (const [x, z, h, r] of [[0.059, -0.023, 0.139, 0.044], [0.033, -0.012, 0.111, 0.04], [0.084, -0.027, 0.115, 0.036]]) {
+        addRelief(ctx, 'snowy', x, z, r, h, x * 18, 'granite', 'graniteLt');
       }
-      stream(ctx, id, [[-26, -43, 221, 19], [-18, -29, 181, 21], [-9, -13, 116, 23], [-13, 10, 72, 21],
-        [-26, 26, 44, 15], [-22, 48, 24, 13], [-7, 72, 15, 9], [-5, 77, 11, 8]], true);
-      village(ctx, 0.043, 0.073, 4, 'woodWarm', 'slateRoof');
-      break;
-    case 'Sulaiman-Too':
-      village(ctx, -0.013, 0.046, 7, 'adobe', 'sandLight', true);
-      village(ctx, 0.014, 0.075, 6, 'travertine', 'terracottaDk', true);
-      for (let i = -3; i <= 3; i++) {
-        addBox(ctx, 0.017, 0.011, 0.012, 'woodWarm', i * 0.021, 0.012, 0.096);
-        addGableRoof(ctx, 0.02, 0.014, 0.006, i % 2 ? 'faience' : 'crimson', i * 0.021, 0.023, 0.096);
+      hamlet(ctx, row, [[0.008, 0.083, 0.018, 0.013], [0.026, 0.067, 0.016, 0.018],
+        [0.046, 0.074, 0.018, 0.015], [0.067, 0.061, 0.019, 0.017], [0.079, 0.085, 0.014, 0.013]], 'woodWarm', 'slateRoof');
+      for (const x of [-0.091, -0.073, -0.056, 0.098, 0.107]) {
+        const z = 0.046 + Math.sin(x * 49) * 0.024;
+        addTree(ctx, 'pine', x, Math.max(0.011, row.level(x, z)-0.004), z, 0.4 + 0.14 * Math.cos(210 * x));
       }
       break;
+    case 'Sulaiman-Too': {
+      const [x, y, z] = row(-42)[3];
+      addBox(ctx, 0.017, 0.017, 0.016, 'marbleWarm', x, y-0.006, z);
+      addDome(ctx, 0.008, 0.66, 10, 5, 'travertine', x, y + 0.011, z);
+      hamlet(ctx, row, [[-0.082, 0.02, 0.022, 0.017], [-0.058, 0.026, 0.021, 0.023], [-0.035, 0.036, 0.018, 0.017],
+        [-0.011, 0.038, 0.02, 0.02], [0.029, 0.039, 0.025, 0.016], [0.054, 0.026, 0.021, 0.019],
+        [0.079, 0.021, 0.024, 0.018]], 'adobe', 'sandLight', true);
+      for (let i = -4; i <= 4; i++) {
+        const u = i * 0.019, v = 0.088-i * i * 0.0014;
+        addBox(ctx, 0.016, 0.006, 0.012, 'woodWarm', u, 0.011, v);
+        addGableRoof(ctx, 0.019, 0.015, 0.005, i % 3 ? 'faience' : 'crimson', u, 0.025, v);
+        for (const s of [-1, 1]) addBox(ctx, 0.0014, 0.01, 0.0014, 'woodDark', u + s * 0.007, 0.016, v);
+      }
+      break;
+    }
     case 'Isalo':
-      addBluff(ctx, -0.077, 0.034, 0.052, 0.099, 0.41, 'terracottaDk', 'sandstone', 'savannaGrass');
-      addBluff(ctx, 0.081, 0.018, 0.053, 0.116, 1.64, 'roseStone', 'adobe', 'sandstone');
-      pool(ctx, 0.005, 0.064, 0.049, 0.68);
-      addTree(ctx, 'palm', -0.048, 0.012, 0.075, 0.91);
-      addTree(ctx, 'palm', 0.051, 0.012, 0.047, 0.71);
+      // The oasis edge follows an eroded, winding sandstone gorge.
+      addCyl(ctx, 0.046, 0.048, 0.005, 19, 'turquoise', 0.002, 0.011, 0.054, 0, 0.26).scale.x = 0.65;
+      for (const [x, z, r] of [[-0.031, 0.063, 0.72], [0.036, 0.028, 0.58], [0.032, 0.084, 0.68], [-0.047, 0.083, 0.56]]) {
+        addTree(ctx, 'palm', x, Math.max(0.011, row.level(x, z)-0.004), z, r);
+      }
+      for (let i = 0; i < 15; i++) {
+        const x = 0.031 * Math.cos(i * 0.41), z = 0.054 + 0.047 * Math.sin(i * 0.41);
+        addPoly(ctx, 'dodeca', 0.008, i % 3 ? 'adobe' : 'olive', x, row.level(x, z), z, 1.3, 0.84, 1.07, i);
+      }
+      break;
+    case 'Le Morne':
+      for (const [x, z] of [[-0.082, 0.031], [-0.07, 0.054], [-0.057, 0.066], [0.047, 0.07], [0.064, 0.079], [0.088, 0.053]]) {
+        addTree(ctx, 'palm', x, Math.max(0.011, row.level(x, z)-0.004), z, 0.51 + 0.11 * Math.sin(x * 102));
+      }
       break;
     case 'Grossglockner': case 'Transfăgărășan':
       road(ctx, id, id === 'Grossglockner' ? 6 : 4);
@@ -284,10 +327,6 @@ function details(ctx, id, row) {
       chapel(ctx, 0.051, 0.012, 0.059, 'woodWarm', 'slateRoof');
       break;
     case 'Mavrovo': chapel(ctx, -0.006, 0, 0.068, 'limestone', 'terracottaDk'); break;
-    case 'Aoraki': case 'Tavan Bogd': case 'Rwenzori':
-      stream(ctx, id, [[4, -39, 181, 26], [-4, -9, 117, 23], [17, 21, 73, 17], [36, 37, 54, 18],
-        [28, 59, 41, 19], [9, 81, 26, 22], [-12, 103, 16, 15], [-21, 109, 11, 10]], true);
-      break;
     case 'Fouta': case 'Drakensberg': case 'Guiana Shield':
       waterfall(ctx, id, row, id === 'Guiana Shield' ? -53 : 12, id === 'Drakensberg' ? 0.005 : 0.014);
       break;

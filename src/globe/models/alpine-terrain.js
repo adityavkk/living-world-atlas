@@ -1,29 +1,15 @@
-import { addCyl, addPoly, addStrut, addTree } from './primitives.js';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { addCyl, addPoly, addStrut, addTree, attachMesh } from './primitives.js';
 import { terrainStrips } from './nature-relief.js';
-
-// All stations are in thousandths of a model unit. A ridge section runs
-// from the far side of the massif over the crest to a fanshaped apron.
-// Separate profiles retain the cliffs, hanging ledges and smooth domes
-// even in the lower-resolution globe mesh.
-const faces = {
-  horn:    [[0.13, 0.89], [0.28, 0.74], [0.39, 0.53], [0.51, 0.42], [0.67, 0.19], [0.86, 0.055]],
-  cirque:  [[0.18, 0.96], [0.31, 0.84], [0.39, 0.69], [0.43, 0.36], [0.57, 0.14], [0.82, 0.044]],
-  granite: [[0.25, 0.95], [0.42, 0.82], [0.56, 0.65], [0.65, 0.48], [0.71, 0.22], [0.83, 0.07]],
-  mesa:    [[0.37, 0.99], [0.42, 0.94], [0.4, 0.79], [0.43, 0.48], [0.52, 0.31], [0.76, 0.075]],
-  ravine:  [[0.15, 0.95], [0.25, 0.69], [0.41, 0.65], [0.45, 0.42], [0.65, 0.38], [0.73, 0.095]],
-  meadow:  [[0.14, 0.96], [0.36, 0.78], [0.53, 0.51], [0.67, 0.3], [0.81, 0.14], [0.93, 0.04]],
-  spire:   [[0.07, 0.89], [0.13, 0.65], [0.16, 0.37], [0.28, 0.22], [0.53, 0.15], [0.73, 0.06]],
-  stratum: [[0.13, 0.93], [0.25, 0.83], [0.39, 0.68], [0.51, 0.57], [0.68, 0.4], [0.82, 0.23]]
-};
 
 // Ground, bedrock, seams and upper stone. Snow is placed by altitude and
 // aspect rather than a cap repeated at the same fraction of every peak.
 const swatches = {
   alpine: ['olive', 'granite', 'basalt', 'graniteLt'],
   lime: ['emeraldLt', 'graniteLt', 'granite', 'limestone'],
-  ice: ['graniteLt', 'granite', 'iceBlue', 'graniteLt'],
-  gold: ['sandLight', 'sandstone', 'roseStone', 'travertine'],
-  clay: ['savannaGrass', 'terracottaDk', 'roseStone', 'sandstone'],
+  ice: ['olive', 'granite', 'graniteLt', 'graniteLt'],
+  gold: ['steppeGrass', 'adobe', 'sandLight', 'limestone'],
+  clay: ['savannaGrass', 'adobe', 'roseStone', 'sandLight'],
   basalt: ['steppeGrass', 'basalt', 'granite', 'volcanicAsh'],
   pasture: ['olive', 'emerald', 'olive', 'steppeGrass'],
   rainforest: ['emerald', 'forestDark', 'emeraldLt', 'emerald'],
@@ -32,75 +18,240 @@ const swatches = {
   dry: ['sandLight', 'granite', 'sandstone', 'graniteLt']
 };
 
-function sample(heights, u, smooth) {
-  const i = Math.min(heights.length - 2, Math.floor(u));
-  const t = u - i;
-  return heights[i] + (heights[i + 1] - heights[i]) * (smooth ? t * t * (3 - 2 * t) : t);
+const { PI, sin, cos, abs, max, min, hypot, exp, sqrt } = Math;
+const bell = (u, v) => exp(-u * u - v * v);
+function smooth(lo, hi, v) {
+  const t = min(1, max(0, (v - lo) / (hi - lo)));
+  return t * t * (3 - 2 * t);
+}
+
+// Interpolate the sketched contours several times along the slope. Lower
+// contours have broader shoulders and drift away from the high arêtes.
+function profile(heights, x, blur) {
+  const last = heights.length - 1;
+  const k = max(0, min(last - 0.0001, (x / 274 + 0.5) * last)), i = Math.floor(k), t = k - i;
+  const a = heights[max(0, i - 1)], b = heights[i], c = heights[i + 1], d = heights[min(last, i + 2)];
+  const curve = b + t * (c - b) + 0.5 * t * (1 - t) * ((2 * b - a - c) * (1 - t) + (2 * c - b - d) * t);
+  return curve + blur * ((a + b + c + d) * 0.25 - curve);
+}
+
+const rise = { horn: 0.66, cirque: 0.615, granite: 0.59, mesa: 0.63, ravine: 0.63, meadow: 0.59, spire: 0.72, stratum: 0.61 };
+const special = { Hallstatt: 0.54, 'Sulaiman-Too': 0.53, Isalo: 0.58, 'Le Morne': 0.59, 'Mont Blanc': 0.64 };
+const strata = ['roseStone', 'sandLight', 'verdigris', 'dolomitePink', 'ochrePlaza', 'adobe', 'roseStone'];
+
+// A surface shared by both the far and near slopes. Use a smoothly varying
+// normal across the material boundaries, retaining a hint of the local facet.
+function drawSurface(ctx, key, columns, finish, rough) {
+  const groups = new Map();
+  const cells = columns[0].length;
+  for (let i = 0; i < columns.length; i++) for (let j = 0; j < cells; j++) {
+    const left = columns[max(0, i - 1)][j], right = columns[min(columns.length - 1, i + 1)][j];
+    const up = columns[i][max(0, j - 1)], down = columns[i][min(cells - 1, j + 1)];
+    const dz = (down[1] - up[1]) / (down[2] - up[2]);
+    const dx = (right[1] - left[1] - dz * (right[2] - left[2])) / (right[0] - left[0]);
+    const normal = hypot(dx, 1, dz);
+    columns[i][j].push(-dx / normal, 1 / normal, -dz / normal);
+  }
+  function face(a, b, c) {
+    const m = finish((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, (a[4] + b[4] + c[4]) / 3);
+    if (!groups.has(m)) groups.set(m, []);
+    groups.get(m).push(a, b, c);
+  }
+  for (let i = 1; i < columns.length; i++) for (let j = 1; j < cells; j++) {
+    const a = columns[i - 1][j - 1], b = columns[i - 1][j], c = columns[i][j - 1], d = columns[i][j];
+    if (abs(a[1] - d[1]) < abs(b[1] - c[1])) {
+      face(a, b, d); face(a, d, c);
+    } else {
+      face(a, b, c); face(c, b, d);
+    }
+  }
+  for (const [material, vertices] of groups) {
+    attachMesh(ctx, key+'_'+material, () => {
+      const xyz = [];
+      for (const v of vertices) xyz.push(v[0] / 1000, v[1] / 1000, v[2] / 1000);
+      const geometry = new BufferGeometry();
+      geometry.setAttribute('position', new Float32BufferAttribute(xyz, 3));
+      geometry.computeVertexNormals();
+      const n = geometry.attributes.normal;
+      vertices.forEach((v, i) => {
+        const weight = material === 'snow' ? 0.1 : rough;
+        const x = weight * n.getX(i) + (1 - weight) * v[3];
+        const y = weight * n.getY(i) + (1 - weight) * v[4];
+        const z = weight * n.getZ(i) + (1 - weight) * v[5];
+        const len = hypot(x, y, z);
+        n.setXYZ(i, x / len, y / len, z / len);
+      });
+      return geometry;
+    }, material);
+  }
 }
 
 export function massif(ctx, id, [shape, color, snow, heights, cover, water]) {
-  const smooth = /meadow|granite/.test(shape);
-  const cliff = shape === 'mesa';
-  const [ground, rock, seam, crown] = swatches[color];
-  const base = water || ground;
-  addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 28 : 16, base);
-  const n = (heights.length - 1) * (ctx.hi ? 5 : 2);
-  const surface = terrainStrips(ctx, 'ridge_' + id + '_' + n);
+  const [soil, rock, seam, summitRock] = swatches[color];
+  const ice = id === 'Mont Blanc', village = id === 'Hallstatt', osh = id === 'Sulaiman-Too';
+  const peninsula = id === 'Le Morne', gorge = id === 'Isalo';
+  const cliff = shape === 'mesa', smoothDome = shape === 'granite' || shape === 'meadow';
+  const snowfield = ice || id === 'Aoraki' || id === 'Tavan Bogd' || id === 'Rwenzori';
+  const scale = special[id] || rise[shape];
   const phase = heights[1] * 0.08 + heights.at(-2) * 0.19;
-  const points = [];
-  let previous;
-  for (let i = 0; i <= n; i++) {
-    const t = i * 2 / n - 1, x = 137 * t;
-    const edge = Math.sqrt(144 ** 2 - x ** 2);
-    const flute = Math.sin(0.137 * x + phase) + 0.53 * Math.cos(0.281 * x);
-    const spur = Math.cos(0.061 * x + phase) + 0.35 * Math.sin(0.21 * x);
-    const cleft = Math.sin(0.31 * x + 0.7 * spur);
-    const h = sample(heights, i / n * (heights.length - 1), smooth) *
-      (1 + (smooth || cliff ? 0.018 : 0.046) * flute);
-    const z = -edge * (0.35 + 0.12 * spur);
-    const fan = Math.min(edge * 0.93, 31 + 29 * t * t + 8 * spur + 4 * flute);
-    const point = (y, depth) => [x / 1000, (10 + y * h) / 1000, depth / 1000];
-    const row = [point(0, -edge), point(0.19, 0.7 * -edge + 0.3 * z),
-      point(cliff ? 0.86 : 0.68 + 0.11 * flute, 0.34 * -edge + 0.66 * z), point(1, z)];
-    const snowline = (snow || Infinity) + 18 * flute + 12 * cleft;
-    const top = h > snowline ? 'snow' : crown;
-    const colors = [ground, h * 0.85 > snowline ? 'snow' : rock, top];
-    for (const [k, [u, v]] of faces[shape].entries()) {
-      const f = Math.sin(Math.PI * u);
-      const aspect = Math.cos(k * 0.56 + x * 0.18 + phase);
-      const layer = v + f * (smooth ? 0.022 : 0.05) * (flute + aspect);
-      const depth = u + f * (smooth ? 0.027 : 0.083) * (spur + 0.4 * aspect);
-      row.push(point(layer, z + depth * (fan - z)));
-      const clay = k === 2 || k === 4 && cliff ? seam : rock;
-      let mat = k === 0 ? top : k === 5 ? ground : clay;
-      if (k > 0 && h * (layer + 0.1) > snowline) mat = k > 2 && flute < -0.4 ? 'iceBlue' : 'snow';
-      if (shape === 'stratum') {
-        mat = (id === 'Vinicunca'
-          ? ['terracottaDk', 'sandLight', 'verdigris', 'dolomitePink', 'sandstone', 'terracotta']
-          : ['terracotta', 'roseStone', 'limestone', 'adobe', 'dolomitePink', 'sandstone'])[k];
-      }
-      colors.push(mat);
+  const n = (ctx.hi ? 38 : 18) + heights.length;
+  const m = ctx.hi ? 38 : 19;
+  addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 32 : 16, water || soil);
+  // A glacial trough turns towards the viewer, widening above its tongue.
+  const trough = z => (ice ? -18 : 6) + 13 * sin(0.043 * z + phase);
+  const iceWidth = z => 6 + 19 * (1 - smooth(-39, 67, z));
+  function level(x, z) {
+    const radius = hypot(x, z);
+    const flank = sin(x * 0.052 + phase) + 0.33 * cos(0.097 * x - z * 0.033);
+    const spur = cos(0.104 * x + 0.039 * z + phase) + 0.4 * sin(0.162 * x + 0.154 * z);
+    const crest = -50 + 16 * sin(phase + x * 0.034) + 6 * flank;
+    const front = z > crest;
+    const reach = front ? 112 + 22 * flank + 11 * spur : 93 - 10 * flank;
+    const t = abs(z - crest) / reach;
+    const blur = smoothDome ? 0.59 : shape === 'spire' ? 0.09 : 0.29;
+    const u = x + (z - crest) * (0.16 * sin(phase + 0.05 * x) + 0.07 * spur);
+    const summit = profile(heights, u, min(0.94, blur + t * 0.68));
+    const ribs = 1 + (smoothDome ? 0.016 : 0.046) * spur + 0.027 * flank;
+    let slope = 1 - smooth(0, 1, t);
+    if (cliff) slope = 0.74 * (1 - smooth(0.24, 0.54, t)) + 0.26 * (1 - smooth(0.13, 1, t));
+    if (shape === 'ravine') slope = 0.42 * slope + 0.21 * (1 - smooth(0.11, 0.28, t)) +
+      0.25 * (1 - smooth(0.41, 0.56, t)) + 0.12 * (1 - smooth(0.7, 0.87, t));
+    if (shape === 'horn' || shape === 'spire') slope = max(0, 1 - t)**(shape === 'horn' ? 1.29 : 1.84);
+    if (shape === 'granite') slope = sqrt(max(0, 1 - t * t * 1.3));
+    let h = summit * slope * ribs;
+    // Real transverse ridges, offset from the central skyline. Leave the
+    // valley mouth open for the approach road, farms and rivers.
+    const shoulders = (36 + 14 * flank + 6 * spur) * bell((abs(x) - 85) / 36, (z - 2) / 64);
+    h += max(0, shoulders) * (1 - 0.7 * slope);
+    if (ice) {
+      const dome = 260 * bell((x + 34) / 68, (z + 53) / 66) + 24 * bell((x + 41) / 38, (z + 62) / 28);
+      h = max(dome, 0.69 * h) + 4.5 * spur * smooth(15, 60, h);
+      h += 64 * bell((x + 86) / 29, (z - 8) / 55) + 62 * bell((x - 74) / 34, (z - 12) / 42);
     }
-    row.push(point(0, fan));
-    colors.push(water && /turquoise|saltMirror/.test(base) ? 'sandLight' : ground);
-    surface.join(previous, row, colors);
-    previous = row;
-    points.push(row);
-
-    // Foot vegetation sits on the mesh itself, with room for village streets.
-    if (!cover || Math.abs(t) > 0.82 || h < 26 || i % (ctx.hi ? 3 : 2)) continue;
-    const [px, py, pz] = row[cover === 'palm' ? 9 : 8 + i % 2];
-    const size = Math.min(0.79, 0.41 + 0.12 * spur + h * 0.00084);
-    if (cover === 'flowers') {
-      for (let j = -1; j <= 1; j++) addPoly(ctx, 'icosa', 0.0035,
-        j ? 'violetBloom' : 'sandLight', px + j * 0.003, py + 0.001, pz, 1, 0.85, 1);
-    } else if (cover === 'autumn') {
-      addCyl(ctx, 0.0014, 0.0022, 0.016, 5, 'woodDark', px, py - 0.002, pz);
-      addPoly(ctx, 'dodeca', 0.009, i % 2 ? 'vermilion' : 'terracotta', px, py + 0.015, pz, 1, 1.18, 1);
-    } else addTree(ctx, cover, px, py - 0.002, pz, size);
+    if (snowfield) {
+      const valley = bell((x - trough(z)) / (iceWidth(z) * 1.6), (z - 9) / 62);
+      h = h * (1 - 0.25 * valley) + valley * max(0, 33 - z * 0.42);
+    }
+    if (village) {
+      h = h * 0.74 + 56 * bell((x + 91) / 39, (z + 1) / 49) + 40 * bell((x - 92) / 39, (z + 23) / 54);
+      h *= 1 - smooth(5, 44, z);
+    }
+    if (osh) h *= 1 - smooth(6, 38, z);
+    if (gorge) {
+      const valley = abs(x - 7 * sin(z * 0.064));
+      h = (h * 0.71 + (93 + 7 * spur) * bell((abs(x) - 76) / 38, (z - 5) / 79)) *
+        (0.12 + 0.88 * smooth(14, 61, valley));
+    }
+    if (peninsula) {
+      const distance = hypot((x + 5) / 92, (z + 26) / 79) + 0.033 * spur;
+      h = (147 + 7 * flank + 4 * spur) * (1 - smooth(0.48, 0.86, distance)) +
+        (36 + 6 * spur) * (1 - smooth(0.51, 1.36, distance)) + 9 * bell((x - 47) / 48, (z - 55) / 51);
+    }
+    const rim = (1 - smooth(105, 143, radius)) * (1 - smooth(91, 107, z));
+    return 9.8 + max(0, h) * rim * scale;
   }
-  surface.finish();
-  return x => points[Math.round((x / 137 + 1) * n / 2)];
+
+  function finish(x, y, z, up) {
+    const rib = sin(0.098 * x + phase + 0.061 * z) + 0.47 * cos(0.19 * z - 0.17 * x);
+    const h = (y - 10) / scale;
+    if (shape === 'stratum') {
+      const band = (0.54 * z + 0.13 * x + 0.48 * h + 6 * rib) / 13;
+      return strata[((Math.floor(band) % 7) + 7) % 7];
+    }
+    if (snowfield && z > -54 && z < 66 && h > 6 && abs(x - trough(z)) < iceWidth(z)) {
+      return rib < -0.61 || abs(x - trough(z)) > iceWidth(z) * 0.76 ? 'iceBlue' : 'snow';
+    }
+    const frost = snow + 16 * rib + 58 * (0.5 - up);
+    if (snow && h > frost) return 'snow';
+    if (gorge) return h < 9 ? 'sandLight' : h < 39 ? 'adobe' : up < 0.44 ? 'roseStone' : 'ochrePlaza';
+    if (osh) return h < 11 ? 'steppeGrass' : up > 0.82 ? 'limestone' : up < 0.47 ? 'volcanicAsh' : 'graniteLt';
+    if (peninsula) return h < 5 ? 'sandLight' : h < 52 || up > 0.64 ? (rib > 0 ? 'emerald' : 'olive') : up < 0.35 ? 'basalt' : 'granite';
+    if (h < 8 && water === 'turquoise') return 'sandLight';
+    if (color === 'rainforest' || color === 'pasture') return up > 0.76 ? summitRock : rib > 0 ? rock : soil;
+    if (h < 20 || (h < (village ? 107 : 62) && up > 0.51 + rib * 0.09)) return soil;
+    if (cliff && up > 0.68) return summitRock;
+    if (smoothDome && up > 0.57) return summitRock;
+    return up < 0.34 ? seam : rock;
+  }
+
+  const grid = [];
+  for (let i = 0; i <= n; i++) {
+    const x = (i * 2 / n - 1) * 141;
+    const edge = sqrt(144**2 - x**2);
+    const col = [];
+    for (let j = 0; j <= m; j++) {
+      const t = j / m;
+      const z = -edge + (edge + min(edge, 107)) * (t + sin(PI * t) * sin(i * 5.3 + j * 1.83) * 0.21 / m);
+      col.push([x, level(x, z), z]);
+    }
+    grid.push(col);
+  }
+  drawSurface(ctx, 'alpine_'+id+'_'+n, grid, finish, smoothDome ? 0.15 : 0.37);
+
+  // Anchor detail in sampled terrain, with trees clustered at changes in
+  // grade and boulders distributed into scree fans rather than a single row.
+  const at = x => grid[Math.round((x / 141 + 1) * n / 2)];
+  const detail = x => {
+    const col = at(x);
+    const peak = col.reduce((best, p, i) => p[1] > col[best][1] ? i : best, 0);
+    const row = [];
+    for (let j = 0; j <= 10; j++) {
+      const k = j < 3 ? Math.floor(peak * j / 3) : peak + Math.round((m - peak - 2) * (j - 3) / 7);
+      row.push(col[k].slice(0, 3).map(v=>v / 1000));
+    }
+    return row;
+  };
+  // Interpolate the same diagonal used by drawSurface. This keeps small
+  // foundations and palm roots in contact on the coarser globe mesh too.
+  detail.level = (x, z) => {
+    const u = min(n - 0.00001, max(0, (x / 0.141 + 1) * n / 2));
+    const i = Math.floor(u), t = u - i, v = z * 1000;
+    const along = (a, b) => a + t * (b - a);
+    let a = grid[i][0], c = grid[i + 1][0];
+    for (let j = 1; j <= m; j++) {
+      const b = grid[i][j], d = grid[i + 1][j];
+      const near = along(a[2], c[2]), far = along(b[2], d[2]);
+      if (v <= far) {
+        const slash = abs(a[1] - d[1]) < abs(b[1] - c[1]);
+        const l = slash ? a : b, r = slash ? d : c;
+        const mid = along(l[2], r[2]), crest = along(l[1], r[1]);
+        if (v <= near) return along(a[1], c[1]) / 1000;
+        if (v < mid) return (crest + (along(a[1], c[1]) - crest) * (mid - v) / (mid - near)) / 1000;
+        if (mid >= far) return crest / 1000;
+        return (crest + (along(b[1], d[1]) - crest) * (v - mid) / (far - mid)) / 1000;
+      }
+      a = b; c = d;
+    }
+    return 0.012;
+  };
+  let planted = 0;
+  for (let step = 0; step < grid.length; step++) {
+    // Alternate valley sides so the plant budget covers both foothills.
+    const i = step % 2 ? grid.length - (step + 1) / 2 : step / 2;
+    const col = grid[i];
+    for (let j = 3; j < m; j++) {
+      const [x, y, z,, up] = col[j];
+      if (y < 15 || y > (village ? 72 : 48) || up < 0.41 || hypot(x, z) > 125) continue;
+      const seed = sin(i * 791.5 + j * 31.7 + phase) * 203.71;
+      const r = seed - Math.floor(seed);
+      if (r > (ctx.hi ? 0.14 : 0.19)) continue;
+      if (village && x < 43 && z > 0 || osh && z > 22 || snowfield && abs(x - trough(z)) < iceWidth(z) * 1.3) continue;
+      const point = [x / 1000, y / 1000 - 0.0015, z / 1000];
+      if (cover && planted < (ctx.hi ? 28 : 14) && r > 0.03) {
+        const size = 0.26 + (seed - Math.floor(seed)) * 2.2;
+        if (cover === 'palm' && (y > 23 || z < 0)) continue;
+        if (cover === 'flowers') addPoly(ctx, 'icosa', 0.0035, i % 2 ? 'violetBloom' : 'sandLight', ...point);
+        else if (cover === 'autumn') {
+          addCyl(ctx, 0.0014, 0.0022, 0.016, 5, 'woodDark', ...point);
+          addPoly(ctx, 'dodeca', 0.009, i % 2 ? 'vermilion' : 'terracotta', point[0], point[1] + 0.016, point[2], 1, 1.18, 1);
+        } else addTree(ctx, cover, ...point, size);
+        planted++;
+      } else if (r < 0.029) {
+        addPoly(ctx, 'dodeca', 0.004 + r * 0.16, rock, ...point, 1.1, 0.82, 1.24, seed);
+      }
+    }
+  }
+  return detail;
 }
 
 // Wrap the mountain around a radial axis for the volcanoes. The crest closes

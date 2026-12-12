@@ -53,6 +53,19 @@ const mixedSites = [
 ];
 
 const expectedRoutes = [
+  [/dom luis|ribeira waterfront/, 'porto_bridge', null],
+  [/ljubljana triple/, 'ljubljana_bridge', null],
+  [/skopje old bazaar/, 'skopje_bridge', null],
+  [/prizren old stone/, 'prizren_bridge', null],
+  [/bryggen/, 'bryggen_wharf', null],
+  [/old rauma/, 'rauma_town', null],
+  [/lalbagh fort/, 'lalbagh_fort', null],
+  [/venetian walls.*nicosia/, 'nicosia_walls', null],
+  [/old city of bern/, 'bern_old_town', null],
+  [/juba white nile/, 'juba_nile', null],
+  [/bangui oubangui/, 'bangui_quay', null],
+  [/odesa opera/, 'odesa_opera', null],
+  [/hanoi old quarter/, 'hanoi_lake', null],
   [/sindou|isalo/, 'alpine_peak', 'savanna_massif', 'savanna'],
   [/sulaiman-too/, 'alpine_peak', 'steppe_ridge', 'steppe'],
   [/taj mahal/, 'taj_mahal', null, 'park'],
@@ -154,7 +167,24 @@ function checkLandscape(landmark, country, model, label) {
     assert(layer?.isInstancedMesh && layer.count > 0, label + ' missing ' + name);
     return layer.count;
   }
+  if (/^(porto|ljubljana|skopje|prizren)_bridge$/.test(model.modelId)) {
+    for (const z of [-.22,0,.22]) {
+      assert(landscape.terrainHeight(0,z)<landscape.heightAt(0,z)-.005,label+' river blocked');
+      for (const x of [-.13,.13]) assert(landscape.heightAt(x,z)>.02,label+' missing embankment');
+    }
+    assert(landscape.caps.some(mesh=>mesh.userData.bridgeBank),label+' duplicate riverbanks');
+    assert(instances('streetlight')>=20,label+' missing quay lamps');
+    assert(landscape.surface?.lake && instances('walker')>10,label+' empty crossing');
+    const positions=landscape.group.getObjectByName('walker').instanceMatrix.array;
+    const x=positions[12];
+    landscape.update(2,false);
+    assert(Math.abs(positions[12]-x)>.001,label+' stationary pedestrians');
+    const low=makeLandscape(landmark,country,model,0);
+    assert(!low.surface,label+' low quality must skip reflection pass');
+  }
   if (/eiffel tower/i.test(label)) {
+    assert(parts('puddledIron').reduce((sum,m)=>sum+m.geometry.attributes.position.count,0)>12000,
+      label+' missing structural ironwork');
     for (const kind of ['leaves','traffic','trafficLight','streetlight']) instances(kind);
     const vehicle = landscape.group.getObjectByName('traffic').instanceMatrix.array;
     const x = vehicle[12], z = vehicle[14];
@@ -208,7 +238,11 @@ function checkLandscape(landmark, country, model, label) {
     assert.equal(model.group.children.filter(m => m.material.name === 'operaSail').length, 99, label + ' missing domes');
   }
   if (/bibliotheca alexandrina|katara cultural village|white city of tel aviv/i.test(label)) {
-    assert(landscape.seafront && landscape.heightAt(0,-0.45) < 0.002, label + ' missing waterfront');
+    assert(landscape.seafront && landscape.heightAt(-.12,-.45) < .002, label + ' missing waterfront');
+    if (country.iso2 === 'EG') {
+      assert(landscape.heightAt(.08,-.484)>.01,label+' no rock under Qaitbay');
+      assert(landscape.heightAt(.08,-.32)<.002,label+' closed inner harbour');
+    }
   }
   if (/galle dutch fort/i.test(label)) {
     assert(landscape.heightAt(-0.058,0.083) <= landscape.groundLevel+0.0002, label + ' fishermen need water');

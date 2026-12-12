@@ -59,13 +59,14 @@ export function addDistrict(style, options) {
   if (tuff) manuscriptLibrary(options);
   if (danube) oldTown(options);
   const extent = density < 0.7 ? 0.65 : density < 1 ? 0.8 : 0.94;
-  const spacing = spires ? 0.104 : modern ? 0.164 : 0.141;
-  const curve = modern || tuff || baixa ? 0 : flat ? 0.039 : 0.022;
+  const compact = options.precinct && !tuff && !baixa && !danube && !spires && !modern;
+  const spacing = spires ? 0.104 : modern ? 0.164 : compact ? 0.116 : 0.141;
+  const curve = modern || tuff || baixa ? 0 : compact ? .007 : flat ? 0.039 : 0.022;
   const n = Math.ceil(extent / spacing);
-  const inner = tuff || baixa || danube ? 0.228 : 0.315;
+  const inner = options.reserved || (tuff || baixa || danube ? .228 : compact ? .198 : .315);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const lot = plotNoise(i+phase,j);
-    if (lot < gap*0.6) continue;
+    if (lot < gap*(compact && Math.hypot(i,j)*spacing < .48 ? .19 : .6)) continue;
     const x = i*spacing + curve*Math.sin(j*0.89+phase);
     const z = j*spacing + curve*Math.cos(i*0.72-phase);
     const r = Math.hypot(x,z);
@@ -83,13 +84,17 @@ export function addDistrict(style, options) {
     const count = modern ? 2 : lot < 0.71 ? 3 : 4;
     const width = (spacing - (spires ? 0.014 : 0.023))/count;
     const facing = turn ? Math.PI/2 : 0;
-    const offset = lot > 0.64 ? 0.026 : -0.022;
-    for (let k=0; k<count; k++) {
-      const seed = plotNoise(i*7+k, j+phase);
+    // Opposite street fronts share courtyards. Short wings leave side
+    // passages into some of the courts. Front lots stay below the view.
+    const back = compact && r<.62 && lot>.26 ? (lot>.52 ? count : 1) : 0;
+    for (let slot=0; slot<count+back; slot++) {
+      const k = slot % count;
+      const offset = compact ? (lot>.64 ? 1 : -1)*(slot<count ? .022 : -.022) : lot>.64 ? .026 : -.022;
+      const seed = plotNoise(i*9+slot, j+phase);
       const u = (k-(count-1)*0.5)*width;
       const v = offset + (seed-0.5)*0.005;
       const a = x + (turn ? v : u), b = z + (turn ? -u : v);
-      const d = spacing*(0.26 + seed*0.115);
+      const d = spacing*(compact ? .255+seed*.068 : .26+seed*.115);
       const w = width*(modern ? 0.85 : 0.985);
       const [bottom, grade] = foundation(height,a,b,turn ? d+0.014 : width,turn ? width : d+0.014);
       if (grade-bottom > 0.03 || (sea && bottom < seaLevel)) continue;
@@ -97,7 +102,8 @@ export function addDistrict(style, options) {
       const wall = walls[Math.floor(seed*walls.length)];
       const floors = Math.floor((0.4*lot + 0.6*seed)*rise/0.011);
       const h = (spires ? 0.042 : modern ? 0.049 : 0.022) + floors*0.011;
-      const top = grade + h * Math.min(1, r*2.2) + 0.002;
+      const close = compact && z > 0 && Math.abs(x) < .15 && r < .35;
+      const top = grade + (close ? .016 : h * Math.min(1, r*(compact ? 3.1 : 2.2))) + .002;
       // One shared stone sidewalk edge per building with a solid retaining
       // wall beneath. On a slope the uphill face disappears into the grade.
       const base = bottom - 0.006;
@@ -143,7 +149,7 @@ export function addDistrict(style, options) {
           const run = d/2+(style === 'alpine' ? 0.008 : 0.003);
           for (const side of [-1,1]) {
             const dz = side*run/2;
-            put('terrace',roof,a+(turn ? dz : 0),top+rise/2,b+(turn ? 0 : dz),
+            put('tiles',roof,a+(turn ? dz : 0),top+rise/2,b+(turn ? 0 : dz),
               Math.hypot(run,rise),0.003,w+(style === 'alpine' ? 0.009 : 0.001),facing+Math.PI/2,side*Math.atan2(rise,run));
           }
           put('terrace',roof,a,top+rise*0.36,b,w*0.97,rise*0.72,d*0.37,facing);
@@ -162,6 +168,8 @@ export function addDistrict(style, options) {
       }
     }
     // Use the other half of the plot as a shaded courtyard or small grove.
+    if (back === count) continue;
+    const offset = lot > .64 ? .026 : -.022;
     const tx = x - (turn ? offset*1.7 : 0), tz = z - (turn ? 0 : offset*1.7);
     const ground = height(tx,tz);
     if (ground > (sea ? seaLevel+0.006 : -0.001) && !spires && lot>0.34) {
@@ -282,10 +290,10 @@ export const parisStreets = `
   float crossWalk = abs(mod(p.y-.105,.122)-.061);
   float walk = min(parterre,min(crossWalk,abs(x-.64*abs(p.y-.344))));
   float path = 1.-smoothstep(.003,.006+fwidth(walk),walk);
-  vec3 grass = vec3(.147,.359,.101) * (.96+.04*cos(190.*p.y));
+  vec3 grass = vec3(.117,.236,.064) * (.96+.04*cos(190.*p.y));
   vec3 park = mix(grass,vec3(.78,.685,.505),path);
   float court = max(x-.119,abs(p.y)-.113);
-  park = mix(vec3(.665,.598,.47),park,smoothstep(-.001,.004,court));
+  park = mix(vec3(.564,.496,.396),park,smoothstep(-.001,.004,court));
   diffuseColor.rgb = mix(diffuseColor.rgb,park,extent);
 `;
 
@@ -374,7 +382,7 @@ function parisBlocks({ put, height, density }) {
     for (let j = -6; j < 6; j++) {
       if (Math.abs(x) < avenue && j >= -2 && j < 4) continue;
       let near = j*crossStreet + 0.018, far = (j+1)*crossStreet - 0.018;
-      if (j === -2) continue;
+      if (j === -2 || (Math.abs(x)<.269 && j<=-3 && j>=-5)) continue;
       if (j === -3) far = Math.min(far,river - 0.137);
       if (j === -4) far = Math.min(far,river - 0.137);
       if (j < -2 && Math.abs(Math.abs(x)+0.96*((near+far)/2+0.45)) < 0.146) continue;

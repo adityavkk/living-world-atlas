@@ -1,3 +1,4 @@
+import { eiffelTower } from './paris-ironwork.js';
 import { geiranger, lofoten } from './norwegian-coast.js';
 import * as THREE from 'three';
 
@@ -449,22 +450,53 @@ export const builders = {
     addCyl(ctx, 0.149, 0.153, 0.012, 18, 'oceanDeep');
     addBox(ctx, 0.231, 0.018, 0.084, 'graniteLt', 0, 0.01, -0.048);
     ['ochrePlaza','crimson','pastelBlue','sandLight','vermilion','pastelCoral'].forEach((wall, i) => {
-      const x = (i - 2.5) * 0.037, h = 0.076 + (i * 2 % 3) * 0.014;
-      house(ctx, x, 0.028, -0.052, 0.036, h, 0.052, wall, i % 2 ? 'slateRoof' : 'terracottaDk', 0.027);
-      windows(ctx, 2, 0.031, 0.014, x, h + 0.005, -0.026, 'windowAmber');
-      addBox(ctx, 0.036, 0.005, 0.055, 'whitewash', x, h + 0.023, -0.052);
+      const x = (i-2.5)*.037, floors = [4,3,4,3,4,3][i], h = .016*floors;
+      addBox(ctx,.036,h,.052,wall,x,.028,-.052);
+      addGableRoof(ctx,.037,.055,.014,i%2?'slateRoof':'terracottaDk',x,.028+h,-.052);
+      addBox(ctx,.037,.003,.055,'whitewash',x,h+.026,-.052);
+      addBox(ctx,.005,.016,.005,'brick',x-.011,h+.033,-.055);
+      for (let j=0;j<floors;j++) {
+        const y=.03+.016*j;
+        for (const side of ctx.hi ? [-1,1] : [1]) {
+          for(let bay=-1;bay<=1;bay++) {
+            const u=x+bay*.011;
+            const door=!j && bay===0;
+            if(ctx.hi) addBox(ctx,.0077,.012,.0018,'whitewash',u,y,-.052+side*.026);
+            addBox(ctx,.0058,door?.014:.009,.0017,door?'woodDark':(j+bay+i)%3?'operaGlass':'windowAmber',
+              u,door?.028:y+.0015,-.052+side*.02635);
+            if(ctx.hi && !door) addBox(ctx,.006,.0007,.001,'whitewash',u,y+.006,-.052+side*.0269);
+          }
+        }
+      }
+      if (ctx.hi) {
+        addBox(ctx,.032,.0015,.009,i%2?'sandLight':'crimson',x,.043,-.021,-.19);
+        for(const side of [-1,1]) {
+          addBox(ctx,.0035,.007,.0035,'woodDark',x+side*.01,.028,-.012);
+          addCyl(ctx,.004,.004,.001,9,'woodWarm',x+side*.01,.035,-.012);
+        }
+      }
     });
-    // Moored schooner with two masts, yards and stays.
-    addCyl(ctx, 0.087, 0.065, 0.028, 8, 'woodDark', 0, 0.012, 0.057).scale.z = 0.29;
-    addBox(ctx, 0.125, 0.007, 0.035, 'woodWarm', 0, 0.04, 0.057);
-    for (const x of [-0.036, 0.032]) {
-      const top = x < 0 ? 0.207 : 0.166;
-      addCyl(ctx, 0.002, 0.004, top - 0.047, 5, 'woodWarm', x, 0.047, 0.057);
-      addBox(ctx, 0.06, 0.004, 0.005, 'whitewash', x, top - 0.036, 0.057);
-      addStrut(ctx, [x,top,0.057], [x * 2.1,0.039,0.057], 0.002, 0.002, 'woodDark');
-      if (ctx.hi) addBox(ctx, 0.022, 0.012, 0.002, 'crimson', x + 0.011, top - 0.013, 0.057);
+    // Rigging, deckhouse, rails and a raised bowsprit on the canal.
+    const z=.049;
+    const hull=addCyl(ctx,.057,.043,.012,10,'woodDark',0,.012,z);
+    hull.scale.z=.24;
+    addBox(ctx,.091,.002,.02,'woodWarm',0,.024,z);
+    addBox(ctx,.022,.007,.014,'whitewash',.007,.026,z);
+    addBox(ctx,.024,.001,.016,'woodWarm',.007,.033,z);
+    for (const side of [-1,1]) {
+      addBox(ctx,.091,.001,.001,'whitewash',0,.024,z+side*.01);
+      for(let i=-1;i<=1;i++) addBox(ctx,.004,.003,.001,'operaGlass',.007+.006*i,.028,z+side*.007);
     }
-    addStrut(ctx, [-0.036,0.207,0.057], [0.032,0.166,0.057], 0.002, 0.002, 'woodDark');
+    for (const x of [-.022, .022]) {
+      const top=x<0?.105:.089;
+      addCyl(ctx,.0007,.0012,top-.026,6,'woodWarm',x,.026,z);
+      for(let j=0;j<2;j++) addBox(ctx,.031,.001,.0015,'whitewash',x,top-.016-j*.023,z);
+      addStrut(ctx,[x,top,z],[x*2.17,.025,z],.00065,.00065,'woodDark');
+      for (const s of [-1,1]) addStrut(ctx,[x,top-.012,z],[x*.56,.025,z+s*.01],.00048,.00048,'woodWarm');
+      if (ctx.hi) addBox(ctx,.011,.006,.0008,'crimson',x+.0055,top-.006,z);
+    }
+    addStrut(ctx,[-.022,.105,z],[.022,.089,z],.0006,.0006,'woodDark');
+    addStrut(ctx,[-.041,.024,z],[-.068,.032,z],.001,.001,'woodWarm');
   },
 
 
@@ -526,102 +558,7 @@ export const builders = {
   },
 
   // 1. EIFFEL TOWER (FR) — True Concave Exponential Parabolic Curve + 4 Real Base Arches!
-  eiffel_tower(ctx) {
-    const hi = ctx.hi;
-    const y0 = 0.012, height = 0.3;
-    const halfSpan = t => 0.0075 + 0.07 * Math.pow(1 - t, 2.32);
-    const base = halfSpan(0);
-    const sides = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    const profile = hi
-      ? [0, 0.055, 0.11, 0.165, 0.22, 0.275, 0.33, 0.385, 0.44, 0.49, 0.54, 0.59, 0.64, 0.69, 0.74, 0.79, 0.84, 0.89, 0.94, 1]
-      : [0, 0.11, 0.22, 0.33, 0.44, 0.52, 0.61, 0.7, 0.8, 0.9, 1];
-
-    // Parterres, paths and clipped avenues at the foot of the tower.
-    addCyl(ctx, 0.135, 0.138, y0, hi ? 36 : 18, 'limestone');
-    for (const [sx, sz] of sides) {
-      addBox(ctx, 0.03, 0.012, 0.03, 'travertine', sx * base, 0.011, sz * base);
-      addBox(ctx, 0.025, 0.004, 0.025, 'marbleWarm', sx * base, 0.023, sz * base);
-      addBox(ctx, 0.023, 0.003, 0.062, 'emerald', sx * 0.033, y0, sz * 0.088);
-      addBox(ctx, 0.035, 0.003, 0.034, 'emeraldLt', sx * 0.098, y0, sz * 0.03);
-      for (let i = 0; i < (hi ? 3 : 2); i++) {
-        const z = sz * (0.068 + i * (hi ? 0.021 : 0.04));
-        const x = sx * 0.051;
-        addCyl(ctx, 0.0016, 0.002, 0.011, 5, 'woodDark', x, y0, z);
-        addPoly(ctx, 'ico', 0.01, i % 2 ? 'emerald' : 'emeraldLt', x, 0.03, z);
-      }
-      if (hi) {
-        addCyl(ctx, 0.0015, 0.002, 0.016, 5, 'ironDark', sx * 0.098, y0, sz * 0.069);
-        addSphere(ctx, 0.003, 5, 4, 'lanternWarm', sx * 0.098, 0.029, sz * 0.069);
-      }
-    }
-
-    for (let face = 0; face < 4; face++) {
-      // Face-local coordinates keep curved arch, beam ends and girders in contact.
-      const point = (u, y, depth) => {
-        if (face === 0) return [u, y, depth];
-        if (face === 1) return [depth, y, -u];
-        if (face === 2) return [-u, y, -depth];
-        return [-depth, y, u];
-      };
-      const edge = (s, t, inset = 0) => point(s * (halfSpan(t) - inset), y0 + height * t, halfSpan(t));
-      for (let i = 1; i < profile.length; i++) {
-        const a = profile[i - 1], b = profile[i];
-        const width = 0.007 - 0.004 * a;
-        const tie = Math.max(0.0016, width * 0.48);
-        addStrut(ctx, edge(1, a), edge(1, b), width, width, 'ironBronze');
-        if (b <= 0.22) {
-          // Lattice leg flanges frame the archways and keep the plaza open.
-          for (const s of [-1, 1]) {
-            const inner = t => edge(s, t, 0.017 - 0.033 * t);
-            addStrut(ctx, inner(a), inner(b), 0.004, 0.004, 'ironBronze');
-            addStrut(ctx, inner(a), edge(s, b), 0.0027, 0.0027, 'ironDark');
-            addStrut(ctx, edge(s, a), inner(b), 0.0027, 0.0027, 'ironBronze');
-          }
-        } else {
-          addStrut(ctx, edge(-1, a), edge(1, b), tie, tie, 'ironBronze');
-          addStrut(ctx, edge(1, a), edge(-1, b), tie, tie, 'ironBronze');
-          addStrut(ctx, edge(-1, b), edge(1, b), tie, tie, 'ironDark');
-        }
-      }
-      const arch = t => {
-        const y = 0.024 + Math.cos(t) * 0.042;
-        return point(0.058 * Math.sin(t), y, halfSpan((y - y0) / height));
-      };
-      const spans = hi ? 18 : 10;
-      for (let i = 0; i < spans; i++) {
-        const a = (i / spans - 0.5) * Math.PI, b = ((i + 1) / spans - 0.5) * Math.PI;
-        addStrut(ctx, arch(a), arch(b), 0.0046, 0.0046, 'ironBronze');
-        if (Math.abs(a) < 1.16) {
-          addStrut(ctx, arch(a), point(0.053 * Math.sin(a), 0.075, halfSpan(0.22)), 0.0022, 0.0022, 'ironDark');
-        }
-      }
-    }
-
-    // Glazed galleries sit between two wider projecting iron balconies.
-    for (const t of [0.22, 0.44]) {
-      const y = y0 + height * t;
-      const w = halfSpan(t) * 2 + (t === 0.22 ? 0.02 : 0.017);
-      addBox(ctx, w, 0.005, w, 'ironDark', 0, y - 0.006);
-      addBox(ctx, w - 0.004, 0.007, w - 0.004, 'windowAmber', 0, y - 0.001);
-      addBox(ctx, w + 0.003, 0.004, w + 0.003, 'ironBronze', 0, y + 0.006);
-      const bays = Math.round(w / (hi ? 0.008 : 0.013));
-      for (const s of [-1, 1]) {
-        for (let i = 0; i <= bays; i++) {
-          const u = (i / bays - 0.5) * (w - 0.005);
-          const d = s * (w / 2 - 0.002);
-          addBox(ctx, 0.003, 0.007, 0.003, 'ironBronze', u, y - 0.001, d);
-          addBox(ctx, 0.003, 0.007, 0.003, 'ironBronze', d, y - 0.001, u);
-        }
-      }
-    }
-    const summit = y0 + height;
-    addBox(ctx, 0.026, 0.005, 0.026, 'ironBronze', 0, summit - 0.004);
-    addCyl(ctx, 0.009, 0.011, 0.009, hi ? 12 : 8, 'windowAmber', 0, summit + 0.001);
-    addBox(ctx, 0.024, 0.004, 0.024, 'ironDark', 0, summit + 0.01);
-    addDome(ctx, 0.009, 1, 8, 4, 'ironBronze', 0, summit + 0.014);
-    addCyl(ctx, 0.0015, 0.003, 0.033, 6, 'titanium', 0, summit + 0.022);
-    addSphere(ctx, 0.0027, 6, 4, 'torchGold', 0, summit + 0.055);
-  },
+  eiffel_tower: eiffelTower,
 
   // 2. ROMAN COLOSSEUM (IT) — Elliptical 3+1 Tiered Real Open Arched Bays, Stepped Ruin & Cavea!
   colosseum(ctx) {

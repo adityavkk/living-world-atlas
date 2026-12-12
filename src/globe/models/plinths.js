@@ -47,6 +47,7 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
     const info = getLandmarkModelInfo(landmark, country);
     const cleanName = stripDiacritics(landmark?.name || '').toLowerCase();
     if (/skellig michael/.test(cleanName)) return 'coast';
+    if (/taipei 101|odesa opera/.test(cleanName)) return 'park';
     if (/gishora/.test(cleanName)) return 'park';
     if (info.variant === 'savanna_massif') return 'savanna';
     if (info.variant === 'steppe_ridge') return 'steppe';

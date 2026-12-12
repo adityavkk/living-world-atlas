@@ -72,7 +72,7 @@ export function billabong(ctx) {
   for (const side of [-1, 1]) {
     const x = side * 0.085;
     addPoly(ctx, 'dodeca', 0.043, 'olive', x, 0.011, 0.049, 0.82, 0.34, 1.27);
-    addTree(ctx, 'acacia', x, 0.021, 0.044, side < 0 ? 1.09 : 1.36);
+    addTree(ctx, 'acacia', x, 0.021, 0.044, side < 0 ? 0.64 : 0.78);
   }
   for (let i = 0; i < (ctx.hi ? 12 : 6); i++) {
     const x = 0.038 * Math.sin(i * 2.1), z = 0.078 + 0.026 * Math.cos(i * 1.8);

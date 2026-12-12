@@ -59,7 +59,7 @@ export function approachLayer(uniforms) {
           vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
           float f=field(pt);
           float arrival=smoothstep(1.88,2.23,altitude);
-          float density=smoothstep(.505,.735,f-.51*(h-.49)*(h-.49)+.42*cover-.087*arrival);
+          float density=smoothstep(.505,.735,f-.51*(h-.49)*(h-.49)+.095*cover-.087*arrival);
           float opacity=1.-exp(-density*11.7/float(cloudSteps));
           float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
           float rim=clamp(.56+.9*(f-sun),.0,1.);
@@ -70,8 +70,10 @@ export function approachLayer(uniforms) {
         cloud*=mix(vec3(1.),vec3(.53,.69,.87)+.36*shadow,cover);
         float depth=1.-transmittance;
         vec3 color=cloud*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
-        float bank=1.-smoothstep(.025,.072,abs(altitude-1.855));
-        float alpha=mix(depth,1.,bank);
+        // Clear the destination through an opening in the cloud deck.
+        float radius=length(ground.xz+vec2(.09,-.13));
+        float gap=(1.-smoothstep(.12,.78,radius))*(1.-smoothstep(1.76,1.94,altitude));
+        float alpha=depth*(1.-.88*gap);
         float fade=smoothstep(1.55,1.8,altitude)*(1.-smoothstep(2.09,2.35,altitude));
         gl_FragColor=vec4(color,alpha*fade*min(1.,approach*3.));
         #include <colorspace_fragment>

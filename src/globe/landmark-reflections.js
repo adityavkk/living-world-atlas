@@ -1,0 +1,103 @@
+import { Matrix4, PerspectiveCamera, Plane, Vector3, Vector4, WebGLRenderTarget } from 'three';
+
+// A single small mirror shared by the active city and all cached districts.
+// Clip at the waterline so the riverbed never hides reflected buildings.
+// The projected lookup stays registered as the viewer orbits or pans.
+export class WaterMirror {
+  camera = new PerspectiveCamera();
+  forward = new Vector3();
+  plane = new Plane();
+  clip = new Vector4();
+  corner = new Vector4();
+
+  draw(renderer, scene, camera, surface, level) {
+    if (!surface) return;
+    const { lake, blend, projection, reflection } = surface;
+    const y = lake.position.y;
+    blend.value = 0;
+    if (!level || camera.position.y <= y+.001) return;
+    const mirror = this.camera;
+    const target = this.target ??= new WebGLRenderTarget(512, 320);
+    mirror.copy(camera, false);
+    mirror.position.y = 2*y - camera.position.y;
+    camera.getWorldDirection(this.forward);
+    this.forward.y *= -1;
+    mirror.lookAt(this.forward.add(mirror.position));
+    mirror.updateMatrixWorld();
+    const plane = this.plane;
+    plane.normal.set(0,1,0);
+    plane.constant = -y + .0001;
+    plane.applyMatrix4(mirror.matrixWorldInverse);
+    const clip = this.clip.set(...plane.normal,plane.constant);
+    // Move the near plane to the water surface without changing x/y.
+    const corner = this.corner.set(Math.sign(clip.x),Math.sign(clip.y),1,1)
+      .applyMatrix4(mirror.projectionMatrixInverse);
+    clip.multiplyScalar(2/clip.dot(corner));
+    const p = mirror.projectionMatrix.elements;
+    p[2] = clip.x;
+    p[6] = clip.y;
+    p[10] = clip.z + 1;
+    p[14] = clip.w;
+    projection.value.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse);
+    const previous = renderer.getRenderTarget();
+    const shadows = renderer.shadowMap.autoUpdate;
+    lake.visible = false;
+    try {
+      renderer.shadowMap.autoUpdate = false;
+      renderer.setRenderTarget(target);
+      renderer.render(scene,mirror);
+      reflection.value = target.texture;
+      blend.value = 1;
+    } finally {
+      renderer.setRenderTarget(previous);
+      renderer.shadowMap.autoUpdate = shadows;
+      lake.visible = true;
+    }
+  }
+
+  dispose() {
+    this.target?.dispose();
+  }
+}
+
+export function waterSurface(lake) {
+  return {lake, projection:{value:new Matrix4()}, reflection:{value:null}, blend:{value:0}};
+}
+
+export function waterShader(shader, surface, time) {
+  shader.uniforms.waveTime = time;
+  if (surface) {
+    const { projection, reflection, blend } = surface;
+    Object.assign(shader.uniforms,{ mirrorMatrix:projection, mirrorMap:reflection, mirrorBlend:blend });
+  }
+  shader.vertexShader = 'varying vec3 waterPoint;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>', '#include <begin_vertex>\nwaterPoint = (modelMatrix*vec4(position,1.)).xyz;');
+  shader.fragmentShader = `
+    uniform float waveTime;
+    varying vec3 waterPoint;
+    ${surface ? 'uniform mat4 mirrorMatrix; uniform sampler2D mirrorMap; uniform float mirrorBlend;' : ''}
+  `+shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+    #include <normal_fragment_maps>
+    vec2 q=waterPoint.xz*80.;
+    float wave=sin(q.y*2.8+2.*sin(q.x*.48+waveTime)+waveTime);
+    float ripple=sin(q.y*4.-q.x+1.4*waveTime+1.7*cos(q.x*1.6));
+    float vis=1.-smoothstep(.6,2.6,length(fwidth(q)));
+    float capillary=sin(9.3*q.y+4.1*q.x+2.4*waveTime+wave*2.)*vis;
+    vec3 perturb=vec3(.037*ripple,0.,.046*wave+.027*ripple+.009*capillary);
+    normal=normalize(normal+mat3(viewMatrix)*perturb*vis);
+    float sheen=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.84,.94),sheen*.53);
+    diffuseColor.rgb+=vis*smoothstep(1.72,2.,wave+ripple)*.065;
+  `);
+  if (!surface) return;
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
+    vec4 projected=mirrorMatrix*vec4(waterPoint,1.);
+    vec2 uvMirror=.5+.5*projected.xy/max(.0001,projected.w);
+    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis;
+    vec2 mask=smoothstep(vec2(0.),vec2(.039),min(uvMirror,1.-uvMirror));
+    float fresnel=mirrorBlend*mask.x*mask.y*(.24+.49*sheen);
+    vec3 image=texture2D(mirrorMap,uvMirror).rgb;
+    outgoingLight=mix(outgoingLight,image*vec3(.81,.93,1.),fresnel);
+    #include <opaque_fragment>
+  `);
+}

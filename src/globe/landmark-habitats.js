@@ -33,19 +33,22 @@ const habitats = {
 function profile(landmark, country, model, biome) {
   const { name, lat } = landmark, { iso2 } = country;
   const { modelId: id, variant } = model;
+  if (variant === 'mangrove') return 'mangrove';
   if (/skellig michael/i.test(name)) return 'atlantic';
   if (/dark view|boyoma|annandale|bouma|karera|bass[ií]n bleu|kpatawee/i.test(name)) return 'rainforestRidge';
   if (/gishora|kigali|rwenzori/i.test(name)) return 'highland';
   if (/matobo/i.test(name)) return 'bushveld';
   if (/twyfelfontein|gobustan/i.test(name)) return 'plateau';
-  if (/kakadu|isalo|sindou/i.test(name)) return 'sandstone';
+  if (/kakadu|juba white nile/i.test(name)) return 'floodplain';
+  if (/taipei 101/i.test(name)) return 'rainforestRidge';
+  if (/odesa opera/i.test(name)) return 'woodland';
+  if (/isalo|sindou/i.test(name)) return 'sandstone';
   if (/chobe|liwonde|luangwa|kazinga|okavango|zambezi|zakouma/i.test(name)) return 'floodplain';
   if (/pamir|wakhan|deosai|altai tavan|sani pass|sulaiman-too|phobjikha|tibetan|ladakh/i.test(name)) return 'tundra';
   if (/high arctic|polar/.test(biome) || biome === 'arctic') return 'snow';
   if (id === 'rainforest_canopy') {
     if (['AM','DJ','LB'].includes(iso2)) return 'orchard';
     if (['BY','PL','BA','GE','CA','DE','CN','MX'].includes(iso2) || variant === 'temperate') return 'mixed';
-    if (variant === 'mangrove') return 'mangrove';
     if (/lowland|amazon|swamp|flood|congo|rainforest reserve|primeval/i.test(name+' '+landmark.tagline)) return 'rainforestPlain';
     return /cloud|hills|ridge|mount|highland/i.test(name+' '+landmark.tagline) ? 'rainforestRidge' : 'rainforest';
   }

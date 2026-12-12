@@ -29,14 +29,25 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
     if (top>0.10 || top-bottom>0.037 || (sea && bottom<seaLevel)) continue;
     const seed = noise(j+0.23,i);
     const block = walls[Math.floor(lot*walls.length)];
-    const w = gap*0.88, d = gap*(0.41+seed*0.41);
-    const cornice = top + (modern ? 0.043+0.128*lot : 0.024+0.046*seed);
+    const w = gap*(.67+.23*lot), d = gap*(0.41+seed*0.41);
+    const cornice = top + (modern ? 0.043+0.128*lot : 0.024+0.034*seed+.013*lot);
     const yaw = seed>0.5 ? Math.PI*0.5 : 0;
     put('block',block,x,(bottom+cornice)/2,z,w,cornice-bottom,d,yaw);
     if (pitched) {
       const zinc = paris || style==='mansard' || style==='courtyard';
       const roof = zinc ? (lot<0.37 ? 0x607282 : 0x465568) : (lot<0.41 ? 0x94503f : 0xa66c44);
-      put('roof',roof,x,cornice+0.008,z,w*0.73,0.018,d*0.73,yaw+Math.PI/4);
+      const rise = gap*(.082+lot*.123);
+      if (seed<.39 || zinc) {
+        put('mansard',roof,x,cornice+rise*.42,z,w*.73,rise,d*.73,yaw+Math.PI/4);
+        if (lot>.7) put('terrace',block,x+gap*.19,cornice+rise,z,.008,.018,.008);
+      } else {
+        const run=d/2+.002;
+        for(const s of [-1,1]) {
+          const mid=s*run/2;
+          put('tiles',roof,x+mid,cornice+rise*.5,z,Math.hypot(run,rise),.003,w+.003,0,-s*Math.atan2(rise,run));
+        }
+        put('terrace',roof,x,cornice+rise*.31,z,d*.42,rise*.65,w);
+      }
     } else if (seed>0.5) {
       put('terrace',block,x,cornice+0.006,z,w*0.62,0.012,d*0.63,yaw);
     }
@@ -45,12 +56,12 @@ export function cityEdge({ put, height, style, density, sea, seaLevel, paris, ph
   // The modern business quarter beyond the limestone belt, separated
   // into slabs and stepped-back glass crowns across the western horizon.
   for (let i=0;i<20;i++) {
-    const x = 0.13+0.061*(i%7), z = -1.10-0.073*Math.floor(i/7);
+    const x = 0.024+0.055*(i%7), z = -1.31-0.063*Math.floor(i/7);
     const n = noise(i,1);
-    const y = height(x,z), h = 0.096 + n*0.135;
+    const y = height(x,z), h = 0.087 + n*0.105;
     const glass = [0x567285,0x7f959e,0x658697,0x74879c][i%4];
     put('block',glass,x,y+h/2-0.006,z,0.049,h+0.012,0.052);
     put('terrace',0x9eb3be,x,y+h+0.002,z,0.052,0.005,0.054);
-    if (n>0.61) put('block',glass,x,y+h+0.014,z,0.032,0.022,0.032);
+    if (n>0.85) put('block',glass,x,y+h+0.014,z,0.032,0.022,0.032);
   }
 }
