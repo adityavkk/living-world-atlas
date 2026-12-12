@@ -143,23 +143,39 @@ export class RegionalMap {
     this.relief = new RegionalImagery(base, container);
     this.chart = new RegionalImagery(base, null, true);
     this.uniforms = {
+      uParis: { value: base },
+      uParisFade: { value: 0 },
       ...this.relief.uniforms,
       uChart: this.chart.uniforms.uRegional,
       uChartCell: this.chart.uniforms.uTile
     };
   }
 
+  // Keep this inset local to the illustrated Paris flight, which carries
+  // the map credits. Preload while the visitor is reading its journal.
   focus(...args) {
+    const [lat, lon] = args;
+    if (!this.inset && Math.abs(lat-48.86)<3 && Math.abs(lon-2.3)<4 && !(this.retryInset > performance.now())) {
+      this.inset = this.chart.loader.load('assets/textures/paris-arrival.webp', texture => {
+        texture.colorSpace = SRGBColorSpace;
+        this.uniforms.uParis.value = texture;
+        this.loaded = true;
+      }, () => { this.inset = null; this.retryInset = performance.now()+15000; }, 'low');
+    }
     this.chart.focus(...args);
     this.relief.focus(...args);
   }
 
   update(dt, visible) {
+    const fade = this.uniforms.uParisFade;
+    fade.value = this.inParis && this.loaded ? Math.min(1,fade.value+dt*6) : 0;
     const uploaded = this.chart.update(dt, false);
     this.relief.update(dt, visible, !uploaded);
   }
 
   dispose() {
+    this.inset?.();
+    if (this.loaded) this.uniforms.uParis.value.dispose();
     this.chart.dispose();
     this.relief.dispose();
   }

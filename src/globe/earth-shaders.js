@@ -80,6 +80,8 @@ export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uRegional[4];
   uniform sampler2D uChart[4];
   uniform vec3 uChartCell[4];
+  uniform sampler2D uParis;
+  uniform float uParisFade;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -343,6 +345,19 @@ export const EARTH_FRAG = /* glsl */ `
       vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
       atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
       atlas = mix(atlas, vec3(.018,.105,.188), .91*smoothstep(.09,.85,chart.b));
+      // Match the Web Mercator extent of tiles 516..520, 350..354
+      // at z10. Keep the broad-scale map outside the feathered inset.
+      if (uParisFade>0. && abs(uv.y-.7715)<.004) {
+        float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
+        vec2 inset = (vec2(uv.x,north+.5)*1024.-vec2(516.,669.))/5.;
+        vec2 edge = min(inset,1.-inset);
+        float coverage = smoothstep(.0,.23,min(edge.x,edge.y));
+        float ratio = max(footprint.x,footprint.y);
+        float insetLod = max(0.,log2(max(.001,ratio)*37.5));
+        vec3 city = textureLod(uParis,inset,insetLod).rgb;
+        float zoom = 1.-smoothstep(.055,.19,ratio);
+        atlas = mix(atlas,city,coverage*zoom*uParisFade*.94);
+      }
       dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
     }
 

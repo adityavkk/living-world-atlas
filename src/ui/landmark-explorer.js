@@ -38,10 +38,10 @@ function markup() {
       ${button('search', 'Search places', 'Search')}
       ${button('surprise', 'Surprise me')}
       ${button('light', 'Night view')}
+      ${button('tools', 'Camera controls')}
     </div>
     <span class="lx-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
-    <div class="lx-right">
-      ${button('tools', 'Zoom and compass controls')}
+    <div id="lx-camera-tray" class="lx-right">
       <button type="button" data-lx="north" title="Face north" aria-label="Face north">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke="#ffffff6b" stroke-dasharray="1 3.19" fill="none"/>
         <path d="M22 5 29 22 22 19 15 22Z" fill="#ff8169"/><path d="M22 39 29 22 22 25 15 22Z" fill="white"/></svg>
@@ -100,7 +100,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
   back.querySelector('span').textContent = destination;
   control('search').setAttribute('aria-haspopup','dialog');
   control('tools').setAttribute('aria-expanded', 'false');
+  control('tools').setAttribute('aria-controls', 'lx-camera-tray');
   function toggleTools(open) {
+    if (!open && find('.lx-right').contains(document.activeElement)) control('tools').focus();
     dialog.classList.toggle('lx-tools', open);
     control('tools').setAttribute('aria-expanded', String(open));
   }
@@ -204,16 +206,18 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
     if (scaleNote && !world.land.mapped) details.append(' ' + scaleNote);
-    if (world.land.mapped) {
+    const parisInset = world.model.modelId === 'eiffel_tower';
+    if (world.land.mapped || parisInset) {
       const note = document.createElement('p');
       note.textContent = (composite ? 'Composite view. ' : '') +
-        'Mapped streets and buildings with illustrated surroundings and scale. ';
+        (parisInset ? 'Paris approach map. Illustrated streets and buildings at the landmark. ' : 'Mapped streets and buildings with illustrated surroundings and scale. ');
       for (const [name, url] of [
         ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright'],
         ['OpenFreeMap', 'https://openfreemap.org/'],
         ['© OpenMapTiles', 'https://openmaptiles.org/'],
         ['District data (ODbL 1.0)', './data/districts.json']
       ]) {
+        if (parisInset && url.startsWith('.')) continue;
         const link = document.createElement('a');
         link.href = url;
         link.textContent = name;
@@ -319,7 +323,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     scenic.hidden = !world.viewpoint || orbital || world.flight;
     scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
     scenic.title = world.beforeScenic ? 'Restore previous view (V)' : 'Scenic viewpoint (V)';
-    find('.lx-map-credit').hidden = !world.land.mapped || orbital;
+    find('.lx-map-credit').hidden = (!world.land.mapped && world.model.modelId !== 'eiffel_tower') || orbital;
     if (closeUp && !dialog.classList.contains('lx-closeup') && details.hidden) collapse(true);
     if (!closeUp && dialog.classList.contains('lx-closeup')) collapse(shortView);
     dialog.classList.toggle('lx-closeup', closeUp);

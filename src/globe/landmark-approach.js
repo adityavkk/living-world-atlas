@@ -70,27 +70,23 @@ export function approachLayer(uniforms) {
         vec3 color=scattered*mix(vec3(1.),vec3(.095,.14,.25),night)/max(.001,depth);
         float fade=smoothstep(1.56,1.825,altitude)*(1.-smoothstep(2.09,2.35,altitude));
         float alpha=depth*.76*fade*min(1.,approach*3.);
-        // The front crosses the field of view from near to far. Derive its
-        // billows from the same 3D field as the cloud above. At the crest
-        // the ray ends in vapour, so two scales can never bleed together.
+        // Open the cloud around the destination first. Altitude drives
+        // the dissolve and the same turbulent field shapes both edges.
         vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
         if(surface>0.){
           vec3 map=texture2D(atlas,uv).rgb;
           float crest=texture(grain,vec3(slope*.068+wind,.337)).r;
-          float boundary=.5+.58*(.5-uv.y)+.17*(crest-.5)+.12*(.5-depth);
-          float delta=surface-boundary;
-          float front=1.-smoothstep(.018,.23,abs(delta));
-          float frost=front*(1.-alpha);
+          float radius=length((uv-.5)*vec2(1.16,1.));
+          float t=surface+.18*(radius-.38)+.36*(crest-.5)+.12*(depth-.5);
+          float fog=1.-smoothstep(.035,.32,abs(t-.5));
+          float high=smoothstep(.39,.61,t);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174),night);
-          vec3 scatter=color*alpha+veil*frost;
-          alpha+=frost;
-          if(delta>0.){
-            color=scatter+map*(1.-alpha);
-            alpha=1.;
-          } else {
-            color=scatter/max(.0001,alpha);
-          }
+          float frost=(1.-alpha)*fog*.77;
+          float sky=alpha+frost;
+          float backdrop=high*(1.-sky);
+          color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);
+          alpha=sky+backdrop;
         }
         gl_FragColor=vec4(color,alpha);
         #include <colorspace_fragment>

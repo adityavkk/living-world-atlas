@@ -48,7 +48,9 @@ export class LandmarkFlight {
     const d = local.position.length();
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, 2.105));
-    camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * descent));
+    const inset = this.imagery?.inParis ? this.imagery.uniforms.uParisFade.value : 0;
+    const dive = .75 * inset * (1 - smoothstep(d, 1.84, 2.04));
+    camera.position.copy(local.position).multiplyScalar(1.16 * Math.exp(-1.45 * (descent + dive)));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);

@@ -273,7 +273,7 @@ async function build() {
   // 5. Collect full planetary media precache list, compute SHA-256 8-char build hash,
   // and stamp __BUILD_HASH__ + __PRECACHE_MEDIA_URLS__ into dist/sw.js
   copyFileSafe(path.join(rootDir, 'src', 'data', 'districts.json'), path.join(distDir, 'data', 'districts.json'));
-  const precacheMediaSet = new Set();
+  const precacheMediaSet = new Set(['./assets/textures/paris-arrival.webp']);
   for (const name of ['audio-music.json', 'audio-greetings.json', 'districts.json']) {
     if (fs.existsSync(path.join(distDir, 'data', name))) {
       precacheMediaSet.add(`./data/${name}`);
@@ -324,6 +324,7 @@ async function build() {
       path.join(distDir, 'data', 'admin1-index.json'),
       path.join(distDir, 'data', 'audio-music.json'),
       path.join(distDir, 'data', 'audio-greetings.json'),
+      path.join(texturesDistDir, 'paris-arrival.webp'),
       ...chart.files.map(name => path.join(texturesDistDir, 'chart', name)),
       ...relief.files.map(name => path.join(texturesDistDir, 'relief', name)),
       swSrcPath

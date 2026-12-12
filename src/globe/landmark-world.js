@@ -378,6 +378,7 @@ export class LandmarkWorld {
     }
     this.index = index;
     this.needsNeighbors = true;
+    if (this.route.imagery) this.route.imagery.inParis = this.model.modelId === 'eiffel_tower';
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
     this.fit();
@@ -690,8 +691,23 @@ export class LandmarkWorld {
     u.coverage.value = smoothstep(d, 2.04, 2.35);
     u.approach.value = smoothstep(d, Math.max(this.home, 1.34), 2.04);
     this.approach.visible = u.approach.value > 0 && u.coverage.value < 1;
+    // Upload the district while holding the first globe frame. The first
+    // sight of the streets should not pay for geometry and shader setup.
+    if (this.opening === 3) {
+      const old = renderer.getScissor(new THREE.Vector4());
+      const enabled = renderer.getScissorTest();
+      try {
+        renderer.setScissorTest(true);
+        renderer.setScissor(0,0,1,1);
+        this.site.visible = true;
+        renderer.render(this.scene,camera);
+      } finally {
+        renderer.setScissor(old);
+        renderer.setScissorTest(enabled);
+      }
+    }
     if (this.route.draw(renderer, camera, this.frame, d, smoothstep(this.launch, 0, 1))) return;
-    this.site.visible = u.approach.value < 1 || this.opening === 3;
+    this.site.visible = u.approach.value < 1;
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
@@ -729,6 +745,7 @@ export class LandmarkWorld {
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
+    if (this.route.imagery) this.route.imagery.inParis = false;
     this.route.dispose();
     release(this.scene);
   }

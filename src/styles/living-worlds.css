@@ -1002,13 +1002,13 @@ body.living-world-spread .v-port-banner {
   position: absolute;
   left: calc(50% + var(--lw-caption-x));
   transform: translateX(-50%);
-  top: calc(100% + 1px);
+  top: calc(100% + 8px);
   box-sizing: border-box;
 }
 
 .lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption {
   top: auto;
-  bottom: calc(100% + 1px);
+  bottom: calc(100% + 8px);
 }
 
 /* Let the field card serve as the navigation surface on a narrow map. */

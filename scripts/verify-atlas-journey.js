@@ -69,6 +69,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     };
   }
   layers.focus(48.86, 2.29, true);
+  assert.equal(urls.shift(), 'assets/textures/paris-arrival.webp');
   assert.equal(urls.length, 8);
   assert.equal(urls[0], 'assets/textures/chart/chart-024.webp');
   assert.equal(urls[4], 'assets/textures/relief/august-024.webp');
@@ -80,7 +81,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   assert.deepEqual(layers.uniforms.uChartCell.value.map(c => [c.x,c.y]),
     layers.uniforms.uTile.value.map(c => [c.x,c.y]));
   layers.dispose();
-  assert.equal(released, 8);
+  assert.equal(released, 9);
 }
 
 for (const fps of [30, 60, 120]) {

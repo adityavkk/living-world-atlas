@@ -46,7 +46,7 @@ export function layoutPhoneVignettes(vignettes, selected, projection, width, hei
   for (const item of placed) {
     const cx = clamp(item.px, 58, width - 58);
     for (const above of [item.py < projection.box.cy, item.py >= projection.box.cy]) {
-      const top = item.py + (above ? -59 : 23);
+      const top = item.py + (above ? -66 : 30);
       const rect = { left: cx - 54, right: cx + 54, top, bottom: top + 36 };
       if (!fits(rect)) continue;
       item.captionAbove = above;

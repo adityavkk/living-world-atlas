@@ -1397,7 +1397,7 @@ export class VoyageHUD {
         lmCardinal = port.cardinal;
       }
 
-      if (port.isDirectOverflight) {
+      if (port.isDirectOverflight && lmDistKm !== null && lmDistKm < 20) {
         subText = `Near ${nearbyName}`;
       } else if (lmDistKm !== null && lmDistKm > 0) {
         const dir = lmCardinal ? ` ${lmCardinal}` : '';

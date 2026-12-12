@@ -218,7 +218,7 @@
   .lx-credit { display: none; }
   .landmark-explorer [data-lx="tools"] { display: flex; }
   .lx-right { top: calc(var(--lx-top) + 56px); transform: none; gap: 6px; }
-  .lx-right .lx-group, .lx-right [data-lx="north"] { display: none; }
+  .landmark-explorer:not(.lx-tools) .lx-right { display: none; }
   .lx-tools .lx-right .lx-group, .lx-tools .lx-right [data-lx="north"] { display: flex; }
   .lx-tools [data-lx="tools"] { background: #ffe0a3; color: #102438; }
   .lx-place {

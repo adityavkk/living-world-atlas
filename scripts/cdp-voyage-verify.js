@@ -298,7 +298,11 @@ async function checkLandmarkExplorer(cdp, touch) {
     function check() {
       const button = document.querySelector('[data-lx="viewpoint"]');
       const state = window.__voyageApp.getLandmarkExplorerStats();
-      if (button?.offsetHeight && state && !state.flight && !state.orbital) return resolve(true);
+      if (state && !state.flight && !state.orbital) {
+        const tools = document.querySelector('[data-lx="tools"]');
+        if (tools?.offsetWidth && tools.getAttribute('aria-expanded') === 'false') tools.click();
+        if (button?.offsetHeight) return resolve(true);
+      }
       if (performance.now() >= until) return resolve(false);
       requestAnimationFrame(check);
     }
@@ -347,6 +351,7 @@ async function checkLandmarkExplorer(cdp, touch) {
       restoredCamera.target.some((p,i)=>Math.abs(p-personal.target[i])>.0001))
     throw new Error('Lost user framing '+JSON.stringify({personal,restoredCamera}));
   await click('reset');
+  if (await cdp.eval("document.querySelector('.landmark-explorer').classList.contains('lx-tools')")) await click('tools');
   await sleep(720);
   console.log('[Scenic viewpoint]', { touch, pitch: scenic.pitch, distance: scenic.distance, restored:true });
   await click('play');
@@ -546,6 +551,7 @@ async function checkLandmarkExplorer(cdp, touch) {
     const portrait = await cdp.eval(`(() => {
       const sheet=document.querySelector('.lx-place').getBoundingClientRect();
       const buttons=[...document.querySelectorAll('.lx-pager button, .lx-top button, .lx-right button')];
+      if (document.querySelector('.lx-right').offsetWidth) throw new Error('Camera tray left open');
       const obscured=buttons.filter(el=>{
         const r=el.getBoundingClientRect();
         return r.width && (r.width<44 || r.height<44 || r.left<0 || r.right>innerWidth ||
@@ -556,6 +562,14 @@ async function checkLandmarkExplorer(cdp, touch) {
     console.log('[Phone portrait controls]',portrait);
     if(portrait.coverage>.14 || portrait.obscured.length)throw Error('Portrait controls failed '+JSON.stringify(portrait));
     await cdp.screenshot('explorer-phone');
+    await click('tools');
+    const accessible = await cdp.eval(`[...document.querySelectorAll('.lx-right button:not([hidden])')].every(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width>=44 && r.height>=44 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })`);
+    if (!accessible) throw new Error('Phone camera controls obscured');
+    await cdp.screenshot('explorer-phone-tools');
+    await click('tools');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 2, mobile: true });
     await sleep(550);
     await cdp.screenshot('explorer-mobile-landscape');
