@@ -6,10 +6,13 @@ const red=0xac4536, slate=0x596067, sides=[-1,1];
 export function reservedQuarter(key,x,z){
   switch(key){
     case 'san_marino':return abs(x)<.48 && z<.14 && z>-.52;
-    case 'minsk':return abs(x)<.38 && z<-.382 && z>-.548;
+    case 'minsk':return abs(x)<.38 && z<-.382 && z>-.548 ||
+      x<-.118 && x>-.249 && z<.04 && z>-.234 || z>.095 && abs(x)<.12;
+    case 'chisinau_park':return z<-.162 && z>-.355 && abs(x)<.19;
+    case 'nicosia_walls':return abs(x)<.26 && abs(z)<.256;
     case 'warsaw_castle':return x>.098 && x<.32 && z>-.254 && z<.114;
     case 'bern_old_town':return abs(x)<.15 && z>-.16 && z<.18 || x>.083&&x<.194&&z>-.098&&z<.056 || abs(z-.076)<.019 && x<-.13 && x>-.388;
-    case 'lviv_rynok':return abs(x)<.227 && abs(z)<.202;
+    case 'lviv_rynok':return abs(x)<.227 && abs(z)<.202 || x>.147 && x<.332 && z<-.133 && z>-.354;
     case 'sighisoara':return abs(z+.196)<.066 && abs(x)<.206;
     default:return false;
   }
@@ -101,7 +104,17 @@ function bern({box,house,lamp,shaft,height,put,lime,beam,crowd}){
   crowd(0,.038,28,.024,.043);
 }
 
-function lviv({height,house,box,beam,lamp,crowd}){
+function lviv(kit){
+  const {height,house,box,beam,lamp,crowd,lime}=kit;
+  monastery(kit,.201,-.277,false);
+  // Leave the front open for the tram. Sheltered flower and book stands
+  // line the two shorter sides of the Rynok.
+  for(const side of sides)for(let i=-3;i<=3;i++){
+    const x=side*.148,z=i*.032;
+    if(i%3===0)lime(x,z,i+6,1.42);
+    else market(kit,x,z,i+4,side>0?.5*PI:-.5*PI);
+    if(i%2===0)lamp(x+side*.016,z+.012);
+  }
   const stonework=[0x454244,0xc7ab8a,0xd89865,0x94abad,0xebd295,0xc38472];
   for (const s of sides) for(let i=-4;i<=4;i++){
     if(s>0 && abs(i)<4)continue;
@@ -200,7 +213,20 @@ function sanMarino({height,lime,box,house,shaft,lamp,put,crowd}){
   crowd(.048,.086,25,.048,.018);
 }
 
-function minsk({height,box,house,lamp,lime,put,crowd}){
+function minsk(kit){
+  const {height,box,house,lamp,lime,put,crowd}=kit;
+  monastery(kit,-.187,-.112,true);
+  for(const side of sides)for(let i=0;i<7;i++){
+    const x=side*(.124+.011*sin(i)),z=i*.024-.058;
+    if(i%2===0)lime(x,z,i+1,1.22);
+    else {lamp(x,z);market(kit,x+.015*side,z,i,.5*PI);}
+  }
+  for(let i=0;i<38;i++){
+    const x=i*.022-.407,z=-.285+.077*sin(7*x)+.08;
+    if(abs(x-.043)<.027)continue;
+    if(i%3===1)lamp(x,z);
+    else lime(x,z,i,1.04+.44*sin(8*i));
+  }
   for(let j=-7;j<=7;j++){
     const x=j*.047,z=-.468+.022*cos(x*14);
     house(x,z,0,.046,.042,.029+.01*cos(3*j),[0xc78e69,0xebcb78,0xd5d6c9,0x9db6ad][(j+8)%4],j%3?red:slate,2,j+7);
@@ -216,4 +242,110 @@ function minsk({height,box,house,lamp,lime,put,crowd}){
   }
   crowd(-.041,.077,22,.043,.011);
 }
-export const marketStreets={minsk,san_marino:sanMarino,warsaw_castle:warsaw,bern_old_town:bern,lviv_rynok:lviv,sighisoara};
+export const marketStreets={minsk,chisinau_park:cathedralPark,nicosia_walls:ledra,san_marino:sanMarino,warsaw_castle:warsaw,bern_old_town:bern,lviv_rynok:lviv,sighisoara};
+
+// Canvas in alternating sections, baskets on the counter and a low
+// timber valance. The counters and visitors face onto the lane.
+function market({height,box,put,crowd},x,z,i,a){
+  const c=cos(a),s=sin(a),y=height(x,z);
+  const part=(u,v,h,w,d,t,mat)=>box(x+u*c+v*s,z-u*s+v*c,y+h,w,d,t,mat,a);
+  const dye=[0x9f3f28,0x356459,0xb67925,0x496987][i%4];
+  part(0,0,-.002,.025,.012,.007,0x794933);
+  for(const side of sides)part(.011*side,-.004,.004,.001,.002,.011,0x693c23);
+  for(let k=-3;k<=3;k++){
+    const u=k*.004;
+    part(u,0,.015,.0041,.017,.0015,k%2?dye:ivory);
+    part(u,.008,.012,.004,.001,.003,k%2?dye:ivory);
+    put('crown',k%3?0xe2b43f:0xbd3c25,x+c*u,y+.006,z-s*u,.002,.0025,.004);
+  }
+  crowd(x+s*.011,z+c*.011,4,.005,.006);
+}
+
+// Porticoes and copper lanterns mark the skyline beyond the market.
+// In Minsk two belfries flank the facade, in Lviv a drum and round dome
+// rise behind a broken pediment.
+function monastery({height,box,put,shaft,lamp},x,z,twin){
+  const y=height(x,z), wall=twin?0xfff8e6:0xe7b774;
+  box(x,z,y-.02,.069,.116,.073,wall);
+  put('mansard',copper,x,y+.061,z,.048,.019,.082,PI/4);
+  for(let i=-3;i<=3;i++){
+    const u=x+.009*i;
+    box(u,z+.059,y+.009,.004,.004,.026,glass);
+    shaft(u+.004,z+.063,y-.002,.0017,.049,ivory);
+    if(i===0)box(x,z+.063,y,.008,.002,.019,glass);
+    box(u,z+.059,y+.048,.009,.009,.024-.005*abs(i),ivory);
+  }
+  for(let j=0;j<3;j++)box(x,z+.061,y+.041+j*.003,.075-j*.003,.014,.002,j===1?stone:ivory);
+  for(const side of sides) {
+    lamp(x+side*.038,z+.071);
+    for(let k=-3;k<=3;k++){
+      box(x+.035*side,z+.014*k,y+.013,.002,.008,.031,glass);
+      box(x+.036*side,z+.014*k+.006,y,.003,.003,.053,ivory);
+    }
+    if(!twin)continue;
+    const u=x+side*.03,v=z+.046;
+    box(u,v,y+.037,.021,.024,.057,wall);
+    box(u,v+.012,y+.067,.007,.002,.019,glass);
+    for(const j of [.056,.089])box(u,v,y+j,.024,.027,.004,ivory);
+    put('roof',copper,u,y+.1,v,.018,.018,.019,PI/4);
+    shaft(u,v,y+.108,.002,.018,copper);
+    box(u,v,y+.121,.012,.001,.001,ivory);
+  }
+  if(twin)return;
+  shaft(x,z,y+.048,.034,.047,wall);
+  for(let j=0;j<12;j++){
+    const a=PI*j/6;
+    box(x+.033*sin(a),z+.033*cos(a),y+.072,.008,.002,.019,glass,a);
+  }
+  shaft(x,z,y+.094,.036,.004,ivory);
+  put('bazaarDome',copper,x,y+.098,z,.035,.035,.035);
+  shaft(x,z,y+.129,.006,.014,ivory);
+  put('pine',copper,x,y+.152,z,.008,.022,.008);
+}
+
+// The ceremonial boulevard borders the Cathedral Park. Behind it the
+// government building is distinguished by a long, screened colonnade.
+function cathedralPark({height,box,lamp,lime,crowd}){
+  const z=-.272,y=height(0,z);
+  box(0,z,y-.016,.278,.064,.076,0xeee3ca,0,'block');
+  for(let k=-12;k<=12;k++) {
+    const x=k*.011;
+    box(x,z+.034,y,.005,.009,.058,ivory);
+    if(k%2===0)lamp(x,z+.056);
+  }
+  box(0,z,y+.059,.282,.074,.004,ivory);
+  box(0,z,y+.063,.215,.052,.009,slate);
+  for(const s of sides)for(let i=-5;i<=5;i++){
+    const x=s*(.103+.012*cos(i*7)),v=.031*i;
+    if(abs(i)>2 || s<0)lime(x,v,i+8,1.55);
+    if(i%2)lamp(x-.012*s,v);
+  }
+  crowd(.014,.127,18,.057,.012);
+}
+
+// Narrow shops around the dry moat leave the eleven bastions exposed.
+function ledra(kit){
+  const {height,box,house,lamp,lime,put,crowd}=kit;
+  for(let j=1;j<35;j++){
+    if(j%11===0)continue;
+    const a=PI*j/18,r=.191+.009*cos(j*41),x=r*sin(a),z=r*cos(a);
+    const h=.022+.009*sin(j*52);
+    const wall=[0xe1c391,0xf9dd98,0xfff0d7,0xe5ad78][j%4];
+    if(j%3===0){
+      const y=height(x,z);
+      box(x,z,y-.004,.029,.03,h+.005,wall,a,'house');
+      box(x,z,y+h,.031,.032,.002,ivory,a);
+      box(x,z,y+h+.002,.018,.018,.003,stone,a);
+    } else house(x,z,a+PI,.028+.003*sin(j),.029,h,wall,j%4?red:stone,2,j);
+    const e=.015;
+    if(j%2){
+      const y=height(x,z);
+      box(x-e*sin(a),z-e*cos(a),y+h*.5,.021,.009,.011,0x784929,a,'house');
+      box(x-e*sin(a),z-e*cos(a),y+h*.5+.011,.024,.014,.0015,red,a);
+    } else lime(x*.87,z*.87,j,1.03);
+    if(j%3===0)lamp(x*.845,z*.845);
+    if(j%6===1)market(kit,x*.836,z*.836,j,a+PI);
+    if(j%4===0)put('pine',0x416439,x*1.13,height(x*1.13,z*1.13)+.025,z*1.13,.005,.053,.005);
+  }
+  crowd(0,.16,16,.024,.011);
+}

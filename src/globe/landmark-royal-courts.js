@@ -1,3 +1,4 @@
+import { quay, mekong, mekongTint, mekongBanks, shopStreets } from './landmark-mekong-banks.js';
 import {Color,MathUtils} from 'three';
 import {pedestrian} from './landmark-street-life.js';
 
@@ -8,18 +9,8 @@ const cream=0xfff3dc,ivory=0xe7d1aa,amber=0xffd18d,brass=0xe4ae45;
 const cedar=0x774329,navy=0x254051,jade=0x236345,coral=0xb7452e;
 const swatch=[0xfdf0db,0xe7cdb3,0xe8e0d8,0xf7eadd,0xf4e1b7,0xe4ba9d];
 const lawn=new Color(0x599445),sand=new Color(0xd2b28e),stone=new Color(0xe5d8c2);
-const asphalt=new Color(0x706e6d),rock=new Color(0x5d4c46),ochre=new Color(0xaf8163);
+const asphalt=new Color(0x706e6d),rock=new Color(0x493d3b),ochre=new Color(0x916d5e);
 const wave=x=>exp(-x*x);
-// Four arms of the Chaktomuk confluence. Opposite the palace the land
-// breaks into narrow spits, with water continuing inland between them.
-const quay=x=>-.268+.035*sin(4*x)+.034*sin(1.8*x);
-function mekong(x,z) {
-  const shore=z-quay(x);
-  if(shore>-.18)return shore;
-  const far=-z-.55-.052*cos(8*x);
-  const fork=min(abs(x+.15+.61*(z+.6))-.1,abs(x+.01-.65*(z+.6))-.082);
-  return max(shore,min(far,fork));
-}
 const corniche=x=>-.315-.062*sin(x*4.9)**2-.23*wave((abs(x)-.52)/.16);
 function ridge(x,z) {
   // A rocky spur on either side of Mutrah Bay, then receding ridges.
@@ -35,19 +26,25 @@ function ridge(x,z) {
 export function royalRelief(id,x,z,waves,level,sea) {
   if(id===palace) {
     const bank=mekong(x,z);
-    return lerp(sea-.025,level+fade(hypot(x,z),.56,1.5)*(.014+.012*waves),fade(bank,-.014,.012));
+    const inland=level+fade(hypot(x,z),.97,1.75)*(.018+.012*waves);
+    if(z>=quay(x)-.035)return lerp(sea-.025,inland,fade(bank,-.014,.012));
+    return lerp(sea-.008,inland,fade(bank,-.021,.033));
   }
   const shore=z-corniche(x);
   if(shore<-.025)return sea-.025;
   const f=fade(hypot(abs(x)-.5,z+.35),.048,.148);
   const striation=sin(45*x+35*z)+.48*cos(118*x-67*z)+.28*sin(213*x+79*z);
-  const relief=.21*ridge(x,z)*(.98+(.19*waves+.1*striation)*f);
-  return lerp(sea-.025,level+lerp(x>0?.183:.159,relief,f),fade(shore,-.013,.025));
+  const relief=.184*ridge(x,z)*(.98+(.21*waves+.127*striation)*f);
+  return lerp(sea-.025,level+lerp(x>0 ? .158 : .146,relief,f),fade(shore,-.013,.025));
 }
 
 export function royalTint(id,tint,x,z,y) {
   const khmer=id===palace,u=abs(x),v=abs(z);
   const coast=khmer?mekong(x,z):z-corniche(x);
+  if(khmer&&z<quay(x)-.03) {
+    mekongTint(tint,x,z,coast);
+    return;
+  }
   const parks=khmer?max(u-.294,v-.161):max(u-.29,v-.247);
   const streets=min(abs(coast-.052),abs(u-.351),abs(z-(khmer ? .217 : .30)));
   tint.copy(khmer?stone:sand).lerp(lawn,1-fade(parks,-.004,.018));
@@ -101,7 +98,7 @@ export function royalDistrict(id,{put,height,random,density,quality,districtLot,
       put('barge',[0xd68b3c,0xcc5943,0xc55186,0xffbe53,0x7bad51][j+2],u,y+.009,v,.003,.0027,.004);
     }
   }
-  const parts={box,shaft,cone,palm,lamp,crowd,put,height,sea:seaLevel,awning};
+  const parts={box,shaft,cone,palm,lamp,crowd,put,height,sea:seaLevel,awning,random,density,quality,districtLot};
   if(khmer)royalEnclosure(parts);
   else mutrah(parts);
 
@@ -116,7 +113,7 @@ export function royalDistrict(id,{put,height,random,density,quality,districtLot,
     box(x,z+.014,y,w,.032,.0018,cream,'quay',a);
     if(j%3===0)lamp(x,z+.022);
     if(j%4===0)palm(x,z+.034,.037+.02*random());
-    if(j%2===1||j%2===-1)crowd(x,z+.019,3,.012);
+    if(j%2!==0)crowd(x,z+.019,3,.012);
     if(j%4===1||j%4===-2) {
       const v=z+.052+.006*Math.sign(j),base=height(x,v);
       const c=[0xbe4737,0x516e87,0xf7f1da,0x7f4637][Math.abs(j)%4];
@@ -134,32 +131,30 @@ export function royalDistrict(id,{put,height,random,density,quality,districtLot,
     }
     crowd(s*.132,.042,7,.026);
   }
+  if(khmer) {
+    mekongBanks(parts);
+    shopStreets(parts);
+    return;
+  }
   const pick=list=>list[Math.floor(random()*list.length)];
   for(let i=-22;i<=22;i++)for(let j=-20;j<=20;j++) {
     const x=i*.052+.004*sin(j*1.16)+.002*random(),z=j*.059+.009*sin(.47*i);
     const u=abs(x),r=hypot(x,z);
-    if(r>1.29||u<.033&&z>0||abs(u-.351)<.035||abs(z-(khmer ? .217 : .3))<.034)continue;
-    const water=khmer?mekong(x,z):z-corniche(x);
+    if(r>1.29||u<.033&&z>0||abs(u-.351)<.035||abs(z-.3)<.034)continue;
+    const water=z-corniche(x);
     if(water<.087||u<.315&&z<.28&&z>-.31)continue;
-    if(khmer&&u>.35&&u<.575&&water<.132)continue;
-    if(!khmer&&(height(x,z)>.043||u<.443&&z<-.148))continue;
+    if(height(x,z)>.043||u<.443&&z<-.148)continue;
     if(r>.7&&random()>density*.49+.47)continue;
     const w=.035+random()*.011,d=.037+random()*.011;
-    const y=height(x,z),a=khmer?sin(.54*i)*.045:.21*sin(9*z+4*x);
-    const tall=khmer&&r>.75&&random()<.23;
-    const h=tall ? .097+.163*random() : .022+(.022+.024*fade(r,.28,.75))*random();
+    const y=height(x,z),a=.21*sin(9*z+4*x);
+    const h=.022+(.022+.024*fade(r,.28,.75))*random();
     const bottom=min(y,height(x+w/2,z+d/2),height(x-w/2,z+d/2),height(x-w/2,z-d/2),height(x+w/2,z-d/2))-.002;
-    box(x,z,bottom,w,d,h+y-bottom,pick(swatch),khmer&&!tall?'house':'block',a);
-    if(khmer&&!tall){
-      const l=max(w,d)*.77;
-      put('roof',pick([0xb95035,0xbc703e,0x605d54,0x773832]),x,y+h+.005,z,l,.012,l,a+PI/4);
-    } else {
-      box(x,z,y+h,w+.002,d+.002,.003,cream,'terrace',a);
-      box(x,z,y+h+.003,w*.52,d*.46,tall ? .013 : .007,pick(swatch),'terrace',a);
-      if(!tall&&r<.67) {
-        box(x,z+d*.46,y+.012,w*.77,.008,.006,cedar,'terrace',a);
-        box(x,z+d*.46,y+.018,w*.79,.009,.002,ivory,'terrace',a);
-      }
+    box(x,z,bottom,w,d,h+y-bottom,pick(swatch),'block',a);
+    box(x,z,y+h,w+.002,d+.002,.003,cream,'terrace',a);
+    box(x,z,y+h+.003,w*.52,d*.46,.007,pick(swatch),'terrace',a);
+    if(r<.67) {
+      box(x,z+d*.46,y+.012,w*.77,.008,.006,cedar,'terrace',a);
+      box(x,z+d*.46,y+.018,w*.79,.009,.002,ivory,'terrace',a);
     }
     if(r<.63)districtLot(x,z,w,d,y+h+.01);
   }
@@ -233,8 +228,9 @@ function royalEnclosure({box,shaft,cone,palm,lamp,crowd,put,height,sea,awning}) 
     for(let i=-3;i<=3;i++)shaft(x+i*.015,z-.048,sea,.0013,.016,0x594333);
     palm(x+.023,quay(x)+.028,.042);
   }
-  for(let j=-6;j<=6;j++) {
-    const x=j*.121,z=quay(x)-.151-.034*cos(j*5),a=-.14*cos(4*x),tour=j%3===0;
+  for(const [j,[x,z,a]] of [[-.79,-.408,.07],[-.57,-.406,.14],[-.292,-.425,-.26],
+    [-.108,-.526,1.12],[.059,-.342,.39],[.121,-.635,-.48],[.464,-.27,.07],[.544,-.703,.25]].entries()) {
+    const tour=j%3===0;
     const w=tour?.061:.039;
     put('hull',tour?cream:cedar,x,sea+.001,z,w,.006,tour?.014:.008,a);
     box(x,z,sea+.005,w*1.55,.016,.004,tour?navy:coral,'terrace',a);
@@ -245,26 +241,72 @@ function royalEnclosure({box,shaft,cone,palm,lamp,crowd,put,height,sea,awning}) 
   }
 }
 
-function mutrah({box,shaft,cone,palm,lamp,crowd,put,height,sea,awning}) {
-  // Sand-coloured crenellated watchtowers on the two rock shoulders.
+// Roughly parallel outcrops follow the seams in the dark ophiolite.
+// Embed each fin in the actual sampled slope, including at low detail.
+function headland({box,shaft,put,height,quality},s) {
+  const x=.5*s,z=-.35,y=height(x,z);
+  const stone=[0x936f56,0x8a6553,0xa97d61,0x775c50,0x886958];
+  for(let j=0;j<9;j++)for(let i=0;i<(quality?13:7);i++){
+    const a=j*.48+.31*s, t=i/(quality?12:6);
+    const r=.068+.096*t+.012*sin(j*17+6*t);
+    const u=x-s*r*sin(a)+.019*sin(t*5+j),v=z+r*cos(a)*1.08;
+    const h=height(u,v);
+    if(h<.032||h>y-.007)continue;
+    const w=.017+.013*cos(t*3.1)*sin(j);
+    put('rock',stone[(j*7+i)%5],u,h-.013,v,w*1.17,.026+.013*abs(cos(t*13+j)),w*1.49,a*s+.38,s*(.29+.14*sin(i)));
+    if(i%3===0)put('rock',0x9e785f,u,h-.009,v+.007,w*1.2,.016,w*1.56,a*s+.32,s*.22);
+  }
+  const plaster=s>0?0xd4a268:0xc58a57;
+  const tower=(u,v,r,cap)=>{
+    const bottom=height(u,v)-.042;
+    shaft(u,v,bottom,r,cap-bottom,plaster);
+    shaft(u,v,cap-.008,r+.001,.006,0xf1cc94);
+    shaft(u,v,cap-.002,r*.78,.003,0x634132);
+    for(let i=0;i<12;i++){
+      const a=i*PI/6;
+      box(u+r*.86*sin(a),v+r*.86*cos(a),cap-.003,.005,.004,.007,0xe3af79,'terrace',a);
+      if(i%2===0)box(u+r*sin(a),v+r*cos(a),cap-.024,.0024,.002,.011,0x4d392c,'terrace',a);
+    }
+  };
+  const wall=(u,v,toX,toZ,parapet,drop)=>{
+    const dx=toX-u,dz=toZ-v,L=hypot(dx,dz),a=atan(-dz/dx)+(dx<0?PI:0);
+    const n=Math.ceil(L/.01);
+    for(let i=0;i<n;i++) {
+      const t=(i+.5)/n,x=u+dx*t,z=v+dz*t;
+      const base=height(x,z)-.028;
+      const top=max(parapet-drop*t,base+.034);
+      box(x,z,base,L/n+.0006,.009,top-base,plaster,'terrace',a);
+      box(x,z,top,.0045,.006,.0045,0xedbd7f,'terrace',a);
+    }
+  };
+  if(s>0){
+    // Large round keep above a projecting masonry gatehouse.
+    tower(x+.029,z-.007,.021,y+.064);
+    tower(x-.038,z+.008,.014,y+.037);
+    box(x-.001,z+.006,y-.039,.059,.035,.083,plaster);
+    box(x-.001,z+.006,y+.042,.061,.037,.004,0xeac38c);
+    for(let i=-3;i<=3;i++) {
+      box(x+i*.008,z+.022,y+.045,.004,.004,.006,0xe3af79);
+      box(x+i*.007,z+.024,y+.026,.003,.002,.009,0x493129);
+    }
+    box(x,z+.027,y+.001,.012,.013,.021,cedar);
+    wall(x+.028,z+.006,x+.104,z+.146,y+.039,.151);
+    tower(x+.104,z+.146,.012,height(x+.104,z+.146)+.037);
+  }else{
+    // The opposite battery winds down to a smaller watchtower on a spur.
+    tower(x+.022,z+.013,.022,y+.055);
+    tower(x-.033,z-.008,.016,y+.068);
+    wall(x-.032,z-.008,x+.021,z+.013,y+.04,.009);
+    wall(x+.019,z+.021,x+.06,z+.084,y+.037,.043);
+    wall(x+.06,z+.084,x+.127,z+.114,y-.006,.072);
+    tower(x+.127,z+.114,.014,height(x+.127,z+.114)+.036);
+  }
+}
+
+function mutrah(parts) {
+  const {box,shaft,palm,lamp,crowd,put,sea,awning}=parts;
   for(const s of sides){
-    const x=s*.5,z=-.35,y=height(x,z);
-    for(let j=-1;j<=1;j++){
-      const u=x+j*.036,v=z+.013*j*s,base=height(u,v);
-      const cap=y+(j===s?.074:.045);
-      shaft(u,v,base-.041,.018,cap-base+.041,0xbb8455);
-      shaft(u,v,cap-.006,.019,.006,0xe3b679);
-      for(let i=0;i<10;i++) {
-        const a=i*PI/5;
-        box(u+.016*sin(a),v+.016*cos(a),cap,.006,.005,.006,0xdba774,'terrace',a);
-        if(i%2===0)box(u+.018*sin(a),v+.018*cos(a),cap-.021,.002,.003,.01,0x4d392c,'terrace',a);
-      }
-    }
-    for(let i=0;i<12;i++) {
-      const u=x+.012*i*s,v=z+.016*i,base=height(u,v);
-      box(u,v,base-.031,.014,.024,.059,0xb18559,'terrace',s*.63);
-      box(u,v,base+.028,.011,.008,.006,0xd1a773,'terrace',s*.63);
-    }
+    headland(parts,s);
     // Formal gardens on the mosque axis, clipped rows and shade trees.
     for(let i=0;i<7;i++){
       const u=s*(.055+.032*i);

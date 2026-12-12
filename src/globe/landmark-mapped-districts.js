@@ -102,6 +102,24 @@ function fabricMaterial(windows,glass,shutters) {
       float sill=1.-smoothstep(.32,.38,uvWall.y);
       vec3 wall=diffuseColor.rgb*(1.-resolved*.22*(1.-smoothstep(.0,2.,panes.y)));
       ${shutters?'wall=mix(wall,vec3(.02,.16,.48),resolved*sill*(1.-smoothstep(.23,.32,uvWall.x)));':''}
+      ${glass ? '' : `
+      // Recess the glass inside the masonry. The sill lights from above
+      // while an inset shadow along the lintel reads at street level.
+      float revealX=1.-smoothstep(.253-edge.x,.253+edge.x,uvWall.x);
+      float revealY=1.-smoothstep(.303-edge.y,.303+edge.y,uvWall.y);
+      float top=fract(panes.y);
+      float depth=resolved*(1.-smoothstep(.08,.36,max(pixel.x,pixel.y)));
+      float casing=revealX*revealY*depth;
+      wall=mix(wall,vec3(.75,.63,.48),casing*.52);
+      float ledge=(1.-smoothstep(.02,.052+edge.y,abs(top-.179)))*revealX;
+      wall+=vec3(.37,.32,.25)*ledge*depth;
+      wall*=1.-.21*depth*smoothstep(.87,.98,top);
+      float shop=1.-step(1.,floorId);
+      float lintel=1.-smoothstep(.04,.1+edge.y,abs(top-.85));
+      wall*=1.-.37*shop*lintel*resolved;
+      float astragal=1.-smoothstep(.015,.036+edge.x,uvWall.x);
+      mask*=1.-depth*max(.58*astragal,.85*smoothstep(.58,.83,top));
+      `}
       vec3 mirror=mix(vec3(.024,.052,.079),vec3(.25,.44,.57),smoothstep(.0,18.,panes.y));
       ${glass?`
       mirror=mix(mirror,wall,.39);
@@ -117,6 +135,16 @@ function fabricMaterial(windows,glass,shutters) {
       wall*=1.+resolved*.31*strip;
       `:''}
       diffuseColor.rgb=mix(wall, mirror*(.88+.16*rand),mask);
+      // The same mesh carries the road strips. Negative coordinates mark
+      // pavements and centre lines and keep them out of the glass shader.
+      float road=1.-step(-1.5,panes.y);
+      float verge=abs(panes.y+3.);
+      float aa=min(.25,fwidth(panes.y));
+      float kerb=smoothstep(.76-aa,.79+aa,verge);
+      float line=(1.-smoothstep(.02,.05+aa,verge))*(1.-smoothstep(.29,.36,fract(panes.x)));
+      vec3 edging=mix(vec3(.36,.31,.26),vec3(.65,.54,.40),1.-smoothstep(.018,.055+aa,abs(verge-.78)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,edging,road*kerb*.74);
+      diffuseColor.rgb+=vec3(.42,.36,.22)*line*road*(1.-smoothstep(.04,.21,aa));
       float lowShop=(1.-step(1.,floorId))*smoothstep(.42,.57,rand);
       float lights=max(interior,lowShop*.7);
       vec3 lamp=mix(vec3(1.,.40,.11),vec3(1.,.79,.48),tenancy);
@@ -145,7 +173,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     const r=hypot(x,z);
     if(r<inner || r>outer || reservedQuarter(key,x,z) || (sea && height(x,z)<seaLevel+.002)) return false;
     if ((key==='prizren_bridge'||key==='skopje_bridge') && z>0 && abs(x)<.105) return false;
-    if (key==='petersburg' && abs(x)<.45 && z<.35 && z>-.59) return false;
+    if (key==='petersburg' && (abs(x)<.45 && z<.35 && z>-.59 || abs(x)<.77 && z<-.35 && z>-.92)) return false;
     if (key==='belgrade_fort' && (x<-.18 || z<-.25)) return false;
     if (key==='belgrade_fort' && z>0 && abs(x+.43*z)<.10) return false;
     if (key==='petronas_towers' && batuClearing(x,z)) return false;
@@ -183,7 +211,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    const cap=key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
     const bottom=min(low,height(x,z))-.004, roof=high+max(.009,min(cap,skyline));
     let w=0,d=0;
     for(const a of polygon){w=max(w,abs(x-a.x));d=max(d,abs(z-a.y))}
@@ -216,7 +244,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
       for(const a of polygon)vertex(a.x,top,a.y);
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
-    if (!townPlans[key]) frontage(style,polygon,top,high,seed,{put,quality,r});
+    if (!townPlans[key] || style==='Equatorial') frontage(style,polygon,top,high,seed,{put,quality,r});
     if(tower) tower.draw({vertex,indices,xyz,tint,put,phase});
     if(style==='Tunisian' && r<.70){
       // Whitewashed roof terraces and cobalt shutters along the cliff.
@@ -334,11 +362,11 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
         const k=xyz.length/3;
         for(const side of [-1,1]) {
           const xx=u+side*a,zz=v+side*b;
-          vertex(xx,height(xx,zz)+.00045,zz);
+          vertex(xx,height(xx,zz)+.00045,zz,len*j/(count*.015),-3+side);
         }
         if(previous>=0)indices.push(previous,k,previous+1,previous+1,k,k+1);
-        if (j && j%(quality===0?6:3)===0 && hypot(u,v)<.76 && row[0]>=5) {
-          const offset=(j%2?1:-1)*(1+.004/halfWidth);
+        if (j && j%(quality===0?5:2)===0 && hypot(u,v)<.84 && row[0]>=4) {
+          const offset=(j%4<2?1:-1)*(1+.005/halfWidth);
           avenue(u+a*offset,v+b*offset,u*13+v*51);
         }
         previous=k;

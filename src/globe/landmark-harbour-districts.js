@@ -1,3 +1,4 @@
+import {dhow,westBay} from './landmark-west-bay.js';
 import {BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial} from 'three';
 import {pedestrian} from './landmark-street-life.js';
 
@@ -213,69 +214,35 @@ function corniche(d) {
       P(ivory,X,Z,14,39.4,12,2);
       if(k%2===0)lamp(X,Z-12);
     }
-    // Dhow moorings stand clear of the central causeway.
-    for(let j=0;j<4;j++) {
-      const X=s*(148+38*j),Z=-98+sin(4*j)*6;
-      P(teak,X,Z,water+2,9,29,7,'hull');
-      P(stone,X,Z-2,water+7,13,36,3);
-      P(dark,X,Z-7,water+22,1,1,36);
-      P(ivory,X,Z+9,water+15,15,15,2);
-      for(const t of sides)P(teak,X+t*6,Z+9,water+11,1,1,8);
-      panel(j%2?ivory:0xddbf8c,[X,Z-24,water+14],[X,Z-6,water+39],[X+4,Z+14,water+25]);
+    // Extend the landing past the last merchant galleries. The small
+    // palm gardens and kiosks at either end frame the harbor entrance.
+    for(let j=0;j<6;j++){
+      const x=s*(285+36*j),z=-156+Math.min(28,(j+1)*6);
+      P(0xa88962,x,z,3,37,15,19,'quay');
+      P(ivory,x,z,13,37,16,1.6);
+      if(j%2===0)lamp(x,z-6,15);
+      if(j>0)palm(x+7*s,z-16,27+4*cos(j));
+      if(j%2===1)person(x-6,z-12,7+j);
+    }
+    for(let j=0;j<3;j++){
+      const x=s*(141+78*j),z=-158+Math.max(0,j-1)*6;
+      P(ochre,x,z+14,8,10,36,3,'quay');
+      for(const t of sides)P(teak,x+t*4,z+25,4,1.4,1.4,18);
+    }
+    for(let j=0;j<2;j++){
+      const x=s*(310+j*79),z=-151+j*3;
+      for(const t of sides)for(const r of sides)P(teak,x+t*10,z+r*6,19,1,1,14);
+      for(let k=-3;k<=3;k++)P(k%2?ivory:cloth[1+3*j],x+3.7*k,z,26,3.7,14,1.5);
+      P(teak,x,z+4,15,21,7,5);
+      P(cloth[j],x,z+4,18,22,8,1.6);
+      person(x+7,z+9,9+j);
     }
   }
-}
-
-function westBay({P,panel,hi,grade,lot}) {
-  // West Bay includes the lattice-clad cylindrical tower, the flared
-  // silhouette of the Sheraton's neighbours, and staggered glass fins.
-  const glass=[0x4386a0,0x2e6477,0x7fa8b1,0x657da3,0x386578];
-  const metal=[0xc2ccb8,0xc8afa1,0x97b4bb];
-  for(let k=0;k<28;k++) {
-    const row=k>=15,x=row?-385+109*(k-15):-398+k*96,z=row?-897+28*cos(k*4):-746+42*cos(4*x*.001);
-    const height=(row?115:81)+75*(1+sin(k*21.1)),type=k%5;
-    const round=type===2,n=round?(hi?18:10):4,levels=hi?21:12;
-    const radius=(round?31:37)+6*sin(k*3.84),glassTint=glass[(k*7+Math.floor(k/5))%5];
-    const cladding=metal[k%3],base=grade(x,z);
-    lot(x,z,2*radius,2*radius,base+height+12);
-    P(cladding,x,z,base+6,76,72,20);
-    P(glassTint,x,z,base+10,77,73,6);
-    if(!row) {
-      for(const t of sides) {
-        P(0x8b765d,x+t*24,z+42,base+10,2,2,21,'trunk');
-        P(t<0?0x608648:0x498261,x+t*24,z+42,base+21,11,10,13,'crown');
-      }
-    }
-    const point=(j,t)=>{
-      const a=tau*j/n+PI/4+(type===0?t*1.05:0);
-      const swell=[.95,.69+.42*t,.93+.08*sin(PI*t)-.79*smoothstep(t,.83,1),1-.43*t,.95-.27*sin(PI*t)][type];
-      const r=radius*swell;
-      const apex=type===3?17*sin(a)*t:0;
-      return [x+r*sin(a),z+r*cos(a),base+12+t*height+apex];
-    };
-    for(let j=0;j<n;j++){
-      for(let i=0;i<levels;i++){
-        const t=i/levels,q=(i+.88)/levels,b=(i+1)/levels;
-        panel(glassTint,point(j,t),point(j+1,t),point(j+1,q),point(j,q));
-        panel(i===levels-1?ivory:cladding,point(j,q),point(j+1,q),point(j+1,b),point(j,b));
-        if(!round&&hi&&!row) {
-          const stripe=(u,v)=>{
-            const [a,c,e]=point(j,v),[f,g,h]=point(j+1,v);
-            return [x+1.008*(lerp(a,f,u)-x),z+1.008*(lerp(c,g,u)-z),lerp(e,h,u)];
-          };
-          for(let r=0;r<4;r++)panel(type===1?ivory:metal[k%3],stripe(r*.25,t),stripe(r*.25+.018,t),
-            stripe(r*.25+.018,b),stripe(r*.25,b));
-        }
-        if(hi&&round&&(i+j)%2===0)panel(cladding,point(j,t),point(j+.14,t),point(j+1,b),point(j+.86,b));
-        if(j<2&&i%5===0) {
-          const [X,Z,Y]=point(j,t);
-          P(0xffca74,X,Z,Y,3,3,2,'signLight');
-        }
-      }
-      panel(cladding,point(j,1),point(j+1,1),[x,z,base+height+12]);
-    }
-    if(type===2 || type===4)P(0x8296a3,x,z,base+height+19,2.8,2.8,68);
-  }
+  // Different lengths, berth angles and sail states along the old harbor.
+  const berths=[[-346,-89,-.4,.92],[-271,-92,-1.12,.87],[-243,-101,-1.35,.64],
+    [-179,-99,-.77,.86],[139,-85,1.22,.92],[179,-96,1.55,.83],[232,-90,1.18,.73],
+    [294,-91,.86,.94],[367,-76,.26,1.12],[234,48,-.41,1.31],[-226,-3,.53,1.15]];
+  for(const [j,[x,z,a,r]] of berths.entries())dhow(d,x,z,a,r,[0xc67731,ivory,0x197073,0xa9362a][j%4],j===1||j===9);
 }
 
 function jaffa({P,panel,arch,grade,hi,lamp,person,palm,water}) {

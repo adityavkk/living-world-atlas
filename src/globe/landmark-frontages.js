@@ -155,8 +155,40 @@ export function taipeiQuarter(put,height) {
   const ochre=[0xa34b31,0xe0b477,0xac6142,0xf3d4a1,0xb5644e];
   for (const side of [-1,1]) for(let i=0;i<8;i++) {
     const x=-.17+side*.033,z=.112-i*.032, y=height(x,z);
-    const h=.034+.007*((i*3+side+2)%3), u=x-side*.019;
+    const h=.034+.007*((i*5+side+2)%3), u=x-side*.019;
     put('block',ochre[(i+side+1)%5],x,y+h/2-.002,z,.034,h+.004,.031);
+    // Dihua's brick end bays have stone string courses and stepped
+    // pediments. A second face looks down the lane from each corner.
+    for(const v of [-1,1]){
+      const face=z+v*.0158;
+      put('terrace',0xe7bb83,x,y+h-.001,face,.035,.002,.0016);
+      if(i!==0 && i!==7)continue;
+      for(const k of [-1,0,1]){
+        put('terrace',0xe5b481,x+.012*k,y+h*.48,face,.0015,h,.0014);
+        put('terrace',0xf6dbab,x+.012*k,y+h+.002,face,.003,.005,.0024);
+      }
+      put('terrace',0xeac595,x,y+h+.003,face,.019,.004,.0022);
+      put('terrace',0x8c3325,x,y+h+.006,face,.013,.004,.0021);
+      put('terrace',0x344644,x,y+.007,face,.02,.014,.0011);
+      put('terrace',fabric[i%5],x,y+.015,face+.003*v,.03,.0016,.007);
+      for(const k of [-1,1]){
+        put('terrace',0x9e422d,x+.011*k,y+.007,face+.005*v,.0017,.014,.0017);
+        put('streetlight',0xff5d1d,x+.008*k,y+.012,face+.005*v,.0028,.004,.0028);
+      }
+    }
+    if(side>0 && i%2===0) {
+      for(let k=-2;k<=2;k++) {
+        const u=-.17+.006*k,v=y+.029+.001*k*k;
+        put('streetlight',k%2?0xd12e14:0xf98422,u,v,z,.003,.004,.003);
+        if(k!==2)put('terrace',0x4b392f,u+.003,v+.0025+.001*k,z,
+          .007,.0005,.0005,0,Math.atan2(2*k+1,6));
+      }
+      for(let k=0;k<4;k++){
+        const u=-.17+.006*Math.sin(i+k*7),v=z+k*.005;
+        put('terrace',fabric[k],u,height(u,v)+.002,v,.0019,.005,.0017);
+        put('crown',0xcc8552,u,height(u,v)+.005,v,.001,.001,.001);
+      }
+    }
     put('terrace',0xf9d4a1,u,y+h-.001,z,.003,.004,.031);
     put('terrace',0xa75340,x,y+h+.002,z,.034,.004,.031);
     put('terrace',0xf9d4a1,u,y+h+.003,z,.003,.008,.016);
@@ -165,6 +197,42 @@ export function taipeiQuarter(put,height) {
     for(const k of [-1,1]) {
       put('terrace',0xf9ce92,u-side*.007,y+.009,z+k*.013,.003,.019,.003);
       put('streetlight',0xff6424,u-side*.009,y+.015,z+k*.009,.0025,.004,.0025);
+    }
+  }
+  // The covered link between department stores crosses a tree-lined
+  // avenue. Transparent gaps stay visible between its slender posts.
+  const line=.126;
+  const deck=height(line,.025)+.028;
+  for(let j=-3;j<=6;j++){
+    const z=.022*j;
+    const y=height(line,z);
+    put('terrace',0x99aac8,line,deck,z,.015,.003,.022);
+    put('terrace',0x326b73,line,deck+.014,z,.019,.002,.022);
+    if(j%2===0)put('terrace',0xd5d1c8,line,(y+deck)/2,z,.005,deck-y+.002,.007);
+    for(const side of [-1,1]) {
+      const u=line+side*.007;
+      put('terrace',0xebe5d6,u,deck+.007,z,.001,.014,.0015);
+      put('terrace',0xd5dfea,u,deck+.005,z,.001,.001,.022);
+      if(j%2===0)put('streetlight',0xffe299,u,deck+.012,z,.0015,.001,.018);
+    }
+    if(j<1)continue;
+    const u=.171+.007*cos(j*5),v=height(u,z);
+    put('trunk',0x694729,u,v+.012,z,.002,.026,.002);
+    put('crown',j%2?0x416e44:0x6f9437,u,v+.028,z,.016,.019,.012);
+  }
+  // Layered garden terraces on the outer edge of Xinyi. Two planted
+  // wings turn around a fixed core, with a different setback each floor.
+  for(const side of [-1,1]){
+    const u=.208+side*.019,v=.023,h=height(u,v);
+    put('block',0x496975,u,h+.046,v,.037,.098,.04);
+    for(let j=0;j<10;j++){
+      const yaw=.091*j-.36;
+      const x=u+.015*side*cos(yaw),z=v-.015*side*sin(yaw);
+      const y=h+.0095*(j+1);
+      put('terrace',0xeadebc,x,y,z,.046,.002,.051,yaw);
+      for(let k=-1;k<=1;k++)
+        put('crown',j%2?0x446331:0x719f41,x+.018*side*cos(yaw)+k*.015*sin(yaw),y+.003,
+          z-.018*side*sin(yaw)+.015*k*cos(yaw),.004,.004,.008,yaw);
     }
   }
   const x=.164,z=-.085,y=height(x,z);

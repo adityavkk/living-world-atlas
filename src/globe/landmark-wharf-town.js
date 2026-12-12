@@ -87,7 +87,18 @@ function house(id,plan,part,lot) {
   part(wall,0,(top+bottom)/2,0,w,top-bottom,d,tall?'house':'block');
   part(malta?0xb29572:0xa6937e,0,(floor+bottom)/2,0,w+0.6,floor-bottom+1,d+2);
   part(ivory,0,top,0,w+1,2,d+3);
-  if (malta || hanoi && seed<0.58 || odesa && seed>0.66) {
+  if (africa && seed>.52) {
+    // Open upper galleries and a projecting corrugated canopy.
+    const cream=0xffe8bf;
+    for(const s of [-1,1]) {
+      part(cream,0,top-5,s*(face+3),w,1.6,8);
+      for(let j=-2;j<=2;j++)part(trim,w*.23*j,top-3,s*(face+6),1.3,6,1.2);
+      part(trim,0,top-2,s*(face+6),w,1,1.2);
+    }
+    part(roof,0,top+2,0,w+3,2,d+14,'tiles',0,.06);
+    part(trim,0,top+3,-face*.42,w*.62,2,d*.27);
+    part(ivory,-w*.31,top+5,0,2.5,7,2.5);
+  } else if (malta || hanoi && seed<0.58 || odesa && seed>0.66) {
     part(roof,0,top+1.5,0,w-3,2,d-4);
     if (!malta && seed<0.24) {
       part(ivory,w*0.13,top+7,-4,w*0.58,10,d*0.41);
@@ -267,7 +278,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       if(!inland && center<water+2) continue;
       const seaEdge=!inland && low<water+1;
       const steep=high-low>18;
-      const park=index%(africa?5:inland?7:13)===1 || ((i+row)%8===0 && row>0);
+      const park=index%(africa?3:inland?7:13)===1 || ((i+row)%8===0 && row>0);
       if (steep || seaEdge || park) {
         if(center>water+3 && (!seaEdge || center>water+8)) {
           const tree=(color,u,y,v,w,h,d,kind,turn=0,roll=0)=>
@@ -277,7 +288,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
         continue;
       }
       const part=localFrame(put,x,z,yaw);
-      const close=r<(!busy?235:fine?362:312) || (busy && row===0);
+      const close=africa || r<(!busy?235:fine?362:312) || (busy && row===0);
       const detail=fine && r<282;
       // Gradually lower the roofline on the two banks facing the viewer.
       let level=plan.storeys+(seed>0.72?1:seed<0.26?-1:0);

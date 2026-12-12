@@ -96,6 +96,10 @@ function maputoStation(ctx) {
   addTorus(ctx,0.010,0.001,5,18,'ironBronze',0,0.082,0.043);
   addBox(ctx,0.001,0.007,0.001,'ironDark',0,0.082,0.044);
   addBox(ctx,0.005,0.001,0.001,'ironDark',-0.002,0.082,0.044);
+  if(ctx.hi)for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    addBox(ctx,.00062,.0012,.0007,'ironDark',.0081*Math.sin(a),.0814+.0081*Math.cos(a),.0433,0,0,-a);
+  }
 }
 
 function civicLandmark(ctx, form) {

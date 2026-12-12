@@ -1,3 +1,4 @@
+import { pedestrian } from './landmark-pedestrians.js';
 // Group houses into short street frontages. Separate foundations let the
 // lots step along a riverbank or hillside without tilting the architecture.
 const profiles = {
@@ -85,7 +86,7 @@ export function addDistrict(style, options) {
     // Alternate the direction of the long facade, keeping a clear avenue
     // between separate blocks. Plot choices persist across quality tiers.
     const turn = lot < 0.46;
-    const count = modern ? 2 : lot < 0.71 ? 3 : 4;
+    const count = modern || (baixa && lot>.53) ? 2 : lot < 0.71 ? 3 : 4;
     const width = (spacing - (spires ? 0.014 : 0.023))/count;
     const facing = turn ? Math.PI/2 : 0;
     // Opposite street fronts share courtyards. Short wings leave side
@@ -113,13 +114,30 @@ export function addDistrict(style, options) {
       const base = bottom - 0.006;
       put('terrace', tuff ? 0x977465 : flat ? 0xb99872 : 0x998d76,
         a,(base+grade)/2,b,width,grade-base+0.003,d+0.014,facing);
-      put(flat && !tuff ? 'house' : 'block',wall,a,(bottom+top)/2,b,w,top-bottom,d,facing);
+      const sunshades=baixa && (seed>.48 || lot>.69);
+      const roofTop=sunshades ? top+(lot>.56?.026+seed*.041:.006) : top;
+      put(flat && !tuff ? 'house' : 'block',wall,a,(bottom+roofTop)/2,b,w,roofTop-bottom,d,facing);
       // Front doors face the inner streets. Leave the opposite faces clear
       // for courtyards and preserve the house/retaining wall footprint.
       const yaw = facing + ((turn ? a : b) > 0 ? Math.PI : 0);
       const near = detailRange(density, r, seed);
       if (near) streetFacade(put, style, a, b, yaw, w, d, grade, top, seed, near);
-      if (flat) {
+      if (sunshades) {
+        // Deep concrete sunshades, stepped parapets and ribbon balconies on
+        // the modernist offices interspersed with Baixa's tiled terraces.
+        const roof=roofTop;
+        put('terrace',0xfff2d7,a,roof,b,w+.001,.003,d+.003,facing);
+        put('terrace',0xa19680,a,roof+.002,b,w*.86,.002,d*.81,facing);
+        if (seed>.61)put('house',0xe3be8f,a,roof+.007,b,w*.56,.011,d*.4,facing);
+        if(detailed) {
+          for(let y=grade+.012;y<roof;y+=.012)
+            put('terrace',0xefe3c9,a,y,b,w+.0006,.0016,d+.007,facing);
+          if(w>.039)for(let j=-2;j<=2;j++){
+            const off=j*w*.182;
+            put('terrace',0xeee6cd,a+off*Math.cos(facing),(grade+roof)/2,b-off*Math.sin(facing),.0017,roof-grade,d+.004,facing);
+          }
+        }
+      } else if (flat) {
         const rim = spires || style === 'blue' ? 0xffefdb : tuff ? 0xe9b49d : 0xeacfaa;
         put('terrace',rim,a,top,b,w+0.001,spires ? 0.007 : 0.003,d+0.002,facing);
         put('terrace',tuff ? 0x84645e : wall,a,top+(spires ? 0.004 : 0.002),b,w*0.83,0.002,d*0.83,facing);
@@ -215,6 +233,18 @@ function stationSquare({ put, height, density }) {
         for (const dz of [-0.012,0,0.012]) put('terrace',0x514238,x,grade+0.0006,z+dz,0.022,0.001,0.003);
       }
     }
+    // Green and ivory coaches on the outer platforms, with the engine
+    // beyond the end of the covered section.
+    for(let car=0;car<5;car++) {
+      const x=s*.041,z=-.207-.057*car+(s>0?.021:0);
+      const y=height(x,z);
+      put('terrace',0x233138,x,y+.005,z,.019,.008,.052);
+      put('terrace',car===4?0xad3d2e:0x246250,x,y+.012,z,.021,.014,.054);
+      put('terrace',0xf8ebca,x,y+.014,z,.022,.006,.054);
+      put('terrace',0x586261,x,y+.02,z,.022,.003,.055);
+      for(let i=-3;i<=3;i++)
+        put('terrace',0x263948,x,y+.014,z+.007*i,.0225,.004,.005);
+    }
     for (let j=0; j<5; j++) {
       const x = s*0.018, z = -0.078-j*0.036;
       const ground = height(x,z)-0.003;
@@ -229,7 +259,19 @@ function stationSquare({ put, height, density }) {
       streetTree(put,x,height(x,0.099),0.099,k%2 ? 0.22 : 0.85,true);
     }
   }
-  put('terrace',0xc2b7a2,0,height(0,0.068),0.066,0.104,0.003,0.081);
+  const y=height(0,.068);
+  put('terrace',0xc2b7a2,0,y,.066,.104,.003,.081);
+  const paving=(x,z)=>Math.max(height(x,z),y+.0015);
+  for(let i=0;i<44*density;i++){
+    const x=.039*Math.sin(i*13.62),z=.068+.019*Math.cos(18.3*i);
+    pedestrian(put,paving,x,z,i);
+    if(i%5===0)put('terrace',0x67472d,x+.0018,paving(x,z)+.0015,z,.0018,.003,.0025);
+  }
+  for(const s of [-1,1])for(let i=-1;i<=1;i++){
+    const x=s*.046,z=.066+i*.019;
+    put('trunk',0x475953,x,paving(x,z)+.009,z,.001,.018,.001);
+    put('streetlight',0xffdf99,x,paving(x,z)+.019,z,.002,.003,.002);
+  }
 }
 
 function manuscriptLibrary({ put, height }) {

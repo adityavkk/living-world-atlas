@@ -48,3 +48,11 @@ export function bridgeWalkers(id, {put,random,density}) {
     bodies.needsUpdate=heads.needsUpdate=true;
   };
 }
+
+const streetCoats = [0xb93b33, 0xe29d30, 0x539194, 0xf2e3c6, 0x25425d, 0x66538a];
+export function pedestrian(put, height, x, z, index) {
+  const y = height(x, z);
+  put('terrace', 0x30394a, x, y + 0.0011, z, 0.0015, 0.0028, 0.0012);
+  put('terrace', streetCoats[index % streetCoats.length], x, y + 0.0035, z, 0.002, 0.0027, 0.0016);
+  put('crown', index%2 ? 0xd79a6c : 0x916044, x, y + 0.0056, z, 0.00097, 0.00112, 0.00097);
+}

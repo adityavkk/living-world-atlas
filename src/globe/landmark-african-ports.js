@@ -1,5 +1,6 @@
 import {MathUtils} from 'three';
 import {pedestrian} from './landmark-street-life.js';
+import {promenade} from './landmark-balkan-streets.js';
 
 const {abs,sin,cos,hypot,max,min,PI,atan2}=Math;
 const {smoothstep,lerp}=MathUtils;
@@ -15,7 +16,8 @@ function kujur(x,z) {
   const ridge=max(shoulder(-.11,0,.208,.182,.296),shoulder(.053,.035,.183,.185,.24),
     shoulder(.204,-.021,.146,.149,.184),shoulder(-.26,.004,.169,.128,.163));
   const joint=abs(sin(36*u+8*v+sin(18*v)))+.6*abs(sin(91*u-21*v));
-  return ridge*(.84-.105*joint)+shoulder(0,.025,.5,.31,.04);
+  const fan=shoulder(.031,.09,.475,.212,.055)+shoulder(-.287,-.05,.35,.26,.044);
+  return ridge*(.751-.106*joint)+fan*(.82+.14*sin(57*u+9*v));
 }
 const nileEdge=x=>.035+smoothstep(abs(x),.12,.6)*(.096*sin(6*x)+.026*sin(17*x));
 const farBank=x=>.42+.058*sin(7*x)-.027*cos(11*x);
@@ -50,8 +52,11 @@ const sites={
       if(y<water)return;
       const rills=sin(98*x+22*z+sin(32*z))*.5+.34*cos(123*x+37*y);
       const stone=smoothstep(kujur(x,z)+rills*.035,.047,.19);
-      const vein=stone*(.054*rills+.018*sin(y*211));
-      c.setRGB(.22+.075*sin(37*x)*sin(26*z)+.05*stone+vein,.32-.095*stone+vein,.07+.114*stone+vein);
+      const vein=stone*(.054*rills+.022*sin(y*211+7*sin(22*x+3*z)));
+      const streets=smoothstep(nileEdge(x)-z,.008,.048)*(1-smoothstep(-z,.238,.36))*(1-smoothstep(abs(x),.44,.64));
+      const cover=.033*sin(51*x+11*z)+.019*rills;
+      c.setRGB(.13+cover+.13*stone+vein+.27*streets,.27+cover-.074*stone+vein-.021*streets,
+        .055+.098*stone+vein+.049*streets);
     }},
   mindelo_bay:{bearing:-.24,tilt:5,sea:true,relief:caldera,
     tint(c,x,z,y,water) {
@@ -70,7 +75,7 @@ export function africanPort(id) { return sites[id]; }
 
 export function portDistrict(id,street) {
   const p=parts(street);
-  if(id==='juba_nile')whiteNile(p);
+  if(id==='juba_nile')return whiteNile(p,street);
   else if(id==='mindelo_bay')portoGrande(p);
   else if(id==='bata_paseo')rioMuni(p);
 }
@@ -148,18 +153,79 @@ function parts({put,height,density,seaLevel,districtLot}) {
   return {grade,hi,density,water,box,lot,beam,lane,palm,tree,lamp,ferry,jetty,person,reserve};
 }
 
-function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,water,beam,palm}) {
+function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,water,beam,reserve},street) {
+  const {stroll,move}=promenade(street);
+  // Fan palms and broad umbrella crowns alternate along the trading lanes.
+  function fanPalm(x,z,h) {
+    const y=grade(x,z);
+    if(y<water+1)return;
+    const dx=h*.085*sin(32*x),t=y+h;
+    beam(teak,[x,z,y-2],[x+dx,z,t],2.5,2.5);
+    box(0x608639,x+dx,z,t-3,4.2,4.2,5.1,'crown');
+    for(let k=0;k<(hi?9:6);k++) {
+      const yaw=k*2.4+x,span=h*(.21+.04*cos(k)),u=x+dx+span*cos(yaw),v=z-span*sin(yaw);
+      const rise=3+4*sin(13*k+x);
+      box(k%2?0x437d37:0x718c31,u,v,t+rise-2,span*1.36,span*.43,2.3,'crown',yaw,rise*.04);
+      if(hi)box(0x4a8128,u+span*.71*cos(yaw),v-span*.71*sin(yaw),t+rise-4,
+        span*.9,span*.49,2.2,'crown',yaw,-.49);
+    }
+  }
+  function umbrella(x,z,h,i) {
+    const y=grade(x,z);
+    if(y<water+1)return;
+    box(teak,x,z,y-2,3,3,h*.74,'trunk');
+    for(const t of sides) {
+      beam(teak,[x,z,y+.38*h],[x+t*.26*h,z,y+.76*h],1.8,1.8);
+      box(i%3?0x547934:0x43753b,x+t*.23*h,z,y+h*.64,h*.47,h*.51,h*.25,'crown',i);
+    }
+    box(0x668b37,x,z+.09*h,y+h*.74,h*.48,h*.42,h*.22,'crown',x);
+  }
+  // Thatched round tukuls sit in small household compounds. A second,
+  // shallower eave shades each doorway below the steep grass cap.
+  function tukul(x,z,r,seed) {
+    const levels=lot(x,z,2*r,2*r);
+    if(!levels)return;
+    const [base,y]=levels,h=1.05*r;
+    box(seed%2?0xbd8049:0xc99558,x,z,base,r,r,y-base+h,'turret');
+    box(teak,x,z+r*.94,y,r*.56,1.7,h*.78);
+    box(0x81552a,x,z,y+h-.8,r*1.31,r*1.31,3,'turret');
+    box(seed%3?0xb3894c:0xcfa75c,x,z,y+h+.7,r*1.36,r*1.36,r*1.25,'pine',seed);
+    box(teak,x,z,y+h+r*1.18,1.5,1.5,3);
+    if(hi)for(const s of sides) box(teak,x+r*.7*s,z+r*.64,y,1.1,1.1,h);
+  }
+  for(const side of sides)stroll(t=>{
+    const x=side*(.12+t*.343);
+    return [x,nileEdge(x)-.03];
+  },22);
+  stroll(t=>[-.105+t*.212,.012],17);
+  stroll(t=>[-.133+t*.246,-.106],13);
   lane(nileEdge,-34,83,15,0xb07a49);
   lane(x=>nileEdge(x)-.112*(1-smoothstep(abs(x-.205),.073,.126)),-152,78,13,0xad7447);
   // Konyo-Konyo market with open sheds, timber counters and painted taxis.
   for(let j=0;j<6;j++)for(let i=-11;i<=11;i++) {
     const k=23*j+i+11, x=i*52+8*sin(3*k),z=nileEdge(x/1000)*1000-76-j*52;
     if(hypot(x,z)<151 || z< -320&&x<295 || j===2 || (x>119&&x<299&&z<-85&&z>-235))continue;
+    if(abs(x+106)<55 && abs(z+188)<42)continue;
     const levels=lot(x,z,38,31);
     if(!levels)continue;
     const [b,y]=levels, h=14+4*sin(i*11)+6*(k%3===0);
-    if(k%5===1){tree(x,z,39,k);continue;}
-    if(j>0)box([0xe9bd8e,0xd6864b,0xe4b768,0xa46b45][k%4],x,z,b,38,31,y+h-b,'house');
+    if(k%5===1){umbrella(x,z,34+8*cos(k),k);continue;}
+    if(j>2 && k%4<2) {
+      tukul(x-7,z+3,12,k);tukul(x+11,z-11,8,k+1);
+      if(k%3===1)fanPalm(x+11,z+12,39);
+      continue;
+    }
+    if(j>0){
+      const tall=j>2 && k%5===0;
+      box([0xe9bd8e,0xd6864b,0xe4b768,0xa46b45][k%4],x,z,b,38,31,y+h-b+(tall?17:0),'house');
+      box(ink,x+5,z+15,y,5,2,10);
+      if(tall) {
+        box(cream,x,z,y+h,39,33,2);
+        box(white,x,z,y+h+17,40,33,2);
+        box(ink,x-9,z-4,y+h+19,4,4,6,'turret');
+        continue;
+      }
+    }
     else {
       for(const s of sides)for(const t of sides)box(teak,x+18*s,z+12*t,b,2,2,y+h-b);
       for(let n=-1;n<=1;n++) {
@@ -174,6 +240,48 @@ function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,w
       box(teak,x-8,z+16,y,6,2,12);
     }
   }
+  // The lane immediately behind the waterfront has cloth roofs,
+  // hand-painted zigzag borders, baskets of fruit and shaded tables.
+  for(let j=-4;j<=4;j++) {
+    const x=j*30,z=-68+5*cos(4*j),y=grade(x,z),color=paints[(j+6)%6];
+    for(const s of sides)for(const t of sides)box(teak,x+s*12,z+t*9,y-2,1.4,1.4,21);
+    for(const s of sides)box(s===1?color:cream,x,z+s*6,y+18,13.3,29,1.4,'terrace',PI/2,s*.35);
+    for(let k=-2;k<=2;k++) {
+      box(k%2?cream:color,x+5*k,z+12,y+13,5,1.3,5);
+      box(k%2?0xb94736:0xd5b447,x+5*k,z+9,y+5,2.3,2,2.8,'rock',k);
+    }
+    box(teak,x,z+9,y,24,6,5);
+    person(x+3,z+15,j+5);
+    if(j%2)lamp(x-14,z+16);
+  }
+  for(let i=0;i<6;i++) {
+    const x=-116+42*i,z=-141+3*sin(i*1.8);
+    if(abs(x)>80)fanPalm(x,z,48+6*sin(i));
+    else tukul(x+3*cos(i*7),z+4*cos(i*4),12.5+2.9*sin(i*11),i);
+    person(x+14,z+16,i);
+  }
+  // A raised craft pavilion has an open porch with dyed textiles hung
+  // above long tables. Short pennants follow the slack in the rope.
+  const hx=-106,hz=-188,base=grade(hx,hz);
+  box(0xdba056,hx,hz,base-3,61,34,31,'house');
+  for(const s of sides)box(0x8a4733,hx,hz+s*12,base+29,26,67,2,'tiles',PI/2,s*.31);
+  box(cream,hx,hz+23,base+18,68,14,2);
+  for(let j=-4;j<=4;j++) {
+    box(teak,hx+7*j,hz+27,base,1.4,1.4,19);
+    box(paints[(j+7)%6],hx+7*j,hz+18,base+7,6,1,11);
+    box(cream,hx+7*j,hz+18.5,base+12,6,1,1.2);
+  }
+  reserve(hx,hz,65,55,base+36);
+  for(let j=-4;j<=4;j++) {
+    const x=29*j,y=grade(x,-43);
+    box(teak,x,-43,y-1,1.1,1.1,28);
+    if(j===4)break;
+    for(let n=0;n<4;n++){
+      const u=x+n*7.25,h=y+26-3*sin(PI*n/4),h2=y+26-3*sin(PI*(n+1)/4);
+      beam(ink,[u,-43,h],[u+7.25,-43,h2],.55,.55);
+      box(paints[(j+n+6)%6],u+3.6,-43,(h+h2)/2-4.1,4.5,.6,4.1);
+    }
+  }
   // A packed-earth ring and open timber shade stands.
   const x=205,z=-149;
   box(0xc38b56,x,z,8,66,57,4.45,'turret');
@@ -186,6 +294,13 @@ function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,w
     if(j%2===0)person(X-8*sin(a),Z-8*cos(a),j);
   }
   for(const s of sides)person(x+3*s,z,s+2);
+  for(let j=0;j<6;j++){
+    const a=PI+.38+j*.46,u=x+65*cos(a),v=z+54*sin(a);
+    for(const s of sides)box(teak,u+8*s*sin(a),v-8*s*cos(a),12,1.3,1.3,18);
+    box(j%2?0xa65037:0xbf9553,u,v,29,25,14,2,'tiles',PI/2-a);
+    if(j%2)fanPalm(x+77*cos(a),z+67*sin(a),48);
+  }
+  for(let j=0;j<12;j++)person(x+39*sin(j*1.4),z+37*cos(j*1.4),j);
   for(const s of sides){
     const X=s*278,Z=1000*nileEdge(X/1000);
     jetty(X,Z-19,88);
@@ -193,15 +308,44 @@ function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,w
     for(let i=0;i<11;i++){
       const x=s*(146+i*41),z=1000*nileEdge(x/1000);
       if(abs(x-X)<29)continue;
-      if(i%4===1)palm(x,z-16,31);else tree(x,z-19,32+8*sin(i),i);
+      if(i%4===1)fanPalm(x,z-16,41);else umbrella(x,z-19,27+8*sin(i),i);
       person(x-8,z-21,i);
       if(i%2)lamp(x+10,z-26);
       if(i%3===0){
-        box(0xd9ad35,x,z-34,13,17,7,5);
-        box(ink,x,z-34,18,11,7,3);
-        box(white,x,z-34,21,12,7,1);
+        const road=grade(x,z-38)+1;
+        const yaw=-Math.atan((nileEdge((x+6)/1000)-nileEdge((x-6)/1000))/.012);
+        box(0xd9ad35,x,z-38,road,17,7,5,'terrace',yaw);
+        box(ink,x,z-38,road+5,11,7,3,'terrace',yaw);
+        box(white,x,z-38,road+8,12,7,1,'terrace',yaw);
       }
     }
+  }
+  // Small rocky outcrops and woodland follow the granite shoulders down
+  // to the market. The upper ridges stay visible above the forest edge.
+  for(let i=0;i<540*density;i++) {
+    const x=-.87+1.51*street.random(),z=-.267-.42*street.random(),y=grade(x*1000,z*1000);
+    const outcrop=kujur(x,z);
+    if(outcrop>.068 && outcrop<.148 && i%4===0) {
+      const r=9+7*street.random();
+      // Half-bury granite slabs along a local contour. The boulders taper
+      // away before the steep face, leaving its eroded channels exposed.
+      const dx=grade(x*1000+6,z*1000)-grade(x*1000-6,z*1000);
+      const dz=grade(x*1000,z*1000+6)-grade(x*1000,z*1000-6);
+      if(hypot(dx,dz)<8)box(i%2?0x786c58:0x807460,x*1000,z*1000,y-r*.86,
+        1.37*r,r*.84,.96*r,'rock',atan2(dx,dz));
+    } else if(outcrop<.102 && z<-.334)tree(x*1000,z*1000,19+24*street.random(),i);
+  }
+  for(let i=-7;i<=7;i++) {
+    const u=56*i+9*sin(3*i),v=-192-34*sin(i*.77);
+    if(u>105&&u<294 || u<-49&&u>-156)continue;
+    if(i%2)fanPalm(u,v,38+6*cos(i*4));else umbrella(u,v,44,i);
+    tree(u+13,v+5,19,i+8);
+  }
+  for(const side of sides)for(let i=0;i<50*density;i++) {
+    const u=side*(116+street.random()*330),v=nileEdge(u/1000)*1000-10+street.random()*9;
+    const y=grade(u,v);
+    if(y<water-3||abs(abs(u)-278)<16)continue;
+    box(0x729338,u,v,max(y,water)-6,8,6,12,'sedge',i);
   }
   // The far bank is lower, with flooded grasses and islands of gallery forest.
   for(let i=0;i<920*density;i++) {
@@ -228,6 +372,7 @@ function whiteNile({box,grade,hi,density,tree,person,lane,lot,lamp,jetty,ferry,w
     }
     if(k%3===1)beam(cream,[X-9,Z-28,32],[X-3,Z+28,38],1,1);
   }
+  return move;
 }
 
 function portoGrande({box,grade,density,hi,lot,lamp,palm,person,lane,jetty,ferry,tree,beam,water}) {

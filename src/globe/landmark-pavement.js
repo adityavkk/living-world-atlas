@@ -61,7 +61,43 @@ export const precinctPaving=`
     float bridge=1.-step(.25,abs(plan.z-3.));
     float park=1.-step(.25,abs(plan.z-1.));
     float zone=max(max(.78*pave*(1.-bridge),.95*plaza),.86*lane);
-    float fabric=(1.-smoothstep(.30,.68,r))*(.76-.33*park);
+    float fabric=(1.-smoothstep(.21,.49,r))*(.68-.38*park);
     vec3 base=mix(diffuseColor.rgb,stone*.66,fabric);
     diffuseColor.rgb=mix(base,tint,field*zone);
+    // The park paths have pale limestone edging and retain turf between them.
+    float verge=smoothstep(.014,.021,lines)*(1.-plaza)*park*(1.-pave);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.287,.089),verge*field*.68);
+  }`;
+
+// Large cut-stone bands stay legible from above. Inside them the pavers
+// resolve into alternating courses and fan-shaped setts at walking height.
+export const squareInlay = `
+  {
+    vec2 q=mat2(plan.x,plan.y,-plan.y,plan.x)*p;
+    float pixel=max(.0001,length(fwidth(q)));
+    float court=1.-smoothstep(.137,.176,max(abs(q.x),abs(q.y)*.92));
+    float formal=1.-step(.3,abs(plan.z-2.));
+    float park=1.-step(.3,abs(plan.z-1.));
+    vec2 tile=q*vec2(18.,21.);
+    vec2 panel=abs(fract(tile+.5)-.5);
+    float border=max(panel.x,panel.y);
+    float w=min(.13,pixel*12.);
+    float band=smoothstep(.414-w,.414+w,border);
+    float trim=1.-smoothstep(.009,.018+w,abs(.37-border));
+    float diamond=1.-smoothstep(.092-w,.107+w,panel.x+panel.y);
+    float inset=mix(1.,.55,band)+.19*trim-.32*diamond;
+    vec3 pavement=diffuseColor.rgb;
+    pavement=mix(pavement,pavement*vec3(.76,.88,1.04),.52+.3*formal);
+    float join=abs(length(vec2(panel.x,panel.y+.13))-.5);
+    float arc=1.-smoothstep(.014,.028+w,join);
+    float coursing=1.-smoothstep(.0014,.0045,pixel);
+    vec2 key=floor(tile+.5);
+    float alternate=mod(key.x+key.y,2.);
+    vec3 inlay=pavement*mix(.94,1.065,alternate)*inset;
+    inlay*=1.-.34*arc*coursing;
+    vec2 dist=abs(abs(q)-vec2(.113,.123));
+    float frame=1.-smoothstep(.001,.002+pixel,min(dist.x,dist.y));
+    inlay=mix(inlay,vec3(.74,.61,.42),frame*.6);
+    float pavedArea=1.-smoothstep(.01,.06,diffuseColor.g-diffuseColor.r);
+    diffuseColor.rgb=mix(diffuseColor.rgb,inlay,court*pavedArea*(.74+.22*formal-.28*park));
   }`;

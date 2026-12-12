@@ -239,6 +239,28 @@ function checkFlock(land, model) {
   console.log('Taj portrait, widest bird over 70 seconds',widest.toFixed(1),'CSS pixels');
 }
 
+// Keep the two cliff forts in the same establishing shot. At landscape
+// widths the top row holds search, Nearby and the tools buttons.
+function checkMuscatFraming(land,model){
+  for(const [width,height] of [[1440,900],[1024,768],[812,375]]){
+    const camera=new PerspectiveCamera(46,width/height,.002,175);
+    const view={camera,model,land,width,height};
+    LandmarkWorld.prototype.fit.call(view);
+    const target=new Vector3(0,view.focusHeight,view.focusZ);
+    const pitch=((model.topY<.17?19:14)+land.tilt)*Math.PI/180;
+    positionEye(camera.position,target,view.home,pitch,land.bearing,land,model.modelId,camera.aspect);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    for(const side of [-1,1]){
+      const x=side*.5, z=-.35;
+      const p=new Vector3(x,land.terrainHeight(x,z)+.055,z).project(camera);
+      const top=height*(1-p.y)/2, left=width*(1+p.x)/2;
+      assert(left>8 && left<width-8 && top>0 && top<height,'Fort outside view '+[width,side,top,left]);
+      if(height>500)assert(top>58,'Fort in toolbar '+[width,side,top,left]);
+    }
+  }
+}
+
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
@@ -252,6 +274,16 @@ function checkLandscape(landmark, country, model, label) {
     assert(landscape.terrainHeight(0,0)>.008,label+' flooded courtyard');
     if(model.modelId==='qaboos_mosque')for(const side of [-1,1])
       assert(landscape.terrainHeight(side*.5,-.35)>.14,label+' missing fortified headland');
+  }
+  if(model.modelId==='qaboos_mosque')checkMuscatFraming(landscape,model);
+  if(model.modelId==='phnom_penh_palace'){
+    for(const [x,z] of [[-.398,-.627],[.326,-.402],[.291,-.182],[.27,-.351],[.205,-.431],[.42,-.90]])
+      assert(landscape.terrainHeight(x,z)>.001,label+' submerged hotel or bridge landing '+[x,z]);
+    assert(landscape.terrainHeight(.31,-.66)<0,label+' missing channel under bridge');
+  }
+  if(/lekki/i.test(landmark.name)){
+    const h=landscape.terrainHeight;
+    assert(h(0,-.54)<h(0,-.78)-.01 && h(0,0)<h(.26,0)-.01,label+' missing lagoon and mangrove islets');
   }
   if(country.iso2==='LB' && model.modelId==='historic_hall'){
     assert(landscape.surface?.lake && landscape.terrainHeight(0,.12)<0,label+' Beirut shore');
@@ -705,7 +737,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,67);
+assert.equal(viewpoints.length,72);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);

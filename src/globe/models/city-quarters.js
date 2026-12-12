@@ -296,15 +296,38 @@ function nicosia(ctx) {
   addDome(ctx,0.009,0.77,12,5,zinc,-0.021,0.033,0.023);
   p.slab(20,-42,18,55,28,29,'limestone');
   p.roof(20,-42,47,57,31,14,'sandstone');
+  // Traceried nave and buttresses below the paired Selimiye minarets.
+  for(let i=-2;i<=2;i++){
+    const x=20+i*9;
+    p.slab(x,-27,26,5,2,16,shadow);
+    p.arch(x,-25,24,8,20,2,pale);
+    p.slab(x,-24,25,.9,1,15,'sandstone');
+    p.slab(x+4,-25,18,2,7,28,'travertineLt');
+    p.spire(x+4,-25,46,1.8,6,'sandstone');
+  }
+  for(const s of [-1,1]) {
+    p.slab(20+s*28,-42,18,3,31,31,'travertineLt');
+    p.slab(20+s*29,-42,25,2.1,11,17,shadow);
+  }
   for(const x of [-4,44]) {
     p.round(x,-29,18,4,61,'travertineLt',6);
     p.round(x,-29,66,6,3,'limestone');
     p.spire(x,-29,79,5,21,zinc);
   }
-  for (const [x,z] of [[-65,-33],[-37,-47],[8,-73],[66,-15],[48,15],[49,44],[-14,76],[-73,18]]) {
-    p.slab(x,z,18,24,18,15,pale);
-    p.roof(x,z,33,26,20,7,'terracotta');
+  const lanes=[[-65,-33],[-37,-47],[8,-73],[66,-15],[48,15],[49,44],[-14,76],[-73,18],
+    [-68,-6],[-51,59],[-23,-73],[35,-71],[65,13],[26,67],[19,-9],[64,-41]];
+  for(const [j,[x,z]] of lanes.entries()){
+    const angle=j%3===0?.35:j%3===1?-.15:0;
+    const w=j<8?21:15,h=12+j*7%10;
+    const face=p.elevation(x,z,angle);
+    face(0,0,18,w,15,h,j%2?pale:'adobe');
+    if(j%3) p.roof(x,z,18+h,w+2,17,6,'terracotta',angle);
+    else face(0,0,18+h,w+1,16,2,'travertineLt');
+    face(0,8,18,3,1,7,'woodDark');
+    for(const side of [-1,1])face(w*.29*side,8,18+h*.5,3,1,4,shadow);
+    if(ctx.hi&&j%2)face(0,9,18+h*.48,9,5,5,'woodWarm');
   }
+  for(const [x,z] of [[-49,-13],[38,-6],[72,31],[12,46],[-70,40],[-36,75],[-64,-54]])p.tree(x,z,18,'broadleaf',.32);
 }
 
 function lviv(ctx) {

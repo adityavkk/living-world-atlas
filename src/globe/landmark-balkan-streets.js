@@ -7,6 +7,31 @@ const roofs=[0xaa4a2d,0xc56241,0x973c2a,0xd58152];
 const greens=[0x617d39,0x40653b,0x819647,0x385d39,0x66914b];
 const sides=[-1,1];
 
+// A silty green tongue of Sava water curls downstream into the cooler
+// Danube. Keep the existing normal, reflected image and daylight response.
+export function confluenceWater(water) {
+  const previous=water.onBeforeCompile, cacheKey=water.customProgramCacheKey();
+  water.customProgramCacheKey=()=>cacheKey+'-sava';
+  water.onBeforeCompile=(shader,renderer)=>{
+    previous.call(water,shader,renderer);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 riverXZ=waterPoint.xz;
+      float danube=riverXZ.y+.3+.09*sin(riverXZ.x*4.);
+      float join=smoothstep(-.283,-.094,riverXZ.x);
+      float drift=riverXZ.x-waveTime*.006;
+      float eddy=sin(drift*92.+1.2*sin(drift*54.+danube*95.));
+      float edge=.081-.067*join+.004*eddy+.003*sin(drift*37.);
+      float slack=.003+.026*smoothstep(-.175,.21,riverXZ.x);
+      float sava=smoothstep(edge-slack,edge+slack,danube)
+        *smoothstep(-.435,-.353,riverXZ.x)*(1.-smoothstep(-.074,.33,riverXZ.x));
+      vec3 streams=mix(vec3(.028,.184,.31),vec3(.108,.29,.198),sava);
+      float seam=1.-smoothstep(.001,.01,abs(danube-edge));
+      diffuseColor.rgb=streams+.019*eddy*sava+.054*seam*join*(1.-smoothstep(-.15,.18,riverXZ.x));
+    `);
+  };
+}
+
 export function balkanTint(id,tint,x,z,y) {
   const r=hypot(x,z);
   if (y<.003 || r>(id==='belgrade_fort'?1.24:.84)) return;
@@ -291,6 +316,53 @@ export function balkanDistrict(id,street) {
     }
   }
 
+  function dorcol() {
+    // Streets step back from the riverside promenade, with a garden
+    // between the old town and the fort instead of a wall of tall houses.
+    const embankment=x=>-.202-.09*sin(x*4);
+    const quay=t=>{const x=.024+.416*t;return [x,embankment(x)];};
+    path(quay,32,.012);stroll(quay,20);
+    for(let i=0;i<16;i++) {
+      const [x,z]=quay((i+.5)/16);
+      if(i%2===0)lamp(x,z-.007);else tree(x,z+.009,.009);
+    }
+    for(let j=0;j<9;j++) {
+      const x=.071+.042*j,z=embankment(x),a=Math.atan(.36*cos(x*4));
+      if(j!==2)house(x,z+.038,.035,.029,.029+.015*random(),a,'danube');
+      if(j>2 && j!==6)house(x+.005,z+.091,.033,.033,.028+.018*random(),a,'danube');
+    }
+    // Copper church belfry and a low painted nave among the tiled roofs.
+    const x=.155,z=embankment(x)+.044,y=height(x,z);
+    put('terrace',ivory,x,y+.011,z,.029,.031,.05);
+    for(const k of sides) {
+      put('tiles',0x52796d,x+k*.008,y+.031,z,.019,.0025,.054,0,-k*.5);
+      for(let j=-2;j<=2;j++)put('terrace',bronze,x+k*.0145,y+.015,z+j*.009,.001,.012,.005);
+    }
+    put('terrace',ivory,x,y+.039,z+.022,.016,.04,.017);
+    put('terrace',stone,x,y+.058,z+.022,.021,.003,.022);
+    put('turret',0x3e625a,x,y+.063,z+.022,.008,.009,.008);
+    put('bazaarDome',0x41786f,x,y+.067,z+.022,.008,.01,.008);
+    put('pine',0x416d60,x,y+.082,z+.022,.004,.018,.004);
+    put('terrace',0xd2ae54,x,y+.092,z+.022,.0009,.009,.0009);
+    put('terrace',0xd2ae54,x,y+.094,z+.022,.006,.001,.001);
+    // Gardens and low corner villas below the overlook. The long blocks
+    // beyond the boulevard sit well back from the visitor's starting view.
+    const street=t=>[.195+.042*t,-.139+.389*t];
+    path(street,30,.014,0xc0ac90);stroll(street,23);
+    for(let i=0;i<13;i++) {
+      const [u,v]=street((i+.5)/13);
+      if(i%2===0)lamp(u-.009,v);else tree(u-.017,v,.011);
+      if(i>2 && i<9)cafe(u+.015,v,i);
+    }
+    for(let row=0;row<4;row++)for(let i=-2;i<6;i++) {
+      const u=.236+row*.052+.006*sin(i*1.53),v=.051*i+.013;
+      if(hypot(u,v)>.402 || row===0 && i>=0 || row===1 && i===2)continue;
+      const h=v<-.03 ? .035+random()*.015 : .017+random()*.01;
+      house(u,v,.034,.031,h,-PI/2+.09*sin(v*16),'danube',row<2);
+      if(i%2===1)tree(u,v-.022,.01);
+    }
+  }
+
   function kalemegdan() {
     newBelgrade();
     // A fan of paths leaves the drawbridge towards the old town.
@@ -319,18 +391,14 @@ export function balkanDistrict(id,street) {
     }
     for(let i=0;i<380*density;i++) {
       const x=random()*.63-.424,z=random()*.81-.416,r=hypot(x,z);
-      if(r<.13 || r>.407 || x<-.356 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
+      if(r<.13 || r>.407 || x<-.356 || x>.045&&z<-.182 || abs(x+.43*z)<.062 && z>0 || abs(hypot(x/.157,z/.174)-1)<.096)continue;
       if(abs(x+.159+.23*(z-.024))<.017 || x>0 && (z>.264 || abs(z-avenue(min(1,x/.236))[1])<.035))continue;
       tree(x,z,.009+.016*random());
     }
-    for(let row=0;row<4;row++)for(let i=-4;i<7;i++) {
-      const x=.232+row*.058,z=.061*i+.018;
-      if(hypot(x,z)>.408)continue;
-      house(x,z,.052,.046,.039+random()*.049,-PI/2,'danube',row<2);
-    }
+    dorcol();
     for(let i=-3;i<4;i++) {
       const x=i*.058,z=.331+.015*cos(i*2);
-      if(abs(x+.43*z)<.1)continue;
+      if(abs(x+.43*z)<.1 || x>.04)continue;
       house(x,z,.052,.039,.032+random()*.021,PI,'danube');
       cafe(x,z-.034,i+3);
     }
@@ -341,7 +409,36 @@ export function balkanDistrict(id,street) {
       put('terrace',ivory,x,y+.006,z,.019,.004,.066,a);
       put('terrace',0x345860,x,y+.011,z,.016,.006,.055,a);
       put('terrace',ivory,x,y+.015,z,.02,.002,.058,a);
-      for(const k of sides)put('streetlight',ivory,x+k*.024*sin(a),y+.017,z+k*.024*cos(a),.003,.003,.003);
+      for(const k of sides) {
+        put('streetlight',ivory,x+k*.024*sin(a),y+.017,z+k*.024*cos(a),.003,.003,.003);
+        for(let j=-3;j<=3;j++)put('terrace',ivory,x+k*.008*cos(a)+j*.007*sin(a),y+.01,
+          z-k*.008*sin(a)+j*.007*cos(a),.001,.006,.001,a);
+      }
+      put('terrace',0x9d3f2d,x,y+.018,z,.006,.005,.009,a);
+    }
+    // Low stone landing with a pair of the floating cafés of Ušće.
+    for(const z of [-.045,.071]) {
+      const u=-.31-.063*sin(6*z),y=seaLevel;
+      put('terrace',wood,u-.037,.008,z,.054,.005,.008);
+      put('terrace',0x684a36,u,y+.005,z,.03,.008,.052);
+      put('terrace',0xd9ae83,u,y+.014,z,.023,.011,.032);
+      for(const side of sides)put('tiles',0x993d27,u+side*.007,y+.022,z,.016,.002,.037,0,-side*.42);
+      for(const j of [-1,0,1])put('streetlight',ivory,u+.012,y+.014,z+j*.009,.001,.006,.005);
+    }
+    // A low tow with coloured deck loads emphasises the Danube's course.
+    const x=-.389,z=-.3-.09*sin(4*x);
+    put('hull',0x45575c,x,seaLevel+.002,z,.061,.006,.012);
+    put('terrace',0x926c4b,x,seaLevel+.005,z,.091,.002,.017);
+    for(let i=-2;i<=2;i++) {
+      put('terrace',i%2?0x7e4232:0x626d77,x+i*.014,seaLevel+.009,z,.013,.006,.015);
+    }
+    put('terrace',ivory,x-.041,seaLevel+.01,z,.009,.012,.015);
+    put('terrace',0x384d5f,x-.041,seaLevel+.014,z,.01,.003,.016);
+    for(let i=0;i<4;i++) {
+      const v=-.089+i*.02,u=-.27-.063*sin(6*v)+.021+.007*sin(i*3);
+      put('hull',i%2?0xe79c37:0xbb4332,u,seaLevel+.001,v,.0025,.002,.01,-.32);
+      put('terrace',bronze,u,seaLevel+.003,v,.002,.004,.003);
+      put('terrace',stone,u,seaLevel+.004,v,.009,.0006,.001,i%2?.34:-.41);
     }
   }
 

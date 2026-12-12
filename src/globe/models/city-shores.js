@@ -154,9 +154,9 @@ function doha(ctx) {
     for(const y of [25,52])p.slab(-101.5,v,y,1.6,3,3.5,metal);
   }
   p.slab(84,0,18,35,106,26,pale);
-  p.slab(84,52,28,27,2,13,glass);
+  p.slab(84,53.15,28,27,1.3,13,glass);
   for(let i=-1;i<=1;i++){
-    addArchedWall(ctx,.009,.016,.003,.006,.013,stone,(84+i*9)/1000,.028,.053);
+    addArchedWall(ctx,.009,.016,.003,.006,.013,stone,(84+i*9)/1000,.028,.0545);
     p.slab(84+i*9,53,28,5,1,1,'windowAmber');
   }
   for(let j=-3;j<=3;j++){

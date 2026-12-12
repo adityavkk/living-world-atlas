@@ -1,3 +1,5 @@
+import { pedestrian } from './landmark-pedestrians.js';
+export { pedestrian };
 import { seine } from './landmark-districts.js';
 
 // The fragment shader paints the Paris avenues on a different pitch than
@@ -9,16 +11,8 @@ const fleets = {
   XK: [0xd04b32, 0xf2ddaf], IL: [0x68ae65, 0xe9f0dc], LI: [0xb2cf3c, 0x557438],
   SK: [0xc1302c, 0xfff1cf], QA: [0x60b3b0, 0xe5f4ee], EG: [0x389fc2, 0xffefe5]
 };
-const coats = [0xb93b33, 0xe29d30, 0x539194, 0xf2e3c6, 0x25425d, 0x66538a];
 const iron = 0x293940, glass = 0x243b4a;
 const { cos, sin, abs, hypot, PI } = Math;
-
-export function pedestrian(put, height, x, z, index) {
-  const y = height(x, z);
-  put('terrace', 0x30394a, x, y + 0.0011, z, 0.0015, 0.0028, 0.0012);
-  put('terrace', coats[index % coats.length], x, y + 0.0035, z, 0.002, 0.0027, 0.0016);
-  put('crown', index%2 ? 0xd79a6c : 0x916044, x, y + 0.0056, z, 0.00097, 0.00112, 0.00097);
-}
 
 // Build the obstacle list before adding vehicles. In particular the stations,
 // bridge approaches and planted courtyards are not always on the street grid.

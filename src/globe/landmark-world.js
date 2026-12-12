@@ -332,8 +332,9 @@ export class LandmarkWorld {
     }
     if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
     if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
-    if (this.model.modelId==='phnom_penh_palace' || this.model.modelId==='qaboos_mosque')
-      this.home = Math.max(this.home,.498);
+    if (this.model.modelId==='phnom_penh_palace') this.home = Math.max(this.home,.498);
+    if (this.model.modelId==='qaboos_mosque') this.home = Math.min(1.52,Math.max(this.home,.689,.88/this.camera.aspect));
+    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.513,Math.min(1.52,this.home*1.065));
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);

@@ -1,10 +1,11 @@
+import { lekkiGround, lekkiLagoon } from './landmark-lekki.js';
 import { titanoHeight } from './landmark-market-streets.js';
 import { royalRelief, royalTint, royalDistrict } from './landmark-royal-courts.js';
 import { corniche, cornicheHeight } from './landmark-corniche.js';
 import { nevaGround, petersburgTint, petersburgDistrict } from './landmark-petersburg.js';
 import { palaceRelief, palaceTint, palaceDistrict } from './landmark-palace-banks.js';
 import { africanPort, portDistrict } from './landmark-african-ports.js';
-import { balkanTint, balkanDistrict } from './landmark-balkan-streets.js';
+import { balkanTint, balkanDistrict, confluenceWater } from './landmark-balkan-streets.js';
 import { citySquares, daugava } from './landmark-city-squares.js';
 import { marinaDistrict, marinaRelief } from './landmark-marina.js';
 import { monacoRelief, monacoTint, monacoDistrict } from './landmark-monaco.js';
@@ -40,7 +41,7 @@ import { addFjordCliffs, laoValley, alongMekong, norwegianCoast } from './landma
 import { champDeMars } from './landmark-paris.js';
 import { tidalRelief, tidalStyles } from './models/tidal-dunes.js';
 import { citySite, vltavaBanks } from './landmark-city-rivers.js';
-import { precinctPlan, precinctPaving } from './landmark-pavement.js';
+import { precinctPlan, precinctPaving, squareInlay } from './landmark-pavement.js';
 import { cityEdge } from './landmark-city-edge.js';
 import { streetCanopy, cityFacade, roofFinish, pavingDetail, lampGlow } from './landmark-city-light.js';
 import { streetLife } from './landmark-street-life.js';
@@ -286,6 +287,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     const ridge = smoothstep(r, 0.43, 1.15);
     let y = 0.0001 + foothills * (0.022 + 0.022 * waves * relief)
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
+    if (lekki) return lekkiGround(x,z,waves,y,seaLevel);
     if (!town && !plaza && !canyon && !norwegian && !simien && !sary) {
       y = habitat.relief(x,z,r,waves,y);
     }
@@ -718,6 +720,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
         diffuseColor.rgb=mix(diffuseColor.rgb,paving,paint);` : ''}
       ${paris ? parisStreets : ''}
       ${paved || paris || precinct ? pavingDetail : ''}
+      ${precinct || paved ? squareInlay : ''}
       ${titano ? 'diffuseColor.rgb = mix(diffuseColor.rgb, hillside, smoothstep(.154, .209, r));' : ''}
       diffuseColor.rgb *= 1.-contactShade;
       float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
@@ -747,6 +750,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     if (town && quality > 0) surface = waterSurface(lake);
     water.customProgramCacheKey = () => surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
+    if (modelId==='belgrade_fort') confluenceWater(water);
     tidal?.finish?.(ground,water,time);
     group.add(lake);
   }
@@ -978,7 +982,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   else if (singapore) marinaDistrict({group,put,height,random,districtLot,seaLevel,quality});
   else if (monaco) corridors=monacoDistrict({put,height,seaLevel,level,quality,density,districtLot,random,group,windows});
   else if (mapped) corridors=mappedDistrict(mapped, {districtLot,height, sea, seaLevel, quality, put, group, windows});
-  else if (town && !customCoast) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
+  else if (town && !customCoast && !lekki) addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id: modelId, density, precinct, reserved });
 
   const layers = new Map();
   const street = { districtLot, quality, windows, group, put, height, style, density, seaLevel, sea, paris, paved, random, phase, country, landmark, kinds };
@@ -987,18 +991,19 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     citySquares(mapped,street);
   }
   if (!monaco && !winter && townWater.has(mapped)) canalTown(mapped,{...street,group,time});
-  if (town && !customCoast && !pacific && !mapped && !mountainTown) cityEdge(street);
+  if (town && !customCoast && !pacific && !mapped && !mountainTown && !lekki) cityEdge(street);
   if (mapped==='krumlov_castle') vltavaBanks(street);
   if (bock) alzetteQuays(street);
   if (paris) champDeMars(street);
-  const traffic = town && !customCoast && !pacific && !mountainTown ? streetLife({...street,corridors}) : null;
+  const traffic = town && !customCoast && !pacific && !mountainTown && !lekki ? streetLife({...street,corridors}) : null;
   if (town && !riga && !customCoast && !mountainTown && !townWater.has(mapped) && !bock && !lekki && sea && !site && !wharf && mapped !== 'burj_khalifa') waterfrontLife(street);
   const crossers = mapped === 'shibuya' ? scramble(street) : null;
   const walkers = site?.bridge ? bridgeWalkers(modelId,street) : null;
   let balkanMotion;
   if (winter) balkanMotion=petersburgDistrict(street);
-  else if (beirut) corniche(street);
-  else if (portSite) portDistrict(modelId,street);
+  else if (beirut) balkanMotion=corniche(street);
+  else if (portSite) balkanMotion=portDistrict(modelId,street);
+  else if (lekki) balkanMotion=lekkiLagoon(street);
   else if (balkan) balkanMotion=balkanDistrict(modelId,street);
   else if (pacific) pacificScenery(modelId,street);
   else if (site?.bridge) bridgeTown(modelId,street);
@@ -1118,6 +1123,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (mapped==='amsterdam_canals') startYaw=-.42;
   if (mapped==='bruges') startYaw=-.34;
   if (mapped==='minsk') startYaw=.41;
+  if (mapped==='taipei_101') startYaw=-.24;
   if (mapped==='brazzaville') startYaw=-.51;
   if (mapped==='pristina') startYaw=.36;
   if (riga) startYaw=-.32;
@@ -1127,11 +1133,11 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (singapore) startYaw=-.33;
   if (palace) startYaw=modelId==='wat_arun' ? .34 : -.28;
   if (mapped==='san_marino') startYaw=-.21;
-  if (royal) startYaw=modelId==='phnom_penh_palace' ? .31 : -.34;
+  if (royal) startYaw=modelId==='phnom_penh_palace' ? .19 : -.024;
   if (winter) startYaw=.23;
   if (modelId==='belgrade_fort') startYaw=.68;
   if (beirut) startYaw=-.41;
-  const startTilt = winter ? 4 : beirut ? 9 : royal ? (modelId==='phnom_penh_palace' ? 11 : 12) : palace ? 14 : monaco ? 12 : modelId==='doha_museum' ? 2 : mountainTown ? (bran?9:5) : townWater.has(mapped) ? 10 : tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  const startTilt = winter ? 4 : beirut ? 9 : royal ? (modelId==='phnom_penh_palace' ? 11 : 5) : palace ? 14 : monaco ? 12 : modelId==='doha_museum' ? 2 : mountainTown ? (bran?9:5) : townWater.has(mapped) ? 10 : tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
   const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
     agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :

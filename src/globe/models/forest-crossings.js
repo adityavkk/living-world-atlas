@@ -130,7 +130,7 @@ function lekki(ctx,p) {
     p.stem(x,z,10,h,'rain');
     for(let j=0;j<4;j++) p.truss([x,z,26],[x+11*cos(j*1.57+i),z+11*sin(j*1.57+i),10],1.6,1.6,'woodDark');
   }
-  p.canoe(54,85,27,'vermilion');
+  p.canoe(54,109,27,'vermilion');
   if(ctx.hi) {
     trekker(p,0,8,76.3,'gold');
     trekker(p,-44,95,32,'vermilion');

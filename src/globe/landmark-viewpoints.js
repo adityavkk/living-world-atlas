@@ -2,10 +2,15 @@ import { crossingZ } from './landmark-scramble.js';
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
+ ['Taipei 101',.215,.059,0,-.17,.056,.041],
+ ['Venetian Walls & Old Town of Nicosia',.298,.284,-.45,.003,.047,-.014],
+ ['Maputo Central Railway',.33,.058,.18,0,.067,.01],
+ ['Lekki Conservation Centre',.257,.068,-.48,.011,.055,.012],
+ ['Chișinău Cathedral Park',.291,.19,-.316,0,.063,.018],
  ['Phnom Penh Royal Palace',.362,.122,-.42,.003,.106,0],
  ['Muscat Mutrah',.443,.106,.42,0,.114,-.01],
  ['State Hermitage',.225,.132,.42,.004,.052,-.02],
- ['Minsk Upper Town',.362,.097,-.33,0,.071,.012],
+ ['Minsk Upper Town',.334,.157,-.21,0,.068,.012],
  ['Beirut Corniche',.376,.056,.42,.004,.055,.014],
  ['Piazza della Libertà',.371,.096,-.31,.008,.089,.023],
  ['Warsaw Rebuilt',.334,.118,.26,.018,.073,.02],
