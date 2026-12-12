@@ -492,6 +492,12 @@ export const EARTH_FRAG = /* glsl */ `
           uLensOpacity
         );
 
+        // At regional heights the contrast of the day photograph can
+        // overwhelm the night lights. Keep water, lose the mottled albedo.
+        float moonScale=1.-smoothstep(.76,2.85,max(footprint.x,footprint.y));
+        vec3 cobalt=mix(vec3(.004,.011,.042),vec3(.017,.032,.061),cityLand);
+        moonlitTerrain=mix(moonlitTerrain,cobalt,.74*moonScale*(1.-uLensOpacity));
+
         vec3 cityLights = vec3(0.0);
         float cityCover = 0.0;
         // Skip ALL night-map texture fetches & procedural detail on oceans and sunlit daytime hemisphere (60 FPS!)
@@ -617,7 +623,7 @@ export const EARTH_FRAG = /* glsl */ `
           cityLights = mix(cityLights,cityLights*vec3(.043,.075,.14)+pools*.55,streetScale);
         }
         cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
-        cityLights += vec3(.039,.027,.019)*detail*roads*roads*(.08+.92*cityCover);
+        cityLights += vec3(.009,.005,.002)*detail*roads*roads*cityCover;
         cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.
@@ -627,14 +633,22 @@ export const EARTH_FRAG = /* glsl */ `
           float built = smoothstep(-.05,.13,ink.r-ink.g);
           float road = smoothstep(.68,.96,ink.r);
           float district = smoothstep(.20,.54,ink.r)*built;
-          float bulbs = smoothstep(.45,.78,noise3(p*31500.));
-          vec3 lamps = vec3(.58,.28,.12)*(.071*district + .021*cityCover)
-            + vec3(.43,.30,.19)*road*road*(.29+.71*cityCover)*(.016+.32*bulbs*bulbs);
-          // Dense urban corridors merge into broad stripes when minified.
-          // Let the pools of individual lamps resolve before adding bloom.
-          lamps *= 1.-.46*cityCover*smoothstep(.033,.132,max(footprint.x,footprint.y));
-          cityLights = mix(cityLights, lamps*(1.-water), mapInset.a);
-          moonlitTerrain = mix(moonlitTerrain,vec3(.012,.034,.068),water*mapInset.a);
+          // Anchor pools of window light to city blocks. Pavement
+          // changes the odds of finding a lamp, never the colour of
+          // an entire road. Blend to their area mean below pixel size.
+          vec2 cell=uv*vec2(172000.,86000.);
+          float occupancy=.08+.38*cityCover+.22*district+.25*road;
+          vec2 jitter=vec2(hash31(vec3(floor(cell),3.)),hash31(vec3(floor(cell),11.)));
+          vec2 delta=fract(cell)-(.16+.68*jitter);
+          float lit=step(1.-occupancy,hash31(vec3(floor(cell),7.)));
+          float glow=exp(-25.*dot(delta,delta))*lit;
+          float pixel=max(footprint.x,footprint.y);
+          float light=mix(glow,.12*occupancy,smoothstep(.012,.066,pixel));
+          vec3 lamps=mix(vec3(.38,.21,.088),vec3(.26,.275,.25),jitter.x*.55)
+              *light*(.32+.57*cityCover);
+          vec3 slate=mix(vec3(.014,.029,.047),vec3(.039,.042,.064),district);
+          moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
+          cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);
         }
         // Gently damp cold moonlight blue floor under luminous city glow so warm amber outskirts stay rich
         float coolDamp = 1.0 - cityCover * 0.52 * (1.0 - uLensOpacity);

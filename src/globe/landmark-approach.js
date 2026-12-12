@@ -34,7 +34,7 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, valleyScale;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, harbour, valleyScale;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
@@ -130,6 +130,18 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          if (harbour*night>.5) {
+            // The globe chart and the model use different cartographic
+            // scales. Remove fine street detail before the first roofs
+            // resolve. Open at the destination and travel out to its banks.
+            float local=1.-smoothstep(1.985,2.035,altitude);
+            float range=length(slope-vec2(0.,-.13));
+            float reveal=2.035-.026*range-.008*plume;
+            high=smoothstep(reveal-.105,reveal,altitude);
+            vec3 indigo=vec3(.012,.026,.054);
+            map=mix(map,indigo,.95*local);
+            fog*=.10;
+          }
           if(limestoneBay>.5) {
             vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
             float coast=tonkinShore(bay);

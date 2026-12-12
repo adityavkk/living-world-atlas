@@ -100,8 +100,15 @@ vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
   float noise=sin(4.4*p.x+1.3*p.y)*cos(5.9*p.y)+.42*sin(13.*p.y-9.*p.x);
   float ring=1.-smoothstep(1.06,2.90,radius+.43*noise-.46*cos(1.7*p.x+p.y));
   float fringe=(1.-smoothstep(.10,.74,road+.14*noise))*(1.-smoothstep(1.6,5.6,radius));
-  float villages=1.-smoothstep(.04,.15+.25*seed,hamlet+.033*noise);
-  float density=max(villages,max(ring,fringe));
+  float villages=1.-smoothstep(.04,.19+.31*seed,hamlet+.033*noise);
+  // Larger market towns gather where the arterial roads meet the
+  // local lanes. Scatter small compounds along their approach roads.
+  float junction=min(length(a-vec2(-6.46,-2.1)),length(a-vec2(5.12,2.31)));
+  junction=min(junction,min(length(a-vec2(-3.59,5.79)),length(a-vec2(7.16,-1.81))));
+  junction=min(junction,min(length(a-vec2(-9.5,3.36)),length(a-vec2(12.2,4.99))));
+  float borough=1.-smoothstep(.21,1.19,junction+.22*noise+.32*min(1.,road));
+  float ribbon=(1.-smoothstep(.02,.32,road))*(.45+.45*sin(4.2*a.x+a.y*1.4));
+  float density=max(max(borough,ribbon),max(villages,max(ring,fringe)));
   // Group small sun-baked roofs into wards before they fall below a pixel.
   vec2 blocks=tile+vec2(.02*sin(p.y*13.),.02*cos(p.x*18.));
   float ward=parcelSeed(floor(blocks*vec2(7.,9.)));
@@ -129,6 +136,7 @@ vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
 vec3 cropFields(vec2 p) {
   vec2 warp=p+vec2(.031*sin(p.y*7.+p.x*2.),.054*cos(4.*p.x+2.*p.y));
   float belt=sin(2.1*p.x+1.21*p.y)+.48*cos(7.*p.y-3.*p.x);
+  warp+=.27*vec2(sin(.64*p.x+.4*p.y),cos(p.y-.51*p.x));
   vec2 rows=mat2(.94,-.342,.342,.94)*warp;
   if (belt<-.15) rows=mat2(.72,.69,-.69,.72)*warp;
   if (belt>.78) rows=mat2(.98,.2,-.2,.98)*warp;
@@ -148,7 +156,10 @@ vec3 cropFields(vec2 p) {
   soil*=.97+.06*sin(33.*p.y+21.*p.x)*cos(8.*p.y-17.*p.x);
   // Preserve the larger farms at regional heights. Fade individual
   // furrows, then whole plots, as the footprint of a pixel grows.
-  vec2 farms=rows*vec2(1.19,1.86);
+  vec2 valley=warp+.61*vec2(sin(.45*p.x+.29*p.y),cos(p.y*.66+.26*p.x));
+  vec2 farms=valley*vec2(1.19,1.86);
+  if (sin(valley.x*.53-.21*valley.y)+.62*cos(valley.y*.64)<0.)
+    farms=mat2(.52,-.854,.854,.52)*farms;
   float farm=parcelSeed(floor(farms));
   vec3 straw=mix(vec3(.164,.195,.075),vec3(.523,.367,.182),farm);
   float canal=min(abs(fract(farms.x)-.5),abs(fract(farms.y)-.5));

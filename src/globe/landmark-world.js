@@ -129,7 +129,7 @@ export class LandmarkWorld {
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
       floodplain: { value: 0 }, valleyScale: { value: 1 },
-      limestoneBay: { value: 0 },
+      limestoneBay: { value: 0 }, harbour: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
@@ -401,6 +401,7 @@ export class LandmarkWorld {
     this.index = index;
     this.needsNeighbors = true;
     this.uniforms.limestoneBay.value = Number(this.model.modelId === 'ha_long_bay');
+    this.uniforms.harbour.value = Number(['porto_bridge', 'statue_liberty'].includes(this.model.modelId));
     this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
@@ -766,7 +767,10 @@ export class LandmarkWorld {
     // for the globe camera, then lift the local eye along the same sightline.
     // The first roofs visible between the clouds are the actual scene,
     // seen from farther away. No miniature garden symbols are needed.
-    const lift = plain ? (d + floodplainLift(d)) * Math.min(MAX_VALLEY_SCALE, u.valleyScale.value) - d : 0;
+    // Continue the same zoom through the lit port. Begin far enough
+    // above the bridge or island to see the full width of both banks.
+    const portLift = this.night && u.harbour.value ? .62*smoothstep(d,1.68,1.99) : 0;
+    const lift = plain ? (d + floodplainLift(d)) * Math.min(MAX_VALLEY_SCALE, u.valleyScale.value) - d : portLift;
     // Preserve depth precision between garden paths and their terraces
     // while the camera is many district widths above the river.
     const near = Math.max(.002, .08*(lift-1.1));

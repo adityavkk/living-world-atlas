@@ -740,7 +740,9 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
         (1.-smoothstep(reach,1.25,1.86)));
       // Orchards and tilled strips on the opposite bank. The floodplain
       // colours follow the waterline out to the low horizon.
-      const fields=smoothstep(-bank,.102,.166)+smoothstep(reach,.82,1.32);
+      const lane=Math.max(Math.abs(x)*1.08,Math.abs(z-.15)*.88)
+        + .105*sin(14*x+8*z) + .045*cos(22*z);
+      const fields=smoothstep(-bank,.102,.166)+smoothstep(lane,.42,.98);
       farmland.setX(i,Math.min(1,fields)*.93*smoothstep(abs(bank),.09,.123));
       if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
     }
