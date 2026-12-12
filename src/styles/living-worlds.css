@@ -1071,7 +1071,7 @@ body.living-world-spread .v-port-banner {
     margin-top: 2px;
   }
   .lw-card-actions:has([data-lw-action="card-inspect-3d"]) {
-    grid-template-columns: 1fr 1fr 1.36fr 1fr;
+    grid-template-columns: 1fr 1.36fr 1fr;
     gap: 2px;
   }
   .lw-card-actions .lw-card-btn { width: 100%; font-size: 12px; white-space: normal; padding-inline: 4px; }

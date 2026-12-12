@@ -46,9 +46,11 @@ export function layoutPhoneVignettes(vignettes, selected, projection, width, hei
   for (const item of placed) {
     if (item.vignette !== selected) continue;
     const cx = clamp(item.px, 58, width - 58);
-    // Use the open space above the illustration first. Leave room for
-    // the selected pin's halo between the 44px target and its caption.
-    for (const above of [true, false]) {
+    // Prefer the margin outside the country for coastal captions. This
+    // keeps inland rivers visible while the marker stays on its location.
+    const onLand = dy => isPointInAnyPoly(cx, item.py + dy, projection.polygons);
+    const below = onLand(-52) && !onLand(52);
+    for (const above of [!below, below]) {
       const top = item.py + (above ? -70 : 34);
       const rect = { left: cx - 54, right: cx + 54, top, bottom: top + 36 };
       if (!fits(rect)) continue;

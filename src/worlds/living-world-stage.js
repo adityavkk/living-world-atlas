@@ -45,7 +45,6 @@ export class LivingWorldStage {
     flagsMap = {},
     geoData = null,
     ethnoAudio = null,
-    speechEngine = null,
     onSelectLandmark = null,
     onVisitLandmark = null,
     onModeChange = null,
@@ -55,7 +54,6 @@ export class LivingWorldStage {
     this.flagsMap = flagsMap || {};
     this.geoData = geoData;
     this.ethnoAudio = ethnoAudio;
-    this.speechEngine = speechEngine;
     this.onSelectLandmark = onSelectLandmark;
     this.onVisitLandmark = onVisitLandmark;
     this.onModeChange = onModeChange;
@@ -162,7 +160,6 @@ export class LivingWorldStage {
         else if (act === 'close-card') this._closeFieldCard();
         else if (act === 'card-next') this._cycleNextVignette();
         else if (act === 'card-sound') this._playAudio(this._selectedVignette, true);
-        else if (act === 'card-greet') this._country && this.speechEngine?.speak?.(this._country);
         else if (act === 'card-visit') {
           // A touch activation doesn't reliably focus its button on WebKit.
           actBtn.focus({ preventScroll: true });

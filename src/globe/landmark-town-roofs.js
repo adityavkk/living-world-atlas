@@ -1,6 +1,7 @@
 // Each profile gives the district's eave, wall finishes, roof metals or
 // tiles, typical floor count and pitch. Widths follow the mapped footprints.
 const towns = {
+  porto_bridge:['ribeira',[0xe0a65c,0xf1dbb4,0x91aaae],[0xb04d32,0xe17f52,0x8e4231],4,.008],
   bruges: ['stair',[0x944f34,0xd39b6d,0xebe1ca],[0x80402a,0xad5834,0x4b5056],3,.011],
   antwerp: ['guild',[0xcca277,0xede4cf,0x93432d],[0x45474d,0x745349,0x9d5033],4,.009],
   amsterdam_canals:['bell',[0x7c4236,0x3e4141,0xaa5941],[0x453c3c,0x994b31,0x534942],4,.008],
@@ -106,7 +107,14 @@ export function townRoof(key,polygon,top,grade,seed,r,faces,batch) {
     }
     const fascia=style==='dzong'?.0031:timber?.0016:.00082;
     strip(trim,0,top-.0004,0,w+.00065,.0011,fascia);
-    if(dutch && gable && w>.006 && w<.042) {
+    if(style==='ribeira' && w>.01) {
+      const paint=seed>.64?0x326883:0x477762;
+      strip(paint,0,top-.003,.00035,w,.001,.001);
+      if(seed>.28 && top-grade>.014) {
+        strip(trim,0,top-.009,.001,w*.86,.0009,.003);
+        strip(0x36434b,0,top-.007,.002,w*.86,.0007,.0006);
+      }
+    } else if(dutch && gable && w>.006 && w<.042) {
       const steps=style==='bell'?3:5;
       for(let j=0;j<steps;j++){
         const span=w*(style==='bell'?[.84,.52,.36][j]:1-j*.182);

@@ -3242,18 +3242,33 @@ export class LabelEngine {
 
       const w = this._measureTracked(f.font, f.name, 0) + 12;
       const h = f.fontSize + 7;
+      const narrow = f.kind === 'strait';
+      const cy = narrow ? pt.y - h/2 - 15 : pt.y;
+      if (cy < h/2 + pad) continue;
       let opacity = baseAlpha;
       if (hasGlobeDisc) {
         const dx = Math.abs(pt.x - discCx) + w / 2;
-        const dy = Math.abs(pt.y - discCy) + h / 2;
+        const dy = Math.abs(cy - discCy) + h / 2;
         const cornerSq = dx * dx + dy * dy;
         if (cornerSq >= maxDiscRSq) continue;
         opacity *= 1 - smoothstep(.83, .935, Math.sqrt(cornerSq) / discR);
       }
       if (opacity < .1 || !this._tryReserveBox(
-        boxes, pt.x - w/2, pt.y - h/2, pt.x + w/2, pt.y + h/2, pad, 14
+        boxes, pt.x - w/2, cy - h/2, pt.x + w/2, narrow ? pt.y : cy + h/2, pad, 14
       )) continue;
-      this._drawMapName(f.name, pt.x, pt.y, f.font, w, h,
+      if (narrow) {
+        const ctx=this.ctx;
+        ctx.save();
+        ctx.globalAlpha *= opacity;
+        ctx.strokeStyle='#f2e8cc';
+        ctx.lineWidth=1.3;
+        ctx.beginPath();
+        ctx.moveTo(pt.x,cy+h/2);
+        ctx.lineTo(pt.x,pt.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+      this._drawMapName(f.name, pt.x, cy, f.font, w, h,
         f.isWater ? '#d1edff' : '#fff4dc', opacity);
       drawn += 1;
     }

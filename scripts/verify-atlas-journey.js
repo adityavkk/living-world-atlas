@@ -244,9 +244,19 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   }
   regionalImagery.uniforms.uArrivalSpan = { value: 9 };
   const chart = regionalImagery.uniforms.uArrivalTile.value;
-  renderer.render = () => assert(chart.z > 0 && chart.z < .5);
+  local.position.set(0,1.92,0);
+  renderer.render = (_,view) => {
+    assert(chart.z > 0 && chart.z < .5);
+    assert(view.zoom > 2 && view.projectionMatrix.elements[9] < 0, 'Missing river framing');
+    const origin = new Vector3(0,0,-1);
+    const corner = origin.clone().applyMatrix4(view.projectionMatrixInverse);
+    assert(corner.applyMatrix4(view.projectionMatrix).distanceTo(origin)<1e-6);
+  };
   flight.draw(renderer,local,frame,1.92,0,false);
   assert.equal(chart.z,1);
+  flight.pose(local,frame,0,true);
+  assert.equal(flight.camera.zoom,1);
+  assert.equal(flight.camera.projectionMatrix.elements[9],0);
   // A night visit across the date line must not reveal the day hemisphere.
   // Returning to the ship must restore the light even on an aborted draw.
   const sun = new Vector3(0,-1,0);

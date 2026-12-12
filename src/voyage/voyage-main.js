@@ -2507,7 +2507,6 @@ async function bootVoyageOdyssey() {
     flagsMap,
     geoData,
     ethnoAudio: audioBridge,
-    speechEngine,
     onSelectLandmark: (landmark, index) => {
       if (!landmark) return;
       dossierUI?.setActiveLandmark?.(index);

@@ -32,7 +32,7 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface;
+      uniform float seconds, night, approach, altitude, surface, floodplain;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
@@ -98,16 +98,28 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          // Start picking out the actual local streets while their
+          // surroundings are still at the colour of the alluvial plain.
+          float reach=floodplain*(1.-night);
+          high=mix(high,smoothstep(1.885+rim,2.013+rim,altitude),reach);
+          fog=mix(fog,1.-smoothstep(.02,.13,abs(altitude-1.927)),reach);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
+          frost*=1.-.28*reach;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);
           alpha=sky+backdrop;
         }
-        gl_FragColor=vec4(color,alpha);
+        // Adapt to moonlight as the local shoreline emerges. Attenuate
+        // just the remaining scene contribution, leaving the globe and
+        // the cloud lighting alone on both the descent and the return.
+        float shade=.36*night*smoothstep(0.,.4,approach)*(1.-alpha)
+            *(1.-smoothstep(1.82,1.97,altitude));
+        color=(color*alpha+vec3(.003,.008,.022)*shade)/max(.0001,alpha+shade);
+        gl_FragColor=vec4(color,alpha+shade);
         #include <colorspace_fragment>
       }`
   }));

@@ -215,15 +215,14 @@ export function bridgeTown(id,street) {
   function streets(side,dir) {
     const front=dir>0;
     const pitch=site.bays;
-    // Keep the centre of the bridge visible above the low foreground
-    // shops. Inland rows climb independently of the waterfront terraces.
-    for(let lane=0;lane<7;lane++) {
+    // Only the quay shops follow the bend in Porto. Its hillside is
+    // drawn from the street and building polygons in mappedDistrict.
+    for(let lane=0;lane<(porto?1:7);lane++) {
       const distance=(porto ? .082 : .048)+lane*.062;
       if(lane>0 && lane%2===1 && !rich && lane>3) continue;
-      const spacing=lane===0 ? pitch : porto ? (side>0 ? .067 : .036) : .046;
+      const spacing=lane===0 ? pitch : .046;
       const start=lane===0 && !porto ? .142 : clear+.004;
-      // Shared boundaries keep narrow Ribeira plots and broader Gaia
-      // warehouses together as the lane climbs away from the quay.
+      // Vary the narrow plots without breaking the shared frontage.
       const boundary=i=>start+spacing*(i+(porto && i>0 ? .54*(sample(i*dir,lane+side*9)-.5) : 0));
       for(let i=0;i<16;i++) {
         const lo=boundary(i),hi=boundary(i+1);
@@ -234,97 +233,38 @@ export function bridgeTown(id,street) {
         const r=hypot(x,z);
         if(r>.536 || r<.158 || pilar(x,z))continue;
         if(lj && dir<0 && lane===0 && side===1 && i<4)continue;
-        const steps=porto ? .25+.052*sin(lane*.84+side+dir) : .254;
-        if((porto ? lo<=steps && steps<hi : abs(abs(z)-steps)<spacing*.45) && lane>0) {
+        if(abs(abs(z)-.254)<spacing*.45 && lane>0) {
           if(lane%2===0)tree(x,z,.022);
-          if(porto) {
-            const y=height(x,z);
-            put('terrace',0xd0b48e,x,y-.006,z,.047,.013,hi-lo,angle(side,z));
-            if(lane%2)parasol(x,z,y+.001,lane);
-          }
           continue;
         }
         if(lane>0 && i%4===1 && q<.27) { tree(x,z,.023);continue; }
         const d=lane===0?(porto ? .032 : .037):.039+.008*sample(i+side,lane);
         const levels=front?2+Math.floor(q*1.8):2+Math.floor(q*2.8);
         const floors=levels+(porto&&side<0&&!front?1:0)+(lj&&lane===0?1:0);
-        if(porto && side>0 && lane>0 && hi-lo>.058) {
-          // Twin ridges on a whitewashed port lodge, with the gables
-          // turned towards the river and a line of high clerestory panes.
-          const y=height(x,z),top=y+.027+.009*q,run=(hi-lo)*.24;
-          const a=angle(side,z)+PI/2;
-          put('house',q>.5 ? 0xe3d4ba : 0xf6eedb,x,(top+y-.024)/2,z,run*4,top-y+.024,d,a);
-          for (const k of [-1,1]) {
-            const u=x+k*run*cos(a),v=z-k*run*sin(a);
-            put('terrace',cream,u,top,v,run*1.75,.008,d,a);
-            for(const g of [-1,1]) {
-              put('tiles',q>.51 ? 0x8a4636 : 0xb36746,u+g*run*.5*cos(a),top+.004,v-g*run*.5*sin(a),
-                hypot(run,.008),.002,d+.002,a,-g*Math.atan2(.008,run));
-            }
-            put('terrace',0x527175,u,top+.009,v,.005,.002,d*.46,a);
-          }
-          continue;
-        }
         house(side,x,z,d,(hi-lo)*.955,floors,q,lane===0 || i===0,angle(side,z));
       }
     }
   }
 
-  // Follow the steep streets on either side of the Douro. Walls step
-  // with the hillside and leave the stair landings open between blocks.
-  function hillside(side,dir) {
-    for(let lane=0;lane<6;lane++){
-      const offset=.113+.062*lane;
-      for(let i=0;i<34;i++) {
-        const z=dir*(.039+.018*i);
-        const x=bank(side,z)+side*offset;
-        if(hypot(x,z)>.53+.05*sin(lane*5))break;
-        if(pilar(x,z))continue;
-        const y=height(x,z);
-        const a=angle(side,z);
-        put('terrace',0xbea684,x,y-.007,z,.013,.015,.019,a);
-        put('terrace',0xe2cfab,x-side*.006,y+.001,z,.002,.003,.019,a);
-        if(i%7===3)lamp(x,z,y+.001);
-      }
-    }
-    // Long tiled port lodges on the Gaia bank contrast with the tighter
-    // Ribeira frontage. Follow the river bends out into the hillside.
-    for(let row=0;row<(rich?12:9);row++){
-      const lodge=side>0 && row%3!==0;
-      const spacing=lodge?.092:.063;
-      for(let i=0;i<20;i++){
-        const z=dir*(.04+(i+.5+.39*sin(row*7+dir))*spacing);
-        const q=sample(i+side*23,row+dir*37);
-        const x=bank(side,z)+side*(.095+.076*row+.014*sin(z*11+row*.62));
-        const r=hypot(x,z);
-        if(r<.573 || r>1.32-.28*q)continue;
-        if(q<.1+.35*(r-.57) || i%6===4 && row%4<3){
-          tree(x,z,.02+.018*q);
-          if(i%2)lamp(x+side*.023,z);
-          continue;
-        }
-        const a=angle(side,z)+.13*sin(row*1.9+z*9),w=.042+.014*q,d=spacing*(.72+.2*q);
-        const y=height(x,z),top=y+(lodge?.026:.037+.04*q);
-        const c=site.walls[Math.floor(q*site.walls.length)];
-        put('house',lodge?0xd2b387:c,x,(top+y-.023)/2,z,w,top-y+.023,d,a);
-        put('terrace',cream,x,top,z,w+.002,.002,d+.002,a);
-        const tile=site.tile[Math.floor(sample(i+17*dir,row*side)*site.tile.length)];
-        if(q>.77 && !lodge){
-          put('terrace',0x8c8983,x,top+.003,z,w,.005,d,a);
-          put('terrace',cream,x,top+.008,z,.022,.011,.016,a);
-          continue;
-        }
-        const rise=w*(lodge?.17:.19+.15*q);
-        for(const k of [-1,1]){
-          put('tiles',tile,x+k*w*.25*cos(a),top+rise*.5,z-k*w*.25*sin(a),
-            hypot(w*.5,rise)+.001,.003,d+.003,a,-k*Math.atan2(rise,w*.5));
-        }
-        if(i%3===0)lamp(x-side*.033,z);
+  // Quay trees and lamps frame the mapped streets climbing to the ridge.
+  function promenade(side,dir) {
+    // Mooring steps and port cellars along the wider lower quay.
+    if(side>0 && dir>0)for(let i=0;i<4;i++){
+      const z=.567+.051*i, a=angle(side,z);
+      const x=bank(side,z)+.034, y=height(x,z), top=y+.014+i*.003;
+      const turn=a+PI/2, span=.04;
+      put('house',i%2?0xe4ceac:0xeedcc3,x,(top+y-.047)/2,z,span,top-y+.047,.042,turn);
+      for (const k of [-1,1]) {
+        const u=x+k*.01*cos(turn),v=z-k*.01*sin(turn);
+        for(const g of [-1,1]) put('tiles',i%2?0x9f4433:0xc67445,
+          u+g*.005*cos(turn),top+.003,v-g*.005*sin(turn),.012,.002,.044,turn,-g*.5);
+        put('terrace',0x63878c,u,top+.006,v,.003,.002,.034,turn);
       }
     }
     for(let i=0;i<42;i++){
       const z=dir*(.186+.018*i);
       const x=bank(side,z)+side*.048;
+      if(side>0 && dir>0 && z>.54 && z<.75)continue;
       if(i%3===0)tree(x,z,.013+sample(i,dir)*.006);
       if(i%5===0)lamp(x-side*.009,z);
     }
@@ -442,7 +382,7 @@ export function bridgeTown(id,street) {
       embankment(side,dir);
       if(porto){
         ribeira(side,dir);
-        hillside(side,dir);
+        promenade(side,dir);
       }
     }
   }

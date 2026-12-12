@@ -118,6 +118,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
+      floodplain: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
@@ -388,6 +389,7 @@ export class LandmarkWorld {
     }
     this.index = index;
     this.needsNeighbors = true;
+    this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));

@@ -22,7 +22,8 @@ const cities = {
   burj_khalifa:[25.1972,55.2744], bayterek:[51.1284,71.4305],
   tirana:[41.328,19.819], madrid:[40.4138,-3.6921], plovdiv_theatre:[42.147,24.751],
   sarajevo:[43.86,18.431], narikala:[41.688,44.809], tunis:[36.87,10.345],
-  riga_centre:[56.947,24.107], zadar_forum:[44.115,15.224]
+  riga_centre:[56.947,24.107], zadar_forum:[44.115,15.224],
+  porto_bridge:[41.1399,-8.60945], taj_mahal:[27.171,78.04215]
 };
 const cache='.cache/district-tiles';
 fs.mkdirSync(cache,{recursive:true});

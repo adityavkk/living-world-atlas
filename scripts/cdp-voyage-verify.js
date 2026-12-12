@@ -766,7 +766,9 @@ async function checkAtlasPlaces(cdp) {
         const title = document.querySelector('.lw-card-title').getBoundingClientRect();
         const tag = document.querySelector('.lw-card-top').getBoundingClientRect();
         const widths = actions.map(el => el.getBoundingClientRect().width);
-        const balanced = actions.length !== 3 || Math.max(...widths) - Math.min(...widths) <= 1;
+        const balanced = Math.max(...widths) - Math.min(...widths) <= 1;
+        const expected = pin.dataset.vignetteId === 'us_gumbo' ? 'card-sound,card-next' : 'card-visit,card-sound,card-next';
+        const relevant = actions.map(el => el.dataset.lwAction).join(',') === expected;
         const tools = ['next-undiscovered','toggle-spread'].map(name =>
           document.querySelector('.lw-toolbar [data-lw-action="'+name+'"]'));
         const reachable = tools.every(el => {
@@ -776,7 +778,7 @@ async function checkAtlasPlaces(cdp) {
             b.width >= 44 && b.height >= 44 && b.left >= 0 && b.right <= innerWidth &&
             el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
         });
-        const usable = reachable && balanced && title.top - tag.bottom <= 8 && [...actions, close].every(el => {
+        const usable = relevant && reachable && balanced && title.top - tag.bottom <= 8 && [...actions, close].every(el => {
           const b = el.getBoundingClientRect();
           return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
             el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
@@ -785,7 +787,7 @@ async function checkAtlasPlaces(cdp) {
           clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
       })()`);
       console.log('[Story caption and controls]', width, story);
-      if (story.id !== id || !story.usable || story.buttons < 3 || story.clearance < 5) {
+      if (story.id !== id || !story.usable || story.clearance < 5) {
         throw Error('Clipped story actions or misplaced caption on ' + id);
       }
     }

@@ -298,7 +298,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     (adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
     !mountain && !dry && !savanna && (
       /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId))));
-  const plaza = !setting && !customCoast && !vigan && !mountainTown && !bock && !lekki && !bratislava && !yerevan && !modern && !/maputo central/i.test(landmark.name) && modelId !== 'pagoda_temple' && !urbanMosque && !adobe && !coast && !dry && !mountain && !savanna && (town ||
+  const plaza = !agra && !setting && !customCoast && !vigan && !mountainTown && !bock && !lekki && !bratislava && !yerevan && !modern && !/maputo central/i.test(landmark.name) && modelId !== 'pagoda_temple' && !urbanMosque && !adobe && !coast && !dry && !mountain && !savanna && (town ||
     /temple|mahal|mosque|pagoda|plaza|parthenon/.test(modelId));
   const seaLevel = setting ? setting.datum : island?.garden ? .01216 : rivers ? level-.00042 : castle ? castle.datum : monaco ? -.034 : mapped==='bruges' ? .017 : bock ? .013 : channel ? level-0.0004 : waterBase ? level + 0.00016 : 0.0003;
   const phase = random() * Math.PI * 2;
@@ -662,7 +662,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const basaltEdge = island?.garden && new THREE.Color(0x302f35);
   const volcanicSoil = (volcanicId || volcano) && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
-  const segments = tidal?.segments?.(quality) ?? ((waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
+  const segments = tidal?.segments?.(quality) ?? ((waterways || island?.garden || agra) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
   const terrain = new THREE.PlaneGeometry(5.6, 5.6, segments, segments);
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
@@ -1138,7 +1138,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   if (bock) alzetteQuays(street);
   if (paris) champDeMars(street);
   const traffic = town && !customCoast && !pacific && !mountainTown && !lekki ? streetLife({...street,corridors}) : null;
-  if (town && !riga && !customCoast && !mountainTown && !townWater.has(mapped) && !bock && !lekki && sea && !site && !wharf && mapped !== 'burj_khalifa') waterfrontLife(street);
+  if (town && !agra && !riga && !customCoast && !mountainTown && !townWater.has(mapped) && !bock && !lekki && sea && !site && !wharf && mapped !== 'burj_khalifa') waterfrontLife(street);
   const crossers = mapped === 'shibuya' ? scramble(street) : null;
   const walkers = site?.bridge ? bridgeWalkers(modelId,street) : null;
   let balkanMotion;
@@ -1153,7 +1153,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   else if (site?.oldQuay) oldQuayStreets(modelId,street);
   else if (wharf) wharfTown(townId,street);
   else if (quarter) neighborhoodStreets(quarter,street);
-  else if (town && !customCoast && !kl && !mountainTown && !townWater.has(mapped) && !lekki && !bock) publicSquare(street);
+  else if (town && !agra && !customCoast && !kl && !mountainTown && !townWater.has(mapped) && !lekki && !bock) publicSquare(street);
   if (forest || kakadu || /gishora/i.test(landmark.name)) understory({...street,habitat});
   const lamps = lampGlow(group, kinds.get('streetlight'), height, sea ? seaLevel : -Infinity, time);
 

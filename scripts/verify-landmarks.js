@@ -516,6 +516,10 @@ function checkLandscape(landmark, country, model, label) {
     }
     const city = landscape.group.getObjectByName('mappedDistrict');
     assert(city?.userData.facadeTriangles > 0 && city.userData.roadTriangles > 0, label + ' missing mapped streets or roofs');
+    if (['porto_bridge','taj_mahal'].includes(landscape.mapped)) {
+      const {facadeTriangles,roadTriangles}=city.userData;
+      assert(facadeTriangles > 1000 && roadTriangles > 150,label+' missing riverside street network');
+    }
     assert(!mappedSites.has(landscape.mapped), label + ' duplicate district');
     mappedSites.add(landscape.mapped);
     if (['burj_khalifa','petronas_towers','bayterek','brandenburg_gate'].includes(landscape.mapped)) {
@@ -771,7 +775,7 @@ function checkLandscape(landmark, country, model, label) {
     for(let i=0;i<=32;i++){
       const t=i/32;
       assert(Math.abs(ground(-.436*t,-.294*t)-.0085)<.0005,label+' fort across water or unsupported');
-      assert(ground(-.436*t,-.35-.139*Math.sin(.436*t*2.9))<0,label+' missing Yamuna');
+      assert(ground(-.436*t,yamuna(-.436*t))<0,label+' missing Yamuna');
     }
     for (const z of [0.083, 0.22, 0.42]) {
       assert(Math.abs(landscape.heightAt(0, z) - 0.0085) < 0.0005, label + ' buried garden');
@@ -1037,7 +1041,7 @@ corner.add(.039,.208,.011,.013,.091);
 const across=corner.finish(new Map());
 assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift the camera');
 assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
-assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
+assert.equal(mappedSites.size, 45, 'Unexpected district coverage ' + [...mappedSites]);
 assert.deepEqual(reliefs.globe,reliefs.diorama);
 assert.equal(reliefs.globe.size,54,'Missing location-specific terrain');
 assert.equal(reliefGeometry.size,reliefs.globe.size,'Different sites share the same cached relief');

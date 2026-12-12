@@ -17,8 +17,9 @@ export function douroHalfWidth(z) {
 // The Taj stands on the outer bank of the southward bend. Keep the
 // upstream reach behind Agra Fort and turn north past the guest house.
 export function yamuna(x) {
-  return -.311 - .167 * smoothstep(-x, -.06, .32)
-    - .28 * smoothstep(-x, .58, .99) + .13 * smoothstep(-x, 1.03, 1.4)
-    - .30 * smoothstep(x, .14, .83) + .18 * smoothstep(x, .83, 1.24)
+  return -.309 - .167 * smoothstep(-x, -.035, .295)
+    - .36 * smoothstep(-x, .47, .76) + .39 * smoothstep(-x, .77, 1.09)
+    - .30 * smoothstep(-x, 1.09, 1.5)
+    - .32 * smoothstep(x, .06, .63) + .19 * smoothstep(x, .64, 1.17)
     - .25 * smoothstep(x, 1.24, 1.67);
 }

@@ -268,7 +268,7 @@ export function tajGanj(place,height) {
     }
     // The two sides have different street widths. Narrow market plots
     // follow the inner bend. Larger compounds open onto the outer lanes.
-    const widths=s<0?[.054,.086,.045,.065,.08,.047]:[.068,.045,.083,.055,.053,.079];
+    const widths=s<0?[.054,.086]:[.068,.045];
     let edge=.362;
     const bend=z=>.032*sin(8*z+s)+.014*sin(15*z-.8*s);
     // A cross street runs from the walk to the market. Short runs of
@@ -360,28 +360,18 @@ export function tajGanj(place,height) {
       }
     }
   }
-  // Fold the outer lanes around the gardens. Low parapets, groves and
-  // small farmsteads continue beyond the denser bazaar plots.
-  for(const s of sides)for(let i=0;i<20;i++){
-    const x=s*(.045+i*.065);
-    const shore=yamuna(x);
-    for(let j=0;j<24;j++){
-      const z=shore+.18+.059*j+.012*rand();
-      const u=x+.012*sin(9*z+i*.45);
-      if(Math.abs(u)<.86 && z<.85)continue;
-      const reach=Math.hypot(u,z-.2)+.082*sin(12*u+6*z);
-      if(reach>1.36 || rand()<1.48*(reach-.86))continue;
-      const a=.29*sin(8*u-4*z);
-      if(rand()<.34+.35*sin(i*2+j*.73)){
-        shadeTree(u,z,.019+.018*rand());
-        shadeTree(u+.024,z+.022,.018+.007*rand());
-        continue;
-      }
-      const y=height(u,z),h=.018+.019*rand();
-      const wall=pick([0xd4a76b,0xc48f67,0xe4bd93,0xba7044,0xefdaa7]);
-      box(wall,u,z,y-.006,.049,.04,h+.006,a,'house');
-      box(pick([0xe2c091,0xb77851,0xdfa887,0xf2d9b2]),u,z,y+h,.051,.042,.002,a);
-      if(j%3===0)box(wall,u+.009,z-.008,y+h+.002,.023,.016,.009,a);
+  // Bracket the cross streets with roadside groves, clay pots and
+  // small lamp stands. Irregular planting follows the outer bank.
+  for(const s of sides) {
+    for(let i=0;i<66;i++) {
+      const x=s*(.72+.48*rand()), z=yamuna(x)+.15+.12*rand();
+      shadeTree(x,z,.014+rand()*.025,i%7===1);
+    }
+    for(let i=0;i<11;i++) {
+      const x=s*(.39+.036*i), z=(s<0?.36:.254)+.019;
+      post(umber,x,z,.008,.001,.021);
+      box(amber,x,z,.028,.003,.004,.004,0,'streetlight');
+      post(rose,x+.005,z,.009,.002,.004);
     }
   }
   // On the far bank, orchard belts follow the Yamuna. Leave a view

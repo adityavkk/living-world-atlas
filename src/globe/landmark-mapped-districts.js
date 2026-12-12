@@ -1,3 +1,4 @@
+import { douro, douroHalfWidth, yamuna } from './river-courses.js';
 import { northernLot } from './landmark-northern-streets.js';
 import { reservedQuarter } from './landmark-market-streets.js';
 import { townPlans, townStyles, townRoof } from './landmark-town-roofs.js';
@@ -13,6 +14,7 @@ import data from '../data/districts.json' with { type: 'json' };
 // Leave its quays, approach roads and market squares clear on all sides.
 const plans = {
   ...townPlans,
+  taj_mahal:['Taj Ganj',.16],
   shibuya:['Tokyo',.198],taipei_101:['Taipei',.215],kuwait_towers:['Gulf',.215],
   pristina:['Pristina',.214],lviv_rynok:['Ruthenian',.183],
   prizren_bridge: ['Balkan',.53], skopje_bridge:['Macedonian',.54], chisinau_park:['Moldovan',.20],
@@ -27,6 +29,7 @@ const plans = {
 // no height, and rise of the hipped roof. Flat roofs get parapets instead.
 const styles = {
   ...townStyles,
+  'Taj Ganj':[[0xe9b16b,0xc28d62,0xe3c49b],[0xeaaf84,0xb8754f,0xe4cc9a],2,0],
   Tokyo:[[0x547289,0x95a8aa,0x474969],[0x405c6e,0x9da1a8,0x606068],10,0],
   Taipei:[[0x408586,0x839786,0xc58970],[0x606a7d,0xc8b589,0x71898a],8,0],
   Gulf:[[0xd8b878,0x7aabad,0x818caa],[0xe5d4bc,0xc1905f,0x9e9874],12,0],
@@ -168,7 +171,18 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const unit=key==='nicosia_walls'?.00103:.00155;
   const [walls,roofs,storeys,roofRise]=styles[style];
   const glass=['KL','Astana','Dubai','Tokyo','Taipei','Gulf'].includes(style);
-  const {blocks,paths}=data.cities[key];
+  // The bridge spans the river from north to south along the model X
+  // axis. Rotate streets and footprints together, preserving winding.
+  const porto=key==='porto_bridge', agra=key==='taj_mahal';
+  function orient(row) {
+    const out=[row[0]];
+    for(let i=1;i<row.length;i+=2)out.push(row[i+1],-row[i]);
+    return out;
+  }
+  const source=data.cities[key];
+  const blocks=porto?source.blocks.map(orient):source.blocks;
+  const paths=porto?source.paths.map(orient):source.paths;
+  const offset=agra?.54:0;
   const xyz=[], colors=[], uv=[], indices=[];
   const tint=new THREE.Color();
   function vertex(x,y,z,u=0,v=-1) {
@@ -181,6 +195,18 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
   const open=(x,z)=> {
     const r=hypot(x,z);
     if(r<inner || r>outer || reservedQuarter(key,x,z) || (sea && height(x,z)<seaLevel+.002)) return false;
+    if (porto) {
+      const bank=abs(x-douro(z))-douroHalfWidth(z);
+      if(bank<(abs(z)<.54?.105:.042) || abs(z)<.025 && abs(x)<.59) return false;
+      if(x>.156 && x<.43 && abs(z+.217)<.13) return false;
+    }
+    if (agra) {
+      // Keep the paired gardens, western fort, procession route and stalls.
+      if(z<yamuna(x)+.132 || x<-.16 && x>-.7 && z<-.105) return false;
+      if(abs(x)<.525 && z<.79 || abs(x)<.085 && z<.884) return false;
+      if(abs(abs(x)-.6)<.103 && abs(z-(x<0?.237:.386))<.09) return false;
+      if(abs(x)<.795 && abs(z-(x<0?.36:.254))<.023) return false;
+    }
     if ((key==='prizren_bridge'||key==='skopje_bridge') && z>0 && abs(x)<.105) return false;
     if (key==='petersburg' && (abs(x)<.45 && z<.35 && z>-.59 || abs(x)<.77 && z<-.35 && z>-.92)) return false;
     if (key==='belgrade_fort' && (x<-.18 || z<-.25)) return false;
@@ -206,7 +232,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     let x=0,z=0,low=Infinity,high=-Infinity;
     const polygon=[];
     for(let j=1;j<row.length;j+=2) {
-      const a=row[j]*unit,b=row[j+1]*unit;
+      const a=row[j]*unit,b=row[j+1]*unit+offset;
       if(!open(a,b)) break;
       const h=height(a,b);
       low=min(low,h); high=max(high,h); x+=a;z+=b;
@@ -230,7 +256,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     const mixed=style==='Tokyo'||style==='Taipei'||style==='Gulf';
     const hint=row[0]>5 ? row[0]*unit : (mixed?.29+seed**5*1.89:.45+seed*.98)*storeys*.007;
     const skyline=glass ? min(.265,.02+hint*.72) : min(.092,hint);
-    const cap=key==='nicosia_walls'?.003+.005*seed:key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
+    const cap=agra?.041:porto?(x>0?.038:.056):key==='nicosia_walls'?.003+.005*seed:key==='minsk' && z>.082 && r<.33?.021:style==='rauma_town'?.024:style==='thimphu'?.042:glass && style!=='Gulf' && abs(azimuth)<.81 ? .026+.034*r : style==='Tokyo' ? .128 : .3;
     // Mostly 3–6 storeys around the campus. Reserve the tallest accents
     // for a few detached sites so the cathedral remains the skyline anchor.
     const limit=style==='Pristina' ? .025+.019*seed+.031*seed**24 : cap;
@@ -240,7 +266,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     districtLot(x,z,min(.055,w),min(.055,d),roof+roofRise);
     const tower=glass && towerProfile(style,polygon,x,z,seed,roof,high);
     const top=tower?.podium ?? roof;
-    const floors=max(1,round((top-bottom)/.0067));
+    const floors=max(1,round((top-bottom)/(porto?.0095:.0067)));
     const k=round(seed*2);
     tint.setHex(walls[k]).multiplyScalar(.82+.26*seed);
     const phase=Math.floor(x*900+z*524);
@@ -267,6 +293,20 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
     if (!townPlans[key] || style==='Equatorial') frontage(style,polygon,top,high,seed,{put,quality,r});
+    if(agra && r<.94 && w>.008 && d>.008) {
+      const trim=seed>.7?0xefcb89:0xf7dfad;
+      for(let j=0;j<n;j++) {
+        const a=polygon[j],b=polygon[(j+1)%n],len=a.distanceTo(b);
+        if(len>.004) put('terrace',trim,(a.x+b.x)/2,top+.001,(a.y+b.y)/2,len,.002,.0013,
+          Math.atan2(a.y-b.y,b.x-a.x));
+      }
+      if(n===4 && seed>.62) put('house',trim,x,top+.003,z,.8*w,.006,.72*d);
+      else if(n===4 && seed<.28) put('terrace',0x397881,x,top+.001,z,w*.73,.002,.64*d);
+      else if(n===7 && seed>.38) {
+        put('trunk',0x694c30,x,high+.012,z,.0016,.028,.0016);
+        put('crown',0x54854c,x,high+.028,z,.009,.011,.01);
+      }
+    }
     if(tower) tower.draw({vertex,indices,xyz,tint,put,phase});
     if(style==='Tunisian' && r<.70){
       // Whitewashed roof terraces and cobalt shutters along the cliff.
@@ -359,7 +399,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     const halfWidth=.49*unit*row[0];
     tint.setHex(row[0]<6 ? 0xa59079 : 0x6d6c69);
     for(let i=3;i<row.length;i+=2) {
-      const x=row[i-2]*unit,z=row[i-1]*unit,dx=row[i]*unit-x,dz=row[i+1]*unit-z;
+      const x=row[i-2]*unit,z=row[i-1]*unit+offset,dx=row[i]*unit-x,dz=row[i+1]*unit+offset-z;
       const len=hypot(dx,dz);
       if(len<.001 || len>2)continue;
       const a=-dz*halfWidth/len,b=dx*halfWidth/len,count=Math.ceil(len/.014);

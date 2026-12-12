@@ -74,6 +74,10 @@ export class LandmarkFlight {
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
+    // A wide floodplain chart covers the entire river basin. Close on
+    // the central reach before looking through the clouds at its banks.
+    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,1.90,2.12));
+    camera.zoom = 1 + 2.2 * closeReach;
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep
@@ -81,6 +85,12 @@ export class LandmarkFlight {
     camera.near = Math.min(origin.near, .3 * (camera.position.length() - GLOBE_RADIUS));
     camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    // The garden axis sits south of the river. Frame the bend across
+    // the upper third as the local camera opens onto that same reach.
+    if (closeReach > 0) {
+      camera.projectionMatrix.elements[9] -= .44 * closeReach;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     if (back <= 0) return;
     // Stay above the sphere even when the selected site is antipodal.
     const from = camera.position.clone().normalize();
