@@ -1,3 +1,5 @@
+import * as living from './living-landscapes.js';
+import * as regional from './regional-sites.js';
 import * as coastal from './coastal-heritage.js';
 import * as americas from './bespoke-americas.js';
 import * as asia from './bespoke-asia.js';
@@ -8,6 +10,8 @@ import * as nature from './archetypes-nature.js';
 import * as architecture from './archetypes-architecture.js';
 
 export const BESPOKE_BUILDERS = {
+  ...regional.builders,
+  ...living.builders,
   ...coastal.builders,
   ...americas.builders,
   ...asia.builders,
@@ -22,6 +26,8 @@ export const ARCHETYPE_BUILDERS = {
 };
 
 export const REGIONAL_RULES = [
+  ...regional.rules,
+  ...living.rules,
   ...coastal.rules,
   ...americas.rules,
   ...asia.rules,

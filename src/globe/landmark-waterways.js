@@ -2,10 +2,15 @@ import * as THREE from 'three';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 const { abs, sin, max } = Math;
+// Open out the great curtain horizontally in the full-scale landscape.
+// The same local axes drive the sculpture, plateau, mist and upstream reach.
+export const zambeziScale = new THREE.Vector3(2.55, 0.59, 1);
 
 // Two surfaces are needed at the falls. The low channel flows out through
 // the gorge and a ribbon of upstream water feeds the brink from the plateau.
 export function fallsRelief(x, z, waves, ground, victoria, gorge, form) {
+  // Keep the downstream slot narrow while the main fall spans the plateau.
+  if (victoria) x /= lerp(zambeziScale.x, 1, smoothstep(z, 0.072, 0.26));
   const spread = smoothstep(z, 0.14, 0.46);
   const bend = spread * (0.094 * sin(z * 14) + 0.046 * waves);
   const width = 0.028 + spread * (0.02 + 0.009 * sin(z * 55));
@@ -23,7 +28,7 @@ export function fallsRelief(x, z, waves, ground, victoria, gorge, form) {
   const plate = lerp(front, max(ground, shoulder), edge);
   const y = lerp(plate, max(rear, ground + 0.018), upstream);
   if (gorge && z < 0) return lerp(-0.016, y, smoothstep(abs(x - 0.051 * sin(12 * z) * upstream), 0.019, 0.064));
-  return y;
+  return victoria ? lerp(y * zambeziScale.y, y, smoothstep(z, 0.11, 0.44)) : y;
 }
 
 export function zambezi(group, put, height, random, quality) {
@@ -53,6 +58,7 @@ export function zambezi(group, put, height, random, quality) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const river = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.33 }));
+  river.scale.copy(zambeziScale);
   river.receiveShadow = true;
   group.add(river);
 
@@ -60,16 +66,16 @@ export function zambezi(group, put, height, random, quality) {
   for (let i = 0; i < (quality ? 200 : 80); i++) {
     const side = i % 2 ? 1 : -1;
     const z = 0.134 - random() * 0.56;
-    const x = side * (0.131 + random() * 0.136) - 0.038 * sin(z * 12);
+    const x = (side * (0.131 + random() * 0.136) - 0.038 * sin(z * 12)) * zambeziScale.x;
     const y = height(x, z);
-    if (y < 0.045 || (y > 0.153 && y < 0.173)) continue;
-    const r = 0.008 + random() * 0.016;
+    if (y < 0.029 || (y > 0.09 && y < 0.102)) continue;
+    const r = 0.006 + random() * 0.009;
     put('crown', i % 3 ? 0x2c653a : 0x517c36, x, y + r * 0.16, z, r, r * 1.12, r);
   }
 
   // One small, instanced spray pass. Use a soft radial falloff without a
   // texture, and let the rock face occlude the mist on the reverse view.
-  const count = quality ? 84 : 36;
+  const count = quality ? 146 : 64;
   const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     vertexShader: `varying vec2 v;
@@ -89,8 +95,8 @@ export function zambezi(group, put, height, random, quality) {
     for (let i = 0; i < count; i++) {
       const age = (i * 0.633 + time * (0.29 + 0.046 * (i % 4))) % 1;
       const x = sin(i * 4.17) * 0.089 + age * 0.02;
-      const size = 0.085 * sin(age * Math.PI);
-      matrix.makeScale(size, size, size).setPosition(x, 0.017 + age * age * 0.108, 0.036 + 3.6 * x * x);
+      const size = 0.063 * sin(age * Math.PI);
+      matrix.makeScale(size, size, size).setPosition(x * zambeziScale.x, 0.012 + age * age * 0.076, 0.036 + 3.6 * x * x);
       mist.setMatrixAt(i, matrix);
     }
     mist.instanceMatrix.needsUpdate = true;

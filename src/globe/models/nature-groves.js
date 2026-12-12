@@ -12,7 +12,7 @@ const stands = [
   [[0.066, -0.044, 0.78, 0.61], [-0.019, -0.031, 0.87, 0.72], [-0.079, 0.04, 0.46, 0.42]]
 ];
 
-function addBaobab(ctx, x, z, height, width) {
+export function addBaobab(ctx, x, z, height, width) {
   const y = level => 0.013 + height * (level - 0.013);
   addCyl(ctx, 0.042 * width, 0.052 * width, 0.038 * height, 9, 'adobe', x, y(0.013), z);
   addCyl(ctx, 0.038 * width, 0.042 * width, 0.082 * height, 9, 'adobe', x, y(0.051), z);

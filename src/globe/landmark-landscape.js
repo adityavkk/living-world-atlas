@@ -1,9 +1,11 @@
 // An illustrated setting for the sculptures. Heights are in the same local
 // units as the builders, not surveyed elevations or real building footprints.
 import { addWildlife } from './landmark-wildlife.js';
-import { fallsRelief, zambezi, harborFront } from './landmark-waterways.js';
+import { fallsRelief, zambezi, zambeziScale, harborFront } from './landmark-waterways.js';
 import { underwaterSetting } from './landmark-underwater.js';
-import { districtStyle, addDistrict } from './landmark-districts.js';
+import { siteProportions } from './models/site-forms.js';
+import { laoValley, alongMekong, norwegianCoast } from './landmark-valleys.js';
+import { districtStyle, addDistrict, parisStreets } from './landmark-districts.js';
 import { backdrops } from './landmark-backdrops.js';
 import * as THREE from 'three';
 import { resolveLandmarkPlinthBiome } from './landmark-models.js';
@@ -56,16 +58,18 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const bounds = foot?.geometry?.boundingBox;
   const disc = foot?.geometry?.type === 'CylinderGeometry' && bounds &&
     bounds.max.x * foot.scale.x > 0.11 && abs(foot.position.y) < 0.0001 && bounds.max.y * foot.scale.y < 0.034;
-  const level = disc ? bounds.max.y * (foot.matrixAutoUpdate ? foot.scale.y : foot.matrix.elements[5]) * sculpture.scale.y : 0;
+  const victoria = modelId === 'victoria_iguazu_falls';
+  const riseScale = victoria ? zambeziScale.y : 1;
+  const level = disc ? riseScale * bounds.max.y * (foot.matrixAutoUpdate ? foot.scale.y : foot.matrix.elements[5]) * sculpture.scale.y : 0;
   const material = disc ? foot.material.name : '';
-  const waterBase = ['turquoise', 'oceanDeep', 'glacierDeep'].includes(material);
-  const soil = ['emerald', 'olive', 'savannaGrass', 'sandLight', 'forestDark', 'steppeGrass', 'snow'].includes(material);
+  const waterBase = modelId === 'korgalzhyn' || ['turquoise', 'oceanDeep', 'glacierDeep'].includes(material);
+  const soil = disc && !waterBase && modelId !== 'grand_canyon';
   // The turntable needs a self-contained foot. In the explorer, replace
   // its flat caps with the continuous terrain and animated water surfaces.
   const caps = [];
   if (disc && (waterBase || soil)) {
     caps.push(foot);
-    if (waterBase) for (const layer of [...sculpture.children]) {
+    if (waterBase) for (const layer of sculpture.children.slice(1)) {
       const box = layer.geometry?.boundingBox;
       if (layer.geometry?.type === 'CylinderGeometry' && box?.max.x >= 0.065 &&
           layer.position.y < 0.018 && box.max.y < 0.01 &&
@@ -78,17 +82,31 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     for (const letter of landmark.name) seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619);
   }
   const random = seededRandom(seed);
-  const victoria = modelId === 'victoria_iguazu_falls';
   const falls = victoria || modelId === 'waterfall_canyon';
   const zambianBank = victoria && country.iso2 === 'ZM';
-  const bearing = zambianBank ? -0.76 : model.isBespoke ? 0.38 : (random() < 0.5 ? -1 : 1) * (0.08 + random() * 0.65);
-  const tilt = zambianBank ? 14 : model.isBespoke ? 0 : random() * 15 - 2;
+  const bearing = zambianBank ? -0.9 : victoria ? 0.29 : model.isBespoke ? 0.38 : (random() < 0.5 ? -1 : 1) * (0.08 + random() * 0.65);
+  const tilt = zambianBank ? 11 : victoria ? 3 : model.isBespoke ? 0 : random() * 15 - 2;
   const relief = model.isBespoke ? 1 : 0.74 + random() * 0.56;
   const foliage = model.isBespoke ? 1 : 0.63 + random() * 0.47;
   const polar = /arctic|polar/.test(biome);
   const adobe = modelId === 'adobe_citadel';
   const dry = /desert|dunes/.test(biome) || (adobe && biome === 'alpine');
+  const luang = modelId === 'pagoda_temple' && model.form === 6;
+  const mekong = luang || (country.iso2 === 'LA' && modelId === 'pagoda_temple' && model.form === 7);
+
   const upland = model.variant === 'upland' && waterBase;
+  const banks = [];
+  if (upland) {
+    const { width, rise, depth } = siteProportions(modelId, model.form);
+    for (const child of sculpture.children) {
+      const bank = child.userData.lakeBank;
+      if (bank) {
+        const { x,z,r } = bank;
+        banks.push({ x: x * width, z: z * depth, rx: r * width, rz: r * depth * 1.38, top: (0.011 + r * 0.41) * rise });
+      }
+      if (bank || child.userData.lakeRipple) caps.push(child);
+    }
+  }
   const alpine = model.variant?.startsWith('alpine_');
   const norwegian = modelId === 'geiranger' || modelId === 'lofoten';
   const mountain = norwegian || !dry && (polar || biome === 'alpine');
@@ -118,7 +136,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const group = new THREE.Group();
   const river = paris || agra || /giza_pyramids|karnak_temple|abu_simbel|st_basils/.test(modelId);
   const bay = /christ_redeemer|statue_liberty|golden_gate|table_mountain/.test(modelId);
-  const sea = coast || canyon || river || bay;
+  const sea = mekong || coast || canyon || river || bay;
   const density = [0.48, 0.8, 1][quality];
   const style = districtStyle(country, landmark, modelId, biome);
   const windows = { value: 0 };
@@ -134,7 +152,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
     if (paris) y *= 0.145;
     if (urbanMosque) y *= dry ? 0.51 : 0.14;
-    if (style === 'blue') {
+    if (mekong) {
+      y = laoValley(x, z, waves, y, luang);
+    } else if (style === 'blue') {
       y += (0.104 * smoothstep(-z, 0.1, 0.56) + 0.159 * ridge) * (0.92 + 0.34 * waves);
     } else if (river) {
       const offset = paris || agra ? 0.315 : modelId === 'st_basils' ? 0.415 : 0.327;
@@ -161,11 +181,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       y = lerp(-0.014, max(y + 0.015 + 0.042 * foothills, mesa),
         smoothstep(delta, 0.018, 0.036 + 0.042 * foothills));
     } else if (norwegian) {
-      const bend = smoothstep(abs(z), 0.13, 0.75) * 0.122 * sin(z * 8);
-      const reach = modelId === 'lofoten' ? 0.205 : 0.068;
-      const ledge = abs(x - bend) - reach - 0.094 * max(z, 0) + 0.028 * waves;
-      const rock = 0.082 + 0.04 * waves + 0.037 * cos(35 * z);
-      y = lerp(-0.019, max(y, rock), smoothstep(ledge, -0.009, 0.16));
+      y = norwegianCoast(x, z, waves, y, modelId === 'geiranger');
     } else if (upland) {
       // Extend the valley through the foreground. The sides rise into the
       // carved hills so that the lake follows the basin instead of a disc.
@@ -173,6 +189,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       const contour = max(shore, -z - 0.031 + 0.021 * waves);
       const moraine = 0.038 + 0.022 * waves + 0.038 * smoothstep(-z, 0.12, 0.31);
       y = lerp(-0.019, max(y, moraine), smoothstep(contour, -0.018, 0.074));
+      if (r < 0.21) for (const bank of banks) {
+        const d = hypot((x - bank.x) / bank.rx, (z - bank.z) / bank.rz);
+        y = max(y, lerp(bank.top, -0.012, smoothstep(d, 0.44, 1.69)));
+      }
     } else if (falls) {
       y = fallsRelief(x, z, waves, y, victoria, model.variant === 'gorge', model.form);
     } else if (seafront && !bridge && !port) {
@@ -212,8 +232,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       // Slopes continue out of the former turntable rim. Preserve the
       // central valley floor and blend into the distant ridges unevenly.
       const apron = smoothstep(r + 0.015 * waves, 0.089, 0.151);
-      const saddle = 0.008 + 0.037 * apron * (1 + 0.44 * waves);
+      const saddle = level + 0.037 * apron * (1 + 0.44 * waves);
       y = lerp(saddle, y, smoothstep(r, 0.17, 0.39));
+    } else if (mekong) {
+      y = lerp(level, y, smoothstep(r, 0.127, 0.169));
     } else if (disc && !waterBase && !canyon) {
       y = lerp(soil ? level + 0.00016 : min(0.008, level * 0.72), y, smoothstep(r, 0.16, 0.238));
     }
@@ -243,7 +265,10 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     }
     if (mountain) tint.lerp(snow, smoothstep(y + 0.028 * sin(28 * x + 13 * z), polar ? 0.02 : 0.23, polar ? 0.15 : 0.34));
     if (sea && y < seaLevel + (paris || agra ? 0.004 : 0.01)) tint.lerp(sand, 0.84);
-    if (soil) tint.lerp(foot.material.color, 1 - smoothstep(r + sin(x * 33 + phase) * cos(z * 51) * 0.028, 0.086, 0.29));
+    if (soil && !mekong && (!sea || y > seaLevel)) {
+      const falloff = r + sin(x * 33 + phase) * cos(z * 51) * 0.028;
+      tint.lerp(foot.material.color, 1 - smoothstep(falloff, 0.086, 0.29));
+    }
     tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
     tint.toArray(colors, i * 3);
   }
@@ -266,7 +291,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   terrain.computeVertexNormals();
   const ground = new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }));
   // Evaluate paths per fragment so they stay smooth even grazing the ground.
-  ground.material.customProgramCacheKey = () => plaza ? 'avenues' : 'outdoors';
+  ground.material.customProgramCacheKey = () => paris ? 'paris-avenues' : plaza ? 'avenues' : 'outdoors';
   ground.material.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz;');
@@ -280,6 +305,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
         vec3 gravel = mix(vec3(.58,.51,.39),vec3(.82,.76,.63),smoothstep(.010,.012,trail));
         diffuseColor.rgb = mix(diffuseColor.rgb,gravel,
           (1.-smoothstep(.013-edge,.013+edge,trail))*(1.-smoothstep(.36,.48,r)));` : ''}
+      ${paris ? parisStreets : ''}
       float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
       float grit = fract(sin(dot(floor(p*680.),vec2(13.14,94.23)))*1635.51)-.5;
       diffuseColor.rgb *= .98 + .042*detail + .14*grit*(1.-smoothstep(.0004,.002,length(fwidth(p))));`);
@@ -343,7 +369,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
       }
     }
   }
-  const wildlife = addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
+  const wildlife = modelId === 'korgalzhyn' ? null : addWildlife({ put, landmark, country, height, seaLevel, sea, bearing });
+  if (mekong) alongMekong(put, height, luang, random);
   if (harbor) harborFront(put, random, seaLevel);
   const spray = victoria ? zambezi(group, put, height, random, quality) : null;
   if (alpine) {
@@ -386,7 +413,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     const a = random() * Math.PI * 2, r = 0.186 + random() ** 1.55 * 1.57;
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
     if (sea && y < seaLevel + 0.008) continue;
-    if (victoria && z < 0 && abs(x + 0.038 * sin(z * 12)) < 0.15) continue;
+    if (paris && r >= 0.212) continue;
+    if (victoria && abs(x / zambeziScale.x + 0.038 * sin(z * 12)) < 0.15 && z < 0.145) continue;
     if (r < 0.35 && (abs(x) < 0.077 || abs(z) < 0.063 || r < 0.207)) continue;
     const size = (forest ? 1.78 : 1) * (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
     if ((dry && !urbanMosque) || polar || y > 0.215 || (mountain && random() < 0.21)) {
@@ -446,7 +474,12 @@ export function makeLandscape(landmark, country, model, quality = 2) {
 
   const birds = mountain || dry ? null : makeFlock();
   if (birds) group.add(birds.flock);
-  return { group, caps, biome, wildlife, bearing: pula ? 0.18 : modelId === 'geiranger' ? 0.14 : bearing, tilt: pula ? 5 : wildlife ? 8 : modelId === 'pagoda_temple' ? 0 : tilt, seafront, district: town ? style : null, heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
+  const startYaw = pula ? 0.18 : modelId === 'geiranger' ? 0.43 : mekong ? 0.36 :
+    modelId === 'mosque_minaret' && model.form === 6 ? 0.38 : bearing;
+  const startTilt = pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  return { group, caps, biome, wildlife, banks, mekong, groundLevel: disc && !canyon ? level : null, bearing: startYaw, tilt: startTilt,
+    seafront, district: town ? style : null,
+    heightAt: (x, z) => max(height(x, z), sea ? (canyon ? 0.0136 : seaLevel) : 0),
     update(seconds, night) {
       if (birds) {
         birds.flock.visible = !night;

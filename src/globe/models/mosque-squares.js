@@ -61,18 +61,70 @@ export function isfahan(ctx) {
     addCyl(ctx, 0.007, 0.008, 0.012, 8, 'windowAmber', x, 0.160, -0.021);
     addDome(ctx, 0.010, 1.5, 10, 5, 'cobalt', x, 0.172, -0.021);
     finial(ctx, x, 0.185, -0.021);
-    gallery(ctx, s * 0.091, 0.035, 6, 'sandstone', 'travertineLt', HALF_PI);
+    // Stop the arcades at the side entrances, clear of the palace terrace.
+    gallery(ctx, s * 0.091, -0.006, 2, 'sandstone', 'travertineLt', HALF_PI);
+    gallery(ctx, s * 0.091, 0.0875, 1, 'sandstone', 'travertineLt', HALF_PI);
     iwan(ctx, s * 0.072, -0.034, 0.032, 0.053);
     for (const z of [0.021, 0.078]) addTree(ctx, 'cypress', s * 0.044, 0.016, z, 0.49);
   }
-  // The timber terrace of Ali Qapu faces the smaller Lotfollah dome.
-  addBox(ctx, 0.034, 0.070, 0.049, 'adobe', -0.104, 0.014, 0.047);
-  addBox(ctx, 0.031, 0.035, 0.048, 'sandstone', -0.076, 0.014, 0.047);
-  for (let i = -2; i <= 2; i++) addCyl(ctx, 0.0018, 0.002, 0.034, 6, 'woodDark', -0.063, 0.049, 0.047 + i * 0.011);
-  addBox(ctx, 0.065, 0.005, 0.056, 'woodDark', -0.091, 0.083, 0.047);
+  aliQapu(ctx);
   addBox(ctx, 0.047, 0.045, 0.054, 'travertine', 0.094, 0.014, 0.047);
   addCyl(ctx, 0.021, 0.022, 0.010, 12, 'cobalt', 0.094, 0.059, 0.047);
   addDome(ctx, 0.022, 1.26, 12, 6, 'ochrePlaza', 0.094, 0.069, 0.047);
+}
+
+// The talar projects east over the entrance. The music room rises behind
+// it, with three tiers of arched recesses visible on the return walls.
+function aliQapu(ctx) {
+  const z = 0.047;
+  addBox(ctx, 0.034, 0.104, 0.060, 'travertine', -0.104, 0, z);
+  addBox(ctx, 0.039, 0.032, 0.058, 'sandstone', -0.0675, 0.014, z);
+  addBox(ctx, 0.043, 0.004, 0.062, 'travertineLt', -0.067, 0.046, z);
+  addBox(ctx, 0.037, 0.004, 0.064, 'woodDark', -0.104, 0.104, z);
+  addBox(ctx, 0.034, 0.002, 0.061, 'ochrePlaza', -0.104, 0.108, z);
+  for (const y of [0.042, 0.071, 0.088]) {
+    addBox(ctx, 0.036, 0.002, 0.062, 'travertineLt', -0.104, y, z);
+  }
+  for (const side of sides) {
+    for (let tier = 0; tier < 3; tier++) {
+      const y = 0.020 + tier*0.026;
+      for (const bay of sides) {
+        const x = -0.104 + bay*0.0075;
+        addBox(ctx, 0.011, 0.014, 0.002, 'archShadow', x, y, z+side*0.030);
+        addArchedWall(ctx, 0.015, 0.018, 0.003, 0.009, 0.015, 'sandstone',
+          x, y, z+side*0.032, 0, 1, 1, 1, { pointed: true });
+      }
+    }
+    for (let bay = -2; bay <= 2; bay++) {
+      const v = z + bay*0.011;
+      for (const y of [0.053, 0.092]) {
+        addBox(ctx, 0.002, y > 0.09 ? 0.009 : 0.015, 0.006,
+          'woodDark', -0.104+side*0.017, y, v);
+      }
+    }
+  }
+  for (let i = -1; i <= 1; i++) {
+    const v = z+i*0.018;
+    addBox(ctx, 0.002, 0.025, 0.015, 'archShadow', -0.048, 0.014, v);
+    addArchedWall(ctx, 0.018, 0.031, 0.005, i ? 0.010 : 0.015, i ? 0.019 : 0.027,
+      'travertine', -0.045, 0.014, v, HALF_PI, 1, 1, 1, { pointed: true });
+  }
+  // Eighteen slender posts, each row supporting a longitudinal beam.
+  for (const x of [-0.082, -0.067, -0.052]) {
+    addBox(ctx, 0.004, 0.004, 0.064, 'woodDark', x, 0.081, z);
+    for (let i = 0; i < 6; i++) {
+      const v = z+(i-2.5)*0.011;
+      addCyl(ctx, 0.0013, 0.0018, 0.031, 6, 'woodDark', x, 0.050, v);
+      if (ctx.hi) {
+        addCyl(ctx, 0.0035, 0.0014, 0.004, 6, 'woodWarm', x, 0.077, v);
+        addBox(ctx, 0.004, 0.003, 0.004, 'travertineLt', x, 0.050, v);
+      }
+    }
+  }
+  addBox(ctx, 0.045, 0.003, 0.067, 'woodWarm', -0.065, 0.085, z);
+  addBox(ctx, 0.046, 0.0015, 0.068, 'gold', -0.065, 0.088, z);
+  addBox(ctx, 0.047, 0.003, 0.069, 'woodDark', -0.065, 0.0895, z);
+  addBox(ctx, 0.043, 0.001, 0.065, 'ochrePlaza', -0.065, 0.0925, z);
 }
 
 function badshahiTower(ctx, x, z, tall) {

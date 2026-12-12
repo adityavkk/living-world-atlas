@@ -2,7 +2,7 @@
 // the foreground open, even for settlements on steep coasts and riverbanks.
 const profiles = {
   punjab: { walls: [0xbe7253, 0xb58065, 0xffe4b5, 0xe6b781], rise: 0.024, gap: 0.31, flat: true },
-  persia: { walls: [0xd8b07c, 0xe5c69d, 0xe2c59e, 0xcea777], rise: 0.019, gap: 0.15, flat: true },
+  persia: { walls: [0xd8b07c, 0xe5c69d, 0xe2c59e, 0xcea777] },
   medina: { walls: [0xc89164, 0xf2d1a0, 0xd7a274, 0xe1bda2], rise: 0.031, gap: 0.36, flat: true },
   blue: { walls: [0x7099bd, 0x467db9, 0xaccfdd, 0xf3f1dd], rise: 0.035, gap: 0.32, flat: true },
   stone: { walls: [0xf2e1ba, 0xdac198, 0xdfcdaa], rise: 0.041, gap: 0.33, flat: true },
@@ -36,10 +36,13 @@ export function districtStyle(country, landmark, id, biome) {
   return 'tile';
 }
 
-export function addDistrict(style, { put, pick, random, phase, height, sea, seaLevel, id, density }) {
+export function addDistrict(style, options) {
+  const { put, pick, random, phase, height, sea, seaLevel, id, density } = options;
+  if (id === 'eiffel_tower') return parisBlocks(options);
+  if (style === 'persia') return isfahanBlocks(options);
   const { walls, roofs, gap, rise, flat } = profiles[style];
   const spires = style === 'yemeni', modern = style === 'skyline';
-  const pitch = spires ? 0.046 : style === 'persia' ? 0.052 : 0.061;
+  const pitch = spires ? 0.046 : 0.061;
   const curve = flat ? 0.064 : modern ? 0.004 : 0.023;
   for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
     if (i % 5 === 0 || j % 4 === 0) continue;
@@ -80,7 +83,6 @@ export function addDistrict(style, { put, pick, random, phase, height, sea, seaL
         put('door', style === 'blue' ? 0x205595 : 0x673e27, x + Math.sin(yaw) * w / 2, y + 0.008,
           z + Math.cos(yaw) * w / 2, 0.009, 0.017, 0.003, yaw);
       }
-      if (style === 'persia' && random() < 0.34) put('turret', 0xe8caa0, x, top + 0.004, z, w * 0.31, 0.01, w * 0.31);
       if (style === 'stone' && random() < 0.26) put('crown', 0xece2cc, x, top, z, w * 0.45, 0.012, w * 0.45);
     } else if (modern) {
       put('block', 0x8298a3, x, top + 0.005, z, w * 0.84, 0.01, w * 0.84);
@@ -91,6 +93,154 @@ export function addDistrict(style, { put, pick, random, phase, height, sea, seaL
       put(paris ? 'mansard' : 'roof', pick(roofs), x, top + 0.007, z, w * eave, alpine ? 0.024 : 0.016, w * eave, yaw + Math.PI / 4);
       if (east) put('terrace', 0x353e49, x, top + 0.016, z, w * 0.8, 0.004, 0.006, yaw);
       else if (style !== 'veranda' && random() < 0.52) put('chimney', 0x947066, x + 0.011, top + 0.014, z, 0.005, 0.018, 0.005);
+    }
+  }
+}
+
+// Two blocks between Seine crossings. Use the same coordinates in the
+// terrain material so the pavement follows even the low-detail ground mesh.
+const avenue = 0.213, crossStreet = 0.168;
+export const parisStreets = `
+  vec2 pitch = vec2(${avenue},${crossStreet});
+  vec2 street = abs(mod(p+.5*pitch,pitch)-.5*pitch);
+  float bank = abs(p.y+.315-.052*sin(4.*p.x));
+  float quay = abs(bank-.113);
+  float major = 1.-step(.46,abs(p.x));
+  float lateral = min(street.y-.010,quay-.008);
+  float road = min(street.x-.010-.004*major,lateral);
+  float edgeAA = max(.0005,fwidth(road));
+  float city = smoothstep(.192,.222,r)*smoothstep(.087,.103,bank)
+             * (1.-smoothstep(.90,1.06,max(abs(p.x),abs(p.y))));
+  vec3 paving = mix(vec3(.26,.255,.24),vec3(.60,.55,.46),
+                    smoothstep(-edgeAA,edgeAA,road));
+  float lawn = 1.-smoothstep(.187,.202,abs(p.x));
+  lawn *= 1.-smoothstep(.310,.335,abs(p.y));
+  vec3 groundColour = mix(vec3(.45,.42,.36),diffuseColor.rgb,lawn);
+  vec3 boulevard = mix(paving,groundColour,smoothstep(.006,.009,road));
+  diffuseColor.rgb = mix(diffuseColor.rgb,boulevard,city);
+`;
+
+// Keep plots, roof colours and heights independent of the terrain's random
+// stream (mesh resolution and vegetation counts change between tiers).
+function plotNoise(i, j) {
+  const n = Math.sin(i * 47.13 + j * 73.71 + 17.23) * 21534.61;
+  return n - Math.floor(n);
+}
+
+function foundation(height, x, z, w, d) {
+  const a = w / 2, b = d / 2;
+  const samples = [height(x, z), height(x-a, z-b), height(x-a, z+b), height(x+a, z-b), height(x+a, z+b)];
+  return [Math.min(...samples) - 0.005, Math.max(...samples)];
+}
+
+function parisBlocks({ put, height, density }) {
+  const zinc = [0x475569, 0x677684, 0x76838d, 0x536171];
+  const limestone = profiles.mansard.walls;
+  const extent = density < 0.7 ? 4 : 5;
+  function frontage(x, z, length, depth, yaw, seed) {
+    const count = Math.max(1, Math.round(length / 0.055));
+    const span = length / count, roof = zinc[Math.floor(seed * zinc.length)];
+    const dx = Math.cos(yaw), dz = -Math.sin(yaw);
+    const [base, grade] = foundation(height, x, z, yaw ? depth : length, yaw ? length : depth);
+    const top = grade + 0.034 + Math.round(seed * 1.6) * 0.005;
+    for (let k = 0; k < count; k++) {
+      const t = (k + 0.5) * span - length / 2;
+      const wall = limestone[Math.floor(plotNoise(k, seed) * limestone.length)];
+      put('block', wall, x + dx*t, (base+top)/2, z + dz*t, span, top-base, depth, yaw);
+      if (density > 0.7 || k === 0) {
+        put('chimney', 0x986e5c, x + dx*t, top + 0.012, z + dz*t, 0.005, 0.014, 0.004, yaw);
+      }
+    }
+    put('terrace', 0xf6ecd7, x, top, z, length, 0.003, depth+0.003, yaw);
+    if (density > 0.7) put('terrace', 0xb7a792, x, top-0.0115, z, length, 0.0016, depth+0.003, yaw);
+    // A continuous zinc cap and two steep pitches along the entire facade.
+    put('terrace', roof, x, top+0.006, z, length, 0.011, depth-0.009, yaw);
+    for (const side of [-1, 1]) {
+      const offset = side * (depth/2 - 0.0025);
+      put('terrace', roof, x - dz*offset, top+0.006, z + dx*offset,
+        0.003, 0.012, length, yaw+Math.PI/2, -side*0.49);
+    }
+  }
+  for (let i = -extent; i < extent; i++) {
+    const x = (i + 0.5) * avenue;
+    const w = avenue - (Math.abs(x) < 0.5 ? 0.056 : 0.035);
+    const river = -0.315 + 0.052 * Math.sin(x * 4);
+    for (let j = -6; j < 6; j++) {
+      if (Math.abs(x) < avenue && j >= -2 && j < 2) continue;
+      let near = j*crossStreet + 0.018, far = (j+1)*crossStreet - 0.018;
+      if (j === -2) continue;
+      if (j === -3) far = river - 0.142;
+      if (j === -1) near = Math.max(near, river + 0.142);
+      const d = far - near, z = (near + far)/2;
+      if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
+      const wing = Math.min(0.038, d*0.31);
+      if (d < 0.09) {
+        frontage(x, z, w, 0.038, 0, plotNoise(i,j));
+        continue;
+      }
+      for (const s of [-1, 1]) {
+        frontage(x, z+s*(d-wing)/2, w, wing, 0, plotNoise(i,j+s*0.2));
+        frontage(x+s*(w-wing)/2, z, d-2*wing, wing, Math.PI/2, plotNoise(i+s*0.2,j));
+      }
+      put('trunk', 0x644531, x, height(x,z)+0.010, z, 0.004, 0.025, 0.004);
+      put('crown', 0x547341, x, height(x,z)+0.027, z, 0.017, 0.023, 0.017);
+    }
+  }
+  // Twin rows of plane trees between the carriageway and the building line.
+  for (let i = -2; i <= 2; i++) for (let j = -5; j < 5; j++) {
+    for (let k = 0; k < 4; k++) for (const side of [-1, 1]) {
+      const x = i*avenue + side*0.020, z = (j+(k+0.5)/4)*crossStreet;
+      if (Math.hypot(x,z) < 0.204 || Math.abs(z+0.315-0.052*Math.sin(4*x)) < 0.115) continue;
+      const y = height(x,z), h = 0.019 + 0.005*plotNoise(i+k,j);
+      put('trunk', 0x644531, x, y+h*0.4, z, 0.0028, h, 0.0028);
+      put('crown', k%2 ? 0x5f803e : 0x446939, x, y+h, z, 0.010, 0.012, 0.010);
+    }
+  }
+}
+
+function isfahanBlocks({ put, height, density }) {
+  const { walls } = profiles.persia;
+  const radius = density < 0.7 ? 0.72 : 0.94;
+  for (let j = -8; j <= 8; j++) for (let i = -7; i <= 7; i++) {
+    const seed = plotNoise(i,j);
+    const x = i*0.136 + 0.066*Math.sin(j*1.7);
+    const z = j*0.110 + 0.009*Math.sin(i*1.2+j);
+    const r = Math.hypot(x,z);
+    if (r < 0.295 || r > radius) continue;
+    const w = 0.104 + 0.024*seed, d = 0.078 + 0.016*plotNoise(j,i);
+    const wing = 0.023 + 0.007*seed;
+    const brick = walls[Math.floor(seed*walls.length)];
+    // Adjoining rooms step with the grade around an open garden. A low
+    // street wall closes the entrance side on the smaller compounds.
+    function room(u, v, a, b, rise) {
+      const [base, grade] = foundation(height, u, v, a, b);
+      const top = grade + rise;
+      put('house', brick, u, (base+top)/2, v, a, top-base, b);
+      put('terrace', 0xf1d5ab, u, top, v, a+0.001, 0.003, b+0.001);
+      if (density > 0.7) put('terrace', 0xc79869, u, top+0.001, v, a-0.005, 0.002, b-0.005);
+      return top;
+    }
+    const high = 0.020 + 0.011*seed;
+    const north = z - (d-wing)/2;
+    const roof = room(x, north, w, wing, high);
+    room(x, z+(d-wing)/2, w, wing, seed < 0.4 ? 0.007 : 0.014);
+    for (const side of [-1, 1]) {
+      room(x+side*(w-wing)/2, z, wing, d-2*wing, 0.013+0.011*plotNoise(i+side,j));
+    }
+    const grade = height(x,z);
+    put('trunk', 0x63442e, x, grade+0.009, z, 0.003, 0.021, 0.003);
+    put('crown', seed < 0.6 ? 0x345c43 : 0x6b803d, x, grade+0.021, z, 0.009, 0.019, 0.009);
+    if (seed < 0.62) {
+      for (let k = -1; k <= 1; k++) {
+        put('crown', k ? 0xe3bd88 : 0xf1d1a1, x+k*0.029, roof, north, 0.015, k ? 0.009 : 0.013, 0.015);
+      }
+    } else if (seed > 0.93) {
+      put('turret', 0xc28a55, x, roof+0.004, north, 0.018, 0.012, 0.018);
+      put('crown', 0x479694, x, roof+0.009, north, 0.021, 0.022, 0.021);
+      const u = x + 0.042;
+      put('turret', 0xbf8856, u, roof+0.026, north, 0.005, 0.054, 0.005);
+      put('turret', 0x347175, u, roof+0.045, north, 0.008, 0.005, 0.008);
+      put('crown', 0x367c81, u, roof+0.053, north, 0.006, 0.008, 0.006);
     }
   }
 }

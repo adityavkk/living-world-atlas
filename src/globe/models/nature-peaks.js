@@ -435,11 +435,13 @@ export function uplandLake(ctx, form) {
     [[-0.068, 0.033, 0.044], [0.083, 0.037, 0.04]]
   ];
   for (const [x, z, r] of shores[form]) {
-    addPoly(ctx, 'dodeca', r, 'olive', x, 0.011, z, 1, 0.46, 1.36);
+    const bank = addPoly(ctx, 'dodeca', r, 'olive', x, 0.011, z, 1, 0.46, 1.36);
+    bank.userData.lakeBank = { x, z, r };
     for (let j = -1; j <= 1; j++) {
       addTree(ctx, 'pine', x + 0.32 * r * j, 0.011 + 0.31 * r, z - 0.55 * r * j,
         (form === 1 ? 0.42 : 0.7) + 0.18 * Math.cos(j * 2));
     }
   }
   addSurf(ctx, form === 0 ? -0.019 : 0.001, 0.031, form === 1 ? 0.072 : 0.047, 0.99, 1.21);
+  ctx.group.children.at(-1).userData.lakeRipple = true;
 }

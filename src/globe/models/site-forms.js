@@ -3,21 +3,24 @@ import { stripDiacritics } from './variants.js';
 // Shape IDs enter the geometry cache. Stay within a bounded set, even when
 // users browse the entire collection. Specific typologies take precedence.
 const forms = {
-  rainforest_canopy: [[/lope-okanda/, 5], [/nouabale/, 0]],
+  rainforest_canopy: [[/dzanga bai|loango/, 2], [/cantanhez|darien/, 0], [/tiwai/, 4], [/lope-okanda/, 5], [/nouabale/, 0]],
   coastal_lighthouse: [[/cabo polonio/, 1]],
   desert_arch_dunes: [[/ounianga/, 2], [/siwa/, 4], [/ubari/, 0], [/ahsa/, 1], [/al ain/, 5], [/liwa/, 3]],
   waterfall_canyon: [
-    [/si phan don|boyoma|lobe|ureca|alofaaga/, 2], [/trafalgar twin|kpatawee|dark view/, 1],
-    [/kalandula|kravica|kongou|boali|blue nile/, 0],
-    [/karera|kuang si|gullfoss|dunn.s river|plitvice|semuc champey|bassin bleu|bouma|karfiguela/, 3],
-    [/maletsunyane|kaieteur|murchison|wli agumatsa|mutarazi|tenaru|malolotja|rugova/, 4], [/hell.s gate/, 5]
+    [/kpatawee/, 6], [/kuang si/, 7], [/maletsunyane/, 8],
+    [/gullfoss|murchison|boyoma|kongou/, 9], [/plitvice|semuc champey|dunn.s river|karfiguela/, 10],
+    [/kaieteur|chamarel|boali/, 11], [/alofaaga/, 12],
+    [/si phan don|lobe|ureca/, 2], [/trafalgar twin/, 1], [/kalandula|kravica|blue nile/, 0],
+    [/karera|bassin bleu|bouma|dark view/, 3],
+    [/wli agumatsa|mutarazi|tenaru|malolotja|rugova/, 4], [/hell.s gate/, 5],
+    [/rhine|iron gates/, 1], [/saharna|kakadu/, 5]
   ],
   lake_wetland: [
     [/kachikally/, 2], [/sary-chelek/, 0], [/issyk|sevan/, 1], [/khovsgol/, 2], [/baikal/, 3],
     [/almaty|morskie/, 4], [/rila glacial|tristaina|band-e-amir/, 5]
   ],
   alpine_peak: [
-    [/sehlabathebe/, 1], [/thaba bosiu/, 0], [/zuma rock|sibebe/, 2], [/roraima|daallo/, 3],
+    [/le morne brabant/, 3], [/sehlabathebe/, 1], [/thaba bosiu/, 0], [/zuma rock|sibebe/, 2], [/roraima|daallo/, 3],
     [/nyika/, 4], [/drakensberg|mulanje/, 5]
   ],
   pagoda_temple: [
@@ -37,9 +40,9 @@ const forms = {
     [/pulemelei|lapaha|ciudad perdida/, 1], [/paharpur|joya de ceren/, 5], [/caracol|palenque/, 2],
     [/askia/, 4], [/copan|xunantunich|monte alban/, 3], [/tazumal/, 0]
   ],
-  coral_atoll: [[/marovo/, 4], [/anse source/, 2], [/orango/, 0], [/joao vieira/, 2], [/raja ampat/, 5], [/exuma/, 1]],
+  coral_atoll: [[/hawar/, 1], [/marovo/, 4], [/anse source/, 2], [/orango/, 0], [/joao vieira/, 2], [/raja ampat/, 5], [/exuma/, 1]],
   fortress_castle: [[/cesta tower/, 3], [/vaduz/, 0], [/gutenberg/, 3], [/laferriere/, 4], [/sans-souci/, 1]],
-  baobab_savanna: [[/badingilo/, 1], [/luangwa|hwange/, 2], [/zambezi|mana pools/, 5]]
+  baobab_savanna: [[/zakouma/, 3], [/badingilo/, 1], [/luangwa|hwange/, 2], [/zambezi|mana pools/, 5]]
 };
 
 export function siteForm(info, landmark, country) {
