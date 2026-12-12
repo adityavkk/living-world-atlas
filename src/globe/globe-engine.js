@@ -1741,10 +1741,18 @@ export class GlobeEngine {
     this._buildDynamicOverlayGroups();
     this._buildAmbientLandmarks();
     this._buildCapitalBeacon();
-    // Submit the two hidden selection effects alongside the initial globe.
-    // Otherwise their first program link blocks the journal opening.
-    this.renderer.compile(this._beaconGroup, this.camera, this.scene);
-    this.renderer.compile(this._discoverySparklePoints, this.camera, this.scene);
+    // Compile after the craft has added its lights. The lighting rig is
+    // part of the program key, even for the discovery sparkle shader.
+    window.requestIdleCallback?.(() => {
+      if (this._disposed) return;
+      for (const effect of [this._bordersMesh, this._beaconGroup, this._discoverySparklePoints]) {
+        const materials = this.renderer.compile(effect, this.camera, this.scene);
+        // Three defers link validation until uniform lookup on first draw.
+        for (const material of materials) {
+          this.renderer.properties.get(material).currentProgram?.getUniforms?.();
+        }
+      }
+    });
 
     // Invisible picking sphere (exact GLOBE_RADIUS)
     const pickGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 48, 32);
@@ -2550,6 +2558,8 @@ export class GlobeEngine {
         side: THREE.DoubleSide,
         depthWrite: false
       });
+      // A flat ring has no overlapping front and back surfaces.
+      ringMat.forceSinglePass = true;
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.position.y = 0.015;
       group.add(ring);

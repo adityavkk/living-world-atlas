@@ -95,7 +95,9 @@ export function approachLayer(uniforms) {
           float cover=smoothstep(1.738+rim,1.879,altitude)*
             (1.-smoothstep(1.891,2.007+rim,altitude));
           fog=mix(fog,cover,night);
-          float high=mix(smoothstep(.51,.66,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          // Let the daylight view pass through several partially covered
+          // frames as the mapped plain resolves into local buildings.
+          float high=mix(smoothstep(.34,.76,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);

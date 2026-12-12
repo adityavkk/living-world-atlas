@@ -104,14 +104,14 @@ export const PHYSICAL_FEATURES = Object.freeze([
   },
   {
     id: 'atlas_mountains',
-    name: 'Atlas Mountains',
+    name: 'High Atlas Mountains',
     kind: 'mountain',
-    lat: 32.6,
-    lon: -4.8,
+    lat: 31.3,
+    lon: -7.5,
     minDist: 12.6,
     maxDist: 23.8,
     priority: 8,
-    angleDeg: -16
+    angleDeg: 0
   },
   {
     id: 'ethiopian_highlands',

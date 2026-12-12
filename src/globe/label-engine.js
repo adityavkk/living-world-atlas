@@ -273,7 +273,10 @@ export class LabelEngine {
       const isWater = HYDROGRAPHY_KINDS.has(f.kind);
       const priority = Number(f.priority) || 5;
       const isMajor = priority >= 9;
-      const angleRad = ((Number(f.angleDeg) || 0) * Math.PI) / 180;
+      // A range's printed map angle no longer follows its ridge as the
+      // globe turns. Keep the name upright at the geographic anchor.
+      const isRange = f.kind === 'mountain';
+      const angleRad = isRange ? 0 : ((Number(f.angleDeg) || 0) * Math.PI) / 180;
       const cosR = Math.cos(angleRad);
       const sinR = Math.sin(angleRad);
 
@@ -310,8 +313,14 @@ export class LabelEngine {
           strokeWidth = 2.8;
           baseAlpha = 0.92;
         }
+      } else if (isRange) {
+        fontSize = isMajor ? 13 : 12;
+        font = `600 ${fontSize}px ${FONT_SANS}`;
+        tracking = 0;
+        strokeWidth = 0;
+        baseAlpha = 1;
       } else {
-        // mountain / desert / basin / plateau — tracked upright warm ochre-parchment small-caps
+        // desert / basin / plateau — tracked upright warm ochre-parchment small-caps
         font = isMajor ? PHYS_FONT_LAND_MAJOR : PHYS_FONT_LAND_REG;
         fontSize = isMajor ? 11 : 10;
         tracking = isMajor ? 1.6 : 1.25;
@@ -326,7 +335,8 @@ export class LabelEngine {
         name: f.name,
         kind: f.kind,
         isWater,
-        displayText: isWater ? f.name : f.name.toUpperCase(),
+        isRange,
+        displayText: isWater || isRange ? f.name : f.name.toUpperCase(),
         lat,
         lon,
         minDist: Number.isFinite(Number(f.minDist)) ? Number(f.minDist) : 12.6,
@@ -3320,8 +3330,8 @@ export class LabelEngine {
       if (!pt.visible) continue;
 
       // 4. Cached text width & exact rotated bounding-box half-extents
-      const w = this._measureTracked(f.font, f.displayText, f.tracking);
-      const h = f.fontSize + 3;
+      const w = this._measureTracked(f.font, f.displayText, f.tracking) + (f.isRange ? 14 : 0);
+      const h = f.fontSize + (f.isRange ? 9 : 3);
       const halfW = (w * f.cosA + h * f.sinA) * 0.5;
       const halfH = (w * f.sinA + h * f.cosA) * 0.5;
       const ux = f.cosR * (w * 0.5);
@@ -3330,7 +3340,7 @@ export class LabelEngine {
       const vy = f.cosR * (h * 0.5);
 
       // 5. Try placement (subtle ±9px vertical fallback only for iconic features, strictly inside Earth disc & safeRect)
-      const yOffsets = f.priority >= 8 ? PHYS_Y_OFFSETS_MAJOR : PHYS_Y_OFFSETS_EXACT;
+      const yOffsets = !f.isRange && f.priority >= 8 ? PHYS_Y_OFFSETS_MAJOR : PHYS_Y_OFFSETS_EXACT;
       let placedY = null;
       let finalAlpha = 0;
 
@@ -3390,6 +3400,19 @@ export class LabelEngine {
       }
 
       if (placedY === null) continue;
+
+      if (f.isRange) {
+        ctx.save();
+        ctx.globalAlpha *= smoothstep(0, .6, finalAlpha);
+        ctx.fillStyle = 'rgba(7,23,39,.9)';
+        ctx.beginPath();
+        ctx.roundRect(pt.x - halfW, placedY - halfH, w, h, 6);
+        ctx.fill();
+        this._drawTrackedText(f.displayText, pt.x, placedY, f.font, 0, '#fff4dc', null, 0);
+        ctx.restore();
+        drawn++;
+        continue;
+      }
 
       // 6. National Geographic Cartographic Ink Rendering
       const fillStyle = f.isWater

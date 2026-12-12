@@ -11,7 +11,14 @@ const require = createRequire(new URL('../.cache/geo/', import.meta.url));
 const { createCanvas } = require('@napi-rs/canvas');
 const sharp = require('sharp');
 const source = JSON.parse(fs.readFileSync('src/data/districts.json')).source;
-for (const region of Object.values(arrivalMaps)) await draw(region);
+const requested = process.argv.slice(2);
+const regions = Object.values(arrivalMaps);
+for (const name of requested) {
+  if (!regions.some(region => region.name === name)) throw Error('Unknown arrival map ' + name);
+}
+for (const region of regions) {
+  if (!requested.length || requested.includes(region.name)) await draw(region);
+}
 
 // Painted field strips under the mapped settlements of the Yamuna plain.
 // These suggest cultivation at atlas scale, not surveyed parcel boundaries.
@@ -89,7 +96,7 @@ async function draw(region) {
     }
     trace('landuse',{residential:'#c4ab92',neighbourhood:'#c6b6a3',suburb:'#b7a790',
       industrial:'#a1968e',commercial:'#b09376',quarter:'#d3bfa9',cemetery:'#80905f',university:'#be9c7d'});
-    trace('landcover',{wood:'#456333',grass:'#849e58',farmland:'#bdba744d'});
+    trace('landcover',{wood:region.name==='ha-long' ? '#627d47' : '#456333',grass:'#849e58',farmland:'#bdba744d'});
     if (region.name==='agra' && layers.place) {
       for(let i=0;i<layers.place.length;i++) {
         const f=layers.place.feature(i);
@@ -118,13 +125,38 @@ async function draw(region) {
         ctx.restore();
       }
     }
-    const pen = ['new-york','porto'].includes(region.name) ? .66 : 1;
-    trace('transportation',{rail:['#726253',.8*pen],motorway:['#986e44',3.6*pen],trunk:['#986e44',2.3*pen]});
-    trace('transportation',{motorway:['#ffe1a1',2.25*pen],trunk:['#ffdc97',1.45*pen],primary:['#fff0c9',1.4*pen],secondary:['#efe1c7',.95*pen]});
-    trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});
-    trace('waterway',{river:['#306895',3.1]});
+    if (region.name === 'ha-long') {
+      // At bay scale the shoreline and the islands carry the approach.
+      // Use the mapped estuaries without widening them into inland stripes.
+      trace('water',{ocean:'#205373',sea:'#205373',river:'#356c79',lake:'#407878',pond:'#407878'});
+    } else {
+      const pen = region.name === 'paris' ? 1 : .66;
+      trace('transportation',{rail:['#726253',.8*pen],motorway:['#986e44',3.6*pen],trunk:['#986e44',2.3*pen]});
+      trace('transportation',{motorway:['#ffe1a1',2.25*pen],trunk:['#ffdc97',1.45*pen],primary:['#fff0c9',1.4*pen],secondary:['#efe1c7',.95*pen]});
+      trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});
+      trace('waterway',{river:region.name === 'agra' ? ['#407486',2.5] : ['#306895',3.1]});
+    }
     ctx.restore();
   }
-  await sharp(canvas.toBuffer('image/png')).webp({quality:85}).toFile(arrivalURL(region));
+  if (region.name === 'ha-long') {
+    // Blur the completed land mask across tile boundaries. Shallow water
+    // follows the actual coast, including the small karst islands.
+    const { width, height } = canvas;
+    const image = ctx.getImageData(0,0,width,height);
+    const pixels = image.data;
+    const land = Buffer.alloc(width*height);
+    for (let i=0;i<land.length;i++) land[i] = pixels[i*4+2] > pixels[i*4] ? 0 : 255;
+    const shallows = await sharp(land,{raw:{width,height,channels:1}})
+      .blur(8).greyscale().raw().toBuffer();
+    for (let i=0;i<land.length;i++) {
+      if (land[i]) continue;
+      const shelf = Math.min(1,shallows[i]/135);
+      pixels[i*4+1] += 29*shelf;
+      pixels[i*4+2] += 11*shelf;
+    }
+    ctx.putImageData(image,0,0);
+  }
+  const quality = region.name === 'agra' ? 73 : 85;
+  await sharp(canvas.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));
   console.log(region.name);
 }

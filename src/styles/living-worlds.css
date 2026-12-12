@@ -1033,6 +1033,10 @@ body.living-world-spread .v-port-banner {
   .lw-card-inner:has([data-lw-action="card-visit"]) .lw-card-visual { display: none; }
   .lw-card-inner { position: relative; }
   .lw-card-body { display: flex; flex-direction: column; width: 100%; }
+  .lw-card-top { padding-right: 34px; gap: 3px 7px; }
+  .lw-card-local { overflow-wrap: anywhere; }
+  .lw-card-close { position: absolute; top: 3px; right: 4px; margin: 0; }
+  .lw-card-title { padding-right: 32px; }
   .lw-card-inner:not(:has([data-lw-action="card-visit"])) .lw-card-visual {
     position: absolute;
     top: 12px;
@@ -1045,15 +1049,19 @@ body.living-world-spread .v-port-banner {
   }
   .lw-card-inner:not(:has([data-lw-action="card-visit"])) .lw-card-title { min-height: 30px; }
   .lw-card-body .lw-card-fact { order: 2; margin: 8px 0 0; }
-  .lw-card-actions { order: 1; justify-content: space-between; }
-  .lw-card-actions:has([data-lw-action="card-visit"]) {
+  .lw-card-actions {
     order: 1;
-    margin-top: 2px;
     display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .lw-card-actions:has([data-lw-action="card-visit"]) {
+    margin-top: 2px;
     grid-template-columns: minmax(64px, 1.55fr) repeat(3, minmax(48px, 1fr));
     gap: 2px;
   }
-  .lw-card-actions .lw-card-btn { font-size: 12px; white-space: normal; padding-inline: 4px; }
+  .lw-card-actions .lw-card-btn { width: 100%; font-size: 12px; white-space: normal; padding-inline: 4px; }
   .lw-card-actions .lw-card-btn.is-next { margin-left: 0; }
   .lw-card-actions .lw-card-btn span[aria-hidden] { display: none; }
 }

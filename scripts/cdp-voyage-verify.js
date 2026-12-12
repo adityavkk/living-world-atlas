@@ -750,26 +750,35 @@ async function checkAtlasPlaces(cdp) {
   }
   await cdp.eval(`document.querySelector('[data-action="open-living-world"]').click()`);
   await sleep(500);
-  for (const id of ['us_statue_liberty', 'us_gumbo']) {
-    await cdp.eval(`document.querySelector('[data-vignette-id="${id}"]').click()`);
-    await sleep(480);
-    const story = await cdp.eval(`(() => {
-      const pin = document.querySelector('.lw-vignette.is-selected');
-      const marker = pin.getBoundingClientRect();
-      const caption = pin.querySelector('.lw-vignette-caption').getBoundingClientRect();
-      const card = document.querySelector('.lw-field-card').getBoundingClientRect();
-      const actions = [...document.querySelectorAll('.lw-card-actions button')];
-      const usable = actions.every(el => {
-        const b = el.getBoundingClientRect();
-        return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
-          el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
-      });
-      return { id: pin.dataset.vignetteId, buttons: actions.length, usable,
-        clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
-    })()`);
-    console.log('[Story caption and controls]', story);
-    if (story.id !== id || !story.usable || story.buttons < 3 || story.clearance < 5) {
-      throw Error('Clipped story actions or misplaced caption on ' + id);
+  for (const [width, height] of [[430, 932], [360, 740], [390, 844]]) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+    await sleep(360);
+    for (const id of ['us_statue_liberty', 'us_gumbo']) {
+      await cdp.eval(`document.querySelector('[data-vignette-id="${id}"]').click()`);
+      await sleep(480);
+      const story = await cdp.eval(`(() => {
+        const pin = document.querySelector('.lw-vignette.is-selected');
+        const marker = pin.getBoundingClientRect();
+        const caption = pin.querySelector('.lw-vignette-caption').getBoundingClientRect();
+        const card = document.querySelector('.lw-field-card').getBoundingClientRect();
+        const actions = [...document.querySelectorAll('.lw-card-actions button')];
+        const close = document.querySelector('.lw-card-close');
+        const title = document.querySelector('.lw-card-title').getBoundingClientRect();
+        const tag = document.querySelector('.lw-card-top').getBoundingClientRect();
+        const widths = actions.map(el => el.getBoundingClientRect().width);
+        const balanced = actions.length !== 3 || Math.max(...widths) - Math.min(...widths) <= 1;
+        const usable = balanced && title.top - tag.bottom <= 8 && [...actions, close].every(el => {
+          const b = el.getBoundingClientRect();
+          return b.width >= 44 && b.height >= 44 && b.top >= card.top && b.bottom <= card.bottom &&
+            el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+        });
+        return { id: pin.dataset.vignetteId, buttons: actions.length, usable,
+          clearance: Math.max(caption.top-marker.bottom,marker.top-caption.bottom) };
+      })()`);
+      console.log('[Story caption and controls]', width, story);
+      if (story.id !== id || !story.usable || story.buttons < 3 || story.clearance < 5) {
+        throw Error('Clipped story actions or misplaced caption on ' + id);
+      }
     }
   }
   await cdp.eval(`document.querySelector('[data-lw-mode="globe"]').click()`);

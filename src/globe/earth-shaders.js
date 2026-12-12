@@ -681,12 +681,15 @@ export const EARTH_FRAG = /* glsl */ `
         float oceanFresnelSheen = pow(1.0 - ndvSpec, 4.2) * liquidMask * sunVisForSpec * mix(0.13, 0.03, uLensOpacity);
         vec3 oceanSheenTint = mix(vec3(0.95, 0.56, 0.32), vec3(0.28, 0.62, 0.94), smoothstep(-0.02, 0.36, ndlGeom));
         surfaceColor += oceanSheenTint * oceanFresnelSheen;
-        if (closeView > 0.01 && uLensOpacity < 0.1) {
-          // Cross-wind wavelets stay anchored to the globe while the ship turns.
+        // Broken glints at sailing scale. Retire them as the arrival
+        // map takes over, before individual grains span many pixels.
+        float waveDetail = closeView * smoothstep(.06,.22,max(footprint.x,footprint.y))
+                         * (1.-smoothstep(.0,.26,mapInset.a));
+        if (waveDetail > 0.01 && uLensOpacity < 0.1) {
           float swell = noise3(p * 590.0 + vec3(0.0, 0.0, uTime * 0.29));
-          float crest = sin(dot(p, vec3(8100.0, 17800.0, 2700.0)) + swell * 9.0 + uTime * 1.3);
-          float foam = smoothstep(0.63, 1.0, crest) * smoothstep(0.51, 0.83, swell);
-          surfaceColor += vec3(0.035, 0.068, 0.077) * foam * closeView * liquidMask * sunVisForSpec;
+          float crest = noise3(p * 7200.0 + vec3(swell * 3.,uTime * .54,0.));
+          float foam = smoothstep(.59,.85,crest) * smoothstep(.45,.79,swell);
+          surfaceColor += vec3(.035,.068,.077) * foam * waveDetail * liquidMask * sunVisForSpec;
         }
       }
 
