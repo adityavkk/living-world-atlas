@@ -209,6 +209,11 @@ async function checkPhoneGestures(cdp, stats) {
   await sleep(300);
   const expanded = await sheet();
   if (!expanded.open) throw new Error('Swipe up did not open the place sheet');
+  const contextVisible = await cdp.eval(`['.lx-kicker', '.lx-line'].every(selector => {
+    const el = document.querySelector(selector);
+    return el.textContent.trim() && el.getBoundingClientRect().height > 0;
+  })`);
+  if (!contextVisible) throw new Error('Expanded landscape sheet lost its location or description');
   await cdp.screenshot('explorer-sheet-expanded');
   await swipe(expanded.x, expanded.y, 0, 66);
   await sleep(280);

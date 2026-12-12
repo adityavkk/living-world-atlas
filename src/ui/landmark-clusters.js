@@ -48,7 +48,7 @@ export function globeClusters(host, world) {
     if (!host.hidden && last.equals(world.viewKey)) return;
     host.hidden = false;
     last.copy(world.viewKey);
-    const { width, height, index, projections } = world;
+    const { width, height, index, projections, horizonPixels } = world;
     const groups = clusterSites(projections, width, height, index, width < 720 ? 30 : 26);
     const u = projections[2 * index], v = projections[2 * index + 1];
     mask.array.fill(0);
@@ -64,9 +64,17 @@ export function globeClusters(host, world) {
         group.x = u + 20 * Math.cos(a);
         group.y = v + 20 * Math.sin(a);
       }
+      // At the limb keep just one point per group. All sites remain
+      // pickable via the original projected centres as the globe turns.
+      const inset = horizonPixels - Math.hypot(group.x - width / 2, group.y - height / 2);
+      if (inset < 14) {
+        mask.array[hits[0].index] = 0;
+        continue;
+      }
       const i = shown.length;
       const el = pool[i] ??= host.appendChild(document.createElement('span'));
       el.hidden = false;
+      el.style.opacity = String(Math.min(1, (inset - 12) / 16));
       const count = String(hits.length);
       if (el.textContent !== count) el.textContent = count;
       el.style.transform = 'translate(' + Math.round(group.x) + 'px,' + Math.round(group.y) + 'px) translate(-50%,-50%)';

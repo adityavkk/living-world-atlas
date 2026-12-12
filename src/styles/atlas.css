@@ -9044,6 +9044,14 @@ html.keyboard-open .atlas-lens-legend {
   .lx-right { flex-direction: row-reverse; }
   .lx-right .lx-group { flex-direction: row; }
   .lx-place h2 { font-size: 15px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .landmark-explorer:not(.lx-folded, .lx-orbital) .lx-line {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.3;
+  }
   .lx-place .lx-pager { gap: 4px; }
   .lx-foot { align-items: end; }
   .lx-folded .lx-place {
