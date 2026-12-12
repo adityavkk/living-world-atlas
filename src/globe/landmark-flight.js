@@ -74,7 +74,7 @@ export class LandmarkFlight {
     const regionalRange = d * 1.16 * Math.exp(-1.45 * (descent + dive));
     // Keep one map scale while the silhouettes resolve into limestone.
     const bay = this.imagery?.destination === 'ha_long_bay';
-    const approach = bay ? 1 - smoothstep(d,1.93,night ? 2.15 : 2.10) : 0;
+    const approach = bay ? 1 - smoothstep(d,1.978,night ? 2.15 : 2.12) : 0;
     const range = lerp(regionalRange,d*BAY_KM_PER_UNIT*GLOBE_RADIUS/6371,approach);
 
     // The regional lights have a coarser footprint than the local street maps.
@@ -87,7 +87,7 @@ export class LandmarkFlight {
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
     const agra = this.imagery?.destination === 'taj_mahal';
-    const closeReach = night ? 0 : (agra ? 1 - smoothstep(d,2.128,2.33) : wide * inset * (1 - smoothstep(d,2.035,2.26)));
+    const closeReach = night ? 0 : (agra ? 1 - smoothstep(distance,2.185,2.35) : wide * inset * (1 - smoothstep(d,2.035,2.26)));
     // Match the scale of the raised floodplain eye before the local
     // district is visible. The wide chart otherwise spans several rivers.
     const kmPerUnit = 2.45;

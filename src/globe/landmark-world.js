@@ -1,3 +1,4 @@
+import { agraStreetPlan } from './agra-street-plan.js';
 import { positionEye } from './landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
@@ -118,7 +119,7 @@ export class LandmarkWorld {
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
-      floodplain: { value: 0 },
+      floodplain: { value: 0 }, townPlan: { value: null },
       limestoneBay: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
@@ -392,6 +393,7 @@ export class LandmarkWorld {
     this.needsNeighbors = true;
     this.uniforms.limestoneBay.value = Number(this.model.modelId === 'ha_long_bay');
     this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
+    if (this.uniforms.floodplain.value) this.uniforms.townPlan.value ??= agraStreetPlan();
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
@@ -679,8 +681,9 @@ export class LandmarkWorld {
       const desired = turning ? Math.max(this.zoom, this.cruise) : this.zoom;
       if (this.flight && !turning && desired < this.distance) {
         const basin = u.floodplain.value && !this.night ?
-          smoothstep(this.distance,1.72,1.9)*(1-smoothstep(this.distance,2.08,2.25)) : 0;
-        this.distance = arrivalDistance(this.distance, desired, dt*(1-.38*basin));
+          smoothstep(this.distance,1.72,1.9) : 0;
+        const wide = basin * smoothstep(this.distance,2.185,2.24);
+        this.distance = arrivalDistance(this.distance, desired, dt*(1-.38*basin-.29*wide));
       } else {
         const travel = this.flight ? 1 - Math.exp(-dt * 5.1) : ease;
         this.distance *= (desired / this.distance) ** travel;
@@ -760,15 +763,16 @@ export class LandmarkWorld {
       this.horizon.position.copy(camera.position);
       this.horizon.visible = false;
     }
-    this.site.visible = u.approach.value < 1 || (plain>0 && d<2.15);
+    this.site.visible = u.approach.value < 1 || (plain>0 && d<2.25);
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
     const approachClearance = this.model.modelId==='eiffel_tower' ?
       .396*smoothstep(d,.92,1.46)*(1-.65*smoothstep(d,1.25,1.62)) : 0;
-    this.scene.fog.near = lift + Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));
+    const riverClearance = u.floodplain.value * .22 * (1-smoothstep(d,1.,1.6));
+    this.scene.fog.near = riverClearance + lift + Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' || this.land.clearAir ? 2.02 : 1.68;
-    this.scene.fog.far = lift + Math.min(2.28+1.38*approachClearance, d + visibility);
+    this.scene.fog.far = 1.6*riverClearance + lift + Math.min(2.28+1.38*approachClearance, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
       this.site.visible && d < 1.34 ? Math.max(this.quality.level, this.land.surface?.calm ? 1 : 0) : 0);
     renderer.render(this.scene, camera);
@@ -800,6 +804,7 @@ export class LandmarkWorld {
     this.cache.clear();
     this.mirror.dispose();
     this.uniforms.grain.value.dispose();
+    this.uniforms.townPlan.value?.dispose();
     if (this.model && this.route.imagery) this.route.imagery.destination = null;
     this.route.dispose();
     release(this.scene);

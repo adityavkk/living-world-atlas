@@ -35,17 +35,40 @@ export function approachLayer(uniforms) {
       }`,
     fragmentShader: `
       uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay;
-      uniform sampler2D atlas;
+      uniform sampler2D atlas, townPlan;
       uniform int cloudSteps;
       varying vec3 ray;
       uniform highp sampler3D grain;
       ${yamunaGLSL}
       ${shoreGLSL}
+      // The farm and orchard pattern remains available before any regional
+      // texture arrives. Sample at the river's scale so the land and water
+      // move together as the camera passes through the cloud deck.
+      vec3 alluvium(vec2 lot, float bank) {
+        vec2 q = mat2(.8,.6,-.6,.8)*lot;
+        float cover=texture(grain,vec3(q*.049,.19)).r;
+        float grove=texture(grain,vec3(q*.34,.45)).r;
+        vec2 plots=q+vec2(.14*cover,.06*grove);
+        vec2 field=mix(plots,mat2(.493,-.87,.87,.493)*plots,smoothstep(.41,.58,cover));
+        vec2 furrow=field*vec2(27.,9.);
+        float crop=texture(grain,vec3((floor(furrow)+.5)/64.,.67)).r;
+        vec3 farm=mix(vec3(.085,.144,.054),vec3(.50,.365,.142),.22*crop+.46*cover+.32*grove);
+        float town=1.-smoothstep(.68,2.25,length(lot*vec2(.64,.9)+vec2(.39,-.65))+.5*cover+.15*grove);
+        float roof=texture(grain,vec3(q*.52,.38)).r;
+        vec3 brick=mix(vec3(.19,.136,.11),vec3(.51,.39,.28),roof);
+        vec3 ground=mix(farm,brick,town*(.55+.4*grove));
+        vec4 lanes=texture2D(townPlan,.5+.25*lot);
+        float inside=1.-smoothstep(1.4,1.99,max(abs(lot.x),abs(lot.y)));
+        ground=mix(ground,lanes.rgb,lanes.a*inside);
+        return mix(ground,vec3(.09,.173,.084)*(.68+.6*grove),1.-smoothstep(.09,.22,bank));
+      }
+
       void main(){
         // Intersect each layer at its own height. Nearby billows rush past
         // the camera and leave the ray as it descends below their tops.
         vec2 slope=ray.xz/min(-.22,ray.y);
         vec2 wind=vec2(.0019,-.0011)*seconds;
+        float reach=floodplain*(1.-night);
         float above=smoothstep(1.9,2.3,altitude);
         float stepSize=1./float(cloudSteps);
         vec3 scattered=vec3(0.);
@@ -55,7 +78,10 @@ export function approachLayer(uniforms) {
           float h=(float(i)+.5)*stepSize;
           float range=cameraPosition.y-(.72+1.08*h);
           vec2 xz=cameraPosition.xz-slope*range;
-          vec3 p=vec3(xz*.087+wind*(.5+.8*h),.31+.045*h);
+          // Rotate the volume over the plain. A straight vertical sample
+          // through a column of voxels reads as a stationary shaft.
+          vec2 plumeXZ=mix(xz,mat2(.8,.6,-.6,.8)*xz+vec2(.53*h,-.32*h),floodplain);
+          vec3 p=vec3(plumeXZ*.087+wind*(.5+.8*h),.31+.045*h);
           // Broad cumulus lobes with finer erosion at their edges. The
           // sample toward the sun shades the overlapping, leeward sides.
           float lobe=texture(grain,p).r;
@@ -77,7 +103,7 @@ export function approachLayer(uniforms) {
         float alpha=depth*.60*fade*min(1.,approach*3.);
         // Retain a view of the moonlit shoreline through the cloud gaps.
         float bayOpening=limestoneBay*mix(.77,1.,night);
-        alpha*=1.-.4*bayOpening-.57*floodplain*(1.-night);
+        alpha*=1.-.4*bayOpening-.19*reach;
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -110,48 +136,54 @@ export function approachLayer(uniforms) {
             float coast=tonkinShore(bay);
             // Use one broad land/sea blend. Revealing a narrow strip of
             // terrain early produces a bright fringe around the shoreline.
-            high=smoothstep(1.819+rim,1.968+rim,altitude);
+            high=smoothstep(1.84+rim,1.988+rim,altitude);
             float shallows=smoothstep(-.33,.08,coast);
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
             vec3 cape=mix(sea,land,smoothstep(-.058,.072,coast));
             cape*=mix(vec3(1.),vec3(.12,.225,.38),night);
-            map=mix(map,cape,.66*(1.-smoothstep(1.885,1.984,altitude)));
+            map=mix(map,cape,.79*(1.-smoothstep(1.93,2.01,altitude)));
             fog*=.34;
           }
           // Project the actual floodplain onto the cloud opening. Along
           // the approaching reach expose the terrain first, then the
           // roofs, with the perimeter still showing the regional fields.
-          float reach=floodplain*(1.-night);
           if(reach>0.) {
-            vec2 lot=cameraPosition.xz-slope*cameraPosition.y;
-            float bank=abs(lot.y-yamuna(lot.x));
+            vec2 ground=cameraPosition.xz-slope*cameraPosition.y;
+            float scale=exp2(5.8*smoothstep(2.185,2.35,altitude));
+            vec2 lot=ground*scale;
+            // Follow the wider valley beyond the two surveyed arms.
+            float x=lot.x;
+            float tail=x-clamp(x,-11.,11.);
+            float trunk=yamuna(clamp(x,-11.,11.))+.64*tail+.76*sin(tail*.69)+.24*sin(tail*2.3);
+            float bank=abs(lot.y-trunk);
             float nearBank=1.-smoothstep(.10,.36,bank);
             float outskirts=smoothstep(.32,2.,length(lot));
-            float edge=2.042+rim-.034*outskirts+.013*nearBank;
+            float edge=2.135+rim-.088*outskirts+.015*nearBank;
             high=smoothstep(edge-.066,edge+.071,altitude);
             // Keep the camera inside the far edge of the landscape.
             high=max(high,smoothstep(1.95,2.52,max(abs(lot.x),abs(lot.y)))*
                 smoothstep(1.78,1.935,altitude));
             // Draw the river directly in terrain coordinates. Perspective
             // comes from the moving eye alone, including on a slow network.
-            float reveal=1.-smoothstep(2.096,2.225,altitude);
-            float x=lot.x;
+            float reveal=1.-smoothstep(2.216,2.35,altitude);
             float width=.074+.012*sin(x*13.)+.008*cos(x*22.)+.005*sin(x*34.);
-            float channel=1.-smoothstep(width-.011,width+.011,bank);
-            float grove=texture(grain,vec3(lot*.4,.26)).r;
-            vec3 valley=mix(vec3(.164,.179,.069),vec3(.39,.30,.134),grove);
-            map=mix(map,valley,reveal*(.21+.4*nearBank));
-            map=mix(map,vec3(.036,.158,.191),channel*reveal);
-            // Modulate actual scattered light. Empty rays must stay clear.
-            alpha*=1.+.5*plume*(1.-smoothstep(.0,.13,abs(altitude-2.12)));
-            fog=1.-smoothstep(.0,.167,abs(altitude-1.986));
+            width+=.009*(scale-1.);
+            float blur=.009+.005*scale;
+            float channel=1.-smoothstep(width-blur,width+blur,bank);
+            float inner=1.-smoothstep(10.,32.,scale);
+            vec3 valley=alluvium(lot,bank);
+            vec3 water=mix(vec3(.028,.129,.164),vec3(.063,.223,.233),smoothstep(.0,width,bank));
+            map=mix(map,valley,reveal*inner);
+            map=mix(map,water,channel*reveal);
+            color=mix(color,vec3(.75,.85,.97),.28);
+            fog=1.-smoothstep(.0,.18,abs(altitude-2.092));
           }
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
-          frost*=1.-.53*reach-.59*bayOpening;
+          frost*=1.-.72*reach-.59*bayOpening;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

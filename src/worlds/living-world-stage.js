@@ -419,9 +419,9 @@ export class LivingWorldStage {
     if (placed && this._mode === 'story' && !prefersReducedMotion()) {
       const catMeta = VIGNETTE_CATEGORIES[vignette.category] || VIGNETTE_CATEGORIES.landmark;
       const interaction = vignette.interaction || catMeta.defaultInteraction || 'sparkle';
-      // A selected phone dish is a small location seal. Steam above
-      // that seal would hide the coastline and nearby waterways.
-      if (interaction !== 'steam' || !this.rootEl.classList.contains('is-phone-map')) {
+      // On a compact map the marker's own pop and check mark carry
+      // selection feedback. Keep the surrounding place names clear.
+      if (!this.rootEl.classList.contains('is-phone-map')) {
         spawnClickBurstParticles(this._burstParticles, placed.px, placed.py - 12, interaction);
       }
       if (interaction === 'zoom') this._routeBoostUntil = performance.now() + 2600;

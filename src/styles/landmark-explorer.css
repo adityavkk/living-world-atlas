@@ -158,7 +158,7 @@
   box-shadow: var(--shadow-float);
 }
 .lx-details { background: #071727; left: 0; bottom: 60px; width: min(430px, 88vw); max-height: 40dvh; }
-.lx-nav { flex-direction: column; gap: 9px; margin: 0 auto 0 0; }
+.lx-nav { flex-direction: column; gap: 14px; margin: 0 auto 0 0; }
 .lx-hint, .lx-credit { color: #ecf7ffdb; font-size: 12px; }
 .lx-credit { position: absolute; right: var(--lx-edge); bottom: var(--lx-bottom); font-size: 10px; pointer-events: none; }
 @media (max-width: 1080px) {

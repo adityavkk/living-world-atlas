@@ -2,7 +2,7 @@
 // buildings. Simplified from the Hạ Long arrival map (© OpenStreetMap
 // contributors, ODbL), centred on 20.91 N, 107.18 E. X east, Z south.
 export const BAY_KM_PER_UNIT = 14.5;
-const { sin, cos, hypot, max } = Math;
+const { sin, cos, hypot, max, min } = Math;
 const coast = [
   [-2,-.11],[-1.43,-.29],[-1.10,-.23],[-.88,-.38],[-.81,-.65],
   [-.695,-.68],[-.63,-.35],[-.54,-.28],[-.21,-.231],[.015,-.212],
@@ -18,10 +18,25 @@ export function beach(x) {
   }
   return -1.06+ripple;
 }
+// Tidal arms north of the harbour, with a narrow mouth between
+// wooded ridges. Each ellipse stores a centre, two radii and shear.
+const arms=[
+  [-.725,-.60,.141,.111,-.22],[-.90,-.646,.253,.043,.30],
+  [-.554,-.666,.238,.045,-.52],[-.70,-.79,.033,.186,-.29]
+];
 export function shoreOffset(x,z) {
   const w=x+1.18-.34*(z-.75);
   const catBa=.564-hypot(w, .89*(z-.77))+.058*sin(21*x+7*z)+.046*cos(29*z-4*x);
-  return max(beach(x)-z, catBa);
+  let shore=max(beach(x)-z,catBa);
+  {
+    const px=x+.021*sin(43*z)+.008*sin(106*z);
+    const pz=z+.022*cos(34*x+11*z)+.012*sin(67*x);
+    for(const [u,v,a,b,tilt] of arms){
+      const dx=px-u;
+      shore=min(shore,(hypot(dx/a,(pz-v-tilt*dx)/b)-1)*b);
+    }
+  }
+  return shore;
 }
 
 const num=x=>x.toFixed(6);
@@ -36,5 +51,14 @@ float tonkinShore(vec2 p){
   coast+=.018*sin(33.*x)+.009*cos(71.*x)+.012*sin(17.*x);
   float catBa=.564-length(vec2(x+1.18-.34*(z-.75),.89*(z-.77)))+
     .058*sin(21.*x+7.*z)+.046*cos(29.*z-4.*x);
-  return max(coast-z,catBa);
+  float shore=max(coast-z,catBa);
+  {
+    float px=x+.021*sin(43.*z)+.008*sin(106.*z);
+    float pz=z+.022*cos(34.*x+11.*z)+.012*sin(67.*x);
+    ${arms.map(([u,v,a,b,t])=>`{
+      float dx=px-(${num(u)});
+      shore=min(shore,(length(vec2(dx/${num(a)},(pz-(${num(v)})-dx*(${num(t)}))/${num(b)}))-1.)*${num(b)});
+    }`).join('')}
+  }
+  return shore;
 }`;
