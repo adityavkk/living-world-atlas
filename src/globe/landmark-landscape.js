@@ -621,7 +621,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       // A linear grade through the water plane keeps the interpolated
       // shoreline smooth even where the outer mesh is coarsely sampled.
       const plain=.0085+.12*max(0,y)*smoothstep(r,.85,1.86);
-      const bank=max(-.022,min(.0085,seaLevel+.32*(edge-yamunaWidth(x))));
+      const bank=max(-.008,min(.0085,seaLevel+.21*(edge-yamunaWidth(x))));
       y=lerp(bank,plain,smoothstep(edge,.135,.19));
     } else if (simien || sary) {
       y = highlandTerrain(simien, x, z, waves, y, level);
@@ -663,13 +663,14 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const basaltEdge = island?.garden && new THREE.Color(0x302f35);
   const volcanicSoil = (volcanicId || volcano) && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
-  const segments = tidal?.segments?.(quality) ?? ((waterways || island?.garden || agra) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
+  const segments = tidal?.segments?.(quality) ?? (agra ? (quality > 0 ? 250 : 192) : (waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
   const terrain = new THREE.PlaneGeometry(5.6, 5.6, segments, segments);
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
   const colors = new Float32Array(p.count * 3);
   // Concentrate samples near the site, keeping the distant peaks inexpensive.
-  const inner = waterways || island?.garden ? .146 : .28;
+  // The Yamuna has tight bends near the outer edge as well as at the Taj.
+  const inner = agra ? .72 : waterways || island?.garden ? .146 : .28;
   const outer = (1-inner)/2.8;
   const warp = a => a * (inner + outer * abs(a));
   for (let i = 0; i < p.count; i++) {
