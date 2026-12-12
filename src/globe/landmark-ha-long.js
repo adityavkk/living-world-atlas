@@ -1,13 +1,10 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshStandardMaterial, MathUtils } from 'three';
 
-// Sheltered fishing coves on the northern shore. The cape reaches into
-// the west side of the bay, leaving open channels between the islands.
+import { beach, shoreOffset, shoreGLSL } from './tonkin-coast.js';
 const {sin,cos,hypot}=Math;
 const {smoothstep}=MathUtils;
-const beach=x=>-.516+.066*sin(8*x)+.043*cos(17*x)+.018*sin(31*x);
 export function bayTerrain(x,z,datum) {
-  const cape=-x-.64+.07*sin(z*9)+.064*cos(z*21)-.36*z;
-  const shore=Math.max(beach(x)-z,cape);
+  const shore=shoreOffset(x,z);
   const ridge=.10+.086*sin(x*7.8-z*1.3)**2+.048*cos(z*13+x*12)+.017*sin(x*52+z*29);
   return datum-.038+.057*smoothstep(shore,-.036,.018)+ridge*smoothstep(shore,.068,.39);
 }
@@ -18,12 +15,10 @@ export function bayWater(water,night) {
   water.onBeforeCompile=shader=>{
     compile(shader);
     shader.uniforms.bayNight=night;
-    shader.fragmentShader='uniform float bayNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.fragmentShader=shoreGLSL+'uniform float bayNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 bay=waterPoint.xz;
-      float coast=-.516+.066*sin(8.*bay.x)+.043*cos(17.*bay.x)+.018*sin(31.*bay.x);
-      float cape=-bay.x-.64+.07*sin(bay.y*9.)+.064*cos(bay.y*21.)-.36*bay.y;
-      float shallow=smoothstep(-.43,.01,max(coast-bay.y,cape));
+      float shallow=smoothstep(-.23,.01,tonkinShore(bay));
       float offshore=smoothstep(.54,1.82,cameraPosition.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.114,.158),
         (.17+.77*offshore)*(1.-.53*shallow));
@@ -42,7 +37,7 @@ export function bayWater(water,night) {
 }
 
 function shoreVillage(put,height,level) {
-  for(let i=-13;i<=22;i++){
+  for(let i=-17;i<=27;i++){
     const x=.032*i,z=beach(x)-.037;
     const y=height(x,z);
     if(y<=level+.003 || y>level+.054)continue;
@@ -62,7 +57,7 @@ function shoreVillage(put,height,level) {
   let seed=11273;
   const unit=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   for(let i=0;i<1680;i++){
-    const x=2.7*(unit()-.5),z=.14-1.38*unit();
+    const x=2.9*(unit()-.5),z=i%4===0?.23+.98*unit():.10-1.38*unit();
     const y=height(x,z);
     if(y<level+.032)continue;
     const r=.016+.021*unit();
@@ -78,7 +73,7 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
   const positions=[], colors=[], indices=[], color=new Color();
   const profile=[[-.14,.83],[.035,.78],[.086,1],[.34,.93],[.59,.85],[.71,.78],[.80,.69],[.97,.37],[1,0]];
   function tower(x,z,r,h,seed) {
-    const steps=18+quality*7;
+    const steps=r<.04?8:r<.08?12+quality*2:18+quality*5;
     const lean=.45*sin(seed*21), aspect=.71+.28*cos(seed*4);
     for(let i=0;i<steps;i++){
       const angle=i*2*PI/steps;
@@ -110,19 +105,40 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
       }
     }
   }
-  for(let i=0;i<28;i++) {
-    const a=i*2*PI/28+.027*sin(i*23);
-    const d=.92+.31*sin(i*5)+.13*cos(i*17);
-    const x=d*sin(a),z=d*cos(a);
-    // Leave the foreground channel open towards the junk.
-    if((z>.08 && d<.89) || height(x,z)>seaLevel+.04)continue;
-    const r=.087+.038*cos(8*i), h=.134+.078*sin(4*i);
-    tower(x,z,r,h,i+1);
-    if(i%3!==0)tower(x+.93*r,z-.23*r,r*.68,h*.64,i+3.6);
+  // The partly submerged ridges run in groups along the coast. Keep a
+  // lane to the junk from the south, and a second east-west ferry route.
+  const ridges=[
+    [-1.33,-.07,.11,.155],[-1.14,-.09,.068,.097],[-1.03,.045,.10,.086],
+    [-.92,.101,.06,.09],[-.85,.153,.048,.094],[-.77,.21,.041,.054],
+    [-.879,-.117,.059,.092],[-.64,-.102,.11,.149],[-.475,-.034,.043,.078],
+    [-.405,-.161,.067,.149],[-.30,-.14,.047,.083],[-.34,.009,.043,.047],
+    [-.785,.384,.054,.053],[-.669,.456,.051,.086],[-.604,.552,.068,.065],
+    [-.555,.648,.04,.048],[-.461,.605,.059,.069],[-.351,.748,.067,.09],
+    [-.479,.366,.074,.075],[-.354,.305,.059,.055],[-.282,.271,.036,.045],
+    [-.264,.53,.078,.069],[-.153,.639,.041,.043],[-.132,.849,.05,.078],
+    [-.063,.466,.034,.037],[-.036,.381,.027,.028],
+    [.292,-.266,.074,.15],[.435,-.331,.101,.181],[.579,-.39,.046,.083],
+    [.711,-.349,.082,.155],[.816,-.395,.039,.095],[.978,-.441,.053,.087],
+    [1.177,-.251,.12,.206],[1.039,-.158,.07,.157],[.904,-.053,.063,.109],
+    [.795,.046,.052,.07],[.651,.119,.07,.094],[.522,.107,.043,.05],
+    [.374,.155,.045,.042],[.448,.203,.027,.025],
+    [.477,.376,.054,.067],[.543,.469,.038,.042],[.59,.571,.07,.06],
+    [.731,.496,.057,.058],[.802,.402,.079,.078],[.91,.31,.066,.111],
+    [1.028,.201,.047,.073],[1.14,.123,.076,.094],[1.278,.142,.118,.149],
+    [.964,.74,.059,.077],[1.043,.813,.104,.118],[.436,.868,.062,.057]
+  ];
+  let count=0;
+  function islet(x,z,r,h,seed) {
+    if(shoreOffset(x,z)>-r*.68)return;
+    tower(x,z,r,h,seed);
+    count++;
   }
-  tower(-.341,-.242,.086,.165,9);
-  tower(-.287,-.203,.051,.084,11);
-  tower(.354,-.308,.097,.145,8);
+  ridges.forEach(([x,z,r,h],i)=>{
+    islet(x,z,r,h,i+1);
+    const angle=i*2.4;
+    if(r>.05) islet(x+1.02*r*cos(angle),z+.94*r*sin(angle),r*.59,h*.64,i+3.6);
+    if(r>.065 && quality>0) islet(x-1.37*r*cos(angle),z-1.25*r*sin(angle),r*.32,h*.31,i+1.8);
+  });
   const rock=new BufferGeometry();
   rock.setAttribute('position',new Float32BufferAttribute(positions,3));
   rock.setAttribute('color',new Float32BufferAttribute(colors,3));
@@ -133,18 +149,44 @@ export function halongSeascape({group, put, seaLevel, quality, height}) {
   // The rough joint colours interpolate along each vertical facet.
   stone.flatShading=true;
   const stacks=new Mesh(rock,stone);
+  stacks.name='Tonkin limestone ridges';
+  stacks.userData.islets=count;
   stacks.receiveShadow=true;
   group.add(stacks);
 
-  // Linked pontoons with timber pens, painted cabins and narrow roof eaves.
-  for(let i=0;i<7;i++) {
-    const x=i<4?-.232:.218, z=(i%4)*.038-.095+(i<4?0:.08);
-    put('terrace',0x846341,x,seaLevel+.001,z,.029,.002,.035);
-    put('terrace',0x997950,x+.015,seaLevel+.001,z,.004,.002,.04);
-    put('terrace',i%2?0x458797:0xe3c691,x,seaLevel+.006,z,.018,.009,.014);
-    for(const side of [-1,1])put('terrace',i%3?0x397189:0xb85034,x+side*.005,
-      seaLevel+.012,z,.011,.001,.019,0,-side*.36);
-    put('terrace',0x2a3944,x,seaLevel+.006,z+.0071,.005,.008,.001);
-    for(const k of [-1,0,1])put('terrace',0xb7935e,x+k*.012,seaLevel+.0015,z-.024,.002,.001,.013);
+  // Timber walkways join the two rows of painted homes. Open water pens
+  // and a moored skiff sit off the end of each floating village.
+  function village(x,z,yaw,length,rows,seed){
+    const c=cos(yaw),s=sin(yaw);
+    function part(kind,colour,u,v,y,w,h,d,roll=0){
+      put(kind,colour,x+c*u+s*v,seaLevel+y,z-s*u+c*v,w,h,d,yaw,roll);
+    }
+    const span=length*.037;
+    for(let j=0;j<rows;j++){
+      const u=j*.045;
+      part('terrace',0xc19861,u+.015,0,.002,.004,.002,span);
+      for(let i=0;i<length;i++){
+        const v=(i+.5)*.037-span*.5,n=i+j+seed;
+        const roof=[0x337687,0xb95037,0x32618b,0xe3cf91,0x337c73][n%5];
+        part('terrace',0x82583b,u,v,.001,.029,.002,.031);
+        part('terrace',n%2?0x68b4ac:0xe3c691,u,v,.006,.018,.009,.014);
+        for(const side of [-1,1])part('terrace',roof,u+side*.005,v,.012,.011,.001,.019,-side*.36);
+        part('terrace',0x2a3944,u,v+.0071,.006,.005,.008,.001);
+        part('streetlight',0xffca73,u+.005,v+.0072,.007,.002,.002,.001);
+        for(const k of [-1,0,1])part('terrace',0xba8a57,u+k*.012,v-.018,.0015,.002,.001,.012);
+        if(!j){
+          for(const k of [-1,0,1])part('terrace',0xbf966c,u-.026,v+k*.016,.001,.022,.002,.0015);
+          part('terrace',0xac835b,u-.037,v,.001,.0015,.002,.033);
+        }
+      }
+      if(j)part('terrace',0xb28853,u-.007,-span*.5,.002,.045,.003,.004);
+    }
+    part('hull',0xbf5537,-.048,span*.18,.002,.004,.003,.015);
+    part('terrace',0xecc376,-.048,span*.18,.004,.006,.002,.008);
   }
+  village(-.221,-.038,0,4,1,0);
+  village(.213,.025,0,3,1,2);
+  village(-.583,.224,1.12,6,2,4);
+  village(.586,-.079,-1.05,5,2,1);
+  village(.914,.534,-.54,4,1,3);
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BAY_KM_PER_UNIT } from './tonkin-coast.js';
 import { GLOBE_RADIUS } from './globe-engine.js';
 
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -50,6 +51,7 @@ export class LandmarkFlight {
     this.buffer = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace });
     this.size = new THREE.Vector2();
     this.surface = { value: 0 };
+    this.reachScale = { value: 1 };
   }
 
   pose(local, frame, back, night) {
@@ -70,23 +72,30 @@ export class LandmarkFlight {
     const wide = smoothstep(span, 5, 9);
     const dive = (.75 + .36*wide) * inset *
       (1 - smoothstep(d, 1.84, night ? 2.23 + .07*wide : 2.04 + .065*wide));
-    const range = d * 1.16 * Math.exp(-1.45 * (descent + dive));
+    const regionalRange = d * 1.16 * Math.exp(-1.45 * (descent + dive));
+    // Keep one map scale while the silhouettes resolve into limestone.
+    const bay = this.imagery?.destination === 'ha_long_bay';
+    const approach = bay ? 1 - smoothstep(d,1.93,night ? 2.15 : 2.10) : 0;
+    const range = lerp(regionalRange,d*BAY_KM_PER_UNIT*GLOBE_RADIUS/6371,approach);
+
     // The regional lights have a coarser footprint than the local street maps.
     // Ease into their resolution limit before individual texels fill the bay.
-    const floor = night ? .26*(1-inset) : 0;
+    const floor = night ? .26*(1-inset)*(1-approach) : 0;
     camera.position.copy(local.position).setLength(Math.hypot(range,floor));
     camera.position.y += GLOBE_RADIUS;
     camera.position.applyQuaternion(basis);
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
-    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,2.035,2.26));
+    const agra = this.imagery?.destination === 'taj_mahal';
+    const closeReach = night ? 0 : (agra ? 1 : wide * inset) * (1 - smoothstep(d,2.035,2.26));
     // Match the scale of the raised floodplain eye before the local
     // district is visible. The wide chart otherwise spans several rivers.
     const kmPerUnit = 2.45;
     const localHeight = d + floodplainLift(d);
     const finalZoom = range * (6371 / GLOBE_RADIUS) / (localHeight * kmPerUnit);
     camera.zoom = Math.max(1,finalZoom) ** closeReach;
+    this.reachScale.value = closeReach > 0 ? Math.max(1, finalZoom/camera.zoom) : 1;
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep

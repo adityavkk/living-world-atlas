@@ -1,3 +1,4 @@
+import { shoreGLSL } from './tonkin-coast.js';
 import { yamunaGLSL } from './river-courses.js';
 import * as THREE from 'three';
 
@@ -33,12 +34,13 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, reachScale;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
       uniform highp sampler3D grain;
       ${yamunaGLSL}
+      ${shoreGLSL}
       void main(){
         // Intersect each layer at its own height. Nearby billows rush past
         // the camera and leave the ray as it descends below their tops.
@@ -103,6 +105,19 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
+          if(limestoneBay>.5) {
+            vec2 bay=cameraPosition.xz-slope*cameraPosition.y;
+            float coast=tonkinShore(bay);
+            float margin=1.-smoothstep(.0,.09,abs(coast));
+            float arrival=smoothstep(1.837+rim,1.939+rim,altitude);
+            high=arrival*(1.-.54*margin*(1.-smoothstep(1.89,1.957,altitude)));
+            float shallows=smoothstep(-.28,.04,coast);
+            vec3 sea=mix(vec3(.013,.084,.149),vec3(.04,.264,.258),shallows);
+            vec3 land=mix(vec3(.043,.135,.051),vec3(.235,.337,.117),plume);
+            vec3 cape=mix(sea,land,smoothstep(-.014,.022,coast));
+            cape*=mix(vec3(1.),vec3(.12,.225,.38),night);
+            map=mix(map,cape,(.32+.6*margin)*(1.-smoothstep(1.906,1.989,altitude)));
+          }
           // Project the actual floodplain onto the cloud opening. Along
           // the approaching reach expose the terrain first, then the
           // roofs, with the perimeter still showing the regional fields.
@@ -117,20 +132,27 @@ export function approachLayer(uniforms) {
             // Keep the camera inside the far edge of the landscape.
             high=max(high,smoothstep(1.95,2.52,max(abs(lot.x),abs(lot.y)))*
                 smoothstep(1.78,1.935,altitude));
-            float field=texture(grain,vec3(lot*.122,.26)).r;
-            vec3 plain=mix(vec3(.16,.205,.082),vec3(.43,.31,.16),smoothstep(.11,.82,field));
-            float ink=smoothstep(.0,.065,map.b-map.r);
-            // Carry the same bank through the last chart zoom. Finer
-            // field boundaries replace the magnified regional texels.
-            float retire=1.-smoothstep(2.015,2.14,altitude);
-            vec2 plot=lot*vec2(12.,20.);
-            plot.x+=.3*plot.y+sin(lot.y*8.);
-            float crop=texture(grain,vec3(floor(plot)*.081,.36)).r;
-            plain*=.74+.52*crop;
-            map=mix(map,plain,retire*mix(.76,1.,ink));
-            float width=.074+.012*sin(lot.x*13.)+.008*cos(lot.x*22.)+.005*sin(lot.x*34.);
-            float channel=1.-smoothstep(width-.01,width+.01,bank);
-            map=mix(map,vec3(.036,.158,.191),channel*retire);
+            // Move along the chart's scale until the two cameras agree.
+            // The apex stays fixed. The two arms open out from it, leaving
+            // only one channel as the regional ink gives way to the bank.
+            float retire=1.-smoothstep(2.097,2.14,altitude);
+            float scale=min(5.,reachScale);
+            float x=lot.x*scale;
+            float z=(lot.y+.31)*scale-.31;
+            float width=.074+.012*sin(x*13.)+.008*cos(x*22.)+.005*sin(x*34.);
+            float trace=abs(z-yamuna(x));
+            float spread=.009+.018*(scale-1.);
+            float channel=1.-smoothstep(width-spread,width+spread,trace);
+            // Keep the underlying orchards and settlements visible. A
+            // de-saturated valley colour covers the retired river stroke.
+            float grove=texture(grain,vec3(lot*.4,.26)).r;
+            vec3 valley=mix(vec3(.164,.179,.069),vec3(.39,.30,.134),grove);
+            float overbank=1.-smoothstep(.11,.54,min(bank,trace/scale));
+            float wash=retire*(.25+.56*overbank);
+            map=mix(map,valley,wash);
+            map=mix(map,vec3(.036,.158,.191),channel*retire*(1.-smoothstep(7.,10.,abs(x))));
+            float billow=1.-smoothstep(.0,.097,abs(altitude-2.119));
+            alpha+=(1.-alpha)*billow*(.15+.3*plume);
             fog=1.-smoothstep(.0,.167,abs(altitude-1.986));
           }
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);

@@ -6,6 +6,7 @@ import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
 import { arrivalDistance, departureDistance, LandmarkFlight } from '../src/globe/landmark-flight.js';
+import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
@@ -190,6 +191,20 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
       }
     }
   }
+  // Even with the optional map still pending the last stretch of the
+  // flight must have the same proportions as the archipelago.
+  regionalImagery.destination='ha_long_bay';
+  const eye = new PerspectiveCamera(46,1.6);
+  for (const night of [true,false]) for (const loaded of [0,1]) {
+    regionalImagery.uniforms.uArrivalTile.value.z=loaded;
+    for(const d of [1.8,1.87,1.93]) {
+      eye.position.set(0,d,0);
+      flight.pose(eye,frame,0,night);
+      const km=(flight.camera.position.length()-GLOBE_RADIUS)*6371/GLOBE_RADIUS;
+      assert(Math.abs(km/d-BAY_KM_PER_UNIT)<.001,'Hạ Long scale changed under cloud');
+    }
+  }
+  regionalImagery.destination=undefined;
   // The local camera continues moving during the last arc. The globe
   // camera should approach the nearby journal without passing through it.
   camera.position.set(0,GLOBE_RADIUS+2.16,0);

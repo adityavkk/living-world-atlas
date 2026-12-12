@@ -357,6 +357,8 @@ export const EARTH_FRAG = /* glsl */ `
                  + chartDetail(uChart[2],uChartCell[2],pos,lod)
                  + chartDetail(uChart[3],uChartCell[3],pos,lod);
     }
+    float plain=smoothstep(5.,9.,uArrivalSpan);
+    float basin=plain*step(.001,uArrivalTile.z)*(1.-smoothstep(.76,.975,uArrivalTile.z));
     if(dayBoostClamped>.02 && dot(chart,chart)+mapInset.a>0.) {
       float urban = smoothstep(.06,.97,chart.r);
       float core = smoothstep(.05,.78, chart.g);
@@ -369,7 +371,7 @@ export const EARTH_FRAG = /* glsl */ `
       }
       vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
       atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
-      atlas = mix(atlas, vec3(.018,.105,.188), .91*smoothstep(.09,.85,chart.b));
+      atlas = mix(atlas, vec3(.018,.105,.188), .91*(1.-basin)*smoothstep(.09,.85,chart.b));
 
       dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
     }
@@ -396,12 +398,11 @@ export const EARTH_FRAG = /* glsl */ `
       float weight = mix(.49,.96,max(max(channels,coastline),roads*.72));
       // In the alluvial basin keep the road ink below the contrast of
       // the fields. A bright web of roads obscures the smaller waterways.
-      float plain = smoothstep(5.,9.,uArrivalSpan);
       painted *= 1.-plain*(.19+.54*roads);
+      painted=mix(painted,dayAlbedo*(.98+.28*grove),plain*.39);
       // When the basin reaches the size of the viewport the channel
       // comes from the local terrain. Fade its regional ink before the
       // colour is mixed with farmland, where thin strokes turn grey.
-      float basin=plain*(1.-smoothstep(.925,.996,uArrivalTile.z));
       vec3 silt=vec3(.34,.282,.129)*(1.+.43*hills+.34*grove);
       water=mix(water,silt,basin);
       weight = mix(weight, mix(.74,.97,channels), plain);

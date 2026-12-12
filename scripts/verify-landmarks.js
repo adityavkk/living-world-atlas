@@ -612,6 +612,16 @@ function checkLandscape(landmark, country, model, label) {
     assert(layer?.isInstancedMesh && layer.count > 0, label + ' missing ' + name);
     return layer.count;
   }
+  if (model.modelId === 'ha_long_bay') {
+    const ridges=landscape.group.getObjectByName('Tonkin limestone ridges');
+    assert(ridges?.userData.islets>=55,label+' missing outer limestone chains');
+    assert(instances('streetlight')>=30,label+' missing floating villages');
+    assert(landscape.terrainHeight(-1.02,.75)>.035,label+' Cát Bà missing');
+    assert(landscape.terrainHeight(.02,-.39)>.035,label+' northern shore missing');
+    for(let i=1;i<15;i++) {
+      assert(landscape.terrainHeight(i*.018,i*.05)<0,label+' blocked approach channel');
+    }
+  }
   // Follow each bend beyond the landmark footprint and sample both banks.
   if (model.modelId === 'porto_bridge') {
     for (const z of [-.82,-.67,-.45,-.27,.27,.45,.67,.82]) {
