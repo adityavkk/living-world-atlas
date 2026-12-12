@@ -23,17 +23,34 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
   float water=smoothstep(.013,.12,ink.b-ink.r);
   float woods=smoothstep(-.01,.049,ink.g-ink.r);
   float paving=smoothstep(.48,.84,ink.r);
-  float brick=smoothstep(.081,.217,ink.r-ink.g);
-  float built=(1.-woods)*(1.-.72*paving);
-  vec2 p=km;
-  if (porto) {
-    p.y+=.12*sin(p.x*3.)+.054*sin(5.9*p.x+2.2*p.y);
-    p.x+=.048*cos(8.*p.y+1.1*p.x);
-  } else {
-    p=km.x<-.75 ? mat2(.975,.222,-.222,.975)*km :
-      km.x>4.6 ? mat2(.873,-.488,.488,.873)*km : mat2(.874,.486,-.486,.874)*km;
+  float brick=smoothstep(.061,.211,ink.r-ink.g);
+  // The inset includes the actual streets, parks and building footprints.
+  // Keep their orientation at river level. Resolve just the lamps within
+  // those lots, without bending a second grid of roofs across the town.
+  if(porto){
+    float roof=brick*(1.-smoothstep(.375,.69,ink.r));
+    float trees=smoothstep(.007,.08,ink.g-ink.r);
+    float road=smoothstep(.55,.91,ink.r);
+    vec2 lamps=km*vec2(108.,90.);
+    float grain=hash31(vec3(floor(lamps),1.8));
+    float clear=1.-smoothstep(.38,1.22,length(fwidth(lamps)));
+    if(night>.5){
+      vec2 spot=fract(lamps)-.5;
+      float bulb=mix(.039,exp(-22.*dot(spot,spot))*smoothstep(.31,.95,grain),clear);
+      vec3 walls=mix(vec3(.038,.054,.081),vec3(.012,.033,.052),trees);
+      walls=mix(walls,vec3(.071,.027,.023),roof);
+      walls+=vec3(.82,.44,.14)*(road*.086+bulb*(.84*roof+.36*road+.094));
+      return mix(walls,vec3(.004,.016,.048),water);
+    }
+    vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);
+    walls=mix(walls,vec3(.395,.122,.058)*(.91+.18*mix(.5,grain,clear)),roof);
+    walls=mix(walls,vec3(.52,.425,.29),road);
+    return mix(walls,vec3(.025,.119,.158),water);
   }
-  vec2 lot=p*(porto ? vec2(94.,58.) : vec2(26.,19.));
+  float built=(1.-woods)*(1.-.72*paving);
+  vec2 p=km.x<-.75 ? mat2(.975,.222,-.222,.975)*km :
+    km.x>4.6 ? mat2(.873,-.488,.488,.873)*km : mat2(.874,.486,-.486,.874)*km;
+  vec2 lot=p*vec2(26.,19.);
   float tile=hash31(vec3(floor(lot),2.9));
   float detail=1.-smoothstep(.28,1.,length(fwidth(lot)));
   float roofs=mix(.48,tile,detail);
@@ -43,18 +60,17 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
     float lit=smoothstep(.49,.95,tile);
     float glow=exp(-23.*dot(fract(lot)-.5,fract(lot)-.5));
     float lamps=mix(.069,lit*(.04+glow),detail)*(.10+.72*built+.21*paving);
-    vec3 hue=porto ? vec3(.56,.26,.087) : vec3(.38,.31,.223);
+    vec3 hue=vec3(.38,.31,.223);
     ground=vec3(.021,.037,.072)+hue*lamps+brick*vec3(.038,.011,.003);
     ground+=vec3(.013,.016,.014)*paving+vec3(.012,.017,.011)*woods;
     ground=mix(ground,vec3(.004,.016,.048),water);
   } else {
-    vec3 paint=porto ? mix(vec3(.23,.09,.051),vec3(.66,.29,.13),roofs) :
-      mix(vec3(.127,.144,.169),vec3(.414,.363,.302),roofs);
+    vec3 paint=mix(vec3(.127,.144,.169),vec3(.414,.363,.302),roofs);
     paint*=1.-.64*shade*detail;
     ground=mix(vec3(.21,.201,.155),vec3(.074,.157,.046),woods);
     ground=mix(ground,paint,built);
     ground=mix(ground,vec3(.50,.396,.248),paving*.67);
-    ground=mix(ground,porto ? vec3(.037,.147,.19) : vec3(.018,.113,.183),water);
+    ground=mix(ground,vec3(.018,.113,.183),water);
   }
   return ground;
 }

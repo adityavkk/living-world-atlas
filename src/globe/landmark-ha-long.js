@@ -29,7 +29,13 @@ export function bayWater(water,night) {
       vec3 moon=normalize(vec3(.6,.52,-.8));
       vec3 glint=reflect(-eye,normalize(vec3(.061*ripple,1.,.13*wave+.07*swell)));
       float shine=pow(max(0.,dot(glint,moon)),36.);
-      outgoingLight+=bayNight*vec3(.31,.69,.86)*(.014+.035*shallow+
+      // Compress the grazing specular lobe before adding the rippled
+      // moon path. As the camera levels, allow the boat reflections back.
+      float aerial=smoothstep(.28,1.36,cameraPosition.y);
+      vec3 tide=outgoingLight/(1.+outgoingLight*mix(1.8,6.8,aerial));
+      tide*=mix(vec3(.84,.86,1.),vec3(.46,.39,.76),aerial);
+      outgoingLight=mix(outgoingLight,tide,bayNight);
+      outgoingLight+=bayNight*(1.-.84*aerial)*vec3(.31,.69,.86)*(.014+.035*shallow+
         shine*(.15+.64*smoothstep(.18,1.6,ripple+wave))*vis);
       #include <opaque_fragment>
     `);

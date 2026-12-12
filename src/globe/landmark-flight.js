@@ -1,4 +1,4 @@
-import { harbourHeight, harbourOf } from './harbour-flight.js';
+import { harbourHeight, harbourOf, harbourProjection } from './harbour-flight.js';
 import * as THREE from 'three';
 import { BAY_KM_PER_UNIT } from './tonkin-coast.js';
 import { GLOBE_RADIUS } from './globe-engine.js';
@@ -194,6 +194,9 @@ export class LandmarkFlight {
       renderer.shadowMap.enabled = false;
       if (!direct) {
         renderer.getDrawingBufferSize(this.size);
+        if (port && chart?.uHarbourPlane) {
+          harbourProjection(chart.uHarbourPlane.value, port, local, distance, this.size);
+        }
         if (this.buffer.width !== this.size.x || this.buffer.height !== this.size.y) {
           this.buffer.setSize(this.size.x, this.size.y);
         }

@@ -85,6 +85,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform vec3 uArrivalTile;
   uniform float uArrivalSpan;
   uniform vec3 uHarbour;
+  uniform mat3 uHarbourPlane;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -331,19 +332,28 @@ export const EARTH_FRAG = /* glsl */ `
 
     vec4 mapInset = vec4(0.);
     vec4 districtInk = vec4(0.);
+    vec2 harbourUV=uv;
+    vec2 harbourKm=vec2(0.);
+    if(abs(uHarbour.z)>.0001) {
+      vec3 hit=uHarbourPlane*vec3(gl_FragCoord.xy,1.);
+      vec2 units=vec2(40030.*cos((uHarbour.y-.5)*3.14159265),20015.);
+      harbourKm=hit.xy/min(-.001,hit.z);
+      harbourUV=mix(uv,uHarbour.xy+harbourKm/units,smoothstep(.69,1.,abs(uHarbour.z)));
+    }
     // Address the selected Web Mercator neighbourhood
     // at z10. Keep the broad-scale map outside the feathered inset.
     if (uArrivalTile.z>0. && uv.y>.02 && uv.y<.98) {
-      float north = asinh(tan((uv.y-.5)*3.14159265))/6.28318531;
-      vec2 inset = (vec2(uv.x,north+.5)*1024.-uArrivalTile.xy)/uArrivalSpan;
+      float north = asinh(tan((harbourUV.y-.5)*3.14159265))/6.28318531;
+      vec2 inset = (vec2(harbourUV.x,north+.5)*1024.-uArrivalTile.xy)/uArrivalSpan;
       vec2 edge = min(inset,1.-inset);
       float coverage = smoothstep(.0,.28,min(edge.x,edge.y));
       float ratio = max(footprint.x,footprint.y);
       ivec2 dims = textureSize(uArrival,0);
       bool packedPort = dims.x > dims.y;
       if (packedPort) {
-        vec2 pos = vec2(uv.x,north+.5)*1024.;
-        float lod=max(0.,log2(max(.001,ratio)*(uHarbour.z>0.?512.:192.)));
+        vec2 pos = vec2(harbourUV.x,north+.5)*1024.;
+        vec2 spanKm=uHarbour.z>0. ? vec2(.0072) : vec2(.0193);
+        float lod=max(0.,log2(max(.001,length(fwidth(harbourKm)/spanKm)*.707)));
         districtInk = innerChart(pos,uHarbour.z>0.,lod);
         inset*=vec2(960.)/vec2(dims);
       }
@@ -739,7 +749,7 @@ export const EARTH_FRAG = /* glsl */ `
       }
 
       if (abs(uHarbour.z)>.0001 && mapInset.a>.001) {
-        vec2 km=(uv-uHarbour.xy)*vec2(40030.*cos((uHarbour.y-.5)*3.14159265),-20015.);
+        vec2 km=harbourKm*vec2(1.,-1.);
         // The broad map stays outside the inset while local high-resolution
         // blocks appear inside it. Ease between levels in map coordinates.
         float close=abs(uHarbour.z)*mapInset.a;

@@ -20,3 +20,27 @@ export function harbourFrame(frame, port) {
 export function harbourHeight(d) {
   return d * Math.exp(3.28 * MathUtils.smoothstep(d,1.72,2.275) ** 2.25);
 }
+
+// At street scale, interpolating UVs across a globe triangle displaces
+// the shore by hundreds of metres. Intersect each pixel ray with the
+// local sea plane instead. Rows one and two yield east and north in km
+// after the perspective divide by row three.
+export function harbourProjection(out, port, local, distance, viewport) {
+  const m = local.matrixWorld.elements, p = local.projectionMatrix.elements;
+  const {x,y,z} = local.position;
+  const k = port.km * harbourHeight(distance) / local.position.length();
+  const e = out.elements;
+  function column(i,u,v,w) {
+    const dx = m[0]*u + m[4]*v + m[8]*w;
+    const dy = m[1]*u + m[5]*v + m[9]*w;
+    const dz = m[2]*u + m[6]*v + m[10]*w;
+    const a = k*(x*dy-y*dx), b = k*(z*dy-y*dz);
+    e[i] = port.yaw ? -b : a;
+    e[i+1] = port.yaw ? -a : -b;
+    e[i+2] = dy;
+  }
+  column(0,2/(viewport.x*p[0]),0,0);
+  column(3,0,2/(viewport.y*p[5]),0);
+  column(6,(p[8]-1)/p[0],(p[9]-1)/p[5],-1);
+  return out;
+}

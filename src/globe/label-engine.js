@@ -2633,7 +2633,7 @@ export class LabelEngine {
 
       const sil = this._getLandmarkSilhouette(lm, pt);
       const effPillPad = isSel ? 4 : pillPad;
-      const spread = declutterCompact && !isSel ? 5 : 0;
+      const spread = this._width <= 640 ? -3 : declutterCompact && !isSel ? 5 : 0;
       const gapX = effPillPad + 5 + spread;
       const gapY = effPillPad + 4 + spread;
       const silMidY = (sil.y1 + sil.y2) * 0.5;
@@ -2829,11 +2829,16 @@ export class LabelEngine {
         originX = ox + dx * tRim;
         originY = oy + dy * tRim;
       }
-      ctx.strokeStyle = isSel ? 'rgba(253, 224, 71, 0.85)' : `rgba(${style.rgb}, 0.65)`;
-      ctx.lineWidth = isSel ? 1.5 : 1.1;
+      // Keep the link legible over snow, sand and satellite imagery.
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(originX, originY);
       ctx.lineTo(tetherX, tetherY);
+      ctx.lineWidth = isSel ? 3.4 : 3;
+      ctx.strokeStyle = 'rgba(7, 18, 34, .82)';
+      ctx.stroke();
+      ctx.strokeStyle = isSel ? '#ffe18e' : '#f3f5ed';
+      ctx.lineWidth = isSel ? 1.6 : 1.2;
       ctx.stroke();
 
       // Subtle outer glow for selected/hovered pill

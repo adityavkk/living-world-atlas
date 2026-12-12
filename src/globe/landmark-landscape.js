@@ -1,3 +1,4 @@
+import { harbourSurface } from './harbour-surface.js';
 import { douroHalfWidth, yamuna, yamunaWidth, yamunaFields } from './river-courses.js';
 import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
@@ -126,7 +127,7 @@ export function makeLandscape(...args) {
 
 // The journal can generate the same deterministic mesh a few strips at a
 // time. Direct visits finish the iterator synchronously on demand.
-export function* landscapeSteps(landmark, country, model, quality = 2) {
+export function* landscapeSteps(landmark, country, model, quality = 2, flight = null) {
   const { modelId, group: sculpture } = model;
   const pacific = pacificSite(modelId);
   const vigan = modelId === 'vigan_street';
@@ -662,7 +663,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   const basaltEdge = island?.garden && new THREE.Color(0x302f35);
   const volcanicSoil = (volcanicId || volcano) && new THREE.Color(/paektu/i.test(landmark.name) ? 0x687358 :
     /tongariro|kīlauea|masaya|pacaya|fogo|teide/i.test(landmark.name) ? 0x574946 : foot.material.color);
-  const segments = tidal?.segments?.(quality) ?? (agra ? (quality > 0 ? 250 : 192) : (waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
+  const segments = tidal?.segments?.(quality) ?? (agra || modelId==='porto_bridge' ? (quality > 0 ? 250 : 192) : (waterways || island?.garden) && quality>0 ? 250 : quality === 0 && !canyon && !falls ? 128 : 180);
   const terrain = new THREE.PlaneGeometry(5.6, 5.6, segments, segments);
   terrain.rotateX(-Math.PI / 2);
   const p = terrain.attributes.position;
@@ -881,6 +882,9 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
+    if (flight && (modelId==='porto_bridge' || modelId==='statue_liberty')) {
+      harbourSurface(ground,water,flight,modelId==='porto_bridge');
+    }
     if (halong) bayWater(water,windows);
     if (volcanicId==='pitons') reefShallows(water);
     if (modelId==='belgrade_fort') confluenceWater(water);

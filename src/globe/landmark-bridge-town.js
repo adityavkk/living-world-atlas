@@ -419,7 +419,7 @@ export function bridgeTown(id,street) {
       const x=r*cos(a),z=r*sin(a);
       for(let i=0;i<(rich?15:8);i++){
         const u=x+.23*(sample(i,j)-.5),v=z+.14*(sample(j,i)-.5);
-        if(hypot(u,v)>1.13 && abs(u-douro(v))>douroHalfWidth(v)+.028)
+        if(hypot(u,v)>1.13 && abs(u-douro(v))>douroHalfWidth(v)+.104 && height(u,v)>.038)
           tree(u,v,.015+.029*sample(i+5,j));
       }
     }

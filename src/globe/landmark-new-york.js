@@ -24,7 +24,7 @@ function seawall(a){
 
 export function newYorkHarbor(modelId,level) {
   if(modelId!=='statue_liberty')return null;
-  const brick=new Color(0x987e6b), street=new Color(0x777977);
+  const brick=new Color(0x979293), street=new Color(0x90989e);
   const terrain=(x,z,r,waves)=>{
     const mainland=shoreDistance(x/grid,z/grid);
     const u=(x/islandScale-.015)/.158,v=(z/islandScale+.05)/.187;
@@ -44,7 +44,9 @@ export function newYorkHarbor(modelId,level) {
   return {
     district:'harbor',terrain,populate,sea:true,datum:level,water:0x276780,
     tint(color,x,z) {
-      if(hypot(x,z)<.28)return color.setHex(0x7b9847);
+      if(hypot(x,z)<.135)return color.setHex(0x7b9847);
+      if ((x<0 && x>-.57 && z>-.4) || x>.33 && x<.7 && z>-.2 && z<.21)
+        return color.setHex(0x648250);
       const blocks=abs(x)+.12*cos(z*10)+.24*abs(z+.3);
       return color.setHex(0x738657).lerp(street,1-smoothstep(blocks,.85,1.75))
         .lerp(brick,.26+.2*sin(21*x+12*z));

@@ -20,9 +20,13 @@ export function douro(z) {
 
 export function douroHalfWidth(z) {
   const reach = Math.abs(z);
-  return .081 + .046*smoothstep(reach,.146,.54) + (z>0
-    ? .056*smoothstep(z,.44,.79) + .083*smoothstep(z,.95,1.48)
-    : .083*smoothstep(-z,1.41,1.95));
+  // Widen beyond the historic quays, then narrow through the bend.
+  // These sections follow both banks of the z14 chart (in scene units).
+  if (z<0) return .081 + .046*smoothstep(reach,.146,.54)
+    + .11*smoothstep(reach,1.4,1.92);
+  return .081 + .089*smoothstep(z,.146,.63) + .055*smoothstep(z,.60,.94)
+    + .087*smoothstep(z,1.04,1.4) - .10*smoothstep(z,1.4,1.85)
+    + .104*smoothstep(z,1.96,2.28);
 }
 
 // Agra, traced from the Yamuna waterway in the arrival map (OpenStreetMap

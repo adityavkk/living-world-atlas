@@ -136,8 +136,8 @@ export function approachLayer(uniforms) {
             // stays fixed as the camera descends. Outside it we still
             // see the actual regional terrain, right up to the horizon.
             vec2 quay=eye.xz-slope*eye.y;
-            float edge=length(quay)+.103*sin(8.*quay.x)*cos(11.*quay.y)+.11*(plume-.5);
-            float margin=smoothstep(.46,1.57,edge)*smoothstep(1.68,1.92,altitude);
+            float edge=length(quay)+.07*(plume-.5);
+            float margin=smoothstep(1.12,1.65,edge)*smoothstep(1.735,1.95,altitude);
             high=max(margin,smoothstep(2.115,2.232,altitude));
             fog*=.08;
           }
@@ -146,7 +146,7 @@ export function approachLayer(uniforms) {
             float coast=tonkinShore(bay);
             // Use one broad land/sea blend. Revealing a narrow strip of
             // terrain early produces a bright fringe around the shoreline.
-            high=smoothstep(1.84+rim,1.988+rim,altitude);
+            high=smoothstep(1.76+rim,2.018+rim,altitude);
             float shallows=smoothstep(-.33,.08,coast);
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
@@ -215,8 +215,8 @@ export function approachLayer(uniforms) {
         // Adapt to moonlight as the local shoreline emerges. Attenuate
         // just the remaining scene contribution, leaving the globe and
         // the cloud lighting alone on both the descent and the return.
-        float shade=.36*night*smoothstep(0.,.4,approach)*(1.-alpha)
-            *(1.-smoothstep(1.82,1.97,altitude));
+        float shade=night*(1.-alpha)*mix(.36*smoothstep(0.,.4,approach)
+            *(1.-smoothstep(1.82,1.97,altitude)),.31*smoothstep(1.08,1.93,altitude),bayOpening);
         color=(color*alpha+vec3(.003,.008,.022)*shade)/max(.0001,alpha+shade);
         gl_FragColor=vec4(color,alpha+shade);
         #include <colorspace_fragment>

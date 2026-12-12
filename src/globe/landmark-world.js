@@ -323,7 +323,7 @@ export class LandmarkWorld {
     const { country, landmark } = this.sites[index];
     const model = createLandmarkModel(landmark, country, { detail: 'diorama' });
     yield;
-    const land = yield* landscapeSteps(landmark, country, model, this.quality.level);
+    const land = yield* landscapeSteps(landmark, country, model, this.quality.level, this.uniforms);
     yield;
     for (const cap of land.caps) model.group.remove(cap);
     land.caps.length = 0;
@@ -349,7 +349,7 @@ export class LandmarkWorld {
     if (model.modelId === 'waterfall_canyon' && model.form === 8) monument.scale.x = semonkongWidth;
     if (land.setting?.monumentScale) {
       monument.scale.setScalar(land.setting.monumentScale);
-      monument.rotation.y = land.setting.yaw;
+      monument.rotation.y = land.setting.yaw ?? 0;
     }
     if (land.district || land.castle) land.enclose(monument);
     return { model, land, root: new THREE.Group().add(land.group, monument) };

@@ -628,7 +628,7 @@ function checkLandscape(landmark, country, model, label) {
   }
   // Follow each bend beyond the landmark footprint and sample both banks.
   if (model.modelId === 'porto_bridge') {
-    for (const z of [-.82,-.67,-.45,-.27,.27,.45,.67,.82]) {
+    for (const z of [-1.38,-1.12,-.82,-.67,-.45,-.27,.27,.45,.67,.82,1.12,1.38]) {
       const x = douro(z);
       assert(landscape.terrainHeight(x,z) < 0, label+' Douro blocked');
       for (const side of [-1,1]) {

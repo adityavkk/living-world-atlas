@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { newYorkHarbor } from '../src/globe/landmark-new-york.js';
-import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3, Matrix3 } from 'three';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
 import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
-import { harbourFrame, harbourHeight, harbourOf } from '../src/globe/harbour-flight.js';
+import { harbourFrame, harbourHeight, harbourOf, harbourProjection } from '../src/globe/harbour-flight.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
@@ -233,10 +233,17 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
           assert(height < lastHeight && (!n || lastHeight/height < 1.2),
             'Harbour zoom stalled or jumped');
           lastHeight = height;
+          const size = {x:aspect*844,y:844};
+          local.updateMatrixWorld();
+          const chart = harbourProjection(new Matrix3(),port,local,d,size);
           local.position.setLength(height);
           local.updateMatrixWorld();
           for (const v of [new Vector3(.34,0,0), new Vector3(0,0,-.31)]) {
             const model = v.clone().applyQuaternion(axes).project(local);
+            const hit = new Vector3((model.x+1)*size.x/2,(model.y+1)*size.y/2,1).applyMatrix3(chart);
+            const east = hit.x/hit.z, north = hit.y/hit.z;
+            assert(Math.hypot(east-v.x*port.km,north+v.z*port.km) < .00001,
+              id+' map pixel missed shoreline at '+d);
             const world = v.multiplyScalar(port.km*GLOBE_RADIUS/6371)
               .addScaledVector(vertical,GLOBE_RADIUS).project(flight.camera);
             assert(Math.hypot(model.x-world.x,model.y-world.y) < .00001, id+' moved at '+d);
