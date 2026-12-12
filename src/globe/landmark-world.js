@@ -334,7 +334,7 @@ export class LandmarkWorld {
     if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
     if (this.model.modelId==='phnom_penh_palace') this.home = Math.max(this.home,.498);
     if (this.model.modelId==='qaboos_mosque') this.home = Math.min(1.52,Math.max(this.home,.689,.88/this.camera.aspect));
-    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.513,Math.min(1.52,this.home*1.065));
+    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.565,Math.min(1.52,this.home*1.065));
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
@@ -353,6 +353,14 @@ export class LandmarkWorld {
       this.focusHeight = 0.062;
     }
     this.focusZ = 0;
+    if (this.land.mapped==='tartu_university') {
+      this.home=Math.max(this.home,.589);
+      this.focusHeight=.076;
+      this.focusZ=-.026;
+    }
+    if (this.land.mapped==='nicosia_walls' || this.model.modelId==='odesa_opera') {
+      this.home=Math.max(this.home,.55);
+    }
     if (this.model.modelId==='juba_nile') {
       this.home = Math.max(this.home, .53);
       this.focusHeight = .073;
@@ -821,9 +829,12 @@ export class LandmarkWorld {
     // them during the first transparent cloud frame can stall the descent.
     this.site.visible = u.approach.value < 1 || this.opening === 3;
     this.land.update(u.seconds.value, this.night, camera.position);
-    this.scene.fog.near = Math.max(0.04, d - 0.055);
+    // Keep the opposite bank legible on descent. Preserve the fog wall
+    // beyond the last city blocks, where the terrain meets the sky.
+    const approachClearance = this.model.modelId==='eiffel_tower' ? .235*smoothstep(d,.95,1.54) : 0;
+    this.scene.fog.near = Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance));
     const visibility = this.land.underwater ? 0.45 : this.model.variant==='fog' ? .59 : this.land.district === 'kopet_dag' ? 2.02 : 1.68;
-    this.scene.fog.far = Math.min(2.28, d + visibility);
+    this.scene.fog.far = Math.min(2.28+approachClearance, d + visibility);
     this.mirror.draw(renderer, this.scene, camera, this.land.surface,
       this.site.visible && d < 1.34 && !this.free ? this.quality.level : 0);
     renderer.render(this.scene, camera);

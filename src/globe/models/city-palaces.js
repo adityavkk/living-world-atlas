@@ -274,7 +274,15 @@ function belgrade(ctx) {
     }
   }
   for(const side of sides) {
-    curtain([[side*18,52],[side*54,72],[side*103,24],[side*94,-49],[side*54,-84]],35,14,false);
+    // Western descending wall runs down to the river. The eastern
+    // approach folds inwards to meet the church and the Despot's Gate.
+    curtain([[side*18,52],[side*54,72]],35,14,false);
+    if(side<0) {
+      curtain([[-54,72],[-99,23],[-103,-31]],32,14,false);
+      curtain([[-103,-31],[-116,-57],[-93,-83],[-54,-84]],23,11,false);
+    } else {
+      curtain([[54,72],[95,48],[106,16],[98,-43],[54,-84]],35,14,false);
+    }
     const bx=side*54;
     round(ctx,bx,12,71,16,27,'travertine',12,20);
     round(ctx,bx,37,71,17.5,2.5,'limestone',12);
@@ -284,6 +292,16 @@ function belgrade(ctx) {
     for(let j=-2;j<=2;j++) {
       const a=j*.64;
       block(ctx,bx+15.7*Math.sin(a),40,71+15.7*Math.cos(a),2,4,1.2,'archShadow',a);
+    }
+    // The Zindan Gate is distinguished by its twin rounded towers and
+    // deep corbelled crowns, with the parapets open toward the bridge.
+    for(let j=-4;j<=4;j++) {
+      const a=j*.53,cx=bx+15*Math.sin(a),cz=71+15*Math.cos(a);
+      block(ctx,cx,46,cz,4.1,4.7,3.5,'travertine',a);
+      if(ctx.hi) {
+        block(ctx,cx,50.7,cz,4.6,.9,4.2,'limestone',a);
+        block(ctx,cx,35,cz,2.6,3.7,5,'travertineLt',a);
+      }
     }
     // A narrow stone lintel, quoins and lamps frame both gatehouses.
     for(const [v,h] of [[53,36],[6,59]]) {
@@ -296,7 +314,36 @@ function belgrade(ctx) {
     for(let j=0;j<3;j++)addTree(ctx,'broadleaf',side*(.02+.012*j),.039,-.038-.004*j,.49);
   }
   curtain(crown,48,11,true);
-  curtain([[-54,-84],[54,-84]],35,14,false);
+  curtain([[-54,-84],[-2,-88],[54,-84]],29,13,false);
+  // The isolated, octagonal Nebojša Tower overlooks the lower rampart.
+  round(ctx,-97,12,-91,12,40,'travertine',8,14);
+  for(const y of [22,33,44,51])round(ctx,-97,y,-91,13.6,1.7,'limestone',8);
+  for(let j=0;j<8;j++) {
+    const a=Math.PI*(j+.5)/4;
+    for(const y of [26,38,46])block(ctx,-97+11.9*Math.sin(a),y,-91+11.9*Math.cos(a),
+      2.8,4.2,1.7,y===38&&j%3===0?'windowAmber':'archShadow',a);
+  }
+  addCone(ctx,.0145,.0085,8,'terracottaDk',-.097,.052,-.091);
+  round(ctx,-97,60,-91,.65,6,'ironDark',6);
+  // The arcaded ochre facade of the museum on the park side.
+  wing(ctx,92,12,51,51,18,2,6,'ochrePlaza','terracottaDk',.56,10);
+  for(let j=-2;j<=2;j++) {
+    const x=98+7*j,z=61-4.4*j;
+    block(ctx,x,12,z,6,7,1.9,'woodDark',.56);
+    arch(ctx,x,12,z+1,8.4,10,3,'travertineLt',.56);
+  }
+  // Ivy on the little Ružica church climbs into the eastern rampart.
+  wing(ctx,101,13,-39,36,14,1,4,'graniteLt','terracottaDk',1.11,17);
+  block(ctx,95,13,-22,13,34,13,'limestone');
+  block(ctx,95,45,-22,15,2.3,15,'marbleWarm');
+  round(ctx,95,47,-22,6,8,'verdigris',8);
+  addDome(ctx,.007,1.13,10,5,'verdigris',.095,.055,-.022);
+  block(ctx,95,62,-22,.9,8,1,'gold');
+  block(ctx,95,67,-22,5,1,1,'gold');
+  for(let j=0;j<11;j++) {
+    const x=101+8*Math.cos(j*1.72),z=-37+j*1.32;
+    addPoly(ctx,'icosa',.004,'emerald',x/1000,.021+.01*Math.cos(j*2.32),z/1000,1.1,2.6,1.36);
+  }
   // Despot's Gate and its square lookout overlooking the upper town.
   wing(ctx,55,32,-47,23,24,2,2,'travertine',null,14);
   block(ctx,55,65,-47,26,3,26,'marbleWarm');
@@ -310,6 +357,17 @@ function belgrade(ctx) {
   arch(ctx,0,12,53,39,26,17,'limestone');
   block(ctx,0,38,53,40,3,20,'travertineLt');
   block(ctx,0,41,53,38,2,16,'olive');
+  for(const s of sides) {
+    for(let j=0;j<4;j++)block(ctx,13.8*s,13+j*3.1,62.1,3,2.8,2.2,'travertineLt');
+    addStrut(ctx,[s*.012,.035,.062],[s*.0114,.021,.091],.0009,.0009,'ironDark');
+  }
+  for(let i=-5;i<=5;i++) {
+    const a=i*.275;
+    const stone=block(ctx,13.6*Math.sin(a),23+12.4*Math.cos(a),62,3.3,3.2,2.2,
+      i%2?'travertineLt':'marbleWarm');
+    stone.rotation.z=-a;
+  }
+  block(ctx,0,37,62,5,3,2,'museumBrass');
   arch(ctx,0,12,6,37,42,19,'travertine');
   block(ctx,0,54,6,38,9,21,'limestone');
   block(ctx,0,62,6,40,2,22,'travertineLt');
@@ -319,10 +377,29 @@ function belgrade(ctx) {
   // The white Sahat Kula and its narrow, two-stage clock roof.
   round(ctx,0,64,6,14,39,'whitewash',8,17);
   round(ctx,0,100,6,16,4,'travertineLt',8);
+  for(const h of [67,76,97])round(ctx,0,h,6,17-h*.008,1.6,'travertineLt',8);
   dial(ctx,0,86,20,8);
-  addCone(ctx,0.017,0.027,8,'slateRoof',0,0.104,0.006);
-  round(ctx,0,129,6,4,10,'ironDark',6);
-  addCone(ctx,0.006,0.013,6,'slateRoof',0,0.139,0.006);
+  for(const s of sides) {
+    addCyl(ctx,.0077,.0077,.002,16,'slateRoof',s*.014,.086,.006,0,0,-s*HALF_PI);
+    addTorus(ctx,.0077,.001,5,18,'gold',s*.016,.086,.006,0,HALF_PI);
+    block(ctx,16.8*s,86,6,.8,5,.8,'gold');
+    block(ctx,16.8*s,86,8,.8,.9,4,'gold');
+  }
+  lanternRoof(ctx,0,104,6,16,21,'slateRoof');
+  round(ctx,0,123,6,6,2,'ironDark',8);
+  for(let j=0;j<6;j++) {
+    const a=j*Math.PI/3;
+    round(ctx,4*Math.cos(a),124,6+4*Math.sin(a),.74,9,'ironDark',5);
+  }
+  round(ctx,0,126,6,2.2,5,'museumBrass',8);
+  addCone(ctx,.007,.012,8,'slateRoof',0,.133,.006);
+  round(ctx,0,144,6,.65,5,'gold',6);
+  // The Serbian tricolour hangs from the upper-town overlook.
+  round(ctx,-42,39,4,.8,50,'steel',6);
+  for(let j=0;j<3;j++) {
+    block(ctx,-47,79+3.3*j,4,10,3.3,.65,['whitewash','slateBlue','crimson'][j],.16);
+    block(ctx,-56,78+3.3*j,4.1,9,3.3,.65,['whitewash','slateBlue','crimson'][j],-.17);
+  }
   // Pobednik looks west over the two rivers, falcon on his left hand.
   const x=-51,z=-33;
   for(let i=0;i<3;i++)block(ctx,x,39+i*3,z,22-4*i,3,22-4*i,'graniteLt');

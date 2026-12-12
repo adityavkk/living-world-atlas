@@ -284,16 +284,53 @@ export function balkanDistrict(id,street) {
       for(let j=1;j<7;j++)put('terrace',0x87aab8,x,top-j*h/7,z,w+.001,.0018,d+.001);
       put('streetlight',0xffb155,x,top+.005,z,.003,.003,.003);
     }
+    // Twin blue-glass business towers behind the Ušće promenade. The
+    // shorter tower sits forward of the mast and recessed rooftop plant.
+    function usce(x,z,h,antenna) {
+      const y=height(x,z),top=y+h;
+      const blue=antenna?0x346674:0x407780;
+      slab(x,z,.038,.042,h,blue,true);
+      for(const k of sides) {
+        put('terrace',0x334954,x+.019*k,top-h/2,z,.002,h,.045);
+        put('terrace',0x476772,x,top-h/2,z+k*.021,.039,h,.001);
+        for(let j=-3;j<=3;j++)put('terrace',0x87aab1,x+.005*j,top-h/2,z+k*.0218,.0009,h,.0008);
+        for(let j=0;j<12;j++) {
+          const u=top-.009-j*h*.077;
+          put('terrace',0x1c4b5d,x,u,z+k*.0219,.037,.0041,.001);
+          if(j%3===0)put('neon',0xffd293,x+k*.009,u,z+k*.0225,.008,.001,.0004);
+        }
+      }
+      put('terrace',0x294a5d,x,top+.002,z,.041,.004,.045);
+      put('terrace',0x819ba2,x,top+.005,z,.027,.004,.029);
+      put('neon',0xcc5136,x,top-.003,z+.0226,.027,.0023,.001);
+      if(antenna) {
+        put('terrace',ivory,x,top+.019,z,.0018,.029,.0018);
+        put('streetlight',0xf26142,x,top+.034,z,.002,.002,.002);
+      }
+    }
+    usce(-.397,-.024,.122,true);
+    usce(-.357,-.085,.103,false);
+    slab(-.405,.029,.048,.042,.022,0xb7c4bc);
+    slab(-.455,-.018,.038,.124,.027,0xc6ae99);
+    slab(-.505,-.023,.043,.048,.066,0x7196a0);
+    slab(-.498,.025,.042,.032,.052,0xd9b799);
+    // Faceted white pavilions of the Museum of Contemporary Art.
+    for(const [x,z] of [[-.412,-.104],[-.39,-.103],[-.4,-.083],[-.422,-.084],[-.379,-.083]]) {
+      const y=height(x,z);
+      put('terrace',0xdcdacc,x,y+.007,z,.021,.019,.021,PI/4);
+      put('terrace',0x52737c,x,y+.017,z,.021,.005,.021,PI/4);
+      put('roof',ivory,x,y+.024,z,.016,.011,.016);
+    }
+    for(let i=0;i<10;i++) {
+      const x=-.31-.015*i,z=-.117+.007*sin(i*.48);
+      if(i%3===0)lamp(x,z);else tree(x,z,.009);
+    }
     for(let i=0;i<4;i++) {
       const x=-.508-.154*i;
       path(t=>[x-.077,-.083+t*.74],36,.017,0x928d82);
       for(let j=0;j<5;j++) {
         const z=.006+.143*j;
-        if(i===0&&j===0) {
-          slab(x-.02,z,.04,.044,.146,0x477689,true);
-          slab(x+.029,z+.038,.038,.04,.121,0x688891,true);
-          continue;
-        }
+        if(i===0&&j===0)continue;
         if(i===1&&j===0) {
           // The pale horizontal wings of the Palace of Serbia.
           slab(x,z,.118,.032,.039,0xe1d5be);
@@ -306,13 +343,42 @@ export function balkanDistrict(id,street) {
       }
     }
     for(let i=0;i<6;i++)path(t=>[-.438-.58*t,-.064+i*.143],32,.012,0x938f83);
-    for(let i=0;i<460*density;i++) {
-      const x=random()*1.86-1,z=-.41-.09*sin(x*4)-random()*.32;
-      tree(x,z,.014+random()*.022);
+    // Across the Danube, preserve a wooded foreground at Great War
+    // Island. The skyline steps down into the distant marshland edge.
+    const north=x=>-.397-.09*sin(x*4);
+    const island=x=>max(0,1-((x+.175)/.23)**2);
+    for(let j=0;j<4;j++)for(let i=-13;i<=10;i++) {
+      const x=i*.057+.003*sin(j*7),z=north(x)-.069-.065*j;
+      if((j===0&&island(x)>.08) || (i-j)%7===1)continue;
+      const western=x<-.374;
+      const podium=western ? .035 : .023;
+      const high=western && (i+j)%4===0;
+      const h=high?.073+.011*j:podium+.022*random();
+      const paints=[0xd2b5a0,0xb0bcc1,0xe1c486,0xe7d2b1,0xc4816a];
+      slab(x,z,high?.034:.045,.031,h,high?0x65818d:paints[(i+15+j)%5],high);
+      if(!high && j===0) {
+        const top=height(x,z)+h;
+        put('mansard',i%2?0x845f47:0x6f7574,x,top+.005,z,.033,.009,.023,PI/4);
+      }
     }
-    for(let i=0;i<110*density;i++) {
-      const x=-.384-random()*.54,z=-.16-.09*sin(x*4)-random()*.038;
+    for(let i=0;i<280*density;i++) {
+      const x=random()*1.42-.832;
+      const z=north(x)-.006-random()*(.028+island(x)*.061);
+      tree(x,z,.009+random()*(.012+island(x)*.016));
+    }
+    for(let i=0;i<95*density;i++) {
+      const x=-.497-random()*.54,z=-.16-.09*sin(x*4)-random()*.038;
       if(z<-.081)tree(x,z,.013+random()*.014);
+    }
+    // Long, low Danube passenger landing. Passenger shelters are kept
+    // outside the navigation channel and to the west of the reserve.
+    const landing=x=>north(x)+.047;
+    for(let j=0;j<8;j++) {
+      const x=-.36-.019*j,z=landing(x),a=Math.atan(.36*cos(x*4));
+      put('terrace',0x867a61,x,.005,z,.021,.006,.011,a);
+      put('terrace',0x443930,x,.002,z,.002,.02,.003);
+      if(j%2===0)put('streetlight',0xffd68a,x,.012,z,.0024,.003,.0024);
+      if(j===1 || j===6)put('terrace',0xb79975,x,.009,z-.023,.007,.004,.049,a);
     }
   }
 
@@ -422,6 +488,11 @@ export function balkanDistrict(id,street) {
       put('terrace',wood,u-.037,.008,z,.054,.005,.008);
       put('terrace',0x684a36,u,y+.005,z,.03,.008,.052);
       put('terrace',0xd9ae83,u,y+.014,z,.023,.011,.032);
+      for(const s of sides)for(const t of sides) {
+        put('terrace',wood,u+s*.014,y+.013,z+t*.023,.001,.015,.001);
+        put('streetlight',0xffcb84,u+s*.014,y+.021,z+t*.023,.0018,.002,.0018);
+      }
+      for(const s of sides)put('terrace',ivory,u,y+.014,z+s*.022,.02,.001,.003);
       for(const side of sides)put('tiles',0x993d27,u+side*.007,y+.022,z,.016,.002,.037,0,-side*.42);
       for(const j of [-1,0,1])put('streetlight',ivory,u+.012,y+.014,z+j*.009,.001,.006,.005);
     }

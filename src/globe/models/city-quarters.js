@@ -246,88 +246,189 @@ function bryggen(ctx) {
 }
 
 function nicosia(ctx) {
-  const p=town(ctx,'olive');
-  p.round(0,0,12,102,6,'travertine');
-  // A continuous, pierced enceinte, with broad rounded shoulders at the two
-  // flanks of each of the eleven bastions and a point projecting into the moat.
-  function belt(y,h,offset,inner,material) {
-    attachMesh(ctx,'nicosia-belt-'+offset,()=>{
-      const wall=new Shape(), court=new Path();
-      const sector=2*PI/11;
-      for(let j=0;j<11;j++) {
-        const a=(j+0.5)*sector;
-        const at=(u,v)=>[(sin(a)*(v+offset)+cos(a)*u)/1000,(sin(a)*u-cos(a)*(v+offset))/1000];
-        if(!j) wall.moveTo(...at(-28,100));
-        wall.lineTo(...at(-14,103));
-        wall.quadraticCurveTo(...at(-26,109),...at(-21,121));
-        wall.lineTo(...at(0,140));
-        wall.lineTo(...at(21,121));
-        wall.quadraticCurveTo(...at(26,109),...at(14,103));
-        wall.lineTo(...at(28,100));
-      }
-      wall.closePath();
-      court.absarc(0,0,inner/1000,0,2*PI,true);
+  const p=town(ctx,'olive'), sector=2*PI/11, ground=31;
+  const along=(a,u,v)=>[sin(a)*v+cos(a)*u,cos(a)*v-sin(a)*u];
+  // Follow the actual outline of the projecting salients around the whole
+  // city. Each offset moves both faces AND shoulders in from the ditch.
+  function trace(d) {
+    const plan=[];
+    for(let j=0;j<11;j++){
+      const a=(j+.5)*sector;
+      for(const [u,v] of [[-13-d,104+d],[-18-d,110],[-19-d,119],[-16-d,124],
+        [0,141+1.45*d],[16+d,124],[19+d,119],[18+d,110],[13+d,104+d]])
+        plan.push(along(a,u,v));
+    }
+    return plan;
+  }
+  function outline(path,points){
+    for(const [j,[x,z]] of points.entries()){
+      if(j===0)path.moveTo(x/1000,-z/1000);
+      else path.lineTo(x/1000,-z/1000);
+    }
+    path.closePath();
+    return path;
+  }
+  function belt(y,h,d,key,rim=0) {
+    attachMesh(ctx,'venetian-trace-'+y,()=>{
+      const wall=outline(new Shape(),trace(d)), court=new Path();
+      if(rim)outline(court,trace(d-rim).reverse());
+      else outline(court,Array.from({length:33},(_,i)=>along(-i*sector/3,0,88)));
       wall.holes.push(court);
-      return new ExtrudeGeometry(wall,{depth:h/1000,curveSegments:12,bevelEnabled:false}).rotateX(-PI/2);
-    },material,0,y/1000,0);
+      return new ExtrudeGeometry(wall,{depth:h/1000,curveSegments:15,bevelEnabled:false}).rotateX(-PI/2);
+    },key,0,y/1000,0);
   }
-  belt(12,16,0,96,'sandstone');
-  belt(28,3,1,95,'travertineLt');
-  belt(31,1.5,-3,98,'savannaGrass');
-  for(const j of [0,4,8]) {
-    const a=j*2*PI/11;
-    p.slab(105*sin(a),105*cos(a),12,21,4,17,shadow,a);
-    p.arch(109*sin(a),109*cos(a),12,27,21,6,'limestone',a);
-    p.slab(109*sin(a),109*cos(a),33,29,7,2,pale,a);
-    p.slab(126*sin(a),126*cos(a),12,16,29,1,'sandLight',a);
+  p.round(0,0,11,93,ground-11,'travertine');
+  belt(11,6,2.4,'adobe');
+  belt(17,9,1.4,'sandstone');
+  belt(26,8,.45,'sandstone');
+  belt(34,1.6,1,'travertineLt');
+  belt(35.6,1.4,-.1,'travertine');
+  belt(37,3,-.1,'travertine',3.4);
+  belt(40,1.1,.35,'limestone',4.2);
+
+  // Random bond in local limestone, grouped into one mesh per course.
+  // The staggered faces stand just proud of the battered scarp.
+  if(ctx.hi)for(let row=0;row<5;row++){
+    const y=13.3+row*4.12, plan=trace(row===0?2.4:row<3?1.4:.45);
+    attachMesh(ctx,'cyprus-ashlar-'+row,()=>{
+      const stones=[];
+      for(let i=0;i<plan.length;i++) {
+        const [x,z]=plan[i],[u,v]=plan[(i+1)%plan.length];
+        const l=Math.hypot(u-x,v-z),dx=(u-x)/l,dz=(v-z)/l;
+        const point=(s,t)=>[x+dx*s-dz*t,z+dz*s+dx*t];
+        const count=Math.ceil(l/7.6);
+        for(let k=0;k<count;k++) {
+          const phase=(i*11+row*13+k*17);
+          if(sin(phase*3.8)<-.18)continue;
+          const a=k*l/count+.25,b=(k+1)*l/count-.25;
+          const lip=.33+.14*sin(phase);
+          stones.push(outline(new Shape(),[point(a,-.5),point(a,lip),point(b,lip),point(b,-.5)]));
+        }
+      }
+      return new ExtrudeGeometry(stones,{depth:.0037,bevelEnabled:false}).rotateX(-PI/2);
+    },['sandstone','adobe','travertine','adobe','travertine'][row],0,y/1000,0);
   }
-  // Büyük Han's linked galleries enclose an open court and central kiosk.
-  for(let j=0;j<4;j++) {
-    const a=j*PI/2, wall=p.elevation(-21,23,a);
-    wall(0,29,18,73,14,20,'adobe');
-    for(let i=-2;i<=2;i++) {
-      const x=-21+sin(a)*21+i*11*cos(a), z=23+cos(a)*21-i*11*sin(a);
-      p.arch(x,z,18,11,10,3,'limestone',a);
-      if(ctx.hi) p.arch(x,z,28,11,10,3,'travertineLt',a);
-      addDome(ctx,0.006,0.84,8,4,'graniteLt',(x+sin(a)*6)/1000,0.038,(z+cos(a)*6)/1000);
+  // Recessed grassy gun platforms, cypress and oil lamps above the moat.
+  for(let j=0;j<11;j++){
+    const a=(j+.5)*sector;
+    const [x,z]=along(a,0,114);
+    p.oval(x,z,36.9,13,15,.94,'olive',a);
+    p.slab(x,z,37.7,3,31,.38,'sandLight',a);
+    for(const s of [-1,1]){
+      const [u,v]=along(a,s*8,110+(j%3)*4);
+      if((j+s)%3===0)p.tree(u,v,37,'broadleaf',.28);
+      else if(ctx.hi||s>0)p.oval(u,v,42,2.2,2.35,7+j%5,'forestDark');
+      if(ctx.hi)p.oval(...along(a,s*9,117),38,3,4,2,'emerald',a);
+    }
+    p.round(...along(a,0,132),37,1.1,5,'ironDark');
+    p.round(...along(a,0,132),42,1.45,2,'lanternWarm');
+  }
+  // Three dressed gatehouses with deep voussoirs and paired lanterns.
+  for(const j of [0,4,8]){
+    const a=j*sector, f=p.elevation(0,0,a);
+    f(0,106,12,23,4,21,shadow);
+    p.arch(...along(a,0,110),12,26,23,6,'travertineLt',a);
+    f(0,108,35,28,11,5,'travertine');
+    f(0,108,40,31,13,1.7,pale);
+    f(0,113.9,35.5,8,1.4,4,'ironBronze');
+    f(0,114.9,36.4,4,.7,2,'museumBrass');
+    if(ctx.hi)for(let k=-4;k<=4;k++){
+      const t=k*PI/10;
+      const [x,z]=along(a,10.7*sin(t),113.7);
+      const mesh=p.slab(x,z,22.8+9.15*cos(t),2.9,1.8,3.1,k%2?'travertine':pale,a);
+      mesh.rotation.order='YXZ';
+      mesh.rotation.z=-t;
+    }
+    for(const s of [-1,1]){
+      f(s*12,112,12,3,5,23,'limestone');
+      for(const h of [13,22,33])f(s*12,112,h,4,6,2,pale);
+      f(s*11,115,23,1.6,2,3,'lanternWarm');
+      f(s*10,131,12,2,34,1.9,'travertine');
+    }
+    f(0,131,12,18,35,1,'sandLight');
+    f(0,80,ground,10,19,.35,'sandLight');
+  }
+
+  // Büyük Han. The two-storey arcades wrap the court rather than being
+  // printed onto a flat facade. A domed mescit sits above the fountain.
+  const hx=-25,hz=22;
+  for(let j=0;j<4;j++){
+    const a=j*PI/2,wall=p.elevation(hx,hz,a);
+    const at=(u,v)=>{const [x,z]=along(a,u,v);return [hx+x,hz+z];};
+    wall(0,23,ground,35,11,18,'travertine');
+    wall(0,23,49,46,13,1,'travertineLt');
+    wall(0,22,39.5,46,16,1.2,pale);
+    for(let i=-2;i<=2;i++){
+      const u=i*9.2;
+      if(i===2)wall(u,23,ground,11,11,18,'travertine');
+      addDome(ctx,.00455,.69,ctx.hi?10:7,4,'graniteLt',at(u,23)[0]/1000,.05,at(u,23)[1]/1000);
+      if(ctx.hi)wall(u+3.5,26,49,1.6,1.6,5+i%3,'sandstone');
+      wall(u,28.6,42.2,2.6,1.1,4,(i+j)%3===0?'windowAmber':shadow);
+      if(i===0&&j%2===0){
+        wall(0,29,ground,9,2,10,shadow);
+        p.arch(...at(0,31),ground,12,12,3,'limestone',a);
+      } else if(ctx.hi)wall(u,28.6,33,2,1.1,4,'woodDark');
+      if(Math.abs(i)>1)continue;
+      for(const h of [ground,40]){
+        p.arch(...at(u,15.4),h,9.2,9,2.2,'limestone',a);
+        wall(u,17.4,h+.4,8,1,7,'woodDark');
+        if(ctx.hi)wall(u,16.8,h+1,3.5,1,5,i?'windowAmber':shadow);
+      }
     }
   }
-  p.round(-21,23,18,8,15,'limestone');
-  addDome(ctx,0.009,0.77,12,5,zinc,-0.021,0.033,0.023);
-  p.slab(20,-42,18,55,28,29,'limestone');
-  p.roof(20,-42,47,57,31,14,'sandstone');
-  // Traceried nave and buttresses below the paired Selimiye minarets.
-  for(let i=-2;i<=2;i++){
-    const x=20+i*9;
-    p.slab(x,-27,26,5,2,16,shadow);
-    p.arch(x,-25,24,8,20,2,pale);
-    p.slab(x,-24,25,.9,1,15,'sandstone');
-    p.slab(x+4,-25,18,2,7,28,'travertineLt');
-    p.spire(x+4,-25,46,1.8,6,'sandstone');
+  p.round(hx,hz,ground,7,2,pale);
+  for(const s of [-1,1])p.arch(hx,hz+s*3.3,33,9,7,2,'travertineLt');
+  p.round(hx,hz,40,5,6,'limestone');
+  addDome(ctx,.006,.72,10,4,zinc,hx/1000,.046,hz/1000);
+
+  // Selimiye's former Gothic cathedral: pointed clerestory, paired
+  // buttresses, polygonal apse and two pencil minarets on the west front.
+  p.slab(20,-41,ground,55,28,26,'travertine');
+  p.round(48,-41,ground,12.6,24,'limestone');
+  p.spire(48,-41,55,13,7,'sandstone');
+  p.roof(20,-41,57,57,30,10,'sandstone');
+  for(const side of [-1,1]){
+    for(let i=-2;i<=2;i++){
+      const x=20+i*9.4,z=-41+side*14;
+      p.slab(x,z,38,5,2,16,i===0?'windowAmber':shadow);
+      addArchedWall(ctx,.0085,.02,.002,.0054,.017,'travertineLt',x/1000,.036,(z+side*2)/1000,0,1,1,1,{pointed:true});
+      p.slab(x,z+side*3,37,.8,1,14,'limestone');
+      p.slab(x+4.6,z,ground,2.5,8,27,'travertineLt');
+      p.spire(x+4.6,z+side*2,58,1.8,5,'limestone');
+    }
+    const z=-41+side*13;
+    p.round(-6,z,ground,5,24,'limestone',6);
+    p.round(-6,z,55,3.1,34,'travertineLt',4.2);
+    p.round(-6,z,77,5.4,3,'travertine',3.3);
+    p.round(-6,z,80,5.3,2,'limestone');
+    p.round(-6,z,88,3.6,1.4,pale);
+    p.spire(-6,z,89,3.8,16,zinc,12);
+    p.round(-6,z,104,.55,3,'gold');
+    if(ctx.hi)for(let k=0;k<10;k++)
+      p.slab(-6+sin(.2*PI*k)*5,z+cos(.2*PI*k)*5,80,.9,1,2.8,'travertine',k*PI*.2);
   }
-  for(const s of [-1,1]) {
-    p.slab(20+s*28,-42,18,3,31,31,'travertineLt');
-    p.slab(20+s*29,-42,25,2.1,11,17,shadow);
-  }
-  for(const x of [-4,44]) {
-    p.round(x,-29,18,4,61,'travertineLt',6);
-    p.round(x,-29,66,6,3,'limestone');
-    p.spire(x,-29,79,5,21,zinc);
-  }
-  const lanes=[[-65,-33],[-37,-47],[8,-73],[66,-15],[48,15],[49,44],[-14,76],[-73,18],
-    [-68,-6],[-51,59],[-23,-73],[35,-71],[65,13],[26,67],[19,-9],[64,-41]];
+  p.slab(-8,-41,ground,2,14,16,shadow);
+  p.arch(-10,-41,ground,18,19,4,'limestone',-PI/2);
+  p.oval(-8,-41,54,1,4.6,4.6,'operaGlass');
+  for(const a of [0,PI/3,-PI/3])p.truss([-9,-41+4*sin(a),54+4*cos(a)],[-9,-41-4*sin(a),54-4*cos(a)],.65,.7,pale);
+
+  // Narrow lanes with shuttered plaster houses, projecting timber bays
+  // and the broken roofline of the old bazaar.
+  const lanes=[[-65,-30],[-52,-44],[-35,-50],[-33,-30],[-21,-67],[1,-70],[18,-70],[36,-66],
+    [68,-15],[46,19],[46,35],[62,39],[-16,72],[-70,18],[-70,1],[-44,59],[-30,70],
+    [30,63],[19,-4],[69,0],[21,44],[19,24],[38,-6],[54,-1],[15,67],[-70,-15],[-65,35],[66,17]];
   for(const [j,[x,z]] of lanes.entries()){
-    const angle=j%3===0?.35:j%3===1?-.15:0;
-    const w=j<8?21:15,h=12+j*7%10;
-    const face=p.elevation(x,z,angle);
-    face(0,0,18,w,15,h,j%2?pale:'adobe');
-    if(j%3) p.roof(x,z,18+h,w+2,17,6,'terracotta',angle);
-    else face(0,0,18+h,w+1,16,2,'travertineLt');
-    face(0,8,18,3,1,7,'woodDark');
-    for(const side of [-1,1])face(w*.29*side,8,18+h*.5,3,1,4,shadow);
-    if(ctx.hi&&j%2)face(0,9,18+h*.48,9,5,5,'woodWarm');
+    const a=j%3===0?.18:j%3===1?-.12:0,w=12+j%4,h=11+(j*7)%10;
+    const face=p.elevation(x,z,a);
+    face(0,0,ground,w,12,h,[pale,'travertineLt','ochrePlaza','whitewash','adobe'][j%5]);
+    if(j%4)p.roof(x,z,ground+h,w+1,13,4,j%3?'terracotta':'terracottaDk',a);
+    else face(0,0,ground+h,w+1,13,1.5,'travertineLt');
+    if(ctx.hi)face(0,6,ground,3,1,6,'woodDark');
+    if(ctx.hi&&j%2)face(0,7,ground+h*.48,w-2,4,6,'woodWarm');
+    for(const side of [-1,1])face(w*.24*side,ctx.hi&&j%2?9:6,ground+h*.5+1,2.6,1,3.8,(j+side)%4?shadow:'windowAmber');
+    if(ctx.hi)face(w/2,0,ground+h*.5,1,4,4,'slateBlue');
   }
-  for(const [x,z] of [[-49,-13],[38,-6],[72,31],[12,46],[-70,40],[-36,75],[-64,-54]])p.tree(x,z,18,'broadleaf',.32);
+  for(const [x,z] of [[-49,-15],[33,9],[73,29],[7,56],[-58,47],[-58,-54],[47,52],[58,-23],[-34,-66],[-19,-18]])p.tree(x,z,ground,'broadleaf',.29);
 }
 
 function lviv(ctx) {

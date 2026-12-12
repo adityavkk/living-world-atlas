@@ -452,6 +452,21 @@ async function checkLandmarkExplorer(cdp, touch) {
   const next = await stats();
   await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
   if (touch) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(450);
+    const portrait = await cdp.eval(`(() => {
+      const sheet=document.querySelector('.lx-place').getBoundingClientRect();
+      const buttons=[...document.querySelectorAll('.lx-pager button, .lx-top button, .lx-right button')];
+      const obscured=buttons.filter(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width && (r.width<44 || r.height<44 || r.left<0 || r.right>innerWidth ||
+          !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)));
+      }).map(el=>el.dataset.lx);
+      return {coverage:sheet.width*sheet.height/(innerWidth*innerHeight),obscured};
+    })()`);
+    console.log('[Phone portrait controls]',portrait);
+    if(portrait.coverage>.14 || portrait.obscured.length)throw Error('Portrait controls failed '+JSON.stringify(portrait));
+    await cdp.screenshot('explorer-phone');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 2, mobile: true });
     await sleep(550);
     await cdp.screenshot('explorer-mobile-landscape');

@@ -1,3 +1,4 @@
+import {segou} from './landmark-segou.js';
 import { dohaBay, dohaRelief } from './landmark-harbour-districts.js';
 import {MathUtils} from 'three';
 
@@ -41,10 +42,6 @@ const districts={
     pitch:60,depth:33,rows:[-17,52,-87,126,-155,-223,-289,-357],
     walls:[0xfcdbbc,0xeb9e7b,0xe9c478,0xe5dab3], trim:[0x86382a,0xaa533b,0xb65f41]
   },
-  segou_town:{
-    pitch:60,depth:39,rows:[14,-57,-126,-198,-269,-343],
-    walls:[0xc47b47,0xda9456,0xaf6041,0xe8ad73], trim:[0x9d5537,0x863a2d,0xc66946]
-  },
   victoria_clock:{
     pitch:50,depth:36,rows:[-15,66,-95,140,-170,-241,-315,-373],
     walls:[0xe8c778,0xfff1ce,0xf69a83,0x84c8bf,0xb1dcdf], trim:[0x913d2f,0x407674,0xa64c36,0x4a7d96]
@@ -60,9 +57,10 @@ const cloth=[0x1a6571,0xba3341,0xe8a938,0x56367e,0x398c64];
 
 export function shoreStreets(id,street) {
   if(id==='doha_museum') return dohaBay(street);
+  if(id==='segou_town') return segou(street);
   const {put,height,density,seaLevel,phase=0}=street;
   const {pitch,depth,rows,walls,trim}=districts[id];
-  const mali=id==='segou_town', creole=id==='victoria_clock';
+  const creole=id==='victoria_clock';
   const base=(x,z)=>height(x*.001,z*.001)*1000;
   const water=seaLevel*1000;
   const P=(kind,c,x,y,z,w,h,d,a=0,roll=0)=>
@@ -71,27 +69,23 @@ export function shoreStreets(id,street) {
     const y=base(x,z);
     if (y<=water+1) return;
     P('trunk',wood,x,y+h*.5-1,z,2.5,h+2,2.5);
-    if(mali) {
-      for(let k=-1;k<=1;k++) P('crown',k?0x687e31:0x597937,x+10*k,y+h-abs(k)*5,z,13,11,13);
-    } else {
-      for(let k=0;k<5;k++) {
-        const a=k*2*PI/5;
-        P('crown',k%2?0x438744:0x668839,x+7*cos(a),y+h,z-7*sin(a),11,2.3,4,a,-.19);
-      }
+    for(let k=0;k<5;k++) {
+      const a=k*2*PI/5;
+      P('crown',k%2?0x438744:0x668839,x+7*cos(a),y+h,z-7*sin(a),11,2.3,4,a,-.19);
     }
   }
   function seller(x,z,n) {
     const y=base(x,z);
     if (y<=water+1) return;
     P('terrace',cloth[n%5],x,y+3,z,2.8,6,2.5);
-    P('crown',mali?0x71442f:0x975932,x,y+7,z,1.5,1.6,1.5);
+    P('crown',0x975932,x,y+7,z,1.5,1.6,1.5);
     P('turret',ivory,x,y+8.2,z,1.7,1,1.7);
   }
   for (const [j,z] of rows.entries()) for(let i=-8;i<=8;i++) {
     const n=19*j+i+9, noise=sin(phase+23*n);
     const x=i*pitch+(j%2?pitch*.48:0);
     const r=hypot(x,z), near=r<308, detail=near && density>.6;
-    const w=pitch-(mali?9:10)+noise*2, d=depth+noise*4;
+    const w=pitch-10+noise*2, d=depth+noise*4;
     if(hypot(max(0,abs(x)-w/2),max(0,abs(z)-d/2))<154 ||
        hypot(abs(x)+w/2,abs(z)+d/2)>418 || (z>50&&abs(x)<171)) continue;
     if(!near && density<.6 && n%3===0) continue;
@@ -105,24 +99,15 @@ export function shoreStreets(id,street) {
       continue;
     }
     const mat=walls[n%walls.length], cap=trim[n%trim.length];
-    const top=floor+(mali?22:creole?31:20)+noise*6+(n%3===0?12:0);
+    const top=floor+(creole?31:20)+noise*6+(n%3===0?12:0);
     const front=z+d/2;
     P('house',mat,x,(top+low)/2,z,w,top-low,d);
-    if(mali) {
-      P('terrace',cap,x,top,z,w+2,2,d+2);
-      P('terrace',mat,x,top+2,z,w-3,3,d-3);
-      for(let k=-2;k<=2;k++) {
-        P('terrace',mat,x+k*w*.21,(top+low)/2+2,front,3,top-low+6,5);
-        if(detail) P('trunk',wood,x+k*w*.21,top-5,front+3,1,1,6);
-      }
-    } else {
-      P('roof',cap,x,top+6,z,w*.77,12,d*.78,PI/4);
-      P('terrace',ivory,x,top-1,z,w+2,2,d+2);
-      if(near) {
-        P('terrace',ivory,x,top-13,front+3,w,2,7);
-        P('terrace',cap,x,top-9,front+6,w,1,1);
-        for(let k=-2;k<=2;k++) P('terrace',ivory,x+k*w*.23,(low+top)/2,front+5,1.5,top-low,1.5);
-      }
+    P('roof',cap,x,top+6,z,w*.77,12,d*.78,PI/4);
+    P('terrace',ivory,x,top-1,z,w+2,2,d+2);
+    if(near) {
+      P('terrace',ivory,x,top-13,front+3,w,2,7);
+      P('terrace',cap,x,top-9,front+6,w,1,1);
+      for(let k=-2;k<=2;k++) P('terrace',ivory,x+k*w*.23,(low+top)/2,front+5,1.5,top-low,1.5);
     }
     if(!near) continue;
     // Overhanging produce stalls, hanging textiles and lanterns shelter
@@ -133,8 +118,7 @@ export function shoreStreets(id,street) {
     if(detail) {
       P('terrace',wood,x-5,floor+2,front+7,18,4,5);
       for(let k=0;k<4;k++) {
-        if(mali) P('crown',0xb75735,x-11+k*4,floor+5,front+7,2,2,2);
-        else if(creole) P('crown',k%2?0xffad28:0x79922a,x-11+k*4,floor+5,front+7,2,1.7,2);
+        if(creole) P('crown',k%2?0xffad28:0x79922a,x-11+k*4,floor+5,front+7,2,1.7,2);
         else P('terrace',cloth[(n+k)%5],x-11+k*4,floor+8,front+5,3,7,1);
       }
       seller(x+6,front+9,n);
@@ -164,12 +148,10 @@ export function shoreStreets(id,street) {
       P('quay',wood,x,top-2,start+37,14,4,74);
       for(let k=0;k<4;k++) for(const side of [-1,1])
         P('turret',wood,x+side*6,water-8,start+5+21*k,1.4,2*(top-water+11),1.4);
-      P('hull',mali?0x79402a:ivory,x+21,water+1,start+55,7,5,27);
-      P('terrace',mali?0xe7a658:0x337984,x+21,water+5,start+55,10,2,29);
-      if(!mali) {
-        P('turret',wood,x+21,water+22,start+56,.8,37,.8);
-        P('sail',ivory,x+21,water+23,start+46,1,30,12,0);
-      }
+      P('hull',ivory,x+21,water+1,start+55,7,5,27);
+      P('terrace',0x337984,x+21,water+5,start+55,10,2,29);
+      P('turret',wood,x+21,water+22,start+56,.8,37,.8);
+      P('sail',ivory,x+21,water+23,start+46,1,30,12,0);
     }
   }
 }

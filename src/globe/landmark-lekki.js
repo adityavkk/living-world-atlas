@@ -1,3 +1,5 @@
+import { PointLight } from 'three';
+
 // Low islets and tidal fingers join the flooded boardwalk to the lagoon.
 // All coastal roots and the distant city sample these same terrain triangles.
 const {sin,cos,max,min,abs,hypot,atan2,PI}=Math;
@@ -19,8 +21,57 @@ export function lekkiGround(x,z,waves,y,seaLevel) {
   return seaLevel-.015+ease((edge+.017)/.041)*(.015+lowland);
 }
 
-export function lekkiLagoon({put,height,seaLevel,density,random,kinds}) {
+// Mount each lamp on a real timber post from the canopy crossing. Keeping
+// these separate from the sculpture lets the same posts reflect in the lagoon.
+function crossingLights(put,group,high) {
+  const wood=0x66402a,brass=0xb58e54;
+  function lamp(x,y,z,r) {
+    put('terrace',wood,x,y,z,r*1.24,.0012,r*1.24);
+    put('streetlight',0xffcf84,x,y+.0019,z,r,.0027,r);
+    put('terrace',brass,x,y+.0035,z,r*1.2,.0006,r*1.2);
+  }
+  const stops=[[-99,59,32],[-73,4,57],[-26,28,78],[26,-12,98],[67,2,83],[101,-53,54]];
+  for(let i=0;i<stops.length;i++) {
+    const [x,z,y]=stops[i];
+    const roof=i===0 || i===stops.length-1;
+    for(const s of sides) {
+      const v=(z+7*s)/1000;
+      if(roof) {
+        // Hooded lights under the two thatched pavilions.
+        put('streetlight',0xffdd93,(x+4*s)/1000,(y+11)/1000,v,.003,.004,.0024);
+      } else lamp((x+7*s)/1000,(y+16)/1000,v,.0029);
+    }
+    if(i===0)continue;
+    const [u,v,h]=stops[i-1],length=hypot(x-u,z-v);
+    const sag=i===3?12:7;
+    for(const side of sides) {
+      const a=(u+x)*.5-(z-v)*side*6.7/length;
+      const b=(v+z)*.5+(x-u)*side*6.7/length;
+      const rail=(h+y)*.5-sag+11;
+      put('streetlight',0xffdd9a,a/1000,rail/1000,b/1000,.0017,.0022,.0017);
+    }
+  }
+  for(let i=0;i<=18;i+=3) {
+    const z=62+39*sin(1.9*i/18)+(i%2===0?6:-6);
+    lamp((i*6-99)/1000,.038,z/1000,.0025);
+  }
+  // Two short-range, unshadowed pools of warm light on the timber. They
+  // change intensity without changing the scene's shader lights per frame.
+  const lanterns=[];
+  for(const [x,y,z,power] of [[.012,.103,.037,.0062],[-.061,.054,.084,.0024]]) {
+    if(!high && lanterns.length)break;
+    const lamp=new PointLight(0xffbf79,0,.105,2);
+    lamp.position.set(x,y,z);
+    lamp.name='canopyLantern';
+    group.add(lamp);
+    lanterns.push({lamp,power});
+  }
+  return night=>{for(const {lamp,power} of lanterns)lamp.intensity=power*night;};
+}
+
+export function lekkiLagoon({put,height,seaLevel,density,random,kinds,group,windows}) {
   const rich=density>.7;
+  const lightWalk=crossingLights(put,group,rich);
   const greens=[0x244f36,0x437535,0x678d39,0x337042,0x5c8135,0x376237];
   const wood=0x563b28,cream=0xf5e4bf;
   const color=()=>greens[Math.floor(random()*greens.length)];
@@ -105,6 +156,8 @@ export function lekkiLagoon({put,height,seaLevel,density,random,kinds}) {
     put('terrace',trim,x+side*w*.36,(top+base)/2,z,w*.19,top-base+.011,d+.003);
     if(h>.09) {
       const stepped=i%3===1;
+      put('neon',stepped?0xffc678:0x56a7ba,x,top-.004,z,w+.002,.0019,d+.002);
+      if(i%2)put('neon',0x85b8b9,x-side*.42*w,top-h*.32,z+d*.505,.0016,h*.6,.001);
       put('terrace',glass[(i+14)%4],x,top+.006,z,w*.7,.012,d*.76);
       for(let k=1;k<=4;k++)put('terrace',trim,x,top-h*k*.155,z,w+.001,.002,d+.002);
       if(stepped) {
@@ -130,6 +183,20 @@ export function lekkiLagoon({put,height,seaLevel,density,random,kinds}) {
     put('crown',color(),x,y+.028,z,.02,.017,.02,i);
   }
 
+  // Quay lamps sit on the far bank just behind the surveyed waterline.
+  // Their reflections lead the eye through the mangroves to the city.
+  for(let i=-11;i<=11;i++) {
+    const x=i*.058;
+    let z=inlet(x)-.09;
+    while(z>inlet(x)-.185 && height(x,z)<seaLevel+.003)z-=.003;
+    const y=height(x,z);
+    if(y<seaLevel+.003)continue;
+    put('terrace',0x485e60,x,y+.008,z,.0014,.02,.0014);
+    put('streetlight',0xffd88f,x,y+.019,z,.003,.003,.003);
+  }
+  // Lantern on the thwart of the red dugout moored by the boardwalk.
+  put('terrace',wood,.064,.025,.109,.0008,.009,.0008);
+  put('streetlight',0xffbf6c,.064,.031,.109,.0026,.003,.0026);
   // Painted dugouts in the narrows. Oars, fishing baskets, gunwales and
   // seated paddlers stay on one rigid hull as the boat drifts.
   const moving=[];
@@ -151,12 +218,15 @@ export function lekkiLagoon({put,height,seaLevel,density,random,kinds}) {
     add('rock',wood,-.008,.011,0,.0018,.002,.0018);
     add('terrace',wood,-.003,.005,.005,.017,.0008,.0008,-.74);
     add('turret',0xbd813b,.011,.006,0,.0032,.004,.0032);
+    add('terrace',wood,.017,.008,0,.0009,.008,.0009);
+    add('signLight',0xffce91,.017,.012,0,.0028,.003,.0028);
   }
   dugout(-.128,-.029,PI/2,0x207286,.84,.009);
   dugout(.127,.03,PI/2-.24,0xc17b2f,.95,.008);
   dugout(creek(-.235),-.235,PI/2+.32,0xae422f,1.04,.018);
   dugout(.178,inlet(.178),.08,0x327e71,1.44,.06);
   return (seconds,layers)=>{
+    lightWalk(windows.value);
     for(const part of moving) {
       const m=layers.get(part.kind).instanceMatrix;
       const offset=part.drift*sin(.27*seconds+part.x*32);

@@ -336,6 +336,18 @@ function checkLandscape(landmark, country, model, label) {
     assert(landscape.terrainHeight(0,0)>.008,label+' temple site is flooded');
     if(!thai)assert(landscape.terrainHeight(.59,0)<-.01,label+' missing strait');
   }
+  if(landscape.mapped==='tartu_university'){
+    assert(landscape.terrainHeight(-.314,-.061)>.05,label+' missing Toomemägi');
+    assert(landscape.terrainHeight(0,-.236)<0,label+' dry Emajõgi');
+  }
+  if(landmark.name.startsWith('Lekki Conservation')){
+    const lamp=landscape.group.getObjectByName('canopyLantern');
+    assert(lamp?.isPointLight && !lamp.castShadow && lamp.intensity===0,label+' daytime canopy lamp');
+    landscape.update(2,true);
+    assert(lamp.intensity>0,label+' unlit canopy walkway');
+    landscape.update(3,false);
+    assert.equal(lamp.intensity,0,label+' canopy lamp did not turn off');
+  }
   if(landscape.mapped==='riga_centre'){
     assert(landscape.terrainHeight(-.41,0)<-.01,label+' missing Daugava');
     for(const x of [-.61,-.18])assert(landscape.terrainHeight(x,0)>.01,label+' missing riverbank');
@@ -737,7 +749,7 @@ for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
   }
 }
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,72);
+assert.equal(viewpoints.length,74);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);

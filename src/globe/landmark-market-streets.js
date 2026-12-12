@@ -326,26 +326,86 @@ function cathedralPark({height,box,lamp,lime,crowd}){
 // Narrow shops around the dry moat leave the eleven bastions exposed.
 function ledra(kit){
   const {height,box,house,lamp,lime,put,crowd}=kit;
-  for(let j=1;j<35;j++){
-    if(j%11===0)continue;
-    const a=PI*j/18,r=.191+.009*cos(j*41),x=r*sin(a),z=r*cos(a);
-    const h=.022+.009*sin(j*52);
-    const wall=[0xe1c391,0xf9dd98,0xfff0d7,0xe5ad78][j%4];
-    if(j%3===0){
-      const y=height(x,z);
-      box(x,z,y-.004,.029,.03,h+.005,wall,a,'house');
-      box(x,z,y+h,.031,.032,.002,ivory,a);
-      box(x,z,y+h+.002,.018,.018,.003,stone,a);
-    } else house(x,z,a+PI,.028+.003*sin(j),.029,h,wall,j%4?red:stone,2,j);
-    const e=.015;
-    if(j%2){
-      const y=height(x,z);
-      box(x-e*sin(a),z-e*cos(a),y+h*.5,.021,.009,.011,0x784929,a,'house');
-      box(x-e*sin(a),z-e*cos(a),y+h*.5+.011,.024,.014,.0015,red,a);
-    } else lime(x*.87,z*.87,j,1.03);
-    if(j%3===0)lamp(x*.845,z*.845);
-    if(j%6===1)market(kit,x*.836,z*.836,j,a+PI);
-    if(j%4===0)put('pine',0x416439,x*1.13,height(x*1.13,z*1.13)+.025,z*1.13,.005,.053,.005);
+  const sector=2*PI/11, gates=[0,4,8];
+  const polar=(a,r)=>[r*sin(a),r*cos(a)];
+  // The old ditch is now a park. A pale running path crosses the gate
+  // causeways, with a low retaining wall at the counterscarp. Alternate
+  // the tile heights slightly at the mitres to avoid coplanar faces.
+  const segment=sector/6;
+  for(let i=0;i<66;i++){
+    const a=i*segment, axis=gates.includes(i/6);
+    const strip=(r,d,y,h,c)=>box(...polar(a,r),y-h+.00005*(i%2),
+      2*(r+d/2)*Math.tan(segment/2)+.0001,d,h,c,a);
+    strip(.161,.031,.0126,.004,[0x8d9f5b,0x899b58,0x90a25e][Math.floor(i/6)%3]);
+    strip(.158,.0055,.01291,.001,0xe4d1a1);
+    if(axis)continue;
+    if(!gates.some(g=>abs(i-6*g)===1||i===65)){
+      strip(.177,.004,.0138,.006,0xba976f);
+      strip(.177,.005,.0144,.001,0xf2dfae);
+    }
+    if(i%3===0)lamp(...polar(a,.166),.01266);
+    if(i%6===1||i%6===4)lime(...polar(a,.17),i,.62+.18*sin(i*57));
+    if(i%6===2||i%6===3) {
+      const [x,z]=polar(a,.17);
+      put('crown',i%2?0x637c2d:0x425e39,x,.014,z,.008,.0038,.004,a);
+    }
+    if(i%6===5) {
+      const [x,z]=polar(a,.163);
+      box(x,z,.0126,.011,.003,.002,0x986039,a);
+      box(...polar(a,.1645),.014,.011,.001,.003,0x71452e,a);
+    }
   }
-  crowd(0,.16,16,.024,.011);
+  for(const j of gates){
+    const a=j*sector;
+    // A level span across the ditch, then a ramp to street grade.
+    box(...polar(a,.163),.009,.018,.029,.0044,0xf1d9a5,a);
+    for(const s of sides){
+      const [x,z]=polar(a,.163);
+      box(x+s*.01*cos(a),z-s*.01*sin(a),.009,.002,.03,.006,0xe4c692,a);
+      lamp(x+s*.01*cos(a),z-s*.01*sin(a),.015);
+    }
+    for(let k=0;k<6;k++){
+      const r=.1775+.011*k;
+      const h=t=>Math.max(height(...polar(a,t))+.00045,.0134-(t-.1775)*.25);
+      const lo=h(r),hi=h(r+.011);
+      put('terrace',0xe9d1a1,(r+.0055)*sin(a),(lo+hi)*.5-.001,
+        (r+.0055)*cos(a),Math.hypot(.011,hi-lo)+.0001,.002,.018,a-PI/2,Math.atan2(hi-lo,.011));
+    }
+    crowd(...polar(a,.204),j===0?13:6,.008,.009);
+  }
+  // Short straight blocks instead of a parade of evenly spaced little
+  // houses. Low roofs opposite the main gate preserve the view from Ledra.
+  for(let i=0;i<22;i++){
+    if(gates.includes(i/2)||i===21||i===1)continue;
+    const a=i*sector/2+.024*sin(37*i),r=.224+.005*cos(i*19);
+    const [x,z]=polar(a,r), front=cos(a)>.56;
+    for(const s of sides){
+      const j=2*i+(s+1)/2,u=x+s*.0135*cos(a),v=z-s*.0135*sin(a);
+      const h=(front?.014:.022)+.004*cos(j*31), y=height(u,v);
+      const wall=[0xdebd88,0xffe6ac,0xe7d3bb,0xe3ae8d,0xffefdb][j%5];
+      if(j%3===0) {
+        box(u,v,y-.006,.026,.028,h+.006,wall,a,'house');
+        box(u,v,y+h,.027,.03,.0015,ivory,a);
+        box(u,v,y+h+.0015,.016,.017,.003,stone,a);
+        for(const t of [-1,0,1])box(u+t*.007*cos(a),v-t*.007*sin(a),y+.003,.004,.029,h-.006,glass,a);
+      } else house(u,v,a+PI,.026,.028,h,wall,j%4?0xb0553d:stone,front?1:2,j);
+      if(j%4===1) {
+        const bay=(t,b,w,d,h,c)=>box(u-.016*sin(a)+t*cos(a),v-.016*cos(a)-t*sin(a),y+b,w,d,h,c,a);
+        bay(0,h*.45,.016,.008,.009,0x734729);
+        for(const t of [-1,0,1])bay(t*.004,h*.45+.0015,.003,.0085,.005,0x35454e);
+        bay(0,h*.45+.009,.018,.011,.0014,red);
+      }
+    }
+    if(i%4===1)market(kit,...polar(a,.19),i%7,a+PI);
+    else if(i%2)lime(...polar(a,.198),i,.94);
+    else {
+      const [u,v]=polar(a,.197);
+      put('pine',0x425a32,u,height(u,v)+.016,v,.004,.034,.004);
+    }
+  }
+  for(const s of sides){
+    for(let k=0;k<4;k++)lime(s*(.036+.008*k),.19+.014*k,k,.72);
+    lamp(s*.026,.203);
+    market(kit,s*.081,.199,2+s,PI+s*.38);
+  }
 }

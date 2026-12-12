@@ -17,7 +17,7 @@ import { alpineRelief, alpineTown, batuDistrict, batuClearing } from './landmark
 import { canalTown, townRelief, townWater } from './landmark-town-canals.js';
 import { berlinDistrict, berlinRelief } from './landmark-berlin.js';
 import { mineralLandscape } from './landmark-mineral-landscapes.js';
-import { districtKey, mappedDistrict } from './landmark-mapped-districts.js';
+import { campusOrPalace, districtKey, mappedDistrict } from './landmark-mapped-districts.js';
 import { geothermalMist } from './models/mineral-sites.js';
 import { neighborhood, neighborhoodStreets, alzetteQuays, whiteCityRelief } from './landmark-neighborhoods.js';
 import { oldQuayStreets } from './landmark-old-quays.js';
@@ -117,7 +117,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const monaco=mapped==='monte_carlo';
   const telAviv=modelId==='modern_skyline' && country.iso2==='IL';
   const singapore=modelId==='marina_bay_sands';
-  const customCoast=royal || beirut || winter || balkan || palace || !!portSite || monaco || telAviv || singapore || modelId==='doha_museum';
+  const customCoast=modelId==='segou_town' || royal || beirut || winter || balkan || palace || !!portSite || monaco || telAviv || singapore || modelId==='doha_museum';
   const bandiagara = /bandiagara/i.test(landmark.name);
   const capeCoast = /cape coast/i.test(landmark.name);
   const bran = /bran castle/i.test(landmark.name);
@@ -894,6 +894,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   for (let i = 0; i < attempts * density * foliage; i++) {
     const a = random() * Math.PI * 2, r = (forest?0.158:0.18) + random() ** 1.34 * 1.57;
     const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
+    if(campusOrPalace(mapped,x,z)) continue;
     if(kl && batuClearing(x,z)) continue;
     if (sea && y < seaLevel + (channel ? 0.00038 : 0.0035)) continue;
     if (town && !lekki && r < (reserved || (site ? .32 : precinct ? .26 : 0))) continue;
@@ -990,6 +991,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     campus(mapped,street);
     citySquares(mapped,street);
   }
+  if (townId==='odesa_opera' && !mapped) citySquares(townId,street);
   if (!monaco && !winter && townWater.has(mapped)) canalTown(mapped,{...street,group,time});
   if (town && !customCoast && !pacific && !mapped && !mountainTown && !lekki) cityEdge(street);
   if (mapped==='krumlov_castle') vltavaBanks(street);
@@ -1137,7 +1139,9 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   if (winter) startYaw=.23;
   if (modelId==='belgrade_fort') startYaw=.68;
   if (beirut) startYaw=-.41;
-  const startTilt = winter ? 4 : beirut ? 9 : royal ? (modelId==='phnom_penh_palace' ? 11 : 5) : palace ? 14 : monaco ? 12 : modelId==='doha_museum' ? 2 : mountainTown ? (bran?9:5) : townWater.has(mapped) ? 10 : tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
+  if (mapped==='rauma_town') startYaw=.195;
+  if (mapped==='nicosia_walls') startYaw=.16;
+  const startTilt = mapped==='rauma_town' ? 6 : mapped==='nicosia_walls' ? 23 : winter ? 4 : beirut ? 9 : royal ? (modelId==='phnom_penh_palace' ? 11 : 5) : palace ? 14 : monaco ? 12 : modelId==='doha_museum' ? 2 : mountainTown ? (bran?9:5) : townWater.has(mapped) ? 10 : tidal ? tidal.tilt : mapped==='shibuya' ? 8 : mineral ? mineral.tilt : mapped==='brandenburg_gate' ? 7 : modelId === 'volcano_peak' ? 12 : dunes ? 9 : modelId === 'erbil_tell' ? 15 : modelId === 'plovdiv_theatre' ? 21 : site ? site.tilt : skellig ? -4 : darkView ? 6 : mine ? -10 : morro ? 14 : quebec ? 11 : modern ? 9 : shaki ? -5 : nisa ? 10 : soroca ? 13 : bratislava || yerevan ? 11 : highveld ? 10 : isfahan ? 18 : pula ? 5 : wildlife ? 8 : mekong ? 9 : modelId === 'pagoda_temple' ? 0 : tilt;
   const description = modern && country.iso2 === 'IL' ? 'White Bauhaus facades beside the stone port and fishing boats of Jaffa.' :
     modern && country.iso2 === 'EG' ? 'The tilted sun disc of the library overlooks Alexandria’s Eastern Harbour and Fort Qaitbay.' :
     agra ? 'Mughal garden and reflecting pool beside the Yamuna, with Agra Fort beyond.' :

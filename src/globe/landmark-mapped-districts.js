@@ -1,3 +1,4 @@
+import { northernLot } from './landmark-northern-streets.js';
 import { reservedQuarter } from './landmark-market-streets.js';
 import { townPlans, townStyles, townRoof } from './landmark-town-roofs.js';
 import { batuClearing } from './landmark-alpine-towns.js';
@@ -155,6 +156,11 @@ function fabricMaterial(windows,glass,shutters) {
   return m;
 }
 
+export function campusOrPalace(key,x,z) {
+  return key==='pristina' && x>-.356 && x<.218 && z>-.367 && z<.083 ||
+    key==='bissau' && x>-.372 && x<.192 && z>-.381 && z<.118;
+}
+
 export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,group,windows}) {
   const [style,inner]=plans[key];
   const [walls,roofs,storeys,roofRise]=styles[style];
@@ -179,6 +185,7 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     if (key==='petronas_towers' && batuClearing(x,z)) return false;
     if(key==='riga_centre' && (x<-.224 || z>-.183&&abs(x)<.186&&z<.12))return false;
     if(key==='brandenburg_gate' && (abs(x)<.217 && z<.227 || x<-.214 && z>-.12))return false;
+    if(campusOrPalace(key,x,z) || northernLot(key,x,z))return false;
     if(key==='bissau' && abs(x)<.206 && z<.18 && z>-.196)return false;
     if(key==='tartu_university' && abs(x)<.023 && z>-.342 && z<-.12)return false;
     if (key==='amsterdam_canals' && Math.abs(z-.066)<.069) return false;

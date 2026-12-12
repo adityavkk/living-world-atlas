@@ -15,7 +15,7 @@ const views = {
   belgrade_fort:[-.45,15], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
   nyhavn:[-.51,7], bryggen_wharf:[-.39,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
   zadar_forum:[.34,15], hanoi_lake:[-.25,8], odesa_opera:[-.19,11],
-  valletta:[.41,7], tartu_university:[-.16,4], taipei_101:[.28,2]
+  valletta:[.41,7], tartu_university:[.074,11], taipei_101:[.28,2]
 };
 
 export function citySite(id,iso,variant) {
@@ -75,8 +75,11 @@ export function citySite(id,iso,variant) {
         d=abs(z-vltava(x))-.041;break;
       case 'stockholm_palace':
         d=min(abs(z+.23+.03*sin(9*x))-.066,abs(x-.239+.037*sin(z*6))-.064);break;
-      case 'tartu_university':
-        d=abs(z+.31-.074*cos(x*5))-.038;break;
+      case 'tartu_university': {
+        const toome=.042*(1-smoothstep(hypot(x+.314,z+.061),.081,.151));
+        d=abs(z+.31-.074*cos(x*5))-.041;
+        return lerp(bed,plain+toome,smoothstep(d,-.017,.019));
+      }
       default:
         d=abs(z+.35+.088*sin(x*5))-.063;
     }

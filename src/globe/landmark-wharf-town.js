@@ -1,3 +1,4 @@
+import { northernLot } from './landmark-northern-streets.js';
 // House plans use thousandths of a model unit. Rows follow the quay,
 // except on the peninsula in Valletta where streets run along the ridge.
 // Rows nearest the monument come first so quality changes preserve them.
@@ -263,6 +264,7 @@ export function wharfTown(id,{put,height,density,seaLevel,phase}) {
       const dx=(malta?d:w)/2+2, dz=(malta?w:d)/2+2;
       if(hypot(max(0,abs(x)-dx),max(0,abs(z)-dz))<151 || hypot(abs(x)+dx,abs(z)+dz)>429) continue;
       if(ahead>38 && flank<132+0.23*ahead && !(canal && z<180 && x>60)) continue;
+      if(northernLot(id,x/1000,z/1000)) continue;
       if(canal && row===3 && abs(x)>365) continue;
       if(!busy && r>350 && index%2===0) continue;
       const north=malta?x>0:z>100;
