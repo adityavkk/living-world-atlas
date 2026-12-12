@@ -2486,7 +2486,7 @@ body.radio-active .atlas-toast-stack {
   height: 214px;
   border-radius: 13px;
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   background:
     radial-gradient(ellipse at 50% 44%, rgba(36, 68, 108, 0.72) 0%, rgba(14, 26, 48, 0.92) 56%, rgba(7, 14, 28, 0.98) 100%);
   border: 1px solid rgba(229, 184, 105, 0.28);
@@ -2497,7 +2497,7 @@ body.radio-active .atlas-toast-stack {
   width: 100%;
   height: 100%;
   position: relative;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   cursor: grab;
 }
 
@@ -2509,7 +2509,7 @@ body.radio-active .atlas-toast-stack {
   display: block;
   width: 100% !important;
   height: 100% !important;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .diorama-silhouette-svg {
@@ -3961,7 +3961,7 @@ body.radio-active .atlas-toast-stack {
   overflow: hidden;
   background: #07101f;
   border: 1px solid var(--glass-border);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 @media (min-width: 861px) and (max-height: 860px) {
@@ -4323,7 +4323,7 @@ body.radio-active .atlas-toast-stack {
   max-height: 68vh;
   max-height: 68dvh;
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .atlas-lightbox-img {

@@ -51,7 +51,7 @@ body.voyage-mode a,
 }
 
 body.voyage-mode {
-  --v-glass: rgba(8, 15, 29, 0.72);
+  --v-glass: rgba(8, 15, 29, 0.79);
   --v-glass-mid: rgba(9, 17, 33, 0.84);
   --v-glass-deep: rgba(7, 13, 26, 0.94);
   --v-glass-hover: rgba(18, 31, 56, 0.84);
@@ -2272,8 +2272,8 @@ body.is-satellite-mode .v-rudder-wrap {
 }
 
 .v-gaz-sub {
-  font-size: 0.7rem;
-  color: var(--ivory-dim);
+  font-size: max(0.78rem, 12px);
+  color: #c6d5df;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

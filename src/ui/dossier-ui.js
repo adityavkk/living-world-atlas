@@ -2164,7 +2164,7 @@ export class DossierUI {
 
         <div class="dossier-header-bar">
           <div class="dossier-quick-actions">
-            <button type="button" class="dossier-action-btn is-language" data-action="hear-language" title="Hear native language greeting" aria-label="Hear native language greeting">
+            <button type="button" class="dossier-action-btn is-language" data-action="hear-language" title="Hear native language greeting" aria-label="Voice greeting in the local language">
               <span class="action-icon" aria-hidden="true">🔊</span>
               <span class="action-title">Voice</span>
               <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -2347,7 +2347,7 @@ export class DossierUI {
             const name = lm.name || `Sight ${idx + 1}`;
             return `
               <button type="button" class="landmark-chip ${active ? 'is-active' : ''}" data-landmark-index="${idx}"
-                aria-pressed="${active}" aria-label="${this._escapeHtml(name)}" title="${this._escapeHtml(name)}">
+                aria-pressed="${active}" aria-label="${idx + 1} ${this._escapeHtml(name)}" title="${this._escapeHtml(name)}">
                 <span class="landmark-chip-number" aria-hidden="true">${idx + 1}</span>
                 <span class="landmark-chip-name">${this._escapeHtml(name.split(' & ')[0])}</span>
               </button>
@@ -2573,8 +2573,8 @@ export class DossierUI {
       </article>
 
       <!-- 2. Visual Quick-Photo Triptych -->
-      <div class="visual-photo-triptych" aria-label="Quick visual showcase">
-        <button type="button" class="photo-triptych-tile" data-triptych-target="media:hero" aria-label="Open ${this._escapeHtml(triptychTile1Tag)} photograph: ${this._escapeHtml(triptychTile1Title)}">
+      <div class="visual-photo-triptych" role="group" aria-label="Quick visual showcase">
+        <button type="button" class="photo-triptych-tile" data-triptych-target="media:hero" aria-label="Open ${this._escapeHtml(triptychTile1Tag)}: ${this._escapeHtml(triptychTile1Title)}">
           <img class="triptych-img" data-safe-img="1" src="${this._escapeHtml(triptychTile1Src)}" alt="${this._escapeHtml(triptychTile1Title)}" decoding="async" draggable="false" />
           <span class="triptych-scrim" aria-hidden="true"></span>
           <span class="triptych-tag">${this._escapeHtml(triptychTile1Tag)}</span>
@@ -2595,7 +2595,7 @@ export class DossierUI {
       </div>
 
       <!-- 3. Compact 2x2 Visual Bento Infographics -->
-      <div class="visual-bento-grid" aria-label="Key visual infographics">
+      <div class="visual-bento-grid" role="group" aria-label="Key visual infographics">
         <div class="bento-tile">
           <span class="bento-label">POPULATION SCALE</span>
           <div class="bento-big-stat">${this._escapeHtml(fmtPopulation(country.population))}</div>
@@ -2616,7 +2616,7 @@ export class DossierUI {
 
         <div class="bento-tile">
           <span class="bento-label">FLAG PALETTE &amp; TONGUE</span>
-          <div class="flag-swatches-row" aria-label="Flag color palette">
+          <div class="flag-swatches-row" role="group" aria-label="Flag color palette">
             ${flagSwatches.map((sw) => `
               <span class="flag-swatch-dot" style="background:${this._escapeHtml(sw.hex)}" title="${this._escapeHtml(`${sw.name} (${sw.hex})`)}"></span>
             `).join('')}

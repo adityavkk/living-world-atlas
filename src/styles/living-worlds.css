@@ -616,7 +616,7 @@ body.living-world-spread .v-port-banner {
   max-width: 560px;
   max-height: min(300px, 54%);
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   border-radius: 16px;

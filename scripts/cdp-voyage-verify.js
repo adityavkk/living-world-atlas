@@ -578,6 +578,28 @@ async function checkLandmarkExplorer(cdp, touch) {
     if (!accessible) throw new Error('Phone camera controls obscured');
     await cdp.screenshot('explorer-phone-tools');
     await click('tools');
+    // Reading a result should magnify the page. On the same phone a
+    // pinch over the scene should move only the camera.
+    const pinch = async () => {
+      await cdp.send('Input.synthesizePinchGesture', {
+        x:195, y:435, scaleFactor:2, gestureSourceType:'touch', relativeSpeed:550
+      });
+      await sleep(500);
+      return cdp.eval('visualViewport.scale');
+    };
+    await click('search');
+    await sleep(450);
+    const readingScale = await pinch();
+    await cdp.send('Emulation.setPageScaleFactor', {pageScaleFactor:1});
+    await cdp.keyTap('Escape','Escape');
+    await sleep(500);
+    const beforePinch = await stats();
+    const sceneScale = await pinch();
+    const zoom = (await stats()).distance / beforePinch.distance;
+    console.log('[Phone pinch]', {readingScale, sceneScale, zoom});
+    if (readingScale < 1.8 || sceneScale !== 1 || !(zoom < .9)) throw Error('Pinch routing failed');
+    await click('reset');
+    await sleep(720);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 812, height: 375, deviceScaleFactor: 2, mobile: true });
     await sleep(550);
     await cdp.screenshot('explorer-mobile-landscape');
@@ -1002,6 +1024,14 @@ async function checkConstrainedExplorer(cdp) {
 
 async function auditLayout(cdp, label) {
   return cdp.eval(`(() => {
+    const viewport = document.querySelector('meta[name="viewport"]').content;
+    if (/user-scalable=(no|0)|maximum-scale=1(?![0-9])/i.test(viewport)) {
+      throw new Error('The journal and search must allow browser zoom');
+    }
+    const search = document.querySelector('#voyage-hud [data-action="open-search"]');
+    if (!search.getAttribute('aria-label')?.startsWith(search.textContent.trim())) {
+      throw new Error('Spoken search name must start with its visible label');
+    }
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const docOverflow = document.documentElement.scrollWidth > vw + 1;

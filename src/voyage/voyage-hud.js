@@ -466,12 +466,12 @@ export class VoyageHUD {
     this._hudRoot.innerHTML = `
       <header class="v-topbar" data-role="topbar" role="banner" aria-label="World Voyage Odyssey Navigation Bar">
         <div class="v-top-left">
-          <button type="button" class="v-pill-btn" data-action="open-search" title="Find a place (/)" aria-label="Find a country, landmark or region" aria-keyshortcuts="/">
+          <button type="button" class="v-pill-btn" data-action="open-search" title="Find a place (/)" aria-label="Search countries, landmarks and regions" aria-keyshortcuts="/">
             <span class="v-btn-icon" aria-hidden="true">${voyageIcon('search')}</span> Search
           </button>
         </div>
 
-        <div class="v-compass-bar" aria-label="Location and navigation">
+        <div class="v-compass-bar" role="group" aria-label="Location and navigation">
           <div class="v-compass-top">
             <span class="v-heading-readout" data-role="heading">Heading 078°</span>
             <div class="v-compass-viewport" data-role="compass-viewport" aria-hidden="true">
@@ -493,7 +493,7 @@ export class VoyageHUD {
         <div class="v-top-right">
           <button type="button" class="v-pill-btn v-settings-toggle" aria-expanded="false" aria-controls="voyage-settings">${voyageIcon('menu',18)} Menu</button>
           <div id="voyage-settings" class="v-settings-panel" role="group" aria-label="Voyage menu">
-            <button type="button" class="v-icon-btn" data-action="open-logbook" title="Captain's Logbook (Press L)" aria-label="Open Captain's Logbook">
+            <button type="button" class="v-icon-btn" data-action="open-logbook" title="Captain's Logbook (Press L)">
               <span class="v-btn-icon" aria-hidden="true">${voyageIcon('logbook')}</span>
               <span class="v-setting-name">Logbook</span>
               <span class="v-badge-pill" data-role="badge-count">0/197</span>
@@ -506,11 +506,11 @@ export class VoyageHUD {
               <span class="v-btn-icon" data-role="sun-icon" aria-hidden="true">${voyageIcon('sun')}</span>
               <span class="v-setting-name">Lighting</span>
             </button>
-            <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)" aria-label="Toggle Parchment Fog-of-War">
+            <button type="button" class="v-icon-btn" data-action="toggle-fog" aria-pressed="false" title="Parchment Fog-of-War (Press F)">
               <span class="v-btn-icon" aria-hidden="true">${voyageIcon('map')}</span>
               <span class="v-setting-name">Map fog</span>
             </button>
-            <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)" aria-label="Toggle audio mute">
+            <button type="button" class="v-icon-btn" data-action="toggle-mute" aria-pressed="false" title="Mute / Unmute Ambient Audio (Press M)">
               <span class="v-btn-icon" data-role="mute-icon" aria-hidden="true">${voyageIcon('sound')}</span>
               <span class="v-setting-name">Mute audio</span>
             </button>
