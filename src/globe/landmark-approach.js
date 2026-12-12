@@ -35,7 +35,7 @@ export function approachLayer(uniforms) {
         gl_Position=vec4(position.xy,0.,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, harbourRadius, paris, valleyScale;
+      uniform float seconds, night, approach, altitude, surface, floodplain, limestoneBay, harbourRadius, porto, paris, valleyScale;
       uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ray;
@@ -52,7 +52,13 @@ export function approachLayer(uniforms) {
         float grove=texture(grain,vec3(q*.34,.45)).r;
         vec3 ground=cropFields(lot)*(.78+.27*cover+.22*grove);
         // Keep the wider valley visible between the cultivated reaches.
-        float remote=smoothstep(2.7,12.,length(lot));
+        float remote=smoothstep(1.8,9.,length(lot));
+        // Shallow ridges and drainage lines in the wider plain. Use
+        // the same world-space coordinates through every zoom level.
+        vec3 relief=vec3(q*.17,.65);
+        float facing=texture(grain,relief+vec3(.018,.012,0.)).r
+                    -texture(grain,relief-vec3(.018,.012,0.)).r;
+        ground*=1.+remote*clamp(facing*.82,-.33,.34);
         vec3 plain=mix(vec3(.23,.25,.13),vec3(.55,.41,.23),cover);
         ground=mix(ground,plain,remote*(.085+.16*grove));
         return mix(ground,vec3(.09,.173,.084)*(.68+.6*grove),1.-smoothstep(.09,.22,bank));
@@ -175,8 +181,16 @@ export function approachLayer(uniforms) {
               high=mix(edge,1.,distant);
             } else {
               float edge=length(quay)+.07*(plume-.5);
-              float margin=smoothstep(1.12,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);
-              high=max(margin,smoothstep(2.115,2.232,altitude));
+              // Keep the stone bridge sharp while the outer hillside
+              // streets come into view along the banks of the Douro.
+              float start=1.12;
+              if(porto>.5) {
+                edge=length(quay*vec2(1.22,.87))+.39*(texture(grain,vec3(quay*1.7,.32)).r-.5);
+                start=.49;
+              }
+              float margin=smoothstep(start,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);
+              float distant=porto>.5 ? smoothstep(1.90,2.20,altitude) : smoothstep(2.115,2.232,altitude);
+              high=mix(margin,1.,distant);
             }
             fog*=.08;
           }
@@ -214,8 +228,12 @@ export function approachLayer(uniforms) {
             // From the first visible rooftops all the way to street
             // level the camera sees a single mesh. Only the surrounding
             // floodplain outside the model dissolves into distant fields.
-            float edge=length(lot*vec2(.94,1.))+.075*(plume-.5);
-            float fringe=smoothstep(1.34,2.50,edge)*smoothstep(1.765,1.96,altitude);
+            // Extend the outskirts along the surveyed roads. Retain the
+            // riverside wall and gardens as the less dense wards take
+            // their colour from the regional plain.
+            float ward=agraWard(lot);
+            float edge=length(lot*vec2(.9,1.))-.49*(ward-.45);
+            float fringe=smoothstep(.59,2.68,edge)*smoothstep(1.72,1.944,altitude);
             high=max(fringe,smoothstep(2.253,${YAMUNA_REVEAL},altitude));
             // Draw the river directly in terrain coordinates. Perspective
             // comes from the moving eye alone, including on a slow network.

@@ -537,7 +537,9 @@ export const EARTH_FRAG = /* glsl */ `
         float cityCover = 0.0;
         // Skip ALL night-map texture fetches & procedural detail on oceans and sunlit daytime hemisphere (60 FPS!)
         if (cityLandGate > 0.01 && dayTerm < 0.96) {
-          vec3 nightTex = texture2D(uNightMap, uv).rgb;
+          // Keep orbital light samples in the same projection as mapped
+          // streets. UV warp is useful only outside that projection.
+          vec3 nightTex = texture2D(uNightMap, harbourUV).rgb;
           float closeDetail = clamp(uCloseDetail, 0.0, 1.0);
           float closeNightMix = smoothstep(0.04, 0.30, closeDetail) * smoothstep(0.05, 0.20, nightModeMask);
           float ultraCloseMix = smoothstep(0.22, 0.72, closeDetail) * smoothstep(0.05, 0.20, nightModeMask);
@@ -551,10 +553,10 @@ export const EARTH_FRAG = /* glsl */ `
             vec2 r1 = vec2(0.00041 * invCosLat, 0.00082);
             vec2 r2 = vec2(0.00054 * invCosLat, 0.00108);
             // 4 outer diagonal taps double as a direction-complete zero-seam early-out probe
-            vec3 o0 = texture2D(uNightMap, uv + vec2( r2.x,  r2.y)).rgb;
-            vec3 o1 = texture2D(uNightMap, uv + vec2(-r2.x,  r2.y)).rgb;
-            vec3 o2 = texture2D(uNightMap, uv + vec2( r2.x, -r2.y)).rgb;
-            vec3 o3 = texture2D(uNightMap, uv + vec2(-r2.x, -r2.y)).rgb;
+            vec3 o0 = texture2D(uNightMap, harbourUV + vec2( r2.x,  r2.y)).rgb;
+            vec3 o1 = texture2D(uNightMap, harbourUV + vec2(-r2.x,  r2.y)).rgb;
+            vec3 o2 = texture2D(uNightMap, harbourUV + vec2( r2.x, -r2.y)).rgb;
+            vec3 o3 = texture2D(uNightMap, harbourUV + vec2(-r2.x, -r2.y)).rgb;
             float probeMax = max(
               max(nightTex.r, nightTex.g),
               max(max(o0.r, o1.r), max(o2.r, o3.r))
@@ -563,7 +565,7 @@ export const EARTH_FRAG = /* glsl */ `
               warpVal = noise3(p * 185.0);
               hasWarp = true;
               float warpAng = warpVal * TWO_PI;
-              vec2 wuv = uv + vec2(cos(warpAng) * 0.00026 * invCosLat, sin(warpAng) * 0.00052) * closeNightMix;
+              vec2 wuv = harbourUV + vec2(cos(warpAng) * 0.00026 * invCosLat, sin(warpAng) * 0.00052) * closeNightMix * (1.-abs(uHarbour.z));
               vec3 i0 = texture2D(uNightMap, wuv + vec2( r1.x, 0.0)).rgb;
               vec3 i1 = texture2D(uNightMap, wuv + vec2(-r1.x, 0.0)).rgb;
               vec3 i2 = texture2D(uNightMap, wuv + vec2(0.0,  r1.y)).rgb;
@@ -660,6 +662,13 @@ export const EARTH_FRAG = /* glsl */ `
         cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
         cityLights += vec3(.009,.005,.002)*detail*roads*roads*cityCover;
         cityLights *= 1.-.93*river*detail;
+        // The broad orbital kernel reaches far beyond the Paris street
+        // survey. Retire it across the entire metro area together, even
+        // at the edge where the higher resolution inset feathers out.
+        if (uHarbour.w>.5) {
+          float metro=1.-smoothstep(58.,130.,length(harbourKm));
+          cityLights*=1.-metro*(1.-smoothstep(210.,680.,uHarbour.w));
+        }
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.
           // Street lamps trace pale paving while parks and water stay dark.
@@ -795,7 +804,8 @@ export const EARTH_FRAG = /* glsl */ `
         } else if (mapInset.a>.001) {
           vec3 ink=mix(mapInset.rgb,districtInk.rgb,districtInk.a);
           vec3 district=waterfront(km,ink,uHarbour.z>0.,nightModeMask);
-          surfaceColor=mix(surfaceColor,district,close*(.62+.38*districtInk.a));
+          float mapped=uHarbour.z>0. ? .91 : .62;
+          surfaceColor=mix(surfaceColor,district,close*mix(mapped,1.,districtInk.a));
         }
       }
 

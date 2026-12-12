@@ -334,7 +334,7 @@ export function buildFieldCardHtml(vignette, { worldPack, photo, show3DBtn, dest
         <div class="lw-card-top">
           <span class="lw-card-ribbon" style="background:${escapeHtml(cat.ribbonBg)};color:${escapeHtml(cat.ribbonInk)}">${escapeHtml(cat.label)}</span>
           ${vignette.localName ? `<span class="lw-card-local" dir="auto">${escapeHtml(vignette.localName)}</span>` : ''}
-          <button type="button" class="lw-card-close" data-lw-action="close-card" aria-label="Close wonder story card" title="Close">×</button>
+          <button type="button" class="lw-card-close" data-lw-action="close-card" aria-label="Close wonder story card" title="Close">${voyageIcon('close')}</button>
         </div>
         <h4 class="lw-card-title">${escapeHtml(vignette.title)}</h4>
         <p class="lw-card-story">${escapeHtml(vignette.story)}</p>

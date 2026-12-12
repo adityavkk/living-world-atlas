@@ -131,7 +131,7 @@ export class LandmarkWorld {
     this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
       agraStreets: { value: null }, floodplain: { value: 0 }, valleyScale: { value: 1 },
-      limestoneBay: { value: 0 }, harbourRadius: { value: 0 }, paris: { value: 0 },
+      limestoneBay: { value: 0 }, harbourRadius: { value: 0 }, porto: { value: 0 }, paris: { value: 0 },
       atlas: { value: this.route.buffer.texture }, surface: this.route.surface,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
@@ -411,6 +411,7 @@ export class LandmarkWorld {
     this.port = harbourOf(this.model.modelId);
     this.uniforms.harbourRadius.value = this.port?.radius ?? 0;
     this.uniforms.paris.value = Number(this.port === paris);
+    this.uniforms.porto.value = Number(this.model.modelId === 'porto_bridge');
     this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);

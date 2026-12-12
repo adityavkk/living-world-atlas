@@ -3,6 +3,7 @@
 // expandable bottom sheet (iPad Portrait) with 4 tabs, live local clock,
 // spoken language karaoke player, 8-pad playable scale studio, and MediaTheater.
 
+import { voyageIcon } from '../voyage/voyage-icons.js';
 import {
   MediaTheater,
   generateTravelPostcardDataUrl,
@@ -2125,13 +2126,13 @@ export class DossierUI {
                 aria-expanded="false"
                 title="Photo credit"
               >
-                ⓘ
+                ${voyageIcon('info')}
               </button>
               <button type="button" class="dossier-icon-btn dossier-expand-btn" data-action="toggle-expand" aria-label="${this._expanded ? 'Compact panel' : 'Expand panel'}" aria-expanded="${this._expanded ? 'true' : 'false'}" title="${this._expanded ? 'Compact' : 'Expand'}">
-                ${this._expanded ? '⌄' : '⌃'}
+                ${voyageIcon(this._expanded ? 'compact' : 'expand')}
               </button>
               <button type="button" class="dossier-icon-btn dossier-close-btn" data-action="close-dossier" aria-label="Close country journal" title="Close journal">
-                ×
+                ${voyageIcon('close')}
               </button>
             </div>
           </div>
@@ -3380,7 +3381,7 @@ export class DossierUI {
       }
       const btn = this.rootEl.querySelector('[data-action="toggle-expand"]');
       if (btn) {
-        btn.textContent = expanded ? '⌄' : '⌃';
+        btn.innerHTML = voyageIcon(expanded ? 'compact' : 'expand');
         btn.setAttribute('aria-label', expanded ? 'Compact panel' : 'Expand panel');
         btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
         btn.title = expanded ? 'Compact' : 'Expand';

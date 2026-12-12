@@ -238,6 +238,21 @@ for (const chart of Object.values(arrivalMaps)) {
   }
 }
 
+// Porto needs the same building footprints at both resolutions. A
+// lower vector zoom discards the roofs and leaves road strokes in their
+// place. Keep the entire riverside inside the fully covered survey.
+{
+  const {middle,detail}=arrivalMaps.porto_bridge;
+  assert.equal(middle.zoom,detail.zoom);
+  assert(middle.zoom>=14);
+  for (const axis of ['x','y']) {
+    const innerStart=detail[axis]-middle[axis];
+    const innerEnd=innerStart+detail.span;
+    assert(innerStart>=middle.span*.24 && innerEnd<=middle.span*.76,
+      'Porto roof survey ends inside the outer blend');
+  }
+}
+
 // Paris previously dissolved a kilometre of streets over tens of kilometres
 // of regional meanders. Exercise the actual return clock and the matrix sent
 // to the shader, including a tilted, panned start and a missing arrival map.

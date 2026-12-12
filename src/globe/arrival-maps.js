@@ -11,7 +11,7 @@ export const arrivalMaps = {
   },
   porto_bridge: {
     name: 'porto', x: 485, y: 381, pixels:960,
-    middle: {x:1947.8, y:1531.35, span:4.5, zoom:12, pixels:1280, offset:[0,1536]},
+    middle: {x:7793, y:6127, span:14, zoom:14, pixels:1792, offset:[0,1536]},
     detail: {x:7797, y:6131, span:6, zoom:14, pixels:1536, offset:[960,0]}
   },
   statue_liberty: {

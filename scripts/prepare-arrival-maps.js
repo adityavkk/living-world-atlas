@@ -113,7 +113,7 @@ async function draw(input) {
           ctx.fill(shape,'evenodd');
         } else {
           ctx.strokeStyle=style[0];
-          ctx.lineWidth=style[1]*(seine && zoom===14 ? side/300 : region.name==='porto' ? .68 : 1);
+          ctx.lineWidth=style[1]*(seine && zoom===14 ? side/300 : region.name==='porto' ? Math.min(.68,side/258) : 1);
           ctx.stroke(shape);
         }
       }
@@ -150,12 +150,8 @@ async function draw(input) {
       }
     }
     if (zoom > 10) {
-      // Where individual roof polygons end, street frontage still
-      // locates the dense terracotta terraces above the Douro.
-      if (region.name==='porto' && zoom===12) {
-        const row=['#a55e42a0',5.2];
-        trace('transportation',{minor:row,residential:row,tertiary:row,secondary:row,primary:row});
-      }
+      // Both sides of the Douro use the same surveyed roofs at two
+      // resolutions, so paving does not turn into red blocks mid-flight.
       trace('park',{other:'#517542'});
       trace('building',{other:'#995735'});
       trace('transportation',{motorway:['#f7d9a5',2],trunk:['#efd8ae',1.6],
@@ -168,7 +164,7 @@ async function draw(input) {
       // Use the mapped estuaries without widening them into inland stripes.
       trace('water',{ocean:'#205373',sea:'#205373',river:'#356c79',lake:'#407878',pond:'#407878'});
     } else {
-      const pen = region.name === 'paris' ? 1 : region.name==='porto' ? .46 : .66;
+      const pen = region.name === 'paris' ? 1 : region.name==='porto' ? .32 : .66;
       trace('transportation',{rail:['#726253',.8*pen],motorway:['#986e44',3.6*pen],trunk:['#986e44',2.3*pen]});
       trace('transportation',{motorway:['#ffe1a1',2.25*pen],trunk:['#ffdc97',1.45*pen],primary:['#fff0c9',1.4*pen],secondary:['#efe1c7',.95*pen]});
       trace('water',{ocean:'#205373',sea:'#225577',river:'#397ca2',lake:'#3b81a1',pond:'#3b81a1'});

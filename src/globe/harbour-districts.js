@@ -22,8 +22,10 @@ vec4 innerChart(vec2 position, bool porto, vec2 dims) {
   vec3 streets=${chartSample(arrivalMaps.porto_bridge.middle,'middle')};
   float reach=max(abs(q.x-.5),abs(q.y-.5));
   float variation=noise3(vec3(q*8.,.61))-.5;
-  float district=1.-smoothstep(.12,.493,reach+variation*.12);
-  return vec4(mix(streets,detail,district),1.-smoothstep(.18,.49,length(middle-.5)));
+  // Neighbourhoods resolve by footprint. Never paint a disc of the
+  // roof colour onto a less detailed land-use survey.
+  float district=1.-smoothstep(.17,.49,reach+variation*.14);
+  return vec4(mix(streets,detail,district),smoothstep(.02,.24,min(.5-abs(middle.x-.5),.5-abs(middle.y-.5))));
 }
 
 vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
@@ -35,9 +37,13 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
   // Keep their orientation at river level. Resolve just the lamps within
   // those lots, without bending a second grid of roofs across the town.
   if(porto){
-    float roof=smoothstep(.13,.205,ink.r-ink.g)*(1.-smoothstep(.345,.505,ink.r));
+    // Footprints turn into a fractional roof colour at lower mip
+    // levels. Keep that coverage instead of dropping small buildings.
+    float roof=smoothstep(.023,.217,ink.r-ink.g)*(1.-smoothstep(.35,.59,ink.r));
+    float slope=noise3(vec3(km*.79,1.1));
+    float canopy=noise3(vec3(km*6.3,.43));
     float trees=smoothstep(.007,.08,ink.g-ink.r);
-    float road=smoothstep(.519,.846,ink.r);
+    float road=smoothstep(.515,.846,ink.r);
     vec2 lamps=km*vec2(108.,90.);
     float grain=hash31(vec3(floor(lamps),1.8));
     float clear=1.-smoothstep(.38,1.22,length(fwidth(lamps)));
@@ -46,14 +52,17 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
       // terrain. Follow that fabric instead of placing a light per cell.
       float terraces=noise3(vec3(km*19.,.27));
       float bulb=mix(.056,.016+.105*grain*grain,clear)*(.51+.98*terraces);
-      vec3 walls=mix(vec3(.038,.054,.081),vec3(.012,.033,.052),trees);
-      walls=mix(walls,vec3(.057,.038,.039),roof);
-      walls+=vec3(.82,.44,.14)*(road*(.044+.075*terraces)+bulb*(.71*roof+.44*road+.12));
-      return mix(walls,vec3(.009,.045,.087),water);
+      vec3 pine=mix(vec3(.022,.045,.064),vec3(.043,.078,.086),.65*slope+.35*canopy);
+      vec3 walls=mix(vec3(.049,.064,.091),pine,trees);
+      walls=mix(walls,vec3(.071,.049,.048),roof);
+      walls+=vec3(.82,.44,.14)*(road*(.076+.103*terraces)+bulb*(1.18*roof+.53*road+.05));
+      return mix(walls,vec3(.011,.055,.106),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);
-    walls=mix(walls,vec3(.326,.177,.119)*(.91+.18*mix(.5,grain,clear)),roof);
-    walls=mix(walls,vec3(.52,.425,.29),road);
+    walls=mix(walls,vec3(.381,.154,.081)*(.82+.23*canopy+.13*mix(.5,grain,clear)),roof);
+    walls=mix(walls,ink,.49);
+    walls=mix(walls,vec3(.465,.396,.295),road);
+    walls*=.76+.3*slope+.18*canopy;
     return mix(walls,vec3(.025,.119,.158),water);
   }
   float built=(1.-woods)*(1.-.72*paving);

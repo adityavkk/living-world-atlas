@@ -92,6 +92,11 @@ float parcelSeed(vec2 k) {
   return fract((h.x+h.y)*h.z);
 }
 
+float agraWard(vec2 p) {
+  vec2 uv=.5+p*(2.45/${widthKm.toFixed(1)});
+  return smoothstep(.115,.445,textureLod(agraStreets,uv,4.).r);
+}
+
 vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
   vec2 uv=.5+p*(2.45/${widthKm.toFixed(1)});
   vec2 outer=.5+p*(2.45/${regionKm.toFixed(1)});
@@ -159,11 +164,11 @@ vec3 cropFields(vec2 p) {
   farms.x += parcelSeed(vec2(floor(farms.y),19.))*.86;
   float farm=parcelSeed(floor(farms));
   farm=.57*farm+.43*parcelSeed(floor(mat2(.37,.23,-.23,.37)*valley+vec2(.2,.7)));
-  vec3 straw=mix(vec3(.145,.192,.073),vec3(.48,.353,.168),farm);
+  vec3 straw=mix(vec3(.099,.155,.054),vec3(.54,.399,.196),farm);
   float canal=min(abs(fract(farms.x)-.5),abs(fract(farms.y)-.5));
   straw*=.82+.18*smoothstep(.0,.038+pixel,canal);
   float beltTint=.5+.25*sin(valley.x*1.25+.3*valley.y)+.25*sin(.43*valley.x-.51*valley.y);
-  straw=mix(straw,vec3(.51,.416,.24),.09+.32*beltTint);
+  straw=mix(straw,vec3(.51,.416,.24),.056+.25*beltTint);
   soil=mix(soil,straw,smoothstep(.001,.068,pixel));
   return valleyOutskirts(p,soil,pixel);
 

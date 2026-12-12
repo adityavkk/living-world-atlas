@@ -1921,8 +1921,8 @@ body.radio-active .atlas-toast-stack {
 }
 
 .dossier-live-clock .clock-utc {
-  color: var(--ivory-dim);
-  font-size: 0.69rem;
+  color: var(--ivory);
+  font-size: 0.75rem;
 }
 
 .dossier-distance-pill {
