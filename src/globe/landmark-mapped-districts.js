@@ -29,7 +29,7 @@ const plans = {
 // no height, and rise of the hipped roof. Flat roofs get parapets instead.
 const styles = {
   ...townStyles,
-  'Taj Ganj':[[0xe9b16b,0xc28d62,0xe3c49b],[0xeaaf84,0xb8754f,0xe4cc9a],2,0],
+  'Taj Ganj':[[0xe9b16b,0xc28d62,0xe3c49b],[0xe8b889,0x9e5134,0xd3915c],2,0],
   Tokyo:[[0x547289,0x95a8aa,0x474969],[0x405c6e,0x9da1a8,0x606068],10,0],
   Taipei:[[0x408586,0x839786,0xc58970],[0x606a7d,0xc8b589,0x71898a],8,0],
   Gulf:[[0xd8b878,0x7aabad,0x818caa],[0xe5d4bc,0xc1905f,0x9e9874],12,0],
@@ -295,14 +295,20 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
       for(const [a,b,c] of faces)indices.push(base+a,base+c,base+b);
     }
     if (!townPlans[key] || style==='Equatorial') frontage(style,polygon,top,high,seed,{put,quality,r});
-    if(agra && r<.94 && w>.008 && d>.008) {
+    if(agra && r<1.17 && w>.008 && d>.008) {
       const trim=seed>.7?0xefcb89:0xf7dfad;
       for(let j=0;j<n;j++) {
         const a=polygon[j],b=polygon[(j+1)%n],len=a.distanceTo(b);
         if(len>.004) put('terrace',trim,(a.x+b.x)/2,top+.001,(a.y+b.y)/2,len,.002,.0013,
           Math.atan2(a.y-b.y,b.x-a.x));
       }
-      if(n===4 && seed>.62) put('house',trim,x,top+.003,z,.8*w,.006,.72*d);
+      if(n===4 && seed>.88 && w>.014 && d>.014){
+        // An open rooftop pavilion supported at the four corners.
+        for(const a of [-1,1])for(const b of [-1,1])
+          put('terrace',trim,x+.005*a,top+.005,z+.005*b,.0015,.009,.0015);
+        put('terrace',0x91422c,x,top+.009,z,.016,.002,.016);
+        put('bazaarDome',trim,x,top+.01,z,.006,.007,.006);
+      } else if(n===4 && seed>.62) put('house',trim,x,top+.003,z,.8*w,.006,.72*d);
       else if(n===4 && seed<.28) put('terrace',0x397881,x,top+.001,z,w*.73,.002,.64*d);
       else if(n===8 && seed>.38) {
         put('trunk',0x694c30,x,high+.012,z,.0016,.028,.0016);

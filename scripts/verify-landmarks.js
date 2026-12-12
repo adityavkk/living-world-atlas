@@ -1,4 +1,4 @@
-import { douro, douroHalfWidth, yamuna } from '../src/globe/river-courses.js';
+import { douro, douroHalfWidth, yamuna, yamunaWidth } from '../src/globe/river-courses.js';
 import { douroPlots } from '../src/globe/models/garden-valleys.js';
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
@@ -623,6 +623,16 @@ function checkLandscape(landmark, country, model, label) {
     }
   }
   if (model.modelId === 'taj_mahal') {
+    // Check both margins of each bend across the full aerial view.
+    for (let i=-130;i<=130;i++) {
+      const x=i*.02;
+      const width=yamunaWidth(x);
+      for(const side of [-1,1]) {
+        const z=yamuna(x);
+        assert(landscape.terrainHeight(x,z+side*(width-.018))<0,label+' dry reach at '+x);
+        assert(landscape.terrainHeight(x,z+side*(width+.018))>0,label+' flooded bank at '+x);
+      }
+    }
     for (const x of [-.93,-.7,-.42,-.25,0,.25,.5,.75,.93]) {
       const z = yamuna(x);
       assert(landscape.terrainHeight(x,z) < 0, label+' Yamuna blocked');

@@ -399,13 +399,95 @@ export function tajGanj(place,height) {
       post(rose,x+.005,z,.009,.002,.004);
     }
   }
+  // Hand off from the bazaars to lanes through the kitchen gardens.
+  // Hedgerows soften the edge of the surveyed streets on either side.
+  for (const side of sides) {
+    for(let j=0;j<42;j++) {
+      const z=-.21+.033*j;
+      const x=side*(1.19-.26*z*z+.092*sin(12*z+side)+.052*cos(27*z));
+      if (j%9<2) continue;
+      for(let k=0;k<4;k++){
+        const u=x+side*(rand()*.14-.028);
+        if(z<yamuna(u)+.11)continue;
+        shadeTree(u,z+rand()*.02,.017+.021*rand(),k===0&&j%5===1);
+      }
+    }
+    for(let j=0;j<12;j++) {
+      const x=side*(.304+.029*j),z=side<0?-.19:-.20;
+      if (height(x,z-.018)<.007) continue;
+      if (j%4===1) shadeTree(x,z,.02,true);
+      else if(side<0) townhouse(x,z,.025,.035,.015+.01*rand(),side,false);
+    }
+  }
+  // Beyond the surveyed lanes, small neighbourhoods extend along the
+  // south road and two routes into the fields. Keep the groves between.
+  for (const side of sides) {
+    for(let row=0;row<5;row++) {
+      const z0=-.184+.271*row+.065*rand();
+      const x0=1.22-.23*z0*z0;
+      const length=4+floor(10*rand());
+      for(let i=0;i<length;i++) {
+        const x=side*(x0+.047*i), z=z0+.042*sin(i*.38+row);
+        if(z<yamuna(x)+.23) continue;
+        const y=height(x,z);
+        box(0xd4ad7a,x,z,y-.002,.05,.012,.004);
+        for(const t of sides) {
+          const v=z+t*(.033+.006*rand());
+          if(rand()<.23){shadeTree(x,v,.028);continue}
+          const roof=height(x,v)+.013+.021*rand();
+          const w=.03+.015*rand();
+          box(pick(plaster),x,v,y-.01,w,.042,roof-y+.01,0,'house');
+          box(pick([0xa6563a,0xf1c87d,0xd5805d]),x,v,roof,w+.002,.044,.002);
+          if(i%3)box(marble,x-.006,v+.009,roof+.002,.013,.015,.006);
+          else shadeTree(x,v+t*.029,.019);
+        }
+      }
+    }
+  }
+  // The river garden opposite the Taj has a pool on the central axis
+  // and four orchard quadrants separated by raised walks.
+  const axis=-.731;
+  box(0xc28554,0,axis,.007,.23,.194,.005);
+  for(const s of sides)for(const t of sides){
+    const x=.056*s,z=axis+.047*t;
+    box(0x598240,x,z,.012,.092,.076,.002);
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)
+      shadeTree(x+i*.028,z+j*.023,.014+.005*rand(),i===0 && j===0);
+    post(red,.11*s,axis+.092*t,.009,.008,.021);
+    chhatri(.11*s,axis+.092*t,.03,.006);
+  }
+  box(marble,0,axis,.012,.014,.182,.001);
+  box(marble,0,axis,.012,.216,.012,.001);
+  post(rose,0,axis+.062,.013,.027,.001);
+  post(0x4eb2ac,0,axis+.062,.014,.022,.001);
+  // Small walled orchards and irrigation channels on the far bank.
+  // A dirt lane follows the grove edge, interrupted at the central axis.
+  for(let i=-32;i<=32;i++) {
+    const x=.048*i, z=yamuna(x);
+    if(Math.abs(i)<2)continue;
+    const dz=yamuna(x+.024)-yamuna(x-.024);
+    const yaw=-Math.atan2(dz,.048);
+    const len=Math.hypot(.048,dz);
+    const y=height(x,z-.16);
+    box(0xddba81,x,z-.16,y,len+.002,.009,.001,yaw);
+    if(i%3===0 && Math.abs(i)>4) {
+      const v=z-.305;
+      box(0x6c9143,x,v,height(x,v),.112,.081,.001);
+      box(0xb88656,x,v+.041,height(x,v+.041),.113,.004,.009);
+      box(0x3e8a83,x,v,height(x,v)+.001,.006,.082,.001);
+      for(let j=-1;j<=1;j++)for(const s of sides)
+        shadeTree(x+s*.033,v+.028*j,.021+.007*rand(),j===1&&i%2===0);
+    }
+  }
   // On the far bank, orchard belts follow the Yamuna. Leave a view
   // through the central garden axis from the mausoleum.
   for(let i=-39;i<=39;i++) {
     const x=.034*i, z=yamuna(x);
     for(let j=0;j<4;j++) {
       if(Math.abs(i)<2 && j<3 || Math.abs(i)>20+rand()*20)continue;
-      shadeTree(x+.018*rand(),z-.129-j*.041-.021*rand(),.018+.017*rand(),j===1&&i%5===0);
+      const v=z-.129-j*.041-.021*rand();
+      if(Math.abs(x)<.132 && Math.abs(v-axis)<.115)continue;
+      shadeTree(x+.018*rand(),v,.018+.017*rand(),j===1&&i%5===0);
     }
   }
 }

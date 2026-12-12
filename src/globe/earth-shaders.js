@@ -394,6 +394,17 @@ export const EARTH_FRAG = /* glsl */ `
         * (1.+.29*hills+.16*grove);
       float coastline = abs(landMask-(1.-channels));
       float weight = mix(.49,.96,max(max(channels,coastline),roads*.72));
+      // In the alluvial basin keep the road ink below the contrast of
+      // the fields. A bright web of roads obscures the smaller waterways.
+      float plain = smoothstep(5.,9.,uArrivalSpan);
+      painted *= 1.-plain*(.19+.54*roads);
+      // When the basin reaches the size of the viewport the channel
+      // comes from the local terrain. Fade its regional ink before the
+      // colour is mixed with farmland, where thin strokes turn grey.
+      float basin=plain*(1.-smoothstep(.925,.996,uArrivalTile.z));
+      vec3 silt=vec3(.34,.282,.129)*(1.+.43*hills+.34*grove);
+      water=mix(water,silt,basin);
+      weight = mix(weight, mix(.74,.97,channels), plain);
       dayAlbedo = mix(dayAlbedo,mix(painted,water,channels),weight*mapInset.a);
     }
     float reliefStrength = mix(1.45, 0.78, uLensOpacity) * texMix * polarDamp * (1.0 - waterSmooth * 0.85);
@@ -617,7 +628,10 @@ export const EARTH_FRAG = /* glsl */ `
           float district = smoothstep(.20,.54,ink.r)*built;
           float bulbs = smoothstep(.45,.78,noise3(p*31500.));
           vec3 lamps = vec3(.58,.28,.12)*(.071*district + .021*cityCover)
-            + vec3(.72,.48,.24)*road*(.36+.64*cityCover)*(.24+1.06*bulbs);
+            + vec3(.63,.43,.24)*road*(.36+.64*cityCover)*(.19+.86*bulbs);
+          // Dense urban corridors merge into broad stripes when minified.
+          // Let the pools of individual lamps resolve before adding bloom.
+          lamps *= 1.-.46*cityCover*smoothstep(.033,.132,max(footprint.x,footprint.y));
           cityLights = mix(cityLights, lamps*(1.-water), mapInset.a);
           moonlitTerrain = mix(moonlitTerrain,vec3(.012,.034,.068),water*mapInset.a);
         }
@@ -707,7 +721,11 @@ export const EARTH_FRAG = /* glsl */ `
         (vec3(0.96, 0.60, 0.28) * goldenHourBand + vec3(0.88, 0.38, 0.24) * civilTwilightBand * 0.75) *
         nightModeMask;
       vec3 atmoRim = mix(nightRim, dayRim, limbSun) + twilightRim * 0.58;
-      surfaceColor += atmoRim * fresnel * mix(0.55, 0.34, uLensOpacity);
+      // Compress the sunlit haze near the limb at navigation height.
+      // Preserve colour differences across pale, dry land underneath it.
+      float lowSun=dayBoostClamped*(1.-smoothstep(12.,21.,length(cameraPosition)))*(1.-smoothstep(.07,.75,ndv));
+      surfaceColor*=1.-.48*lowSun*landMask;
+      surfaceColor += atmoRim * fresnel * mix(0.55, 0.34, uLensOpacity)*(1.-.70*lowSun);
     }
 
     // --- Precompute Golden Discovery Ripple Geometry (used in both Fog-of-War & normal exploration) ---

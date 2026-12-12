@@ -37,7 +37,7 @@ export function citySite(id,iso,variant) {
       if (id==='porto_bridge') {
         const lateral=abs(x-douro(z));
         const slope=smoothstep(lateral,.18,.69);
-        const spur=.117+.038*sin(z*8+x*4)+.021*cos(16*z-x*6);
+        const spur=.165+.055*sin(z*8+x*4)+.032*cos(16*z-x*6);
         const valley=(bank??.095)+slope*spur;
         return lerp(valley,.127+.55*y+.36*spur,smoothstep(lateral,.53,1.26));
       }

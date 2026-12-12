@@ -76,8 +76,8 @@ export class LandmarkFlight {
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
-    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,1.90,2.12));
-    camera.zoom = 1 + 2.2 * closeReach;
+    const closeReach = night ? 0 : wide * inset * (1 - smoothstep(d,1.915,2.205));
+    camera.zoom = 1 + 3.3 * closeReach;
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep
@@ -88,7 +88,7 @@ export class LandmarkFlight {
     // The garden axis sits south of the river. Frame the bend across
     // the upper third as the local camera opens onto that same reach.
     if (closeReach > 0) {
-      camera.projectionMatrix.elements[9] -= .44 * closeReach;
+      camera.projectionMatrix.elements[9] -= .31 * closeReach;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     }
     if (back <= 0) return;
@@ -137,7 +137,7 @@ export class LandmarkFlight {
       // The wide chart spans several meanders outside the illustrated
       // district. Retire those lines before the nearer banks emerge.
       if (!night && inset && chart.uArrivalSpan?.value > 5) {
-        inset.z *= smoothstep(distance, 1.899, 1.96);
+        inset.z *= smoothstep(distance, 1.884, 2.083);
       }
       if (sun) {
         const turn = new THREE.Quaternion().setFromUnitVectors(

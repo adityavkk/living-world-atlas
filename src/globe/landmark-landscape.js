@@ -1,4 +1,4 @@
-import { douroHalfWidth, yamuna } from './river-courses.js';
+import { douroHalfWidth, yamuna, yamunaWidth } from './river-courses.js';
 import { halongSeascape, bayTerrain, bayWater } from './landmark-ha-long.js';
 import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
@@ -621,7 +621,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       // A linear grade through the water plane keeps the interpolated
       // shoreline smooth even where the outer mesh is coarsely sampled.
       const plain=.0085+.12*max(0,y)*smoothstep(r,.85,1.86);
-      const bank=max(-.022,min(.0085,seaLevel+.32*(edge-.103)));
+      const bank=max(-.022,min(.0085,seaLevel+.32*(edge-yamunaWidth(x))));
       y=lerp(bank,plain,smoothstep(edge,.135,.19));
     } else if (simien || sary) {
       y = highlandTerrain(simien, x, z, waves, y, level);
@@ -657,6 +657,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
   if (!model.isBespoke && !highveld) base.offsetHSL((random() - 0.5) * 0.034, (random() - 0.5) * 0.098, (random() - 0.5) * 0.087);
   const high = new THREE.Color(highveld ? 0x76914c : habitat.high);
   const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
+  const baseCrop = new THREE.Color();
   const ochre = new THREE.Color(0xc5a375), schist = new THREE.Color(0x986f56);
   const tint = new THREE.Color(), rainforest = new THREE.Color(0x456940);
   const basaltEdge = island?.garden && new THREE.Color(0x302f35);
@@ -736,6 +737,14 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
       const orchard=.13+.08*cos(x*36+sin(z*28))+.06*sin(54*z+9*x);
       tint.lerp(ochre,smoothstep(abs(bank),.08,.15)*(1.-orchard*smoothstep(reach,.54,1.15))*
         (1.-smoothstep(reach,1.25,1.86)));
+      // Orchards and tilled strips on the opposite bank. The floodplain
+      // colours follow the waterline out to the low horizon.
+      const fields=smoothstep(-bank,.102,.166)+smoothstep(reach,.82,1.32);
+      const band=sin(13*x+6*z);
+      const field=Math.floor(8*x+z*3+band*.27)+31*Math.floor(15*z-5*x+.42*band);
+      const crop=sin(field*25.7);
+      baseCrop.setHex(crop<-.54?0x6b8546:crop<.17?0x909449:crop<.63?0xc09953:0x607637);
+      tint.lerp(baseCrop,Math.min(1,fields)*.77*smoothstep(abs(bank),.09,.123));
       if(abs(x)<.235 && z>-.115 && z<.51)tint.setHex(0x668441);
     }
     if (modelId==='porto_bridge' && y>seaLevel) {
@@ -864,7 +873,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2) {
     if (calm || (town || castle || setting || halong) && quality > 0) surface = waterSurface(lake, calm);
     water.customProgramCacheKey = () => calm ? 'still-pond' : surface ? 'urban-water' : 'open-water';
     water.onBeforeCompile = shader => waterShader(shader,surface,time);
-    if (halong) bayWater(water);
+    if (halong) bayWater(water,windows);
     if (volcanicId==='pitons') reefShallows(water);
     if (modelId==='belgrade_fort') confluenceWater(water);
     tidal?.finish?.(ground,water,time);

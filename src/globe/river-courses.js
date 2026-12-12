@@ -19,20 +19,26 @@ export function douroHalfWidth(z) {
 // Share the same compressed bends between the ground mesh and the
 // moving cloud opening. Each row is [start, end, change in Z].
 const reaches = [
-  [-1.5,-1.09,.30],[-1.09,-.77,-.39],[-.76,-.47,.36],[-.295,.035,.167],
-  [.06,.63,-.32],[.64,1.17,.19],[1.24,1.67,-.25]
+  [-2.95,-2.48,.31],[-2.50,-2.21,-.15],[-2.26,-1.92,.404],[-1.96,-1.5,-.204],
+  [-1.54,-1.07,.30],[-1.13,-.83,-.39],[-.86,-.43,.36],[-.295,-.135,-.06],[-.135,.035,.227],
+  [.06,.46,-.32],[.46,.96,.235],[.94,1.18,-.054],[1.15,1.50,.242],
+  [1.49,1.91,-.216],[1.82,2.23,.35],[2.14,2.47,-.13],[2.44,2.9,.32]
 ];
-const upstream=-.309-.167-.36+.39-.30;
+// Hold the Taj reach at z = −.309, regardless of the upstream bends.
+const upstream=-.309-reaches.reduce((z,[,end,dz])=>end<=.035 ? z+dz : z,0);
+export function yamunaWidth(x) {
+  return .074+.012*Math.sin(x*13)+.008*Math.cos(x*22)+.005*Math.sin(x*34);
+}
 export function yamuna(x) {
   let z=upstream;
   for (const [start,end,dz] of reaches) {
     if (x<=start) break;
     z+=dz*smoothstep(x,start,end);
   }
-  return z;
+  return z+.011*Math.sin(x*18)+.005*Math.sin(x*43);
 }
 
 export const yamunaGLSL=`float yamuna(float x) {
-  return ${upstream.toFixed(4)}
+  return ${upstream.toFixed(4)}+.011*sin(x*18.)+.005*sin(x*43.)
     ${reaches.map(([a,b,d])=>`+ (${d}) * smoothstep(${a}, ${b}, x)`).join('\n    ')};
 }`;

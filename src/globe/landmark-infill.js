@@ -5,8 +5,9 @@
 const {floor,ceil,hypot,sin,abs,min,max,round} = Math;
 export function streetLots(style,blocks,paths) {
   if(!['Taj Ganj','porto_bridge','Berlin','Baltic','Cypriot','rauma_town','tartu_university','Gulf','Tunisian','Equatorial','Guinean','Pristina','bern_old_town','Ruthenian','warsaw_castle','sighisoara','thimphu','brazzaville'].includes(style)) return blocks;
+  const agra=style==='Taj Ganj';
   const porto=style==='porto_bridge';
-  const stride=style==='Taj Ganj'||porto?1.5:6;
+  const stride=agra?1:porto?1.5:6;
   const dim=1620/stride, occupied=new Uint8Array(dim*dim);
   function cells(x,z,w,d,write) {
     const left=floor((x-w)/stride)+dim/2,right=ceil((x+w)/stride)+dim/2;
@@ -36,11 +37,11 @@ export function streetLots(style,blocks,paths) {
   }
   const result=blocks.slice();
   for(const {x,z,c,s,length,half} of segments)for(const side of [-1,1]) {
-    for(let u=7;u<length;u+=gulf?22:15) {
+    for(let u=7;u<length;u+=gulf?22:agra?12:15) {
       const seed=abs(sin(x+z*51+u*.51+side*4));
-      const w=gulf?7+seed*6:5+seed*3;
+      const w=gulf?7+seed*6:agra?4+seed*1.8:5+seed*3;
       const d=gulf?9+seed*5:6+seed*3;
-      const off=side*(d+half+(porto?5:10));
+      const off=side*(d+half+(agra?3:porto?5:10));
       const a=x+c*u-s*off,b=z+s*u+c*off;
       if(hypot(a,b)>705 || (gulf && (b<32 || b>510))) continue;
       const dw=w*abs(c)+d*abs(s),dd=d*abs(c)+w*abs(s);
@@ -55,14 +56,16 @@ export function streetLots(style,blocks,paths) {
   // The Taj Ganj extract has many more streets than surveyed roofs.
   // Complete only unsurveyed plots. Use the closest road tangent to lay
   // out narrow terraces and larger courtyard buildings in the same block.
-  if(style==='Taj Ganj') {
+  if(agra) {
     let state=187;
     const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-    for(let i=0;i<12500;i++) {
+    for(let i=0;i<26000;i++) {
       const x=round(1550*(rand()-.5)), z=round(1260*rand()-730);
       const lateral=abs(x);
       if(lateral<427 && z<152 || hypot(x,z+310)>780 || z< -595) continue;
-      const w=i<950?13+rand()*8:5+rand()*6,d=i<950?16+rand()*7:6+rand()*7;
+      const shop=i>10000;
+      const w=i<950?13+rand()*8:shop?3+rand()*2.5:6+rand()*5;
+      const d=i<950?16+rand()*7:shop?4+rand()*3:8+rand()*6;
       if(!cells(x,z,w,d,false))continue;
       let nearest=Infinity, bearing;
       for(const seg of segments){
@@ -71,12 +74,12 @@ export function streetLots(style,blocks,paths) {
         const dist=(u-t*seg.c)**2+(v-t*seg.s)**2;
         if(dist<nearest) {nearest=dist;bearing=seg}
       }
-      if(!bearing || nearest>155**2 && rand()<.64)continue;
+      if(!bearing || nearest>170**2 && rand()<.26)continue;
       const {c,s}=bearing;
       const dw=w*abs(c)+d*abs(s), dd=w*abs(s)+d*abs(c);
       if(!cells(x,z,dw,dd,false))continue;
       cells(x,z,dw,dd,true);
-      const h=round(7+rand()*10);
+      const h=round(shop?6+rand()*5:9+rand()*15);
       const row=[h];
       const corners=[[-w,-d],[w,-d],[w,d]];
       if(i<950 && i%3===0) corners.push([w*.39,d],[w*.39,-d*.22],[-w*.37,-d*.22],[-w*.37,d]);

@@ -75,7 +75,7 @@ export function approachLayer(uniforms) {
         float alpha=depth*.60*fade*min(1.,approach*3.);
         // Retain a view of the moonlit shoreline through the cloud gaps.
         float moonBay=night*limestoneBay;
-        alpha*=1.-.4*moonBay;
+        alpha*=1.-.4*moonBay-.57*floodplain*(1.-night);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -103,28 +103,32 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
-          // Start picking out the actual local streets while their
-          // surroundings are still at the colour of the alluvial plain.
+          // Project the actual floodplain onto the cloud opening. Along
+          // the approaching reach expose the terrain first, then the
+          // roofs, with the perimeter still showing the regional fields.
           float reach=floodplain*(1.-night);
-          // The two reaches share the bend at the Taj. Resolve its banks
-          // first, then open the rest of the floodplain. Two translucent
-          // blue channels should never lie on top of one another.
           if(reach>0.) {
             vec2 lot=cameraPosition.xz-slope*cameraPosition.y;
             float bank=abs(lot.y-yamuna(lot.x));
-            float channel=1.-smoothstep(.11,.20,bank);
-            float ink=smoothstep(.012,.09,map.b-map.r);
-            float nearWater=max(channel,ink);
-            float edge=1.946+rim+nearWater*(.043-.054*smoothstep(.07,.83,abs(lot.x)));
-            high=mix(high,smoothstep(edge-mix(.065,.027,nearWater),
-              edge+mix(.065,.027,nearWater),altitude),reach);
+            float nearBank=1.-smoothstep(.10,.36,bank);
+            float outskirts=smoothstep(.32,2.,length(lot));
+            float edge=2.006+rim-.064*outskirts+.016*nearBank;
+            high=smoothstep(edge-.066,edge+.071,altitude);
+            // Keep the camera inside the far edge of the landscape.
+            high=max(high,smoothstep(1.95,2.52,max(abs(lot.x),abs(lot.y)))*
+                smoothstep(1.78,1.935,altitude));
+            float field=texture(grain,vec3(lot*.122,.26)).r;
+            vec3 plain=mix(vec3(.16,.205,.082),vec3(.43,.31,.16),smoothstep(.11,.82,field));
+            float ink=smoothstep(.0,.065,map.b-map.r);
+            float retire=1.-smoothstep(1.975,2.102,altitude);
+            map=mix(map,plain,mix(.35*retire,1.-smoothstep(2.02,2.103,altitude),ink));
+            fog=1.-smoothstep(.0,.167,abs(altitude-1.986));
           }
-          fog=mix(fog,1.-smoothstep(.02,.13,abs(altitude-1.927)),reach);
           vec3 veil=mix(vec3(.19,.38,.62),vec3(.86,.91,.98),.23+.69*crest);
           veil*=mix(vec3(1.),vec3(.055,.094,.174)*(.26+1.58*smoothstep(.23,.78,plume)),night);
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
-          frost*=1.-.28*reach-.59*moonBay;
+          frost*=1.-.53*reach-.59*moonBay;
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);

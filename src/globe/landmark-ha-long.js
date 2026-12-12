@@ -12,12 +12,13 @@ export function bayTerrain(x,z,datum) {
   return datum-.038+.057*smoothstep(shore,-.036,.018)+ridge*smoothstep(shore,.068,.39);
 }
 
-export function bayWater(water) {
+export function bayWater(water,night) {
   const compile=water.onBeforeCompile;
   water.customProgramCacheKey=()=>'tonkin-shoals';
   water.onBeforeCompile=shader=>{
     compile(shader);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.uniforms.bayNight=night;
+    shader.fragmentShader='uniform float bayNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
       vec2 bay=waterPoint.xz;
       float coast=-.516+.066*sin(8.*bay.x)+.043*cos(17.*bay.x)+.018*sin(31.*bay.x);
@@ -26,6 +27,16 @@ export function bayWater(water) {
       float offshore=smoothstep(.54,1.82,cameraPosition.y);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.114,.158),
         (.17+.77*offshore)*(1.-.53*shallow));
+    `).replace('#include <opaque_fragment>',`
+      // A broken path of moonlight, displaced by the same ripples
+      // that distort the reflected cliffs and fishing boats.
+      vec3 eye=normalize(cameraPosition-waterPoint);
+      vec3 moon=normalize(vec3(.6,.52,-.8));
+      vec3 glint=reflect(-eye,normalize(vec3(.061*ripple,1.,.13*wave+.07*swell)));
+      float shine=pow(max(0.,dot(glint,moon)),36.);
+      outgoingLight+=bayNight*vec3(.31,.69,.86)*(.014+.035*shallow+
+        shine*(.15+.64*smoothstep(.18,1.6,ripple+wave))*vis);
+      #include <opaque_fragment>
     `);
   };
 }
