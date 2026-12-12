@@ -237,6 +237,33 @@ export const builders = {
         addCone(ctx, 0.008, 0.044, 6, 'travertineLt', x + dx, 0.122, 0.04);
       }
     }
+    // The Parliament's end pavilions turn the neo-Gothic tracery onto
+    // the short elevations and flank the landward entrance.
+    for(const sign of [-1,1]){
+      const x=sign*.129;
+      for(let j=-2;j<=2;j++) {
+        const z=j*.017-.002;
+        for (const y of [.031,.063]) {
+          addBox(ctx,.004,.024,.011,'archShadow',x,y,z);
+          addArchedWall(ctx,.017,.027,.004,.01,.023,'travertineLt',x+sign*.002,y,z,HALF_PI,1,1,1,{pointed:true});
+          if(ctx.hi){
+            addBox(ctx,.002,.021,.008,j%2?'operaGlass':'windowAmber',x+sign*.002,y,z);
+            addBox(ctx,.004,.018,.0013,'marble',x+sign*.004,y,z);
+          }
+        }
+        if(j%2===0) {
+          addCyl(ctx,.003,.004,.033,6,'marble',x,.095,z);
+          addCone(ctx,.004,.026,6,'marbleWarm',x,.128,z);
+        }
+      }
+      for(const y of [.027,.058,.092]) addBox(ctx,.009,.003,.096,'marbleWarm',x,y,-.002);
+      for (const z of [-.044,.04]) {
+        addCyl(ctx,.003,.005,.091,6,'marble',x,.024,z);
+        addCone(ctx,.006,.034,6,'travertineLt',x,.115,z);
+      }
+    }
+    addBox(ctx,.241,.032,.005,'archShadow',0,.041,-.05);
+    arcade(ctx,ctx.hi?19:11,.25,.037,.006,'marble',0,.038,-.054,true);
     addCyl(ctx, 0.043, 0.05, 0.051, 12, 'marbleWarm', 0, 0.088, -0.008);
     addDome(ctx, 0.044, 1.37, 12, ctx.hi ? 8 : 4, 'crimson', 0, 0.139, -0.008);
     addCone(ctx, 0.007, 0.033, 6, 'gold', 0, 0.197, -0.008);

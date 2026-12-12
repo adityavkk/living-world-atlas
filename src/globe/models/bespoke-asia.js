@@ -739,6 +739,27 @@ export const builders = {
       }
       addBox(ctx, w, 0.004, d + 0.006, 'woodDark', 0, y + h * 0.41);
       addBox(ctx, w + 0.019, 0.013, d + 0.024, 'verdigris', 0, y + h - 0.013);
+      // Latticed side doors, painted brackets and the layered dancheong
+      // fascia remain visible as the viewer circles the throne hall.
+      for (const side of [-1,1]) {
+        const x=side*w/2;
+        addBox(ctx,.004,h*.68,d-.003,'windowAmber',x+side*.004,y+.004);
+        for(let j=-2;j<=2;j++) {
+          const z=j*d/4;
+          addBox(ctx,.011,h,.006,'vermilion',x,y,z);
+          addBox(ctx,.021,.005,.012,'verdigris',x,y+h-.017,z);
+          if(!hi || j===2)continue;
+          addBox(ctx,.017,.003,.008,'gold',x,y+h-.02,z);
+          for(let i=1;i<=3;i++)addBox(ctx,.005,h*.59,.0013,'woodDark',x+side*.005,y+.005,z+i*d/16);
+        }
+        for(const f of [.07,.39,.62])addBox(ctx,.009,.0025,d+.005,'crimson',x,y+h*f);
+        for (const [dy,mat] of [[.004,'gold'],[.011,'emerald']])addBox(ctx,.016,.0018,d+.025,mat,x,y+h-dy);
+        if(hi)for(let j=-7;j<=7;j++) {
+          const z=j*(d+.027)/14;
+          const r=.015*(2*z/(d+.048))**2;
+          addBox(ctx,.011,.002,.003,'graniteLt',x+.025*side,y+h+r-.006,z);
+        }
+      }
       // Broad tiled hips sweep up at the four corners and meet a long ridge.
       attachMesh(ctx, 'joseonRoof_' + w, () => {
         const ring = (a, b, rise, lift) => {

@@ -1,3 +1,4 @@
+import * as pacific from './pacific-sites.js';
 import * as bran from './bran.js';
 import * as clock from './clock-square.js';
 import * as shores from './city-shores.js';
@@ -19,6 +20,7 @@ import * as nature from './archetypes-nature.js';
 import * as architecture from './archetypes-architecture.js';
 
 export const BESPOKE_BUILDERS = {
+  ...pacific.builders,
   ...palaces.builders,
   ...bridges.builders,
   ...quarters.builders,
@@ -44,6 +46,7 @@ export const ARCHETYPE_BUILDERS = {
 };
 
 export const REGIONAL_RULES = [
+  ...pacific.rules,
   ...palaces.rules,
   ...bridges.rules,
   ...quarters.rules,

@@ -9,11 +9,11 @@ const { sin,cos,abs,min,max,hypot }=Math;
 const views = {
   providence_island:[.27,10], baucau_town:[-.34,9],
   venice_campanile:[.12,10], varanasi_ghats:[-.23,4], narikala:[.29,7],
-  doha_museum:[.43,9], dili_statue:[-.32,8], segou_town:[.24,8], victoria_clock:[-.27,9],
-  porto_bridge:[.17,10], ljubljana_bridge:[.26,17], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
+  doha_museum:[-.37,9], dili_statue:[-.32,8], segou_town:[.24,8], victoria_clock:[-.27,9],
+  porto_bridge:[.075,3], ljubljana_bridge:[-.13,7], prizren_bridge:[-.18,9], skopje_bridge:[.16,12],
   bern_old_town:[-.29,16], krumlov_castle:[.29,13], warsaw_castle:[-.24,10],
   belgrade_fort:[-.45,15], stockholm_palace:[.28,12], lalbagh_fort:[-.19,13],
-  nyhavn:[-.51,7], bryggen_wharf:[.46,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
+  nyhavn:[-.51,7], bryggen_wharf:[-.39,6], bangui_quay:[-.29,7], juba_nile:[.16,8],
   zadar_forum:[.34,15], hanoi_lake:[-.25,8], odesa_opera:[-.19,11],
   valletta:[.41,7], tartu_university:[-.16,4], taipei_101:[.28,2]
 };

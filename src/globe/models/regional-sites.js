@@ -83,6 +83,24 @@ export const builders = {
     addBox(ctx, 0.077, 0.016, 0.035, 'limestone', -0.043, 0.2, -0.046);
     addBox(ctx, 0.061, 0.04, 0.062, 'travertine', 0.056, 0.077, -0.055);
     addDome(ctx, 0.03, 0.94, 14, 6, 'slateRoof', 0.056, 0.117, -0.055);
+    // Arched openings in the Umayyad audience hall and the retaining
+    // arcade at the theatre, with aisles descending through the cavea.
+    for(const side of [-1,1]){
+      const x=.056+side*.031;
+      addBox(ctx,.004,.026,.054,'archShadow',x,.077,-.055);
+      for(const j of [-1,0,1]) for(const a of [0,Math.PI/2]){
+        const u=a?x+.002*side:.056+.018*j, v=a?-.055+j*.018:-.055+.032*side;
+        if(!a)addBox(ctx,.014,.026,.003,'archShadow',u,.077,v);
+        addArchedWall(ctx,.018,.032,.004,.011,.026,'travertineLt',u,.077,v,a);
+      }
+    }
+    addBox(ctx,.070,.005,.068,'limestone',.056,.112,-.055);
+    for(let j=-10;j<=10;j++) {
+      const a=j*.139;
+      const x=.102*Math.sin(a),z=.089-.102*Math.cos(a);
+      addBox(ctx,.013,.029,.005,'archShadow',x,.020,z,0,-a);
+      addArchedWall(ctx,.015,.039,.005,.01,.03,'sandstone',.106*Math.sin(a),.019,.089-.106*Math.cos(a),-a);
+    }
     // Fan of stepped seating facing the long stage.
     const rows = ctx.hi ? 10 : 6;
     for (let row = 0; row < rows; row++) {
@@ -90,7 +108,7 @@ export const builders = {
       for (let i = -9; i <= 9; i++) {
         const a = i * 0.16;
         addBox(ctx, r * 0.18 + 0.002, 0.009 + t * 0.054, 0.087 / rows,
-          row % 3 ? 'travertineLt' : 'travertine', r * Math.sin(a), 0.019, 0.089 - r * Math.cos(a), 0, -a);
+          i%4===0?'sandstone':row % 3 ? 'travertineLt' : 'travertine', r * Math.sin(a), 0.019, 0.089 - r * Math.cos(a), 0, -a);
       }
     }
     addBox(ctx, 0.155, 0.012, 0.017, 'limestone', 0, 0.019, 0.099);

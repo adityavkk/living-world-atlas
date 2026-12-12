@@ -63,8 +63,6 @@ function doha(ctx) {
   for (const s of [-1,1]) {
     p.slab(-12+s*43,36,19,35,17,47,pale);
     p.slab(-12+s*35,29,66,23,9,26,stone);
-    p.slab(-12+s*61,-9,25,6,82,3,'operaGlass');
-    if(ctx.hi) for(let i=0;i<7;i++) p.slab(-12+s*64,-44+i*11,25,1,1,3,'gold');
     for (let j=0;j<4;j++) {
       const a=j*PI/2;
       p.slab(-12+sin(a)*22.6+cos(a)*s*5,-14+cos(a)*22.6-sin(a)*s*5,114,6,1,15,'operaGlass',a);
@@ -81,6 +79,66 @@ function doha(ctx) {
   p.slab(77.5,34,44,45,25,2,pale);
   p.slab(79,7,19,38,62,17,'limestone');
   p.slab(79,5,36,39,65,2,stone);
+  // The landward elevation is entered from the palm-lined causeway.
+  // A projecting canopy spans a tall glazed recess in the limestone.
+  p.slab(0,-62,19,31,2,35,'slateRoof');
+  p.slab(0,-68,40,38,15,2,pale);
+  p.slab(0,-65,18,39,16,1.5,stone);
+  p.slab(0,-56,68,22,4,19,'operaGlass');
+  p.slab(0,-58,85,24,4,2,pale);
+  for(let i=-2;i<=2;i++) {
+    p.slab(i*6,-63.6,19,1,1,35,'ironBronze');
+    p.slab(i*4,-58.5,68,1.3,1,18,'ironBronze');
+    if(ctx.hi) p.slab(0,-63.8,38+i*6,31,1,.75,i?'ironBronze':'windowAmber');
+  }
+  for(const s of [-1,1]) {
+    p.slab(s*17,-65,19,4,9,38,pale);
+    p.slab(s*16,-73,19,2,2,22,'limestone');
+    p.slab(s*5,-64.2,19,8,1,14,'operaGlass');
+    p.slab(s*5,-64.9,33,8,.7,1.1,'windowAmber');
+    p.slab(s*10,-56,69,2,6,18,pale);
+    // Narrow ribbon windows are shaded by deep projecting stone reveals.
+    const x=-12+s*61.5;
+    p.slab(x,-14,62,2,95,3,pale);
+    p.slab(x,-14,26,3,88,4,'operaGlass');
+    p.slab(x+s,-14,30,5,90,1.6,pale);
+    p.slab(-12+s*47,-14,67,1,63,3,'slateRoof');
+    p.slab(-12+s*47,-14,70,2.6,65,1.5,stone);
+    p.slab(-12+s*43,44.7,21,31,1.1,3,'ironBronze');
+    p.slab(-12+s*43,45,24,32,1.8,1.6,pale);
+    for(let j=0;j<5;j++) {
+      const z=-46+j*16;
+      p.slab(x+s*1.8,z,26,1.4,2,4,stone);
+      if(ctx.hi) {
+        p.slab(x+s*.6,z,39,1.3,2.6,13,'operaGlass');
+        p.slab(x+s*1.9,z-1.6,38,2,1.9,15,pale);
+        p.slab(x+s*1.9,z,52,2,5,1,pale);
+      }
+    }
+    const u=s<0?-46:33;
+    p.slab(u,-62,25,s<0?48:27,1.4,4,'operaGlass');
+    p.slab(u,-63,29,s<0?50:29,2.4,1.3,pale);
+    for(let i=0;i<4;i++)p.slab(u+(i-1.5)*(s<0?11:6),-62.5,25,1.6,1,4,stone);
+    for(let j=0;j<4;j++) {
+      const a=j*PI/2;
+      p.slab(-12+sin(a)*22.8+cos(a)*s*5,-14+cos(a)*22.8-sin(a)*s*5,129,9,2.5,1.2,stone,a);
+    }
+  }
+  // The education wing receives daylight through a roof lantern.
+  for(let j=0;j<6;j++) {
+    p.slab(98.4,-19+9*j,23,1.5,4.6,9,'operaGlass');
+    p.slab(99.3,-21+9*j,22,2,1.4,11,stone);
+  }
+  p.slab(79,-24.5,23,30,1.5,8,'slateRoof');
+  p.slab(79,4,38,29,45,1,'travertine');
+  p.slab(79,4,39,25,41,1,'slateBlue');
+  for(let i=-2;i<=2;i++)p.slab(79,4+i*8,40,26,1,1,'titanium');
+  for(const s of [-1,1])p.slab(79+s*13,4,39,1,43,1.5,pale);
+  for(let i=-5;i<=5;i++) {
+    p.round(i*19,57,18,1.15,3.6,'ironBronze');
+    if(ctx.hi)p.round(i*19,57,21,1.3,1.2,'lanternWarm');
+  }
+  for(const z of [-81,65])p.slab(0,z,8,212,1.6,2,'ironBronze');
   for(const s of [-1,1]) for(let j=0;j<3;j++) p.tree(17*s,-90-j*21,17,'palm',.39);
   p.tree(-93,34,19,'palm',.57);
   boat(ctx,p,42,99,33,true);

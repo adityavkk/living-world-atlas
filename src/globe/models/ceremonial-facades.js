@@ -91,6 +91,44 @@ export function sainteAnne(ctx) {
 
 // Copper pavilions flank the main entrance. The higher, red and gold
 // drum of the Salle Garnier looks out toward the sea at the rear.
+function mirrorFountain(ctx,p) {
+  const n=ctx.hi?40:24;
+  addCyl(ctx,.029,.029,.003,n,'marbleWarm',0,.014,.107);
+  addCyl(ctx,.026,.026,.001,n,'turquoise',0,.017,.107);
+  addTorus(ctx,.027,.0014,6,n,'marble',0,.018,.107,PI/2);
+  // A shallow concave mirror, tipped skyward. The silver lip catches the
+  // light separately from the cool, curved face and its small pedestal.
+  p.round(0,107,18,3,6,'steel',7);
+  const angle=.34, radius=11.5, bowl=terrainStrips(ctx,'skyMirror_'+ctx.detail);
+  addCyl(ctx,.0115,.0115,.001,n,'titanium',0,.031,.107,PI/2-angle);
+  addTorus(ctx,.0115,.00068,6,n,'titanium',0,.032,.1098,-angle);
+  let prev;
+  for(let j=0;j<=n;j++) {
+    const v=radius*sin(3.1*(j/n-.5)), span=Math.sqrt(radius**2-v**2);
+    const row=[];
+    for(let k=-5;k<=5;k++) {
+      const x=span*k/5, d=1.15+1.85*(x*x+v*v)/radius**2;
+      row.push(point(x,107-v*sin(angle)+d*cos(angle),31+v*cos(angle)+d*sin(angle)));
+    }
+    bowl.join(prev,row,Array(10).fill(j<n*.26?'steel':'glassSky'));
+    prev=row;
+  }
+  bowl.finish();
+  const jets=ctx.hi?12:8;
+  for(let j=0;j<jets;j++) {
+    const a=(j+.5)*2*PI/jets;
+    let last;
+    for(let k=0;k<=6;k++) {
+      const t=k/6,r=24-10*t;
+      const v=[r*sin(a),107+r*cos(a),18+4*t*(1-t)*(j%2?6:9)];
+      if(last) p.truss(last,v,.52,.52,'waterFoam');
+      last=v;
+    }
+    p.oval(...last,1.5,1.4,1,'waterFoam');
+    p.oval(24*sin(a),107+24*cos(a),18,1,1,1,'beaconCyan');
+  }
+}
+
 export function monteCarlo(ctx) {
   const p=waterside(ctx);
   const cream='marbleWarm', buff='travertineLt', copper='verdigris';
@@ -161,9 +199,7 @@ export function monteCarlo(ctx) {
   p.truss([0,62,99],[5,62,102],1.2,1.2,'ironDark');
   p.truss([0,62,99],[-2,62,104],1.2,1.2,'ironDark');
   stairs(ctx,.072,.014,.075,.002,.006,4);
-  p.round(0,107,14,29,3,cream);
-  p.round(0,107,17,26,1,'turquoise');
-  p.oval(0,107,27,16,6,15,'steel',.25);
+  mirrorFountain(ctx,p);
   for(const s of sides) {
     p.round(s*45,83,14,1,29,'ironDark');
     for(const j of [-1,0,1]) p.oval(s*45+j*3,83,43+3*(1-Math.abs(j)),2,2,3,'lanternWarm');

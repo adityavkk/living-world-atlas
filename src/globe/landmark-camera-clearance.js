@@ -2,7 +2,7 @@
 // blocks. Dilate rooflines by a short ramp to ease the camera up *before*
 // it crosses a wall. Sampling the grid makes this independent of draw calls.
 const size=192, scale=128;
-const {floor,ceil,abs,min,max}=Math;
+const {floor,abs,min,max}=Math;
 export function streetClearance(){
   const roof=new Float32Array(size*size);
   const at=x=>max(0,min(size-1,floor(x*scale+size*.5)));
@@ -14,6 +14,21 @@ export function streetClearance(){
       roof[k]=max(roof[k],y);
     }
   }
+  function spread(slope) {
+    // A separable max filter with a linear falloff. Preserve the ceiling
+    // over the roof and return to free movement in the larger squares.
+    for(const stride of [1,size]){
+      const row=stride===1?size:1;
+      for(let a=0;a<size;a++)for(const direction of [-1,1]){
+        let k=a*row+(direction<0?size-1:0)*stride;
+        for(let i=1;i<size;i++){
+          const edge=roof[k]-slope/scale;
+          k+=direction*stride;
+          if(edge>roof[k])roof[k]=edge;
+        }
+      }
+    }
+  }
   function finish(kinds) {
     for(const name of ['house','block','roof','tiles','mansard']){
       for(const [pose] of kinds.get(name)||[]){
@@ -22,22 +37,10 @@ export function streetClearance(){
           e[13]+.55*(abs(e[1])+abs(e[5])+abs(e[9])));
       }
     }
-    // A separable max filter with a linear falloff. Preserve the ceiling
-    // over the roof and return to free movement in the larger squares.
-    for(const stride of [1,size]){
-      const row=stride===1?size:1;
-      for(let a=0;a<size;a++)for(const direction of [-1,1]){
-        let k=a*row+(direction<0?size-1:0)*stride;
-        for(let i=1;i<size;i++){
-          const edge=roof[k]-1.47/scale;
-          k+=direction*stride;
-          if(edge>roof[k])roof[k]=edge;
-        }
-      }
-    }
-    return function clearance(x,z,fx,fz,fy){
+    spread(1.47);
+    return function clearance(x,z,fx,fz,fy,lookAhead=11){
       let result=0;
-      for(let i=0;i<=11;i++){
+      for(let i=0;i<=lookAhead;i++){
         const t=i*.03125;
         const u=(x+t*(fx-x))*scale+size*.5-.5;
         const v=(z+t*(fz-z))*scale+size*.5-.5;
@@ -50,5 +53,43 @@ export function streetClearance(){
       return result;
     };
   }
-  return {add,finish};
+  // The merged monument has non-indexed triangles in site coordinates.
+  // Rasterize conservative triangle bounds once so a pinch or drag into
+  // the landmark itself also meets a solid surface. Use a much steeper
+  // falloff here than on streets, retaining room for low facade views.
+  function enclose(monument) {
+    const {scale:s,position:o}=monument;
+    for (const mesh of monument.children) {
+      const p=mesh.geometry.attributes.position.array;
+      for(let i=0;i<p.length;i+=9) {
+        const top=o.y+s.y*max(p[i+1],p[i+4],p[i+7]);
+        if(top<.014)continue;
+        const left=at(o.x+s.x*min(p[i],p[i+3],p[i+6])-.006);
+        const right=at(o.x+s.x*max(p[i],p[i+3],p[i+6])+.006);
+        const near=at(o.z+s.z*min(p[i+2],p[i+5],p[i+8])-.006);
+        const far=at(o.z+s.z*max(p[i+2],p[i+5],p[i+8])+.006);
+        for(let row=near;row<=far;row++)for(let col=left;col<=right;col++){
+          const k=row*size+col;
+          roof[k]=max(roof[k],top);
+        }
+      }
+    }
+    spread(4.4);
+  }
+  return {add,finish,enclose};
+}
+
+// Use the same constraint for interactive motion, scripted approaches and
+// verification. The deep quays require looking farther along the sight line.
+export function positionEye(eye, target, distance, pitch, yaw, land, id) {
+  const reach=distance*Math.cos(pitch);
+  eye.set(target.x+reach*Math.sin(yaw), target.y+distance*Math.sin(pitch),
+    target.z+reach*Math.cos(yaw));
+  if(!land)return;
+  const floor=land.heightAt(eye.x,eye.z);
+  const bridge=id==='porto_bridge'||id==='ljubljana_bridge';
+  const minimum=land.clearance?.(eye.x,eye.z,target.x,target.z,target.y,bridge?21:11) ?? 0;
+  const ramp=min(1,max(0,(abs(eye.x)-.104)/.076));
+  const roofs=id==='porto_bridge' ? .1*ramp*ramp*(3-2*ramp) : 0;
+  eye.y=max(eye.y,floor+.009+roofs,minimum);
 }

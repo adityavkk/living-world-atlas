@@ -98,16 +98,40 @@ export function shibuyaCrossing(put,height) {
       const v=z+side*.071;
       put('block',j%2?0x6c7988:0x436079,x,y+h/2,v,.046,h,.036);
       put('terrace',0x23415b,x,y+h,v,.047,.003,.037);
-      put('terrace',theatre[j],x,y+h*.51,v-side*.0185,.043,.026,.002);
-      for(let i=-2;i<=2;i++)put('signLight',0xffebbf,x+.006*i,y+h*.51,v-side*.0198,.004,.009+sin(i*4)*.004,.0007);
+      // Narrow backlit fasciae and stacked blade signs face into the
+      // crossing. Rear screens rise above the palace roof at a distance.
+      const face=v-side*.019, ink=[0x39dbf9,0xff578e,0xffbe40,0xb695ff][j];
+      for(let floor=1;floor<h/.006;floor++){
+        put('terrace',0x172834,x,y+.006*floor,face,.045,.002,.001);
+        if(floor%4===1)put('neon',ink,x,y+.006*floor,face-side*.001,.045,.0009,.001);
+      }
+      const sign=(dx,dy,w,d,color)=>put('neon',color,x+dx,y+dy,face-side*.003,w,d,.001);
+      const cy=h*.57;
+      put('terrace',0x10182a,x,cy+y,face-side*.0015,.042,.022,.002);
+      for(const dir of [-1,1]) {
+        sign(0,cy+dir*.010,.042,.0012,ink);
+        sign(dir*.020,cy,.001,.02,ink);
+      }
+      // Seven-segment numerals on the department store marquee.
+      const bars=[[0,1,1,0,0,0,0],[1,1,1,1,1,1,0],[1,1,1,1,0,1,1]];
+      for(let k=0;k<3;k++) {
+        const u=(k-1)*.011;
+        if(j===0){
+          const segments=[[0,1],[1,.5],[1,-.5],[0,-1],[-1,-.5],[-1,.5],[0,0]];
+          segments.forEach(([a,b],i)=>{
+            if(bars[k][i])sign(u+.0034*a,cy+b*.0066,a?.0014:.007,a?.006:.0014,ink);
+          });
+        }else{
+          sign(u,cy,.007,.004+.01*(.5+.5*sin(j*2+k)),k===1?0xfef4ec:ink);
+        }
+      }
+      if(h>.08) {
+        const u=(j?1:-1)*.022;
+        put('terrace',0x141524,x+u,y+h*.78,face-side*.004,.008,.041,.004);
+        for(let k=0;k<5;k++)sign(u,h*.78+.007*(k-2),.005,.004,k%2?0xffe692:ink);
+      }
       put('terrace',0x909d9d,x,y+h+.004,v,.022,.008,.018);
     }
-  }
-  for(let i=0;i<57;i++) {
-    const a=i%2?Math.PI/4:-Math.PI/4, u=sin(i*67)*.051, v=cos(i*13)*.006;
-    const x=cos(a)*u+sin(a)*v, b=z+cos(a)*v-sin(a)*u;
-    put('terrace',fabric[i%5],x,y+.0038,b,.0014,.0032,.0013,a);
-    put('terrace',0xe6ae8a,x,y+.0058,b,.001,.001,.001);
   }
 }
 

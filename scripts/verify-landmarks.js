@@ -1,7 +1,8 @@
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
-import { streetClearance } from '../src/globe/landmark-camera-clearance.js';
-import { scenicView } from '../src/globe/landmark-viewpoints.js';
+import { spaceLandmarkPins } from '../src/globe/landmark-spacing.js';
+import { positionEye, streetClearance } from '../src/globe/landmark-camera-clearance.js';
+import { alternateView, scenicView } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { Raycaster, Vector3 } from 'three';
@@ -175,9 +176,40 @@ function terrainColour(landscape,x,z) {
   return new Vector3().fromBufferAttribute(color,nearest);
 }
 
+let cityAngles=0, cityCount=0;
+function checkCityCamera(land,model,label) {
+  land.enclose(model.group);
+  const eye=new Vector3(),target=new Vector3();
+  const ray=new Raycaster();
+  model.group.updateMatrixWorld(true);
+  for(const distance of [.34,.18,.09]) for(let j=0;j<12;j++){
+    const a=land.bearing+Math.PI*j/6;
+    target.set(.034*Math.sin(3*a), Math.max(.04,model.topY*.44), .023*Math.cos(2*a));
+    positionEye(eye,target,distance,.097,a,land,model.modelId);
+    assert(eye.y>=land.heightAt(eye.x,eye.z)+.0089,label+' camera under terrain');
+    const direction=target.clone().sub(eye);
+    const pitch=Math.atan2(-direction.y,Math.hypot(direction.x,direction.z));
+    assert(Number.isFinite(pitch) && (distance<.34 || pitch<1.08),label+' obstructed skyline at '+a);
+    ray.set(eye,direction.normalize());
+    ray.far=.006;
+    assert(!ray.intersectObject(model.group,true).length,label+' near plane cuts through monument');
+    cityAngles++;
+  }
+  cityCount++;
+}
+
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
+  const view=scenicView(landmark.name) ?? alternateView(model,landscape,model.topY*.44,0);
+  assert(Object.values(view).every(Number.isFinite) && view.distance>0,label+' missing scenic view');
+  if (model.modelId==='vigan_street') {
+    assert(landscape.district && !landscape.surface,label+' missing inland streets');
+    for(const z of [-.2,0,.2]) assert(landscape.terrainHeight(0,z)>.01,label+' flooded street');
+  }
+  if(model.modelId==='phoenix_atoll') {
+    assert(landscape.terrainHeight(0,0)<landscape.heightAt(0,0),label+' missing lagoon');
+  }
   if (landscape.mapped) {
     assert.equal(typeof landscape.clearance,'function',label+' missing camera clearance');
     if(landscape.mapped==='amsterdam_canals'||landscape.mapped==='bruges'){
@@ -266,11 +298,12 @@ function checkLandscape(landmark, country, model, label) {
     assert(!low.surface,label+' low quality must skip reflection pass');
   }
   if (model.variant==='inland_sea') {
-    for(let i=0;i<=128;i++){
-      const z=-.04+i*.0025;
-      const centre=.083*Math.sin(z*12-.24)+.034*Math.sin(z*5+.24);
+    // Follow the new meanders all the way through the mouth into the Gulf.
+    for(let i=0;i<=256;i++){
+      const z=i*.002;
+      const centre=.084+.085*Math.sin(z*17-.62);
       assert(landscape.terrainHeight(centre,z)<landscape.heightAt(centre,z)-.003,label+' blocked tidal channel');
-      for (const x of [-.3,.3]) assert(landscape.terrainHeight(x,z)>.011,label+' missing flanking dune');
+      if (z<.25) for (const x of [-.3,.3]) assert(landscape.terrainHeight(x,z)>.011,label+' missing flanking dune');
     }
   } else if(model.variant==='sandbanks') {
     for(const x of [-.26,0,.26]) {
@@ -439,6 +472,7 @@ function checkLandscape(landmark, country, model, label) {
       }
     }
   });
+  return landscape;
 }
 
 assert.equal(new LandscapeQuality({ deviceMemory: 2 }, false, 1).shadowSize, 0);
@@ -531,6 +565,7 @@ for (const country of countries) {
       }
       if (info.modelId === 'stepped_pyramid') assert.equal(built.form === 4, /askia/.test(name), label);
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
+      let land;
       if (detail === 'diorama') {
         checkGeometry(built.group, label + ' source', built.radius);
         const setting = [info.modelId, info.variant, biome].join(':');
@@ -550,12 +585,13 @@ for (const country of countries) {
         structures.set(structure, uses);
         previousParts = signature;
         previousName = label;
-        checkLandscape(landmark, country, built, label);
+        land=checkLandscape(landmark, country, built, label);
         if (['quiet', 'caldera'].includes(info.variant)) {
           assert(!built.nightMaterials.some(mat => mat.name === 'lavaEmber'), label);
         }
       }
       const group = detail === 'globe' ? built.group : batchTurntable(built.group);
+      if (land && landmark.kind==='city') checkCityCamera(land,built,label);
       const calls = checkGeometry(group, label + ' ' + detail, built.radius);
       if (detail === 'globe') {
         assert(calls <= 2, label);
@@ -576,8 +612,24 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
+assert.equal(cityCount,86);
+console.log(cityAngles,'camera poses at three distances in',cityCount,'cities passed');
+// Several Vatican landmarks share a point. Store the original location
+// independently of the displaced 3D model, including near the poles.
+for(const pole of [[1,0,0],[0,1,0],[0,-1,0]]) {
+  const pins=Array.from({length:6},(_,idx)=>({
+    idx,origDir:new Vector3(...pole),dir:new Vector3(...pole),isAnchored:true,pairScale:.72,modelRadius:.156
+  }));
+  spaceLandmarkPins(pins,.195,10.045);
+  for(const pin of pins) {
+    assert(pin.dir.angleTo(pin.origDir)<=.15*Math.PI/180+1e-9,'Capital icon exceeded offset budget');
+    for(const other of pins.slice(0,pin.idx)){
+      assert(pin.dir.distanceTo(other.dir)*10.045>.195*.156*(pin.pairScale+other.pairScale)*1.24,'Selected discs collide');
+    }
+  }
+}
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,29);
+assert.equal(viewpoints.length,40);
 for(const view of viewpoints)assert(Object.values(view).every(Number.isFinite));
 const roofs=streetClearance();
 roofs.add(.18,.15,.013,.026,.083);

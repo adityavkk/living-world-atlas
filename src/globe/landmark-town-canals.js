@@ -1,4 +1,4 @@
-import {MathUtils} from 'three';
+import {BufferGeometry, Color, Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial} from 'three';
 const {cos,sin,abs,hypot,max}=Math;
 const {lerp,smoothstep}=MathUtils;
 export const townWater=new Set(['amsterdam_canals','bruges','antwerp','minsk','monte_carlo','brazzaville','petersburg','hallgrimskirkja','thimphu']);
@@ -35,7 +35,65 @@ export function townRelief(key,x,z,waves,y,level,sea){
   }
   return lerp(sea-.025,land,smoothstep(bank,-.011,.011));
 }
-export function canalTown(key,{put,height,seaLevel:sea,random}){
+
+// The Congo breaks across diagonal rock shelves. Each interrupted standing
+// wave rises out of the shared river surface, with a smaller train behind it.
+function congoRapids(group,time,put,sea,random,density) {
+  const positions=[], colors=[], index=[];
+  const depth=new Color(0x227b8d), foam=new Color(0xf5ffff), tint=new Color();
+  const count=Math.round(52*density), runs=density<.7?2:3;
+  for(let i=-3;i<=3;i++) {
+    const base=.24*i+.033*sin(4*i), skew=.24+.42*cos(3*i);
+    const sill=u=>base+u*skew+.024*sin(21*u+i)+.008*cos(47*u+3*i);
+    for(let k=0;k<runs;k++) {
+      for(let j=0;j<=count;j++) {
+        const u=(j/count-.5)*.408;
+        const x=sill(u)-.045*k+.006*sin(61*u+i+k);
+        const energy=smoothstep(abs(u),0,.032)+.25;
+        const strength=(.71+.35*sin(u*55+i*4+k)+.25*cos(u*93+2*i)+.16*random())
+          *(1-smoothstep(abs(u),.156,.204))*energy/(1+.6*k);
+        const w=.011+.016*random(), h=.012*strength;
+        const crest=positions.length/3;
+        for(const [dx,dy] of [[-1.3,-.002],[-.65,h*.31],[-.21,h],[.16,h*.78],[.69,h*.14],[1,-.002]]) {
+          const a=x+dx*w;
+          positions.push(a,sea+dy-.0003,u+center.brazzaville(a));
+          tint.copy(depth).lerp(foam,Math.min(1,max(0,dy*92+.38*random())));
+          colors.push(tint.r,tint.g,tint.b);
+        }
+        if(j)for(let l=0;l<5;l++) {
+          const a=crest+l;
+          index.push(a-6,a,a-5,a-5,a,a+1);
+        }
+        if(k===0 && j%2===1 && strength>.42) {
+          const z=u+center.brazzaville(x), r=.012+.021*random();
+          put('rock',j%3?0x675245:0x423b34,x+r*.63,sea-.003,z,r,r*.69,r*.78,7*x);
+          put('rock',0x987b5d,x+r,sea-.002,z+r*.8,r*.62,r*.37,r*.58,4*u);
+          put('barge',0xe0f8f5,x-r*.8,sea+.002,z+r*.66,r*1.45,.0028,r*.27,-.27);
+        }
+      }
+    }
+  }
+  const geo=new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new Float32BufferAttribute(colors,3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const material=new MeshStandardMaterial({vertexColors:true,roughness:.48});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.surgeTime=time;
+    shader.vertexShader='uniform float surgeTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float surge = sin(position.x*158. + position.z*93. + surgeTime*4.1);
+      transformed.y += .0012*surge;
+      transformed.x += .0016*sin(position.z*44. + surgeTime*2.3);
+    `);
+  };
+  const waves=new Mesh(geo,material);
+  waves.name='congoWhitewater';
+  group.add(waves);
+}
+
+export function canalTown(key,{put,height,seaLevel:sea,random,group,time,density}){
   if(key==='thimphu'){
     for(let j=0;j<770;j++){
       const x=(j%2?-1:1)*(.33+.97*random()),z=random()*1.82-1.17;
@@ -43,14 +101,7 @@ export function canalTown(key,{put,height,seaLevel:sea,random}){
       put('pine',j%3?0x30573c:0x214439,x,y+h*.46,z,h*.26,h,h*.26);
     }
   }
-  if(key==='brazzaville'){
-    for(let j=0;j<91;j++){
-      const x=random()*1.4-.7,z=center[key](x)+.18*sin(x*8+random()*.83);
-      const w=.004+random()*.015;
-      put('rock',j%3?0x77614f:0x524542,x,sea-.002,z,w,w*.59,w*.56,x*12);
-      put('barge',0xddece7,x+.009,sea+.0003,z,.012,.0007,.003,x*4);
-    }
-  }
+  if(key==='brazzaville')congoRapids(group,time,put,sea,random,density);
   if(['monte_carlo','hallgrimskirkja','antwerp'].includes(key)){
     for(let j=0;j<13;j++){
       const u=j*.077-.49,v=-.52+.078*sin(4*j);

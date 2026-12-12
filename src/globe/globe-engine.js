@@ -1,3 +1,4 @@
+import { spaceLandmarkPins } from './landmark-spacing.js';
 import * as THREE from 'three';
 import {
   EARTH_VERT,
@@ -3256,6 +3257,12 @@ export class GlobeEngine {
     // in the same country (e.g. IT Dolomites vs Venice, FR Eiffel Tower vs Chambord) never overlap!
     if (staged.length > 1) {
       this._resolveCountryLandmarkSeparation(code, staged, scanPinScale, compactScale);
+      spaceLandmarkPins(staged, scanPinScale * compactScale, LANDMARK_PIN_BASE_RADIUS);
+      for (const entry of staged) {
+        const ll = vec3ToLatLon(entry.dir);
+        entry.renderLat = ll.lat;
+        entry.renderLon = wrapLon(ll.lon);
+      }
     }
 
     for (let i = 0; i < staged.length; i++) {

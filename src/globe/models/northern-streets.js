@@ -44,9 +44,16 @@ function grachtenpand(ctx,p,i,wall,h,style) {
     p.slab(x,face,top+2,13,5,21,wall);
   }
   if(style!==3) {
-    p.slab(x,face+3,top+6,6,2,9,'operaGlass');
-    p.slab(x,face+5,top+19,2.5,12,2.2,'woodDark');
-    if(ctx.hi) p.truss([x,face+4,top+14],[x,face+9,top+19],1.5,1.5,'woodDark');
+    // Recess the sash into its surround below the iron lifting beam.
+    p.slab(x,face+3,top+5,8,1,10,white);
+    p.slab(x,face+3.5,top+6,6.2,.5,8,i%2?'slateBlue':'windowAmber');
+    p.slab(x,face+3.8,top+5,.7,.5,10,white);
+    p.slab(x,face+3.8,top+10,7,.5,.7,white);
+    p.slab(x,face+5,top+19,1.4,7,1.6,iron);
+    if(ctx.hi) {
+      p.truss([x,face+3,top+15],[x,face+7,top+19],.8,.8,iron);
+      addTorus(ctx,.0009,.00028,4,8,'ironBronze',x/1000,(top+18.4)/1000,.005);
+    }
   }
   const n=h>95?4:3;
   for(let j=0;j<n;j++) {
@@ -63,10 +70,53 @@ function grachtenpand(ctx,p,i,wall,h,style) {
       p.slab(x+Math.sign(i)*16.7,z+17*t,y+1,1,6,13,j%3?'operaGlass':'windowAmber');
     }
   }
-  p.slab(x-9.5,0,30,8,3,18,iron);
+  p.slab(x-9.5,0,30,8,3,18,white);
+  p.slab(x-9.5,1.5,30,6,1,17,i%2?'forestDark':iron);
+  p.slab(x-9.5,2,43,5,1,3,'windowAmber');
+  if(ctx.hi) {
+    p.slab(x-9.5,2,32,4.5,.6,4,'ironBronze');
+    p.oval(x-7.5,2.3,38,.54,.6,.54,'gold');
+  }
   p.slab(x-9.5,1,47,9,5,2,white);
   for(let j=0;j<3;j++) p.slab(x-9.5,7-2*j,27,9,2.4,1.3+j*1.3,'graniteLt');
   p.slab(x+8,-51,top+7,5,7,15,'brick');
+}
+
+// Low salon launch. The sheer line turns up at the bow and the glazing
+// follows the barrel of the canopy rather than a flat cabin roof.
+function salonLaunch(ctx,p) {
+  const z=70, shell=terrainStrips(ctx,'salonLaunch_'+ctx.detail);
+  let prev;
+  for(const [x,w,y] of [[-39,.4,18],[-35,7,17],[-29,9,17],[5,9,17],[14,7,18],[23,.3,20]]) {
+    const row=[[-w,y],[-w,y-1.5],[-w*.83,10],[w*.83,10],[w,y-1.5],[w,y],[0,y+.4],[-w,y]]
+      .map(([dz,h])=>point(x,z+dz,h));
+    shell.join(prev,row,[white,'slateBlue','slateBlue','slateBlue',white,'woodWarm','woodWarm'],true);
+    prev=row;
+  }
+  p.slab(-9,z,17,41,14,7,'glassSky');
+  prev=null;
+  for(let j=0;j<=6;j++) {
+    const x=-29.5+41*j/6, row=[];
+    p.slab(x,z,17,1,15,7,white);
+    for(let k=-2;k<=2;k++) {
+      const y=26-.5*k*k;
+      row.push(point(x,z+3.7*k,y));
+      if(k>-2 && (ctx.hi||j%3===0))
+        p.truss([x,z+3.7*(k-1),26-.5*(k-1)**2],[x,z+3.7*k,y],.75,.75,white);
+    }
+    shell.join(prev,row,['glassSky','titanium','titanium','glassSky']);
+    prev=row;
+  }
+  shell.finish();
+  for(const s of sides) {
+    p.slab(-9,z+s*7.2,23.7,42,1,1,white);
+    addTorus(ctx,.0023,.00065,5,14,'terracotta',-.025,.020,(z+s*7.8)/1000);
+    p.oval(15,z+4*s,19,.8,.8,1,'lanternWarm');
+  }
+  p.round(-35,z,17,.5,10,iron);
+  p.slab(-37,z,24,4,.5,3,white);
+  p.slab(-37,z,26,4,.6,1,'crimson');
+  p.slab(-37,z,24,4,.6,1,'slateBlue');
 }
 
 export function amsterdam(ctx) {
@@ -103,13 +153,14 @@ export function amsterdam(ctx) {
   p.slab(-55,39,18,63,14,9,'marbleWarm');
   p.slab(-55,39,27,68,17,2,slate);
   for(let i=-3;i<=3;i++) p.slab(-55+i*8,39,21,5,15,4,i%3?'glassSky':'windowAmber');
-  p.oval(-19,89,14,33,9,4,'woodDark',-.2);
-  p.oval(-19,89,17,26,6,3,'operaGlass',-.2);
+  salonLaunch(ctx,p);
   if(ctx.hi) for(const [x,z] of [[-15,16],[6,14]]) {
     for(const s of sides) addTorus(ctx,.0034,.0006,4,10,iron,(x+5*s)/1000,.0305,z/1000);
     p.truss([x-5,z,30],[x+2,z,35],1,1,'terracotta');
     p.truss([x+5,z,30],[x+2,z,37],1,1,iron);
     p.truss([x-3,z,35],[x+3,z,35],1,1,'terracotta');
+    p.slab(x-3,z,35,3,1.4,.8,iron);
+    p.slab(x+2,z,37,.9,4,.8,iron);
   }
 }
 
@@ -146,12 +197,11 @@ export function hallgrimskirkja(ctx) {
     }
   }
   p.slab(0,44,14,43,45,229,white);
-  p.slab(0,44,88,34,47,130,'graniteLt');
   for(let j=-2;j<=2;j++) {
-    p.slab(j*6,44,108,3,48,95,'archShadow');
-    p.slab(j*6,44,175,3.2,49,2,'limestone');
-    p.slab(j*6,44,187,3.2,49,2,'limestone');
-    p.slab(j*6,44,199,3.2,49,2,'limestone');
+    const foot=97+Math.abs(j)*8;
+    p.slab(j*6,44,foot,3,46,203-foot,'slateBlue');
+    for(let y=169;y<203;y+=11) p.slab(j*6,44,y,3.2,47,2,white);
+    if(ctx.hi) p.slab(j*6,44,foot,.55,47,169-foot,'steel');
   }
   for(const s of sides) {
     p.slab(20*s,44,14,5,49,230,'marble');
@@ -164,7 +214,7 @@ export function hallgrimskirkja(ctx) {
   for(let j=0;j<12;j++) p.slab(9*sin(j*PI/6),68,227+9*cos(j*PI/6),1.6,2,2,iron);
   p.truss([0,69,228],[-6,69,232],1.5,1.5,iron);
   p.truss([0,69,228],[3,69,236],1.5,1.5,iron);
-  p.slab(0,69,14,28,5,53,'graniteLt');
+  p.slab(0,69,14,28,5,53,'marbleWarm');
   p.slab(0,72,14,22,3,48,'operaGlass');
   for(let i=-2;i<=2;i++) p.slab(i*4.3,74,16,1.4,2,47,'ironBronze');
   p.slab(0,74,40,23,3,2,'gold');

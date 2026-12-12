@@ -324,6 +324,26 @@ export const modernCities = { EG:alexandria, XK:pristina, ER:asmara, QA:doha, IL
 function facade(ctx, x, z, w, d, h, mat, count, floors, base=0.014) {
   addBox(ctx,w,h,d,mat,x,base,z);
   addBox(ctx,w+0.004,0.004,d+0.004,'marbleWarm',x,base+h,z);
+  // Return the gallery order around the short elevations. The cornice
+  // and slightly projecting quoins continue across the roof gables.
+  const bays = Math.max(2, Math.round(d*count/w));
+  for (const s of sides) {
+    const edge=x+s*w*.5;
+    for (let i=0;i<bays;i++) {
+      const v=z+d*((i+.5)/bays-.5);
+      addBox(ctx,.003,h*.83,.0028,'travertineLt',edge,base+.003,v-d*.41/bays);
+      for (let j=0;j<floors;j++) {
+        const b=base+(j+.21)*h/floors;
+        addBox(ctx,.003,h*.57/floors,d*.55/bays,'archShadow',edge,b,v);
+        if(ctx.hi){
+          addBox(ctx,.003,h*.47/floors,d*.38/bays,j?'operaGlass':'windowAmber',edge+s*.0007,b+.001,v);
+          addBox(ctx,.005,.0018,d*.69/bays,'marbleWarm',edge,b-.001,v);
+          addBox(ctx,.004,.0018,d*.66/bays,'travertineLt',edge,b+h*.57/floors,v);
+          addBox(ctx,.005,h*.53/floors,.0012,'woodDark',edge,b,v);
+        }
+      }
+    }
+  }
   const pitch=w/count;
   for(let j=0;j<floors;j++) {
     const y=base+h*j/floors;
@@ -478,6 +498,12 @@ function classicalGallery(ctx, spain) {
   const wall=spain?'brick':'whitewash';
   facade(ctx,0,-0.034,0.22,0.082,0.081,wall,13,2);
   addGableRoof(ctx,0.228,0.09,0.025,spain?'terracotta':'slateRoof',0,0.099,-0.034);
+  for(const side of sides) {
+    const end=side*.1145;
+    for (const s of sides) addStrut(ctx,[end,.124,-.034],[end,.099,-.034+s*.045],.0035,.0035,'travertineLt');
+    addCyl(ctx,.005,.005,.002,12,'archShadow',end,.108,-.034,0,0,Math.PI*.5);
+    for(let i=-2;i<=2;i++) addBox(ctx,.003,.015,.002,'travertineLt',side*.061,.123,.026+i*.01);
+  }
   stairs(ctx,0.117,0.014,0.078,0.004,0.009,5);
   for(let i=-2.5;i<=2.5;i++) {
     addCyl(ctx,0.0045,0.006,0.074,10,'marble',i*0.019,0.034,0.042);

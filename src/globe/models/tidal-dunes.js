@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { finishInlet, inletMiniature, inletRelief } from './khor-inlet.js';
+import { anchoredDhow, khorShore } from './khor-life.js';
 import { addCyl } from './primitives.js';
 import { waterside } from './waterside-parts.js';
 import { addDune } from './nature-relief.js';
@@ -7,7 +8,7 @@ import { addDune } from './nature-relief.js';
 const { sin, cos, abs, hypot, max, min }=Math;
 const { smoothstep,lerp }=MathUtils;
 export const tidalStyles={
-  inland_sea:{water:0x009fb1,sand:0xe8b874,yaw:.34,tilt:16,segments:q=>q===0?158:236,finish:finishInlet},
+  inland_sea:{water:0x009fb1,sand:0xe8b874,yaw:-2.79,tilt:17,segments:q=>q===0?158:236,finish:finishInlet,populate:khorShore},
   turtle_beach:{water:0x267a8f,sand:0xd8ba89,yaw:-.31,tilt:4},
   sandbanks:{water:0x268982,sand:0xf3cb88,yaw:.27,tilt:17},
   fog:{water:0x235667,sand:0xd39753,yaw:.54,tilt:1}
@@ -48,7 +49,10 @@ function turtle(p,x,z,s) {
 export function tidalDunes(ctx,variant) {
   const p=waterside(ctx);
   addCyl(ctx,.146,.15,.012,ctx.hi?40:20,variant==='fog'?'oceanDeep':'turquoise');
-  if(variant==='inland_sea')return inletMiniature(ctx);
+  if(variant==='inland_sea'){
+    inletMiniature(ctx);
+    return anchoredDhow(ctx,p);
+  }
   addDune(ctx,.003,-.071,.114,variant==='fog'?.124:.059,.052,.05,'sandstone');
   if(variant==='sandbanks'){
     for(let j=0;j<3;j++)p.oval((j-1)*24,24+j*28,10,80-j*9,16,6,'sandLight',.24);

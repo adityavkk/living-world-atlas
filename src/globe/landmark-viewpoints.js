@@ -1,16 +1,27 @@
 // Camera studies in site coordinates. Zoom is a distance, angles are
 // radians, and the last three values give the sight line's focal point.
 const views = [
- ['Amsterdam 17th',.256,.034,-.73,.012,.066,.018],
+ ['Phoenix Islands',.312,.16,.87,0,.025,.012],
+ ['Historic City of Vigan',.271,.039,-.14,0,.052,.022],
+ ['Bangui Oubangui',.314,.084,-.28,-.012,.058,.035],
+ ['Khor Al Adaid',.275,.45,-2.81,.009,.014,.052],
+ ['Taj Mahal',.416,.006,-.21,0,.075,.061],
+ ['Prado Museum',.308,.14,-.46,0,.065,.02],
+ ['Hungarian Parliament',.338,.088,-.42,0,.104,.014],
+ ['Gyeongbokgung',.376,.06,-.57,0,.115,.025],
+ ['Amman Citadel',.385,.217,-.69,-.008,.085,.018],
+ ['Bryggen Hanseatic',.292,.08,-.63,.01,.062,.028],
+ ['Ljubljana Triple',.274,.113,-.127,0,.053,.01],
+ ['Amsterdam 17th',.297,.107,-.73,.012,.066,.018],
  ['Historic Canals & Belfry',.354,.061,.49,0,.113,.01],
  ['Thimphu Tashichho',.317,.075,-.27,.008,.085,0],
  ['Basilique Sainte-Anne',.399,.015,-.45,0,.112,0],
- ['Opéra & Place du Casino',.293,.037,.36,0,.064,0],
+ ['Opéra & Place du Casino',.331,.125,.36,0,.064,0],
  ['Reykjavík Old Harbour',.471,-.126,.34,0,.146,0],
- ['Tokyo Imperial Palace',.288,.047,.44,.006,.061,.045],
+ ['Tokyo Imperial Palace',.161,.273,-.093,0,.038,-.285],
  ['Pristina National Library',.318,.057,.26,0,.059,.046],
  ['Baščaršija Historic',.329,.063,-.32,.012,.099,.033],
- ['Vaduz Städtle',.393,.164,-.33,.027,.084,-.031],
+ ['Vaduz Städtle',.442,.138,-.33,.034,.094,-.031],
  ['Bran Castle',.418,.135,.52,0,.115,0],
  ['Brandenburg Gate',.335,-.097,.02,0,.097,0],
  ['Kuala Lumpur Petronas',.536,-.136,-.33,0,.177,0],
@@ -37,4 +48,16 @@ export function scenicView(name) {
   if (!match) return null;
   const [, distance, pitch, yaw, x, y, z] = match;
   return { distance, pitch, yaw, x, y, z };
+}
+
+// Offer the same control at every stop. With no authored camera, choose
+// a three-quarter angle on the other side of the arrival axis.
+export function alternateView(model, land, focusHeight, focusZ) {
+  const yaw = land.bearing + (land.bearing > 0 ? -.87 : .87);
+  const flat = model.topY < .115;
+  return {
+    distance: Math.max(.31, model.radius * 2.15, model.topY * 1.51),
+    pitch: flat ? .48 : land.district ? .112 : .19, yaw,
+    x: 0, y: focusHeight, z: focusZ
+  };
 }

@@ -162,6 +162,34 @@ function bryggen(ctx) {
     p.slab(x,front+1,y,6,2,8,shadow);
     p.slab(x,front+4,y+10,2,11,2,'woodDark');
     if(ctx.hi) p.slab(x,front+9,y+1,0.7,0.7,10,'woodDark');
+    if(i===0||i===walls.length-1) {
+      // Timber galleries on the two exposed alley elevations. Each storey
+      // has a wider loading door under the hoist and smaller leaded lights.
+      const sign=i===0?-1:1, face=x+sign*14, bay=length/5;
+      for(let k=0;k<=5;k++) p.slab(face,front-k*bay,17,2,1.7,h,'woodDark');
+      for(let j=0;j<3;j++) {
+        const level=17+j*h/3;
+        p.slab(face,mid,level,2.8,length,1.5,'woodDark');
+        for(let k=0;k<5;k++) {
+          const z=front-(k+.5)*bay;
+          if(k===1) {
+            p.slab(face,z,level+1,2,9,13,pale);
+            p.slab(face+sign,z,level+1,1.3,7,12,'woodDark');
+            if(ctx.hi) p.truss([face+1.8*sign,z-3,level+2],[face+1.8*sign,z+3,level+12],.9,.9,'woodWarm');
+          } else {
+            p.slab(face,z,level+4,2,7,9,pale);
+            p.slab(face+sign,z,level+5,1,5.5,7,(k+j)%3?'windowAmber':'slateBlue');
+            if(ctx.hi) {
+              p.slab(face+1.5*sign,z,level+5,.6,.6,7,pale);
+              p.slab(face+1.5*sign,z,level+9,.6,6,.6,pale);
+            }
+          }
+        }
+      }
+      p.slab(face,mid,y-1.5,3,length+3,2,'woodDark');
+      p.slab(face+4*sign,front-1.5*bay,y-3,10,2,2,'woodDark');
+      p.truss([face,front-1.5*bay,y-10],[face+8*sign,front-1.5*bay,y-2],1,1,'woodDark');
+    }
   }
   for(let i=-8;i<=8;i++) p.slab(i*13,48,13,12.7,35,4,'woodWarm');
   for(const x of [-82,-74,-10,63]) {
@@ -427,7 +455,7 @@ function bangui(ctx) {
     p.slab(x,18,15,22,28,84,'brick');
     for(const dx of [-9,9]) p.slab(x+dx,33,15,3,5,88,'terracottaDk');
     for (const y of [16,44,72]) {
-      p.slab(x,32,y,14,2,20,shadow);
+      p.slab(x,32,y,14,2,20,y===44?'windowAmber':shadow);
       p.arch(x,34,y,16,23,3,'brick');
       p.slab(x,36,y+22,19,4,1.8,'terracotta');
       if(ctx.hi) for(const dx of [-3,0,3]) p.slab(x+dx,34,y,1,2,14,'ironBronze');
@@ -445,7 +473,8 @@ function bangui(ctx) {
     p.arch(-34+i*15,35,15,15,25,6,'brick');
   }
   for (let i=-2;i<=2;i++) {
-    p.slab(-34+i*8,32,44,6,2,14,'operaGlass');
+    p.slab(-34+i*8,32,44,6,2,14,'windowAmber');
+    p.slab(-34+i*8,34,44,1,1,14,'woodDark');
     p.arch(-34+i*8,33,43,8,18,2,'terracottaDk');
   }
   // Boganda Museum, a shaded street gallery opposite the brick nave.
@@ -463,6 +492,11 @@ function bangui(ctx) {
   // A narrow landing between the two long trading pirogues.
   p.slab(-4,82,15,14,37,3,'woodWarm');
   for (const x of [-10,2]) p.round(x,95,0,1.6,22,'woodDark');
+  for(const x of [-102,-70,19,50,80,101]) {
+    p.round(x,62,12,1.1,16,'ironDark');
+    p.slab(x,62,28,3.5,3.5,5,'lanternWarm');
+    p.slab(x,62,33,5,5,1.4,'ironDark');
+  }
   boat(-55,85,38,'vermilion',true);
   boat(53,91,42,'slateBlue',true);
   boat(-13,117,43,'woodDark',true);

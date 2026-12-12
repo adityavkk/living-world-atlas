@@ -1,4 +1,5 @@
-import { scenicView } from './landmark-viewpoints.js';
+import { positionEye } from './landmark-camera-clearance.js';
+import { alternateView, scenicView } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
 import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
@@ -380,6 +381,16 @@ export class LandmarkWorld {
       this.focusHeight=.081;
       this.focusZ=-.052;
     }
+    if (this.model.modelId === 'porto_bridge' || this.model.modelId === 'ljubljana_bridge') {
+      // Look along the bridge at the opposite bank, keeping the lower
+      // deck and the houses above the abutments in view.
+      this.focusHeight = this.model.modelId === 'porto_bridge' ? .072 : .054;
+      this.home = Math.max(.516, this.home);
+    }
+    if (this.land.vaduz) {
+      this.home = Math.max(this.home,.536);
+      this.focusHeight = .102;
+    }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
@@ -406,6 +417,7 @@ export class LandmarkWorld {
       monument.position.z = 0.185;
     }
     if (model.modelId === 'waterfall_canyon' && model.form === 8) monument.scale.x = semonkongWidth;
+    if (land.district) land.enclose(monument);
     return { model, land, root: new THREE.Group().add(land.group, monument) };
   }
 
@@ -459,11 +471,11 @@ export class LandmarkWorld {
     }
     if (this.free) this.distance = Math.max(this.distance, 2.36);
     this.index = index;
-    this.viewpoint = scenicView(landmark.name);
     this.needsNeighbors = true;
     this.uniforms.selected.value = index;
     this.rotation.copy(localFrame(landmark.lat, landmark.lon));
     this.fit();
+    this.viewpoint = scenicView(landmark.name) ?? alternateView(this.model, this.land, this.focusHeight, this.focusZ);
     this.reset();
     this.flight = !this.reduced;
     if (initial || this.reduced) {
@@ -518,9 +530,9 @@ export class LandmarkWorld {
       this.uplight.intensity=.115;
     }
     if (night && this.model.modelId==='bangui_quay') {
-      this.hemi.intensity=1.04;
-      this.uplight.intensity=.036;
-      this.uplight.position.set(-.018,.094,.152);
+      this.hemi.intensity=1.25;
+      this.uplight.intensity=.054;
+      this.uplight.position.set(-.012,.098,.161);
     }
     if (night && this.land.mapped==='kuwait_towers') {
       this.uplight.position.set(-.048,.112,-.21);
@@ -639,7 +651,9 @@ export class LandmarkWorld {
       this.zoom = Math.max(0.85, this.zoom);
       return;
     }
-    this.yaw -= dx * 5 / this.height;
+    // A quarter-width drag turns a quarter circle on wide screens.
+    // Limit sensitivity in portrait so a fingertip adjustment stays precise.
+    this.yaw -= dx * 2 * Math.PI / Math.max(this.width, this.height * .98);
     this.pitch = clamp(this.pitch + dy * 3 / this.height, -0.22, 1.54);
   }
 
@@ -755,17 +769,8 @@ export class LandmarkWorld {
     const camera = this.camera;
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
-    camera.position.set(x + d * Math.cos(pitch) * Math.sin(yaw),
-      y + d * Math.sin(pitch), z + d * Math.cos(pitch) * Math.cos(yaw));
-    if (!this.free && d < 1.8) {
-      const floor = this.land.heightAt(camera.position.x, camera.position.z);
-      // Leave the Porto river channel open for the low bridge view, then
-      // rise smoothly over the deep tiers of roofs on the riverbanks.
-      const roofs = this.model.modelId==='porto_bridge'
-        ? .093*smoothstep(Math.abs(camera.position.x),.104,.18) : 0;
-      const clearance=this.land.clearance?.(camera.position.x,camera.position.z,x,z,y) ?? 0;
-      camera.position.y = Math.max(camera.position.y, floor + 0.009 + roofs, clearance);
-    }
+    positionEye(camera.position, camera.position, d, pitch, yaw,
+      !this.free && d < 1.8 ? this.land : null, this.model.modelId);
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
