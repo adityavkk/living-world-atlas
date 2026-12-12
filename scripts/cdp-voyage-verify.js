@@ -444,16 +444,20 @@ async function checkLandmarkExplorer(cdp, touch) {
       ...trace, zoom: doubled.distance/initial.distance
     });
   } else {
-    const pointer = async delta => {
+    const pointer = async (delta, emitMove = true) => {
       const send = (type,x,buttons) => cdp.send('Input.dispatchMouseEvent',
         {type,x,y:390,button:'left',buttons,clickCount:1});
       await send('mousePressed',690,1);
-      if (delta) await send('mouseMoved',690+delta,1);
+      if (delta && emitMove) await send('mouseMoved',690+delta,1);
       await send('mouseReleased',690+delta,0);
     };
     // Let the previous reset or viewport resize finish easing.
     await sleep(650);
+    const beforeRelease = await stats();
+    await pointer(14, false);
     const initial = await stats();
+    if (Math.abs(initial.yaw-beforeRelease.yaw)<.0001)
+      throw new Error('Camera lost a drag between move samples');
     await pointer(4);
     await pointer(0);
     await sleep(450);
@@ -681,6 +685,9 @@ async function checkAtlasPlaces(cdp) {
     const count = await cdp.eval(`document.body.classList.contains('is-satellite-mode') ? 5 : 6`);
     if (tools.length !== count || !tools.every(Boolean) || !restored) throw new Error('Phone menu unreachable');
     await expandCraftPicker(cdp);
+    const clutter = await cdp.eval(`['.v-compass-bar', '.v-arrival-pill'].some(s =>
+      document.querySelector(s).checkVisibility({visibilityProperty:true}))`);
+    if (clutter) throw Error('Phone craft chooser competes with travel instruments');
     const dock = await cdp.eval(`[...document.querySelectorAll('.v-craft-btn')].map(button => {
       const r = button.getBoundingClientRect();
       const label = button.querySelector('.v-craft-label');

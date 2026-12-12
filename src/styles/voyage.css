@@ -3205,3 +3205,9 @@ body .v-topbar .v-settings-panel .v-badge-pill { display: inline-flex; margin-le
   .v-sighting-text { flex: 1 1 auto; white-space: normal; text-wrap: balance; }
   .v-sighting-sub { display: none; }
 }
+
+/* Keep the choice of craft in focus. Restore the instruments on dismissal. */
+@media (max-width: 640px) {
+  #voyage-hud:has(.v-craft-picker[aria-expanded="true"]):not(.is-orbital-journal)
+    :is(.v-compass-bar, .v-arrival-pill) { visibility: hidden; pointer-events: none; }
+}

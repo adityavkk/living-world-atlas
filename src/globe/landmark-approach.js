@@ -51,9 +51,9 @@ export function approachLayer(uniforms) {
         float grove=texture(grain,vec3(q*.34,.45)).r;
         vec3 ground=cropFields(lot)*(.78+.27*cover+.22*grove);
         // Keep the wider valley visible between the cultivated reaches.
-        float remote=smoothstep(1.45,5.5,length(lot));
-        vec3 plain=mix(vec3(.11,.16,.07),vec3(.39,.29,.15),cover);
-        ground=mix(ground,plain,remote*(.28+.51*grove));
+        float remote=smoothstep(2.7,12.,length(lot));
+        vec3 plain=mix(vec3(.23,.25,.13),vec3(.55,.41,.23),cover);
+        ground=mix(ground,plain,remote*(.085+.16*grove));
         return mix(ground,vec3(.09,.173,.084)*(.68+.6*grove),1.-smoothstep(.09,.22,bank));
       }
 
@@ -102,7 +102,7 @@ export function approachLayer(uniforms) {
         // Wind-driven clouds still pass along the perimeter of the view.
         float centre=1.-smoothstep(.13,.61,length(slope-vec2(0.,.15)));
         alpha*=1.-(.76+.21*centre)*bayOpening-(.80+.19*centre)*reach;
-        alpha*=1.-.29*night;
+        alpha*=1.-night*(.84+.13*centre);
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
@@ -142,6 +142,9 @@ export function approachLayer(uniforms) {
             vec3 cape=mix(sea,land,smoothstep(-.058,.072,coast));
             cape*=mix(vec3(1.),vec3(.12,.225,.38),night);
             map=mix(map,cape,.79*(1.-smoothstep(1.93,2.01,altitude)));
+            // Raise moonlit foothills and open channels together, with no
+            // sharp change when the first islets appear.
+            map+=night*vec3(.010,.026,.037)*smoothstep(1.85,2.035,altitude);
             fog*=.34;
           }
           // Project the actual floodplain onto the cloud opening. Along
@@ -169,10 +172,13 @@ export function approachLayer(uniforms) {
             width+=.003*(scale-1.);
             float blur=.006+.003*scale;
             float channel=1.-smoothstep(width-blur,width+blur,bank);
-            float inner=1.-smoothstep(10.,32.,scale);
+            float inner=1.-smoothstep(7.,42.,scale);
             vec3 valley=alluvium(lot,bank);
             vec3 water=mix(vec3(.028,.129,.164),vec3(.063,.223,.233),smoothstep(.0,width,bank));
-            map=mix(map,valley,reveal*inner);
+            // Keep relief and soil tones from the satellite at the outer
+            // edge, blending out its coarser drainage before the bend.
+            float terrainWeight=inner*mix(.77,1.,reveal);
+            map=mix(map,valley,terrainWeight);
             map=mix(map,water,channel*reveal);
             color=mix(color,vec3(.75,.85,.97),.28);
             fog=smoothstep(1.02,2.4,edge);
@@ -182,11 +188,18 @@ export function approachLayer(uniforms) {
           float crossing=4.*high*(1.-high);
           float frost=(1.-alpha)*fog*mix(.44+.37*crossing,.76,night)*(.56+.55*smoothstep(.23,.72,plume));
           frost*=1.-.92*reach-.84*bayOpening;
-          frost*=1.-night*(.35+.18*centre);
+          frost*=1.-night*(.71+.17*centre);
           float sky=alpha+frost;
           float backdrop=high*(1.-sky);
           color=(color*alpha+veil*frost+map*backdrop)/max(.0001,sky+backdrop);
           alpha=sky+backdrop;
+        }
+        // Continue the same lift when the globe renders directly to
+        // the canvas above the shared pass. Ease out in orbit.
+        if (night>.5 && limestoneBay>.5 && surface>=1.) {
+          float moon=.105*(1.-smoothstep(2.035,2.57,altitude));
+          color=mix(color,vec3(.095,.25,.37),moon/max(.0001,alpha+moon));
+          alpha+=moon;
         }
         // Adapt to moonlight as the local shoreline emerges. Attenuate
         // just the remaining scene contribution, leaving the globe and

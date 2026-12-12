@@ -617,7 +617,7 @@ export const EARTH_FRAG = /* glsl */ `
           cityLights = mix(cityLights,cityLights*vec3(.043,.075,.14)+pools*.55,streetScale);
         }
         cityLights *= (1.-.78*streets)*(1.+detail*(.19*blocks-.44*(1.-blocks)*cityCover));
-        cityLights += vec3(.063,.042,.029)*detail*roads*roads*(.08+.92*cityCover);
+        cityLights += vec3(.039,.027,.019)*detail*roads*roads*(.08+.92*cityCover);
         cityLights *= 1.-.93*river*detail;
         if (mapInset.a>.001) {
           // The same projected avenues guide both legs of the flight.
@@ -629,7 +629,7 @@ export const EARTH_FRAG = /* glsl */ `
           float district = smoothstep(.20,.54,ink.r)*built;
           float bulbs = smoothstep(.45,.78,noise3(p*31500.));
           vec3 lamps = vec3(.58,.28,.12)*(.071*district + .021*cityCover)
-            + vec3(.43,.30,.19)*road*road*(.29+.71*cityCover)*(.035+.76*bulbs);
+            + vec3(.43,.30,.19)*road*road*(.29+.71*cityCover)*(.016+.32*bulbs*bulbs);
           // Dense urban corridors merge into broad stripes when minified.
           // Let the pools of individual lamps resolve before adding bloom.
           lamps *= 1.-.46*cityCover*smoothstep(.033,.132,max(footprint.x,footprint.y));

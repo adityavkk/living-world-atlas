@@ -309,12 +309,18 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   const sun = new Vector3(0,-1,0);
   flight.nightLighting = () => [{uSunDir:{value:sun}}];
   const far = new Quaternion().setFromAxisAngle(new Vector3(1,0,0),2.17);
-  renderer.render = (_,view) => assert(view.position.clone().normalize().dot(sun) < -.98);
+  const cloudOpacity = flight.cloudOpacity = {value:.34};
+  renderer.render = (_,view) => {
+    assert(view.position.clone().normalize().dot(sun) < -.98);
+    assert(cloudOpacity.value < .34, 'Orbital cloud still obscures harbour');
+  };
   flight.draw(renderer,local,far,1.92,0,true);
   assert(sun.equals(new Vector3(0,-1,0)));
+  assert.equal(cloudOpacity.value,.34);
   renderer.render = () => { throw new Error('interrupted flight'); };
   assert.throws(() => flight.draw(renderer,local,far,1.92,0,true), /interrupted flight/);
   assert(sun.equals(new Vector3(0,-1,0)));
+  assert.equal(cloudOpacity.value,.34);
   assert.equal(target,canvas);
   flight.dispose();
   console.log('Night zoom and near-plane clearance passed at three aspect ratios');

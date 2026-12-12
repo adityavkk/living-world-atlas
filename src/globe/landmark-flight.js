@@ -46,7 +46,8 @@ export function departureDistance(start, elapsed, returning = false) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [], mapOutlines = [], regionalImagery, earthMesh, nightLighting }) {
+  constructor({ scene, camera, mapSymbols = [], mapOutlines = [], regionalImagery, earthMesh, nightLighting, cloudOpacity }) {
+    this.cloudOpacity = cloudOpacity;
     this.imagery = regionalImagery;
     this.nightLighting = nightLighting;
     this.earthMesh = earthMesh;
@@ -156,7 +157,12 @@ export class LandmarkFlight {
     const chart = this.imagery?.uniforms;
     const inset = chart?.uArrivalTile?.value;
     const opacity = inset?.z;
+    const cloud = night && this.cloudOpacity;
+    const opacityAbove = cloud?.value;
     try {
+      // Close to the surface a single orbital cloud texel can hide a
+      // whole harbour. Hand cloud shading over to the local sky here.
+      if (cloud) cloud.value *= smoothstep(this.range, .22, 1.08);
       // The wide chart spans several meanders outside the illustrated
       // district. Retire those lines before the nearer banks emerge.
       if (!night && inset && chart.uArrivalSpan?.value > 5) {
@@ -182,6 +188,7 @@ export class LandmarkFlight {
       }
       renderer.render(this.scene, this.camera);
     } finally {
+      if (cloud) cloud.value = opacityAbove;
       if (inset) inset.z = opacity;
       if (sun) for (const uniforms of lighting) uniforms.uSunDir.value.copy(sun);
       if (!direct) renderer.setRenderTarget(target);

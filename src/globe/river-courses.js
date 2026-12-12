@@ -71,6 +71,61 @@ export const yamunaGLSL=`float yamuna(float x) {
 // river coordinates. Screen-space derivatives soften narrow irrigation
 // channels as parcels shrink to less than a pixel.
 export const yamunaFields = `
+// An overhead view needs the same hierarchy as the valley floor. Join the
+// bazaars to suburban ribbons along the Delhi, Jaipur and Kanpur roads.
+// Keep intersections in terrain coordinates so the lanes carry through
+// onto the mesh and remain visible offline without a second streets tile.
+float parcelSeed(vec2 k) {
+  vec3 h=fract(k.xyx*vec3(.1031,.11369,.13787));
+  h+=dot(h,h.yzx+19.19);
+  return fract((h.x+h.y)*h.z);
+}
+
+vec3 valleyOutskirts(vec2 p, vec3 soil, float pixel) {
+  float radius=length((p+vec2(.48,-.12))*vec2(.84,1.15));
+  vec2 a=p+vec2(.20*sin(p.y*.92)+.056*cos(p.y*3.),.21*sin(p.x*1.31)+.076*sin(3.95*p.x));
+  float west=abs(a.y-.38*a.x-.35);
+  float south=abs(a.x+.53*a.y+.54);
+  float east=abs(a.y+.31*a.x-.41);
+  float road=min(min(west,east),min(south,abs(a.x-.71*a.y-.25)));
+  // A curving bypass around the old quarters, broken by orchards.
+  float arc=abs(length((a+vec2(.46,.16))*vec2(.68,.95))-2.33);
+  road=min(road,arc);
+  vec2 tile=mat2(.89,.45,-.45,.89)*a;
+  vec2 node=tile/2.95;
+  float seed=parcelSeed(floor(node));
+  vec2 centre=fract(node)-vec2(.31+.38*seed,.33+.34*fract(seed*7.2));
+  float hamlet=length(centre*vec2(2.1,3.45));
+  float lane=min(road,abs(centre.y+.13*sin(centre.x*7.))*3.45);
+  float noise=sin(4.4*p.x+1.3*p.y)*cos(5.9*p.y)+.42*sin(13.*p.y-9.*p.x);
+  float ring=1.-smoothstep(1.06,2.90,radius+.43*noise-.46*cos(1.7*p.x+p.y));
+  float fringe=(1.-smoothstep(.10,.74,road+.14*noise))*(1.-smoothstep(1.6,5.6,radius));
+  float villages=1.-smoothstep(.04,.15+.25*seed,hamlet+.033*noise);
+  float density=max(villages,max(ring,fringe));
+  // Group small sun-baked roofs into wards before they fall below a pixel.
+  vec2 blocks=tile+vec2(.02*sin(p.y*13.),.02*cos(p.x*18.));
+  float ward=parcelSeed(floor(blocks*vec2(7.,9.)));
+  vec2 plot=blocks*vec2(29.,46.);
+  float roof=parcelSeed(floor(plot));
+  float terracotta=mix(roof,.52,smoothstep(.009,.031,pixel));
+  vec3 town=mix(vec3(.19,.133,.084),vec3(.63,.461,.297),terracotta);
+  // Lit parapets and narrow shaded lanes resolve before the 3D blocks.
+  vec2 side=fract(plot);
+  float lit=smoothstep(.06,.15,side.x)*smoothstep(.12,.22,side.y);
+  float coping=step(.87,side.x)+step(.88,side.y);
+  town*=mix(.46+.6*lit+.18*coping,1.,smoothstep(.003,.022,pixel))*(.74+.55*ward);
+  town*=mix(vec3(.83,.82,.73),vec3(1.13,.97,.88),parcelSeed(floor(tile*2.7)));
+  float green=1.-smoothstep(.05,.12,ward+.09*(roof-.5));
+  town=mix(town,vec3(.085,.141,.049),green*.86);
+  float suburb=smoothstep(.13,.69,density+.27*(ward-.5));
+  vec3 ground=mix(soil,town,suburb);
+  float avenue=1.-smoothstep(.008,.026+pixel,road);
+  float track=1.-smoothstep(.003,.012+pixel*.6,lane);
+  float line=max(avenue,.62*track);
+  ground*=1.-.24*(1.-smoothstep(.019,.059+pixel,lane));
+  return mix(ground,vec3(.692,.528,.323),line*.79/(1.+pixel*9.));
+}
+
 vec3 cropFields(vec2 p) {
   vec2 warp=p+vec2(.031*sin(p.y*7.+p.x*2.),.054*cos(4.*p.x+2.*p.y));
   float belt=sin(2.1*p.x+1.21*p.y)+.48*cos(7.*p.y-3.*p.x);
@@ -91,5 +146,16 @@ vec3 cropFields(vec2 p) {
   float grove=abs(belt-.62+.2*sin(9.*p.x)+.06*cos(34.*p.y));
   soil=mix(soil,vec3(.071,.132,.055),.64*(1.-smoothstep(.02,.25,grove)));
   soil*=.97+.06*sin(33.*p.y+21.*p.x)*cos(8.*p.y-17.*p.x);
-  return mix(soil,vec3(.247,.243,.097),smoothstep(.005,.048,pixel));
+  // Preserve the larger farms at regional heights. Fade individual
+  // furrows, then whole plots, as the footprint of a pixel grows.
+  vec2 farms=rows*vec2(1.19,1.86);
+  float farm=parcelSeed(floor(farms));
+  vec3 straw=mix(vec3(.164,.195,.075),vec3(.523,.367,.182),farm);
+  float canal=min(abs(fract(farms.x)-.5),abs(fract(farms.y)-.5));
+  straw*=.82+.18*smoothstep(.0,.038+pixel,canal);
+  float beltTint=parcelSeed(floor(rows*.48));
+  straw=mix(straw,vec3(.571,.435,.253),.13+.40*beltTint);
+  soil=mix(soil,straw,smoothstep(.002,.034,pixel));
+  return valleyOutskirts(p,soil,pixel);
+
 }`;

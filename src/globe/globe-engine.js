@@ -5185,6 +5185,7 @@ export class GlobeEngine {
       camera: this.camera,
       renderer: this.renderer,
       earthMesh: this._earthMesh,
+      cloudOpacity: this._cloudUniforms?.uOpacity,
       regionalImagery: this.regionalImagery,
       // Only the curated night view follows the camera. The real-time
       // terminator must stay fixed to the same geographic coordinates.

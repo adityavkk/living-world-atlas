@@ -432,6 +432,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       for (const finger of fingers.values()) finger.moved = Infinity;
     }
   });
+  function drag(finger, event, dx, dy) {
+    if (mode === 'pan' || finger.pan || event.shiftKey) world.pan(dx, dy);
+    else world.orbit(dx, dy);
+  }
   stage.addEventListener('pointermove', e => {
     const finger = fingers.get(e.pointerId);
     if (!finger) return;
@@ -450,8 +454,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         zoom(oldSpan / span, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
       }
     } else if (fingers.size === 1 && finger.moved > finger.slop) {
-      if (mode === 'pan' || finger.pan || e.shiftKey) world.pan(dx, dy);
-      else world.orbit(dx, dy);
+      drag(finger, e, dx, dy);
     }
     finger.x = e.clientX;
     finger.y = e.clientY;
@@ -461,10 +464,16 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const finger = fingers.get(e.pointerId);
     fingers.delete(e.pointerId);
     if (!finger) return;
+    // A short drag can end between move samples. Apply only the final
+    // unsampled distance and never turn the end of a pinch into an orbit.
+    trackMovement(finger, e);
+    if (Number.isFinite(finger.moved) && finger.moved > finger.slop &&
+        (e.clientX !== finger.x || e.clientY !== finger.y)) {
+      drag(finger, e, e.clientX - finger.x, e.clientY - finger.y);
+    }
     if (finger.moved > Math.max(6, finger.slop) && Number.isFinite(finger.moved) && e.timeStamp - finger.last < 65) {
       world.coast(finger.vx, finger.vy, mode === 'pan' || finger.pan || e.shiftKey);
     }
-    trackMovement(finger, e);
     if (e.button !== 0 || finger.moved > finger.slop || e.timeStamp - finger.started > 550) {
       cancelTap();
       return;
