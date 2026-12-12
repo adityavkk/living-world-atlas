@@ -1907,7 +1907,10 @@ async function bootVoyageOdyssey() {
       if (pinHit) {
         const hitCountry =
           pinHit.country || (openPortIso2 ? countryByIso2.get(openPortIso2) : null);
-        focusLandmarkOnGlobe(pinHit, hitCountry, { fly: true });
+        // The label keeps its fly-to behavior. Tapping the sculpture itself
+        // enters the immersive view for the same selection.
+        focusLandmarkOnGlobe(pinHit, hitCountry, { fly: false });
+        dossierUI?.openExplorer();
         return;
       }
     }
@@ -2281,6 +2284,7 @@ async function bootVoyageOdyssey() {
   // =========================================================================
 
   dossierUI = new DossierUI(dossierRoot, {
+    globe,
     flagsMap,
     geoData,
     ethnoAudio: audioBridge,
@@ -3200,6 +3204,7 @@ async function bootVoyageOdyssey() {
         return [];
       }
     },
+    getLandmarkExplorerStats: () => dossierUI?.getExplorerStats() ?? null,
     getDioramaStats: () => {
       try {
         return getSharedLandmarkDiorama()?.getStats?.() ?? null;

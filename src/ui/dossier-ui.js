@@ -12,6 +12,7 @@ import {
 } from './media-theater.js';
 import { AudioVisualizer } from './audio-visualizer.js';
 import { SCALES } from '../audio/ethno-audio.js';
+import { openLandmarkExplorer } from './landmark-explorer.js';
 import { getSharedLandmarkDiorama } from './landmark-diorama.js';
 import { getLandmarkModelInfo } from '../globe/landmark-models.js';
 
@@ -1187,6 +1188,7 @@ function buildWonderCards(country, depthTier) {
 
 export class DossierUI {
   constructor(rootEl, {
+    globe = null,
     flagsMap = {},
     geoData = null,
     ethnoAudio = null,
@@ -1201,6 +1203,7 @@ export class DossierUI {
     onLayoutChange = null
   } = {}) {
     this.rootEl = rootEl;
+    this.globe = globe;
     this.flagsMap = flagsMap || {};
     this.geoData = geoData;
     this.ethnoAudio = ethnoAudio;
@@ -1704,7 +1707,25 @@ export class DossierUI {
     } catch {}
   }
 
+  getExplorerStats() {
+    return this._explorer?.getStats() ?? null;
+  }
+
+  openExplorer() {
+    const active = this._getActiveLandmarkForDiorama();
+    if (!this._open || !this.globe || !active || active.index < 0 || this._explorer) return;
+    this._pauseDiorama();
+    this._explorer = openLandmarkExplorer(this.globe, this._allCountries, this._country,
+      active.index, this._nightMode, () => {
+        this._explorer = null;
+        if (this._open && this._activeTab === 'overview' && this._dioramaMode === '3d') {
+          safeGetSharedDiorama()?.resume();
+        }
+      });
+  }
+
   _unmountDiorama() {
+    this._explorer?.close();
     try {
       const diorama = safeGetSharedDiorama();
       diorama?.pause?.();
@@ -2532,6 +2553,9 @@ export class DossierUI {
 
         <div class="diorama-stage-frame">
           <div class="diorama-canvas-host" data-role="diorama-host"${isMapMode ? ' hidden' : ''}></div>
+          ${this.globe && landmarks.length ? `<button type="button" class="diorama-explore" data-action="explore-landmark" aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+            Explore 3D</button>` : ''}
           <div class="diorama-map-view" data-role="diorama-map"${isMapMode ? '' : ' hidden'}>
             ${miniMapSvg}
           </div>
@@ -2688,6 +2712,11 @@ export class DossierUI {
           this._setDioramaMode(nextMode);
         }
       });
+    });
+
+    panel.querySelector('[data-action="explore-landmark"]')?.addEventListener('click', () => {
+      this._playMicroTick();
+      this.openExplorer();
     });
 
     // Fly to Globe ↗ CTA (triggers globe fly + Landmark Spotlight + diorama bounce)

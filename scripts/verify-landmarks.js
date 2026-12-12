@@ -10,6 +10,7 @@ import { BESPOKE_RULES } from '../src/globe/models/classifier.js';
 import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/registry.js';
 import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
 import { batchTurntable } from '../src/globe/models/batching.js';
+import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
 
 const expectedRoutes = [
@@ -70,6 +71,21 @@ function checkGeometry(group, label, limit) {
   return meshes;
 }
 
+function checkLandscape(landmark, country, model, label) {
+  const landscape = makeLandscape(landmark, country, model);
+  landscape.update(1, false);
+  landscape.group.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const attributes = [...Object.values(mesh.geometry.attributes), mesh.instanceMatrix, mesh.instanceColor];
+    for (const attr of attributes) {
+      if (!attr) continue;
+      for (const n of attr.array) {
+        if (!Number.isFinite(n)) assert.fail(label + ' invalid landscape geometry');
+      }
+    }
+  });
+}
+
 assert.equal(countries.length, 197);
 for (const country of countries) {
   for (const landmark of country.landmarks) {
@@ -110,6 +126,7 @@ for (const country of countries) {
       assert(built.radius <= 0.160001 && Number.isFinite(built.topY), label);
       if (detail === 'diorama') {
         checkGeometry(built.group, label + ' source', built.radius);
+        checkLandscape(landmark, country, built, label);
         if (['quiet', 'caldera'].includes(info.variant)) {
           assert(!built.nightMaterials.some(mat => mat.name === 'lavaEmber'), label);
         }
@@ -142,6 +159,6 @@ assert.deepEqual(archetypes, new Set(Object.keys(ARCHETYPE_BUILDERS)));
 for (const anchor of WORLD_ANCHOR_LANDMARKS) {
   assert.equal(getLandmarkModelInfo(anchor).modelId, anchor.modelId, anchor.name);
 }
-console.log(`${count} landmarks × 2 detail levels in ${countries.length} countries passed`);
+console.log(`${count} landmarks × 2 detail levels and ${count} landscapes in ${countries.length} countries passed`);
 console.log(`${matches.size} bespoke models, ${archetypes.size} archetypes, ${variants.size} named variants, ${plinths.size} plinths`);
 console.log(`Maximum batches per monument: globe ${mostGlobeCalls}, turntable ${mostViewerBatches}`);

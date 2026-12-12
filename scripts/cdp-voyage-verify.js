@@ -179,6 +179,67 @@ async function measureFps(cdp, durationMs = 1400) {
   })`);
 }
 
+// Exercise real mouse/touch input on the full-window canvas. Inspect the
+// camera as well as the buttons so a broken input binding fails verification.
+async function checkLandmarkExplorer(cdp, touch) {
+  const stats = () => cdp.eval('window.__voyageApp.getLandmarkExplorerStats()');
+  const click = id => cdp.eval(`document.querySelector('[data-lx="${id}"]').click()`);
+  await cdp.eval('document.querySelector(".diorama-explore").click()');
+  await sleep(1500);
+  const start = await stats();
+  if (!start || start.total !== 988) throw new Error('Landmark explorer did not open');
+  const fps = await measureFps(cdp, 1050);
+  if (touch) {
+    const gesture = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await gesture('touchStart', [{ x: 300, y: 500, id: 1 }, { x: 450, y: 500, id: 2 }]);
+    await gesture('touchMove', [{ x: 265, y: 535, id: 1 }, { x: 545, y: 535, id: 2 }]);
+    await gesture('touchEnd', []);
+  } else {
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 690, y: 390, button: 'left', clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 810, y: 450, buttons: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 810, y: 450, button: 'left' });
+    await click('pan');
+    await cdp.keyTap('ArrowRight', 'ArrowRight');
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 715, y: 455, deltaX: 0, deltaY: -240 });
+  }
+  await click('light');
+  await sleep(450);
+  const zoomed = await stats();
+  await click('reset');
+  await click('globe');
+  await sleep(730);
+  const earth = await stats();
+  if (!touch) {
+    // The selected site's dot should be at the center of the globe.
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await cdp.send('Input.dispatchMouseEvent', { type, x: 720, y: 450, button: 'left', clickCount: 1 });
+    }
+    await sleep(1200);
+    const picked = await stats();
+    if (picked.orbital || picked.modelId !== start.modelId) throw new Error('Earth marker did not return to the landmark');
+  }
+  await click('search');
+  await cdp.eval(`(() => {
+    const input = document.querySelector('.lx-search input');
+    input.value = 'Ha Long Bay';
+    input.dispatchEvent(new Event('input'));
+    document.querySelector('.lx-results button').click();
+  })()`);
+  await sleep(1900);
+  const next = await stats();
+  await cdp.screenshot(touch ? 'explorer-touch' : 'explorer-mouse');
+  await cdp.keyTap('Escape', 'Escape');
+  await sleep(150);
+  const restored = await cdp.eval(`Boolean(document.querySelector('#globe-container > canvas') &&
+    !document.querySelector('.landmark-explorer') && window.__voyageApp.getDioramaStats().mounted)`);
+  const ok = zoomed.distance < start.distance * 0.88 && zoomed.night !== start.night &&
+    zoomed.target.some((n, i) => Math.abs(n - start.target[i]) > 0.001) &&
+    (touch || (zoomed.yaw !== start.yaw && zoomed.pitch !== start.pitch)) &&
+    earth.orbital && next.modelId === 'ha_long_bay' && !next.orbital && restored;
+  console.log('[Landmark explorer]', { touch, fps, ok });
+  if (!ok) throw new Error(JSON.stringify({ start, zoomed, earth, next, restored }));
+}
+
 async function auditLayout(cdp, label) {
   return cdp.eval(`(() => {
     const vw = window.innerWidth;
@@ -757,6 +818,13 @@ async function main() {
     await cdp.screenshot('16-ipad-mini-portrait-satellite');
     const satMiniLayout = await auditLayout(cdp, 'iPad Mini Portrait 744x1133 Satellite');
     console.log('[Layout iPad Mini Satellite]', JSON.stringify(satMiniLayout));
+    await cdp.eval("window.__voyageApp.openOrbitalScan('FR'); true");
+    await sleep(650);
+    await checkLandmarkExplorer(cdp, true);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+    await sleep(300);
+    await checkLandmarkExplorer(cdp, false);
+    await cdp.keyTap('Escape', 'Escape');
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);
 

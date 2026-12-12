@@ -1233,6 +1233,7 @@ async function bootAtlas() {
 
   // 6. Initialize Country Dossier UI & Side-by-Side CompareUI
   dossierUI = new DossierUI(dossierRoot, {
+    globe,
     flagsMap,
     geoData,
     ethnoAudio: audioBridge,
@@ -1761,6 +1762,7 @@ async function bootAtlas() {
       ethno: ethnoAudio.getStatus(),
       speech: speechEngine.getStatus()
     }),
+    getLandmarkExplorerStats: () => dossierUI?.getExplorerStats() ?? null,
     getDioramaStats: () => {
       try {
         return getSharedLandmarkDiorama()?.getStats?.() ?? null;

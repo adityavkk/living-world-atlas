@@ -1,0 +1,305 @@
+// An illustrated setting for the sculptures. Heights are in the same local
+// units as the builders, not surveyed elevations or real building footprints.
+import * as THREE from 'three';
+import { resolveLandmarkPlinthBiome } from './landmark-models.js';
+
+const { sin, cos, hypot, max, min, abs } = Math;
+const { smoothstep, lerp } = THREE.MathUtils;
+
+function seededRandom(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+// A loose formation banking around the site. The birds glide between wingbeats.
+function makeFlock() {
+  const geometry = new THREE.BufferGeometry();
+  const positions = [];
+  for (const side of [-1, 1]) {
+    positions.push(0, 0, -0.004, side * 0.01, 0.002, -0.001, 0, 0, 0.007,
+      side * 0.01, 0.002, -0.001, side * 0.017, 0, 0.006, 0, 0, 0.007);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const material = new THREE.MeshBasicMaterial({ color: 0x213649, side: THREE.DoubleSide });
+  const flock = new THREE.InstancedMesh(geometry, material, 7);
+  flock.frustumCulled = false;
+  const pose = new THREE.Object3D();
+  function fly(time) {
+    const angle = time * 0.092 - 0.34;
+    for (let i = 0; i < flock.count; i++) {
+      const a = angle - i * 0.026;
+      const r = 0.94 + 0.043 * i * (i % 2 === 0 ? 1 : -1);
+      pose.position.set(sin(a) * r, 0.325 + 0.021 * sin(time * 0.77 + i * 7), -cos(a) * r);
+      pose.rotation.set(0, -a - Math.PI / 2, 0.32 * sin(time + i * 0.48), 'YXZ');
+      pose.scale.y = 1.8 + 1.6 * sin(time * 9 + 5 * i) * max(0, cos(time * 1.7 + i));
+      pose.updateMatrix();
+      flock.setMatrixAt(i, pose.matrix);
+    }
+    flock.instanceMatrix.needsUpdate = true;
+  }
+  return { flock, fly };
+}
+
+// Share the same continuous relief between the ground and the scenery placed
+// on it. Builders seat their terrain on a thin, wide cylinder. Continue its
+// surface into the surroundings while keeping masonry steps above ground.
+export function makeLandscape(landmark, country, model) {
+  const { modelId, group: sculpture } = model;
+  const foot = sculpture.children[0];
+  const bounds = foot?.geometry?.boundingBox;
+  const disc = foot?.geometry?.type === 'CylinderGeometry' && bounds &&
+    bounds.max.x * foot.scale.x > 0.11 && abs(foot.position.y) < 0.0001 && bounds.max.y * foot.scale.y < 0.034;
+  const level = disc ? bounds.max.y * foot.scale.y * sculpture.scale.y : 0;
+  const material = disc ? foot.material.name : '';
+  const waterBase = ['turquoise', 'oceanDeep', 'glacierDeep'].includes(material);
+  const soil = ['emerald', 'olive', 'savannaGrass', 'sandLight', 'forestDark', 'steppeGrass', 'snow'].includes(material);
+  const biome = resolveLandmarkPlinthBiome(landmark, country);
+  const seed = Math.round((landmark.lat + 90) * 10000 + (landmark.lon + 180) * 100);
+  const random = seededRandom(seed);
+  const polar = /arctic|polar/.test(biome);
+  const adobe = modelId === 'adobe_citadel';
+  const dry = /desert|dunes/.test(biome) || (adobe && biome === 'alpine');
+  const mountain = !dry && (polar || biome === 'alpine');
+  const savanna = /savanna|steppe/.test(biome);
+  const shoreline = /coast|island|dunes/.test(biome);
+  const bridge = /tower_bridge|golden_gate/.test(modelId);
+  const canyon = modelId === 'grand_canyon';
+  const atoll = waterBase && /atoll|barrier_reef|great_blue_hole|fongafale/.test(modelId) &&
+    !/mountains|granite|jellyfish lake|lake tegano/i.test(landmark.name);
+  const port = adobe && /\bport\b|riverfront|pearling|beach|lamu|zanzibar|algiers|doha|jeddah/i.test(landmark.name);
+  const coast = shoreline || waterBase || bridge || port;
+  const town = adobe ? !/ruins|cliffs?|valley|tombs|archaeological|ancient|fortresses/i.test(landmark.name) :
+    !mountain && !dry && !savanna && (landmark.kind === 'city' ||
+      /eiffel|palace|cathedral|tower_bridge|sydney_opera|colosseum|sagrada|st_basils|hagia_sophia|skyline|historic_hall|big_ben|burj_|petronas|duomo/.test(modelId));
+  const plaza = !coast && !dry && !mountain && !savanna && (town ||
+    /temple|mahal|mosque|pagoda|plaza|parthenon/.test(modelId));
+  const seaLevel = waterBase ? level + 0.00016 : 0.0003;
+  const phase = random() * Math.PI * 2;
+  const group = new THREE.Group();
+  const sea = coast || canyon;
+  const windows = { value: 0 };
+
+  function height(x, z) {
+    const r = hypot(x, z);
+    const waves = sin(7 * x + phase + 2 * sin(4 * z)) * cos(6 * z + phase)
+      + 0.46 * cos(16 * x - 9 * z + phase) + 0.22 * sin(38 * z + 21 * x + phase)
+      + 0.08 * cos(83 * x - 31 * z);
+    const foothills = smoothstep(r, 0.19, 0.64);
+    const ridge = smoothstep(r, 0.43, 1.15);
+    let y = 0.0001 + foothills * (0.022 + 0.022 * waves)
+      + ridge * (mountain ? 0.29 : dry ? 0.095 : town || plaza ? 0.05 : 0.112) * (0.91 + waves * 0.56);
+    if (canyon) {
+      const delta = abs(x - 0.066 * sin(10 * (z - Math.sign(z) * 0.154)) * smoothstep(r, 0.155, 0.32));
+      y = lerp(-0.014, max(y, 0) + 0.015 + 0.05 * smoothstep(r, 0.155, 0.34),
+        smoothstep(delta, 0.018, 0.036 + 0.042 * foothills));
+    } else if (atoll) {
+      // Low, broken ribbons of sand around an open lagoon.
+      const rim = abs(r - 0.72 - 0.13 * waves);
+      y = seaLevel - 0.026 + 0.052 * (1 - smoothstep(rim, 0.01, 0.16)) * smoothstep(waves, -0.48, 0.46);
+    } else if (port) {
+      y = lerp(y + 0.018, -0.042, smoothstep(x - z * 0.45 + 0.04 * waves, 0.24, 0.34));
+    } else if (bridge || waterBase) {
+      const bank = bridge ? abs(x) - 0.139 + 0.022 * sin(z * 15) :
+        shoreline ? r - 0.38 + 0.12 * waves : r - 0.175 + 0.026 * waves;
+      const shore = bridge ? smoothstep(bank, -0.012, 0.045) :
+        smoothstep(bank, 0, shoreline ? 0.24 : 0.1) * smoothstep(r, 0.16, 0.235);
+      y = lerp(-0.032, seaLevel + max(0.008, y + 0.02 + (town ? 0.014 : 0.042) * waves), shore);
+    } else if (shoreline) {
+      y += lerp(0.003, -0.075, smoothstep(r + 0.036 * waves, 0.185, 0.315));
+    }
+    if (disc && !waterBase && !canyon) {
+      y = lerp(soil ? level + 0.00016 : min(0.008, level * 0.72), y, smoothstep(r, 0.16, 0.238));
+    }
+    return y;
+  }
+
+  const base = new THREE.Color(polar ? 0xb2d7ea : mountain ? 0x658373 : dry ? 0xd6a56c :
+    savanna ? 0xbaa353 : biome === 'tropical' ? 0x397556 : 0x719651);
+  const high = new THREE.Color(mountain ? 0x677586 : dry ? 0xb36646 : savanna ? 0x907549 : 0x395e54);
+  const snow = new THREE.Color(0xf1f8ff), sand = new THREE.Color(0xe5ca94);
+  const tint = new THREE.Color();
+  const terrain = new THREE.PlaneGeometry(5.6, 5.6, 180, 180);
+  terrain.rotateX(-Math.PI / 2);
+  const p = terrain.attributes.position;
+  const colors = new Float32Array(p.count * 3);
+  // Concentrate samples near the site, keeping the distant peaks inexpensive.
+  const warp = a => a * (0.28 + 0.72 * abs(a) / 2.8);
+  for (let i = 0; i < p.count; i++) {
+    const x = warp(p.getX(i)), z = warp(p.getZ(i)), r = hypot(x, z);
+    const y = height(x, z);
+    p.setXYZ(i, x, y, z);
+    tint.copy(base).lerp(high, smoothstep(y, 0.025, mountain ? 0.28 : 0.155));
+    if (mountain) tint.lerp(snow, smoothstep(y + 0.028 * sin(28 * x + 13 * z), polar ? 0.02 : 0.23, polar ? 0.15 : 0.34));
+    if (sea && y < seaLevel + 0.01) tint.lerp(sand, 0.84);
+    if (soil) tint.lerp(foot.material.color, 1 - smoothstep(r, 0.145, 0.26));
+    tint.multiplyScalar(0.92 + 0.07 * sin(x * 47) * cos(z * 64) + random() * 0.106);
+    tint.toArray(colors, i * 3);
+  }
+  terrain.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  terrain.computeVertexNormals();
+  const ground = new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 }));
+  // Evaluate paths per fragment so they stay smooth even grazing the ground.
+  ground.material.customProgramCacheKey = () => plaza ? 'avenues' : 'outdoors';
+  ground.material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 terrainXZ;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nterrainXZ = position.xz;');
+    shader.fragmentShader = 'varying vec2 terrainXZ;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      vec2 p = terrainXZ;
+      float r = length(p);
+      ${plaza ? `
+        float trail = min(min(abs(p.x),abs(p.y)),abs(r-.184));
+        float edge = max(.00045,fwidth(trail));
+        vec3 gravel = mix(vec3(.58,.51,.39),vec3(.82,.76,.63),smoothstep(.010,.012,trail));
+        diffuseColor.rgb = mix(diffuseColor.rgb,gravel,
+          (1.-smoothstep(.013-edge,.013+edge,trail))*(1.-smoothstep(.36,.48,r)));` : ''}
+      float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
+      float grit = fract(sin(dot(floor(p*680.),vec2(13.14,94.23)))*1635.51)-.5;
+      diffuseColor.rgb *= .98 + .042*detail + .14*grit*(1.-smoothstep(.0004,.002,length(fwidth(p))));`);
+  };
+  ground.receiveShadow = true;
+  group.add(ground);
+
+  const time = { value: 0 };
+  if (sea) {
+    const water = new THREE.MeshStandardMaterial({
+      color: canyon ? 0x29acb1 : biome === 'island' || modelId === 'ha_long_bay' ? 0x1aabb2 : 0x217fa6,
+      roughness: 0.26, metalness: 0.12
+    });
+    water.onBeforeCompile = shader => {
+      shader.uniforms.waveTime = time;
+      shader.vertexShader = 'varying vec2 seaUV;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nseaUV = position.xy;');
+      shader.fragmentShader = 'uniform float waveTime; varying vec2 seaUV;\n' + shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec2 q = seaUV * 80.;
+        float wave = sin(q.y * 2.8 + 2. * sin(q.x * .48 + waveTime) + waveTime);
+        float ripple = sin(q.y * 4. - q.x + 1.4 * waveTime + 1.7 * cos(q.x * 1.6));
+        float vis = 1. - smoothstep(.6, 2.6, length(fwidth(q)));
+        vec3 perturb = vec3(.042 * ripple, 0., .07 * wave + .036 * ripple);
+        normal = normalize(normal + mat3(viewMatrix) * perturb * vis);
+        float sheen = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 3.);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.64,.84,.94), sheen * .65);
+        diffuseColor.rgb += vis * smoothstep(1.67, 2., wave + ripple) * .11;`);
+    };
+    const lake = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), water);
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.y = canyon ? 0.0136 : seaLevel;
+    lake.receiveShadow = true;
+    group.add(lake);
+  }
+
+  // Scatter repeated geometry as instances, with individual scales and tints.
+  const kinds = new Map();
+  const dummy = new THREE.Object3D();
+  function put(kind, color, x, y, z, w, h, d, yaw = 0) {
+    dummy.position.set(x, y, z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.set(w, h, d);
+    dummy.updateMatrix();
+    if (!kinds.has(kind)) kinds.set(kind, []);
+    kinds.get(kind).push([dummy.matrix.clone(), new THREE.Color(color)]);
+  }
+
+  const pines = mountain || /boreal/.test(biome) || modelId === 'coastal_dunes';
+  const greens = savanna ? [0x6d803f, 0x7f8b36, 0x455c2a] :
+    [0x254c3a, 0x346d42, 0x579348, 0x437652, 0x719e4a];
+  const pick = list => list[Math.floor(random() * list.length)];
+  for (let i = 0; i < 850; i++) {
+    const a = random() * Math.PI * 2, r = 0.186 + random() ** 1.55 * 1.57;
+    const x = sin(a) * r, z = cos(a) * r, y = height(x, z);
+    if (sea && y < seaLevel + 0.008) continue;
+    if (r < 0.35 && (abs(x) < 0.077 || abs(z) < 0.063 || r < 0.207)) continue;
+    const size = (0.005 + 0.012 * random()) * smoothstep(r, 0.14, 0.32);
+    if (dry || polar || y > 0.215 || (mountain && random() < 0.21)) {
+      put('rock', dry ? pick([0xae6d46, 0xc27b4a, 0xe9bf83]) : y > 0.31 || polar ? 0xe9f6ff : 0x78808a,
+        x, y, z, size * 1.52, size * (0.56 + random()), size, a);
+    } else if (!(town && r > 0.32) && (!savanna || random() < 0.27)) {
+      const h = size * (savanna ? 1.65 : 2.15);
+      put('trunk', 0x60432c, x, y + h * 0.32, z, size * 0.17, h, size * 0.17);
+      if (pines) {
+        put('pine', 0x1e483a, x, y + h * 0.72, z, size * 0.72, h * 1.13, size * 0.72);
+        put('pine', 0x34684c, x, y + h * 1.06, z, size * 0.5, h, size * 0.5);
+      } else {
+        const w = savanna ? 1.55 : 1;
+        put('crown', pick(greens), x, y + h, z, size * w, size / w, size * w, a);
+        put('crown', pick(greens), x + size * 0.6, y + h * 0.89, z, size * 0.74, size * 0.63, size * 0.76, a);
+      }
+    }
+  }
+
+  if (town) {
+    const walls = /Chefchaouen/.test(landmark.name) ? [0x7099bd, 0x467db9, 0xaccfdd, 0xf3f1dd] :
+      adobe ? (port ? [0xf6e8cb, 0xe4d4b8, 0xeee5d7] : [0xc08157, 0xd59f74, 0xb77050, 0xe8c59a]) :
+      [0xb5856a, 0xd0b796, 0xe4d8bd, 0x9dabb0, 0xe0b785];
+    const roofs = [0x81503f, 0x4f6170, 0xa95839, 0x586269];
+    const modern = /skyline|sydney|burj|petronas|marina_bay/.test(modelId);
+    for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
+      if (i % 5 === 0 || j % 4 === 0) continue;
+      const x = i * 0.061 + (adobe ? 0.047 * sin(j * 0.45 + phase) : 0);
+      const z = j * 0.061 + (adobe ? 0.029 * cos(i * 0.54 - phase) : 0);
+      const r = hypot(x, z);
+      if (r < 0.36 || random() < (adobe && savanna ? 0.63 : 0.14)) continue;
+      const y = height(x, z);
+      if (coast && (y < seaLevel + 0.014 || height(x - 0.023, z) < seaLevel ||
+          height(x + 0.023, z) < seaLevel || height(x, z - 0.023) < seaLevel || height(x, z + 0.023) < seaLevel)) continue;
+      const w = 0.035 + 0.015 * random();
+      const rise = modern ? 0.135 : adobe ? (country.iso2 === 'YE' ? 0.089 : 0.028) : 0.052;
+      const h = (0.026 + random() * rise) * min(1, r * 1.65);
+      put('block', pick(walls), x, y + (h - 0.045) / 2, z, w, h + 0.045, w);
+      if (adobe) {
+        put('terrace', 0xeace9d, x, y + h, z, w + 0.002, 0.003, w + 0.002);
+        if (random() < 0.49) put('block', pick(walls), x - w * 0.19, y + h + 0.009, z, w * 0.54, 0.018, w * 0.81);
+        continue;
+      } else if (modern && h > 0.065) {
+        put('block', 0x8298a3, x, y + h + 0.005, z, w * 0.84, 0.01, w * 0.84);
+      } else {
+        put('roof', pick(roofs), x, y + h + 0.007, z, w * 0.79, 0.016, w * 0.79, Math.PI / 4);
+      }
+      if (random() < 0.48) put('chimney', 0x7c6859, x + 0.012, y + h + 0.013, z, 0.005, 0.021, 0.005);
+    }
+  }
+
+  for (const [kind, parts] of kinds) {
+    const geometry = kind === 'pine' ? new THREE.ConeGeometry(1, 1, 7) :
+      kind === 'roof' ? new THREE.CylinderGeometry(0.33, 1, 1, 4) :
+      kind === 'rock' || kind === 'crown' ? new THREE.IcosahedronGeometry(1, 0) :
+      new THREE.BoxGeometry();
+    const material = new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.89 });
+    if (kind === 'block') {
+      // Scale the window grid with the building. Only the lit panes emit at night.
+      material.onBeforeCompile = shader => {
+        shader.uniforms.lit = windows;
+        shader.vertexShader = 'varying vec3 facade;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>', `#include <begin_vertex>
+          facade = vec3(uv.x*4., (uv.y-1.)*length(instanceMatrix[1].xyz)*87., instanceMatrix[3].x*41.);`);
+        shader.fragmentShader = 'varying vec3 facade; uniform float lit;\n' + shader.fragmentShader.replace(
+          '#include <color_fragment>', `#include <color_fragment>
+          vec2 grid = abs(fract(facade.xy)-.5);
+          vec2 aa = min(fwidth(facade.xy),vec2(.22));
+          vec2 pane = 1.-smoothstep(vec2(.2,.25)-aa,vec2(.2,.25)+aa,grid);
+          float mask = pane.x*pane.y;
+          diffuseColor.rgb *= 1.-.76*mask;
+          float on = step(.52,fract(sin(dot(floor(facade),vec3(3.71,14.13,51.25)))*234.87));
+          totalEmissiveRadiance += mask*on*lit*vec3(1.,.54,.19);`);
+      };
+    }
+    const mesh = new THREE.InstancedMesh(geometry, material, parts.length);
+    parts.forEach(([matrix, color], i) => { mesh.setMatrixAt(i, matrix); mesh.setColorAt(i, color); });
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
+  const birds = mountain || dry ? null : makeFlock();
+  if (birds) group.add(birds.flock);
+  return { group, update(seconds, night) {
+    if (birds) {
+      birds.flock.visible = !night;
+      if (!night) birds.fly(seconds);
+    }
+    time.value = seconds;
+    windows.value = Number(night);
+  }};
+}

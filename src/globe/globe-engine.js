@@ -5059,6 +5059,13 @@ export class GlobeEngine {
     this._externalFrameHook = typeof fn === 'function' ? fn : null;
   }
 
+  // A full-screen landmark temporarily owns the existing context and frame
+  // loop. The voyage camera, simulation and controls resume at the same pose.
+  setLandmarkPresentation(draw) {
+    this._landmarkPresentation = draw;
+    this.resize();
+  }
+
   /**
    * Override the orbital camera with an exact 3D pose (position, target, up) using zero per-frame allocations.
    * Keeps camLat, camLon, camDist synchronized so LabelEngine LOD, uCloseDetail, clouds, and sun respond smoothly.
@@ -7021,6 +7028,10 @@ export class GlobeEngine {
   _renderFrame(nowMs) {
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this._lastFrameMs) / 1000));
     this._lastFrameMs = nowMs;
+    if (this._landmarkPresentation) {
+      this._landmarkPresentation(this.renderer, dt);
+      return;
+    }
     this._elapsedSec += dt;
 
     // Rolling FPS calculation (updated every ~500ms)
@@ -7546,7 +7557,7 @@ export class GlobeEngine {
     const rect = this.containerEl?.getBoundingClientRect?.();
     const w = Math.max(1, Math.round(rect?.width || window.innerWidth || 1280));
     const h = Math.max(1, Math.round(rect?.height || window.innerHeight || 800));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this._landmarkPresentation ? 1.35 : 2);
     const canvasDom = this.renderer.domElement;
     const targetCanvasW = Math.round(w * dpr);
     const targetCanvasH = Math.round(h * dpr);
