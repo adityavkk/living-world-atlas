@@ -10,7 +10,7 @@ const views = [
  ['Kronborg Castle',.373,.226,-.218,.004,.063,.04],
  ['Gravensteen Castle',.373,.195,.71,.037,.055,.019],
  ['Gauja National Park',.645,.276,1.78,-.067,.019,-.182],
- ['Mir Castle Complex',.416,.178,-3.04,.009,.031,-.114],
+ ['Mir Castle Complex',.454,.169,-3.02,-.039,.031,-.108],
  ['Malbork Teutonic',.588,.265,-1.12,-.02,.067,.074],
  ['Royal Hill of Ambohimanga',.304,.67,-.34,0,.062,.025],
  ['Odesa Opera Theatre',.598,.37,.31,.024,.036,.073],
@@ -113,8 +113,8 @@ export function alternateView(model, land, focusHeight, focusZ) {
 export function riverFraming(aspect, scenic) {
   const t = Math.min(1, Math.max(0, (1.31 - aspect) / .77));
   if (scenic) return {
-    ...scenic, x: scenic.x + (-.143 - scenic.x) * t, z: scenic.z + .099 * t,
-    pitch: scenic.pitch + .134 * t, yaw: scenic.yaw + (-1.87 - scenic.yaw) * t,
+    ...scenic, x: scenic.x + (-.231 - scenic.x) * t, z: scenic.z + .026 * t,
+    y: scenic.y - .022*t, pitch: scenic.pitch + .432 * t, yaw: scenic.yaw + (-1.946 - scenic.yaw) * t,
     distance: Math.max(scenic.distance, Math.min(1.14, 1.044 / aspect))
   };
   return { x: -.05 - .151 * t, bearingOffset: -.695 * t, distance: Math.max(.731, Math.min(1.14, .96 / aspect)) };

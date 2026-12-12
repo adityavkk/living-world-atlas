@@ -23,6 +23,7 @@ export function forestTerrain(ctx, id) {
     addRelief(ctx,profile,x/1000,z/1000,r/1000,h/1000,(x+z)*0.028,stone,cap);
   }
   function river(bends,width,beach=false) {
+    const start=ctx.group.children.length;
     const n=ctx.hi?32:16;
     const surface=terrainStrips(ctx,'forest-river-'+id+'-'+section+++'-'+n);
     let prev;
@@ -41,6 +42,9 @@ export function forestTerrain(ctx, id) {
       prev=row;
     }
     surface.finish();
+    const rivers=ctx.group.userData.rivers??=[];
+    rivers.push({bends,width,beach});
+    for (const part of ctx.group.children.slice(start)) part.userData.riverbed=true;
   }
   function pool(x,z,w,d,water='turquoise') {
     oval(x,z,12,w+6,d+6,4,'sandLight');

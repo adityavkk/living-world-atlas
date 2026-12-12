@@ -1,6 +1,7 @@
 import { LatheGeometry, Vector2 } from 'three';
 import { addCyl, attachMesh } from './primitives.js';
 import { waterside } from './waterside-parts.js';
+import { terrainStrips } from './nature-relief.js';
 import { profileSurface } from './volcanic-profiles.js';
 
 const sites=[
@@ -19,6 +20,46 @@ const basins={
     [43,58,56,14],[-12,95,31,11],[78,13,21,13]]
 };
 
+// Erosion follows vertical joints, splitting the sandstone into fins
+// with rounded caps above a skirt of windblown sand.
+const fins=[[-79,-26,37,68,83],[-50,-39,30,66,106],[-47,5,23,43,68],
+  [26,-67,46,41,65],[64,-49,43,61,83],[90,-8,30,46,53],[64,9,23,43,39]];
+function rum(x,z) {
+  let h=0;
+  for(const [u,v,w,d,k] of fins){
+    const a=(x-u+.14*(z-v))/w,b=(z-v)/d;
+    const angle=atan2(b,a);
+    const r=hypot(a,b)*(1+.071*sin(6*angle)+.042*cos(11*angle+u));
+    const joints=abs(sin(.19*x+.056*z+.43*sin(.1*z)));
+    const cap=.84+.14*joints+.044*cos(.21*z);
+    const wall=1-fade((r+.071*(1-joints)-.47)/.43);
+    h=max(h,k*(wall*cap*.81+.24*max(0,1.3-r)**1.6));
+  }
+  return 4+h+7*hill((x+26)/69,(z-72+13*sin(.04*x))/17)+1.5*sin(.067*x+.05*z);
+}
+
+// A freestanding rock bridge with a wind-cut undercroft. Each section
+// thins towards the span and flares out where it meets the sand.
+function rockBridge(ctx){
+  const skin=terrainStrips(ctx,'rumBridge'+ctx.hi);
+  const steps=ctx.hi?44:22;
+  let last;
+  for(let i=0;i<=steps;i++){
+    const t=2*i/steps-1,x=37+43*t,z=55-10*t+2*sin(6*t);
+    const top=55-8*t*t+2*sin(6*t)+sin(21*t)-36*fade((abs(t)-.74)/.26);
+    const foot=12+34*(1-fade((abs(t)-.29)/.37));
+    const row=[];
+    for(let j=0;j<=16;j++){
+      const a=j*PI/8;
+      const depth=(8+7*abs(t))*(1+.09*cos(4*a+4*t)+.07*sin(19*t));
+      row.push([x/1000,(foot+(top-foot)*(.5+.5*cos(a)))/1000,(z+depth*sin(a))/1000]);
+    }
+    skin.join(last,row,Array(16).fill('roseStone'));
+    last=row;
+  }
+  skin.finish();
+}
+
 export function drylandProfile(ctx) {
   const id=sites.find(([match])=>match.test(ctx.landmark?.name))?.[1];
   if(!id)return false;
@@ -34,13 +75,13 @@ export function drylandProfile(ctx) {
     return r+.033*ripple(x,z);
   }
   const scarps={
-    rum:[[-65,-16,45,67,111],[51,-48,64,45,81],[83,32,31,37,56]],
     tsodilo:[[-67,2,35,62,65],[-17,-35,42,51,106],[50,-42,25,39,54],[75,23,24,30,36]],
     tassili:[[-85,-20,22,55,89],[-43,-37,22,45,111],[1,-58,23,47,99],
       [47,-27,18,58,88],[86,-12,23,56,74],[-43,49,16,22,49]]
   };
   function terrain(x,z) {
     const n=ripple(x,z),ridge=sin(x*.062-z*.017);
+    if(id==='rum')return rum(x,z);
     if(scarps[id]){
       let h=0;
       for(const [u,v,w,d,k] of scarps[id]){
@@ -65,7 +106,14 @@ export function drylandProfile(ctx) {
       const cliff=id==='ahsa'?105:id==='ain'?55:41;
       return 5+cliff*fade((-z+11*n-16+16*ridge)/33)*(1-fade((-z-58)/63))*(.8+.09*n);
     }
-    if(id==='alma')return 2+54*fade((-z+8*ridge-30)/45)*(.76+.23*ridge+.08*n);
+    if(id==='alma'){
+      const u=x-25,v=z+72,r=hypot(u,v*1.18),a=atan2(v,u);
+      const rib=sin(9*a+.028*r)+.43*sin(19*a);
+      const flank=max(0,1-max(0,r-10)/79)**1.84;
+      const cone=flank*(78+rib*4*fade(r/12))-10*hill(u/6,v/5);
+      const foothills=32*hill((x+58)/48,(z+77)/35)+21*hill((x-81)/35,(z+49)/31);
+      return 16+.54*n+(foothills+cone+2*n)*fade((-z-5)/36);
+    }
     if(id==='siwa')return 4+39*hill((x-10)/50,(z+43)/45)+8*hill((x+81)/47,(z+63)/41);
     // Interlocking dunes. Asymmetric slip faces steepen to a narrow
     // scalloped crest, leaving smooth windward slopes between them.
@@ -84,14 +132,15 @@ export function drylandProfile(ctx) {
     return pools.length?3+(y-3)*fade((water(x,z)-1)/.54):y;
   }
   const ground=profileSurface(ctx,id,field,(x,y,z,up)=>{
+    if(id==='rum'||id==='alma')return 'bedrock';
     const n=ripple(x,z),r=water(x,z);
     if(r<1)return r>.75?'turquoise':id==='ounianga'&&x*z<0?'emerald':'oceanDeep';
     if(r<1.16)return id==='siwa'?'saltCrust':'sandLight';
     if(oasis&&z>-16+6*n&&hypot(x,z)<106+7*n&&y<24&&id!=='liwa'&&id!=='erg'&&id!=='ounianga'&&id!=='ubari')return n>-.7?'olive':'emeraldLt';
     if(id==='erg'||id==='liwa'||id==='ubari')return y<22?'sandLight':'sandstone';
     if(id==='ahsa'||id==='dhofar')return y>69?'limestone':y>27?'travertine':'sandLight';
-    if(id==='lua'||id==='bayanzag'||id==='rum'||id==='tassili'||id==='ramon'){
-      if(y<21)return id==='rum'?'roseStone':'sandLight';
+    if(id==='lua'||id==='bayanzag'||id==='tassili'||id==='ramon'){
+      if(y<21)return 'sandLight';
       const t=sin(.25*y+.02*x+.007*z)+.23*n;
       return up>.8?'ochrePlaza':t>.75?'sandstone':t<-.24?'terracotta':'roseStone';
     }
@@ -158,21 +207,7 @@ export function drylandProfile(ctx) {
       for(let j=0;j<8;j++)p.slab(x+9*cos(j*PI/4),26+9*sin(j*PI/4),y+27,3,3,4,'adobe');
     }
   }
-  if(id==='alma'){
-    // Radio dishes on individual azimuth mounts. A closed paraboloid
-    // gives both the reflector and the shaded back a visible surface.
-    for(let i=0;i<(ctx.hi?66:18);i++){
-      const a=i*2.4,r=97*Math.sqrt((i+.5)/66);
-      const x=r*cos(a),z=32+.52*r*sin(a),y=ground(x,z),s=z>45?1.17:.79;
-      p.round(x,z,y-1,2,10*s,'steel',3.5);
-      attachMesh(ctx,'almaDish',()=>{
-        const profile=[[.1,0],[4,1],[7,3.6],[7,4.1],[4,1.7],[.1,.5]];
-        const dish=new LatheGeometry(profile.map(([u,v])=>new Vector2(u/1000,v/1000)),ctx.hi?12:8);
-        dish.normalizeNormals();
-        return dish;
-      },'marbleWarm',x/1000,(y-1+10*s)/1000,z/1000,.62,.45,0,s,s,s);
-    }
-  }
+  if(id==='alma')observatory(ctx,p,ground);
   // A broken limestone enclosure above the frankincense groves.
   if(id==='dhofar'){
     for(const s of [-1,1])for(let i=-4;i<=4;i++) {
@@ -210,10 +245,59 @@ export function drylandProfile(ctx) {
     const x=93*cos(i*2.4),z=58+17*sin(i*4);
     p.tree(x,z,ground(x,z)-1,'acacia',.26+.13*(1+sin(i)));
   }
-  if(!oasis&&id!=='alma')for(let i=0;i<32;i++){
+  if(id==='rum')rockBridge(ctx);
+  if(!oasis&&id!=='alma'&&id!=='rum')for(let i=0;i<32;i++){
     const x=93*sin(i*2.4),z=51+27*cos(i*1.81),y=ground(x,z);
     if(y<16)continue;
     p.rock(x,z,y-1,4+i%6,4,2+i%5,id==='bayanzag'?'terracotta':'sandstone');
   }
   return true;
+}
+
+// A representative part of the array. Each telescope tracks the same
+// patch of sky, with its quadrupod and subreflector on the optical axis.
+function observatory(ctx,p,ground) {
+  const stations=[[-92,9],[-53,-9],[-12,3],[36,-5],[87,5],
+    [-82,58],[-42,39],[5,48],[52,38],[90,58],[-24,88],[29,86]];
+  const paths=terrainStrips(ctx,'almaRoad'+ctx.hi);
+  function road(x,z,u,v) {
+    const d=hypot(u-x,v-z),dx=1.6*(v-z)/d,dz=1.6*(x-u)/d;
+    const steps=Math.ceil(d/3);
+    let prev;
+    for(let i=0;i<=steps;i++){
+      const row=[1,-1].map(side=>{
+        const a=x+(u-x)*i/steps+side*dx,b=z+(v-z)*i/steps+side*dz;
+        return [a/1000,(ground(a,b)+.34)/1000,b/1000];
+      });
+      paths.join(prev,row,['travertine']);
+      prev=row;
+    }
+  }
+  road(-116,24,116,24);
+  road(5,24,5,115);
+  for(const [x,z] of stations){
+    if(z>75)road(5,z,x,z);
+    else road(x,24,x,z);
+    const y=ground(x,z),tilt=.86;
+    p.round(x,z,y-1.2,8,2,'graniteLt',9);
+    p.round(x,z,y+.8,5,2,'ironDark');
+    p.round(x,z,y+2.8,4.3,5,'whitewash',5);
+    for(const sign of [-1,1]){
+      p.truss([x+3*sign,z,y+6],[x+4*sign,z,y+15],2.1,4,'titanium');
+    }
+    p.truss([x-5,z,y+14],[x+5,z,y+14],3,3,'ironDark');
+    p.slab(x,z,y+13,6,6,4,'steel');
+    const point=(u,v,h)=>[x+u,z+v*cos(tilt)+h*sin(tilt),y+14+h*cos(tilt)-v*sin(tilt)];
+    attachMesh(ctx,'almaDish'+ctx.hi,()=>{
+      const profile=[[0,1],[4,1.5],[8,2.8],[12,5.2],[12,5.9],[9,4.15],[6,2.9],[3,2.15],[0,1.9]];
+      return new LatheGeometry(profile.map(([r,h])=>new Vector2(r/1000,h/1000)),ctx.hi?32:14);
+    },'whitewash',x/1000,(y+14)/1000,z/1000,tilt);
+    for(let i=0;i<4;i++){
+      const a=PI*(i*.5+.25);
+      p.truss(point(10*cos(a),10*sin(a),4.7),point(0,0,12),.54,.54,'ironDark');
+      if(ctx.hi)p.truss(point(11*cos(a),11*sin(a),4.5),point(0,0,0),1,1,'steel');
+    }
+    p.oval(...point(0,0,12),1.32,1.22,1.22,'steel');
+  }
+  paths.finish();
 }

@@ -233,7 +233,7 @@ export function castleGrounds(name,level){
         const a=(j-19)*.043, x=.32*sin(a),z=-.139+.053*a*a;
         const b=a+.043,u=.32*sin(b),v=-.139+.053*b*b;
         beam(x,z,height(x,z)-.004,u,v,height(u,v)-.004,.011,0xc9ac79);
-        if(j%3===1 && abs(x)>.114)lime(x,z-.013,j,1.17);
+        if(j%3===1 && x>.114)lime(x,z-.013,j,1.17);
         if(j%6===0)lamp(x,z+.01);
       }
       const x=-.239,z=-.079,y=height(x,z);
@@ -263,7 +263,7 @@ export function castleGrounds(name,level){
       const r=(red||id==='gauja'?.169:.267)+.975*noise(i)**1.42;
       const x=r*cos(i*2.4),z=r*sin(i*2.4);
       const y=height(x,z);
-      if(id==='mir' && x<-.185 && z<0 && z>-.12 || id==='sound' && r<.51 ||
+      if(id==='mir' && x<-.125 && z<0 && z>-.33 || id==='sound' && r<.51 ||
         id==='nogat' && z>-.222 && z<.51 && x>-.24 && x<.285) continue;
       if((sea&&y<datum+.004) || abs(x)<.048 && z>0 || (z<-.251 && z>-.62 && abs(x)<.49 && id!=='gauja' && id!=='mir' && !red))continue;
       if(id==='gauja' && z<-.11 && (abs(y-height(x,z-.012))>.009 || abs(y-height(x,z+.01))>.01))continue;

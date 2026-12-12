@@ -16,12 +16,13 @@ export class WaterMirror {
     const y = lake.position.y;
     blend.value = 0;
     if (!level || camera.position.y <= y+.001) return;
-    // Small calm ponds retain a reflection at the lowest quality. The
-    // silhouette remains legible even on a quarter-resolution target.
-    const width = level === 1 ? 256 : 512;
+    // Flat water exposes every step along a roof silhouette. Match the
+    // viewport aspect and reserve a larger target for still ponds only.
+    const width = surface.calm ? (level === 1 ? 768 : 1280) : level === 1 ? 256 : 512;
+    const height = surface.calm ? Math.min(1280,Math.round(width/camera.aspect)) : width*5/8;
     const mirror = this.camera;
-    const target = this.target ??= new WebGLRenderTarget(width, width*5/8);
-    target.setSize(width,width*5/8);
+    const target = this.target ??= new WebGLRenderTarget(width, height);
+    target.setSize(width,height);
     mirror.copy(camera, false);
     mirror.position.y = 2*y - camera.position.y;
     camera.getWorldDirection(this.forward);
@@ -97,10 +98,15 @@ export function waterShader(shader, surface, time) {
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
     vec4 projected=mirrorMatrix*vec4(waterPoint,1.);
     vec2 uvMirror=.5+.5*projected.xy/max(.0001,projected.w);
-    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis*${surface.calm ? '.085' : '1.'};
+    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis*${surface.calm ? '.16' : '1.'};
     vec2 mask=smoothstep(vec2(0.),vec2(.039),min(uvMirror,1.-uvMirror));
     float fresnel=mirrorBlend*mask.x*mask.y*${surface.calm ? '(.63+.29*sheen)' : '(.24+.49*sheen)'};
     vec3 image=texture2D(mirrorMap,uvMirror).rgb;
+    ${surface.calm ? `
+    // A slight vertical spread follows the pond ripples at grazing angles.
+    vec2 spread = vec2(0., .00086 + .00038 * wave);
+    image = .5 * image + .25 * (texture2D(mirrorMap,uvMirror-spread).rgb +
+      texture2D(mirrorMap,uvMirror+spread).rgb);` : ''}
     outgoingLight=mix(outgoingLight,image*vec3(.81,.93,1.),fresnel);
     #include <opaque_fragment>
   `);

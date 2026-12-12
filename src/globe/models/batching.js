@@ -14,7 +14,10 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true, packFinis
 
   const posOut = new Float32Array(totalVerts * 3);
   const normOut = new Float32Array(totalVerts * 3);
-  const colOut = vertexColors ? new Float32Array(totalVerts * 3) : null;
+  // A material batch already supplies its base colour. In that case
+  // preserve only the authored per-vertex tint, including indexed meshes.
+  const painted = !vertexColors && meshes.some(mesh=>mesh.geometry?.attributes.color);
+  const colOut = vertexColors || painted ? new Float32Array(totalVerts * 3) : null;
   // The opaque globe batch keeps the two PBR coefficients in two bytes per vertex.
   const finish = packFinish ? new Uint8Array(totalVerts * 2) : null;
   const vPos = new THREE.Vector3();
@@ -33,7 +36,8 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true, packFinis
     const idxAttr = g.index;
     const count = idxAttr ? idxAttr.count : posAttr.count;
     const mat = mesh.material;
-    const col = mat?.color || { r: 0.85, g: 0.82, b: 0.76 };
+    const tint = g.attributes.color;
+    const col = !vertexColors ? { r: 1, g: 1, b: 1 } : mat?.color || { r: 0.85, g: 0.82, b: 0.76 };
     const cr = col.r;
     const cg = col.g;
     const cb = col.b;
@@ -59,9 +63,9 @@ export function mergeMeshBucketToGeometry(meshes, vertexColors = true, packFinis
         normOut[o + 1] = vNorm.y;
         normOut[o + 2] = vNorm.z;
         if (colOut) {
-          colOut[o] = cr;
-          colOut[o + 1] = cg;
-          colOut[o + 2] = cb;
+          colOut[o] = tint ? cr * tint.getX(vi) : cr;
+          colOut[o + 1] = tint ? cg * tint.getY(vi) : cg;
+          colOut[o + 2] = tint ? cb * tint.getZ(vi) : cb;
         }
         if (finish) {
           finish[cursor * 2] = roughness;

@@ -1,3 +1,4 @@
+import { Color, Float32BufferAttribute } from 'three';
 import { addCyl } from './primitives.js';
 import { drawSurface } from './alpine-terrain.js';
 import { waterside } from './waterside-parts.js';
@@ -7,10 +8,45 @@ const {sin,cos,exp,sqrt,abs,min,max,hypot,atan2,floor}=Math;
 const smooth=t=>t<0?0:t>1?1:t*t*(3-2*t);
 const hill=(x,z)=>exp(-x*x-z*z);
 
+// Continuous elevation and slope tints keep long cliff faces free of
+// hard triangle-sized color changes. The neutral finishes supply grain.
+const tints={
+  rum:[0xd79157,0xa85234,0xe19561],
+  alma:[0xc6a175,0x8c6252,0xb49283],
+  pitons:[0x618c48,0x205441,0x736e58],
+  virunga:[0x729453,0x265c40,0x756d60]
+};
+function tintSurface(geometry,id) {
+  if(geometry.attributes.color)return;
+  const [base,wall,crest]=tints[id].map(c=>new Color(c)),c=new Color();
+  const {position,normal}=geometry.attributes;
+  const color=new Float32BufferAttribute(new Float32Array(position.count*3),3);
+  for(let i=0;i<position.count;i++){
+    const x=1000*position.getX(i),y=1000*position.getY(i),z=1000*position.getZ(i);
+    const slope=1-normal.getY(i);
+    const n=sin(.09*x+.06*z)+.5*cos(.24*z-.13*x);
+    if(id==='rum'){
+      const bed=y+.07*x+2*n;
+      c.copy(base).lerp(wall,smooth((y-23)/21))
+        .lerp(crest,.49*smooth((bed-61)/42)+.13*sin(.36*bed)+.14);
+    }else if(id==='alma'){
+      c.copy(base).lerp(wall,smooth((y-34)/34)).lerp(crest,smooth((y-66+5*n)/26));
+    }else{
+      c.copy(base).lerp(wall,smooth((y-13)/37)*.72+.23*slope);
+      const exposed=id==='pitons'?smooth((slope-.66)/.17):smooth((y-74+5*n)/36);
+      c.lerp(crest,exposed*.83);
+    }
+    c.multiplyScalar(1+.05*n);
+    color.setXYZ(i,c.r,c.g,c.b);
+  }
+  geometry.setAttribute('color',color);
+}
+
 // The grid follows the perimeter. Use the same triangle diagonal as
 // drawSurface when seating small features on the ravines and shoulders.
 export function profileSurface(ctx,id,field,finish,level=12) {
-  const n=ctx.hi?72:36,grid=[];
+  const detailed=!!tints[id];
+  const n=ctx.hi?(detailed?128:72):36,grid=[];
   for(let i=0;i<=n;i++) {
     const x=284*(i/n-.5),w=sqrt(144**2-x*x),col=[];
     for(let j=0;j<=n;j++) {
@@ -19,7 +55,11 @@ export function profileSurface(ctx,id,field,finish,level=12) {
     }
     grid.push(col);
   }
-  drawSurface(ctx,'atlasProfile'+id+n,grid,finish,.23);
+  const start=ctx.group.children.length;
+  drawSurface(ctx,'atlasProfile'+id+n,grid,finish,detailed?.12:.23);
+  if(detailed)for(const mesh of ctx.group.children.slice(start)){
+    if(mesh.material.name==='bedrock'||mesh.material.name==='scrub')tintSurface(mesh.geometry,id);
+  }
   return (x,z)=>{
     const u=(x/284+.5)*n,i=max(0,min(n-1,floor(u))),t=u-i;
     const w=(1-t)*grid[i][n][2]+t*grid[i+1][n][2];
@@ -38,8 +78,35 @@ const cones=[
 
 // Karisimbi through Muhabura. The lower foreground cones have notched
 // rims and share a saddle with the higher mountain range behind them.
-const chain=[[-95,-30,47,53,80],[-47,-52,55,58,119],[-10,-13,46,57,84],
-  [41,-48,46,54,96],[87,-14,52,65,104]];
+const chain=[[-91,-21,59,63,48,.21],[-51,-57,83,79,96,.17],[-6,-5,77,74,64,.32],
+  [31,-70,63,57,72,.24],[74,-24,70,86,78,.23]];
+
+// A broad, ribbed apron surrounds each summit. The windward lip
+// drops into the crater, exposing its inner wall from the valley.
+function virunga(x,z) {
+  let h=0;
+  for(const [cx,cz,w,d,rise,rim] of chain) {
+    const u=(x-cx)/w,v=(z-cz)/d,b=atan2(v,u),t=hypot(u,v);
+    const rib=sin(6*b+.85*t)+.5*sin(b*13-2*t)+.23*cos(23*b+t);
+    const r=t*(1+.052*rib+.045*cos(3*b));
+    const crest=1+(.022*rib-.055*sin(b))*smooth(t/rim);
+    const flank=crest*max(0,1-max(0,r-rim))**1.62;
+    const bowl=(.65-1.2*rim)*.46*smooth((rim-r)/(.62*rim));
+    const height=rise*(flank-bowl)*(.91+.09*smooth(t/rim));
+    const join=max(0,10-abs(h-height));
+    h=max(h,height)+join*join/40;
+  }
+  return 6+h+12*hill(x/112,(z+34)/68);
+}
+
+// The two lava domes have different crest lengths and leaning axes.
+// Buttresses fan apart down the seaward cliffs.
+function piton(x,z,w,d,lean) {
+  const u=(x+lean*z)/w,v=z/d,r=hypot(u,v),a=atan2(v,u);
+  const ribs=.09*sin(4*a+r)+.055*sin(9*a-r*2)+.035*cos(16*a+r);
+  const radius=r*(1+ribs)+.08*sin(5*u+v)*sin(4*v);
+  return max(0,1-radius**1.64)**2.12;
+}
 
 export function volcanicProfileId(landmark) {
   return cones.find(([re])=>re.test(landmark?.name))?.[1];
@@ -56,25 +123,18 @@ export function volcanicProfile(ctx) {
     const n=wave(x,z),u=x+13,v=z+20,a=atan2(v,u),r=hypot(u,v);
     const flutes=cos(7*a+.022*r)+.47*sin(15*a-.031*r)+.18*sin(a*27);
     switch(id) {
-      case 'virunga': {
-        let h=0;
-        for(const [cx,cz,w,d,rise] of chain) {
-          const b=atan2(z-cz,x-cx),t=hypot((x-cx)/w,(z-cz)/d);
-          const rib=sin(6*b+.85*t)+.42*sin(b*13-2*t);
-          const flank=max(0,1-abs(t-.11)*.91+.052*rib*smooth(t*4));
-          h=max(h,rise*flank**1.43*(.88+.12*smooth(t/.13)));
-        }
-        return 7+h+(1.6*n+5*sin(x*.04+z*.06))*smooth((52-z)/35);
-      }
+      case 'virunga': return virunga(x,z)+n*1.3*smooth((65-z)/36);
       case 'mahe': {
         const ridge=98*hill((x+22)/53,(z+32-.21*x)/50)+55*hill((x-52)/42,(z+10)/47);
         const spur=39*hill((x+78)/32,(z-14)/62)+28*hill((x-62)/34,(z-48)/51);
         return ridge+spur+11*hill(x/114,(z+18)/88)+n*(2+.07*ridge)-6;
       }
       case 'pitons': {
-        const cone=(x,z,w)=>max(0,1-hypot(x,z)/w)**1.36;
-        return max(136*cone(x+43,z+19,78),113*cone(x-57,z+41,61))+
-          27*hill(x/89,(z+45)/42)+n*2-4;
+        const gros=114*piton(x+48,z+18,79,68,.36);
+        const petit=106*piton(x-59,z+38,49,68,-.28);
+        const shoulder=53*piton(x+76,z-6,57,54,.24)+39*piton(x-79,z+9,43,62,-.2);
+        const forest=28*hill(x/99,(z+49)/48)+17*hill((x+57)/50,(z-13)/51);
+        return hypot(gros,petit,shoulder)+forest-6+n*1.5;
       }
       case 'bioko':case 'fako': {
         const ridge=id==='fako'?83*hill((x+31)/99,(z+46+.37*x)/50):
@@ -111,12 +171,13 @@ export function volcanicProfile(ctx) {
     if(id==='nevis' && y>110 && up<.53)return 'granite';
     if(id==='mahe' && y>50 && (up<.45||n<-.72))return n<-.8?'graniteLt':'granite';
     if(id==='fako'&&y>71)return n<.23?'basalt':'volcanicAsh';
-    if(id==='virunga'&&z>49)return sin(.12*x+z*.033)*cos(.17*z-x*.025)>0?'olive':'emeraldLt';
+    if(id==='virunga'||id==='pitons')return 'scrub';
     return up<.44||n<-.83?'forestDark':n>.77?'emeraldLt':'emerald';
   }
   const ground=profileSurface(ctx,id,terrain,paint);
   for(let i=0;i<(ctx.hi?162:68);i++){
     const a=2.4*i,r=30+96*((i*.383)%1),x=cos(a)*r,z=sin(a)*r,y=ground(x,z);
+    if((id==='virunga'||id==='pitons')&&(y>58||abs(ground(x,z+2)-y)>2))continue;
     if(y<17||y>94||id==='soufriere'&&y>53||id==='virunga'&&z>49&&abs(x)<46)continue;
     if(island&&y<23&&i%3===1)p.tree(x,z,y-2,'palm',.27);
     else if(i%5===0)p.tree(x,z,y-2,'tropical',.22+.06*cos(i));
@@ -141,7 +202,7 @@ export function volcanicProfile(ctx) {
   }
   if(id==='mahe'||id==='pitons'||id==='fako'){
     p.canoe(-9,104,18,'vermilion');
-    for(let i=0;i<12;i++){
+    if(id!=='pitons')for(let i=0;i<12;i++){
       const x=48+i*5,z=63+12*sin(i*2.7);
       p.rock(x,z,max(11,ground(x,z))-1,8,6,5+i%4,'graniteLt');
     }

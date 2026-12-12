@@ -19,6 +19,15 @@ export function islandProfileId(country,landmark){
   return sites[country?.iso2]?.find(s=>name.startsWith(s));
 }
 
+// The scenic terrain and model share the same high-water contours.
+export function beachLine(id,u){
+  if(id==='lalomanu')return 6+59*u*u+3*sin(u*9);
+  if(id==='maracas bay')return 23+38*u*u;
+  if(id==='negril')return 27+24*cos(3*u);
+  if(id==='bahia de las aguilas')return 25+44*u*u;
+  return 17+31*u*u+9*sin(u*6);
+}
+
 export function islandProfile(ctx){
   const id=islandProfileId(ctx.country,ctx.landmark);
   if(!id)return false;
@@ -50,18 +59,19 @@ export function islandProfile(ctx){
     if(!bare)for(let i=0;i<(ctx.hi?28:11);i++){
       const a=i*2.4+phase,r=.23+.59*abs(sin(17*i));
       clump(x+w*(r*sin(a)+.24*(1-r)*sin(phase)),z+d*(r*cos(a)-.17*(1-r)),
-        14+h*(1.16-1.19*r),w*.175,d*.2,6+h*.125,i%3===0?woods:colour,a);
+        14+h*(1.16-1.19*r),w*(.112+.042*cos(i)),d*(.14+.05*sin(i)),4+h*(.08+.03*sin(i)),i%3===0?woods:colour,a);
     }
   }
   // A continuous beach with swash, high water mark and dry backshore.
   function beach(cx,span,curve,depth,back=leaf){
     sweep(ctx.hi?46:23,t=>{
-      const u=2*t-1,x=cx+u*span,z=curve(u),d=depth*(.04+.96*sqrt(1-u*u));
-      return [[x,z+4,8],[x,z,13],[x,z-d*.4,19],[x,z-d*.6,21],[x,z-d*.84,22],[x,z-d,8]];
+      const u=2*t-1,x=cx+u*span,z=curve(u),d=depth*(.26+.74*sqrt(1-u*u));
+      const taper=Math.min(1,(1-abs(u))*19);
+      return [[x,z+4,8],[x,z,10+3*taper],[x,z-d*.4,10+9*taper],[x,z-d*.6,10+11*taper],[x,z-d*.84,10+12*taper],[x,z-d,8]];
     },['saltMirror',ivory,sand,back,back]);
     for(let j=0;j<21;j++){
       const u=(j-10)/11,x=cx+span*u;
-      p.oval(x,curve(u)+2,12.7,span*.057,1.05+.48*sin(j),.89,foam,-Math.atan((curve(u+.02)-curve(u-.02))/(.04*span)));
+      p.oval(x,curve(u)+2,12.7,span*(.045+.016*cos(3*j)),.86+.48*sin(j),.89,foam,-Math.atan((curve(u+.02)-curve(u-.02))/(.04*span)));
     }
   }
   function sail(x,z,s,m){
@@ -90,25 +100,79 @@ export function islandProfile(ctx){
     }
   }
   if(id==='to-sua'){
-    // Deep, undercut lava throat with a low diving platform and long ladder.
-    sweep(ctx.hi?56:24,t=>{
-      const a=t*PI*2,w=.06*cos(7*a)+.02*sin(13*a),h=64-17*cos(a)+6*sin(a*5);
-      const at=(r,y)=>[sin(a)*r*(1+w),cos(a)*r*(.91+w),y];
-      return [at(135,7),at(117,h*.78),at(95,h),at(65,h*.96),at(58,h*.83),at(63,23),at(56,8)];
-    },[dark,leaf,'emeraldLt',woods,'volcanicAsh',dark]);
-    for(let i=0;i<31;i++){
-      const a=i*2.4,h=64-17*cos(a)+6*sin(a*5);
-      clump(79*sin(a),72*cos(a),h-1,12,10,9,i%2?leaf:woods,a);
-      if(i%3===0)p.tree(97*sin(a),87*cos(a),h-10,i%2?'tropical':'palm',.55);
-      if(i%2)clump(59*sin(a),52*cos(a),h*.73,4,4,12+7*sin(i),woods);
-    }
-    p.slab(0,-42,14,36,23,3,'woodWarm');
+    // A sunken pool in an undulating lava terrace. The coastal edge
+    // meets the landscape below the lawn on all sides.
+    const lip=a=>69-11*cos(a)+3*sin(5*a)+2*cos(9*a);
+    const rim=(a,r,h)=>{
+      const w=3.5*cos(7*a)+1.8*sin(13*a)+4*sin(3*a);
+      return [sin(a)*(r+w),cos(a)*(.94*r+w),h];
+    };
+    sweep(ctx.hi?88:44,t=>{
+      const a=t*PI*2,h=lip(a),at=(r,y)=>rim(a,r,y);
+      const arch=Math.sqrt(Math.max(0,1-((a-2.4)/.38)**2));
+      const sill=21+24*arch+2*sin(11*a);
+      return [at(141,7),at(133,51-12*cos(a)),at(113,63-11*cos(a)),
+        at(86,h-2),at(68,h),at(61,h-4),at(59,h-10),at(61,h-16),
+        at(58+sin(17*a),sill+5),at(57,sill),at(62+17*arch,sill-5),at(63+18*arch,7)];
+    },[dark,woods,'emeraldLt','emeraldLt',leaf,woods,dark,'volcanicAsh',dark,'archShadow','pitchTar']);
+    // A sheltered, brighter lens of water inside the shadowed undercut.
+    sweep(ctx.hi?60:30,t=>{
+      const a=2*PI*t;
+      return [rim(a,61,13),rim(a,49,13.6),[0,0,13.8]];
+    },['oceanDeep','turquoise']);
+    // Garden walk sweeps past the head of the stairs and out to the bluff.
+    const walk=(a,r)=>{
+      const d=r+6*sin(3*a);
+      return rim(a,d,lip(a)+.9-(d-68)/9);
+    };
+    sweep(ctx.hi?74:38,t=>{
+      const a=4.46*t-.56;
+      return [walk(a,80),walk(a,87)];
+    },['travertine'],false);
+    p.slab(0,-67,79,17,27,2,'woodWarm');
+    p.slab(0,-34,14,31,20,2,wood);
+    for(let j=0;j<7;j++)p.slab(0,-43+3*j,16,32,2.8,1,'woodWarm');
     for(const s of sides){
-      p.truss([s*6,-40,16],[s*6,-65,87],1.9,2,wood);
-      for(const u of sides)p.round(15*s,-42+8*u,10,1.3,5,wood);
+      p.truss([s*5,-31,16],[s*5,-55,86],1.8,2,wood);
+      for(const u of sides)p.round(13*s,-34+7*u,9,1.35,6,wood);
+      for(const z of [-56,-66,-77])p.round(8*s,z,80,.8,7,wood);
+      p.slab(8*s,-66,87,1.3,23,1.4,wood);
     }
-    for(let j=0;j<16;j++)p.slab(0,-40-1.5*j,19+4.25*j,12,2,1.3,'woodWarm');
-    for(const x of [-14,12])p.oval(x,20,12.9,9,1,.6,foam);
+    for(let j=0;j<17;j++)p.slab(0,-32-j*1.303,19+3.8*j,11,2,1.35,'woodWarm');
+    // Clusters of draping roots and spreading fern fronds at the lip.
+    for(let i=0;i<(ctx.hi?65:30);i++){
+      const a=(i*2.4)%(2*PI),h=lip(a);
+      if(abs(a-PI)<.21)continue;
+      const [x,z]=rim(a,64+4*sin(8*a),h);
+      const size=4+2*sin(i*4)+2*cos(5*a);
+      clump(x,z,h-3,5+size,5,size+3,i%3?woods:leaf,a);
+      if(i%3===0){
+        const end=rim(a+.04,56,h-17-size*2);
+        p.truss([x,z,h-2],end,1.4,1.7,woods);
+        clump(...end,2,2,4,leaf,a);
+      }
+      if(ctx.hi&&i%2===0)for(let j=0;j<7;j++){
+        const b=a+j*2.4;
+        const frond=clump(x+4*sin(b),z+4*cos(b),h+size,1.45,6,.9,j%3?leaf:'emeraldLt',b);
+        frond.rotation.order='YXZ';
+        frond.rotation.x=-.35-.25*sin(j);
+      }
+    }
+    for(const [a,scale] of [[-2.85,.6],[-2.54,.34],[-1.89,.48],[-1.67,.63],[-1.13,.38],[1.3,.43],[1.91,.64],[2.1,.36],[2.68,.47]]){
+      const [x,z]=rim(a,106,0);
+      p.tree(x,z,55-11*cos(a),'palm',scale);
+    }
+    // Low beds in the gaps between the taller palms.
+    if(ctx.hi)for(let j=0;j<44;j++){
+      const a=j*2.4;
+      if(cos(a)>.63||cos(a)<-.97)continue;
+      const [x,z]=rim(a,108+8*sin(j*6.9),0);
+      clump(x,z,63-11*cos(a),9+4*sin(j),6,5+3*sin(j*4),j%3?leaf:woods,a);
+      if(j%4===0)for(let i=0;i<3;i++){
+        clump(x+3*i-3,z+sin(i)*2,67+3*sin(j*4)-11*cos(a),1.4,1.2,1.6,i?'vermilion':'gold');
+      }
+    }
+    for(const x of [-18,7,24])p.oval(x,9*sin(x),14,6,.68,.34,'saltMirror');
     return true;
   }
   if(id==='alofaaga'||id==='mapu'){
@@ -119,30 +183,30 @@ export function islandProfile(ctx){
       return [[x,z+4,7],[x,z,b],[x,z-7,b+2],[x,z-41,31],[x,back+10,36],[x,back,7]];
     },[m,'volcanicAsh',m,lava?dark:'travertine',woods]);
     for(let i=-10;i<=10;i++){
-      const x=i*10.8,z=edge(x);
+      const x=i*10.8,z=edge(x)+3*sin(i*4);
       p.rock(x,z,16,9,11,10+5*cos(i),m);
-      p.oval(x,z+11,13,12,5,1.5,foam);
-      if(i%2===0)p.tree(x,-56,25,'tropical',.41+.2*cos(i));
+      p.oval(x,z+11,13,10+3*sin(i),3+2*cos(i),1.5,foam,i*.33);
+      if(i%2===0)p.tree(x,-47+8*sin(i),28,i%3?'palm':'tropical',.32+.12*cos(i));
     }
     const jets=lava?[[-70,37],[-13,105],[55,60]]:Array.from({length:8},(_,j)=>[-92+26*j,27+31*abs(sin(j*4))]);
     for(const [x,h]of jets){
       const z=edge(x)-12;
       p.oval(x,z,29,10,9,3,'pitchTar');
       for(let i=0;i<(ctx.hi?13:6);i++){
-        const a=i*2.4,k=h*(.51+.49*abs(cos(i*3.42)));
+        const a=i*2.4+x,k=h*(.38+.62*abs(cos(i*3.88)));
         let last=[x,z,27];
         for(let j=1;j<=4;j++){
-          const r=j*j*.83,next=[x+r*cos(a),z+r*sin(a),27+k*(1-(1-j*.25)**2)];
+          const r=j*j*(.71+.35*sin(i)),next=[x+r*cos(a),z+r*sin(a),27+k*(1-(1-j*.25)**2)];
           p.truss(last,next,4.8-j,4.8-j,i%3?foam:'iceBlue');
           last=next;
         }
-        p.oval(last[0]+3*cos(a),last[1]+3*sin(a),last[2]-3,1.4,1.4,2.6,foam);
+        p.oval(last[0]+3*cos(a),last[1]+3*sin(a),last[2]-3,1,1,1.54,foam);
       }
     }
     return true;
   }
   if(id==='lalomanu'){
-    const shore=u=>6+59*u*u+3*sin(u*9);
+    const shore=u=>beachLine(id,u);
     beach(0,122,shore,76);
     ridge(-28,-73,76,42,47,1);
     for(let i=-2;i<=2;i++){
@@ -166,9 +230,11 @@ export function islandProfile(ctx){
   }
   if(id==='anse source'||id==='beau vallon'||id==='anibare bay'||id==='bathsheba'){
     const rose=id==='anse source',market=id==='beau vallon',spire=id==='anibare bay';
-    beach(0,119,u=>17+31*u*u+9*sin(u*6),76);
+    beach(0,119,u=>beachLine(id,u),76);
     ridge(32,-59,70,52,market?70:38,3);
-    for(let j=0;j<6;j++)p.tree(-84+j*29,-28,18,'palm',.57+.18*cos(j));
+    for(const [x,d,h] of [[-78,38,.38],[-61,45,.56],[-30,41,.45],[-16,47,.34],[13,40,.51],[59,36,.48],[72,30,.39]]){
+      p.tree(x,beachLine(id,x/119)-d,17,'palm',h);
+    }
     if(market)for(let j=0;j<3;j++){
       const x=-43+23*j,z=-6-5*sin(j*3.6);
       const m=['vermilion','slateBlue','emerald'][j];
@@ -183,15 +249,21 @@ export function islandProfile(ctx){
     }
     const stones=rose?[[-77,8,36,72],[-44,22,19,43],[67,20,43,53],[96,38,22,32],[22,74,17,17]]:
       market?[[-90,25,28,36],[84,15,27,42],[97,48,17,22]]:
-      spire?Array.from({length:10},(_,j)=>[-87+j*19,32+32*abs(cos(j*8)),8+3*sin(j),30+31*abs(sin(6.7*j))]):
+      spire?[[-91,61,12,17],[-74,57,7,24],[-62,45,14,40],[-55,61,8,14],[-39,76,8,22],
+        [-16,32,6,20],[20,52,9,19],[39,57,15,49],[58,60,11,26],[70,44,7,15],[83,73,7,10]]:
       [[-67,37,30,51],[23,55,42,64],[83,14,22,30]];
     for(const [x,z,r,h] of stones){
       const mushroom=!rose&&!market&&!spire;
       const m=rose?'dolomitePink':market?'graniteLt':'limestone';
       sweep(ctx.hi?38:17,t=>{
-        const a=t*2*PI,k=1+.093*sin(7*a)+.047*cos(12*a+x);
-        const pt=(s,b)=>[x+r*(sin(a)*s*k+.22*b),z+r*.78*cos(a)*s*k,8+b*h];
-        return [pt(.84,0),pt(mushroom?.42:.96,.31),pt(mushroom?1.09:spire?.63:.91,.56),pt(spire?.42:.73,.84),pt(.35,.97),pt(.001,1)];
+        const a=t*2*PI,k=1+.125*sin(3*a+x)+.09*sin(7*a)+.047*cos(12*a+x);
+        const lean=.34*sin(x),top=.84+.09*cos(4*a+x);
+        if(spire){
+          const pt=(s,b)=>[x+r*(sin(a)*s*k+lean*b),z+r*.78*cos(a)*s*k,8+b*h];
+          return [pt(1.22,0),pt(.73,.24),pt(.91,.44),pt(.56+.24*sin(x),top),pt(.33,top+.06),pt(.001,1)];
+        }
+        const pt=(s,b)=>[x+r*(sin(a)*s*k+lean*b),z+r*.78*cos(a)*s*k,8+b*h];
+        return [pt(.84,0),pt(mushroom?.42:.96,.31),pt(mushroom?1.09:.91,.56),pt(.68+.12*sin(x),.82+.05*cos(3*a+x)),pt(.35,.97),pt(.001,1)];
       },['granite',m,m,m,m]);
       for(const s of sides)p.oval(x+s*r*.45,z+r*.81,13,r*.53,2,1,foam);
     }
@@ -220,24 +292,24 @@ export function islandProfile(ctx){
     if(fishing){
       ridge(-48,-57,67,47,64,.23);
       ridge(75,-12,40,80,48,1);
-      beach(-43,68,u=>29+u*9,51);
+      beach(-43,72,u=>29+u*9,75);
       for(let j=0;j<4;j++)village(-85+j*24,6,j);
       for(let i=0;i<18;i++)p.slab(-81+6*i,16+2*sin(i),17,5,4,2,'limestone');
       for(let i=0;i<3;i++)p.canoe(19-i*38,67+20*sin(i*4),17,i%2?'gold':'vermilion');
     }else if(cove){
-      ridge(72,-38,54,73,83,2);
-      ridge(-65,-52,51,57,62,-1);
+      ridge(72,-48,54,56,78,2);
+      ridge(-74,-47,56,64,62,-1);
       ridge(0,-89,60,35,39,.1);
-      beach(-46,64,u=>39+16*sin(u*2.4),28);
-      beach(67,46,u=>34+4*cos(u*4),43,'olive');
-      for(let j=0;j<6;j++)p.tree(-91+17*j,22+16*sin((17*j-45)*.0375),16,'palm',.51+.13*cos(j));
+      beach(-46,64,u=>39+16*sin(u*2.4),37);
+      beach(67,56,u=>34+4*cos(u*4),53,'olive');
+      for(const x of [-93,-82,-64,-57,-31,-16,1])p.tree(x,22+16*sin((x+46)*.0375),16,'palm',.39+.12*cos(x));
       for(let i=0;i<4;i++)village(35+i*20,15+8*cos(i),i);
       p.slab(60,37,16,75,5,1.6,'woodWarm');
       for(let j=0;j<9;j++)p.round(25+j*9,37,8,.84,11,wood);
       p.slab(61,30,15,5,14,2,wood);
       sail(0,-24,1.25,'slateBlue');sail(36,63,.86,'crimson');sail(-42,87,.63,'woodWarm');
     }else if(cliff){
-      beach(-25,90,u=>27+24*cos(3*u),66);
+      beach(-25,90,u=>beachLine(id,u),66);
       for(let i=0;i<4;i++){
         const x=40+i*20,z=i*21-50;
         p.rock(x,z,31,36,26,36,'limestone');
@@ -247,7 +319,7 @@ export function islandProfile(ctx){
       for(let i=0;i<8;i++)p.tree(-92+i*14,24*cos((i*14-67)/30)-12,15,'palm',.59+.14*sin(i));
       sail(-55,78,.82,'whitewash');
     }else{
-      beach(0,119,u=>23+38*u*u,75);
+      beach(0,119,u=>beachLine(id,u),75);
       for(let i=-2;i<=2;i++)ridge(38*i,-58+5*i*i,44,49,78-5*i*i+17*sin(i*5),i);
       for(let i=-3;i<=3;i++){
         village(i*24,4+.002*i*i*576,i+4);
@@ -260,7 +332,7 @@ export function islandProfile(ctx){
   if(id==='nosy be'||id==='laura beach'||id==='bahia de las aguilas'){
     if(id==='nosy be'){
       ridge(22,-44,93,72,87,.57,woods);
-      beach(-15,102,u=>49+7*sin(8*u),53);
+      beach(-15,102,u=>49+7*sin(8*u),77);
       for(let i=0;i<10;i++)p.tree(-94+i*20,14+9*cos(i),15,'tropical',.75+.34*cos(i*4));
       // Dark fur, pale ear tufts and long arched tail of a black lemur.
       p.oval(-31,43,28,7,6,11,'pitchTar');
@@ -280,7 +352,7 @@ export function islandProfile(ctx){
       p.oval(43,58,14,26,2,2,'woodDark');
       for(const x of [30,56])p.slab(x,52,15,1.6,15,1.3,'woodWarm');
     }else{
-      beach(0,117,u=>25+44*u*u,78,'olive');
+      beach(0,117,u=>beachLine(id,u),78,'olive');
       ridge(-48,-59,68,39,37,0,'olive');
       for(let j=-4;j<=4;j++)p.rock(85+8*sin(j),j*15-13,21,20,17,16+6*cos(j),'travertineLt');
       for(let i=0;i<17;i++)clump(-82+10*i,-18+20*cos(i*3),19,8,9,6,'olive');
@@ -313,7 +385,7 @@ export function islandProfile(ctx){
     for(const [x,z,w,h]of [[-83,-33,43,71],[-13,-65,54,104],[63,-50,44,57],[91,18,33,35]]){
       ridge(x,z,w,42,h,x/51);
     }
-    beach(-23,78,u=>20+23*cos(3*u),41);
+    beach(-23,78,u=>20+23*cos(3*u),82);
     p.rock(-79,6,34,24,26,31,'limestone');
     p.oval(-79,26,19,10,7,18,'archShadow');
     sail(57,66,1.43,'woodDark');

@@ -21,9 +21,9 @@ export function kalemegdanGround(x,z,plain,bed) {
   const shore=min(abs(danube)-.067,branch);
   let y=plain;
   if(danube>0 && sava>0 && x<.43 && z<.59) {
-    const north=z+.111+.007*cos(56*x)+.004*sin(137*x)+.003*cos(199*x);
-    const west=x+.132+.006*sin(63*z)+.003*cos(192*z)+max(0,z)*.24;
-    const toe=min(north,west,.013+(north+west)*.66);
+    const north=z+.111+.004*cos(34*x)+.002*sin(66*x);
+    const west=x+.132+.003*sin(39*z)+.001*cos(82*z)+max(0,z)*.24;
+    const toe=min(north,west,-.01+(north+west)*.66);
     const grade=smoothstep(toe,-.044,.001);
     const shoulder=smoothstep(toe,-.072,-.006);
     const inland=1-smoothstep(x-.34*max(0,z),.119,.325);

@@ -6,7 +6,7 @@ import { positionEye, streetClearance } from '../src/globe/landmark-camera-clear
 import { alternateView, scenicView, fitViewpoint } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
-import { Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial, Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import {
   WORLD_ANCHOR_LANDMARKS, createBiomePlinth, createLandmarkModel,
@@ -15,12 +15,32 @@ import {
 import { BESPOKE_RULES } from '../src/globe/models/classifier.js';
 import { ARCHETYPE_BUILDERS, BESPOKE_BUILDERS } from '../src/globe/models/registry.js';
 import { MATERIAL_SPECS, NIGHT_GLOW_SPECS } from '../src/globe/models/materials.js';
-import { batchTurntable } from '../src/globe/models/batching.js';
+import { batchTurntable, mergeMeshBucketToGeometry } from '../src/globe/models/batching.js';
 import { LandscapeQuality } from '../src/globe/landmark-quality.js';
 import { semonkongWidth } from '../src/globe/landmark-waterways.js';
 import { makeLandscape } from '../src/globe/landmark-landscape.js';
 import { LandmarkWorld } from '../src/globe/landmark-world.js';
 import { stripDiacritics } from '../src/globe/models/variants.js';
+
+// Globe multiplies the material albedo into the vertex colour once.
+// The turntable applies albedo in the shader, after its visibility pass.
+{
+  const geo = new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute([0,0,0, 0,0,.01, .01,0,0],3));
+  geo.setAttribute('color',new Float32BufferAttribute([.8,.3,.1, .2,.6,.4, .5,.1,.3],3));
+  geo.setIndex([2,0,1]);
+  const mat = new MeshStandardMaterial();
+  mat.color.setRGB(.5,.5,.5);
+  const source = new Mesh(geo,mat);
+  for(const globe of [true,false]) {
+    const batch = mergeMeshBucketToGeometry([source],globe,globe);
+    const {color} = batch.attributes;
+    for(let i=0;i<3;i++)for(let k=0;k<3;k++){
+      const expected = geo.attributes.color.array[geo.index.array[i]*3+k]*(globe?.5:1);
+      assert(Math.abs(color.array[i*3+k]-expected)<1e-6,'Lost linear terrain colour');
+    }
+  }
+}
 
 // One pixel per degree makes sphere orientation and date-line wrap explicit.
 {
@@ -285,6 +305,9 @@ function checkRiverViews(land,model,name){
       for (const point of features) {
         const p=new Vector3(...point).project(camera);
         const right=width*(1-p.x)/2;
+        if (belgrade && width<500 && pose===views[0]) {
+          assert(p.y>-.50,name+' scenic view behind portrait sheet');
+        }
         assert(right>(width<500?40:64) && right<width-20 && Math.abs(p.y)<.8,
           name+' framing at '+width+' / '+[...point,right,p.y]);
       }
@@ -298,6 +321,21 @@ function checkLandscape(landmark, country, model, label) {
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
   if (model.modelId==='belgrade_fort'||landscape.castle==='gauja') checkRiverViews(landscape,model,landmark.name);
   const ground = landscape.terrainHeight;
+  const rivers=model.group.userData.rivers;
+  if (rivers) {
+    forestOutlets++;
+    assert(landscape.caps.some(mesh=>mesh.userData.riverbed),label+' double river surface');
+    for (const side of [-1,1]) {
+      for(let k=1;k<=10;k++){
+        const x=side*(.12+k*.023);
+        const section=Array.from({length:101},(_,i)=>{
+          const z=(i-50)*.009;
+          return landscape.heightAt(x,z)-ground(x,z);
+        });
+        assert(Math.max(...section)>.002 && Math.min(...section)===0,label+' missing river outlet or bank');
+      }
+    }
+  }
   if (model.modelId === 'odesa_opera') {
     assert(ground(.086,-.07) - ground(.086,.108) > .047 && ground(.086,.17) > .006 && ground(.086,.27) < 0,
       label+' must descend from the boulevard to the harbour');
@@ -697,6 +735,7 @@ assert.equal(budget.level, 1);
 // an affine resize or a different camera angle cannot change this signature.
 let previousParts, previousName;
 const layouts = new Map();
+let forestOutlets=0;
 const reliefs = {globe:new Set(), diorama:new Set()};
 const reliefGeometry = new Set();
 const structures = new Map();
@@ -806,8 +845,13 @@ for (const country of countries) {
         for (const mesh of group.children) {
           if (mesh.material.userData.isNightGlow) continue;
           const { color, position } = mesh.geometry.attributes;
-          assert(mesh.material.vertexColors && color?.normalized && color.count === position.count, label);
-          assert(color.array.every(channel => channel >= 148), label + ' excess occlusion');
+          assert(mesh.material.vertexColors && color?.count === position.count, label);
+          if (color.normalized) {
+            assert(color.array.every(channel => channel >= 148), label + ' excess occlusion');
+          } else {
+            assert(color.array instanceof Float32Array && color.array.every(v=>v>=0 && v<=1),label+' invalid terrain colour');
+            assert(color.array.some(v=>v<.5),label+' missing terrain shading');
+          }
         }
         mostViewerBatches = Math.max(mostViewerBatches, calls);
       }
@@ -816,6 +860,7 @@ for (const country of countries) {
 }
 assert.equal(count, 988);
 assert.equal(cityCount,86);
+assert.equal(forestOutlets,19,'Forest waterways missing');
 console.log(cityAngles,'camera poses at three distances in',cityCount,'cities passed');
 // Several Vatican landmarks share a point. Store the original location
 // independently of the displaced 3D model, including near the poles.

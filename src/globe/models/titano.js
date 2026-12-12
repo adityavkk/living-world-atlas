@@ -22,6 +22,21 @@ function relief(ctx,tag,stations,depth,green){
     const face=depth*w,cut=sin(x*.36)+.63*cos(x*.71),rim=face*(1+.048*cut);
     const base=(h-11)/90;
     const pt=(z,t,drift=0)=>[(x+drift*base)/1000,(11+(h-11)*t)/1000,z/1000];
+    if(!green){
+      // Tilt bedding across the ridge. Broken spurs project from the face,
+      // with talus widening toward the wooded foot of the cliff.
+      const spur=w*(6*sin(.108*x)+3*cos(.211*x)+2*cut);
+      const shelf=rim+spur,band=.46+.11*sin(x*.048)+cut*.034;
+      const row=[pt(-115*w,0),pt(-91*w,.29+.06*cut),pt(-rim-9*w,.78,2),
+        pt(-rim,1),pt(rim,1),pt(shelf+6*w,.88,2),pt(shelf+9*w,band+.13,5),
+        pt(shelf+7*w,band+.08,6),pt(shelf+14*w,band,6),
+        pt(shelf+19*w,.22+.031*cut,9),pt((depth+35)*w,.11,9),pt(111*w,0)];
+      strips.join(last,row,['olive','emeraldLt',rock,warm,rock,
+        spur>3?rock:'travertine',cut<0?'graniteLt':warm,rock,
+        spur>0?warm:'graniteLt',cut<0?'olive':rock,'olive']);
+      last=row;
+      continue;
+    }
     const ledge=.59+.05*sin(.085*x)+.027*cut;
     const row=[pt(-112*w,0),pt(-94*w,.21+.04*cut),pt(-face*1.1,.78,2),pt(-rim,1),
       pt(rim,1),pt(rim+3*w,.95),pt(rim+6*w+.9*cut,ledge,4),pt(rim+10*w+cut,ledge-.055,4),
@@ -92,12 +107,12 @@ function stair(p,summit,lo,hi,bend){
 export function titano(ctx,p){
   const cesta=/cesta/i.test(ctx.landmark.name);
   const summit=relief(ctx,cesta?'cesta':'guaita',cesta?
-    [[-142,11],[-103,107],[-88,117],[-36,117],[-10,92],[16,79],[43,62],[67,60],[96,74],[117,74],[142,11]]:
-    [[-142,11],[-94,73],[-72,104],[32,104],[59,82],[87,64],[126,25],[142,11]],cesta?34:54,false);
+    [[-142,11],[-103,107],[-88,117],[-36,117],[-10,85],[16,66],[43,46],[67,51],[96,74],[117,74],[142,11]]:
+    [[-142,11],[-94,73],[-72,104],[32,104],[59,82],[87,64],[126,25],[142,11]],cesta?29:54,false);
   if(cesta){
     // The path is the subject here. Keep the museum court on the tall
     // left-hand pinnacle and Montale isolated across the saddle.
-    tower(ctx,p,-69,-4,117,26,63,19,true);
+    tower(ctx,p,-69,-4,117,24,82,0,true);
     const path=[[-87,15],[-78,24],[-48,22],[-37,10],[-37,-16],[-77,-21],[-87,15]];
     for(let j=1;j<path.length;j++)wall(p,path[j-1],path[j],103,135,warm,true);
     p.slab(-49,-6,112,14,31,34,rock);
@@ -125,9 +140,9 @@ export function titano(ctx,p){
     p.slab(26,5,102,2,11,16,dark);
     addArchedWall(ctx,.017,.021,.004,.011,.017,rock,.028,.103,.005,PI/2);
   }
-  for(const s of [-1,1])for(let i=-5;i<=5;i++){
-    const x=i*21,z=s*(87-abs(i)*5);
-    p.tree(x,z,12,i%2?'cypress':'broadleaf',.38+.24*cos(i*.72)**2);
+  for(const [x,z] of (cesta?[[33,63],[39,59],[45,67],[-108,39],[-99,43],[94,-41]]:
+    [[73,70],[79,61],[92,59],[-98,55],[-106,49],[-91,63],[57,-85]])){
+    p.tree(x,z,13,x%2?'cypress':'broadleaf',.47+.26*cos(x*.72)**2);
   }
 }
 
@@ -186,32 +201,65 @@ export function spis(ctx,p){
 }
 
 export function petrovaradin(ctx,p){
-  // Low, splayed bastions with brick scarp faces and broad grassy berms.
-  relief(ctx,'petrovaradin',[[-142,11],[-107,43],[-81,47],[84,47],[115,37],[142,11]],78,true);
-  const trace=[[-110,8],[-123,55],[-70,53],[-44,68],[-22,89],[22,71],[68,71],
-    [108,56],[84,18],[113,-40],[60,-63],[-30,-68],[-80,-46],[-110,8]];
-  // Cover the wedges of earth behind the advance faces of the ramparts.
-  attachMesh(ctx,'petrovaradin-glacis',()=>{
+  // Follow the same polygon through the parapet, battered scarp, dry
+  // ditch and outer bank. The radial sections meet even at reentrant angles.
+  const trace=[[-114,0],[-88,28],[-76,26],[-66,45],[-74,61],[-54,91],
+    [-21,75],[-18,60],[23,60],[30,77],[65,90],[83,55],[74,41],[85,18],
+    [98,19],[115,-12],[91,-35],[77,-31],[58,-51],[58,-70],[24,-94],
+    [0,-69],[-28,-64],[-46,-81],[-82,-68],[-78,-43],[-89,-24],[-114,0]];
+  const strips=terrainStrips(ctx,'petrovaradin-earthworks');
+  let last;
+  for(const [i,[x,z]] of trace.entries()){
+    const at=(scale,y)=>[x*scale/1000,y/1000,z*scale/1000];
+    const row=[at(.86,47),at(.94,47),at(.96,51),at(1,51),at(1,46),at(1.014,46),
+      at(1.014,44),at(1.005,44),at(1.077,20),at(1.09,15),at(1.19,15),
+      at(1.21,26),at(1.265,26),at(1.34,10)];
+    strips.join(last,row,['olive','emeraldLt','olive','brick',warm,warm,warm,
+      'brick','granite','steppeGrass','brick','emeraldLt','olive']);
+    last=row;
+    if(!i)continue;
+    const [u,v]=trace[i-1],a=atan2(v-z,x-u),length=hypot(x-u,z-v);
+    const n=Math.floor(length/9);
+    for(let k=0;k<n;k++){
+      const t=(k+.5)/n,b=u+(x-u)*t,d=v+(z-v)*t;
+      if(z===60 && v===60 && abs(b)<10)continue;
+      p.slab(b*1.033,d*1.033,32,3.5,3,4,dark,a);
+      if(ctx.hi)p.slab(b*1.03,d*1.03,36,5,3,1.3,warm,a);
+    }
+  }
+  strips.finish();
+  attachMesh(ctx,'petrovaradin-court',()=>{
     const plan=new Shape();
     for(const [i,[x,z]] of trace.entries()){
-      if(!i)plan.moveTo(x/1000,-z/1000);
-      else plan.lineTo(x/1000,-z/1000);
+      if(!i)plan.moveTo(.00086*x,-.00086*z);
+      else plan.lineTo(.00086*x,-.00086*z);
     }
     return new ShapeGeometry(plan).rotateX(-PI/2);
-  },'olive',0,.0468,0);
-  for(let i=1;i<trace.length;i++){
-    wall(p,trace[i-1],trace[i],12,47,'brick',false,9);
-    wall(p,trace[i-1],trace[i],47,50,'olive',false,11);
+  },'olive',0,.047,0);
+  p.slab(0,-2,46,126,39,1.4,warm);
+  p.slab(0,34,46,10,44,1.5,'steppeGrass');
+  p.slab(3,29,46,73,7,1.6,warm);
+  // River gate, stone arch and a stepped approach across the ditch.
+  p.slab(0,63,25,13,5,16,dark);
+  addArchedWall(ctx,.023,.021,.005,.012,.016,rock,0,.025,.066);
+  for(let i=0;i<16;i++){
+    const h=i<4?27:27-(i-3)*1.29;
+    p.slab(0,68+i*3.6,10,15,4,h-10,warm);
+    for(const sign of [-1,1])p.slab(sign*7,68+i*3.6,h,2,4,3,rock);
   }
-  for(const [x,z,w] of [[0,-37,142],[-27,4,89],[-48,37,49]]){
-    p.slab(x,z,46,w,21,24,'travertine');
-    p.roof(x,z,70,w+3,24,12,'terracottaDk');
-    p.slab(x,z,68,w+2,23,2,pale);
-    for(let i=6;i<w;i+=8){
-      for(const y of [51,60])p.slab(x-w/2+i,z,y,3,22,6,i%3?dark:'windowAmber');
+  for(const [x,z,w,d,h,a] of [[-6,-34,109,21,24,0],[-59,1,54,18,18,PI/2],
+    [60,-9,41,15,16,PI/2],[-35,40,35,16,15,0],[16,3,45,16,15,0]]){
+    const top=47+h;
+    p.slab(x,z,46,w,d,h+1,warm,a);
+    p.roof(x,z,top,w+3,d+3,h*.46,h>16?'terracottaDk':'terracotta',a);
+    p.slab(x,z,top-2,w+2,d+2,2,pale,a);
+    for(let i=5;i<w-2;i+=8){
+      const u=x+(i-w/2)*cos(a),v=z-(i-w/2)*sin(a);
+      for(let j=0;j<(h>17?2:1);j++)p.slab(u,v,50+j*8,3,d+1,6,i%3?dark:'windowAmber',a);
+      if(i%32===5)p.slab(u,v,top,3,3,h*.46+3,rock,a);
     }
   }
-  const x=45,z=43;
+  const x=48,z=44;
   p.slab(x,z,47,28,28,46,'whitewash');
   for(const y of [48,67,89])p.slab(x,z,y,31,31,3,pale);
   for(let i=0;i<4;i++){
@@ -226,5 +274,5 @@ export function petrovaradin(ctx,p){
   p.oval(x,z,116,11,11,9,'forestDark');
   p.cone(x,z,120,8,17,'verdigris');
   p.oval(x,z,137,2,2,2,'gold');
-  for(let i=0;i<6;i++)p.tree(-66+15*i,55,47,'broadleaf',.29);
+  for(let i=0;i<6;i++)p.tree(-57+13*i,54,47,'broadleaf',.29);
 }

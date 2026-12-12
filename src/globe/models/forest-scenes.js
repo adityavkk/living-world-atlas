@@ -350,7 +350,7 @@ const forests = {
     river([-46,47,75,33,-5],26);
     river([-41,-66,-92,-65,-4],13);
     grove('rain',5,-59,-22,57,-31,143);
-    animal('chimp',12,14,-0.85);
+    animal('chimp',12,1,-0.85);
   },
   Tacugama({grove,animal,truss,ridge}) {
     ridge('rolling',-43,-45,67,119);

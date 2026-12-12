@@ -12,6 +12,8 @@ const MAT_POOLS = {
 // =============================================================================
 
 export const MATERIAL_SPECS = {
+  bedrock:         { color: 0xffffff, roughness: 0.91, metalness: 0 },
+  scrub:           { color: 0xffffff, roughness: 0.92, metalness: 0 },
   marble:          { color: 0xf7f3eb, roughness: 0.40, metalness: 0.04 },
   marbleWarm:      { color: 0xede2cc, roughness: 0.46, metalness: 0.04 },
   whitewash:       { color: 0xfaf8f2, roughness: 0.50, metalness: 0.02 },
@@ -123,6 +125,15 @@ float grain(vec3 p) {
 `;
 
 const FINISH = {
+  bedrock: `
+    // Inclined strata and short weathered cracks in object space.
+    float ledge = dot(p, vec3(-112., 1270., 73.)) + 2.2*weather + .36*grit;
+    float relief = sin(ledge) * (1. - smoothstep(.65, 3., fwidth(ledge)));
+    float scree = grain(p * vec3(582.,1240.,606.)) * (1. - smoothstep(.5,1.7,length(fwidth(p))*810.));
+    diffuseColor.rgb *= 1. + .125*weather + .145*grit + .065*relief + .17*scree;`,
+  scrub: `
+    float canopy = grain(p * 937.) * (1. - smoothstep(.5,1.6,length(fwidth(p))*937.));
+    diffuseColor.rgb *= 1. + vec3(.16,.12,.085)*weather + .24*grit + .32*canopy;`,
   sandstone: `
     float course = p.y * 263.;
     float joint = 1. - smoothstep(.01,.06 + fwidth(course),abs(fract(course+.5)-.5));
@@ -159,7 +170,7 @@ FINISH.tile = courses(true);
 FINISH.masonry = courses(false);
 
 function applyStudioFinish(mat, key) {
-  const finish = key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
+  const finish = key === 'bedrock' || key === 'scrub' ? key : key === 'sandstone' ? 'sandstone' : WATER.has(key) ? 'water' : MASONRY.has(key) ? 'masonry' :
     ROCK.has(key) ? 'rock' : LEAVES.has(key) ? 'leaf' : TILE.has(key) ? 'tile' :
     key === 'verdigris' ? 'copper' : METAL.has(key) ? 'metal' :
     key === 'marble' || key === 'marbleWarm' ? 'marble' : null;
