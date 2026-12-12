@@ -53,7 +53,6 @@
     "license": "CC BY-SA 4.0",
     "authenticity": "studio_demo",
     "originCountries": [
-      "BO",
       "PE"
     ],
     "countries": [
@@ -88,14 +87,16 @@
   "am_bs_island": {
     "trackId": "am_bs_island",
     "file": "assets/audio/music/am_bs_island.m4a",
-    "title": "Don't Wait Right Now — Island Carnival Brass & Percussion",
+    "title": "Èksprèsyon Kiltirèl (Gwo Ka) — Eastern Caribbean Island Drums & Creole Folk",
     "region": "Caribbean",
-    "performer": "LowDown Brass Band",
-    "sourceFile": "ia:jamendo-230036/01-1847184-LowDown Brass Band-Dont Wait Right Now Instrumental 16_48.mp3",
-    "sourceUrl": "https://archive.org/details/jamendo-230036",
-    "license": "CC BY-SA 3.0",
+    "performer": "Filo gèn' (Guadeloupe, 2020)",
+    "sourceFile": "File:Guadeloupean cultural expression.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AGuadeloupean_cultural_expression.ogg",
+    "license": "CC BY-SA 4.0",
     "authenticity": "regional_standin",
-    "originCountries": [],
+    "originCountries": [
+      "GP"
+    ],
     "countries": [
       "BS",
       "AG",
@@ -103,9 +104,9 @@
       "KN"
     ],
     "durationSec": 22,
-    "bytes": 272186,
-    "meanVolumeDb": -17.7,
-    "truePeakDb": -6.1
+    "bytes": 269168,
+    "meanVolumeDb": -17.1,
+    "truePeakDb": -3.2
   },
   "am_ca_celtic_fiddle": {
     "trackId": "am_ca_celtic_fiddle",
@@ -129,12 +130,12 @@
   "am_cl_cueca": {
     "trackId": "am_cl_cueca",
     "file": "assets/audio/music/am_cl_cueca.m4a",
-    "title": "Una Gran Canción — Traditional Chilean Cueca",
+    "title": "Newen — Chilean Acoustic Charango & Folk Guitar",
     "region": "South America",
-    "performer": "Carlos Cabezas & Camilo Salinas",
-    "sourceFile": "File:Una gran canción para Michelle.ogg",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AUna_gran_canci%C3%B3n_para_Michelle.ogg",
-    "license": "CC BY-SA 3.0",
+    "performer": "Felipe Dileman (Chile, 2012)",
+    "sourceFile": "ia:jamendo-114528/04-972931-Felipe Dileman-Felipe Dileman - newen.mp3",
+    "sourceUrl": "https://archive.org/details/jamendo-114528",
+    "license": "CC BY-SA 2.0",
     "authenticity": "studio_demo",
     "originCountries": [
       "CL"
@@ -143,9 +144,9 @@
       "CL"
     ],
     "durationSec": 22,
-    "bytes": 281246,
-    "meanVolumeDb": -18.3,
-    "truePeakDb": -2
+    "bytes": 271498,
+    "meanVolumeDb": -16.8,
+    "truePeakDb": -1.9
   },
   "am_co_cumbia": {
     "trackId": "am_co_cumbia",
@@ -171,11 +172,11 @@
   "am_cr_folk": {
     "trackId": "am_cr_folk",
     "file": "assets/audio/music/am_cr_folk.m4a",
-    "title": "Cumbia Panameña — Central American Accordion & Folk Percussion",
+    "title": "Bullarengue Panameño — Traditional Panamanian Drums & Call-and-Response Folk",
     "region": "Central America",
-    "performer": "José Augusto Broce (Festival de Coclé, Panama)",
-    "sourceFile": "File:Cumbia Panameña.ogg",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ACumbia_Paname%C3%B1a.ogg",
+    "performer": "Traditional Panamanian Folk Ensemble (rec. Panama1519, Panama, 2011)",
+    "sourceFile": "File:Bullarengue Panamá.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ABullarengue_Panam%C3%A1.ogg",
     "license": "Public Domain",
     "authenticity": "field_recording",
     "originCountries": [
@@ -187,19 +188,19 @@
       "PA"
     ],
     "durationSec": 22,
-    "bytes": 270872,
-    "meanVolumeDb": -16.8,
-    "truePeakDb": -5.1
+    "bytes": 269458,
+    "meanVolumeDb": -17.1,
+    "truePeakDb": -1.8
   },
   "am_cu_son": {
     "trackId": "am_cu_son",
     "file": "assets/audio/music/am_cu_son.m4a",
-    "title": "Hasta Siempre — Live Cuban Son & Tres Ensemble",
+    "title": "La Banda — Live Old Havana Cuban Son, Brass & Percussion",
     "region": "Caribbean",
-    "performer": "Cuban Folklore Band (Live in Cuba, rec. Marc Lautenbacher, 2024)",
-    "sourceFile": "File:VIDEO Cuban Folklore Band 1min-13sec.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3AVIDEO_Cuban_Folklore_Band_1min-13sec.webm",
-    "license": "CC BY-SA 4.0",
+    "performer": "La Banda (Live in Old Havana, Cuba, rec. Jean-François Cavro, 2024)",
+    "sourceFile": "ia:aporee_65579_75743/LaHa1610Orchestre.mp3",
+    "sourceUrl": "https://archive.org/details/aporee_65579_75743",
+    "license": "Public Domain",
     "authenticity": "field_recording",
     "originCountries": [
       "CU"
@@ -208,9 +209,9 @@
       "CU"
     ],
     "durationSec": 22,
-    "bytes": 269258,
-    "meanVolumeDb": -16.8,
-    "truePeakDb": -1.7
+    "bytes": 271445,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -1.2
   },
   "am_do_merengue": {
     "trackId": "am_do_merengue",
@@ -587,9 +588,9 @@
       "LI"
     ],
     "durationSec": 22,
-    "bytes": 269023,
-    "meanVolumeDb": -19.1,
-    "truePeakDb": -5.1
+    "bytes": 269048,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -3
   },
   "eu_cz_polka": {
     "trackId": "eu_cz_polka",
@@ -627,9 +628,9 @@
       "DE"
     ],
     "durationSec": 22,
-    "bytes": 269212,
-    "meanVolumeDb": -19.5,
-    "truePeakDb": -3.8
+    "bytes": 269158,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -1.5
   },
   "eu_dk_folk": {
     "trackId": "eu_dk_folk",
@@ -696,43 +697,45 @@
   "eu_fi_kantele": {
     "trackId": "eu_fi_kantele",
     "file": "assets/audio/music/eu_fi_kantele.m4a",
-    "title": "Ievan Polkka — Finnish Plucked & Orchestral Folk Dance",
+    "title": "Brudmarsch från Vörå — Traditional Finnish Ostrobothnian Pelimanni Fiddle",
     "region": "Finland",
-    "performer": "Pink Banana (Traditional Finnish Karelian Polkka)",
-    "sourceFile": "ia:levan-polkka-magical-orchestral-varying-intensities/cos levan polka song - magical chill v1.4 - intensity 4.wav",
-    "sourceUrl": "https://archive.org/details/levan-polkka-magical-orchestral-varying-intensities",
+    "performer": "Theodor Lindfors (Vörå, Finland, rec. Matts Arnberg, 1957)",
+    "sourceFile": "File:Brudmarsch från Vörå - SMV - SVA BB 5381 01.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brudmarsch_fr%C3%A5n_V%C3%B6r%C3%A5_-_SMV_-_SVA_BB_5381_01.wav",
     "license": "CC0 1.0",
-    "authenticity": "studio_demo",
-    "originCountries": [],
+    "authenticity": "field_recording",
+    "originCountries": [
+      "FI"
+    ],
     "countries": [
       "FI"
     ],
     "durationSec": 22,
-    "bytes": 269986,
-    "meanVolumeDb": -18.2,
-    "truePeakDb": -4.6
+    "bytes": 268982,
+    "meanVolumeDb": -17,
+    "truePeakDb": -1.7
   },
   "eu_fr_musette": {
     "trackId": "eu_fr_musette",
     "file": "assets/audio/music/eu_fr_musette.m4a",
-    "title": "Café Musette — Parisian Accordion Waltz",
+    "title": "En Tu All da Bariz (Gavotte du Bas-Léon) — Traditional French Breton Fiddle & Guitar",
     "region": "France & Monaco",
-    "performer": "PeriTune",
-    "sourceFile": "File:【無料フリーBGM】おしゃれなカフェBGM「Cafe Musette」.opus",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E3%80%90%E7%84%A1%E6%96%99%E3%83%95%E3%83%AA%E3%83%BCBGM%E3%80%91%E3%81%8A%E3%81%97%E3%82%83%E3%82%8C%E3%81%AA%E3%82%AB%E3%83%95%E3%82%A7BGM%E3%80%8CCafe_Musette%E3%80%8D.opus",
-    "license": "CC BY 3.0",
-    "authenticity": "regional_standin",
+    "performer": "Luc Danigo & Philippe Lamézec (Centre Breton d'Art Populaire, Brest, 2013)",
+    "sourceFile": "File:En tu all da Bariz, gavotte du Bas-Léon.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:En_tu_all_da_Bariz,_gavotte_du_Bas-L%C3%A9on.ogg",
+    "license": "CC BY-SA 3.0",
+    "authenticity": "studio_demo",
     "originCountries": [
-      "JP"
+      "FR"
     ],
     "countries": [
       "FR",
       "MC"
     ],
     "durationSec": 22,
-    "bytes": 269080,
-    "meanVolumeDb": -16.2,
-    "truePeakDb": -2.1
+    "bytes": 269193,
+    "meanVolumeDb": -17.2,
+    "truePeakDb": -2.8
   },
   "eu_gb_celtic": {
     "trackId": "eu_gb_celtic",
@@ -773,9 +776,9 @@
       "CY"
     ],
     "durationSec": 22,
-    "bytes": 269795,
-    "meanVolumeDb": -18.9,
-    "truePeakDb": -2.1
+    "bytes": 269789,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -1.3
   },
   "eu_hr_tamburica": {
     "trackId": "eu_hr_tamburica",
@@ -842,23 +845,23 @@
   "eu_is_folk": {
     "trackId": "eu_is_folk",
     "file": "assets/audio/music/eu_is_folk.m4a",
-    "title": "In the Flow of Silent Waters — Ethereal Nordic Harp, Fiddle & Strings",
+    "title": "Sunday Afternoon in Reykjavík — Live Icelandic Traditional Accordion",
     "region": "Iceland",
-    "performer": "Vindsvept",
-    "sourceFile": "File:Vindsvept - In the Flow of Silent Waters (Celtic-Fantasy Music).ogg",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vindsvept_-_In_the_Flow_of_Silent_Waters_(Celtic-Fantasy_Music).ogg",
-    "license": "CC BY 3.0",
-    "authenticity": "regional_standin",
+    "performer": "Reykjavík Street Accordionist (rec. spraguek, Reykjavík, Iceland)",
+    "sourceFile": "freesound:706895/Sunday Afternoon In Reykjavik.m4a",
+    "sourceUrl": "https://freesound.org/people/spraguek/sounds/706895/",
+    "license": "CC0 1.0",
+    "authenticity": "field_recording",
     "originCountries": [
-      "SE"
+      "IS"
     ],
     "countries": [
       "IS"
     ],
     "durationSec": 22,
-    "bytes": 269167,
-    "meanVolumeDb": -16.2,
-    "truePeakDb": -1.4
+    "bytes": 268945,
+    "meanVolumeDb": -17.1,
+    "truePeakDb": -2
   },
   "eu_it_mandolin": {
     "trackId": "eu_it_mandolin",
@@ -879,9 +882,9 @@
       "VA"
     ],
     "durationSec": 22,
-    "bytes": 270073,
-    "meanVolumeDb": -19.3,
-    "truePeakDb": -2.8
+    "bytes": 270071,
+    "meanVolumeDb": -17,
+    "truePeakDb": -1.5
   },
   "eu_lt_folk": {
     "trackId": "eu_lt_folk",
@@ -907,21 +910,23 @@
   "eu_lv_folk": {
     "trackId": "eu_lv_folk",
     "file": "assets/audio/music/eu_lv_folk.m4a",
-    "title": "Forest Harp — Shimmering Baltic Kokle-Style Plucked Harp Melody",
+    "title": "Torupill — Traditional Baltic Folk Bagpipe Dance",
     "region": "Latvia",
-    "performer": "Konstantin Pazuzu Studio",
-    "sourceFile": "ia:jamendo-638533/03-2326569-KonstantinPazuzuStudio-Forest Harp.mp3",
-    "sourceUrl": "https://archive.org/details/jamendo-638533",
-    "license": "CC BY 3.0",
+    "performer": "Traditional Baltic Piper (rec. Timo, Wikiversity Baltic Folk Collection)",
+    "sourceFile": "File:Torupill.L.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Torupill.L.ogg",
+    "license": "CC BY-SA 3.0",
     "authenticity": "regional_standin",
-    "originCountries": [],
+    "originCountries": [
+      "EE"
+    ],
     "countries": [
       "LV"
     ],
     "durationSec": 22,
-    "bytes": 269535,
-    "meanVolumeDb": -18.3,
-    "truePeakDb": -3.9
+    "bytes": 269983,
+    "meanVolumeDb": -17,
+    "truePeakDb": -2
   },
   "eu_mt_folk": {
     "trackId": "eu_mt_folk",
@@ -1088,9 +1093,9 @@
       "BY"
     ],
     "durationSec": 22,
-    "bytes": 269428,
-    "meanVolumeDb": -19.1,
-    "truePeakDb": -4
+    "bytes": 269443,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -1.8
   },
   "eu_se_polska": {
     "trackId": "eu_se_polska",
@@ -1128,9 +1133,9 @@
       "SK"
     ],
     "durationSec": 22,
-    "bytes": 269854,
-    "meanVolumeDb": -20,
-    "truePeakDb": -4.4
+    "bytes": 269645,
+    "meanVolumeDb": -16.9,
+    "truePeakDb": -1.8
   },
   "eu_ua_bandura": {
     "trackId": "eu_ua_bandura",
@@ -1201,30 +1206,32 @@
   "wa_am_duduk": {
     "trackId": "wa_am_duduk",
     "file": "assets/audio/music/wa_am_duduk.m4a",
-    "title": "Ilotana — Modern Armenian Duduk & Strings",
+    "title": "Armenian Kanun & Folk Song — Live Yerevan Zither & Chorus",
     "region": "Armenia & South Caucasus",
-    "performer": "zero-project",
-    "sourceFile": "IA:jamendo-179323/01-1576085-zero-project-Ilotana.mp3",
-    "sourceUrl": "https://archive.org/details/jamendo-179323",
-    "license": "CC BY 3.0",
-    "authenticity": "regional_standin",
-    "originCountries": [],
+    "performer": "Armenian Traditional Ensemble, Yerevan (rec. Benoît Prieur, 2018)",
+    "sourceFile": "File:Kanun music and singing during the 5th anniversary of Wikimedia Armenia.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kanun_music_and_singing_during_the_5th_anniversary_of_Wikimedia_Armenia.ogg",
+    "license": "CC0 1.0",
+    "authenticity": "field_recording",
+    "originCountries": [
+      "AM"
+    ],
     "countries": [
       "AM"
     ],
     "durationSec": 22,
-    "bytes": 270626,
-    "meanVolumeDb": -18.6,
-    "truePeakDb": -3.8
+    "bytes": 269299,
+    "meanVolumeDb": -17.4,
+    "truePeakDb": -2
   },
   "wa_au_didgeridoo": {
     "trackId": "wa_au_didgeridoo",
     "file": "assets/audio/music/wa_au_didgeridoo.m4a",
-    "title": "Yidaki Opening — Indigenous Australian Didgeridoo Performance",
+    "title": "Bungaree Dancers Ceremony — Indigenous Australian Song & Clapsticks",
     "region": "Australia",
-    "performer": "JahMarley Dawson (Koomurri Aboriginal Cultural Workshops, 2019)",
-    "sourceFile": "File:JahMarley Dawson opening APRA Awards.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:JahMarley_Dawson_opening_APRA_Awards.webm",
+    "performer": "Royal Australian Navy Bungaree Dancers (Aboriginal & Torres Strait Islander Performers, HMAS Adelaide, 2019)",
+    "sourceFile": "File:Royal Australian Navy’s Bungaree Dancers at launch of Sea Power Conference 2019 onboard HMAS Adelaide.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Royal_Australian_Navy%E2%80%99s_Bungaree_Dancers_at_launch_of_Sea_Power_Conference_2019_onboard_HMAS_Adelaide.webm",
     "license": "CC BY 3.0",
     "authenticity": "field_recording",
     "originCountries": [
@@ -1234,9 +1241,9 @@
       "AU"
     ],
     "durationSec": 22,
-    "bytes": 267916,
-    "meanVolumeDb": -18.1,
-    "truePeakDb": -7.1
+    "bytes": 269307,
+    "meanVolumeDb": -17.2,
+    "truePeakDb": -1.6
   },
   "wa_az_mugham": {
     "trackId": "wa_az_mugham",
@@ -1320,9 +1327,9 @@
       "AO"
     ],
     "durationSec": 22,
-    "bytes": 269410,
-    "meanVolumeDb": -18.6,
-    "truePeakDb": -1.9
+    "bytes": 269423,
+    "meanVolumeDb": -17,
+    "truePeakDb": -2
   },
   "wa_ci_balafon": {
     "trackId": "wa_ci_balafon",
@@ -1352,12 +1359,12 @@
   "wa_cm_makossa": {
     "trackId": "wa_cm_makossa",
     "file": "assets/audio/music/wa_cm_makossa.m4a",
-    "title": "A Ye Nsinga Ndinga — Cameroonian Makossa & Acoustic Guitar",
+    "title": "Local Cameroonian Music with Calabash Instruments — Live Call-and-Response & Percussion",
     "region": "Central Africa (Cameroon & Equatorial Basin)",
-    "performer": "Njembe Gwet Paulemond",
-    "sourceFile": "IA:vaibhav-archive-music-njembe-gwet-paulemond/paulemond-a-ye-nsinga-ndinga_train-00053-of-00972-75.mp3",
-    "sourceUrl": "https://archive.org/details/vaibhav-archive-music-njembe-gwet-paulemond",
-    "license": "CC BY 4.0",
+    "performer": "Cameroonian Traditional Musicians (rec. zorks3, 2011)",
+    "sourceFile": "File:Local Cameroonian Music with Calabash Instruments.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Local_Cameroonian_Music_with_Calabash_Instruments.webm",
+    "license": "CC BY 3.0",
     "authenticity": "field_recording",
     "originCountries": [
       "CM"
@@ -1369,10 +1376,10 @@
       "CF",
       "TD"
     ],
-    "durationSec": 22.01,
-    "bytes": 269137,
-    "meanVolumeDb": -16.1,
-    "truePeakDb": -1.8
+    "durationSec": 22,
+    "bytes": 268108,
+    "meanVolumeDb": -17.3,
+    "truePeakDb": -5.6
   },
   "wa_cn_guzheng": {
     "trackId": "wa_cn_guzheng",
@@ -1398,46 +1405,43 @@
   "wa_cv_morna": {
     "trackId": "wa_cv_morna",
     "file": "assets/audio/music/wa_cv_morna.m4a",
-    "title": "Mindelo Street Roda — Live Cabo Verdean Lusophone Percussion & Chant",
+    "title": "Travessa do Funil Fado — Live Lusophone Acoustic Guitar & Vocal",
     "region": "Lusophone Atlantic Africa (Cabo Verde & São Tomé)",
-    "performer": "João Ricardo & Mindelo Musicians (São Vicente, Cabo Verde; Radio Aporee)",
-    "sourceFile": "IA:aporee_8845_10671/1012JoaoRicardoMindelocapoeira.mp3",
-    "sourceUrl": "https://archive.org/details/aporee_8845_10671",
-    "license": "CC BY-SA 3.0",
-    "authenticity": "field_recording",
+    "performer": "Lisbon Fado Singers & Guitarists (Travessa do Funil; rec. Maciej Janasik, Radio Aporee, 2013)",
+    "sourceFile": "IA:aporee_19879_23131/fado.mp3",
+    "sourceUrl": "https://archive.org/details/aporee_19879_23131",
+    "license": "Public Domain",
+    "authenticity": "regional_standin",
     "originCountries": [
-      "CV"
+      "PT"
     ],
     "countries": [
       "CV",
       "ST"
     ],
     "durationSec": 22,
-    "bytes": 269504,
-    "meanVolumeDb": -18.3,
-    "truePeakDb": -3
+    "bytes": 270553,
+    "meanVolumeDb": -17.1,
+    "truePeakDb": -1.6
   },
   "wa_dz_chaabi": {
     "trackId": "wa_dz_chaabi",
     "file": "assets/audio/music/wa_dz_chaabi.m4a",
-    "title": "Ma Tensah — Modern Maghreb Mandole & Chaabi Ensemble",
+    "title": "Amine Tamache à l'Atalante — Live Algerian Chaâbi Mandole & Chorus",
     "region": "Algeria & Central Maghreb",
-    "performer": "Groupe Estrellas",
-    "sourceFile": "File:مجموعة استرياس -ماتنساه.wav",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3A%D9%85%D8%AC%D9%85%D9%88%D8%B9%D8%A9_%D8%A7%D8%B3%D8%AA%D8%B1%D9%8A%D8%A7%D8%B3_-%D9%85%D8%A7%D8%AA%D9%86%D8%B3%D8%A7%D9%87.wav",
-    "license": "CC BY-SA 4.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "MA",
-      "DZ"
-    ],
+    "performer": "Amine Tamache (Algerian Chaâbi Ensemble; rec. xenoportique, Radio Aporee, 2025)",
+    "sourceFile": "IA:aporee_70556_82262/AmineTamachealatalante.mp3",
+    "sourceUrl": "https://archive.org/details/aporee_70556_82262",
+    "license": "Public Domain",
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "countries": [
       "DZ"
     ],
     "durationSec": 22,
-    "bytes": 271245,
-    "meanVolumeDb": -16.3,
-    "truePeakDb": -1.5
+    "bytes": 269749,
+    "meanVolumeDb": -18.2,
+    "truePeakDb": -3
   },
   "wa_eg_qanun": {
     "trackId": "wa_eg_qanun",
@@ -1464,7 +1468,7 @@
     "trackId": "wa_et_ethio",
     "file": "assets/audio/music/wa_et_ethio.m4a",
     "title": "Addis Ababa Dashen — Live Ethiopian Krar, Masenqo & Kebero",
-    "region": "Ethiopian Highlands (Ethiopia & Eritrea)",
+    "region": "Horn of Africa (Ethiopia, Eritrea & Djibouti)",
     "performer": "Dashen Traditional Ensemble, Addis Ababa (rec. Xavier Ridon)",
     "sourceFile": "IA:aporee_27078_31211/EthiopieAddisAbebaDashenbetNETa83b29ec56d94f08856e1c6bfb7ffa80R33A.MP3",
     "sourceUrl": "https://archive.org/details/aporee_27078_31211",
@@ -1475,7 +1479,8 @@
     ],
     "countries": [
       "ET",
-      "ER"
+      "ER",
+      "DJ"
     ],
     "durationSec": 22,
     "bytes": 269364,
@@ -1534,23 +1539,21 @@
   "wa_ge_polyphony": {
     "trackId": "wa_ge_polyphony",
     "file": "assets/audio/music/wa_ge_polyphony.m4a",
-    "title": "Sakhioba Ensemble — Tbilisi Georgian Polyphonic Choir",
+    "title": "Georgian Polyphonic Vocal Quartet — Live Traditional Four-Part Folk Harmony",
     "region": "Georgia & Caucasus",
-    "performer": "Sakhioba Ensemble (Tbilisi, live rec. DeeDee Halleck)",
-    "sourceFile": "File:Part 3 Sakhioba Chorus - Georgian concert at Harriman.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3APart_3_Sakhioba_Chorus_-_Georgian_concert_at_Harriman.webm",
+    "performer": "Georgian Vocal Quartet (rec. Yevgeny Mel'nik, 2013)",
+    "sourceFile": "File:Georgian quartet performing Georgian folk song at the Boryspil International Airport, Ukraine.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Georgian_quartet_performing_Georgian_folk_song_at_the_Boryspil_International_Airport,_Ukraine.webm",
     "license": "CC BY 3.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "GE"
-    ],
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "countries": [
       "GE"
     ],
     "durationSec": 22,
-    "bytes": 269101,
-    "meanVolumeDb": -18.7,
-    "truePeakDb": -7.5
+    "bytes": 269147,
+    "meanVolumeDb": -17.2,
+    "truePeakDb": -5.2
   },
   "wa_gh_highlife": {
     "trackId": "wa_gh_highlife",
@@ -1640,33 +1643,31 @@
   "wa_iq_maqam": {
     "trackId": "wa_iq_maqam",
     "file": "assets/audio/music/wa_iq_maqam.m4a",
-    "title": "Iraqi Kurdish Folk Dance — Live Zurna & Dahol Ensemble",
+    "title": "Solo Oud and Ceramic Darbuka — Classical Arabic Maqam & Percussion",
     "region": "Mesopotamia (Iraq)",
-    "performer": "Iraqi Kurdish Cultural Delegation (rec. Silke Blumbach, 2011)",
-    "sourceFile": "File:World Culture Festival 2011 - Kurdish Folk Dance from Iraq.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:World_Culture_Festival_2011_-_Kurdish_Folk_Dance_from_Iraq.webm",
+    "performer": "Arab Instruments (2016)",
+    "sourceFile": "File:Solo Oud and Ceramic Darbuka - Arab Instruments.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Solo_Oud_and_Ceramic_Darbuka_-_Arab_Instruments.webm",
     "license": "CC BY 3.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "IQ"
-    ],
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "countries": [
       "IQ"
     ],
     "durationSec": 22,
-    "bytes": 270653,
-    "meanVolumeDb": -18.3,
-    "truePeakDb": -4.8
+    "bytes": 267606,
+    "meanVolumeDb": -18.2,
+    "truePeakDb": -1.7
   },
   "wa_ir_santur": {
     "trackId": "wa_ir_santur",
     "file": "assets/audio/music/wa_ir_santur.m4a",
-    "title": "Concertino for Santur — Classical Persian Hammered Dulcimer",
+    "title": "Santur in Iranian Style — Classical Persian Hammered Dulcimer Solo",
     "region": "Iranian Plateau (Iran & Tajikistan)",
-    "performer": "Manoochehr Sadeghi & Hossein Dehlavi",
-    "sourceFile": "File:Sadeghi-Dehlavi-Concertino for Santur.ogg",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3ASadeghi-Dehlavi-Concertino_for_Santur.ogg",
-    "license": "CC BY-SA 3.0",
+    "performer": "Mohammad Reza Azadehfar (Iran, 2014)",
+    "sourceFile": "File:Santur by Mohammad R Azadehfar.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Santur_by_Mohammad_R_Azadehfar.wav",
+    "license": "CC BY-SA 4.0",
     "authenticity": "studio_demo",
     "originCountries": [
       "IR"
@@ -1676,9 +1677,9 @@
       "TJ"
     ],
     "durationSec": 22,
-    "bytes": 269281,
-    "meanVolumeDb": -17.2,
-    "truePeakDb": -3.3
+    "bytes": 268896,
+    "meanVolumeDb": -17.5,
+    "truePeakDb": -1.9
   },
   "wa_jo_oud": {
     "trackId": "wa_jo_oud",
@@ -1816,22 +1817,24 @@
   "wa_lb_levant": {
     "trackId": "wa_lb_levant",
     "file": "assets/audio/music/wa_lb_levant.m4a",
-    "title": "Competition — Levantine & Middle Eastern Ensemble",
+    "title": "Druze Dabke at As-Suwayda — Live Syrian Mijwiz Reed & Folk Dance",
     "region": "Levant (Lebanon & Syria)",
-    "performer": "Dal Studio",
-    "sourceFile": "IA:jamendo-466810/01-1909968-Dal Studio-Competition.mp3",
-    "sourceUrl": "https://archive.org/details/jamendo-466810",
+    "performer": "As-Suwayda Folk Musicians (Sweida, Syria; rec. Rahulkepapa, 2010)",
+    "sourceFile": "File:Druze Dabke at As Swaida-YouTube sharing.webmsd.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Druze_Dabke_at_As_Swaida-YouTube_sharing.webmsd.webm",
     "license": "CC BY-SA 3.0",
-    "authenticity": "regional_standin",
-    "originCountries": [],
+    "authenticity": "field_recording",
+    "originCountries": [
+      "SY"
+    ],
     "countries": [
       "LB",
       "SY"
     ],
     "durationSec": 22,
-    "bytes": 269784,
-    "meanVolumeDb": -15.3,
-    "truePeakDb": -2
+    "bytes": 269406,
+    "meanVolumeDb": -17.9,
+    "truePeakDb": -1.7
   },
   "wa_lk_baila": {
     "trackId": "wa_lk_baila",
@@ -1917,14 +1920,35 @@
       "MN"
     ],
     "durationSec": 22,
-    "bytes": 270949,
-    "meanVolumeDb": -18.5,
-    "truePeakDb": -1.2
+    "bytes": 269304,
+    "meanVolumeDb": -17,
+    "truePeakDb": -1.6
+  },
+  "wa_mr_sahara": {
+    "trackId": "wa_mr_sahara",
+    "file": "assets/audio/music/wa_mr_sahara.m4a",
+    "title": "Ane Muritani — Modern Mauritanian Saharan Song & Percussion",
+    "region": "Western Sahara & Mauritania",
+    "performer": "Mouna Mint Dendeny (Mauritania, 2021)",
+    "sourceFile": "File:Ane Muritani - Mouna Mint Dendeny.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ane_Muritani_-_Mouna_Mint_Dendeny.webm",
+    "license": "CC BY 3.0",
+    "authenticity": "studio_demo",
+    "originCountries": [
+      "MR"
+    ],
+    "countries": [
+      "MR"
+    ],
+    "durationSec": 22,
+    "bytes": 270033,
+    "meanVolumeDb": -18.1,
+    "truePeakDb": -3.2
   },
   "wa_my_zapin": {
     "trackId": "wa_my_zapin",
     "file": "assets/audio/music/wa_my_zapin.m4a",
-    "title": "Japin Sigam — Traditional Malay Zapin Gambus & Marwas",
+    "title": "Cuplikan Iringan Tarian Japin Sigam — Banjar Gamelan & Malay Archipelago Dance",
     "region": "Malay Archipelago (Malaysia & Brunei)",
     "performer": "WikiNusantara Ensemble (rec. Kepadalisna)",
     "sourceFile": "File:Cuplikan Iringan Tarian Japin Sigam.ogg",
@@ -1932,7 +1956,6 @@
     "license": "CC BY-SA 4.0",
     "authenticity": "field_recording",
     "originCountries": [
-      "MY",
       "ID"
     ],
     "countries": [
@@ -2075,16 +2098,14 @@
   "wa_sn_kora": {
     "trackId": "wa_sn_kora",
     "file": "assets/audio/music/wa_sn_kora.m4a",
-    "title": "Nafadié Village Festival — Live Malian Djembe & Konkoni Ensemble",
+    "title": "Avec Bouba Kouyaté et sa Kora — Mandé 21-String Kora & Griot Song",
     "region": "Mande & Senegambia West Africa",
-    "performer": "Nafadié Village Drummers, Mali (rec. Michi Henning, 2008)",
-    "sourceFile": "File:Mali Village Dance.ogv",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mali_Village_Dance.ogv",
-    "license": "CC0 1.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "ML"
-    ],
+    "performer": "Bouba Kouyaté (rec. Jean-François Cavro, Radio Aporee, 2026)",
+    "sourceFile": "IA:aporee_73110_85351/MarseilleMarcheBOUBA.wav",
+    "sourceUrl": "https://archive.org/details/aporee_73110_85351",
+    "license": "Public Domain",
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "countries": [
       "SN",
       "GM",
@@ -2093,33 +2114,31 @@
       "GW"
     ],
     "durationSec": 22,
-    "bytes": 269283,
-    "meanVolumeDb": -17.2,
-    "truePeakDb": -4.9
+    "bytes": 270255,
+    "meanVolumeDb": -17.4,
+    "truePeakDb": -1.4
   },
   "wa_so_horn": {
     "trackId": "wa_so_horn",
     "file": "assets/audio/music/wa_so_horn.m4a",
-    "title": "Ane Muritani — Modern Mauritanian Saharan Song & Percussion",
-    "region": "Horn of Africa & Sahel",
-    "performer": "Mouna Mint Dendeny (Mauritania, 2021)",
-    "sourceFile": "File:Ane Muritani - Mouna Mint Dendeny.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ane_Muritani_-_Mouna_Mint_Dendeny.webm",
-    "license": "CC BY 3.0",
-    "authenticity": "studio_demo",
+    "title": "Omdurman Dhikr Chant — Live Sudanese Sufi Ceremonial Song",
+    "region": "Horn of Africa & Nile Sudan (Somalia & Sudan)",
+    "performer": "Sufi Singers at Tomb of Sheikh Hamed al-Nil, Omdurman, Sudan (rec. Gerrit Kalsbeek, Radio Aporee, 1987)",
+    "sourceFile": "IA:aporee_48810_55565/2liedmooi402.mp3",
+    "sourceUrl": "https://archive.org/details/aporee_48810_55565",
+    "license": "Public Domain",
+    "authenticity": "field_recording",
     "originCountries": [
-      "MR"
+      "SD"
     ],
     "countries": [
       "SO",
-      "DJ",
-      "SD",
-      "MR"
+      "SD"
     ],
     "durationSec": 22,
-    "bytes": 271031,
-    "meanVolumeDb": -18.4,
-    "truePeakDb": -4.8
+    "bytes": 269433,
+    "meanVolumeDb": -17.5,
+    "truePeakDb": -1.6
   },
   "wa_th_ranat": {
     "trackId": "wa_th_ranat",
@@ -2188,15 +2207,14 @@
   "wa_tw_erhu": {
     "trackId": "wa_tw_erhu",
     "file": "assets/audio/music/wa_tw_erhu.m4a",
-    "title": "Lianhuan Kou (Interlocking Rings) — Lively Gaohu & Erhu Melody",
+    "title": "Taipei Chenghuang Temple Festival — Live Taiwanese Beiguan & Nanguan Ensemble",
     "region": "Taiwan & East Asia",
-    "performer": "David290 (after Yan Laolie)",
-    "sourceFile": "File:连环扣.ogg",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File%3A%E8%BF%9E%E7%8E%AF%E6%89%A3.ogg",
-    "license": "CC BY-SA 4.0",
+    "performer": "Traditional Performing Troupes at Taiwan Provincial City God Temple, Taipei (rec. Wu Tsan-Cheng, Radio Aporee, 2013)",
+    "sourceFile": "IA:aporee_20425_23747/SoundMap201311164.mp3",
+    "sourceUrl": "https://archive.org/details/aporee_20425_23747",
+    "license": "Public Domain",
     "authenticity": "field_recording",
     "originCountries": [
-      "CN",
       "TW"
     ],
     "countries": [
@@ -2204,9 +2222,9 @@
       "SG"
     ],
     "durationSec": 22,
-    "bytes": 269283,
-    "meanVolumeDb": -16.4,
-    "truePeakDb": -1.9
+    "bytes": 269517,
+    "meanVolumeDb": -17.2,
+    "truePeakDb": -1.4
   },
   "wa_tz_taarab": {
     "trackId": "wa_tz_taarab",
@@ -2256,12 +2274,12 @@
   "wa_vn_danbau": {
     "trackId": "wa_vn_danbau",
     "file": "assets/audio/music/wa_vn_danbau.m4a",
-    "title": "Vĩnh Long Đờn Ca Tài Tử — Mekong Delta Đàn Tranh & Traditional Ensemble",
+    "title": "Hanoi Water Puppetry Orchestra — Traditional Vietnamese Chèo Strings, Flute & Vocals",
     "region": "Vietnam",
-    "performer": "Vĩnh Long Traditional Musicians (rec. Fuc Cao Vinh, 2011)",
-    "sourceFile": "File:Traditional Vinh Long music-Vinh Long-Vietnam-110927-13-45-20.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Traditional_Vinh_Long_music-Vinh_Long-Vietnam-110927-13-45-20.webm",
-    "license": "CC BY 3.0",
+    "performer": "Vietnamese Water Puppet Theatre Ensemble, Hanoi (rec. Shyamal, 2022)",
+    "sourceFile": "File:Water puppet theatre.ogv",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Water_puppet_theatre.ogv",
+    "license": "CC0 1.0",
     "authenticity": "field_recording",
     "originCountries": [
       "VN"
@@ -2269,33 +2287,31 @@
     "countries": [
       "VN"
     ],
-    "durationSec": 22.1,
-    "bytes": 269919,
-    "meanVolumeDb": -17.2,
-    "truePeakDb": -3.3
+    "durationSec": 22,
+    "bytes": 269095,
+    "meanVolumeDb": -18.3,
+    "truePeakDb": -5.4
   },
   "wa_ws_polynesia": {
     "trackId": "wa_ws_polynesia",
     "file": "assets/audio/music/wa_ws_polynesia.m4a",
-    "title": "Tuvaluan Polyphonic Harmony — Live Polynesian Island Choir",
+    "title": "Hiva Tokelau & Soamako — Live Polynesian Drums & Island Chant",
     "region": "Polynesia (Samoa, Tonga & Tuvalu)",
-    "performer": "Tuvalu Community Choir (rec. Leigh Blackall, 2008)",
-    "sourceFile": "File:Tuvaluan church singing.webm",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuvaluan_church_singing.webm",
+    "performer": "Polynésian Vaka Cultural Ensemble (2016)",
+    "sourceFile": "File:Polynésian Vaka Prestation du 03.12.2016 à la Salle Vénézia ( Soamako etc.. ).webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Polyn%C3%A9sian_Vaka_Prestation_du_03.12.2016_%C3%A0_la_Salle_V%C3%A9n%C3%A9zia_(_Soamako_etc.._).webm",
     "license": "CC BY 3.0",
-    "authenticity": "field_recording",
-    "originCountries": [
-      "TV"
-    ],
+    "authenticity": "regional_standin",
+    "originCountries": [],
     "countries": [
       "WS",
       "TO",
       "TV"
     ],
     "durationSec": 22,
-    "bytes": 269450,
-    "meanVolumeDb": -17.2,
-    "truePeakDb": -4
+    "bytes": 269349,
+    "meanVolumeDb": -17.6,
+    "truePeakDb": -4.1
   },
   "wa_za_marimba": {
     "trackId": "wa_za_marimba",

@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-aa19c770';
+const CACHE_NAME = 'lwa-cache-b6695433';
 
 const PRECACHE_URLS = [
   './',
@@ -998,6 +998,7 @@ const PRECACHE_MEDIA_URLS = [
   "./assets/audio/music/wa_ma_gnawa.m4a",
   "./assets/audio/music/wa_mg_valiha.m4a",
   "./assets/audio/music/wa_mn_morin.m4a",
+  "./assets/audio/music/wa_mr_sahara.m4a",
   "./assets/audio/music/wa_my_zapin.m4a",
   "./assets/audio/music/wa_ng_afrobeat.m4a",
   "./assets/audio/music/wa_np_sarangi.m4a",
