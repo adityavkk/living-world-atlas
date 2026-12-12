@@ -14,7 +14,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & Tamazight (official)',
     indigenousLanguage: 'Algerian Arabic (Darja), Kabyle, Chaoui & Tuareg (Tamasheq)',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_dz_chaabi',
     scaleId: 'maqam_bayati',
     instruments: [
       {
@@ -120,7 +120,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic (official)',
     indigenousLanguage: 'Egyptian Arabic (Maṣrī), Nubian (Nobiin) & Siwi Amazigh',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_eg_qanun',
     scaleId: 'maqam_hijaz',
     instruments: [
       {
@@ -235,7 +235,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic (official)',
     indigenousLanguage: 'Libyan Arabic, Nafusi Amazigh, Tamahaq (Tuareg) & Tedaga (Tebu)',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'darbuka_middle_east',
+    musicTrackId: 'wa_tn_malouf',
     scaleId: 'maqam_bayati',
     instruments: [
       {
@@ -341,7 +341,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & Amazigh / Tamazight (official)',
     indigenousLanguage: 'Moroccan Arabic (Darija), Tashelhit, Central Atlas Tamazight & Tarifit',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_ma_gnawa',
     scaleId: 'maqam_hijaz',
     instruments: [
       {
@@ -456,7 +456,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic (official)',
     indigenousLanguage: 'Hassaniya Arabic, Pulaar (Fula), Soninke & Wolof',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_mr_sahara',
     scaleId: 'maqam_bayati',
     instruments: [
       {
@@ -562,7 +562,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & English (official)',
     indigenousLanguage: 'Sudanese Arabic, Beja (Bedawiyet), Nubian (Nobiin/Dongolawi) & Fur',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_so_horn',
     scaleId: 'maqam_bayati',
     instruments: [
       {
@@ -668,7 +668,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic (official)',
     indigenousLanguage: 'Tunisian Arabic (Tounsi) & Shelha Amazigh',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_tn_malouf',
     scaleId: 'maqam_hijaz',
     instruments: [
       {
@@ -775,7 +775,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Fon, Yoruba, Bariba (Baatonum), Gun & Dendi',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_gh_highlife',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -881,7 +881,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Mooré, Dioula, Fulfulde & Bissa (official national); French (working)',
     indigenousLanguage: 'Mooré, Fulfulde, Dioula, Gurma & Bissa',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_ci_balafon',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -987,7 +987,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official) & Kabuverdianu (national)',
     indigenousLanguage: 'Kabuverdianu (Cabo Verdean Creole — West African Mande/Atlantic substrate)',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_cv_morna',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1093,7 +1093,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Baoulé, Dioula, Bété, Senufo, Agni & Guro',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_ci_balafon',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1199,7 +1199,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Mandinka, Wolof, Fula (Pulaar), Jola & Serahule',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_sn_kora',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1305,7 +1305,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Akan (Twi & Fante), Ewe, Ga, Dagbani & Nzema',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_gh_highlife',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1411,7 +1411,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Pular (Fula), Maninka (Malinké), Susu, Kissi & Loma',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_sn_kora',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1517,7 +1517,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official)',
     indigenousLanguage: 'Kriol (Guinea-Bissau Creole), Balanta, Fula, Mandinka & Bijagó',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_sn_kora',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1623,7 +1623,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Kpelle, Bassa, Grebo, Dan (Gio), Vai & Liberian Kreyol',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_ci_balafon',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1729,7 +1729,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Bambara & 12 national languages (official); French (working)',
     indigenousLanguage: 'Bambara (Bamanankan), Fulfulde, Dogon, Songhay & Tamasheq',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_sn_kora',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1835,7 +1835,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Hausa (national/official) & French (working)',
     indigenousLanguage: 'Hausa, Zarma-Songhay, Tamasheq (Tuareg), Fulfulde & Kanuri',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_ci_balafon',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -1941,7 +1941,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Yoruba, Igbo, Hausa (Afro-Asiatic), Fulfulde, Ibibio & 500+ languages',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_ng_afrobeat',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2056,7 +2056,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Wolof, Pulaar (Fula), Serer, Jola, Mandinka & Soninke',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'kora_west_africa',
+    musicTrackId: 'wa_sn_kora',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2162,7 +2162,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Krio, Mende, Temne, Limba & Kono',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_ci_balafon',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2268,7 +2268,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Ewe, Kabiyè, Mina (Gen), Tem (Kotokoli) & Ditammari',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_gh_highlife',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2375,7 +2375,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official)',
     indigenousLanguage: 'Umbundu, Kimbundu, Kikongo, Chokwe & Kwanyama',
     musicRegion: 'east_south_african',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cd_soukous',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -2481,7 +2481,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French & English (official)',
     indigenousLanguage: 'Ewondo, Duala, Bamileke (Ghomálá’/Fe’fe’), Fulfulde & Cameroonian Pidgin',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cm_makossa',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2587,7 +2587,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Sango & French (official)',
     indigenousLanguage: 'Sango, Gbaya, Banda, Ngbaka & Aka',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cm_makossa',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2693,7 +2693,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & French (official)',
     indigenousLanguage: 'Chadian Arabic, Sara (Nilo-Saharan), Kanembu, Maba & Dazaga',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_cm_makossa',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -2799,7 +2799,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Lingala, Kikongo, Kiswahili, Tshiluba & 200+ Bantu languages',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cd_soukous',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -2914,7 +2914,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Kituba (Munukutuba), Lingala, Teke, Mbochi & Mbaka',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cd_soukous',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -3020,7 +3020,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Spanish, French & Portuguese (official)',
     indigenousLanguage: 'Fang, Bubi, Ndowé (Combe), Bisio & Fa d’Ambô',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cm_makossa',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -3126,7 +3126,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'French (official)',
     indigenousLanguage: 'Fang, Myene, Nzebi, Punu & Teke',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'central_african_folk',
+    musicTrackId: 'wa_cm_makossa',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -3232,7 +3232,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official)',
     indigenousLanguage: 'Forro (Sãotomense), Angolar (Bantu-rooted Creole) & Lung’ie',
     musicRegion: 'west_african_polyrhythm',
-    musicTrackId: 'djembe_balafon_africa',
+    musicTrackId: 'wa_cv_morna',
     scaleId: 'west_african_penta',
     instruments: [
       {
@@ -3330,7 +3330,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kirundi, French & English (official)',
     indigenousLanguage: 'Kirundi & Kiswahili',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_tz_taarab',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -3436,7 +3436,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Comorian (Shikomori), Arabic & French (official)',
     indigenousLanguage: 'Shikomori (Shingazidja, Shindzuani & Shimwali — Swahili-group Bantu)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'oud_arabic',
+    musicTrackId: 'wa_mg_valiha',
     scaleId: 'malagasy_valiha',
     instruments: [
       {
@@ -3533,7 +3533,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & French (official)',
     indigenousLanguage: 'Somali & Afar',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'wa_et_ethio',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
@@ -3639,7 +3639,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Tigrinya, Arabic & English (working)',
     indigenousLanguage: 'Tigrinya, Tigre, Saho, Bilen, Afar, Hedareb & Kunama',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'wa_et_ethio',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
@@ -3745,7 +3745,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Amharic, Oromo, Somali, Afar & Tigrinya (federal working)',
     indigenousLanguage: 'Afaan Oromoo, Amharic, Somali, Tigrinya, Sidamo & 80+ languages',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'wa_et_ethio',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
@@ -3860,7 +3860,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kiswahili & English (official)',
     indigenousLanguage: 'Kiswahili, Kikuyu, Luhya, Kalenjin (Nilotic), Luo (Nilotic) & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_ke_benga',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -3975,7 +3975,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Malagasy & French (official)',
     indigenousLanguage: 'Malagasy (Merina, Betsileo, Sakalava, Betsimisaraka & 18 dialects)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'valiha_madagascar',
+    musicTrackId: 'wa_mg_valiha',
     scaleId: 'malagasy_valiha',
     instruments: [
       {
@@ -4090,7 +4090,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (parliamentary) & French (media)',
     indigenousLanguage: 'Morisien (Mauritian Creole — African, Malagasy & French heritage) & Bhojpuri',
     musicRegion: 'east_south_african',
-    musicTrackId: 'valiha_madagascar',
+    musicTrackId: 'wa_mg_valiha',
     scaleId: 'malagasy_valiha',
     instruments: [
       {
@@ -4196,7 +4196,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kinyarwanda, English, French & Kiswahili (official)',
     indigenousLanguage: 'Kinyarwanda',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_tz_taarab',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4302,7 +4302,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Seselwa (Seychellois Creole), English & French (official)',
     indigenousLanguage: 'Seselwa (Kreol Seselwa — East African, Malagasy & French heritage)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'valiha_madagascar',
+    musicTrackId: 'wa_mg_valiha',
     scaleId: 'malagasy_valiha',
     instruments: [
       {
@@ -4408,7 +4408,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Somali & Arabic (official)',
     indigenousLanguage: 'Somali (Maxaa Tiri & Maay)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'krar_ethiopia',
+    musicTrackId: 'wa_so_horn',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
@@ -4514,7 +4514,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Dinka (Thuɔŋjäŋ), Nuer (Thok Naath), Bari, Zande, Shilluk & Juba Arabic',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_ke_benga',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4620,7 +4620,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Kiswahili & English (official)',
     indigenousLanguage: 'Kiswahili, Sukuma, Chagga, Haya, Nyamwezi & Maasai (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_tz_taarab',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4735,7 +4735,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English & Kiswahili (official)',
     indigenousLanguage: 'Luganda, Runyankole-Rukiga, Lusoga, Acholi (Nilotic) & Ateso (Nilotic)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'east_african_ngoma',
+    musicTrackId: 'wa_ke_benga',
     scaleId: 'east_african_lyre',
     instruments: [
       {
@@ -4851,7 +4851,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English & Setswana (official/national)',
     indigenousLanguage: 'Setswana, Ikalanga, Shekgalagari & Ju|’hoan (Khoe-San)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_za_marimba',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -4957,7 +4957,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'siSwati & English (official)',
     indigenousLanguage: 'siSwati (Swazi)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_za_marimba',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5063,7 +5063,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Sesotho & English (official)',
     indigenousLanguage: 'Sesotho (Southern Sotho)',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_za_marimba',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5169,7 +5169,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English & Chichewa (official/national)',
     indigenousLanguage: 'Chichewa (Chinyanja), Chitumbuka, Chiyao & Chilomwe',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_zw_mbira',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5275,7 +5275,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Portuguese (official)',
     indigenousLanguage: 'Emakhuwa, Xichangana (Tsonga), Cisena, Elomwe & Echuwabo',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_zw_mbira',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5381,7 +5381,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Oshiwambo, Khoekhoegowab (Damara/Nama), Otjiherero & Rukwangali',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_za_marimba',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5496,7 +5496,7 @@ export const AFRICA_DATA = {
     officialLanguage: '12 Official Languages (isiZulu, isiXhosa, Afrikaans, English, Sepedi, Setswana, Sesotho, Xitsonga, siSwati, Tshivenda, isiNdebele & SASL)',
     indigenousLanguage: 'isiZulu, isiXhosa, Sepedi, Setswana, Sesotho, Xitsonga, siSwati, Tshivenda & isiNdebele',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_za_marimba',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5611,7 +5611,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'English (official)',
     indigenousLanguage: 'Bemba, Nyanja, Tonga, Lozi, Kaonde, Luvale & Lunda',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_zw_mbira',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {
@@ -5717,7 +5717,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Shona, Northern Ndebele, English & 13 additional official languages',
     indigenousLanguage: 'Shona (ChiShona), Northern Ndebele (isiNdebele), Kalanga, Tonga & Venda',
     musicRegion: 'east_south_african',
-    musicTrackId: 'mbira_southern_africa',
+    musicTrackId: 'wa_zw_mbira',
     scaleId: 'mbira_hexatonic',
     instruments: [
       {

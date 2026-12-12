@@ -566,10 +566,12 @@ function resolveGreetingProvenance(country, greeting, speechEngine, displayNativ
     ? country.greetingAudio
     : null;
   const engAudio = fromEngine && typeof fromEngine === 'object' ? fromEngine : null;
+  // Prefer live manifest clip exclusively when available so stale embedded metadata never leaks through
+  const baseClip = (manifestClip && manifestClip.file)
+    ? manifestClip
+    : (countryAudio || manifestClip || null);
   const ga = {
-    ...(engAudio || {}),
-    ...(countryAudio || {}),
-    ...(manifestClip || {}),
+    ...(baseClip || {}),
     ...(engAudio?.voiceSource ? { voiceSource: engAudio.voiceSource } : {}),
     ...(engAudio?.voiceLabel ? { voiceLabel: engAudio.voiceLabel } : {}),
     ...(engAudio?.speaker ? { speaker: engAudio.speaker } : {}),
@@ -577,35 +579,52 @@ function resolveGreetingProvenance(country, greeting, speechEngine, displayNativ
     ...(engAudio?.sourceFile ? { sourceFile: engAudio.sourceFile } : {}),
     ...(engAudio?.clipScope ? { clipScope: engAudio.clipScope } : {}),
     ...(engAudio?.spokenText ? { spokenText: engAudio.spokenText } : {}),
+    ...(engAudio?.englishText ? { englishText: engAudio.englishText } : {}),
+    ...(engAudio?.romanizedText ? { romanizedText: engAudio.romanizedText } : {}),
+    ...(engAudio?.bcp47 ? { bcp47: engAudio.bcp47 } : {}),
     ...(engAudio?.spokenLanguage ? { spokenLanguage: engAudio.spokenLanguage } : {}),
-    ...(engAudio?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: engAudio.secondaryOfficialLanguage } : {})
+    ...(engAudio?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: engAudio.secondaryOfficialLanguage } : {}),
+    ...(typeof engAudio?.isHuman === 'boolean' ? { isHuman: engAudio.isHuman } : {}),
+    ...(engAudio?.file ? { file: engAudio.file } : {})
   };
 
   const rawSource = String(ga.voiceSource || '').trim();
   const isHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(rawSource)
     || ga.isHuman === true
     || String(ga.authenticity || '').toLowerCase() === 'human';
-  const isKokoro = !isHuman && /kokoro|neural/i.test(rawSource);
+  const isRegionalNeural = !isHuman && /regional\s*neural/i.test(rawSource);
+  const isRegionalGuide = isRegionalNeural && /guide/i.test(rawSource);
+  const isKokoro = !isHuman && !isRegionalNeural && /kokoro|neural/i.test(rawSource);
   const isPhoneticGuide = !isHuman && /phonetic/i.test(rawSource);
 
-  const badgeIcon = isHuman ? '🎙️' : (isKokoro ? '✨' : '🔊');
+  const badgeIcon = isHuman ? '🎙️' : (isRegionalNeural || isKokoro ? '✨' : '🔊');
   const badgeLabel = isHuman
     ? (/wikimedia\s*commons/i.test(rawSource) ? 'Human Native Speaker (Wikimedia Commons)' : 'Human Native Speaker (Lingua Libre)')
-    : isKokoro
-      ? (isPhoneticGuide ? 'Neural Phonetic Guide (Kokoro-82M)' : 'Neural Voice (Kokoro-82M)')
-      : (isPhoneticGuide ? 'Phonetic Guide (TTS)' : 'Synthesized Voice (TTS)');
+    : isRegionalGuide
+      ? 'Regional Neural Guide'
+      : isRegionalNeural
+        ? 'Regional Neural Voice'
+        : isKokoro
+          ? (isPhoneticGuide ? 'Neural Phonetic Guide (Kokoro-82M)' : 'Neural Voice (Kokoro-82M)')
+          : (isPhoneticGuide ? 'Phonetic Guide (TTS)' : 'Synthesized Voice (TTS)');
 
   const speaker = String(
     ga.speaker || ga.recorder || ga.author || ga.voiceLabel || ga.voiceName || ''
   ).trim();
-  const license = String(ga.license || (isHuman ? 'CC BY-SA 4.0' : '')).trim();
+  const rawLicense = String(ga.license || (isHuman ? 'CC BY-SA 4.0' : '')).trim();
+  const license = /^bundled\s+regional\s+neural\s+audio$/i.test(rawLicense)
+    ? 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)'
+    : (rawLicense || (isRegionalNeural ? 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)' : ''));
   const voiceLabel = String(
     ga.voiceLabel || ga.voiceName || greeting?.language || ''
   ).trim();
+  const vendorCredit = /microsoft\s+azure\s+neural\s+tts/i.test(license)
+    ? 'Microsoft Azure Neural TTS'
+    : (isRegionalNeural ? 'Microsoft Azure Neural TTS' : license);
 
   const creditParts = isHuman
     ? [speaker && !/lingua\s*libre/i.test(speaker) ? speaker : '', license].filter(Boolean)
-    : [voiceLabel].filter(Boolean);
+    : [voiceLabel || speaker, vendorCredit].filter(Boolean);
 
   const clipScope = String(ga.clipScope || '').trim().toLowerCase();
   const spokenText = String(ga.spokenText || '').trim();
@@ -639,6 +658,7 @@ function resolveGreetingProvenance(country, greeting, speechEngine, displayNativ
 
   return {
     isHuman,
+    isRegionalNeural,
     isPhoneticGuide,
     badgeIcon,
     badgeLabel,
@@ -647,6 +667,9 @@ function resolveGreetingProvenance(country, greeting, speechEngine, displayNativ
     voiceLabel,
     clipScope,
     spokenText,
+    englishText: String(ga.englishText || '').trim(),
+    romanizedText: String(ga.romanizedText || '').trim(),
+    bcp47: String(ga.bcp47 || ga.langTag || '').trim(),
     cleanSpokenText,
     clipScopeNote,
     spokenLanguage,
@@ -710,9 +733,9 @@ function resolveMusicTrack(country, ethnoAudio) {
       ? {
           tierClass: 'is-demo',
           badgeIcon: '🎼',
-          badgeLabel: 'Instrument / Studio Recording',
-          eyebrowIdle: 'INSTRUMENT / STUDIO RECORDING',
-          eyebrowPlaying: 'NOW PLAYING — INSTRUMENT / STUDIO RECORDING',
+          badgeLabel: 'Studio Recording',
+          eyebrowIdle: 'STUDIO RECORDING',
+          eyebrowPlaying: 'NOW PLAYING — STUDIO RECORDING',
           studioPlayIdle: 'Play Studio Recording',
           studioPlayActive: 'Stop Studio Recording'
         }
@@ -2236,13 +2259,40 @@ export class DossierUI {
     const heroSrc = visualCtx.heroSrc || country.media?.photoFile || biomeMeta.photo || postcardUrl;
     const heroTitle = visualCtx.heroTitle || country.media?.photoTitle || country.name;
 
-    const displayNative = greeting.displayNative || greeting.phraseNative || greeting.native || '';
-    const isRtl = typeof greeting.isRtl === 'boolean'
-      ? greeting.isRtl
-      : isRtlGreeting(displayNative, greeting.bcp47);
+    const initialVoiceProv = resolveGreetingProvenance(country, greeting, this.speechEngine);
+    const useClipPhrase = Boolean(initialVoiceProv.clipScope === 'phrase' && initialVoiceProv.spokenText);
+    const displayNative = useClipPhrase
+      ? initialVoiceProv.spokenText
+      : (greeting.displayNative || greeting.phraseNative || greeting.native || '');
+    const activeBcp47 = (useClipPhrase && initialVoiceProv.bcp47)
+      ? initialVoiceProv.bcp47
+      : greeting.bcp47;
+    const isRtl = isRtlGreeting(displayNative, activeBcp47);
     const karaokeHtml = buildKaraokeHtml(displayNative, isRtl, (s) => this._escapeHtml(s));
 
     const voiceProv = resolveGreetingProvenance(country, greeting, this.speechEngine, displayNative);
+    const isDisplayPureLatin = Boolean(displayNative && PURE_LATIN_RE.test(displayNative));
+    const normDisplayNative = normalizeGreetingComparable(displayNative);
+    const displayRomanized = useClipPhrase
+      ? String(voiceProv.romanizedText || '').trim()
+      : greeting.romanized;
+    const normDisplayRomanized = normalizeGreetingComparable(displayRomanized);
+    const showDisplayRomanized = Boolean(
+      displayRomanized &&
+      normDisplayRomanized &&
+      !isDisplayPureLatin &&
+      normDisplayRomanized !== normDisplayNative
+    );
+    const displayEnglish = (useClipPhrase && voiceProv.englishText)
+      ? voiceProv.englishText
+      : greeting.english;
+    const normDisplayEnglish = normalizeGreetingComparable(displayEnglish);
+    const showDisplayEnglish = Boolean(
+      displayEnglish &&
+      normDisplayEnglish &&
+      normDisplayEnglish !== normDisplayNative &&
+      (!showDisplayRomanized || normDisplayEnglish !== normDisplayRomanized)
+    );
     const curIso2 = String(country?.iso2 || '').trim().toUpperCase();
     const fallback = this._voiceFallbackOverride && this._voiceFallbackOverride.iso2 === curIso2
       ? this._voiceFallbackOverride
@@ -2642,12 +2692,12 @@ export class DossierUI {
             <span data-role="voice-source-icon" aria-hidden="true">${activeBadgeIcon}</span>
             <span data-role="voice-source-label">${this._escapeHtml(activeBadgeLabel)}</span>
           </span>
-          <span class="audio-provenance-credit" data-role="voice-provenance-credit"${activeCreditText ? '' : ' hidden'}>${activeCreditText ? this._escapeHtml(activeCreditText) : ''}</span>
-          <span class="audio-provenance-scope ${activeIsHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-scope" dir="auto"${activeClipScopeNote ? '' : ' hidden'}>${activeCleanSpokenText ? `Spoken in audio: “<bdi dir="auto">${this._escapeHtml(activeCleanSpokenText)}</bdi>”` : this._escapeHtml(activeClipScopeNote)}</span>
+          <span class="audio-provenance-credit" data-role="voice-provenance-credit"${activeCreditText ? '' : ' hidden'}${!fallback && voiceProv.license ? ` title="${this._escapeHtml(voiceProv.license)}"` : ''}>${activeCreditText ? this._escapeHtml(activeCreditText) : ''}</span>
+          <span class="audio-provenance-scope ${activeIsHuman ? 'is-human' : 'is-synthesized'}" data-role="voice-provenance-scope" dir="auto"${activeClipScopeNote ? '' : ' hidden'}>${activeClipScopeNote ? (activeCleanSpokenText ? `Spoken in audio: “<bdi dir="auto">${this._escapeHtml(activeCleanSpokenText)}</bdi>”` : this._escapeHtml(activeClipScopeNote)) : ''}</span>
         </div>
         <div class="greeting-native${isRtl ? ' is-rtl' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" data-role="greeting-karaoke">${karaokeHtml}</div>
-        ${greeting.showRomanized ? `<div class="greeting-romanized">${this._escapeHtml(greeting.romanized)}</div>` : ''}
-        ${greeting.showEnglish ? `<div class="greeting-english">“${this._escapeHtml(greeting.english)}”</div>` : ''}
+        ${showDisplayRomanized ? `<div class="greeting-romanized">${this._escapeHtml(displayRomanized)}</div>` : ''}
+        ${showDisplayEnglish ? `<div class="greeting-english">“${this._escapeHtml(displayEnglish)}”</div>` : ''}
         ${voiceProv.spokenLanguageNote ? `<div class="greeting-spoken-lang-note" data-role="greeting-spoken-language-note">ⓘ ${this._escapeHtml(voiceProv.spokenLanguageNote)}</div>` : ''}
 
         <div class="speech-wave atlas-viz-wrap is-speech-viz" data-role="speech-wave" aria-hidden="true">

@@ -1,9 +1,8 @@
-// Recorded Human Native-Speaker & Neural (Kokoro-82M) Speech Engine for Living World Atlas
+// Recorded Native & Regional Neural Speech Engine for Living World Atlas
 //
-// Tier 1 (Primary): Real pre-fetched human native-speaker recordings (Lingua Libre /
-//         Wikimedia Commons) and warm neural Kokoro-82M speech clips (.m4a), decoded via
-//         Web Audio AudioBufferSourceNode (playbackRate = slow ? 0.78 : 1.0) routed
-//         cleanly through ethnoAudio's master chain & AnalyserNode, with exact
+// Tier 1 (Primary): Bundled country-specific regional neural greeting clips (.m4a)
+//         decoded via Web Audio AudioBufferSourceNode (playbackRate = slow ? 0.78 : 1.0)
+//         routed cleanly through ethnoAudio's master chain & AnalyserNode, with exact
 //         buffer-duration word karaoke synchronization.
 // Tier 2: HTML5 <audio> element fallback (with pitch-preserving slow speed) if
 //         decodeAudioData is unavailable or rejects.
@@ -121,11 +120,22 @@ function extractGreetingInfo(country) {
   };
 }
 
+const AZURE_NEURAL_LICENSE = 'Microsoft Azure Neural TTS (pre-rendered via edge-tts)';
+
 function sanitizeVoiceSource(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
+  if (/^regional\s+neural\s+voice$/i.test(s)) return 'Regional Neural Voice';
+  if (/^regional\s+neural\s+guide$/i.test(s)) return 'Regional Neural Guide';
   if (/^native studio voice$/i.test(s)) return 'Synthesized Voice (Apple TTS)';
   if (/^phonetic voice guide$/i.test(s)) return 'Phonetic Guide (Apple TTS)';
+  return s;
+}
+
+function sanitizeVoiceLicense(raw, isRegionalNeural = false) {
+  const s = String(raw || '').trim();
+  if (!s) return isRegionalNeural ? AZURE_NEURAL_LICENSE : null;
+  if (/^bundled\s+regional\s+neural\s+audio$/i.test(s)) return AZURE_NEURAL_LICENSE;
   return s;
 }
 
@@ -259,24 +269,35 @@ export class LanguageSpeechEngine {
     const clip = (manifestClip && manifestClip.file) ? manifestClip : (embeddedClip || manifestClip || null);
     const voiceSource = sanitizeVoiceSource(clip?.voiceSource);
     const isHuman = Boolean(voiceSource && /human|lingua\s*libre|wikimedia\s*commons/i.test(voiceSource));
+    const isRegionalNeural = Boolean(!isHuman && voiceSource && /regional\s+neural/i.test(voiceSource));
     const isNeural = Boolean(!isHuman && voiceSource && /kokoro|neural/i.test(voiceSource));
     const spokenText = clip?.spokenText || info.nativeText;
     const rawScope = String(clip?.clipScope || '').trim().toLowerCase();
     const clipScope = rawScope === 'greeting' || rawScope === 'phrase'
       ? rawScope
       : inferClipScope(spokenText, isHuman);
+    const usePhraseWords = clipScope === 'phrase' && Boolean(clip?.spokenText);
+    const phraseWords = usePhraseWords
+      ? String(clip.spokenText).trim().split(/\s+/).filter(Boolean)
+      : info.words;
     return {
       ...info,
+      langTag: clip?.bcp47 || clip?.langTag || info.langTag,
+      bcp47: clip?.bcp47 || clip?.langTag || info.langTag,
+      words: phraseWords.length ? phraseWords : info.words,
+      displayWordCount: Math.max(1, (phraseWords.length ? phraseWords : info.words).length),
       file: clip?.file || null,
       voiceLabel: clip?.voiceLabel || null,
       voiceSource,
       speaker: clip?.speaker || null,
       sourceFile: clip?.sourceFile || null,
-      license: clip?.license || null,
+      license: sanitizeVoiceLicense(clip?.license, isRegionalNeural),
       isHuman,
       isNeural,
       durationSec: clip?.durationSec || null,
       spokenText,
+      englishText: clip?.englishText || null,
+      romanizedText: clip?.romanizedText || null,
       clipScope,
       ...(clip?.spokenLanguage ? { spokenLanguage: clip.spokenLanguage } : {}),
       ...(clip?.secondaryOfficialLanguage ? { secondaryOfficialLanguage: clip.secondaryOfficialLanguage } : {})
@@ -335,15 +356,17 @@ export class LanguageSpeechEngine {
       : (info.greetingAudio?.file ? info.greetingAudio : null);
 
     if (immediateClip?.file) {
-      const immediateSource = sanitizeVoiceSource(immediateClip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      const immediateSource = sanitizeVoiceSource(immediateClip.voiceSource) || 'Regional Neural Voice';
       const immediateHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(immediateSource);
+      const immediateRegionalNeural = !immediateHuman && /regional\s+neural/i.test(immediateSource);
       const immediateSpoken = immediateClip.spokenText || info.nativeText;
+      this._lastLang = immediateClip.bcp47 || immediateClip.langTag || info.langTag;
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = immediateClip.voiceLabel || 'Kokoro-82M Neural Voice';
+      this._lastVoiceLabel = immediateClip.voiceLabel || 'Regional Neural Voice';
       this._lastVoiceSource = immediateSource;
       this._lastSpeaker = immediateClip.speaker || null;
       this._lastSourceFile = immediateClip.sourceFile || null;
-      this._lastLicense = immediateClip.license || null;
+      this._lastLicense = sanitizeVoiceLicense(immediateClip.license, immediateRegionalNeural);
       this._lastSpokenText = immediateSpoken;
       this._lastClipScope =
         immediateClip.clipScope === 'greeting' || immediateClip.clipScope === 'phrase'
@@ -372,15 +395,17 @@ export class LanguageSpeechEngine {
     let clipFailed = false;
     if (hasManifestClip) {
       const url = normalizeAssetUrl(clip.file);
-      const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Neural Voice (Kokoro-82M)';
+      const resolvedSource = sanitizeVoiceSource(clip.voiceSource) || 'Regional Neural Voice';
       const resolvedHuman = /human|lingua\s*libre|wikimedia\s*commons/i.test(resolvedSource);
+      const resolvedRegionalNeural = !resolvedHuman && /regional\s+neural/i.test(resolvedSource);
       const resolvedSpoken = clip.spokenText || info.nativeText;
+      this._lastLang = clip.bcp47 || clip.langTag || info.langTag;
       this._lastMode = 'recorded-voice';
-      this._lastVoiceLabel = clip.voiceLabel || 'Kokoro-82M Neural Voice';
+      this._lastVoiceLabel = clip.voiceLabel || 'Regional Neural Voice';
       this._lastVoiceSource = resolvedSource;
       this._lastSpeaker = clip.speaker || null;
       this._lastSourceFile = clip.sourceFile || null;
-      this._lastLicense = clip.license || null;
+      this._lastLicense = sanitizeVoiceLicense(clip.license, resolvedRegionalNeural);
       this._lastSpokenText = resolvedSpoken;
       this._lastClipScope =
         clip.clipScope === 'greeting' || clip.clipScope === 'phrase'
@@ -533,7 +558,10 @@ export class LanguageSpeechEngine {
         this.ethnoAudio.notifyExternalAudioActivity(activeMs, 265, 'recorded-voice');
       }
 
-      this._scheduleWordHighlights(session, info.displayWordCount, effectiveDurSec, onWord);
+      const activeWordCount = (clip?.clipScope === 'phrase' && clip?.spokenText)
+        ? Math.max(1, String(clip.spokenText).trim().split(/\s+/).filter(Boolean).length)
+        : info.displayWordCount;
+      this._scheduleWordHighlights(session, activeWordCount, effectiveDurSec, onWord);
 
       src.onended = () => {
         this._finishSession(session);
@@ -604,7 +632,10 @@ export class LanguageSpeechEngine {
         if (this.ethnoAudio && typeof this.ethnoAudio.notifyExternalAudioActivity === 'function') {
           this.ethnoAudio.notifyExternalAudioActivity(activeMs, 265, 'recorded-voice');
         }
-        this._scheduleWordHighlights(session, info.displayWordCount, effDur, onWord);
+        const activeWordCount = (clip?.clipScope === 'phrase' && clip?.spokenText)
+          ? Math.max(1, String(clip.spokenText).trim().split(/\s+/).filter(Boolean).length)
+          : info.displayWordCount;
+        this._scheduleWordHighlights(session, activeWordCount, effDur, onWord);
         const safety = setTimeout(() => this._finishSession(session), Math.round(effDur * 1000) + 700);
         this._timers.push(safety);
         done(true);

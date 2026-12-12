@@ -3050,10 +3050,6 @@ body.radio-active .atlas-toast-stack {
   .diorama-stage-frame {
     height: 162px;
   }
-
-  .media-stage {
-    max-height: 164px;
-  }
 }
 
 @media (min-width: 861px) and (max-height: 720px) {
@@ -3067,10 +3063,6 @@ body.radio-active .atlas-toast-stack {
 
   .diorama-stage-frame {
     height: 144px;
-  }
-
-  .media-stage {
-    max-height: 148px;
   }
 }
 
@@ -4062,6 +4054,18 @@ body.radio-active .atlas-toast-stack {
   background: #07101f;
   border: 1px solid var(--glass-border);
   touch-action: pan-y;
+}
+
+@media (min-width: 861px) and (max-height: 860px) {
+  .media-stage {
+    max-height: 164px;
+  }
+}
+
+@media (min-width: 861px) and (max-height: 720px) {
+  .media-stage {
+    max-height: 148px;
+  }
 }
 
 .media-stage-img {
