@@ -103,10 +103,11 @@ export function approachLayer(uniforms) {
         float centre=1.-smoothstep(.13,.61,length(slope-vec2(0.,.15)));
         alpha*=1.-(.76+.21*centre)*bayOpening-(.80+.19*centre)*reach;
         alpha*=1.-night*(.84+.13*centre);
+        alpha*=1.-.93*harbour;
         // Open the cloud around the destination first. Altitude drives
         // the dissolve and the same turbulent field shapes both edges.
 
-        if(surface>0. && (night<.5 || surface<1.)){
+        if(surface>0. && (night<.5 || surface<1. || harbour>.5)){
           vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
           vec3 map=texture2D(atlas,uv).rgb;
           // Three applies the display tone curve when drawing the planet
@@ -130,17 +131,15 @@ export function approachLayer(uniforms) {
           // Let the daylight view pass through several partially covered
           // frames as the mapped plain resolves into local buildings.
           float high=mix(smoothstep(.41,.69,t),smoothstep(1.81+rim,1.96+rim,altitude),night);
-          if (harbour*night>.5) {
-            // The globe chart and the model use different cartographic
-            // scales. Remove fine street detail before the first roofs
-            // resolve. Open at the destination and travel out to its banks.
-            float local=1.-smoothstep(1.985,2.035,altitude);
-            float range=length(slope-vec2(0.,-.13));
-            float reveal=2.035-.026*range-.008*plume;
-            high=smoothstep(reveal-.105,reveal,altitude);
-            vec3 indigo=vec3(.012,.026,.054);
-            map=mix(map,indigo,.95*local);
-            fog*=.10;
+          if (harbour>.5) {
+            // The footprint of the district, in metres on the banks,
+            // stays fixed as the camera descends. Outside it we still
+            // see the actual regional terrain, right up to the horizon.
+            vec2 quay=eye.xz-slope*eye.y;
+            float edge=length(quay)+.103*sin(8.*quay.x)*cos(11.*quay.y)+.11*(plume-.5);
+            float margin=smoothstep(.78,1.73,edge)*smoothstep(1.76,1.98,altitude);
+            high=max(margin,smoothstep(2.115,2.232,altitude));
+            fog*=.08;
           }
           if(limestoneBay>.5) {
             vec2 bay=cameraPosition.xz-slope*cameraPosition.y;

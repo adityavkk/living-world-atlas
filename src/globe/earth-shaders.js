@@ -1,3 +1,4 @@
+import { harbourDistricts } from './harbour-districts.js';
 import * as THREE from 'three';
 
 /**
@@ -83,6 +84,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform sampler2D uArrival;
   uniform vec3 uArrivalTile;
   uniform float uArrivalSpan;
+  uniform vec3 uHarbour;
   uniform vec3 uTile[4];
   uniform sampler2D uNightMap;
   uniform sampler2D uSpecMap;
@@ -178,6 +180,7 @@ export const EARTH_FRAG = /* glsl */ `
     return base * mix(1., clamp(ratio, .43, 1.92), fade);
   }
 
+  ${harbourDistricts}
   void main() {
     vec3 p = normalize(vObj);
 
@@ -327,6 +330,7 @@ export const EARTH_FRAG = /* glsl */ `
     }
 
     vec4 mapInset = vec4(0.);
+    vec4 districtInk = vec4(0.);
     // Address the selected Web Mercator neighbourhood
     // at z10. Keep the broad-scale map outside the feathered inset.
     if (uArrivalTile.z>0. && uv.y>.02 && uv.y<.98) {
@@ -335,7 +339,15 @@ export const EARTH_FRAG = /* glsl */ `
       vec2 edge = min(inset,1.-inset);
       float coverage = smoothstep(.0,.28,min(edge.x,edge.y));
       float ratio = max(footprint.x,footprint.y);
-      float texels = float(textureSize(uArrival,0).x)/uArrivalSpan;
+      ivec2 dims = textureSize(uArrival,0);
+      bool packedPort = dims.x > dims.y;
+      if (packedPort) {
+        vec2 pos = vec2(uv.x,north+.5)*1024.;
+        float lod=max(0.,log2(max(.001,ratio)*(uHarbour.z>0.?512.:192.)));
+        districtInk = innerChart(pos,uHarbour.z>0.,lod);
+        inset*=vec2(960.)/vec2(dims);
+      }
+      float texels = (packedPort ? 960. : float(dims.x))/uArrivalSpan;
       float insetLod = max(0.,log2(max(.001,ratio)*texels*.125));
       vec3 city = textureLod(uArrival,inset,insetLod).rgb;
       float footprintAtScale = ratio*5./uArrivalSpan;
@@ -724,6 +736,16 @@ export const EARTH_FRAG = /* glsl */ `
           float foam = smoothstep(.59,.85,crest) * smoothstep(.45,.79,swell);
           surfaceColor += vec3(.035,.068,.077) * foam * waveDetail * liquidMask * sunVisForSpec;
         }
+      }
+
+      if (abs(uHarbour.z)>.0001 && mapInset.a>.001) {
+        vec2 km=(uv-uHarbour.xy)*vec2(40030.*cos((uHarbour.y-.5)*3.14159265),-20015.);
+        // The broad map stays outside the inset while local high-resolution
+        // blocks appear inside it. Ease between levels in map coordinates.
+        float close=abs(uHarbour.z)*mapInset.a;
+        vec3 ink=mix(mapInset.rgb,districtInk.rgb,districtInk.a);
+        vec3 district=waterfront(km,ink,uHarbour.z>0.,nightModeMask);
+        surfaceColor=mix(surfaceColor,district,close*(.62+.38*districtInk.a));
       }
 
       // --- Soft Fresnel Atmospheric Horizon Sheen ---

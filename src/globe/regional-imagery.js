@@ -148,6 +148,7 @@ export class RegionalMap {
       uArrival: { value: base },
       uArrivalTile: { value: new Vector3() },
       uArrivalSpan: { value: 5 },
+      uHarbour: { value: new Vector3() },
       ...this.relief.uniforms,
       uChart: this.chart.uniforms.uRegional,
       uChartCell: this.chart.uniforms.uTile

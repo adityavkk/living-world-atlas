@@ -10,13 +10,19 @@ export const MAX_VALLEY_SCALE = 32;
 // Compressed bends from the arrival maps. The Dom Luís span and its two
 // landings occupy the straight reach, with the wider estuary downstream.
 export function douro(z) {
-  if (z < 0) return -.173 * smoothstep(-z, .122, .61) + .089 * smoothstep(-z, .62, 1.24);
-  return .078 * smoothstep(z, .125, .425) - .194 * smoothstep(z, .415, .858)
-    + .30 * smoothstep(z, .87, 1.43);
+  // Follow the z14 estuary from the upstream curve to the downstream
+  // sweep past Gaia. The short straight section supports both landings.
+  if (z < 0) return -.149 * smoothstep(-z,.103,.48) - .081 * smoothstep(-z,.48,1.02)
+    + .48 * smoothstep(-z,1.17,1.96);
+  return .161 * smoothstep(z,.103,.65) - .072 * smoothstep(z,.95,1.2)
+    - .75 * smoothstep(z,1.18,2.17);
 }
 
 export function douroHalfWidth(z) {
-  return .081 + .019 * smoothstep(Math.abs(z), .29, .68) + .015 * smoothstep(z, .68, 1.2);
+  const reach = Math.abs(z);
+  return .081 + .046*smoothstep(reach,.146,.54) + (z>0
+    ? .056*smoothstep(z,.44,.79) + .083*smoothstep(z,.95,1.48)
+    : .083*smoothstep(-z,1.41,1.95));
 }
 
 // Agra, traced from the Yamuna waterway in the arrival map (OpenStreetMap

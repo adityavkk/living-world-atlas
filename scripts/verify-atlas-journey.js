@@ -5,6 +5,7 @@ import { JournalPreview, visitSites } from '../src/ui/landmark-preview-cache.js'
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import geo from '../dist/data/world-geo.json' with { type: 'json' };
 import { landmarkCaption } from '../src/globe/landmark-caption.js';
+import { harbourFrame, harbourHeight, harbourOf } from '../src/globe/harbour-flight.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
@@ -194,6 +195,43 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
   }
   // Even with the optional map still pending the last stretch of the
   // flight must have the same proportions as the archipelago.
+  // A tangent-plane point on the globe and its matching wharf in the
+  // district must project to the same pixel throughout the shared zoom.
+  for (const id of ['porto_bridge','statue_liberty']) {
+    regionalImagery.destination = id;
+    const port = harbourOf(id);
+    const axes = harbourFrame(new Quaternion(),port);
+    const east = new Vector3(1,0,0).applyQuaternion(axes);
+    assert(east.distanceTo(id === 'porto_bridge' ? new Vector3(0,0,-1) : new Vector3(1,0,0)) < 1e-6);
+    for (const night of [true,false]) for (const loaded of [0,1]) {
+      regionalImagery.uniforms.uArrivalTile.value.z = loaded;
+      for (const aspect of [390/844,1.6]) {
+        const local = new PerspectiveCamera(46,aspect);
+        const vertical = new Vector3(0,1,0);
+        let lastHeight = Infinity;
+        for (let n=0; n<=30; n++) {
+          const d = 2.23 - n*.009;
+          local.position.set(0,d,.00005*d).applyQuaternion(axes).setLength(d);
+          local.lookAt(0,0,0);
+          flight.pose(local,axes,0,night);
+          flight.camera.updateMatrixWorld();
+          const height = harbourHeight(d);
+          assert(height < lastHeight && (!n || lastHeight/height < 1.2),
+            'Harbour zoom stalled or jumped');
+          lastHeight = height;
+          local.position.setLength(height);
+          local.updateMatrixWorld();
+          for (const v of [new Vector3(.34,0,0), new Vector3(0,0,-.31)]) {
+            const model = v.clone().applyQuaternion(axes).project(local);
+            const world = v.multiplyScalar(port.km*GLOBE_RADIUS/6371)
+              .addScaledVector(vertical,GLOBE_RADIUS).project(flight.camera);
+            assert(Math.hypot(model.x-world.x,model.y-world.y) < .00001, id+' moved at '+d);
+          }
+        }
+      }
+    }
+  }
+  console.log('Porto and Liberty north and scale aligned across 496 harbour camera poses');
   regionalImagery.destination='ha_long_bay';
   const eye = new PerspectiveCamera(46,1.6);
   for (const night of [true,false]) for (const loaded of [0,1]) {

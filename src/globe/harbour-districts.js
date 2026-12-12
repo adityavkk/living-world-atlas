@@ -1,0 +1,60 @@
+import { arrivalMaps } from './arrival-maps.js';
+
+function extent({detail}) {
+  const factor=2 ** (detail.zoom-10);
+  return 'vec3('+[detail.x/factor,1024-(detail.y+detail.span)/factor,detail.span/factor]
+    .map(n=>n.toFixed(6)).join(',')+')';
+}
+
+// The detailed harbour charts encode parks in green, roofs in sienna,
+// water in blue and roads in ivory. Resolve windows and tiles within
+// those surveyed blocks as the ground sample distance falls.
+export const harbourDistricts = /* glsl */ `
+vec4 innerChart(vec2 position, bool porto, float lod) {
+  vec3 rect=porto ? ${extent(arrivalMaps.porto_bridge)} : ${extent(arrivalMaps.statue_liberty)};
+  vec2 q=(position-rect.xy)/rect.z;
+  vec2 edge=min(q,1.-q);
+  float coverage=smoothstep(.015,.24,min(edge.x,edge.y));
+  vec2 uv=vec2(mix(960./2496.,1.,q.x),q.y);
+  return vec4(textureLod(uArrival,uv,lod).rgb,coverage);
+}
+
+vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
+  float water=smoothstep(.013,.12,ink.b-ink.r);
+  float woods=smoothstep(-.01,.049,ink.g-ink.r);
+  float paving=smoothstep(.48,.84,ink.r);
+  float brick=smoothstep(.081,.217,ink.r-ink.g);
+  float built=(1.-woods)*(1.-.72*paving);
+  vec2 p=km;
+  if (porto) {
+    p.y+=.12*sin(p.x*3.)+.054*sin(5.9*p.x+2.2*p.y);
+    p.x+=.048*cos(8.*p.y+1.1*p.x);
+  } else {
+    p=km.x<-.75 ? mat2(.975,.222,-.222,.975)*km :
+      km.x>4.6 ? mat2(.873,-.488,.488,.873)*km : mat2(.874,.486,-.486,.874)*km;
+  }
+  vec2 lot=p*(porto ? vec2(94.,58.) : vec2(26.,19.));
+  float tile=hash31(vec3(floor(lot),2.9));
+  float detail=1.-smoothstep(.28,1.,length(fwidth(lot)));
+  float roofs=mix(.48,tile,detail);
+  float shade=max(step(.87,fract(lot.y)),step(.91,fract(lot.x)));
+  vec3 ground;
+  if (night>.5) {
+    float lit=smoothstep(.49,.95,tile);
+    float glow=exp(-23.*dot(fract(lot)-.5,fract(lot)-.5));
+    float lamps=mix(.069,lit*(.04+glow),detail)*(.10+.72*built+.21*paving);
+    vec3 hue=porto ? vec3(.56,.26,.087) : vec3(.38,.31,.223);
+    ground=vec3(.012,.024,.046)+hue*lamps+brick*vec3(.014,.002,.001);
+    ground=mix(ground,vec3(.004,.016,.048),water);
+  } else {
+    vec3 paint=porto ? mix(vec3(.23,.09,.051),vec3(.66,.29,.13),roofs) :
+      mix(vec3(.127,.144,.169),vec3(.414,.363,.302),roofs);
+    paint*=1.-.64*shade*detail;
+    ground=mix(vec3(.21,.201,.155),vec3(.074,.157,.046),woods);
+    ground=mix(ground,paint,built);
+    ground=mix(ground,vec3(.50,.396,.248),paving*.67);
+    ground=mix(ground,porto ? vec3(.037,.147,.19) : vec3(.018,.113,.183),water);
+  }
+  return ground;
+}
+`;

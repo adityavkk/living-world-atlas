@@ -1,3 +1,4 @@
+import { harbourHeight, harbourOf } from './harbour-flight.js';
 import * as THREE from 'three';
 import { BAY_KM_PER_UNIT } from './tonkin-coast.js';
 import { GLOBE_RADIUS } from './globe-engine.js';
@@ -102,6 +103,12 @@ export class LandmarkFlight {
     const localHeight = d + floodplainLift(d);
     const finalZoom = range * (6371 / GLOBE_RADIUS) / (localHeight * kmPerUnit);
     camera.zoom = Math.max(1,finalZoom) ** closeReach;
+    const port = harbourOf(this.imagery?.destination);
+    if (port && distance < 2.35) {
+      const heightKm = harbourHeight(distance) * port.km;
+      const mappedZoom = Math.hypot(range, floor) * (6371 / GLOBE_RADIUS) / heightKm;
+      camera.zoom = mappedZoom ** (1 - smoothstep(distance,2.235,2.35));
+    }
     camera.fov = local.fov;
     camera.aspect = local.aspect;
     // The regional dive can approach within .04 of the sphere. Keep
@@ -140,7 +147,8 @@ export class LandmarkFlight {
     this.range = this.camera.position.length() - GLOBE_RADIUS;
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
-    const direct = night ? this.surface.value === 1 : distance >= 2.35;
+    const port = harbourOf(this.imagery?.destination);
+    const direct = night && !port ? this.surface.value === 1 : distance >= 2.35;
     const shadows = renderer.shadowMap.enabled;
     const target = renderer.getRenderTarget();
     const symbols = this.mapSymbols.flatMap(group => group.children.filter(item => item.isGroup && item.visible));
@@ -157,9 +165,14 @@ export class LandmarkFlight {
     const chart = this.imagery?.uniforms;
     const inset = chart?.uArrivalTile?.value;
     const opacity = inset?.z;
+    const district = chart?.uHarbour?.value;
     const cloud = night && this.cloudOpacity;
     const opacityAbove = cloud?.value;
     try {
+      if (port && district) {
+        const strength = 1-smoothstep(distance,2.18,2.34);
+        district.set(.5+port.lon/360,.5+port.lat/180,port.yaw ? strength : -strength);
+      }
       // Close to the surface a single orbital cloud texel can hide a
       // whole harbour. Hand cloud shading over to the local sky here.
       if (cloud) cloud.value *= smoothstep(this.range, .22, 1.08);
@@ -188,6 +201,7 @@ export class LandmarkFlight {
       }
       renderer.render(this.scene, this.camera);
     } finally {
+      if (port && district) district.set(0,0,0);
       if (cloud) cloud.value = opacityAbove;
       if (inset) inset.z = opacity;
       if (sun) for (const uniforms of lighting) uniforms.uSunDir.value.copy(sun);

@@ -1,3 +1,4 @@
+import { harbourFrame, harbourHeight, harbourOf } from './harbour-flight.js';
 import { positionEye } from './landmark-camera-clearance.js';
 import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
@@ -401,11 +402,13 @@ export class LandmarkWorld {
     this.index = index;
     this.needsNeighbors = true;
     this.uniforms.limestoneBay.value = Number(this.model.modelId === 'ha_long_bay');
-    this.uniforms.harbour.value = Number(['porto_bridge', 'statue_liberty'].includes(this.model.modelId));
+    this.port = harbourOf(this.model.modelId);
+    this.uniforms.harbour.value = Number(!!this.port);
     this.uniforms.floodplain.value = Number(this.model.modelId === 'taj_mahal');
     if (this.route.imagery) this.route.imagery.destination = this.model.modelId;
     this.route.imagery?.focus(landmark.lat, landmark.lon, true);
-    this.rotation.copy(localFrame(landmark.lat, landmark.lon));
+    const centre = this.port ?? landmark;
+    this.rotation.copy(harbourFrame(localFrame(centre.lat, centre.lon), this.port));
     this.fit();
     this.viewpoint = scenicView(landmark.name) ?? alternateView(this.model, this.land, this.focusHeight, this.focusZ);
     this.reset();
@@ -666,7 +669,8 @@ export class LandmarkWorld {
       const trip = this.returning || this.departure;
       // Let the night eye adjust from windows to the regional light field.
       const inCloud = smoothstep(this.distance,1.60,1.78)*(1-smoothstep(this.distance,2.15,2.32));
-      trip.elapsed += dt * (this.night ? 1-.50*inCloud : 1);
+      const crossing = this.port ? smoothstep(this.distance,1.36,1.79)*(1-smoothstep(this.distance,2.23,2.35)) : 0;
+      trip.elapsed += dt * (this.port ? 1-.49*crossing : this.night ? 1-.50*inCloud : 1);
       if (trip.from) {
         // Follow the launch arc in reverse, including a mid-flight return.
         this.launch = Math.min(1, this.launch + dt / .42);
@@ -692,7 +696,8 @@ export class LandmarkWorld {
         const basin = u.floodplain.value && !this.night ?
           smoothstep(this.distance,1.72,1.9) : 0;
         const wide = basin * smoothstep(this.distance,2.185,2.24);
-        this.distance = arrivalDistance(this.distance, desired, dt*(1-.38*basin-.29*wide));
+        const port = this.port ? smoothstep(this.distance,1.37,1.84) : 0;
+        this.distance = arrivalDistance(this.distance, desired, dt*(1-.38*basin-.29*wide-.55*port));
       } else {
         const travel = this.flight ? 1 - Math.exp(-dt * 5.1) : ease;
         this.distance *= (desired / this.distance) ** travel;
@@ -708,13 +713,15 @@ export class LandmarkWorld {
     const d = this.distance * (1 + this.bounce);
     // Keep the skyline in profile as the last clouds part, then ease
     // into the local camera without changing the orbital projection.
-    const overhead = smoothstep(d, Math.max(1.06, this.home), 2.04) ** 1.17;
+    const overhead = smoothstep(d, Math.max(1.06, this.home), this.port ? 1.94 : 2.04) ** 1.17;
     // Bank through the cloud deck, returning to a geodetic nadir at
     // orbital height. The terrain and the two cloud faces move in parallax.
-    const bank = 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
+    const bank = this.port ? 0 : 0.23 * smoothstep(d, 1.73, 1.99) * (1 - smoothstep(d, 2.02, 2.35));
     const pitch = lerp(this.pitch, Math.PI / 2 - 0.0001, overhead) - bank;
     const arrival = this.flight && !this.departure ? smoothstep(d / this.home, 1, 2.8) : 0;
-    const yaw = (this.yaw - 0.24 * arrival) * (1 - overhead);
+    const yaw = this.port
+      ? lerp(this.yaw, this.port.yaw, smoothstep(d,this.home,1.94))
+      : (this.yaw - 0.24 * arrival) * (1 - overhead);
     const camera = this.camera;
     camera.position.copy(this.focus).multiplyScalar(1 - overhead);
     const { x, y, z } = camera.position;
@@ -769,7 +776,7 @@ export class LandmarkWorld {
     // seen from farther away. No miniature garden symbols are needed.
     // Continue the same zoom through the lit port. Begin far enough
     // above the bridge or island to see the full width of both banks.
-    const portLift = this.night && u.harbour.value ? .62*smoothstep(d,1.68,1.99) : 0;
+    const portLift = this.port ? harbourHeight(d) - d : 0;
     const lift = plain ? (d + floodplainLift(d)) * Math.min(MAX_VALLEY_SCALE, u.valleyScale.value) - d : portLift;
     // Preserve depth precision between garden paths and their terraces
     // while the camera is many district widths above the river.
@@ -785,7 +792,8 @@ export class LandmarkWorld {
       this.horizon.position.copy(camera.position);
       this.horizon.visible = false;
     }
-    this.site.visible = u.approach.value < 1 || (plain > 0 && d <= YAMUNA_REVEAL);
+    this.site.visible = u.approach.value < 1 || (plain > 0 && d <= YAMUNA_REVEAL) ||
+      (!!this.port && d <= 2.25);
     this.land.update(u.seconds.value, this.night, camera.position);
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.

@@ -105,6 +105,12 @@ function primeView(renderer, world, entry, stage) {
       return;
     }
     if (stage === 'map') {
+      // Allocate the viewport attachment in the idle pass. Otherwise
+      // the first frame of the harbour zoom reallocates a 1px target.
+      if (entry.model.modelId === 'statue_liberty' || entry.model.modelId === 'porto_bridge') {
+        const size = renderer.getDrawingBufferSize(world.route.size);
+        world.route.buffer.setSize(size.x, size.y);
+      }
       renderer.setRenderTarget(world.route.buffer);
       renderer.shadowMap.enabled = false;
       return renderer.render(world.route.scene, world.route.camera);

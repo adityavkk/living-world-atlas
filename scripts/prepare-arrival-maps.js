@@ -44,11 +44,13 @@ function farmland(ctx, size) {
   ctx.restore();
 }
 
-async function draw(region) {
-  const cache = '.cache/geo/'+region.name;
+async function draw(input) {
+  const region = input;
+  const zoom = region.zoom ?? 10;
+  const cache = '.cache/geo/'+region.name+(zoom === 10 ? '' : '-'+zoom);
   fs.mkdirSync(cache,{recursive:true});
   const span = region.span ?? 5;
-  const side = Math.min(300,Math.floor(2048/span));
+  const side = region.detail ? 192 : zoom>10 ? 1536/span : Math.min(300,Math.floor(2048/span));
   const canvas = createCanvas(span*side,span*side), ctx = canvas.getContext('2d');
   ctx.fillStyle = region.name === 'agra' ? '#b9a46e' : '#88975d';
   ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -58,7 +60,7 @@ async function draw(region) {
   for (let y=region.y;y<region.y+span;y++) for(let x=region.x;x<region.x+span;x++) {
     const file = cache+'/'+x+'-'+y+'.pbf';
     if (!fs.existsSync(file)) {
-      const url = source.replace('{z}',10).replace('{x}',x).replace('{y}',y);
+      const url = source.replace('{z}',zoom).replace('{x}',x).replace('{y}',y);
       const res = await fetch(url,{headers:{'User-Agent':'LivingWorldAtlas/1.0 (https://github.com/adityavkk/living-world-atlas)'}});
       if(!res.ok) throw Error(res.status+' '+url);
       fs.writeFileSync(file,Buffer.from(await res.arrayBuffer()));
@@ -73,7 +75,7 @@ async function draw(region) {
       const layer = layers[name];
       for(let i=0;i<(layer?.length || 0);i++){
         const f = layer.feature(i);
-        const style = styles[f.properties.class];
+        const style = styles[f.properties.class] ?? styles.other;
         if(!style || f.type===1)continue;
         const scale=side/layer.extent;
         ctx.beginPath();
@@ -125,7 +127,15 @@ async function draw(region) {
         ctx.restore();
       }
     }
-    if (region.name === 'ha-long') {
+    if (zoom > 10) {
+      trace('park',{other:'#517542'});
+      trace('building',{other:'#995735'});
+      trace('transportation',{motorway:['#f7d9a5',2],trunk:['#efd8ae',1.6],
+        primary:['#f9eacb',1.3],secondary:['#f2dfbd',1.1],tertiary:['#e3ceb2',.93],
+        minor:['#d9c6ae',.7],residential:['#d8c3a9',.66],rail:['#967966',.74]});
+      trace('waterway',{river:['#265d82',1.2]});
+      trace('water',{other:'#245b81'});
+    } else if (region.name === 'ha-long') {
       // At bay scale the shoreline and the islands carry the approach.
       // Use the mapped estuaries without widening them into inland stripes.
       trace('water',{ocean:'#205373',sea:'#205373',river:'#356c79',lake:'#407878',pond:'#407878'});
@@ -156,7 +166,20 @@ async function draw(region) {
     }
     ctx.putImageData(image,0,0);
   }
-  const quality = region.name === 'agra' ? 73 : 85;
-  await sharp(canvas.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));
+  if (zoom>10) return canvas;
+  // Pack both charts into the same request so the regional-to-quay
+  // transition cannot race a second download. Origins are bottom-left.
+  let image=canvas;
+  if (region.detail) {
+    const district=await draw({name:region.name, ...region.detail});
+    image=createCanvas(canvas.width+district.width,district.height);
+    const dst=image.getContext('2d');
+    dst.fillStyle='#225577';
+    dst.fillRect(0,0,image.width,image.height);
+    dst.drawImage(canvas,0,district.height-canvas.height);
+    dst.drawImage(district,canvas.width,0);
+  }
+  const quality = region.detail ? 77 : region.name === 'agra' ? 73 : 85;
+  await sharp(image.toBuffer('image/png')).webp({quality}).toFile(arrivalURL(region));
   console.log(region.name);
 }
