@@ -1,5 +1,4 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { addRelief } from './nature-relief.js';
 import {
   attachMesh, addBox, addCyl, addDome, addPoly, addTree, addArchedWall, addStrut, addTorus
 } from './primitives.js';
@@ -227,9 +226,27 @@ export const builders = {
 
   saryChelek(ctx) {
     addCyl(ctx, 0.145, 0.151, 0.011, 32, 'olive');
-    for (const [x, z, r, h, yaw] of [[-67,-72,48,134,0.4], [0,-96,46,101,1.2], [68,-64,51,82,-0.5]]) {
-      addRelief(ctx, 'snowy', x / 1000, z / 1000, r / 1000, h / 1000, yaw, 'granite', 'snow');
+    // Traverse the headwall west to east. Each spur descends from a shared
+    // snow line to a different point on the wooded shore.
+    const ridge = [
+      [-134,-43,28,-12], [-120,-60,48,-4], [-108,-69,65,-18], [-94,-77,58,-30],
+      [-85,-72,87,-17], [-72,-82,113,-30], [-63,-77,142,-26], [-55,-83,127,-39],
+      [-44,-90,102,-42], [-31,-98,83,-51], [-18,-99,91,-57], [-9,-104,78,-56],
+      [4,-102,92,-48], [17,-91,114,-42], [26,-93,106,-52], [39,-86,71,-45],
+      [51,-79,67,-41], [66,-69,85,-29], [78,-74,94,-21], [87,-65,72,-27],
+      [102,-64,60,-12], [115,-49,46,5], [133,-37,27,-2]
+    ].map(([x,z,h,toe], i) => {
+      const back = -Math.sqrt(151 ** 2 - x ** 2);
+      const snow = Math.min(h, 82 + 7*Math.cos(i*3));
+      const shoulder = Math.min(snow-1, 49 + 11*Math.sin(i*2));
+      const face = y => [x,y,toe + (z-toe)*(y-10)/(h-10)];
+      return [[x,10,toe], face(shoulder), face(snow), [x,h,z],
+        [x,snow,z+(back-z)*(h-snow)/(h-10)], [x,10,back]];
+    });
+    for (const end of [ridge[0], ridge.at(-1)]) {
+      for (const point of end) point[1] = 10;
     }
+    contourBands(ctx, 'saryRange', ridge, ['olive','granite','snow','snow','granite']);
     // Each cross section places a pale shelf on both sides of the deep channel.
     const rows = [
       [-81,-21,-21], [-69,-42,-5], [-48,-54,28], [-35,-43,57],
@@ -251,10 +268,21 @@ export const builders = {
     for (let i = 3; i < rows.length - 2; i++) {
       for (const j of [1, 8]) {
         const [x, y, z] = rows[i][j];
-        addTree(ctx, 'pine', x/1000, (y-2)/1000, z/1000, 0.38 + 0.12*Math.sin(i*5+j));
+        const conifer = z < 0 || (i+j)%3 === 0;
+        const size = 0.42 + 0.09*Math.sin(i*5+j);
+        addTree(ctx, conifer ? 'pine' : 'broadleaf', x/1000, (y-2)/1000, z/1000, size);
         if (ctx.hi) {
           const [u, v] = rows[i][j === 1 ? 2 : 7];
-          addTree(ctx, 'pine', (x+2*u)/3000, (y+2*v-4)/3000, z/1000, 0.26 + 0.07*Math.cos(i+j));
+          const tx = (x+2*u)/3000, ty = (y+2*v-4)/3000;
+          const scale = 0.34 + 0.08*Math.cos(i+j);
+          addTree(ctx, 'broadleaf', tx, ty, z/1000, scale);
+          // Small clusters of red fruit around the lower canopy.
+          if ((i+j)%3 === 1) for (let k = 0; k < 5; k++) {
+            const a = k*2.4 + i;
+            addPoly(ctx, 'icosa', 0.0035*scale, k%2 ? 'terracotta' : 'vermilion',
+              tx+0.021*scale*Math.cos(a), ty+(0.029+0.006*Math.sin(3*a))*scale,
+              z/1000+0.021*scale*Math.sin(a));
+          }
         }
       }
     }
@@ -265,23 +293,35 @@ export const builders = {
 
   bubiyan(ctx) {
     addCyl(ctx, 0.144, 0.15, 0.012, 32, 'oceanDeep');
+    // Shore limits, creek centre and half-width. The two creeks enter
+    // from opposite ends, tapering into damp furrows above the tide.
     const flats = [
-      [[-117,-45,-42],[-96,-87,-14],[-60,-120,26],[-42,-108,19],[-26,-129,-16],
-        [-4,-142,-32],[20,-125,-24],[45,-118,8],[64,-86,28],[75,-42,15],[87,-7,-4]],
-      [[-102,58,61],[-78,45,99],[-55,52,128],[-26,19,119],[-8,-5,141],
-        [18,1,133],[42,43,96],[53,59,72],[59,66,68]]
+      [[-117,-45,-42,-44,0],[-96,-87,-14,-48,0],[-77,-109,11,-45,0],
+        [-60,-120,26,-33,1],[-42,-108,19,-40,3],[-26,-129,-16,-70,4],
+        [-4,-142,-32,-91,6],[12,-135,-33,-86,8],[25,-124,-19,-67,9],
+        [45,-118,8,-56,12],[64,-86,28,-43,18],[75,-42,15,-26,14],[87,-7,-4,-6,0]],
+      [[-102,58,61,60,0],[-78,45,99,74,13],[-55,52,128,91,11],
+        [-35,35,123,92,9],[-26,19,119,79,8],[-8,-5,141,58,5],
+        [3,-2,137,48,4],[18,1,133,42,2],[32,22,114,56,0],[42,43,96,65,0],
+        [53,59,72,67,0],[59,66,68,67,0]]
     ];
     flats.forEach((flat, i) => {
-      const rows = flat.map(([z,l,r]) => {
-        const w = Math.min(14, (r-l)/3);
-        const y = w < 2 ? 10 : 17;
-        return [[l,10,z],[l+w,y,z],[r-w,y,z],[r,10,z]];
+      const rows = flat.map(([z,l,r,c,w], k) => {
+        const a = Math.min(13,(c-w-l)*0.36), b = Math.min(13,(r-c-w)*0.36);
+        const bed = Math.max(8,16-2*w);
+        return [[l,9,z], [l+a,15,z], [(l+c-w)/2,18+2*Math.sin(k),z],
+          [c-w-a,16,z], [c-w,bed,z], [c+w,bed,z], [c+w+b,16,z],
+          [(r+c+w)/2,18+2*Math.cos(k),z], [r-b,15,z], [r,9,z]];
       });
-      contourBands(ctx, 'bubiyanFlat' + i + '_', rows, ['cocoaHillLt','adobe','cocoaHillLt']);
+      for (const end of [rows[0], rows.at(-1)]) {
+        for (const point of end) point[1] = 9;
+      }
+      contourBands(ctx, 'bubiyanFlat' + i + '_', rows, ['cocoaHill','cocoaHillLt','adobe',
+        'cocoaHillLt','cocoaHill','cocoaHillLt','adobe','cocoaHillLt','cocoaHill']);
     });
-    for (const [x, z, dir] of [[-83,-46,1],[-43,-57,-1],[-71,4,1],[-46,43,1],
-      [-8,61,-1],[42,-10,-1],[83,-35,-1],[82,23,1]]) {
-      const point = (a,b,c = 0) => [(x + dir*a)/1000, (17+b)/1000, (z+c)/1000];
+    for (const [x, z, bank, dir] of [[-83,-46,16,1],[-57,-62,16,-1],[-57,4,19,1],[-90,35,16,1],
+      [-8,61,15,-1],[24,-10,15,-1],[60,-35,17,-1],[82,23,17,1]]) {
+      const point = (a,b,c = 0) => [(x + dir*a)/1000, (bank+b)/1000, (z+c)/1000];
       for (const side of [-1, 1]) {
         addStrut(ctx, point(side*2,0,side*1.5), point(0,10,side*1.5), 0.0009, 0.0009, 'slateRoof');
       }
@@ -293,10 +333,13 @@ export const builders = {
         addPoly(ctx, 'icosa', 0.00075, 'pitchTar', ...point(6,18,side*3.2));
       }
     }
-    addPoly(ctx, 'dodeca', 0.004, 'terracotta', 0.061, 0.02, 0.016, 1.5, 0.74, 1);
+    const crab = [0.061,0.018,0.016];
+    addPoly(ctx, 'dodeca', 0.0018, 'terracotta', ...crab, 1.5, 0.74, 1);
     for (const side of [-1, 1]) {
-      for (let i = -1; i <= 1; i++) addStrut(ctx, [0.061,0.02,0.016], [0.061+side*0.009,0.017,0.016+i*0.004], 0.001, 0.001, 'brick');
-      addPoly(ctx, 'icosa', 0.0025, 'vermilion', 0.061+side*0.006, 0.023, 0.021);
+      for (let i = -1; i <= 1; i++) {
+        addStrut(ctx, crab, [0.061+side*0.004,0.016,0.016+i*0.002], 0.0005, 0.0005, 'brick');
+      }
+      addPoly(ctx, 'icosa', 0.0012, 'vermilion', 0.061+side*0.0027, 0.019, 0.018);
     }
   },
 

@@ -131,6 +131,8 @@ function earthView(earthMesh, uniforms, sites, boundaries) {
           terrain=mix(terrain,vec3(.81,.92,1.),guide*.09);
           day=mix(day,terrain,detail);
         }
+        // Preserve the colour and fissures of sea ice in bright polar imagery.
+        day *= 1. - .20*smoothstep(.384,.494,abs(vUv.y-.5));
         float light=.47+.92*max(0.,dot(n,normalize(vec3(-.5,.65,.8))));
         vec3 col=mix(day*light, .065*day+dark*1.65+vec3(.004,.012,.037),night);
         col=mix(col,vec3(.15,.55,1.),.66*pow(edge,2.25));
@@ -285,6 +287,10 @@ export class LandmarkWorld {
       this.home = Math.min(1.52, Math.max(0.59, 0.84 / this.camera.aspect));
       this.focusHeight = 0.062;
     }
+    if (this.model.modelId === 'mosque_minaret' && this.model.form === 6) {
+      this.home = Math.max(this.home, 0.75);
+      this.focusHeight = 0.034;
+    }
     if (this.land.mekong) this.home = Math.max(this.home, 0.59);
     this.minZoom = Math.max(0.046, radius * 0.45);
   }
@@ -400,7 +406,8 @@ export class LandmarkWorld {
     this.yaw = this.land.bearing;
     const pitch = { colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
     this.pitch = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
-    this.target.set(0, this.focusHeight, 0);
+    const square = this.model.modelId === 'mosque_minaret' && this.model.form === 6;
+    this.target.set(0, this.focusHeight, square ? 0.13 : 0);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;

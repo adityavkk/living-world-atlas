@@ -231,98 +231,65 @@ export const ancientSites = {
     taper(ctx, 0.056, 0.043, 0.014, 'travertine', 0, y + h + 0.009, -0.006);
   },
 
-  // 27. Ancient Stone Monoliths & Megaliths (Diquís Spheres, Yap Rai Stones, Lelu/Nan Madol Basalt Ruins,
-  //     Badrulchau Monoliths, Plain of Jars, Wassu Stone Circles, Göbekli Tepe, Tiwanaku, Ġgantija!)
-  //     ZERO Greek Parthenon columns, ZERO coral lagoon!
-  megalith_monoliths(ctx) {
-    const hi = ctx.hi;
-    const segs = hi ? 24 : 14;
-
-    // 1. Sculpted Sacred Mossy Grass Clearing & Low Weathered Stone-Flagged Ceremonial Mound
-    addCyl(ctx, 0.144, 0.150, 0.014, segs, 'emerald', 0, 0, 0);
-    addCyl(ctx, 0.118, 0.124, 0.006, hi ? 20 : 12, 'olive', 0, 0.012, -0.004);
-    addDome(ctx, 0.094, 0.18, hi ? 14 : 8, 4, 'emerald', -0.004, 0.014, -0.018);
-
-    // 2. Stepped Prismatic Basalt-Log Altar & Sacred Ceremonial Platform (Lelu / Nan Madol / Tiwanaku motif!)
-    addBox(ctx, 0.116, 0.016, 0.072, 'basalt',    0, 0.016, -0.044);
-    addBox(ctx, 0.092, 0.016, 0.056, 'granite',   0, 0.032, -0.044);
-    // Stacked horizontal prismatic basalt logs forming the iconic Pacific/megalithic masonry courses
-    if (hi) {
-      for (const lz of [-0.068, -0.020]) {
-        addBox(ctx, 0.098, 0.007, 0.010, 'basalt',   0, 0.048, lz);
-        addBox(ctx, 0.092, 0.007, 0.009, 'granite',  0, 0.055, lz);
+  megalith_monoliths(ctx, { form = 0 } = {}) {
+    const n = ctx.hi ? 18 : 10;
+    const dry = form === 0 || form === 5;
+    addCyl(ctx, 0.144, 0.15, 0.014, n + 6, dry ? 'sandLight' : 'olive');
+    if (form === 0) {
+      // A split outcrop, with balanced capstones over the shelter.
+      for (const [x, z, r, h] of [[-0.068,-0.022,0.052,0.1], [0.018,-0.047,0.061,0.132],
+        [0.086,0.009,0.039,0.066], [-0.053,0.062,0.031,0.038]]) {
+        addPoly(ctx, 'dodeca', r, 'sandstone', x, h * 0.46, z, 0.83, h * 0.62 / r, 1, x * 28);
+        addPoly(ctx, 'icosa', r, 'roseStone', x, h, z, 1, 0.39, 0.87, z * 39);
+        addPoly(ctx, 'dodeca', r, 'graniteLt', x + 0.006, h + r * 0.53, z, 0.83, 0.32, 0.74, x * 33);
       }
+    } else if (form === 1) {
+      for (let i = -6; i <= 6; i++) {
+        const a = i * 0.44, h = 0.078 + 0.025 * Math.cos(a) + 0.013 * Math.sin(i * 5);
+        addCyl(ctx, 0.012, 0.017, h, 7, i % 3 ? 'basalt' : 'granite',
+          0.103 * Math.sin(a), 0.014, -0.103 * Math.cos(a));
+      }
+      for (const side of sides) {
+        addBox(ctx, 0.025, 0.132, 0.034, 'graniteLt', side * 0.032, 0.014, 0);
+        addBox(ctx, 0.031, 0.021, 0.064, 'travertine', side * 0.032, 0.146, 0);
+      }
+    } else if (form === 2) {
+      for (const [x, z, r] of [[-0.043,-0.044,0.069], [0.069,-0.012,0.046], [-0.034,0.067,0.037], [0.044,0.075,0.028]]) {
+        addCyl(ctx, r * 0.95, r, r * 0.48, n, 'graniteLt', x, 0.014, z);
+        addDome(ctx, r * 0.95, 0.91, n, 5, 'olive', x, 0.014 + r * 0.48, z);
+        addBox(ctx, r * 0.32, r * 0.39, r * 0.21, 'archShadow', x, 0.014, z + r * 0.91);
+        if (ctx.hi) addTorus(ctx, r * 0.97, 0.003, 4, n, 'travertine', x, 0.014 + r * 0.45, z, HALF_PI);
+      }
+    } else if (form === 3 || form === 4) {
+      for (const [x,z,r] of [[0,-0.036,0.052], [-0.082,-0.021,0.032], [0.082,-0.062,0.027],
+        [0.066,0.036,0.036], [-0.033,0.056,0.031], [-0.083,0.068,0.018]]) {
+        if (form === 3) {
+          addSphere(ctx, r, n, n / 2, z > 0 ? 'graniteLt' : 'granite', x, 0.012 + r, z);
+        } else {
+          const h = r * 2.45;
+          addCyl(ctx, r * 0.81, r * 0.72, h, n, 'graniteLt', x, 0.014, z);
+          addCyl(ctx, r * 0.66, r * 0.66, 0.001, n, 'archShadow', x, 0.014 + h, z);
+          addTorus(ctx, r * 0.73, r * 0.1, 5, n, 'travertine', x, 0.014 + h, z, HALF_PI);
+        }
+      }
+      for (const side of sides) addTree(ctx, 'tropical', side * 0.061, 0.014, -0.098, 0.89);
+    } else {
+      for (let i = 0; i < 3; i++) {
+        addBox(ctx, 0.2 - i * 0.018, 0.014, 0.136 - i * 0.017, 'granite', 0, 0.014 + i * 0.014, -0.022);
+      }
+      for (const side of sides) {
+        addBox(ctx, 0.043, 0.077, 0.027, 'graniteLt', side * 0.043, 0.056, -0.032);
+        for (let i = 0; i < 4; i++) {
+          addBox(ctx, 0.024, 0.016, 0.086, i % 2 ? 'granite' : 'basalt', side * 0.084, 0.035 + i * 0.016, -0.02);
+        }
+      }
+      addBox(ctx, 0.134, 0.026, 0.031, 'travertine', 0, 0.133, -0.032);
+      for (let i = -4; i <= 4; i++) addBox(ctx, 0.008, i ? 0.008 : 0.02, 0.003, 'granite', i * 0.014, 0.137, -0.016);
     }
-    // Weathered flat sacrificial/solar altar slab + glowing ceremonial dusk ember
-    addBox(ctx, 0.056, 0.012, 0.034, 'graniteLt', 0, 0.048, -0.044);
-    addSphere(ctx, 0.0068, 6, 4, 'lanternWarm', 0, 0.065, -0.036);
-
-    // 3. Semicircular Arc of Weathered Carved Mossy Basalt & Granite Standing Megaliths!
-    //    (Asymmetric tapering carved pillars & T-monolith honoring Badrulchau, Göbekli Tepe, Wassu, Aksum!)
-    const monoliths = [
-      // [x, z, w, h, d, ry, rz, mat, hasCap]
-      [-0.088, -0.022, 0.024, 0.132, 0.018,  0.34,  0.04, 'basalt',    false],
-      [-0.048, -0.076, 0.028, 0.178, 0.022,  0.16, -0.03, 'granite',   true],  // Tall carved T-cap / face monolith!
-      [ 0.004, -0.084, 0.032, 0.214, 0.024, -0.04,  0.02, 'basalt',    true],  // Hero central standing basalt monolith!
-      [ 0.054, -0.072, 0.026, 0.162, 0.020, -0.22, -0.04, 'graniteLt', false],
-      [ 0.088, -0.018, 0.022, 0.118, 0.018, -0.40,  0.05, 'granite',   false]
-    ];
-    for (const [mx, mz, mw, mh, md, mry, mrz, mmat, hasCap] of monoliths) {
-      // Tapering carved weathered stone standing pillar
-      addBox(ctx, mw, mh * 0.62, md, mmat, mx, 0.016, mz, 0, mry, mrz);
-      addBox(ctx, mw * 0.84, mh * 0.42, md * 0.86, mmat === 'basalt' ? 'granite' : 'graniteLt', mx, 0.016 + mh * 0.58, mz, 0, mry, mrz);
-      // Carved prehistoric horizontal lintel/T-pillar cap or recessed geometric face notch
-      if (hasCap) {
-        addBox(ctx, mw * 1.24, 0.018, md * 1.12, 'graniteLt', mx, 0.016 + mh - 0.008, mz, 0, mry, mrz);
-      }
-      if (hi) {
-        addBox(ctx, mw * 0.44, 0.012, md + 0.003, 'archShadow', mx, 0.016 + mh * 0.68, mz, 0, mry, mrz);
-      }
-      // Moss tuft hugging the weathered stone foot
-      addPoly(ctx, 'icosa', 0.012, 'forestDark', mx + 0.008, 0.022, mz + 0.010, 1.25, 0.55, 1.15);
-    }
-
-    // A second, lower stone circle follows the edge of the clearing.
     for (let i = -4; i <= 4; i++) {
-      const a = i * 0.37;
-      const x = Math.sin(a) * 0.119;
-      const z = -Math.cos(a) * 0.119;
-      addPoly(ctx, 'dodeca', 0.014, i % 2 ? 'granite' : 'basalt', x, 0.032, z, 0.84, 1.7 + (i % 3) * 0.3, 0.70, -a);
-      if (hi) addPoly(ctx, 'icosa', 0.008, 'olive', x, 0.021, z + 0.010, 1.6, 0.6, 1);
-    }
-    addStrut(ctx, [-0.088, 0.142, -0.022], [-0.048, 0.182, -0.076], 0.022, 0.024, 'granite');
-    // 4. Two Iconic Polished Prehistoric Stone Spheres on Low Ceremonial Pedestals (Diquís Stone Spheres!)
-    addCyl(ctx, 0.028, 0.032, 0.010, 10, 'travertine', -0.056, 0.014, 0.052);
-    addSphere(ctx, 0.028, hi ? 16 : 10, hi ? 12 : 8, 'graniteLt', -0.056, 0.050, 0.052);
-    addCyl(ctx, 0.019, 0.022, 0.008, 10, 'travertine', -0.096, 0.014, 0.036);
-    addSphere(ctx, 0.018, hi ? 14 : 8, hi ? 10 : 6, 'granite',   -0.096, 0.038, 0.036);
-
-    // 5. Two Iconic Carved Circular Rai Stone Money Discs with Central Holes (Yap Rai Stones!)
-    //    Upright thick travertine-aragonite stone wheels leaning subtly along the right ceremonial path!
-    addTorus(ctx, 0.028, 0.0125, hi ? 8 : 5, hi ? 18 : 10, 'travertineLt', 0.052, 0.052, 0.048, 0.14, -0.36, 0);
-    addBox(ctx, 0.026, 0.010, 0.022, 'granite', 0.052, 0.014, 0.048, 0, -0.36, 0);
-    addTorus(ctx, 0.019, 0.0085, hi ? 7 : 5, hi ? 14 : 8,  'marbleWarm',   0.090, 0.038, 0.032, 0.18, -0.58, 0);
-    addBox(ctx, 0.018, 0.008, 0.018, 'granite', 0.090, 0.014, 0.032, 0, -0.58, 0);
-
-    // 6. Carved Monolithic Sandstone Jar / Ritual Vessel on Center-Front Path (Plain of Jars!)
-    addCyl(ctx, 0.016, 0.014, 0.032, hi ? 10 : 7, 'sandstone', -0.004, 0.016, 0.068);
-    addTorus(ctx, 0.014, 0.0038, 5, hi ? 12 : 8, 'travertine', -0.004, 0.048, 0.068, HALF_PI, 0, 0);
-
-    // 7. Lush Native Ferns, Mossy Boulders & Sacred Clearing Foliage
-    const ferns = [
-      [-0.112, 0.024, -0.006, 0.018, 'forestDark'],
-      [-0.078, 0.022,  0.082, 0.015, 'emeraldLt'],
-      [ 0.026, 0.020,  0.092, 0.014, 'emerald'],
-      [ 0.106, 0.024,  0.056, 0.016, 'forestDark'],
-      [ 0.104, 0.024, -0.054, 0.017, 'emerald'],
-      [-0.088, 0.024, -0.072, 0.016, 'emeraldLt']
-    ];
-    for (const [fx, fy, fz, fr, fm] of ferns) {
-      addPoly(ctx, 'icosa', fr, fm, fx, fy, fz, 1.35, 0.62, 1.25);
-    }
-    if (hi) {
-      addTree(ctx, 'tropical', -0.108, 0.014, -0.052, 0.72);
-      addTree(ctx, 'tropical',  0.106, 0.014, -0.062, 0.68);
+      const a = i * 0.4;
+      addPoly(ctx, 'icosa', 0.012, dry ? 'sandstone' : i % 2 ? 'forestDark' : 'emerald',
+        0.128 * Math.sin(a), 0.018, -0.128 * Math.cos(a), 1.46, 0.67 + (i % 3) * 0.12, 1, -a);
     }
   },
 };

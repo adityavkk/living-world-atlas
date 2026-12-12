@@ -170,6 +170,22 @@ export function lakeWetland(ctx, { variant, biome, form = 0 } = {}) {
   addDome(ctx, 0.062, 0.30, hi ? 12 : 8, 4, 'olive',       -0.062, 0.009, -0.054);
   addDome(ctx, 0.052, 0.28, hi ? 12 : 8, 4, 'emeraldLt',    0.064, 0.009, -0.060);
   addDome(ctx, 0.044, 0.24, hi ? 10 : 7, 4, 'savannaGrass', -0.090, 0.009,  0.018);
+  // Keep the boat lane clear between the headlands.
+  if (form === 1 || form === 3) {
+    addDome(ctx, 0.033, 0.49, 10, 4, 'olive', 0.104, 0.01, 0.034);
+    addDome(ctx, 0.021, 0.42, 9, 4, 'savannaGrass', 0.081, 0.01, 0.066);
+    addTree(ctx, 'broadleaf', 0.108, 0.023, 0.028, 0.81);
+    addTree(ctx, 'broadleaf', 0.094, 0.022, 0.045, 0.57);
+  } else if (form === 2 || form === 5) {
+    // Small emergent reed beds trailing off the western bank.
+    for (const [x,z,r] of [[-0.081,0.072,0.022], [-0.055,0.099,0.016], [-0.026,0.113,0.011]]) {
+      addDome(ctx, r, 0.45, 9, 4, 'olive', x, 0.012, z);
+      for (let i = -2; i <= 2; i++) {
+        addCone(ctx, 0.003, r*(1.94-0.31*Math.abs(i)), 4, i%2 ? 'olive' : 'savannaGrass',
+          x+i*0.003, 0.014, z+(i%2)*0.004, 0, 0, -i*0.21);
+      }
+    }
+  }
   // Floating golden totora-reed marsh island resting cleanly on the water
   addCyl(ctx, 0.044, 0.048, 0.012, hi ? 14 : 9, 'savannaGrass', -0.046, 0.011, -0.022);
   addCyl(ctx, 0.038, 0.040, 0.004, hi ? 12 : 8, 'olive',        -0.046, 0.022, -0.022);
@@ -231,6 +247,7 @@ export function lakeWetland(ctx, { variant, biome, form = 0 } = {}) {
 
   // 7. Floating emerald lotus/lily pads + tiny white wading waterbirds (egrets/cranes)!
   const pads = [[-0.052, 0.058, 0.012], [-0.036, 0.072, 0.010], [0.062, 0.046, 0.012], [0.078, 0.034, 0.009]];
+  if (form === 1 || form === 3) pads[3] = [0.044, 0.064, 0.009];
   for (let i = 0; i < pads.length; i++) {
     const [lx, lz, lr] = pads[i];
     addCyl(ctx, lr, lr, 0.0022, 8, 'emeraldLt', lx, 0.013, lz);

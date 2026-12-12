@@ -92,8 +92,12 @@ function propRoot(steps) {
 function mangrove(ctx) {
   shore(ctx, 'tide', [[-140, 0], [-84, -114], [8, -132], [117, -66], [135, 24],
     [75, 81], [37, 72], [75, 20], [-7, 25], [-68, 105], [-122, 56]], 'turquoise', 0.014);
-  for (const [x, z, s, yaw] of [[-0.046, -0.018, 1.32, 0.2], [0.037, -0.061, 1, 0.8],
-    [0.079, 0.015, 0.86, 1.4], [-0.09, 0.049, 0.69, 0.4]]) {
+  // Some stands extend into the channel, others leave a wide tidal pool.
+  const stand = [[-0.046, -0.018, 1.32, 0.2], [0.037, -0.061, 1, 0.8],
+    [0.079, 0.015, 0.86, 1.4]];
+  if (ctx.form % 3 !== 1) stand.push([-0.09, 0.049, 0.69, 0.4]);
+  if (ctx.form % 3 === 0) stand.push([0.014, 0.014, 0.61, 1.1]);
+  for (const [x, z, s, yaw] of stand) {
     const count = ctx.hi ? 7 : 4, steps = ctx.hi ? 7 : 3;
     for (let i = 0; i < count; i++) {
       const a = yaw + i * TWO_PI / count;
@@ -121,8 +125,21 @@ function delta(ctx) {
   // The channel winds behind the central bar and divides again at its toe.
   shore(ctx, 'west', [[-140, 12], [-121, -78], [-57, -123], [-35, -101], [-78, -54],
     [-93, -9], [-61, 31], [-66, 86], [-112, 71]], 'emerald');
-  shore(ctx, 'bar', [[-62, -55], [-4, -90], [22, -44], [-16, 0], [10, 48], [-28, 113],
-    [-42, 86], [-35, 34], [-79, -5]], 'emeraldLt');
+  const channel = ctx.form % 3;
+  if (channel === 1) {
+    // A cross-cut separates the lower reed bed from the wooded island.
+    shore(ctx, 'upperBar', [[-62,-55], [-4,-90], [22,-44], [-12,-9], [-25,14], [-79,-5]], 'emeraldLt');
+    shore(ctx, 'lowerBar', [[-39,22], [-11,24], [9,48], [-28,113], [-42,86]], 'olive');
+    reeds(ctx, -0.027, 0.073, 0.044, 0.022);
+  } else if (channel === 2) {
+    shore(ctx, 'forkBar', [[-62,-55], [-4,-90], [17,-36], [-16,0], [8,44], [-9,73],
+      [-24,43], [-29,94], [-45,82], [-35,34], [-79,-5]], 'emeraldLt');
+    addTree(ctx, 'broadleaf', -0.015, 0.022, -0.056, 0.85);
+    addTree(ctx, 'broadleaf', -0.048, 0.022, -0.007, 0.72);
+  } else {
+    shore(ctx, 'bar', [[-62, -55], [-4, -90], [22, -44], [-16, 0], [10, 48], [-28, 113],
+      [-42, 86], [-35, 34], [-79, -5]], 'emeraldLt');
+  }
   shore(ctx, 'east', [[-8, -124], [48, -127], [111, -73], [98, -32], [56, -42],
     [43, -4], [14, 6], [51, -63]], 'olive');
   shore(ctx, 'south', [[43, 21], [119, -22], [137, 25], [89, 80], [34, 111],

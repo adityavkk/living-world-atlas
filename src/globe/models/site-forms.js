@@ -3,7 +3,21 @@ import { stripDiacritics } from './variants.js';
 // Shape IDs enter the geometry cache. Stay within a bounded set, even when
 // users browse the entire collection. Specific typologies take precedence.
 const forms = {
-  rainforest_canopy: [[/dzanga bai|loango/, 2], [/cantanhez|darien/, 0], [/tiwai/, 4], [/lope-okanda/, 5], [/nouabale/, 0]],
+  megalith_monoliths: [
+    [/gobustan|belogradchik|ngwenya|chongoni|twyfelfontein|olumo|kokino|matobo/, 0],
+    [/wassu|badrulchau|gobekli|bouar/, 1], [/jelling|dilmun|choirokoitia/, 2],
+    [/diquis/, 3], [/plain of jars/, 4], [/tiwanaku|agar qim|lelu/, 5]
+  ],
+  adobe_citadel: [
+    [/timbuktu|segou|chinguetti/, 0], [/erbil|chan chan|at-turaif/, 1],
+    [/tiebele|tata somba|sukur|merv/, 2], [/herat|bahrain fort|nizwa|nisa /, 3],
+    [/foumban|abomey/, 4], [/niagassola|nyanza|kasubi/, 5]
+  ],
+  karst_caves: [
+    [/vardzia|mogao|orheiul|nok caves/, 4], [/mulu|skocjan|phong nha/, 5],
+    [/cockpit country|vinales/, 2], [/bohemian switzerland|mullerthal/, 0]
+  ],
+  rainforest_canopy: [[/monteverde|bwindi|kibira/, 3], [/voltzberg/, 1], [/dzanga bai|loango/, 2], [/cantanhez|darien/, 0], [/tiwai/, 4], [/lope-okanda/, 5], [/nouabale/, 0]],
   coastal_lighthouse: [[/cabo polonio/, 1]],
   desert_arch_dunes: [[/ounianga/, 2], [/siwa/, 4], [/ubari/, 0], [/ahsa/, 1], [/al ain/, 5], [/liwa/, 3]],
   waterfall_canyon: [
@@ -20,6 +34,8 @@ const forms = {
     [/almaty|morskie/, 4], [/rila glacial|tristaina|band-e-amir/, 5]
   ],
   alpine_peak: [
+    [/simien/, 1], [/chimgan|altai|merida andes/, 4], [/kumgang|seoraksan/, 2],
+    [/mavrovo|hoverla|eryri/, 5], [/rwenzori/, 3],
     [/le morne brabant/, 3], [/sehlabathebe/, 1], [/thaba bosiu/, 0], [/zuma rock|sibebe/, 2], [/roraima|daallo/, 3],
     [/nyika/, 4], [/drakensberg|mulanje/, 5]
   ],

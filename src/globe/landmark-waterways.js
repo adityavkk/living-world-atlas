@@ -9,18 +9,30 @@ export const zambeziScale = new THREE.Vector3(2.55, 0.59, 1);
 // Two surfaces are needed at the falls. The low channel flows out through
 // the gorge and a ribbon of upstream water feeds the brink from the plateau.
 export function fallsRelief(x, z, waves, ground, victoria, gorge, form) {
+  if (!victoria && !gorge && form === 6) {
+    // Kpatawee's broad plunge pool narrows to a winding stream downstream.
+    const downstream = smoothstep(z, 0.083, 0.25);
+    const channel = abs(x - downstream * (0.051 * sin(z * 12) + waves * 0.021));
+    const shore = smoothstep(channel, 0.097 - 0.068 * downstream, 0.16 - 0.072 * downstream);
+    const rear = smoothstep(-z, 0.051, 0.111);
+    const shelf = 0.13 + 0.007 * Math.tanh(x / 0.019);
+    const hill = max(ground, 0.081 + waves * 0.026);
+    const crest = lerp(shelf, hill, smoothstep(Math.hypot(x, z), 0.11, 0.27));
+    const side = lerp(hill, crest, smoothstep(-z, 0.012, 0.085));
+    return lerp(lerp(-0.018, side, shore), crest, rear);
+  }
   if (!victoria && form === 8) {
     // Semonkong. Continue the amphitheatre lip into the highveld. The
     // northern shelf stays level with the stream feeding the single drop.
     const r = Math.hypot(x, z);
-    const inset = smoothstep(r, 0.094, 0.137);
+    const inset = smoothstep(r, 0.087, 0.119);
     const fringe = smoothstep(r, 0.13, 0.31);
-    const crest = 0.239 + fringe * (0.045 * waves + 0.017 * sin(z*41));
-    const opening = smoothstep(z, -0.045, 0.18);
+    const crest = 0.244 + fringe * (0.031 * waves + 0.012 * sin(z * 41));
+    const opening = smoothstep(z, -0.015, 0.145);
     const ravine = smoothstep(abs(x - 0.037*sin(z*11)*fringe), 0.032, 0.109 + fringe * 0.047);
     const side = 1 - opening * (1 - ravine);
     const highveld = lerp(crest, max(ground, 0.164 + waves*0.04), smoothstep(r,0.32,0.7));
-    const shelf = lerp(highveld, 0.033 + waves * 0.02, smoothstep(z,0.021,0.288));
+    const shelf = lerp(highveld, 0.033 + waves * 0.02, smoothstep(z,0.013,0.26));
     return lerp(-0.02, shelf, inset * side);
   }
   // Keep the downstream slot narrow while the main fall spans the plateau.
@@ -87,9 +99,13 @@ export function zambezi(group, put, height, random, quality) {
     put('crown', i % 3 ? 0x2c653a : 0x517c36, x, y + r * 0.16, z, r, r * 1.12, r);
   }
 
+  return fallsMist(group, quality, true);
+}
+
+export function fallsMist(group, quality, victoria = false) {
   // One small, instanced spray pass. Use a soft radial falloff without a
   // texture, and let the rock face occlude the mist on the reverse view.
-  const count = quality ? 146 : 64;
+  const count = victoria ? (quality ? 146 : 64) : (quality ? 68 : 36);
   const mist = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     vertexShader: `varying vec2 v;
@@ -108,9 +124,16 @@ export function zambezi(group, put, height, random, quality) {
   return time => {
     for (let i = 0; i < count; i++) {
       const age = (i * 0.633 + time * (0.29 + 0.046 * (i % 4))) % 1;
-      const x = sin(i * 4.17) * 0.089 + age * 0.02;
-      const size = 0.063 * sin(age * Math.PI);
-      matrix.makeScale(size, size, size).setPosition(x * zambeziScale.x, 0.012 + age * age * 0.076, 0.036 + 3.6 * x * x);
+      const size = (victoria ? 0.063 : 0.034) * sin(age * Math.PI);
+      matrix.makeScale(size, size, size);
+      if (victoria) {
+        const x = sin(i * 4.17) * 0.089 + age * 0.02;
+        matrix.setPosition(x * zambeziScale.x, 0.012 + age * age * 0.076, 0.036 + 3.6 * x * x);
+      } else {
+        const spread = 0.007 + age * 0.026;
+        matrix.setPosition(sin(i * 4.17) * spread, 0.012 + age * age * (0.046 + 0.024 * sin(i)),
+          -0.027 + spread * sin(i * 1.3) * 0.62);
+      }
       mist.setMatrixAt(i, matrix);
     }
     mist.instanceMatrix.needsUpdate = true;

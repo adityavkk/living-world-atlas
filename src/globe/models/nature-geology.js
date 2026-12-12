@@ -128,6 +128,27 @@ export function karstCaves(ctx, { variant, form = 0 } = {}) {
   const hi = ctx.hi;
   if (variant === 'inland') {
     addCyl(ctx, 0.144, 0.15, 0.012, hi ? 22 : 12, 'sandLight', 0, 0, 0);
+    if (form === 4) {
+      // Cliff settlements form long galleries pierced by human-scale doors.
+      for (let col = -4; col <= 4; col++) {
+        const x = col*0.026;
+        const levels = 4 - Math.floor(Math.abs(col)/2);
+        const front = 0.028 + 0.012*Math.sin(col*1.7);
+        const h = levels*0.033 + 0.023;
+        addPoly(ctx, 'dodeca', 0.037, col%2 ? 'sandstone' : 'limestone', x, h*0.43,
+          front-0.052, 0.76, h*17, 1.55);
+        for (let i = 0; i < levels; i++) {
+          const y = 0.012 + i*0.033, z = front - i*0.005;
+          addBox(ctx, 0.027, 0.035, 0.052, 'sandstone', x, y, z-0.026);
+          if ((col+i)%5 === 0) continue;
+          addArchedWall(ctx, 0.026, 0.025, 0.008, 0.012, 0.019, 'travertine', x, y+0.002, z+0.004);
+          addBox(ctx, 0.013, 0.018, 0.002, 'archShadow', x, y+0.002, z+0.0002);
+          addBox(ctx, 0.026, 0.003, 0.018, 'limestone', x, y, z+0.004);
+        }
+        addPoly(ctx,'dodeca',0.022,'sandstone',x,h-0.01,front-0.04,1.14,0.72,1.64);
+      }
+      return;
+    }
     addArchedWall(ctx, 0.166, 0.128, 0.104, width, height, 'sandstone', 0, 0.01, -0.012);
     addBox(ctx, width + 0.008, height, 0.012, 'archShadow', 0, 0.011, -0.055);
     // Overlapping ledges and fractured jambs break up the regular arch.

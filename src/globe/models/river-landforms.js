@@ -212,14 +212,14 @@ function maletsunyane(ctx) {
     const bank = Math.min(1, Math.max(0, (Math.abs(a) - 0.16) * 3));
     const rib = Math.sin(9 * a) + 0.58 * Math.cos(19 * a) + 0.27 * Math.sin(33 * a);
     const flank = Math.max(0, (Math.abs(a) - 1.14 - 0.18 * Math.sin(a)) / (1.5 - 0.18 * Math.sign(a) * Math.sin(2.64)));
-    const h = (227 + bank * (16 + 5 * rib)) * Math.max(0, 1 - flank ** 2);
+    const h = (227 + bank * (7 + 3 * rib)) * Math.max(0, 1 - flank ** 2);
     const radius = 65 + bank * (8 * rib + 6 * Math.cos(a * 4));
     const point = (r, y) => [r * Math.sin(a) / 1000, (12 + h * y) / 1000, -r * Math.cos(a) / 1000];
     const fall = Math.abs(a - 2.64 / n) < 0.19;
     const water = i % 3 ? 'iceBlue' : 'waterFoam';
     const row = [
-      point(149, 0), point(136, 0.73), point(118, 1 + bank * 0.035 * Math.cos(a * 5)),
-      point(91, 1 + bank * 0.025 * Math.sin(a * 7)), point(radius, 1),
+      point(149, 0), point(139, 0.96), point(118, 1 + bank * 0.009 * Math.cos(a * 5)),
+      point(91, 1 + bank * 0.015 * Math.sin(a * 7)), point(radius, 1),
       point(radius - 6, 0.975), point(radius - 10 + bank * 9, 0.72),
       point(radius - 11 + bank * 7, 0.7), point(radius - 14 + bank * 13, 0.39),
       point(radius - 15 + bank * 6, 0.36), point(radius - 18, 0.1),
@@ -237,18 +237,11 @@ function maletsunyane(ctx) {
   }
   surface.finish();
   addSurf(ctx, 0, -0.029, 0.036, 0.35, 2.45);
-  // Spray billows up the lower part of the shaft at Semonkong.
-  for (let i = 0; i < (ctx.hi ? 17 : 7); i++) {
-    const angle = i * 2.4;
-    const size = 1.25 - i * 0.064;
-    addPoly(ctx, 'icosa', 0.014, i % 4 ? 'waterFoam' : 'iceBlue',
-      0.022 * Math.cos(angle), 0.023 + 0.0022 * i, -0.033 + 0.015 * Math.sin(angle),
-      size, size * 1.3, size, angle);
-  }
+  addSurf(ctx, 0, -0.028, 0.021, 0.15, 2.73);
 }
 
-// The nearer arm fans out down a granite slide. Across the wooded divide,
-// the higher arm plunges into a hanging pool before spilling over a second lip.
+// Both channels start on the same broad shelf. A shorter second plunge
+// fans them out into one open pool below the narrow granite divide.
 function kpatawee(ctx) {
   const n = ctx.hi ? 64 : 32;
   const surface = terrainStrips(ctx, `kpatawee_${n}`);
@@ -256,49 +249,49 @@ function kpatawee(ctx) {
   for (let i = 0; i <= n; i++) {
     const x = 140 * (2 * i / n - 1);
     const edge = Math.sqrt(149 ** 2 - x * x);
-    const blend = (1 + Math.tanh(x / 17)) / 2;
+    const blend = (1 + Math.tanh(x / 19)) / 2;
     const rib = Math.sin(x * 0.12) + 0.48 * Math.cos(x * 0.29);
-    const taper = Math.min(1, (140 - Math.abs(x)) / 60);
-    const bank = Math.min(1, Math.max(0, (Math.abs(Math.abs(x) - 50) - 20) / 22));
-    const spill = Math.abs(Math.abs(x - 140 / n) - 50) < (x < 0 ? 22 : 17);
-    const jet = i % 3 === 1 ? 'waterFoam' : 'iceBlue';
-    const row = [[x / 1000, 0.011, -edge / 1000]], colors = [];
+    const taper = Math.min(1, (140 - Math.abs(x)) / 34);
+    const offset = x < 0 ? x + 51 : x - 51;
+    const bank = Math.min(1, Math.max(0, (Math.abs(offset) - 33) / 16));
+    const spill = Math.abs(Math.abs(x - 140 / n) - 51) < (x < 0 ? 34 : 30);
+    const jet = i % 5 < 2 ? 'waterFoam' : 'iceBlue';
+    const row = [[x / 1000, 0.006, -edge / 1000]], colors = [];
     const station = (leftZ, leftY, rightZ, rightY, spread, land, water) => {
-      const z = leftZ + blend * (rightZ - leftZ) + rib * (3 + 5 * bank);
-      const y = leftY + blend * (rightY - leftY) + bank * (24 + 8 * rib);
-      const dx = spread * (x < 0 ? x + 50 : x - 50) * (1 - bank);
-      row.push([(x + dx) / 1000, (12 + taper * (y - 12)) / 1000, z * Math.min(1, edge / 100) / 1000]);
+      const z = leftZ + blend * (rightZ - leftZ) + rib * (3 + 4 * bank);
+      const y = leftY + blend * (rightY - leftY) + bank * (11 + 5 * rib);
+      const dx = spread * offset * (1 - bank);
+      row.push([(x + dx) / 1000, (6 + taper * (y - 6)) / 1000, z * Math.min(1, edge / 111) / 1000]);
       colors.push(spill ? water : land);
     };
-    station(-87, 119, -94, 171, -0.16, 'forestDark', 'basalt');
-    station(-34, 116, -64, 168, -0.16, 'emerald', 'turquoise');
-    station(-19, 107, -54, 162, -0.1, 'forestDark', 'waterFoam');
-    station(4, 66, -38, 79, 0, 'basalt', jet);
-    station(16, 59, -29, 73, 0.09, 'granite', 'waterFoam');
-    station(26, 53, 3, 71, 0.12, 'emerald', x < 0 ? jet : 'turquoise');
-    station(35, 38, 14, 64, 0.15, 'forestDark', 'waterFoam');
-    station(58, 19, 32, 22, 0.21, 'basalt', jet);
-    station(70, 14, 47, 14, 0.24, 'granite', 'waterFoam');
-    row.push([x / 1000, 0.011, edge * 0.84 / 1000]);
-    colors.push('forestDark');
+    station(-100, 127, -100, 141, -0.13, 'forestDark', 'basalt');
+    station(-33, 124, -48, 138, -0.11, 'emerald', 'turquoise');
+    station(-21, 117, -38, 133, -0.08, 'forestDark', 'waterFoam');
+    station(-7, 64, -27, 70, 0, 'basalt', jet);
+    station(5, 57, -16, 64, 0.04, 'granite', 'waterFoam');
+    station(21, 54, 11, 62, 0.06, 'emerald', 'turquoise');
+    station(30, 48, 20, 56, 0.08, 'forestDark', 'waterFoam');
+    station(46, 19, 35, 20, 0.14, 'basalt', jet);
+    station(59, 11, 48, 11, 0.16, 'granite', 'waterFoam');
+    row.push([x / 1000, 0.006, edge * 0.84 / 1000]);
+    colors.push('turquoise');
     surface.join(previous, row, colors);
     previous = row;
     if (spill) {
       for (const k of [5, 9]) {
-        addPoly(ctx, 'icosa', 0.008, 'waterFoam', ...row[k], 1.18, 0.74 + 0.2 * rib, 1.3, rib);
+        addPoly(ctx, 'icosa', 0.008, 'waterFoam', ...row[k], 1.18, 0.46 + 0.13 * rib, 1.3, rib);
       }
-    } else if (bank > 0.35 && taper > 0.42 && i % (ctx.hi ? 3 : 2) === 1) {
+    } else if (bank > 0.6 && taper > 0.74 && i % (ctx.hi ? 3 : 2) === 1) {
       for (const k of [2, 5, 8]) {
         const [px, py, pz] = row[k];
-        const r = 0.015 + 0.003 * Math.sin(i + k);
+        const r = 0.011 + 0.002 * Math.sin(i + k);
         addPoly(ctx, 'dodeca', r, 'basalt', px, py, pz, 1, 1.16, 1.38, rib);
         addPoly(ctx, 'icosa', r, (i + k) % 2 ? 'emerald' : 'forestDark',
-          px, py + r * 0.82, pz, 1.1, 0.68, 1.31, rib);
-        if (k !== 8 || i % 2) addTree(ctx, 'tropical', px, py + r, pz, 0.63 + 0.17 * rib);
+          px, py + r * 0.82, pz, 1.1, 0.46, 1.31, rib);
       }
     }
   }
   surface.finish();
-  addSurf(ctx, -0.05, 0.069, 0.039, 0.5, 2.2);
-  addSurf(ctx, 0.05, 0.046, 0.031, 0.4, 2.3);
+  addSurf(ctx, -0.05, 0.058, 0.039, 0.5, 2.2);
+  addSurf(ctx, 0.05, 0.047, 0.037, 0.4, 2.3);
 }

@@ -3,6 +3,8 @@
 import { addBox, addCyl, addCone, addDome, addTree, addArchedWall, addPoly } from './primitives.js';
 
 export function historicQuarter(ctx, variant) {
+  const form = ctx.form || 0;
+  const medina = variant === 'medina';
   const blue = variant === 'blue_medina', reef = variant === 'coral_port';
   const tower = variant === 'tower_houses', stone = variant === 'stone_quarter';
   const wall = blue ? 'pastelBlue' : stone ? 'limestone' : reef ? 'whitewash' : tower ? 'adobe' : 'adobe';
@@ -31,8 +33,13 @@ export function historicQuarter(ctx, variant) {
     const base = reef ? 0.028 : 0.012;
     for (const side of [-1, 1]) for (let col = 0; col < 2; col++) {
       if (!row && col && side === 1 && !reef) continue;
+      // Leave a waterfront landing or an open market square beside the lane.
+      if (reef && !row && col && form % 2 && side === -1) continue;
+      if (medina && row === 1 && !col && (form === 0 || form === 5)) continue;
       const x = side * (tower ? 0.024 + col * 0.042 : 0.042 + col * 0.048);
-      const floors = (tower ? (ctx.form === 2 ? 7 : 4) : 1) + ((row * 2 + col + side + 1) % 3);
+      const skyline = reef || medina ? form : 0;
+      const extra = reef && form === 3 && row === 2 ? 2 : medina && form === 3 && row === 1 ? 1 : 0;
+      const floors = (tower ? (form === 2 ? 7 : 4) : 1) + extra + ((row * 2 + col + side + 1 + skyline) % 3);
       const w = tower ? 0.036 : col ? 0.043 : 0.039, depth = reef ? 0.033 : 0.052;
       const h = floors * 0.026 + 0.011 + rise;
       const top = base + h;
@@ -73,19 +80,57 @@ export function historicQuarter(ctx, variant) {
       }
     }
   }
+  if (reef && form % 2) addTree(ctx, 'palm', -0.093, 0.028, 0.009, 1.1);
   if (!reef && !tower) {
     addArchedWall(ctx, 0.057, 0.052, 0.032, 0.031, 0.042, wall, 0, blue ? 0.042 : 0.012, -0.004);
     const y = blue ? 0.07 : 0.012;
     addBox(ctx, 0.042, 0.125, 0.041, wall, 0, y, -0.077);
     addBox(ctx, 0.048, 0.007, 0.048, trim, 0, y + 0.122, -0.077);
     addBox(ctx, 0.029, 0.025, 0.029, wall, 0, y + 0.129, -0.077);
-    addDome(ctx, 0.016, 1, 12, 5, stone ? 'limestone' : 'verdigris', 0, y + 0.154, -0.077);
+    if (medina && form === 4) {
+      addBox(ctx, 0.036, 0.047, 0.034, wall, 0, y + 0.154, -0.077);
+      for (const x of [-0.01, 0, 0.01]) addBox(ctx, 0.005, 0.039, 0.035, 'archShadow', x, y + 0.158, -0.077);
+      addBox(ctx, 0.04, 0.005, 0.038, trim, 0, y + 0.201, -0.077);
+    } else addDome(ctx, 0.016, 1, 12, 5, stone ? 'limestone' : 'verdigris', 0, y + 0.154, -0.077);
     addTree(ctx, blue || stone ? 'cypress' : 'palm', 0.093, 0.012, 0.067, 1.16);
   }
 }
 
 export function excavation(ctx, cliffs) {
   addCyl(ctx, 0.14, 0.147, 0.012, 24, 'sandLight');
+  if (!cliffs && ctx.form === 2) {
+    // Merv's corrugated earthen walls, broken at the entry.
+    addCyl(ctx, 0.1, 0.133, 0.032, 20, 'sandstone', 0, 0.012, 0);
+    for (const side of [-1, 1]) {
+      for (let i = -4; i <= 4; i++) {
+        if (side > 0 && !i) continue;
+        const h = 0.092 + 0.011 * Math.sin(i * 3.7 + side) - (side > 0 && i > 1 ? 0.04 : 0);
+        addCyl(ctx, 0.009, 0.014, h, 9, 'adobe', i * 0.019, 0.035, side * 0.052);
+      }
+      for (let i = -2; i <= 2; i++) {
+        addCyl(ctx, 0.01, 0.014, 0.079 - 0.012 * i, 9, 'adobe', side * 0.076, 0.036, i * 0.018);
+      }
+      addBox(ctx, 0.009, 0.026, 0.094, 'sandstone', side * 0.025, 0.044, 0);
+    }
+    for (let i = 0; i < 5; i++) addBox(ctx, 0.034, 0.0064 * (i + 1), 0.012, 'sandstone', 0, 0.012, 0.115 - i * 0.011);
+    return;
+  }
+  if (!cliffs && ctx.form === 3) {
+    // Nisa's raised enclosure and roofless halls.
+    addCyl(ctx, 0.111, 0.141, 0.047, 17, 'sandstone', 0, 0.012, 0);
+    for (let i = 0; i < 12; i++) {
+      const a = Math.PI * i / 6;
+      const h = 0.033 - 0.017 * Math.cos(a);
+      if (i) addBox(ctx, 0.054, h, 0.012, 'adobe', 0.098 * Math.sin(a), 0.059, 0.098 * Math.cos(a), 0, a);
+      addBox(ctx, 0.015, h + 0.012, 0.019, 'adobe', 0.1 * Math.sin(a + Math.PI / 12), 0.059, 0.1 * Math.cos(a + Math.PI / 12), 0, a);
+    }
+    for (const side of [-1, 1]) {
+      addBox(ctx, 0.084, 0.034, 0.012, 'sandstone', -0.017, 0.059, side * 0.038);
+      addBox(ctx, 0.01, 0.029, 0.066, 'sandstone', -0.017 + side * 0.037, 0.059, 0);
+      for (const end of [-1, 1]) addCyl(ctx, 0.005, 0.007, 0.062, 8, 'travertine', -0.017 + side * 0.017, 0.059, end * 0.017);
+    }
+    return;
+  }
   if (cliffs) {
     for (let i = -7; i <= 7; i++) {
       const x = i * 0.016, h = 0.138 + 0.027 * Math.cos(i * 1.42);

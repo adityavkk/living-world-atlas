@@ -236,7 +236,7 @@ function isfahanBlocks({ put, height, density }) {
     const x = i*0.136 + 0.066*Math.sin(j*1.7);
     const z = j*0.110 + 0.009*Math.sin(i*1.2+j);
     const r = Math.hypot(x,z);
-    if (r < 0.295 || r > radius) continue;
+    if (r < 0.295 || r > radius || (z > 0 && z < 0.56 && Math.abs(x) < 0.182)) continue;
     const w = 0.104 + 0.024*seed, d = 0.078 + 0.016*plotNoise(j,i);
     const wing = 0.023 + 0.007*seed;
     const brick = walls[Math.floor(seed*walls.length)];
@@ -273,4 +273,35 @@ function isfahanBlocks({ put, height, density }) {
       put('crown', 0x367c81, u, roof+0.053, north, 0.006, 0.008, 0.006);
     }
   }
+}
+
+// Continue the forecourt past the miniature's footprint to the bazaar.
+// Two ranks of recessed shopfronts flank the gardens and pools.
+export function extendIsfahanSquare(put) {
+  const paving = 0xe3c39b, plaster = 0xf0d7a6, tile = 0x1c868b;
+  put('quay', paving, 0, 0.0068, 0.296, 0.213, 0.014, 0.374);
+  for (let j = 0; j < 4; j++) {
+    const z = 0.154 + 0.087 * j;
+    put('quay', 0x699941, 0, 0.014, z, 0.108, 0.002, 0.072);
+    put('quay', plaster, 0, 0.015, z, 0.055, 0.002, 0.067);
+    put('quay', 0x46b9bb, 0, 0.016, z, 0.046, 0.002, 0.061);
+  }
+  for (const s of [-1,1]) {
+    const x = s * 0.094;
+    put('quay', 0xcd9c66, x, 0.023, 0.286, 0.021, 0.038, 0.373);
+    for (const y of [0.026,0.041]) {
+      put('quay', plaster, x, y, 0.286, 0.026, 0.003, 0.376);
+      for (let i = 0; i < 20; i++) {
+        const z = 0.11 + i*0.0184;
+        put('quay', 0x754932, x-s*0.0106, y-0.0076, z, 0.001, 0.009, 0.011);
+        put('quay', 0x754932, x-s*0.0106, y-0.0035, z, 0.001, 0.003, 0.006);
+      }
+    }
+    for (let k = 0; k < 10; k++) {
+      put('crown', 0x295e42, s*0.053, 0.024, 0.128+k*0.034, 0.004, 0.014, 0.004);
+    }
+  }
+  put('quay', 0xd4ad7a, 0, 0.023, 0.467, 0.206, 0.032, 0.022);
+  put('quay', tile, 0, 0.034, 0.467, 0.05, 0.054, 0.028);
+  put('quay', 0x412c23, 0, 0.032, 0.482, 0.031, 0.036, 0.004);
 }

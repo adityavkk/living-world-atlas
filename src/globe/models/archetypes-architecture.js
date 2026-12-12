@@ -85,6 +85,47 @@ function dam(ctx) {
   }
 }
 
+// A trading square sheltered by a deep veranda. The clock faces the
+// market street, with tiled stalls on the two returning sides.
+function marketSquare(ctx) {
+  const clock = ctx.form === 3;
+  const roof = ctx.form === 5 ? 'slateRoof' : 'terracotta';
+  addBox(ctx, 0.162, 0.067, 0.058, 'ochrePlaza', 0, 0.014, -0.052);
+  addGableRoof(ctx, 0.174, 0.071, 0.026, roof, 0, 0.081, -0.052);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.023;
+    addArchedWall(ctx, 0.023, 0.034, 0.009, 0.017, 0.028, 'whitewash', x, 0.014, -0.009);
+    addBox(ctx, 0.014, 0.027, 0.003, 'woodDark', x, 0.014, -0.023);
+    addBox(ctx, 0.013, 0.021, 0.003, 'windowAmber', x, 0.054, -0.023);
+    for (const dx of [-0.009, 0.009]) {
+      addBox(ctx, 0.004, 0.021, 0.003, 'woodWarm', x + dx, 0.054, -0.023);
+    }
+  }
+  for (const y of [0.048, 0.079]) addBox(ctx, 0.17, 0.004, 0.024, 'marbleWarm', 0, y, -0.013);
+  for (let i = -4; i <= 4; i++) addCyl(ctx, 0.0017, 0.002, 0.027, 6, 'whitewash', i * 0.02, 0.052, -0.005);
+  for (const side of sides) {
+    const x = side * 0.079;
+    for (let i = 0; i < (clock ? 3 : 2); i++) {
+      const z = 0.018 + i * 0.033;
+      addBox(ctx, 0.031, 0.013, 0.024, 'woodWarm', x, 0.014, z);
+      for (const dz of [-0.011, 0.011]) addBox(ctx, 0.003, 0.021, 0.003, 'woodDark', x, 0.026, z + dz);
+      addGableRoof(ctx, 0.031, 0.047, 0.012, i % 2 ? 'pastelBlue' : 'pastelCoral', x, 0.046, z, HALF_PI);
+    }
+    if (!clock) addTree(ctx, ctx.form === 2 ? 'tropical' : 'broadleaf', x, 0.014, 0.088, 1.1);
+  }
+  if (!clock) return;
+  addBox(ctx, 0.034, 0.011, 0.034, 'limestone', 0, 0.014, 0.057);
+  addBox(ctx, 0.018, 0.088, 0.018, 'whitewash', 0, 0.025, 0.057);
+  addBox(ctx, 0.028, 0.029, 0.028, 'whitewash', 0, 0.113, 0.057);
+  for (const y of [0.108, 0.141]) addBox(ctx, 0.032, 0.005, 0.032, 'ironDark', 0, y, 0.057);
+  addCyl(ctx, 0.011, 0.011, 0.031, 12, 'ironDark', 0, 0.127, 0.0415, HALF_PI);
+  addCyl(ctx, 0.009, 0.009, 0.032, 12, 'marble', 0, 0.127, 0.041, HALF_PI);
+  addBox(ctx, 0.0015, 0.008, 0.001, 'ironDark', 0, 0.127, 0.073);
+  addBox(ctx, 0.006, 0.0015, 0.001, 'ironDark', 0.003, 0.127, 0.073);
+  addPyramid(ctx, 0.018, 0.029, 'verdigris', 0, 0.146, 0.057);
+  addSphere(ctx, 0.003, 6, 4, 'gold', 0, 0.176, 0.057);
+}
+
 function oldTown(ctx) {
   // Paired guild houses frame the arcaded town hall and clock tower.
   for (const s of sides) {
@@ -163,12 +204,14 @@ export const builders = {
     const hi = ctx.hi;
     // Sun-warmed cobbled limestone town plaza
     addCyl(ctx, 0.142, 0.148, 0.014, hi ? 20 : 12, 'travertineLt', 0, 0, 0);
+    if (variant !== 'old_town' && ctx.form === 3) return marketSquare(ctx);
     // Central circular turquoise plaza fountain!
     addCyl(ctx, 0.026, 0.028, 0.012, 10, 'marbleWarm', 0.004, 0.014, 0.056);
     addCyl(ctx, 0.020, 0.020, 0.010, 10, 'turquoise',  0.004, 0.018, 0.056);
     addCyl(ctx, 0.004, 0.006, 0.024, 6,  'marble',     0.004, 0.020, 0.056);
 
     if (variant === 'old_town') return oldTown(ctx);
+    if ([1, 2, 5].includes(ctx.form)) return marketSquare(ctx);
 
     // Iconic whitewashed & ochre BAROQUE CHURCH BELL TOWER anchoring the plaza (back-left)!
     addBox(ctx, 0.082, 0.084, 0.068, 'whitewash', -0.024, 0.014, -0.036);

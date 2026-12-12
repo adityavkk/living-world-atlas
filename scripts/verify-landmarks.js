@@ -1,5 +1,6 @@
 // Run after the build so assertions cover the actual shipped country catalogue.
 import assert from 'node:assert/strict';
+import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { Vector3 } from 'three';
 import countries from '../dist/data/countries.json' with { type: 'json' };
 import {
@@ -183,6 +184,11 @@ assert.equal(budget.level, 1);
 // an affine resize or a different camera angle cannot change this signature.
 let previousParts, previousName;
 const layouts = new Map();
+const structures = new Map();
+// Neighboring cells can contain overlaps. Never group the active landmark,
+// a site behind Earth, or a site beyond the edge of the viewport.
+const clusters = clusterSites([15,12, 25,10, 28,12, 33,13, 78,14, Infinity,0, 202,11], 200, 100, 0, 26);
+assert.deepEqual(clusters.map(group => group.hits.map(h => h.index)), [[1,2,3],[4]]);
 const settings = new Map();
 function recordUse(counts, key, maximum) {
   const count = (counts.get(key) || 0) + 1;
@@ -243,6 +249,12 @@ for (const country of countries) {
         });
         const signature = parts.join(',');
         assert.notEqual(signature, previousParts, label + ' repeats the parts of ' + previousName);
+        // Compare across all countries, variants and biomes, ignoring
+        // construction order, colour, scale, orientation and camera.
+        const structure = parts.sort((a,b) => a-b).join(',');
+        const uses = (structures.get(structure) || 0) + 1;
+        assert(uses <= 8, label + ' repeats a mesh structure ' + uses + ' times');
+        structures.set(structure, uses);
         previousParts = signature;
         previousName = label;
         checkLandscape(landmark, country, built, label);
@@ -271,6 +283,7 @@ for (const country of countries) {
   }
 }
 assert.equal(count, 988);
+console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +
   Math.max(...layouts.values()) + ' uses of the same layout and setting');
 assert.equal(checkedRoutes.size, expectedRoutes.length);

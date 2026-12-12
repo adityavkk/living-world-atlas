@@ -79,38 +79,64 @@ function fjordFerry(ctx, strips) {
   }
 }
 
+// The turntable and walkable setting share the exact ledges under each fall.
+// In the setting the same cross-section continues downstream around the bend.
+export function fjordShore(side, z) {
+  const near = side < 0 ? -0.029 - 0.51 * z : 0.065 + 0.15 * z;
+  const t = Math.max(0, Math.min(1, (Math.abs(z) - 0.084) / 0.211));
+  const inlet = 0.122 * Math.sin(z * 8) + side * (0.102 + 0.027 * Math.sin(17 * z));
+  return near + (inlet - near) * t * t * (3 - 2 * t);
+}
+
+export function fjordProfile(side, i, miniature = false) {
+  const z = i * 0.005;
+  const shore = fjordShore(side, z);
+  const edge = miniature ? Math.sqrt(0.15 ** 2 - z * z) : Infinity;
+  const taper = miniature ? Math.min(1, (20 - i) / 6, (24 + i) / 9) : 1;
+  const outer = Math.min(1, Math.max(0, (Math.abs(z) - 0.065) * 12));
+  const shoulder = 0.181 + 0.016 * Math.cos(52*z) + 0.009 * Math.sin(103*z + side)
+    + 0.005 * Math.cos(2.1*i);
+  const ridge = 0.206 + 0.052 * Math.sin(23*z + side) + 0.014 * Math.cos(83*z + side);
+  const opening = side > 0 ? Math.min(0.139, Math.max(0, 0.047 + 0.55*z)) : 0;
+  const h = taper * Math.max(0.043, shoulder + outer * (ridge - shoulder) - opening);
+  const flute = 0.004 * Math.cos(i * Math.PI / 2) + 0.0026 * Math.sin(i * 1.15);
+  const spur = outer * (0.017 * Math.cos(66*z + side) + 0.008 * Math.sin(129*z));
+  return [[0,0], [0.006,0.095], [0.015,0.19], [0.017,0.24],
+    [0.023,0.49], [0.026,0.69], [0.031,0.75], [0.037,0.89], [0.045,1]]
+    .map(([dx, rise], k) => {
+      const depth = dx + flute + 0.0025 * Math.sin(i + k * 1.4) + spur * (1 - 0.52 * rise);
+      return [shore + side * Math.min(depth, (edge - side * shore) * 0.8),
+        0.009 + h * (rise + 0.021 * Math.sin(i * 0.77 + k) * Math.sin(rise * Math.PI)), z];
+    });
+}
+
 export function geiranger(ctx) {
   addCyl(ctx, 0.144, 0.15, 0.012, 32, 'oceanDeep');
   const strips = terrainStrips(ctx, 'geiranger_' + ctx.hi);
+  const cliffs = terrainStrips(ctx, 'geiranger_rock_' + ctx.hi);
   for (const side of [-1, 1]) {
     let last;
     for (let i = -24; i <= 20; i += ctx.hi ? 1 : 2) {
       const z = i * 0.005;
       const edge = Math.sqrt(0.15 ** 2 - z * z);
-      const shore = side < 0 ? -0.029 - 0.51 * z : 0.065 + 0.15 * z;
-      const taper = Math.min(1, (20 - i) / 6, (24 + i) / 9);
-      const h = taper * (0.181 + 0.016 * Math.cos(52*z) + 0.009 * Math.sin(103*z + side)
-        + 0.005 * Math.cos(2.1*i) - (side > 0 ? 0.047 + 0.42*z : 0));
-      const flute = 0.004 * Math.cos(i * Math.PI / 2) + 0.0026 * Math.sin(i * 1.15);
-      const row = [[0,0], [0.006,0.095], [0.015,0.19], [0.017,0.24],
-        [0.023,0.49], [0.026,0.69], [0.031,0.75], [0.037,0.89], [0.045,1]]
-        .map(([dx, rise], k) => {
-          const depth = dx + flute + 0.0025 * Math.sin(i + k * 1.4);
-          return [shore + side * Math.min(depth, (edge - side * shore) * 0.8),
-            0.009 + h * (rise + 0.021 * Math.sin(i * 0.77 + k) * Math.sin(rise * Math.PI)), z];
-        });
+      const row = fjordProfile(side, i, true);
       row.push([side * edge, 0.009, z]);
-      strips.join(last, row, ['granite','forestDark','granite', i % 3 ? 'basalt' : 'granite',
+      cliffs.join(last, row, ['granite','forestDark','granite', i % 3 ? 'basalt' : 'granite',
         'basalt','granite','basalt','granite','forestDark'], side > 0);
       last = row;
       const fall = side < 0 && Math.abs(i) <= 12 && i % 4 === 0;
       if (fall) cascade(ctx, strips, row, (i + 12) / 4);
-      else if (taper > 0.55 && i % (ctx.hi ? 2 : 4) === 0) {
+      else if (i >= -18 && i <= 16 && i % (ctx.hi ? 2 : 4) === 0) {
+        const first = ctx.group.children.length;
         addTree(ctx, 'pine', ...row[8], 0.17 + 0.07 * Math.sin(19*i));
         if (ctx.hi && i % 4) addTree(ctx, 'pine', ...row[2], 0.12 + 0.05 * Math.cos(i));
+        for (const tree of ctx.group.children.slice(first)) tree.userData.fjordBank = true;
       }
     }
   }
+  const first = ctx.group.children.length;
+  cliffs.finish();
+  for (const face of ctx.group.children.slice(first)) face.userData.fjordBank = true;
   fjordFerry(ctx, strips);
   strips.finish();
 }

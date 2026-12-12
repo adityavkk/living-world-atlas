@@ -126,6 +126,20 @@ function archipelago(ctx) {
   if (form !== 1) islet(ctx, 0.059, -0.065, 0.041, heights[1], -0.85);
   islet(ctx, 0.078, 0.025, 0.045, heights[2], -0.7);
   if (form !== 2 && form !== 3) islet(ctx, -0.088, 0.033, 0.035, 0.051, 1.12);
+  // A broken line of cays across the northern pass, or a low spit
+  // sheltering the western side of the lagoon.
+  if (form === 1) {
+    islet(ctx, 0.021, -0.096, 0.022, 0.016, -0.38);
+    islet(ctx, 0.064, -0.074, 0.015, 0.011, -0.77);
+    surf(ctx, 0.021, -0.096, 0.03, 1.05, 1.56);
+  } else if (form === 3) {
+    for (let i = 0; i < 6; i++) {
+      const x = -0.092 + i*i*0.0016, z = 0.007 + i*0.012;
+      addPoly(ctx, 'dodeca', 0.018, 'sandLight', x, 0.014, z, 0.82, 0.28, 1.21, i*0.17);
+      if (i < 4) addPoly(ctx, 'icosa', 0.013, 'olive', x, 0.019, z, 0.81, 0.71, 1.22);
+    }
+    surf(ctx, -0.053, 0.014, 0.057, 2.39, 1.23);
+  }
   islet(ctx, -0.016, 0.089, 0.031, 0.035, -0.1);
   surf(ctx, -0.043, -0.052, 0.067, 1.52, 1.42);
   surf(ctx, 0.078, 0.025, 0.054, 0.36, 1.36);

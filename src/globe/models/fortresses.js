@@ -149,10 +149,62 @@ export const fortresses = {
     }
   },
 
-  adobe_citadel(ctx, { variant } = {}) {
+  adobe_citadel(ctx, { variant, form = 0 } = {}) {
     if (variant === 'excavation' || variant === 'cliff_niches') return excavation(ctx, variant === 'cliff_niches');
     if (variant) return historicQuarter(ctx, variant);
     addCyl(ctx, 0.140, 0.148, 0.014, 16, 'sandLight', 0, 0, 0);
+    if (form === 5) {
+      // A timber colonnade supports the deep eaves of the thatched hall.
+      for (const [x, z, r] of [[0, -0.038, 0.085], [-0.073, 0.063, 0.041], [0.076, 0.055, 0.032]]) {
+        addCyl(ctx, r * 0.72, r * 0.72, r * 0.73, 20, 'adobe', x, 0.014, z);
+        addBox(ctx, r * 0.38, r * 0.61, 0.006, 'woodDark', x, 0.014, z + r * 0.71);
+        for (let i = 0; i < 12; i++) {
+          const a = Math.PI * (i + 0.5) / 6;
+          addCyl(ctx, 0.002, 0.002, r * 0.78, 6, 'woodWarm', x + r * 0.88 * Math.sin(a), 0.014, z + r * 0.88 * Math.cos(a));
+        }
+        addCyl(ctx, r * 0.68, r, r * 0.43, 20, 'woodWarm', x, 0.014 + r * 0.7, z);
+        addCone(ctx, r * 0.71, r * 0.63, 20, 'sandstone', x, 0.014 + r * 1.13, z);
+      }
+      return;
+    }
+    if (form === 1 || form === 4) {
+      const palace = form === 4;
+      addBox(ctx, 0.192, 0.091, 0.061, 'adobe', 0, 0.014, -0.052);
+      if (palace) addGableRoof(ctx, 0.208, 0.074, 0.054, 'terracottaDk', 0, 0.105, -0.052);
+      else addBox(ctx, 0.201, 0.008, 0.067, 'sandstone', 0, 0.105, -0.052);
+      for (let i = -4; i <= 4; i++) {
+        addBox(ctx, 0.009, 0.022, 0.064, 'archShadow', i * 0.02, 0.071, -0.052);
+        if (!palace) addBox(ctx, 0.01, 0.011, 0.012, 'adobe', i * 0.022, 0.113, -0.026);
+      }
+      for (const side of sides) {
+        addBox(ctx, 0.035, 0.052, 0.111, 'adobe', side * 0.079, 0.014, 0.033);
+        if (palace) addGableRoof(ctx, 0.115, 0.044, 0.023, 'terracottaDk', side * 0.079, 0.066, 0.033, Math.PI / 2);
+        else addBox(ctx, 0.048, 0.047, 0.018, 'adobe', side * 0.051, 0.014, 0.08);
+      }
+      addArchedWall(ctx, 0.083, 0.073, 0.03, 0.038, 0.053, 'sandstone', 0, 0.014, palace ? -0.01 : 0.08);
+      return;
+    }
+    if (form === 2 || form === 3) {
+      const fort = form === 3;
+      addBox(ctx, 0.167, 0.063, 0.12, 'adobe', 0, 0.014, 0);
+      portal(ctx, 0, 0.014, 0.061, 0.046, 0.055, 'terracottaDk');
+      const turrets = fort ? [[0, -0.034, 0.072, 0.174]] : [[0, -0.052, 0.037, 0.136]];
+      for (const side of sides) for (const end of sides) {
+        turrets.push([side * 0.077, end * 0.056, 0.031, 0.116 - (fort ? 0.014 : side * 0.018) * end]);
+      }
+      for (const [x,z,r,top] of turrets) {
+        addCyl(ctx, r * 0.86, r, top - 0.014, 16, 'adobe', x, 0.014, z);
+        addCyl(ctx, r * 0.92, r * 0.9, 0.005, 16, 'terracottaDk', x, top, z);
+        addCyl(ctx, r * 0.91, r * 0.91, 0.007, 16, 'sandstone', x, top + 0.005, z);
+        const count = r > 0.05 ? 16 : 8;
+        for (let i = 0; i < count; i++) {
+          const a = i * 2 * Math.PI / count;
+          if (fort) addBox(ctx, 0.01, 0.009, 0.007, 'sandstone', x + r * 0.84 * Math.sin(a), top + 0.012, z + r * 0.84 * Math.cos(a), 0, a);
+          if (i % 2 === 0) addBox(ctx, 0.005, 0.016, 0.005, 'archShadow', x + r * 0.89 * Math.sin(a), top - 0.025, z + r * 0.89 * Math.cos(a), 0, a);
+        }
+      }
+      return;
+    }
     addBox(ctx, 0.160, 0.072, 0.126, 'adobe', 0, 0.014, -0.010);
     taper(ctx, 0.116, 0.084, 0.152, 'terracotta', 0, 0.060, -0.018);
     addBox(ctx, 0.090, 0.009, 0.090, 'sandstone', 0, 0.212, -0.018);

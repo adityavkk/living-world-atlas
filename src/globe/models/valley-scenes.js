@@ -77,7 +77,23 @@ export function valleyScene(ctx, variant) {
     }
   }
 
-  const rows = sections[variant];
+  // Preserve the shared valley bed while giving each mountain belt its
+  // own skyline. The tablelands have sheer edges and a much higher snowline.
+  const form = ctx.form;
+  const rows = !ridge ? sections[variant] : sections[variant].map(([x, center, width, bed, left, right]) => {
+    if (Math.abs(x) >= 136) return [x, center, width, bed, left, right];
+    const wave = Math.sin(0.079*x + form);
+    const shoulder = Math.cos(x*0.12);
+    const elevation = [
+      left, Math.min(left*1.2, 151 + wave*7), left*(0.80 + 0.22*shoulder),
+      0.74*left + 48*(1+wave), 0.77*left + 84*Math.exp(-((x-55)**2)/650),
+      0.55*left + 44 + wave*9
+    ][form];
+    const near = [right, right*0.52, 54+38*wave, right*0.74, right*0.44, right*0.73][form];
+    const floor = bed * [1,0.58,0.39,0.74,0.49,0.46][form];
+    return [x, center*0.75+8*wave, width*(form===4?1.56:1), floor,
+      Math.max(floor+5,elevation), Math.max(floor+4,near)];
+  });
   const steps = ctx.hi ? 3 : 1;
   for (const side of [-1, 1]) {
     let previous;
@@ -101,9 +117,9 @@ export function valleyScene(ctx, variant) {
       const crest = (side < 0 ? left : right) * (t ? 1 + 0.048 * rib : 1);
       const rise = crest - bed;
       const peak = 0.53 + 0.09 * fold + 0.044 * rib;
-      const snow = crest > (ridge ? 117 : 155);
+      const snow = crest > (ridge ? [167, 270, 200, 158, 129, 205][form] : 155);
       const crag = rise > 48;
-      const channel = lake ? 'turquoise' : pass ? 'sandLight' : valley ? 'glacierDeep' : 'iceBlue';
+      const channel = lake ? 'turquoise' : pass ? 'sandLight' : valley ? 'glacierDeep' : form === 4 ? 'iceBlue' : form === 1 ? 'olive' : 'glacierDeep';
       const meadow = ridge && bed > 45 ? 'graniteLt' : 'emeraldLt';
 
       // A broken snow line, bright outcrop and recessed darker band follow
@@ -153,7 +169,7 @@ export function valleyScene(ctx, variant) {
     }
   }
   for (const [mat, vertices] of faces) {
-    attachMesh(ctx, variant + '_' + steps + '_' + mat, () => {
+    attachMesh(ctx, variant + '_' + (ridge ? form : 0) + '_' + steps + '_' + mat, () => {
       const geo = new BufferGeometry();
       geo.setAttribute('position', new Float32BufferAttribute(vertices, 3));
       geo.computeVertexNormals();

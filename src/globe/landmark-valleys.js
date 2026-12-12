@@ -1,4 +1,5 @@
-import { MathUtils } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, Mesh, MeshStandardMaterial } from 'three';
+import { fjordProfile, fjordShore } from './models/norwegian-coast.js';
 
 const { max, min, abs, sin, cos, hypot } = Math;
 const { lerp, smoothstep } = MathUtils;
@@ -15,7 +16,10 @@ export function laoValley(x, z, waves, ground, luang) {
   const peak = 0.41 * shoulder * (0.88 + 0.16 * waves) * (1 - smoothstep(-z, 0.45, 0.87));
   const highlands = (0.18 + 0.095 * waves) * smoothstep(r, 0.45, 0.94);
   const y = max(ground + 0.017, highlands, luang ? 0 : peak);
-  return lerp(-0.029, y, smoothstep(bank, -0.012, 0.033));
+  // Keep a low floodplain beside the water even where the highlands meet
+  // the river. A single steep interpolation there made triangular sand spurs.
+  const floodplain = lerp(-0.019, 0.017, smoothstep(bank, -0.027, 0.045));
+  return lerp(floodplain, y, smoothstep(bank, 0.025, 0.132));
 }
 
 export function alongMekong(put, height, luang, random) {
@@ -56,18 +60,75 @@ export function alongMekong(put, height, luang, random) {
 // The fjord narrows between the cliffs. Keep the toe of each slope inside
 // the hero mesh so the water never wraps behind a detached pinnacle.
 export function norwegianCoast(x, z, waves, y, fjord) {
-  const bend = smoothstep(abs(z), 0.13, 0.75) * 0.122 * sin(z * 8);
   if (fjord) {
-    // Match the slant of the waterfall face and open the near bank toward the viewer.
-    const near = 1 - smoothstep(abs(z), 0.088, 0.232);
-    const left = lerp(bend - 0.069, -0.029 - 0.51 * z, near);
-    const right = lerp(bend + 0.092, 0.065 + 0.15 * z, near);
-    const ledge = max(left - x, x - right) + 0.007 * waves;
-    const ridge = 0.159 + 0.026 * waves + 0.017 * cos(35 * z)
-      - 0.081 * smoothstep(z, 0.034, 0.151);
-    return lerp(-0.019, max(y, ridge), smoothstep(ledge, -0.004, 0.061));
+    const left = fjordShore(-1, z) - x, right = x - fjordShore(1, z);
+    const ledge = max(left, right);
+    const opening = right > left ? 0.105 * smoothstep(z, -0.02, 0.155) : 0;
+    const ridge = 0.164 + 0.026 * waves + 0.017 * cos(35 * z) - opening;
+    return lerp(-0.019, max(y, ridge), smoothstep(ledge, 0.019, 0.104));
   }
+  const bend = smoothstep(abs(z), 0.13, 0.75) * 0.122 * sin(z * 8);
   const ledge = abs(x - bend) - 0.15 + 0.012 * waves;
   const rock = 0.076 + 0.029 * waves + 0.025 * cos(35 * z) - 0.062 * smoothstep(z, 0.024, 0.138);
   return lerp(-0.019, max(y, rock), smoothstep(ledge, -0.011, 0.17));
+}
+
+// Replace the miniature's short, tapered banks with an unbroken pair of
+// fluted rock walls. The ferry, cascades and whitewater stay in the sculpture.
+export function addFjordCliffs(group, put, quality, sculpture, caps) {
+  for (const mesh of sculpture.children) if (mesh.userData.fjordBank) caps.push(mesh);
+  const positions = [], colors = [], tint = new Color();
+  const snow = new Color(0xe8f2fc);
+  const stone = [0x687382, 0x4e596a, 0x78828d, 0x596376, 0x515e6c, 0x737e86, 0x626c79, 0x879299];
+  for (const side of [-1, 1]) {
+    let previous;
+    for (let i = -160; i <= 160; i += (quality || abs(i) < 26) ? 1 : 2) {
+      const row = fjordProfile(side, i);
+      const [x, y, z] = row[8];
+      const rise = 0.036 + 0.024 * sin(31*z + side) + 0.013 * cos(82*z);
+      // Continue over a broken turf shoulder and sink into the mountain.
+      row.push([x + side * 0.026, y + rise * 0.36, z],
+        [x + side * 0.073, y + rise, z],
+        [x + side * 0.139, y * 0.67 + rise, z],
+        [x + side * 0.22, -0.023, z]);
+      const fade = 1 - smoothstep(abs(z), 0.64, 0.8);
+      for (const point of row) point[1] = lerp(-0.023, point[1], fade);
+      const grove = sin(i * 0.36 + side) + cos(i * 0.91);
+      if (previous) for (let k = 0; k < row.length - 1; k++) {
+        const a = previous[k], b = previous[k+1], c = row[k], d = row[k+1];
+        if (side > 0) positions.push(...a, ...c, ...b, ...c, ...d, ...b);
+        else positions.push(...a, ...b, ...c, ...c, ...b, ...d);
+        const moss = k >= 8 || (k === 1 && grove > -0.85) || (k === 5 && grove > 1.14);
+        const seam = sin(i * 0.28 + k * 0.44) + cos(i * 0.49 - k * 0.37);
+        const rock = seam > 1.29 ? 0x858d98 : seam < -1.16 ? 0x495564 : stone[k];
+        tint.setHex(moss ? k >= 8 ? 0x466951 : 0x275042 : rock);
+        tint.multiplyScalar(0.94 + 0.16 * cos(i * 0.62 + k * 0.49) + 0.07 * sin(i * 16));
+        if (k >= 7) tint.lerp(snow, smoothstep(a[1] + 0.014 * grove, 0.242, 0.312));
+        for (let j = 0; j < 6; j++) colors.push(tint.r, tint.g, tint.b);
+      }
+      previous = row;
+      if (fade < 1) continue;
+      if (grove > -0.47 && (side > 0 || abs(i) > 14)) {
+        const [tx] = row[1];
+        const size = 0.004 + 0.002 * sin(i * 5);
+        put('rock', 0x586474, tx - side * 0.005, 0.012, z, size * 1.4, size, size, i);
+      }
+      for (const k of [2, 8, 9, 10]) {
+        if (grove + sin(i * 5 + k) < (quality ? 0.14 : 1.16)) continue;
+        if (side < 0 && abs(i) <= 13 && i % 2 === 0 && k <= 8) continue;
+        const [tx, ty] = row[k];
+        if (ty > 0.246) continue;
+        const h = (k === 2 ? 0.011 : 0.019) * (1 + 0.39 * sin(i * 33 + k));
+        put('pine', 0x163d36, tx, ty + h * 0.29, z, h * 0.29, h, h * 0.29);
+        put('pine', 0x32604a, tx, ty + h * 0.65, z, h * 0.21, h * 0.82, h * 0.21);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const cliffs = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
+  cliffs.castShadow = cliffs.receiveShadow = true;
+  group.add(cliffs);
 }

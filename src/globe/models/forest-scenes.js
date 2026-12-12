@@ -58,13 +58,21 @@ export function forestScene(ctx, variant) {
     addDome(ctx, 0.063, 2.91, ctx.hi ? 14 : 8, 7, 'graniteLt', -0.038, 0.011, -0.035);
     addPoly(ctx, 'dodeca', 0.032, 'granite', -0.051, 0.074, -0.011, 1.47, 1.88, 1.22);
   }
+  const cloudRidge = variant === 'mist_forest' && ctx.form === 3;
+  if (cloudRidge) {
+    for (let j = -2; j <= 2; j++) {
+      const x = j * 0.037;
+      addDome(ctx, 0.048, 2.3 + Math.sin(j*2)*0.54, 10, 6, 'forestDark', x, 0.01, -0.053);
+    }
+  }
   for (let i = 0; i < (garden ? 8 : 24); i++) {
     const a = 1.34 + i * 2.4, r = garden ? 0.116 : 0.04 + (i % 7) * 0.012;
     const x = r * Math.sin(a), z = r * Math.cos(a);
     if (variant === 'mist_forest' && (i % 8 === ctx.form || ctx.form === 1 && x < 0 && z < 0.017)) continue;
     if (garden && z > 0.049 || !garden && z > 0 && Math.abs(x) < 0.033) continue;
     if (variant === 'walkway' && z > -0.001) continue;
-    const h = (0.103 + 0.066 * Math.sin(i * 7.9) ** 2 - z * 0.56);
+    const h = cloudRidge ? 0.116 - 0.84*z + 0.037*Math.sin(42*x) :
+      0.103 + 0.066 * Math.sin(i * 7.9) ** 2 - z * 0.56;
     if (palms || garden) {
       if (i % 2 === 0 && !garden) continue;
       const crown = garden ? h * 0.52 : h;
