@@ -300,7 +300,8 @@ async function checkLandmarkExplorer(cdp, touch) {
     await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',...event});
   };
   const pressed = () => cdp.eval(`document.querySelector('[data-lx="viewpoint"]').getAttribute('aria-pressed')`);
-  if(await pressed()!=='true')throw new Error('Scenic selection not announced');
+  const scenicName = () => cdp.eval(`document.querySelector('[data-lx="viewpoint"]').getAttribute('aria-label')`);
+  if(await pressed()!=='true' || await scenicName()!=='Restore previous view (V)')throw new Error('Scenic selection not announced');
   await key('v');
   await sleep(750);
   await key('ArrowRight');
@@ -314,7 +315,7 @@ async function checkLandmarkExplorer(cdp, touch) {
   await click('viewpoint');
   await sleep(770);
   const restoredCamera=await stats();
-  if (await pressed()!=='false' || Math.abs(personal.yaw-start.yaw)<.01 ||
+  if (await pressed()!=='false' || await scenicName()!=='Scenic viewpoint (V)' || Math.abs(personal.yaw-start.yaw)<.01 ||
       Math.abs(restoredCamera.pitch-personal.pitch)>.003 || Math.abs(restoredCamera.yaw-personal.yaw)>.003 ||
       Math.abs(restoredCamera.distance-personal.distance)>.003 ||
       restoredCamera.target.some((p,i)=>Math.abs(p-personal.target[i])>.0001))

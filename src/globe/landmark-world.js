@@ -1,5 +1,5 @@
 import { positionEye } from './landmark-camera-clearance.js';
-import { alternateView, scenicView } from './landmark-viewpoints.js';
+import { alternateView, scenicView, fitViewpoint, riverFraming } from './landmark-viewpoints.js';
 import { WaterMirror } from './landmark-reflections.js';
 import * as THREE from 'three';
 import { latLonToVec3 } from './globe-engine.js';
@@ -330,12 +330,14 @@ export class LandmarkWorld {
     if (this.model.modelId==='wat_arun'||this.model.modelId==='hagia_sophia') {
       this.home=Math.min(1.52,Math.max(.63,this.home*1.15));
     }
-    if (this.land.castle) this.home=Math.max(this.home,this.land.castle==='gauja'?.764:this.land.castle==='rova'||this.land.castle==='ghent'?.51:.613);
+    if (this.land.castle) {
+      const distance = { gauja: .764, rova: .51, ghent: .548, nogat: .744, sound: .685 };
+      this.home = Math.max(this.home, distance[this.land.castle] ?? .613);
+    }
     if (this.land.mapped==='san_marino') this.home=Math.max(this.home,.626);
     if (this.model.modelId==='winter_palace') this.home = Math.max(this.home,.562);
     if (this.model.modelId==='phnom_penh_palace') this.home = Math.max(this.home,.498);
     if (this.model.modelId==='qaboos_mosque') this.home = Math.min(1.52,Math.max(this.home,.689,.88/this.camera.aspect));
-    if (this.model.modelId==='belgrade_fort') this.home = Math.max(.668,Math.min(1.52,this.home*1.065));
     if (this.land.mapped==='monte_carlo') this.home=Math.max(this.home,.52);
     if (this.model.variant==='inland_sea') this.home = Math.max(this.home,.58);
     if (this.model.modelId === 'giza_pyramids') this.home = Math.max(this.home, 0.425);
@@ -353,7 +355,15 @@ export class LandmarkWorld {
       this.home = Math.min(1.52, Math.max(0.59, 0.84 / this.camera.aspect));
       this.focusHeight = 0.062;
     }
-    this.focusZ = 0;
+    this.focusX = 0;
+    this.homeYaw = this.land.bearing;
+    if (this.model.modelId === 'belgrade_fort') {
+      const framing = riverFraming(this.camera.aspect);
+      this.focusX = framing.x;
+      this.homeYaw += framing.bearingOffset;
+      this.home = Math.max(framing.distance, Math.min(1.52, this.home * 1.065));
+    }
+    this.focusZ = this.land.castle === 'nogat' ? .074 : 0;
     if (this.land.mapped==='tartu_university') {
       this.home=Math.max(this.home,.589);
       this.focusHeight=.076;
@@ -607,7 +617,7 @@ export class LandmarkWorld {
     // A second press restores the visitor's own framing, including any pan.
     // Store the zoom relative to home so rotating the screen still fits.
     const previous = this.beforeScenic;
-    const pose = previous || this.viewpoint;
+    const pose = previous || fitViewpoint(this.viewpoint, this.camera.aspect, this.land, this.model.modelId);
     this.beforeScenic = previous ? null : {
       yaw: this.yaw, pitch: this.pitch, zoomRatio: this.zoom / this.home,
       x: this.target.x, y: this.target.y, z: this.target.z
@@ -617,7 +627,7 @@ export class LandmarkWorld {
     this.zoomNotice = '';
     this.target.set(pose.x, pose.y, pose.z);
     this.zoom = previous ? clamp(pose.zoomRatio * this.home, this.minZoom, 1.54)
-      : pose.distance * Math.min(1.34, Math.max(1, .62 / this.camera.aspect));
+      : pose.distance;
     this.framing = pose;
   }
 
@@ -630,12 +640,12 @@ export class LandmarkWorld {
     this.impulse.set(0, 0);
     this.spin = false;
     this.flight = false;
-    const yaw = this.land.bearing;
+    const yaw = this.homeYaw;
     const pitch = { eiffel_tower: 8.5, taj_mahal: 20, colosseum: 28, giza_pyramids: 19, japanese_pagoda: 16 }[this.model.modelId];
     const elevation = degToRad(pitch ?? (this.model.topY < 0.17 ? 19 : 14) + this.land.tilt);
     if (animate && !this.reduced && !this.orbital) this.framing = { yaw, pitch: elevation };
     else { this.yaw = yaw; this.pitch = elevation; }
-    this.target.set(0, this.focusHeight, this.focusZ);
+    this.target.set(this.focusX, this.focusHeight, this.focusZ);
     if (this.free && this.distance < 2.35) this.distance = 2.36;
     this.zoom = this.home;
     this.free = false;
@@ -773,7 +783,7 @@ export class LandmarkWorld {
       else this.pan((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
       this.boundTarget();
     }
-    if (factor > 1) this.target.lerp(new THREE.Vector3(0, this.focusHeight, this.focusZ), smoothstep(next / this.home, 0.65, 1.4));
+    if (factor > 1) this.target.lerp(new THREE.Vector3(this.focusX, this.focusHeight, this.focusZ), smoothstep(next / this.home, 0.65, 1.4));
     this.zoom = next;
   }
 

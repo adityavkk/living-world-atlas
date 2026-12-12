@@ -32,7 +32,7 @@ export function malbork(ctx,p){
       const f=facade(x,z,a);
       for(let j=1;j<5;j++){
         const t=j/5;
-        f.part(0,sign*width*.5*(1-t),y+h*t-.5,length-.7,.9,.9,clay);
+        f.part(0,sign*(width*.5*(1-t)+.18),y+h*t-.29,length-.7,1.1,1.14,clay);
       }
     }
   }
@@ -155,6 +155,48 @@ export function malbork(ctx,p){
     cap(53+s*22,54,96,6,10,clay);
   }
 
+  // The west elevation is visible from the Nogat. The projecting
+  // dormers and the corbelled gallery break up its long tiled roof.
+  stepped(-82,82,0,77,36,27,2);
+  stepped(-99,-78,-PI/2,85,41,33,2);
+  for(let i=0;i<5;i++){
+    const z=-47+i*24;
+    p.slab(-95,z,81,12,8.4,8,brick);
+    p.slab(-101,z,82.5,1,3.6,5.5,shade);
+    p.roof(-95,z,89,14,10,5.8,clay);
+    p.slab(-95,z,94,15,1.2,1.4,clay);
+    p.slab(-100,z,80,4,10,1.2,lime);
+    if(i%2===0) {
+      p.slab(-81,z,100,6,7,16,brick);
+      p.slab(-81,z,115,8,9,2,clay);
+      p.slab(-81,z,117,5,6,1,shade);
+    }
+  }
+  // A covered timber hoarding on the gate court side.
+  for(const s of [-1,1]){
+    const dx=s<0?-43:42;
+    const dz=s<0?86:70;
+    const run=s<0?49:42;
+    p.slab(dx,dz,13,run,9,3,'graniteLt');
+    for(let i=-3;i<=3;i++){
+      const x=dx+i*(run-3)/6;
+      p.slab(x,dz,16,1.7,2,19,oak);
+      if(i<3&&ctx.hi)p.truss([x,dz,27],[x+5,dz,35],.72,.72,oak);
+    }
+    p.slab(dx,dz,34,run+2,9,2,oak);
+    ridge(dx,dz,36,run+3,12,6);
+  }
+  // Projecting west and north bartizans stand clear of the main ridge.
+  for(const [x,z] of [[-99,-86],[-97,73],[73,-79]]) {
+    p.slab(x,z,12,9,9,69,brick);
+    p.slab(x,z,79,12,12,3,clay);
+    p.slab(x,z,81,11,11,18,brick);
+    for(const y of [82,96])p.slab(x,z,y,12,12,1.5,lime);
+    p.slab(x,z,85,12,2.8,8,shade);
+    p.slab(x,z,85,2.8,12,8,shade);
+    cap(x,z,99,14,13,tile);
+    p.round(x,z,111,.65,4,'ironBronze');
+  }
   // Square belfry rising behind the north range. Recessed paired sound
   // openings sit beneath a projecting corbel course and a low hip roof.
   const bx=5,bz=-67;
@@ -169,6 +211,11 @@ export function malbork(ctx,p){
     }
     for(const u of [-14,-7,0,7,14])g.part(u,1,146,4,4,5,brick);
     g.part(0,1,152,35,4,4,clay);
+  }
+  for(const i of [-1,1])for(const j of [-1,1]){
+    p.slab(bx+16*i,bz+16*j,109,4,4,45,brick);
+    p.slab(bx+16*i,bz+16*j,151,5,5,2,lime);
+    cap(bx+16*i,bz+16*j,154,5,6,clay);
   }
   cap(bx,bz,155,40,22,tile);
   p.round(bx,bz,176,.85,13,'ironDark');

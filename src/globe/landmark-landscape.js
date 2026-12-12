@@ -769,7 +769,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const kinds = new Map();
   const dummy = new THREE.Object3D();
   function put(kind, color, x, y, z, w, h, d, yaw = 0, roll = 0) {
-    if (town && kind === 'crown' && w>0.007 && h>0.006 && x*x+z*z<0.55 && quality>0) {
+    if ((town || castle) && kind === 'crown' && w>0.007 && h>0.006 && x*x+z*z<0.55 && quality>0) {
       kind = 'leaves';
       yaw += Math.sin(x*912+z*81)*3.14;
     }

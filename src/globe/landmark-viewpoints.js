@@ -5,10 +5,10 @@ const views = [
  ['Kuressaare Episcopal',.369,.265,-.24,0,.075,.032],
  ['Kronborg Castle',.373,.226,-.218,.004,.063,.04],
  ['Gravensteen Castle',.373,.195,.71,.037,.055,.019],
- ['Gauja National Park',.539,.18,2.36,-.02,.041,-.131],
- ['Mir Castle Complex',.364,.374,-2.88,.02,.044,-.031],
- ['Malbork Teutonic',.467,.19,-1.12,-.02,.067,.012],
- ['Royal Hill of Ambohimanga',.294,.286,.057,0,.048,.033],
+ ['Gauja National Park',.645,.276,1.78,-.067,.019,-.182],
+ ['Mir Castle Complex',.461,.193,-2.91,.012,.036,-.123],
+ ['Malbork Teutonic',.588,.265,-1.12,-.02,.067,.074],
+ ['Royal Hill of Ambohimanga',.304,.67,-.34,0,.062,.025],
  ['Odesa Opera Theatre',.598,.37,.31,.024,.036,.073],
  ['Ségou Niger Riverfront',.305,.082,.39,.01,.051,.037],
  ['Taipei 101',.215,.059,0,-.17,.056,.041],
@@ -36,7 +36,7 @@ const views = [
  ['Prizren Old Stone',.298,.103,.045,.01,.069,.014],
  ['Skopje Old Bazaar',.36,.095,-.175,.015,.057,.018],
  ['Zadar Sea Organ',.388,.088,-.52,.006,.07,.011],
- ['Belgrade Fortress',.599,.39,-2.39,-.081,.069,-.074],
+ ['Belgrade Fortress',.709,.395,-2.39,-.155,.069,-.059],
  ['Gardens by the Bay',.452,.055,.46,0,.123,0],
  ['Old Rauma',.293,.111,-.43,0,.064,.026],
  ['Art Nouveau District of Riga',.358,.136,-.33,.002,.083,0],
@@ -102,4 +102,24 @@ export function alternateView(model, land, focusHeight, focusZ) {
     pitch: flat ? .48 : land.district ? .112 : .19, yaw,
     x: 0, y: focusHeight, z: focusZ
   };
+}
+
+// As the frame narrows, look along the rivers to keep both Ušće towers
+// and the tip of Kalemegdan clear of the controls on the right.
+export function riverFraming(aspect, scenic) {
+  const t = Math.min(1, Math.max(0, (1.31 - aspect) / .77));
+  if (scenic) return {
+    ...scenic, x: scenic.x + (-.201 - scenic.x) * t, z: scenic.z + .085 * t,
+    yaw: scenic.yaw + (-1.95 - scenic.yaw) * t,
+    distance: Math.max(scenic.distance, Math.min(1.14, 1.044 / aspect))
+  };
+  return { x: -.05 - .151 * t, bearingOffset: -.695 * t, distance: Math.max(.731, Math.min(1.14, .96 / aspect)) };
+}
+
+export function fitViewpoint(pose, aspect, land, id) {
+  if (id === 'belgrade_fort') return riverFraming(aspect, pose);
+  const distance = land.castle === 'gauja'
+    ? Math.max(pose.distance, Math.min(1.35, .62 / aspect))
+    : pose.distance * Math.min(1.34, Math.max(1, .62 / aspect));
+  return { ...pose, distance };
 }

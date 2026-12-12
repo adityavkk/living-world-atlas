@@ -114,8 +114,8 @@ function ambohimanga(ctx,p) {
   p.slab(0,-4,15,171,126,24,'roseStone');
   p.slab(0,-4,39,172,128,4,'ochrePlaza');
   for (const s of sides) {
-    p.slab(s*51,56,38,67,9,20,'adobe');
-    p.slab(s*51,56,58,68,11,4,'terracottaDk');
+    p.slab(s*51,56,38,67,9,13,'adobe');
+    p.slab(s*51,56,51,68,11,3,'terracottaDk');
     p.slab(s*82,-3,40,7,115,17,'adobe');
     p.slab(s*15,56,37,7,12,31,'woodDark');
   }
@@ -142,9 +142,20 @@ function ambohimanga(ctx,p) {
     if (ctx.hi) for(let i=-10;i<=10;i++) p.slab(34+3.3*i,18,y+3,1,1,9,'whitewash');
   }
   p.roof(34,-14,105,81,75,43,'slateRoof');
+  // Twin sacred basins on the granite terrace. The lower courses and
+  // descending steps remain visible above the inset water surface.
+  for(const x of [-56,-31]) {
+    p.slab(x,37,43,25,24,1.7,'granite');
+    p.slab(x,37,44.7,21,19,.6,'turquoise');
+    for (const s of sides) {
+      p.slab(x+11*s,37,44.7,2,23,3,'graniteLt');
+      p.slab(x,37+10.5*s,44.7,20,2,3,'graniteLt');
+    }
+    for(let i=0;i<3;i++)p.slab(x,29+i*1.9,45,9,2,2.6-i*.95,'granite');
+  }
   for (let i=1;i<14;i++) {
     const a=i*Math.PI/7;
-    p.tree(Math.sin(a)*112,Math.cos(a)*106,12,'tropical',1.02+i%4*.17);
+    if(Math.cos(a)<.42) p.tree(Math.sin(a)*112,Math.cos(a)*106,12,'tropical',.87+i%4*.12);
   }
 }
 

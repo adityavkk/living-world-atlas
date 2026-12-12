@@ -45,21 +45,84 @@ export function gravensteen(ctx,p) {
   p.slab(0,-10,12,102,68,96,rock);
   p.slab(0,-10,107,105,71,5,quoins);
   p.slab(0,-10,112,93,59,1,slate);
+  // The great hall's paired round-headed lights share a deep splayed
+  // recess. The lower chambers have a much sparser pattern of loops.
   for(let side=0;side<4;side++){
     const yaw=side*PI/2, length=side%2?68:102, d=side%2?51:34;
-    const bay=(x,z,y,w,b,h,m)=>row(x*cos(yaw)+z*sin(yaw),z*cos(yaw)-x*sin(yaw)-10,yaw,y,w,b,h,m);
-    const count=side%2?4:6;
+    const at=(x,z)=>[x*cos(yaw)+z*sin(yaw),z*cos(yaw)-x*sin(yaw)-10];
+    const bay=(x,z,y,w,b,h,m)=>row(...at(x,z),yaw,y,w,b,h,m);
+    const count=side%2?3:4;
+    const opening=(x,y,w,h,mat)=>{
+      const [u,v]=at(x,d+1.95);
+      bay(x,d+.62,y,w-1.6,1.65,h-.8,mat);
+      addArchedWall(ctx,w/1000,h/1000,.0022,(w-2.6)/1000,(h-1.8)/1000,
+        'limestone',u/1000,y/1000,v/1000,yaw);
+    };
     for(let i=0;i<count;i++){
-      const x=(i+.5-count/2)*17;
-      for(const y of [65,87]){
-        for(const s of [-1,1])bay(x+s*2.4,d,y,3.4,1.6,10,(i+side)%5===2?'windowAmber':slot);
-        if(ctx.hi)bay(x,d,y-1.5,11,3,1.5,quoins);
+      const x=(i+.5-count/2)*(side%2?19:22);
+      const light=(i+side)%4===2?'windowAmber':slot;
+      for(const s of [-1,1])opening(x+s*3.3,84,6.6,14,light);
+      bay(x,d+2,82.6,15,4,1.7,quoins);
+      bay(x,d+3,85,1.4,1.6,9,'travertine');
+      if(ctx.hi){
+        bay(x,d+3,93,2.6,2.1,1,quoins);
+        for(const s of [-1,1])bay(x+s*4.7,d+1,80,2,3,3,'granite');
+        for(let k=-3;k<=3;k++){
+          const a=k*PI/8;
+          const stone=bay(7.6*sin(a)+x,d+1.25,93+7.4*cos(a),2.7,2.2,1.55,'granite');
+          stone.rotation.order='YXZ';
+          stone.rotation.z=-a;
+        }
       }
-      if(ctx.hi)bay(x,d,102,5,4,6,quoins);
+      if(i+1<count){
+        const u=x+(side%2?9.5:11);
+        opening(u,65,5.4,11,slot);
+        if(ctx.hi)bay(u,d+1.35,64,7,2.8,1.1,quoins);
+      }
     }
-    for(let i=0;i<=count*2;i++)bay(i*8.5-length/2,d,112,5.3,5,7,rock);
-    p.round(51*(side<2?1:-1),34*(side%3?1:-1)-10,65,7,56,quoins);
+    for(let i=0;i<=2*count;i++){
+      const x=(i-count)*(length-10)/(2*count);
+      bay(x,d+1,104,3.3,4.1,4.5,quoins);
+      if(ctx.hi)bay(x,d+1,102,2.4,2.7,2.2,'granite');
+    }
+    if(ctx.hi){
+      for(let k=0;k<12;k++){
+        const x=(length-23)*sin(47*k+side)*.49;
+        bay(x,d+.15,62+k*3.42,3.3+(k%4),.7,1.68,k%4?'graniteLt':'granite');
+      }
+      for(const s of [-1,1])for(let k=0;k<5;k++)
+        bay(length*s*.43,d+.5,62+9*k,4,1.5,4,'limestone');
+    }
+    for(let i=0;i<=Math.round(length/8);i++)bay(i*length/Math.round(length/8)-length/2,d,112,5.3,5,7,rock);
+    const [x,z]=at(length/2,d);
+    p.round(x,z,64,4.9,52,rock,6.3);
+    p.round(x,z,107,6.3,3,quoins,5.2);
+    p.round(x,z,116,6.6,2,quoins);
+    for(let i=0;i<5;i++){
+      const a=i*PI*.4;
+      row(x+4.6*sin(a),z+4.6*cos(a),a,118,3.4,3,4.5,rock);
+      if(i%2)row(x+5*sin(a),z+5*cos(a),a,91,1.3,1.8,6.8,slot);
+    }
   }
+  // Vaulted gate surround, keystone, recessed emblem and iron lamps.
+  addArchedWall(ctx,.031,.035,.004,.023,.030,quoins,0,.012,.109);
+  for(const s of [-1,1]){
+    p.slab(s*14,111,12,3.5,3.5,24,'granite');
+    for(const y of [12,33])p.slab(s*14,111,y,4.5,5,3,quoins);
+    p.slab(s*14,114,29,2.5,2,4,'lanternWarm');
+    p.slab(s*14,114,33,3.4,3,1,'ironDark');
+    for(let i=0;i<3;i++)p.slab(s*10,108,49+i*4,2.2,2,3,slot);
+  }
+  p.slab(0,109,48,12,3,13,'travertine');
+  p.slab(0,111,49.5,8,1.5,10,'granite');
+  p.oval(0,112,55,3.4,1.15,4.1,'museumBrass');
+  p.slab(0,110,61,15,5,2,quoins);
+  p.slab(0,110,41,4,5,5,'travertine');
+  // Wall walk and small slate-covered stair access on the donjon roof.
+  for(const s of [-1,1])p.slab(34*s,-10,113,1.1,56,.53,'ironDark');
+  p.slab(-28,-24,113,19,14,7,rock);
+  p.roof(-28,-24,120,22,17,6,slate);
+  p.slab(-28,-16.8,113,5,1,6,'woodDark');
   p.round(36,-29,112,.9,41,'ironDark');
   p.slab(47,-29,141,22,1,12,'gold');
 }

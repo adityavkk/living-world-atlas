@@ -379,8 +379,33 @@ export function balkanDistrict(id,street) {
           slab(x,z+.009,.053,.044,.051,ivory);
           continue;
         }
-        for(const k of sides)slab(x,z+k*.028,.102,.027,.043+.008*((j+i)%3),k>0?0xd3c3a1:0xc6c0b5);
-        for(let n=-2;n<=2;n++)tree(x+.024*n,z,.012);
+        // Alternate linear housing, staggered point blocks and open
+        // courtyards. Preserve the long avenues between the superblocks.
+        const type=(i+3*j)%5;
+        if(type===0) {
+          for(const s of sides)slab(x+s*.032,z-s*.019,.037,.038,.061+s*.012,0x97acae,true);
+        } else if(type===1) {
+          slab(x-.043,z,.022,.097,.039,0xb89a7d);
+          for(const s of sides)slab(x+.014,z+s*.037,.082,.023,.028,0xdac7aa);
+        } else if(type===2) {
+          slab(x,z-.036,.105,.021,.038,0xd0a677);
+          for(let n=-1;n<=1;n++)slab(x+.039*n,z+.017,.034,.033,.024+(n+1)*.015,0xa7b3b3);
+        } else {
+          for(const s of sides) {
+            const u=x+.009*s,v=z+s*.032,h=.029+.009*((j+i+s+2)%4);
+            slab(u,v,.094,.028,h,s>0?0xd3c3a1:0xc6c0b5);
+            if(rich)for(const t of sides){
+              const y=height(u,v);
+              put('terrace',t<0?0x8b5942:0x9f9481,u+t*.024,y+h*.5,v,.007,h+.006,.032);
+              for(let k=1;k<5;k++)put('terrace',ivory,u+t*.024,y+h*k/5,v,.029,.0013,.034);
+            }
+          }
+        }
+        for(let n=-2;n<=2;n++) {
+          tree(x+.023*n,z+.051,.012+.005*cos(n+i*3));
+          tree(x+.062,z+.022*n,.01+.005*sin(n+j*5));
+          if(i===0 && n%2===0)lamp(x+.058,z+.022*n);
+        }
       }
     }
     for(let i=0;i<6;i++)path(t=>[-.498-.58*t,-.064+i*.143],32,.012,0x938f83);

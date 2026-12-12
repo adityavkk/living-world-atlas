@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spaceLandmarkPins } from '../src/globe/landmark-spacing.js';
 import { crossingZ } from '../src/globe/landmark-scramble.js';
 import { positionEye, streetClearance } from '../src/globe/landmark-camera-clearance.js';
-import { alternateView, scenicView } from '../src/globe/landmark-viewpoints.js';
+import { alternateView, scenicView, fitViewpoint } from '../src/globe/landmark-viewpoints.js';
 import { coastMask } from '../src/globe/landmark-coast-mask.js';
 import { clusterSites } from '../src/ui/landmark-clusters.js';
 import { Matrix4, PerspectiveCamera, Raycaster, Vector3 } from 'three';
@@ -261,10 +261,42 @@ function checkMuscatFraming(land,model){
   }
 }
 
+// Reproject both banks through the actual camera, including roof clearance.
+// Test the tower corners and not just the centre of the Ušće district.
+function checkRiverViews(land,model,name){
+  const belgrade=model.modelId==='belgrade_fort';
+  const features=belgrade
+    ? [[-.482,.02,-.049],[-.482,.169,.001],[-.432,.17,.001],[-.482,.02,.001],[0,.104,0]]
+    : [[0,.124,0],[-.29,-.027,-.32],[-.17,-.051,-.37]];
+  for (const [width,height] of [[1440,900],[1024,768],[768,1024],[812,375],[390,844]]) {
+    const camera=new PerspectiveCamera(46,width/height,.002,175);
+    const fit={camera,model,land,width,height};
+    LandmarkWorld.prototype.fit.call(fit);
+    const views=[fitViewpoint(scenicView(name),camera.aspect,land,model.modelId)];
+    if (belgrade) views.push({
+      x:fit.focusX,y:fit.focusHeight,z:fit.focusZ,distance:fit.home,yaw:fit.homeYaw,
+      pitch:((model.topY<.17?19:14)+land.tilt)*Math.PI/180
+    });
+    for (const pose of views) {
+      const target=new Vector3(pose.x,pose.y,pose.z);
+      positionEye(camera.position,target,pose.distance,pose.pitch,pose.yaw,land,model.modelId,camera.aspect);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      for (const point of features) {
+        const p=new Vector3(...point).project(camera);
+        const right=width*(1-p.x)/2;
+        assert(right>(width<500?40:64) && right<width-20 && Math.abs(p.y)<.8,
+          name+' framing at '+width+' / '+[...point,right,p.y]);
+      }
+    }
+  }
+}
+
 function checkLandscape(landmark, country, model, label) {
   const landscape = makeLandscape(landmark, country, model);
   landscape.update(1, false);
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
+  if (model.modelId==='belgrade_fort'||landscape.castle==='gauja') checkRiverViews(landscape,model,landmark.name);
   const ground = landscape.terrainHeight;
   if (model.modelId === 'odesa_opera') {
     assert(ground(.086,-.07) - ground(.086,.108) > .047 && ground(.086,.17) > .006 && ground(.086,.27) < 0,
