@@ -264,15 +264,43 @@ export const builders = {
     }
     addBox(ctx,.241,.032,.005,'archShadow',0,.041,-.05);
     arcade(ctx,ctx.hi?19:11,.25,.037,.006,'marble',0,.038,-.054,true);
-    addCyl(ctx, 0.043, 0.05, 0.051, 12, 'marbleWarm', 0, 0.088, -0.008);
-    addDome(ctx, 0.044, 1.37, 12, ctx.hi ? 8 : 4, 'crimson', 0, 0.139, -0.008);
-    addCone(ctx, 0.007, 0.033, 6, 'gold', 0, 0.197, -0.008);
-    for (let i = 0; i < 12; i++) {
-      const a = i * TWO_PI / 12;
-      const x = 0.045 * Math.cos(a), z = 0.045 * Math.sin(a) - 0.008;
-      addCone(ctx, 0.006, 0.065, 5, 'marble', x, 0.101, z);
-      if (ctx.hi) addBox(ctx, 0.006, 0.018, 0.006, 'windowAmber', x, 0.115, z);
+    // The sixteen sides of the drum continue into the copper ribs.
+    const bays=16, steps=ctx.hi?10:5, radius=.039, rise=.055;
+    const ring=(a,r,h)=>[r*Math.sin(a),h,r*Math.cos(a)-.008];
+    addCyl(ctx,.041,.047,.051,bays,'marbleWarm',0,.088,-.008);
+    addCyl(ctx,.044,.043,.003,bays,'travertineLt',0,.136,-.008);
+    addDome(ctx,radius,rise/radius,bays,steps,'crimson',0,.139,-.008);
+    for(let i=0;i<bays;i++){
+      const a=i*TWO_PI/bays;
+      const rib=j=>{
+        const t=HALF_PI*j/steps;
+        return ring(a,radius*Math.cos(t)+.00035,.139+rise*Math.sin(t));
+      };
+      for(let j=0;j<steps;j++)addStrut(ctx,rib(j),rib(j+1),.00135,.00135,'ironBronze');
+      const mid=a+Math.PI/bays;
+      const post=h=>ring(a,.044,h);
+      addCyl(ctx,.002,.0034,.041,6,'marble',...post(.108));
+      addCone(ctx,.0032,.013,6,'travertineLt',...post(.149));
+      if(ctx.hi){
+        addBox(ctx,.006,.016,.002,'operaGlass',...ring(mid,.042,.117),0,mid);
+        addBox(ctx,.0009,.016,.0022,'marble',...ring(mid,.042,.117),0,mid);
+        addSphere(ctx,.0012,6,4,'gold',...rib(6));
+      }
+      // Paired cusps span the gap between each pair of pinnacles.
+      for(const s of [-1,1]){
+        const foot=ring(mid+s*Math.PI/bays,.044,.140);
+        addStrut(ctx,foot,ring(mid,.044,.149),.00165,.00165,'marbleWarm');
+      }
     }
+    // Glazed octagonal lantern above the cap, with a small gilded finial.
+    addCyl(ctx,.009,.012,.003,16,'ironBronze',0,.192,-.008);
+    addCyl(ctx,.005,.005,.012,8,'windowAmber',0,.195,-.008);
+    for(let i=0;i<8;i++)addCyl(ctx,.0008,.001,.012,5,'ironBronze',...ring(i*Math.PI/4,.007,.195));
+    addCyl(ctx,.009,.008,.002,8,'gold',0,.207,-.008);
+    addDome(ctx,.0085,1.1,8,5,'crimson',0,.209,-.008);
+    addSphere(ctx,.0022,8,5,'gold',0,.219,-.008);
+    addCyl(ctx,.00065,.0009,.008,6,'gold',0,.219,-.008);
+    addBox(ctx,.006,.0012,.0012,'gold',0,.224,-.008);
   },
 
   meteora(ctx) {

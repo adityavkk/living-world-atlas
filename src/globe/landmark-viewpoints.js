@@ -70,7 +70,9 @@ const views = [
  ['Khor Al Adaid',.275,.45,-2.81,.009,.014,.052],
  ['Taj Mahal',.416,.006,-.21,0,.075,.061],
  ['Prado Museum',.308,.14,-.46,0,.065,.02],
- ['Hungarian Parliament',.338,.088,-.42,0,.104,.014],
+ ['Hungarian Parliament',.88,.36,-1.4,.074,.085,.28],
+ ['Historic Jeddah',.241,-.02,0,.015,.07,.01],
+ ['Shangani Old Quarter',.298,.047,.38,0,.053,.04],
  ['Gyeongbokgung',.376,.06,-.57,0,.115,.025],
  ['Amman Citadel',.385,.217,-.69,-.008,.085,.018],
  ['Bryggen Hanseatic',.292,.08,-.63,.01,.062,.028],
@@ -139,6 +141,13 @@ export function riverFraming(aspect, scenic) {
 
 export function fitViewpoint(pose, aspect, land, id) {
   if (id === 'belgrade_fort') return riverFraming(aspect, pose);
+  if (id === 'budapest_parliament') {
+    // Look upstream along the river on narrow screens so that Parliament
+    // stays below the bridge and Castle Hill recedes into the distance.
+    const t = Math.max(0, Math.min(1, (1.48 - aspect) / 1.02));
+    return { ...pose, distance: pose.distance + .41*t, yaw: pose.yaw - 1.28*t,
+      pitch: pose.pitch + .215*t, x: pose.x + .09*t, y: pose.y - .04*t, z: pose.z - .06*t };
+  }
   const distance = land.castle === 'gauja'
     ? Math.max(pose.distance, Math.min(1.35, .62 / aspect))
     : pose.distance * Math.min(1.34, Math.max(1, .62 / aspect));

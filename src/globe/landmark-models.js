@@ -1,3 +1,4 @@
+import { coralQuarter } from './models/coral-quarters.js';
 import { gardenValley } from './models/garden-valleys.js';
 import { mountainPark } from './models/mountain-parks.js';
 import { sacredSite } from './models/sacred-sites.js';
@@ -24,6 +25,7 @@ const MODEL_METRICS_CACHE = new Map();
 // These models share their coordinate system with the full-screen scene.
 // Retain their own materials as well as their exact proportions.
 const landscapeBuilders = {
+  adobe_citadel: coralQuarter,
   terraced_hills: gardenValley,
   alpine_peak: mountainPark, waterfall_canyon: mountainPark,
   pagoda_temple: sacredSite, cathedral_spire: sacredSite

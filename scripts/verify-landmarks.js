@@ -290,7 +290,9 @@ function checkRiverViews(land,model,name){
   const belgrade=model.modelId==='belgrade_fort';
   const features=belgrade
     ? [[-.482,.02,-.049],[-.482,.169,.001],[-.432,.17,.001],[-.482,.02,.001],[0,.104,0]]
-    : [[0,.124,0],[-.29,-.027,-.32],[-.17,-.051,-.37]];
+    : model.modelId==='budapest_parliament'
+      ? [[0,.15,0],[.33,.235,.665],[.367,.075,.264]]
+      : [[0,.124,0],[-.29,-.027,-.32],[-.17,-.051,-.37]];
   for (const [width,height] of [[1440,900],[1024,768],[768,1024],[812,375],[390,844]]) {
     const camera=new PerspectiveCamera(46,width/height,.002,175);
     const fit={camera,model,land,width,height};
@@ -324,6 +326,29 @@ function checkLandscape(landmark, country, model, label) {
   if(model.modelId==='taj_mahal')checkFlock(landscape,model);
   if (model.modelId==='belgrade_fort'||landscape.castle==='gauja') checkRiverViews(landscape,model,landmark.name);
   const ground = landscape.terrainHeight;
+  if (/^Historic Jeddah/.test(landmark.name)) {
+    assert.equal(landscape.district, 'balad', label);
+    assert(!landscape.surface && ground(0,.15) >= .0119, label+' flooded market');
+  }
+  if (/^Shangani Old Quarter/.test(landmark.name)) {
+    assert.equal(landscape.district, 'shangani', label);
+    for (const x of [-.1,0,.1]) {
+      assert(ground(x,0) > .02 && ground(x,.15) < landscape.heightAt(x,.15), label+' missing beach');
+    }
+  }
+  if (model.modelId === 'budapest_parliament') {
+    checkRiverViews(landscape,model,landmark.name);
+    assert.equal(landscape.district, 'budapest', label);
+    // The entire façade belongs on one continuous embankment. A strip of
+    // water behind the building would turn the Parliament into an island.
+    for (let i = -8; i <= 8; i++) {
+      const x = i * .02;
+      for (const z of [-.18, -.066, 0, .058]) {
+        assert(ground(x,z) > .022, label+' detached Pest riverbank');
+      }
+      assert(ground(x,.21) < 0 && ground(x,.6) > .05, label+' missing Danube or Buda hill');
+    }
+  }
   if (/^Alto Douro/.test(landmark.name)) {
     const terrace=landscape.group.getObjectByName('Douro');
     const probe=new Raycaster(new Vector3(),new Vector3(0,-1,0));
@@ -935,7 +960,7 @@ for(const species of ['orangutan','chimp','gorilla','indri','panda','gibbon','ca
     'elephant','hippo','bison','ibex','jaguar','okapi']) mammal(anatomy,species,0,0,0);
 for(const species of ['monarch','bat','hornbill','blackParrot','parrot']) flock(anatomy,species,0,0,0,4);
 const viewpoints = countries.flatMap(c=>c.landmarks).map(l=>scenicView(l.name)).filter(Boolean);
-assert.equal(viewpoints.length,102);
+assert.equal(viewpoints.length,104);
 for(const view of viewpoints) {
   assert(Object.values(view).every(Number.isFinite));
   const target = new Vector3(view.x, view.y, view.z);
@@ -962,7 +987,7 @@ assert(across(0,.3,0,0,.05,11,1.6)>.091,'Roof at the edge of the frame must lift
 assert(across(0,.3,0,0,.05,11,.46)<across(0,.3,0,0,.05,11,1.6),'Portrait view retains the narrower sightline');
 assert.equal(mappedSites.size, 43, 'Unexpected district coverage ' + [...mappedSites]);
 assert.deepEqual(reliefs.globe,reliefs.diorama);
-assert.equal(reliefs.globe.size,52,'Missing location-specific terrain');
+assert.equal(reliefs.globe.size,54,'Missing location-specific terrain');
 assert.equal(reliefGeometry.size,reliefs.globe.size,'Different sites share the same cached relief');
 console.log(structures.size + ' distinct mesh structures, maximum reuse ' + Math.max(...structures.values()));
 console.log(settings.size + ' distinct model/variant/biome settings, ' + layouts.size + ' including form, maximum ' +

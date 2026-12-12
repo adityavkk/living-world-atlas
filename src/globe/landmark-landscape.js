@@ -2,6 +2,8 @@ import { grovePlan } from './landmark-groves.js';
 import { reefShallows } from './landmark-reef.js';
 import { basaltBench, basaltCoast, cloudForest, forestEdge } from './landmark-montane.js';
 import { gardenGrounds } from './landmark-garden-valleys.js';
+import { budapestGrounds } from './landmark-budapest.js';
+import { coralGrounds } from './landmark-coral-quarters.js';
 import { mountainGrounds } from './landmark-mountain-parks.js';
 import { sacredGrounds } from './landmark-sacred-sites.js';
 import { woodlandLayer } from './landmark-woodland.js';
@@ -153,7 +155,8 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   const victoria = modelId === 'victoria_iguazu_falls';
   const riseScale = victoria ? zambeziScale.y : 1;
   const level = disc ? riseScale * bounds.max.y * (foot.matrixAutoUpdate ? foot.scale.y : foot.matrix.elements[5]) * sculpture.scale.y : 0;
-  const setting = gardenGrounds(landmark.name,level) ?? mountainGrounds(landmark.name,level) ?? sacredGrounds(landmark.name,level);
+  const setting = budapestGrounds(modelId,level) ?? coralGrounds(landmark.name,level) ??
+    gardenGrounds(landmark.name,level) ?? mountainGrounds(landmark.name,level) ?? sacredGrounds(landmark.name,level);
   const desert=desertHorizon(landmark.name);
   const island=islandCoast(country,landmark);
   const volcanicId=volcanicProfileId(landmark);
@@ -1056,7 +1059,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
   tidal?.populate?.({put,height,seaLevel,density,group});
   mineral?.populate({put,height,density,random,group,time});
   if (mapped==='brandenburg_gate') berlinDistrict({put,height,quality,group,windows});
-  const skyline = town || castle ? streetClearance() : null;
+  const skyline = town || castle || setting?.district ? streetClearance() : null;
   // Reuse the ground's ambient term for neighbourhoods beyond the
   // directional shadow camera. Sample the same building bounds as navigation.
   function districtLot(x,z,w,d,roof) {
@@ -1261,7 +1264,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     nisa ? 'Earthen ramparts below the Kopet Dag mountains with the marble skyline of Ashgabat beyond.' :
     simien ? 'Green Afroalpine escarpments, steep ravines and low highland vegetation.' : null;
   return { group, caps, biome, clearAir: !!desert, castle:castle?.id, mapped, clearance:skyline?.finish(kinds), enclose:skyline?.enclose, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, vaduz, setting, bearing: setting?.yaw ?? startYaw, tilt: setting?.tilt ?? startTilt,
-    seafront, district: town ? style : null,
+    seafront, district: setting?.district ?? (town ? style : null),
     surface, terrainHeight: height,
     heightAt: (x, z) => max(height(x, z), setting?.heightAt?.(x,z) ?? -Infinity, sea ? (canyon ? 0.0136 : seaLevel) : 0),
     update(seconds, night, eye) {
