@@ -42,6 +42,7 @@ export const MATERIAL_SPECS = {
   steel:           { color: 0x99aec2, roughness: 0.32, metalness: 0.32, emissive: 0x1c2530, emissiveIntensity: 0.10 },
   glassSky:        { color: 0x7bc0ea, roughness: 0.18, metalness: 0.24, emissive: 0x183d57, emissiveIntensity: 0.14 },
   cobalt:          { color: 0x2467d4, roughness: 0.36, metalness: 0.10 },
+  faience:         { color: 0x249aa6, roughness: 0.46, metalness: 0.06 },
   turquoise:       { color: 0x28b6bb, roughness: 0.24, metalness: 0.12, emissive: 0x0b3a40, emissiveIntensity: 0.10 },
   oceanDeep:       { color: 0x1c7599, roughness: 0.26, metalness: 0.14, emissive: 0x092b3d, emissiveIntensity: 0.12 },
   waterFoam:       { color: 0xe6f8fd, roughness: 0.34, metalness: 0.04 },

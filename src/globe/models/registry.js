@@ -1,3 +1,4 @@
+import * as coastal from './coastal-heritage.js';
 import * as americas from './bespoke-americas.js';
 import * as asia from './bespoke-asia.js';
 import * as mena from './bespoke-mena.js';
@@ -7,6 +8,7 @@ import * as nature from './archetypes-nature.js';
 import * as architecture from './archetypes-architecture.js';
 
 export const BESPOKE_BUILDERS = {
+  ...coastal.builders,
   ...americas.builders,
   ...asia.builders,
   ...mena.builders,
@@ -20,6 +22,7 @@ export const ARCHETYPE_BUILDERS = {
 };
 
 export const REGIONAL_RULES = [
+  ...coastal.rules,
   ...americas.rules,
   ...asia.rules,
   ...mena.rules,

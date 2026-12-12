@@ -1,7 +1,7 @@
 import { valleyScene } from './valley-scenes.js';
 import { TWO_PI, HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addAlpineMassifPeak, addGableRoof, addTree } from './primitives.js';
 import { getAlpinePeakVariant, getGlacierFjordVariant } from './variants.js';
-import { addBluff, addSurf, addRelief } from './nature-relief.js';
+import { addSurf, addRelief } from './nature-relief.js';
 
 export function glacierFjord(ctx, { biome, country, landmark, variant = getGlacierFjordVariant({ biome, country, landmark }) } = {}) {
   const hi = ctx.hi;
@@ -146,8 +146,7 @@ function addRange(ctx, form, kind, elevation, colors) {
     const yaw = [0.18, -0.5, 0.62, -0.35][index];
     const materials = colors[index % colors.length];
     const h = elevation * prominence;
-    if (kind === 'highland') addBluff(ctx, x, z, radius, h, yaw, ...materials);
-    else addRelief(ctx, kind, x, z, radius, h, yaw, ...materials, x > 0 ? 1 : -1);
+    addRelief(ctx, kind, x, z, radius, h, yaw, ...materials, x > 0 ? 1 : -1);
   });
 }
 
@@ -157,10 +156,29 @@ export function alpinePeak(ctx, { biome, country, landmark, form = 0, variant = 
 
   if (variant === 'highland') {
     addCyl(ctx, 0.145, 0.15, 0.013, hi ? 24 : 14, 'olive');
-    addRange(ctx, form, 'highland', 0.168, [
-      ['granite', 'graniteLt', 'olive'], ['basalt', 'granite', 'emerald']
-    ]);
-    addDome(ctx, 0.062, 0.54, 10, 4, 'emerald', -0.007, 0.011, 0.063);
+    const landforms = [
+      [['mesa', 0, -0.019, 0.113, 0.14]],
+      [['rolling', -0.049, -0.03, 0.076, 0.105], ['rolling', 0.043, -0.023, 0.081, 0.076],
+        ['dome', -0.077, 0.018, 0.036, 0.118], ['dome', 0.017, -0.036, 0.032, 0.149]],
+      [['dome', -0.007, -0.014, 0.118, 0.212]],
+      [['mesa', -0.028, -0.02, 0.098, 0.229], ['mesa', 0.058, -0.031, 0.063, 0.174]],
+      [['rolling', -0.063, 0.006, 0.068, 0.076], ['rolling', 0, -0.046, 0.088, 0.128],
+        ['rolling', 0.065, 0.017, 0.064, 0.095]],
+      [['mesa', -0.077, 0, 0.055, 0.183], ['mesa', -0.034, -0.057, 0.056, 0.21],
+        ['mesa', 0.03, -0.067, 0.058, 0.201], ['mesa', 0.078, -0.008, 0.05, 0.153]]
+    ];
+    landforms[form].forEach(([kind, x, z, r, h], i) => {
+      const rock = kind === 'rolling' ? 'olive' : i % 2 ? 'basalt' : 'granite';
+      const cap = kind === 'dome' ? 'graniteLt' : kind === 'rolling' ? 'emeraldLt' : 'olive';
+      addRelief(ctx, kind, x, z, r, h, i * 0.57, rock, cap);
+    });
+    if (form === 1 || form === 4) {
+      addCyl(ctx, 0.054, 0.058, 0.004, 12, 'turquoise', 0.006, 0.011, 0.079, 0, -0.4).scale.z = 0.44;
+    }
+    for (const side of [-1, 1]) {
+      addPoly(ctx, 'icosa', 0.033, 'olive', 0.07 * side, 0.012, 0.066, 1.45, 0.47, 1.13);
+      addPoly(ctx, 'dodeca', 0.015, 'graniteLt', 0.052 * side, 0.022, 0.081, 1, 0.94, 1.32);
+    }
     return;
   }
   if (variant === 'arid') {
@@ -368,4 +386,60 @@ export function volcanoPeak(ctx, { biome, variant, form = 0 } = {}) {
   addPoly(ctx, 'icosa',  0.032, 'snow',       0.046, 0.328, -0.026, 1.48, 0.72, 1.16);
   // Final lavaEmber flare so merged globe night-glow inherits vibrant molten orange-red!
   addCone(ctx, 0.012, 0.022, 5, 'lavaEmber', 0.006, 0.264, -0.003, -0.10, 0.6, 0.12);
+}
+
+// Wooded inlet, open inland sea, rift, ice shelf, cirque and linked tarns.
+// The far shore is deliberately low at the mouth of each basin.
+const basins = [
+  [[-0.074, -0.025, 0.058, 0.165], [-0.017, -0.073, 0.058, 0.116], [0.068, -0.059, 0.051, 0.089]],
+  [[-0.09, -0.046, 0.043, 0.071], [-0.04, -0.074, 0.052, 0.106],
+    [0.013, -0.076, 0.058, 0.078], [0.065, -0.055, 0.056, 0.119], [0.092, -0.012, 0.037, 0.059]],
+  [[-0.078, -0.027, 0.055, 0.115], [-0.083, 0.038, 0.048, 0.08], [0.078, -0.03, 0.056, 0.086]],
+  [[-0.045, -0.05, 0.065, 0.113], [-0.084, -0.013, 0.039, 0.087], [-0.018, -0.082, 0.047, 0.057]],
+  [[-0.082, -0.033, 0.052, 0.147], [-0.031, -0.057, 0.074, 0.236], [0.042, -0.053, 0.071, 0.186], [0.084, 0, 0.053, 0.093]],
+  [[-0.077, -0.022, 0.057, 0.157], [0.004, -0.077, 0.058, 0.193], [0.072, -0.033, 0.058, 0.136]]
+];
+
+export function uplandLake(ctx, form) {
+  const ice = form === 3, tarns = form === 5;
+  const base = ice ? 'glacierDeep' : tarns ? 'olive' : form === 1 ? 'oceanDeep' : 'turquoise';
+  addCyl(ctx, 0.144, 0.15, 0.012, ctx.hi ? 24 : 14, base);
+  basins[form].forEach(([x, z, r, h], i) => {
+    addRelief(ctx, 'snowy', x, z, r, h, 0.46 * i - 0.2, ice ? 'iceBlue' : i % 2 ? 'basalt' : 'granite',
+      form === 0 && i ? 'forestDark' : 'snow', x > 0 ? -1 : 1);
+  });
+  if (ice) {
+    for (let i = 0; i < 11; i++) {
+      const x = 0.055 + Math.sin(4 * i) * 0.029, z = (i - 5) * 0.013;
+      addCyl(ctx, 0.008, 0.016, 0.043 + 0.024 * Math.cos(i * 4), 5,
+        i % 3 ? 'iceBlue' : 'snow', x, 0.011, z, 0.13, i, Math.sin(i) * 0.42);
+    }
+    for (let i = 0; i < 8; i++) {
+      addPoly(ctx, 'icosa', 0.024, 'saltMirror', 0.069 * Math.cos(2 * i), 0.012,
+        0.008 + i * 0.013, 1.23, 0.17, 0.68, i);
+    }
+    return;
+  }
+  if (tarns) {
+    for (const [x,z,r,y] of [[0.029,0.079,0.058,0.022],[-0.034,0.034,0.056,0.039],[0.016,-0.011,0.048,0.061]]) {
+      addCyl(ctx, r, r + 0.014, y - 0.01, 11, 'graniteLt', x, 0.01, z).scale.z = 0.71;
+      addCyl(ctx, r * 0.87, r * 0.9, 0.002, 12, 'turquoise', x, y, z).scale.z = 0.68;
+    }
+    return;
+  }
+  const shores = [
+    [[-0.071, 0.036, 0.049], [0.081, -0.003, 0.048], [0.051, 0.069, 0.033]],
+    [[-0.08, 0.036, 0.036]],
+    [[-0.081, 0.063, 0.037], [0.079, 0.028, 0.047], [0.061, 0.084, 0.027]],
+    null,
+    [[-0.068, 0.033, 0.044], [0.083, 0.037, 0.04]]
+  ];
+  for (const [x, z, r] of shores[form]) {
+    addPoly(ctx, 'dodeca', r, 'olive', x, 0.011, z, 1, 0.46, 1.36);
+    for (let j = -1; j <= 1; j++) {
+      addTree(ctx, 'pine', x + 0.32 * r * j, 0.011 + 0.31 * r, z - 0.55 * r * j,
+        (form === 1 ? 0.42 : 0.7) + 0.18 * Math.cos(j * 2));
+    }
+  }
+  addSurf(ctx, form === 0 ? -0.019 : 0.001, 0.031, form === 1 ? 0.072 : 0.047, 0.99, 1.21);
 }

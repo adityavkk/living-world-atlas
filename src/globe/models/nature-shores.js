@@ -1,7 +1,8 @@
+import { uplandLake } from './nature-peaks.js';
 import { wetlandScene } from './wetland-scenes.js';
 import { reefScene } from './reef-scenes.js';
 import { HALF_PI, addBox, addCyl, addCone, addDome, addSphere, addTorus, addPoly, addStrut, addGableRoof, addTree } from './primitives.js';
-import { addDune, addSurf, addRelief } from './nature-relief.js';
+import { addDune, addSurf } from './nature-relief.js';
 
 export function coastalDunes(ctx, { variant = 'baltic' } = {}) {
   const lagoon = variant === 'lagoon';
@@ -88,6 +89,14 @@ export function coralAtoll(ctx, { variant } = {}) {
     return;
   }
   if (variant === 'beach') {
+    // A granite headland at Anse Source, a sweep of open sand at Beau Vallon.
+    if (ctx.form === 2) {
+      for (let i = 0; i < 5; i++) {
+        const x = 0.054 + i * 0.014, z = 0.047 - i * 0.021;
+        addPoly(ctx, 'dodeca', 0.023, i % 2 ? 'granite' : 'graniteLt', x, 0.023, z, 1.17, 1.22 + i * 0.32, 1.26);
+      }
+    }
+    if (ctx.form === 5) for (let i = -1; i < 2; i++) addTree(ctx, 'palm', i * 0.03, 0.022, -0.066, 1.39 + 0.29 * i);
     addCyl(ctx, 0.095, 0.103, 0.009, 15, 'sandLight', 0, 0.011, -0.042).scale.x = 1.27;
     addDome(ctx, 0.08, 0.48, 12, 4, 'olive', -0.024, 0.016, -0.059);
     for (const side of [-1, 1]) {
@@ -130,7 +139,7 @@ export function coralAtoll(ctx, { variant } = {}) {
   if (variant !== 'blue_hole') addSphere(ctx, 0.006, 5, 4, 'beaconCyan', 0.024, 0.016, 0.034);
 }
 
-export function lakeWetland(ctx, { variant, biome } = {}) {
+export function lakeWetland(ctx, { variant, biome, form = 0 } = {}) {
   if (wetlandScene(ctx, variant)) return;
   const hi = ctx.hi;
   const segs = hi ? 24 : 14;
@@ -149,21 +158,7 @@ export function lakeWetland(ctx, { variant, biome } = {}) {
     addSurf(ctx, -0.063, 0.049, 0.037, 0.26, 2.06);
     return;
   }
-  if (variant === 'upland') {
-    addCyl(ctx, 0.144, 0.15, 0.012, segs, 'turquoise', 0, 0, 0);
-    addCyl(ctx, 0.084, 0.086, 0.002, segs, 'saltMirror', 0, 0.011, 0.022);
-    addRelief(ctx, 'snowy', -0.034, -0.058, 0.078, 0.159, 0.24, 'granite', 'snow');
-    addRelief(ctx, 'snowy', 0.054, -0.054, 0.067, 0.106, -0.38, 'graniteLt', 'snow', -1);
-    for (const side of [-1, 1]) {
-      addPoly(ctx, 'dodeca', 0.048, 'olive', side * 0.089, 0.012, 0.004, 0.88, 0.45, 1.65);
-      addTree(ctx, 'pine', side * 0.084, 0.029, 0.008, 1.12);
-      addTree(ctx, 'pine', side * 0.098, 0.022, 0.044, 0.8);
-      if (hi) addTree(ctx, 'pine', side * 0.064, 0.024, 0.032, 0.67);
-      addPoly(ctx, 'icosa', 0.014, 'graniteLt', side * 0.073, 0.014, 0.066, 1.3, 0.69, 1);
-    }
-    addSurf(ctx, 0, 0.022, 0.065, 0.88, 1.32);
-    return;
-  }
+  if (variant === 'upland') return uplandLake(ctx, form);
 
   // 1. Wide glistening turquoise-azure freshwater lake & wetland mirror
   addCyl(ctx, 0.144, 0.150, 0.012, segs, 'oceanDeep', 0, 0, 0);

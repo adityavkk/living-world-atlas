@@ -1,3 +1,4 @@
+import { geiranger, lofoten } from './norwegian-coast.js';
 import * as THREE from 'three';
 
 import { attachMesh, TWO_PI, HALF_PI, addBox, addAlpineMassifPeak, addCyl, addCone, addPyramid, addDome, addOnionDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addGableRoof, addTree } from './primitives.js';
@@ -53,6 +54,7 @@ function basilTiles(pattern, band, hi) {
 }
 
 export const builders = {
+  geiranger, lofoten,
   vatican_gardens(ctx) {
     // Cross paths, paired parterres, a central basin and the casina loggia.
     addCyl(ctx, 0.145, 0.15, 0.012, ctx.hi ? 28 : 16, 'emerald');
@@ -1653,6 +1655,8 @@ function landmark(modelId, archetype, label, country, pattern) {
 }
 
 export const rules = [
+  landmark('geiranger', 'glacier_fjord', 'Geirangerfjord & Seven Sisters', 'NO', /geirangerfjord/),
+  landmark('lofoten', 'glacier_fjord', 'Lofoten Arctic Archipelago', 'NO', /lofoten arctic/),
   landmark('vatican_gardens', 'terraced_hills', 'Vatican Gardens', 'VA', /vatican gardens/),
   landmark('isle_of_skye', 'alpine_peak', 'Isle of Skye & the Storr', 'GB', /isle of skye/),
   landmark('cologne_cathedral', 'cathedral_spire', 'Cologne Cathedral', 'DE', /cologne cathedral|kolner dom/),

@@ -47,7 +47,9 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
     const info = getLandmarkModelInfo(landmark, country);
     const cleanName = stripDiacritics(landmark?.name || '').toLowerCase();
     if (info.archetype === 'coastal_dunes') return 'dunes';
-    if (info.archetype === 'lowland_palace' || /lahore fort|na[qk]sh-e jahan/.test(cleanName)) return 'park';
+    if (/isfahan|masada|mogao caves|itchan kala|lake turkana/.test(cleanName)) return 'desert';
+    if (/pula roman|byblos|kato paphos|valletta grand|suomenlinna|bryggen|nyhavn|providence island|malabo historic/.test(cleanName)) return 'coast';
+    if (info.archetype === 'lowland_palace' || /lahore fort/.test(cleanName)) return 'park';
     if (info.archetype === 'coral_atoll') return 'island';
     if (info.variant === 'snowy' || info.variant === 'alpine' || info.variant?.startsWith('alpine_')) return 'alpine';
     if (info.variant === 'tropical' || ['walkway', 'palm_grove', 'mist_forest', 'botanic'].includes(info.variant)) return 'tropical';
@@ -62,6 +64,7 @@ export function resolveLandmarkPlinthBiome(landmark, country = null, fallbackBio
     if (info.archetype === 'baobab_savanna') return 'savanna';
     if (info.modelId === 'moraine_lake' || info.variant === 'upland') return 'alpine';
     if (info.modelId === 'milford_sound' || info.modelId === 'isle_of_skye') return 'coast';
+    if (info.modelId === 'geiranger' || info.modelId === 'lofoten') return 'coast';
     if (info.archetype === 'glacier_fjord') return 'arctic';
     if (info.archetype === 'coastal_lighthouse' || /sydney opera|twelve apostles|floating torii|itsukushima|golden gate bridge|giant.s causeway|mont-saint-michel|santorini|venice grand|tower of london|rapa nui|great barrier reef|ha long bay|komodo|galapagos/.test(cleanName)) return 'coast';
     if (/mount damavand|kirkjufell|mount everest|sagarmatha|matterhorn|kilimanjaro|dolomites|moraine lake|cradle mountain|torres del paine|potala palace/.test(cleanName)) return 'alpine';

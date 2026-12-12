@@ -22,6 +22,11 @@ export function merchantQuarter(ctx, variant) {
   const base = port ? 0.026 : 0.012;
   for (let i = -2; i <= 2; i++) {
     const x = i * 0.043, h = (port ? 0.084 : 0.065) + 0.012 * Math.sin(i * 4);
+    if (!port && ctx.form === 1 && i % 2 === 0) {
+      addBox(ctx, 0.036, 0.038, 0.054, 'whitewash', x, base + h, -0.044);
+      addBox(ctx, 0.04, 0.003, 0.063, 'woodDark', x, base + h + 0.035, -0.044);
+      for (const sign of [-1, 1]) addBox(ctx, 0.011, 0.017, 0.003, 'woodWarm', x + 0.009 * sign, base + h + 0.014, -0.016);
+    }
     const material = ['pastelBlue', 'whitewash', 'ochrePlaza', 'pastelCoral', 'travertineLt'][i + 2];
     addBox(ctx, 0.042, h, 0.067, material, x, base, -0.044);
     addGableRoof(ctx, 0.044, 0.074, 0.016, port ? 'terracotta' : 'slateRoof', x, base + h, -0.044);

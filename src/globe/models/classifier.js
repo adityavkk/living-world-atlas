@@ -231,6 +231,8 @@ function classifyArchetype(name, tagline, kind, biome, country, landmark) {
 
   // The named feature takes precedence over a secondary attraction in
   // the tagline and over a country's prevailing climate.
+  if (/codrington lagoon|fann mountains/.test(name)) return 'lake_wetland';
+  if (/sidi bou said/.test(name)) return 'adobe_citadel';
   if (iso === 'TL' && name.startsWith('dili waterfront')) return 'colonial_plaza';
   if (/\b(curonian spit|lencois maranhenses|skeleton coast|sigatoka sand dunes|grenen sandbar|cape kolka|banc d'arguin|ras al jinz|khor al adaid)\b/.test(name)) return 'coastal_dunes';
   if (/\b(schonbrunn|rundale|nesvizh|diocletian|drottningholm|lednice.valtice|winter palace|state hermitage|palacio de lopez|prince's palace of monaco)\b/.test(name)) return 'lowland_palace';

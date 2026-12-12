@@ -32,7 +32,7 @@ export function historicQuarter(ctx, variant) {
     for (const side of [-1, 1]) for (let col = 0; col < 2; col++) {
       if (!row && col && side === 1 && !reef) continue;
       const x = side * (tower ? 0.024 + col * 0.042 : 0.042 + col * 0.048);
-      const floors = (tower ? 5 : 1) + ((row * 2 + col + side + 1) % 3);
+      const floors = (tower ? (ctx.form === 2 ? 7 : 4) : 1) + ((row * 2 + col + side + 1) % 3);
       const w = tower ? 0.036 : col ? 0.043 : 0.039, depth = reef ? 0.033 : 0.052;
       const h = floors * 0.026 + 0.011 + rise;
       const top = base + h;

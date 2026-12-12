@@ -107,9 +107,10 @@ export function getArchetypeVariant(archetype, ctxInfo) {
   const name = stripDiacritics(ctxInfo.landmark?.name).toLowerCase();
   const iso = ctxInfo.country?.iso2 || ctxInfo.landmark?.iso2;
   if (archetype === 'lake_wetland') {
+    if (/fann mountains/.test(name)) return 'upland';
     if (/uros floating/.test(name)) return 'reed_islands';
     if (/stilt village|kampong|tonle sap|inle lake|sepik river|kerala backwaters/.test(name)) return 'stilt_village';
-    if (/sundarbans|mangrove|tortuguero|zapata|pongara|sungei buloh|caroni|saloum|conkouati/.test(name)) return 'mangrove';
+    if (/codrington lagoon|sundarbans|mangrove|tortuguero|zapata|pongara|sungei buloh|caroni|saloum|conkouati/.test(name)) return 'mangrove';
     if (/meeting of waters|confluence/.test(name)) return 'confluence';
     if (/mesopotamian marshes|okavango|pantanal|delta|sudd|wetland|flyway|djoudj|floodplain|inagua|river mouth|estuary|hula valley|korgalzhyn|rusizi|chitwan|kaziranga/.test(name)) return 'delta';
   }
@@ -139,7 +140,7 @@ export function getArchetypeVariant(archetype, ctxInfo) {
     if (/bay|island|promenade|port |riverfront|rambla|grand-bassam|cartagena|bridgetown|havana|bolama|monrovia|valparaiso|casco viejo|paramaribo|levuka|togoville/.test(name)) return 'quayside';
   }
   if (archetype === 'adobe_citadel') {
-    if (/chefchaouen/.test(name)) return 'blue_medina';
+    if (/chefchaouen|sidi bou said/.test(name)) return 'blue_medina';
     if (/port |shangani|stone town|lamu|jeddah|muharraq/.test(name)) return 'coral_port';
     if (/jerusalem|hebron/.test(name)) return 'stone_quarter';
     if (/bamiyan|bandiagara/.test(name)) return 'cliff_niches';
@@ -153,7 +154,7 @@ export function getArchetypeVariant(archetype, ctxInfo) {
   if (archetype === 'pagoda_temple' && ['TH', 'LA', 'KH', 'LK', 'VN'].includes(iso)) return 'temple_hall';
   if (archetype === 'coastal_lighthouse' && /moher|m[oø]ns klint|shiretoko|valdes|bathsheba/.test(name)) return 'cliffs';
   if (archetype === 'coral_atoll' && /blue hole|jellyfish lake/.test(name)) return 'blue_hole';
-  if (archetype === 'coral_atoll' && /beach|anse source|beau vallon|las aguilas|laura|nosy be|lalomanu|maracas|yasawa/.test(name)) return 'beach';
+  if (archetype === 'coral_atoll' && /galibi|beach|anse source|beau vallon|las aguilas|laura|nosy be|lalomanu|maracas|yasawa/.test(name)) return 'beach';
   if (archetype === 'baobab_savanna' && /sir bani yas|kalahari/.test(name)) return 'dry_scrub';
   if (archetype === 'baobab_savanna' && /maasai mara|amboseli|serengeti|chaco|yala|queen elizabeth|akagera/.test(name)) return 'grassland';
   if (archetype === 'alpine_peak' && /rhumsiki|vinicunca|simien|thaba bosiu|sehlabathebe|drakensberg|roraima|monte titano|sibebe|zuma rock|daallo|nyika|mulanje/.test(name)) return 'highland';

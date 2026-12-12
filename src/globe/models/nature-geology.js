@@ -1,5 +1,5 @@
 import { HALF_PI, addBox, addCyl, addCone, addDome, addVolcanoCone, addSphere, addTorus, addPoly, addStrut, addArchedWall, addCactus, addTree } from './primitives.js';
-import { addDune, addBluff, addSurf } from './nature-relief.js';
+import { addDune, addBluff, addSurf, terrainStrips } from './nature-relief.js';
 
 // Basin centres, radii, depth ratios and shore directions. Keep the palms
 // along the edge of each pool where the dunes fall away.
@@ -39,20 +39,55 @@ export function desertArchDunes(ctx, { variant, form = 0 } = {}) {
     return;
   }
   addDune(ctx, -0.046, 0.082, 0.074, 0.034, 0.036, -0.12, 'sandLight');
-  for (const side of [-1, 1]) {
-    const h = variant === 'badlands' ? 0.141 + side * wind * 0.18 : 0.17;
-    addBluff(ctx, side * 0.068, -0.016, 0.049, h, side * 0.26,
-      'roseStone', 'adobe', 'terracotta');
-    addPoly(ctx, 'dodeca', 0.032, 'terracotta', side * 0.088, 0.046, 0.01, 0.85, 1.42, 1.15);
-    if (ctx.hi) addPoly(ctx, 'icosa', 0.018, 'adobe', side * 0.102, 0.018, 0.04, 1.25, 0.7, 1);
-  }
   if (variant === 'badlands') {
+    for (const side of [-1, 1]) {
+      addBluff(ctx, side * 0.068, -0.016, 0.049, 0.141 + side * wind * 0.18, side * 0.26,
+        'roseStone', 'adobe', 'terracotta');
+      addPoly(ctx, 'dodeca', 0.032, 'terracotta', side * 0.088, 0.046, 0.01, 0.85, 1.42, 1.15);
+    }
     addBluff(ctx, 0, -0.055, 0.055, ridge * 1.46, 0.13, 'adobe', 'limestone', 'roseStone');
     addBluff(ctx, -0.04, 0.039, 0.032, 0.094, 0.27, 'roseStone', 'adobe', 'sandstone');
     return;
   }
-  addTorus(ctx, 0.064, 0.023, 7, ctx.hi ? 15 : 9, 'terracotta', 0, 0.158, -0.016, 0, 0, 0, Math.PI);
-  addPoly(ctx, 'dodeca', 0.032, 'roseStone', -0.023, 0.229, -0.016, 1.48, 0.7, 0.88);
+  sandstoneBridge(ctx, form);
+}
+
+// Natural bridges sampled along the span, from left buttress to right.
+// Each station sets the axis, soffit, crest and depth in thousandths.
+const bridges = {
+  // Tassili's eroded plateau, with a low window and isolated stone fins.
+  1: [[-86,-22,62,132,14], [-53,-29,84,154,27], [-36,-24,108,152,19],
+    [-12,-22,116,149,24], [13,-12,113,136,19], [34,-8,87,139,26], [53,-4,64,119,15]],
+  // A thin sandstone bridge crossing a wide wadi on a diagonal.
+  2: [[-92,8,91,123,16], [-68,7,113,154,23], [-54,5,129,151,17], [-20,-3,141,161,14],
+    [18,-14,144,159,12], [44,-24,136,155,16], [63,-31,111,149,23], [84,-39,97,123,14]],
+  // Acacus: a tall, leaning opening with a heavy, cracked crown.
+  4: [[-64,-15,134,167,14], [-49,-17,164,218,26], [-19,-12,198,233,22],
+    [8,-14,201,229,19], [24,-11,182,225,22], [33,-7,141,213,28], [49,-3,121,167,15]]
+};
+
+function sandstoneBridge(ctx, form) {
+  const survey = bridges[form] ?? bridges[2];
+  const supports = form === 1
+    ? [[-72,-22,47,168], [51,-4,48,141], [85,-39,30,196], [91,20,25,104], [-51,44,24,83]]
+    : form === 4
+      ? [[-62,-15,43,188], [46,-4,48,196], [78,-13,34,138], [87,32,23,72]]
+      : [[-83,8,49,145], [78,-37,46,142], [-66,-44,47,184], [86,19,35,71]];
+  for (const [x,z,r,h] of supports) {
+    addBluff(ctx, x / 1000, z / 1000, r / 1000, h / 1000, x / 100,
+      'terracotta', 'adobe', 'roseStone');
+  }
+  const surface = terrainStrips(ctx, 'sandbridge_' + form);
+  let previous;
+  for (const [x,z,low,high,depth] of survey) {
+    const row = [[0.89,-0.84], [1,0.05], [0.95,0.75], [0.69,0.92], [0.6,1],
+      [0.19,0.83], [0,0.34], [0.07,-0.68], [0.44,-1], [0.89,-0.84]]
+      .map(([v,w]) => [x / 1000, (low + (high - low) * v) / 1000, (z + depth * w) / 1000]);
+    surface.join(previous, row, ['roseStone', 'roseStone', 'terracotta', 'adobe', 'terracotta',
+      'terracotta', 'terracottaDk', 'terracotta', 'roseStone']);
+    previous = row;
+  }
+  surface.finish();
 }
 
 export function saltFlatMirror(ctx) {

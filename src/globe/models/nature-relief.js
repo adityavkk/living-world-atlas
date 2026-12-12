@@ -87,6 +87,12 @@ export function addSurf(ctx, x, z, radius, yaw, arc) {
 // Cross sections from talus to crest: radius, elevation, lateral drift, relief.
 // The caldera continues down the inside of the rim to meet the lake.
 const profiles = {
+  mesa: [[1, 0, 0, 0], [0.84, 0.15, 0, 0.04], [0.69, 0.36, 0, 0.08],
+    [0.66, 0.88, 0.04, 0.04], [0.68, 0.97, 0.04, 0.02], [0, 1, 0, 0]],
+  dome: [[1, 0, 0, 0], [0.93, 0.28, 0.01, 0.05], [0.81, 0.59, 0.03, 0.04],
+    [0.61, 0.84, 0.07, 0.044], [0.35, 0.97, 0.12, 0.015], [0, 1, 0.13, 0]],
+  rolling: [[1, 0, 0, 0], [0.86, 0.24, 0.01, 0.09], [0.69, 0.49, 0.04, 0.08],
+    [0.54, 0.65, 0.09, 0.12], [0.32, 0.92, 0.13, 0.05], [0, 1, 0.14, 0]],
   snowy: [[1, 0, 0, 0], [0.76, 0.26, -0.04, 0.09], [0.56, 0.47, 0.06, 0.08],
     [0.48, 0.62, 0.09, 0.13], [0.29, 0.76, 0.21, 0.08], [0.16, 0.91, 0.19, 0.06], [0, 1, 0.29, 0]],
   arid: [[1, 0, 0, 0], [0.72, 0.24, -0.08, 0.06], [0.66, 0.5, -0.04, 0.06],
@@ -139,4 +145,33 @@ export function addRelief(ctx, kind, x, z, radius, height, yaw, rock, cap, lean 
   } else {
     band(3, rows.length - 1, cap);
   }
+}
+
+// Join successive terrain cross sections. The key identifies a bounded
+// survey (form and LOD), with one mesh per finish for the shared pools.
+export function terrainStrips(ctx, key) {
+  const faces = new Map();
+  return {
+    join(previous, row, colors, reverse = false) {
+      if (!previous) return;
+      for (let i = 0; i < colors.length; i++) {
+        const color = colors[i];
+        if (!faces.has(color)) faces.set(color, []);
+        const vertices = faces.get(color);
+        const a = previous[i], b = previous[i + 1], c = row[i], d = row[i + 1];
+        if (reverse) vertices.push(...a, ...c, ...b, ...c, ...d, ...b);
+        else vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+      }
+    },
+    finish() {
+      for (const [color, vertices] of faces) {
+        attachMesh(ctx, key + '_' + color, () => {
+          const geometry = new BufferGeometry();
+          geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+          geometry.computeVertexNormals();
+          return geometry;
+        }, color);
+      }
+    }
+  };
 }

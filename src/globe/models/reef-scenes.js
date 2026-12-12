@@ -61,13 +61,18 @@ function tableCoral(ctx, x, z, s) {
 }
 
 function fish(ctx, x, z, r, mat) {
-  const y = 0.016 + r * 0.65;
+  const start = ctx.group.children.length;
+  const y = 0.021 + r * 1.48;
   addSphere(ctx, r, ctx.hi ? 10 : 6, ctx.hi ? 6 : 4, mat, x, y, z, 1.43, 0.83, 0.44);
   addCyl(ctx, 0.12 * r, 0.81 * r, 1.05 * r, 4, mat, x - 2.1 * r, y, z, 0, 0, -HALF_PI).scale.z = 0.3;
   if (!ctx.hi) return;
   addPoly(ctx, 'octa', r, mat, x - 0.26 * r, y + 0.67 * r, z, 0.67, 0.56, 0.12);
-  addSphere(ctx, r, 8, 6, 'whitewash', x - 0.28 * r, y, z, 0.23, 0.85, 0.46);
+  for (const offset of [-0.63, 0.44]) {
+    addSphere(ctx, r, 8, 6, 'whitewash', x + offset * r, y, z, 0.17, 0.81, 0.45);
+  }
   for (const side of [-1, 1]) addSphere(ctx, 0.14 * r, 6, 4, 'pitchTar', x + 0.81 * r, y + 0.14 * r, z + side * 0.34 * r);
+  // Keep the diorama flat for normal batching. The dive view can regroup each swimmer.
+  for (const part of ctx.group.children.slice(start)) part.userData.swimmer = start;
 }
 
 function reefShelf(ctx) {
@@ -93,8 +98,6 @@ function reefShelf(ctx) {
   fish(ctx, 0.012, -0.004, 0.015, 'gold');
   fish(ctx, -0.021, 0.037, 0.012, 'vermilion');
   if (ctx.hi) fish(ctx, 0.009, 0.059, 0.009, 'vermilion');
-  surf(ctx, 0, 0, 0.133, 2.8, 1.55);
-  surf(ctx, 0, 0, 0.132, 5.5, 1.6);
 }
 
 // Narrow feet, overhanging stone, and clumps of foliage following each ridge.
@@ -297,12 +300,25 @@ function sculptureGarden(ctx) {
   for (let i = 0; i < n; i++) {
     const a = i * TWO_PI / n;
     const x = r * Math.sin(a), z = r * Math.cos(a);
-    const stone = ['graniteLt', 'travertine', 'limestone'][i % 3];
+    const stone = ['graniteLt', 'limestone', 'graniteLt'][i % 3];
     const shoulder = 0.069 + 0.003 * Math.cos(i * 7);
-    addPoly(ctx, 'icosa', 0.027, i % 2 ? 'sandLight' : 'granite', x, 0.012, z, 1.1, 0.25, 0.92);
+    addPoly(ctx, 'icosa', 0.016, i % 2 ? 'sandLight' : 'granite', x, 0.012, z, 1.1, 0.35, 0.92, -a);
     addCyl(ctx, 0.012, 0.009, shoulder - 0.044, 8, stone, x, 0.044, z);
     addSphere(ctx, 0.009, 8, 6, stone, x, shoulder + 0.009, z, 0.93, 1.22, 0.98);
     addSphere(ctx, 0.009, 7, 4, i % 2 ? 'granite' : 'olive', x, shoulder + 0.016, z, 1, 0.52, 1);
+    if (ctx.hi) {
+      addSphere(ctx, 0.011, 9, 5, stone, x, shoulder - 0.001, z, 1.17, 0.42, 0.97).rotation.y = a;
+      addSphere(ctx, 0.002, 6, 4, stone, x + 0.008 * Math.sin(a), shoulder + 0.008, z + 0.008 * Math.cos(a), 1, 1.6, 1);
+      // Small colonies growing on the exposed shoulders and crowns.
+      for (let j = 0; j < 5; j++) {
+        const b = i * 2.4 + j * 1.7;
+        const crown = i % 3 === 0;
+        const dx = (crown ? 0 : 0.009 * Math.cos(a)) + 0.003 * Math.sin(b);
+        const dz = (crown ? 0 : -0.009 * Math.sin(a)) + 0.003 * Math.cos(b);
+        addPoly(ctx, 'icosa', 0.0022, j % 3 ? 'olive' : 'ochrePlaza',
+          x + dx, shoulder + (crown ? 0.019 : 0.001), z + dz, 1, 1.15 + 0.6 * Math.cos(b), 1);
+      }
+    }
     for (const sign of [-1, 1]) {
       const dx = sign * Math.cos(a), dz = -sign * Math.sin(a);
       const hand = a + sign * Math.PI / n;

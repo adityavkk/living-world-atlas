@@ -1,3 +1,5 @@
+import { templeGrounds } from './temple-grounds.js';
+import { isfahan, badshahi } from './mosque-squares.js';
 import { HALF_PI, addBox, addCyl, addCone, addDome, addOnionDome, addSphere, addStrut, addGableRoof, addArchedWall, addPyramid } from './primitives.js';
 import { sides, taper, stairs, portal } from './architecture-details.js';
 
@@ -61,6 +63,8 @@ function towerAndMausoleum(ctx, tile) {
 
 export const temples = {
   mosque_minaret(ctx, { biome, variant, form = 0 } = {}) {
+    if (form === 6) return isfahan(ctx);
+    if (form === 7) return badshahi(ctx);
     if (variant === 'sahel') {
       addCyl(ctx, 0.144, 0.15, 0.012, 16, 'sandLight');
       addBox(ctx, 0.182, 0.078, 0.121, 'adobe', 0, 0.012, -0.012);
@@ -133,6 +137,7 @@ export const temples = {
   },
 
   pagoda_temple(ctx, { variant, form = 0 } = {}) {
+    if (form >= 6) return templeGrounds(ctx, form);
     if (variant === 'dzong' || variant === 'temple_hall') {
       const dzong = variant === 'dzong';
       addCyl(ctx, 0.145, 0.15, 0.012, 18, dzong ? 'olive' : 'sandLight');

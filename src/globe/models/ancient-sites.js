@@ -97,9 +97,73 @@ function colonnade(ctx, form) {
   }
 }
 
+function timgad(ctx) {
+  // The decumanus runs under the carriage arch. Cross streets separate
+  // the open paving of the forum from the smaller excavated city blocks.
+  addBox(ctx, 0.057, 0.003, 0.270, 'granite', 0, 0.014, 0);
+  for (const z of [-0.087, 0.020, 0.075]) {
+    addBox(ctx, 0.192, 0.002, 0.013, 'graniteLt', 0, 0.014, z);
+  }
+  if (ctx.hi) for (let i = -7; i <= 7; i++) {
+    for (const s of sides) addBox(ctx, 0.026, 0.002, 0.016, i % 3 ? 'graniteLt' : 'limestone',
+      s * 0.014, 0.017, i * 0.0175 + s * 0.004);
+  }
+  addBox(ctx, 0.068, 0.005, 0.043, 'travertineLt', -0.081, 0.014, 0.047);
+  for (const s of sides) {
+    addBox(ctx, 0.011, 0.006, 0.226, 'travertine', s * 0.035, 0.014, 0);
+    for (let i = 0; i < 5; i++) {
+      const z = 0.005 + i * 0.026;
+      const broken = i === (s < 0 ? 2 : 3);
+      addCyl(ctx, 0.004, 0.005, broken ? 0.016 : 0.047, 8, 'limestone', s * 0.035, 0.020, z);
+      if (!broken) addBox(ctx, 0.012, 0.005, 0.012, 'travertineLt', s * 0.035, 0.067, z);
+    }
+    for (const z of [-0.106, 0.094, 0.046]) {
+      if (z === 0.046 && s < 0) continue;
+      const count = z === 0.046 ? 3 : z < 0 ? 1 : 2;
+      const x = s * (0.045 + count * 0.012);
+      for (const end of sides) addBox(ctx, count * 0.024, 0.010, 0.005, 'adobe', x, 0.014, z + end * 0.013);
+      for (let j = 0; j <= count; j++) addBox(ctx, 0.005, j % 2 ? 0.016 : 0.011, 0.024,
+        'sandstone', s * (0.045 + j * 0.024), 0.014, z);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    addCyl(ctx, 0.004, 0.005, i === 2 ? 0.012 : 0.034, 7, 'marbleWarm', -0.053 - i * 0.019, 0.019, 0.030);
+  }
+
+  // Recessed attic niches and curved pediments over the pedestrian arches.
+  const z = -0.044;
+  addArchedWall(ctx, 0.072, 0.107, 0.033, 0.054, 0.088, 'sandstone', 0, 0.017, z);
+  for (const s of sides) {
+    const x = s * 0.066;
+    addArchedWall(ctx, 0.060, 0.107, 0.033, 0.029, 0.053, 'sandstone', x, 0.017, z);
+    addBox(ctx, 0.019, 0.026, 0.035, 'ironBronze', x, 0.081, z);
+    for (const face of sides) {
+      const front = z + face * 0.023;
+      addBox(ctx, 0.058, 0.007, 0.021, 'travertine', x, 0.117, front);
+      addTorus(ctx, 0.031, 0.003, 5, ctx.hi ? 14 : 8, 'travertineLt',
+        x, 0.106, front + face * 0.009, 0, 0, 0.54, Math.PI - 1.08);
+      for (const offset of sides) {
+        const cx = x + offset * 0.022;
+        addBox(ctx, 0.014, 0.021, 0.016, 'adobe', cx, 0.017, front);
+        addCyl(ctx, 0.005, 0.006, 0.072, 8, 'travertineLt', cx, 0.038, front);
+        addCyl(ctx, 0.008, 0.005, 0.007, 8, 'limestone', cx, 0.110, front);
+        if (ctx.hi) addBox(ctx, 0.026, 0.004, 0.015, 'travertine', x, 0.077 + (offset + 1) * 0.015, front);
+      }
+    }
+  }
+  addBox(ctx, 0.198, 0.007, 0.040, 'travertineLt', 0, 0.124, z);
+  addBox(ctx, 0.189, 0.014, 0.031, 'adobe', 0, 0.131, z);
+  addBox(ctx, 0.194, 0.004, 0.036, 'travertine', 0, 0.145, z);
+  if (ctx.hi) for (const face of sides) {
+    addTorus(ctx, 0.031, 0.003, 5, 18, 'travertine', 0, 0.078, z + face * 0.017, 0, 0, 0, Math.PI);
+    addBox(ctx, 0.010, 0.012, 0.006, 'limestone', 0, 0.105, z + face * 0.019);
+  }
+}
+
 export const ancientSites = {
   ancient_ruins(ctx, { form = 0 } = {}) {
     addCyl(ctx, 0.140, 0.148, 0.014, 16, 'sandLight');
+    if (form === 6) return timgad(ctx);
     if (form >= 4) return theatre(ctx, form === 5);
     for (let i = 0; i < 3; i++) addBox(ctx, 0.212 - i * 0.012, 0.010, 0.152 - i * 0.012,
       i === 1 ? 'travertine' : 'limestone', 0, 0.014 + i * 0.010, 0);
