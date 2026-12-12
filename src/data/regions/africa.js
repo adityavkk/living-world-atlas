@@ -456,7 +456,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic (official)',
     indigenousLanguage: 'Hassaniya Arabic, Pulaar (Fula), Soninke & Wolof',
     musicRegion: 'middle_east_maqam',
-    musicTrackId: 'wa_so_horn',
+    musicTrackId: 'wa_mr_sahara',
     scaleId: 'maqam_bayati',
     instruments: [
       {
@@ -3533,7 +3533,7 @@ export const AFRICA_DATA = {
     officialLanguage: 'Arabic & French (official)',
     indigenousLanguage: 'Somali & Afar',
     musicRegion: 'east_south_african',
-    musicTrackId: 'wa_so_horn',
+    musicTrackId: 'wa_et_ethio',
     scaleId: 'ethiopian_qenet',
     instruments: [
       {
