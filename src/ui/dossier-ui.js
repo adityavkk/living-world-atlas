@@ -2050,7 +2050,7 @@ export class DossierUI {
                 ${flagSvg}
                 <div class="dossier-flag-sheen" aria-hidden="true"></div>
               </div>
-              <div class="dossier-region-eyebrow">Journal · ${this._escapeHtml(regionLine)}</div>
+              <div class="dossier-region-eyebrow">Journal<span> · ${this._escapeHtml(regionLine)}</span></div>
             </div>
 
             <div class="dossier-header-controls">

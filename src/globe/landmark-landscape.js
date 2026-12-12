@@ -1264,7 +1264,7 @@ export function makeLandscape(landmark, country, model, quality = 2) {
     soroca ? 'Circular limestone fortress beside a bend of the Dniester.' :
     nisa ? 'Earthen ramparts below the Kopet Dag mountains with the marble skyline of Ashgabat beyond.' :
     simien ? 'Green Afroalpine escarpments, steep ravines and low highland vegetation.' : null;
-  return { group, caps, biome, clearAir: !!desert, castle:castle?.id, mapped, clearance:skyline?.finish(kinds), enclose:skyline?.enclose, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, vaduz, setting, bearing: setting?.yaw ?? startYaw, tilt: setting?.tilt ?? startTilt,
+  return { group, caps, biome, clearAir: !!desert || modelId === 'statue_liberty', castle:castle?.id, mapped, clearance:skyline?.finish(kinds), enclose:skyline?.enclose, habitat:habitat.name, description, wildlife, banks, mekong, channel: !!channel, groundLevel: disc && !canyon ? level : null, vaduz, setting, bearing: setting?.yaw ?? startYaw, tilt: setting?.tilt ?? startTilt,
     seafront, district: setting?.district ?? (town ? style : null),
     surface, terrainHeight: height,
     heightAt: (x, z) => max(height(x, z), setting?.heightAt?.(x,z) ?? -Infinity, sea ? (canyon ? 0.0136 : seaLevel) : 0),

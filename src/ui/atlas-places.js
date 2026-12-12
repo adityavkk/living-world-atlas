@@ -59,7 +59,7 @@ function markerLayer(globe, sites) {
       viewKey.copy(next);
       world.width = width;
       world.height = height;
-      world.topInset = width <= 600 ? 122 : width <= 860 ? 185 : 130;
+      world.topInset = width <= 600 ? 122 : 130;
       world.bottomInset = 90;
       // Use the same safe area for projected IDs, cluster badges and
       // GPU point sprites. Hidden dots must not intercept map gestures.

@@ -5,6 +5,7 @@
  * Captain's Logbook, and Grand Voyages slide-over drawers.
  */
 
+import { landmarkCaption } from '../globe/landmark-caption.js';
 import { voyageIcon } from './voyage-icons.js';
 import { orbitalToolbar, bindOrbitalToolbar } from './orbital-tools.js';
 import { searchKey, placeIndex, renderPlaceResults, navigateResults, createPlaceSearch } from '../ui/place-search.js';
@@ -1380,6 +1381,7 @@ export class VoyageHUD {
     let subText = port?.subtitle || port?.portName || port?.landmarkName || senseState?.portSubtitle || '';
     if (!subText && port?.nearestLandmark?.name) {
       const lm = port.nearestLandmark;
+      const nearbyName = window.innerWidth <= 600 ? landmarkCaption(lm.name, 20) : lm.name;
       let lmDistKm = Number.isFinite(lm.distanceKm) ? Math.round(lm.distanceKm) : null;
       let lmCardinal = lm.cardinal || '';
       if (
@@ -1401,12 +1403,12 @@ export class VoyageHUD {
       }
 
       if (port.isDirectOverflight) {
-        subText = `Near ${lm.name}`;
+        subText = `Near ${nearbyName}`;
       } else if (lmDistKm !== null && lmDistKm > 0) {
         const dir = lmCardinal ? ` ${lmCardinal}` : '';
-        subText = `Near ${lm.name} · ${lmDistKm} km${dir}`;
+        subText = `Near ${nearbyName} · ${lmDistKm} km${dir}`;
       } else {
-        subText = `Near ${lm.name}`;
+        subText = `Near ${nearbyName}`;
       }
     }
     if (!subText && resolvedCountry) {

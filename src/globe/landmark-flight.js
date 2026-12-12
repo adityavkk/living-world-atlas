@@ -15,28 +15,14 @@ export function arrivalDistance(distance, target, dt) {
 // Borrow the live voyage scene for the high part of a flight. Only the
 // temporary camera moves. The pilot's pose and projection survive the trip.
 export class LandmarkFlight {
-  constructor({ scene, camera, mapSymbols = [] }, district) {
+  constructor({ scene, camera, mapSymbols = [] }) {
     this.scene = scene;
     this.mapSymbols = mapSymbols;
     this.origin = camera;
     this.camera = camera.clone();
     this.buffer = new THREE.WebGLRenderTarget(1, 1, { colorSpace: THREE.SRGBColorSpace });
     this.size = new THREE.Vector2();
-    this.layer = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { atlas: { value: this.buffer.texture }, weight: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `varying vec2 vUv;
-        uniform sampler2D atlas;
-        uniform float weight;
-        void main(){
-          gl_FragColor=vec4(texture2D(atlas,vUv).rgb,weight);
-          #include <colorspace_fragment>
-        }`
-    }));
-    this.layer.frustumCulled = false;
-    this.layer.renderOrder = 10;
-    district.add(this.layer);
+    this.reveal = { value: 0 };
   }
 
   pose(local, frame, back) {
@@ -69,9 +55,10 @@ export class LandmarkFlight {
   }
 
   draw(renderer, local, frame, distance, back) {
-    const weight = smoothstep(distance, 1.794, 1.947);
-    this.layer.visible = weight > 0;
-    if (!weight) return false;
+    // The cloud shader opens a moving window onto the district. Once it
+    // fills the frame, the globe is no longer sampled or rendered.
+    this.reveal.value = THREE.MathUtils.clamp((2.04 - distance) / .32, 0, 1);
+    if (this.reveal.value === 1) return false;
     this.pose(local, frame, back);
     // Only allocate an intermediate image in the cloud deck. High above
     // it, draw the normal globe directly. On the ground skip it altogether.
@@ -91,7 +78,6 @@ export class LandmarkFlight {
           this.buffer.setSize(this.size.x, this.size.y);
         }
         renderer.setRenderTarget(this.buffer);
-        this.layer.material.uniforms.weight.value = weight;
       }
       renderer.render(this.scene, this.camera);
     } finally {

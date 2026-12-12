@@ -9111,3 +9111,22 @@ html.keyboard-open .atlas-lens-legend {
     line-height: 1.25;
   }
 }
+
+/* A phone can show the active name and every landmark number at once.
+   Expanding the journal restores the full scrollable list of names. */
+@media (max-width: 600px) and (orientation: portrait) {
+  body:not(.quest-active):not(.spotlight-open) { --portrait-peek-h: max(48dvh, min(390px, 55dvh)); }
+  .dossier-region-eyebrow span { display: none; }
+  .dossier-drawer:not(.is-expanded) .dossier-hero-meta { display: none; }
+  .dossier-drawer:not(.is-expanded) .dossier-hero-banner { min-height: 0; }
+  .dossier-drawer:not(.is-expanded) .landmarks-chip-strip {
+    gap: 4px;
+    padding-top: 2px;
+  }
+  .dossier-drawer:not(.is-expanded) .landmarks-chip-strip .landmark-chip {
+    flex: 1 0 44px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .dossier-drawer:not(.is-expanded) .landmark-chip-name { display: none; }
+}

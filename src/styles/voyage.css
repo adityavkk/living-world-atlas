@@ -538,10 +538,6 @@ body.tour-active .v-orbital-strip {
   box-shadow: 0 0 14px rgba(56, 217, 192, 0.22);
 }
 
-.v-layers-toggle {
-  display: none;
-}
-
 .v-orbital-label {
   line-height: 1;
 }
@@ -2755,36 +2751,6 @@ body.voyage-mode .tour-card {
     font-size: 0.61rem;
   }
 
-  /* The second row puts Places beside the instruments. */
-  .v-orbital-strip {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    width: max-content;
-    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
-  }
-
-  .v-orbital-group {
-    flex-wrap: nowrap;
-    gap: 3px;
-  }
-
-  .v-orbital-lenses,
-  .v-orbital-sep {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-
-  .v-orbital-sep {
-    width: calc(100% - 14px);
-    height: 1px;
-    margin: 0;
-    flex: 0 0 1px;
-  }
-
   .v-orbital-btn {
     min-height: 44px;
     min-width: 44px;
@@ -3060,55 +3026,62 @@ body.voyage-mode .tour-card {
 }
 
 
-/* Keep the phone map open until someone asks to change its layers. */
+/* Keep the same two map controls across viewport sizes. */
+.v-orbital-strip {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  border-radius: 28px;
+}
+
+.v-orbital-tools .v-orbital-btn {
+  gap: 6px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+
+.v-layers-toggle { display: inline-flex; }
+.v-layers-toggle[aria-expanded="true"] { color: var(--gold-bright); }
+.v-orbital-strip:not(.layers-open) :is(.v-orbital-lenses, .v-orbital-sep, .v-orbital-actions) {
+  display: none;
+}
+
+.v-orbital-strip.layers-open {
+  max-height: calc(100dvh - 145px - env(safe-area-inset-top));
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  background: var(--v-glass-deep);
+}
+
+.v-orbital-strip .v-orbital-group { flex-shrink: 0; }
+.v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) {
+  flex-wrap: wrap;
+  width: min(335px, 100vw - 46px);
+}
+
+.v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) .v-orbital-btn {
+  padding-inline: 7px;
+  font-size: 12px;
+}
+
+.v-orbital-strip .v-orbital-sep {
+  width: calc(100% - 14px);
+  height: 1px;
+  margin: 0;
+}
+
+body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker) {
+  visibility: hidden;
+}
+
 @media (max-width: 600px) {
-  .v-orbital-strip {
-    display: flex;
-    flex-direction: column;
-    padding: 4px 6px;
-    border-radius: 28px;
-  }
-
-  .v-orbital-tools .v-orbital-btn {
-    gap: 6px;
-    padding-inline: 14px;
-    font-size: 13px;
-  }
-
-  .v-layers-toggle { display: inline-flex; }
-  .v-layers-toggle[aria-expanded="true"] { color: var(--gold-bright); }
-  .v-orbital-strip:not(.layers-open) :is(.v-orbital-lenses, .v-orbital-sep, .v-orbital-actions) {
-    display: none;
-  }
-
-  .v-orbital-strip.layers-open {
-    max-height: calc(100dvh - 145px - env(safe-area-inset-top));
-    justify-content: flex-start;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: 20px;
-    background: var(--v-glass-deep);
-  }
-
-  .v-orbital-strip .v-orbital-group { flex-shrink: 0; }
-  .v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) {
-    flex-wrap: wrap;
-    width: min(335px, 100vw - 46px);
-  }
-
-  .v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) .v-orbital-btn {
-    padding-inline: 7px;
-    font-size: 12px;
-  }
-
   body.is-satellite-mode .v-sighting-toast,
   body.is-satellite-mode .v-voyage-tracker {
     top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)) + 62px);
   }
 
-  body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker) {
-    visibility: hidden;
-  }
 }
 
 /* At phone widths the compass needs a full row to keep heading and wind distinct. */
@@ -3142,4 +3115,8 @@ body.voyage-mode .tour-card {
 @media (min-width: 561px) and (max-width: 640px) {
   .v-compass-viewport { display: none; }
   .v-compass-top { justify-content: space-between; }
+}
+
+@media (max-width: 600px) {
+  .v-arrival-sub { white-space: normal; text-wrap: balance; }
 }

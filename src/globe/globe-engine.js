@@ -4083,6 +4083,7 @@ export class GlobeEngine {
 
     if (this._landmarkPinItems.length > 0) {
       for (const item of this._landmarkPinItems) {
+        if (item.clippedAtEdge) continue;
         const lm = item.landmark;
         const basePt =
           item.group?.position && item.group.position.lengthSq() > 1
@@ -7326,7 +7327,16 @@ export class GlobeEngine {
 
         // Staggered critically-damped spring-pop entrance (0 -> 1.14 -> 1.0 over 380ms, 55ms stagger)
         const elapsedPop = nowMs - (this._landmarksSpawnStartMs + item.staggerMs);
-        if (elapsedPop <= 0) {
+        // Shrink the plinth as it approaches the edge on a narrow screen.
+        // Its centre remains geographically anchored while panning.
+        let edgeScale = 1;
+        if (this._width <= 600) {
+          const point = this._silSamplePt.copy(item.group.position).project(this.camera);
+          const margin = (1 - Math.abs(point.x)) * this._width * .5;
+          edgeScale = smoothstep(6, 32, margin);
+        }
+        item.clippedAtEdge = edgeScale < .01;
+        if (elapsedPop <= 0 || item.clippedAtEdge) {
           item.group.visible = false;
           continue;
         }
@@ -7338,7 +7348,7 @@ export class GlobeEngine {
         const targetBoost = isSel ? 1.24 : isHov ? 1.14 : 1.0;
         item.currentBoost += (targetBoost - item.currentBoost) * boostLerp;
         item.group.scale.setScalar(
-          basePinScale * item.compactScale * customPoseScale * item.currentBoost * Math.max(0.001, popScale)
+          basePinScale * item.compactScale * customPoseScale * item.currentBoost * Math.max(0.001, popScale) * edgeScale
         );
 
         // Contact AO shadow disc beneath plinth

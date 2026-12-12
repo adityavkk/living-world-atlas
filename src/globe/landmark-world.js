@@ -116,14 +116,15 @@ export class LandmarkWorld {
     this.mirror = new WaterMirror();
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.002, 175);
     this.scene.fog = new THREE.Fog(0xc2e2ec, 0.4, 2.1);
+    this.route = new LandmarkFlight(globe.getWorldRefs());
     this.uniforms = {
+      atlas: { value: this.route.buffer.texture }, reveal: this.route.reveal,
       daySky: { value: new THREE.Color() }, dayHorizon: { value: new THREE.Color() }, cloudBase: { value: 0.53 },
       night: { value: Number(night) }, space: { value: 0 }, seconds: { value: 0 },
       dive: { value: 0 }, grain: { value: noiseVolume() }, cloudSteps: { value: 10 },
       approach: { value: 0 }, altitude: { value: 0 },
       coverage: { value: 0 }
     };
-    this.route = new LandmarkFlight(globe.getWorldRefs(), this.scene);
     this.frame = new THREE.Quaternion();
     this.quality = new LandscapeQuality(navigator, matchMedia('(pointer: coarse)').matches, devicePixelRatio);
     this.approach = approachLayer(this.uniforms);

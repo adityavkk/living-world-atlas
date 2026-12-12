@@ -1320,6 +1320,13 @@ export class WorldSensor {
         if (beacon) {
           beacon.active = true;
           beacon.landmark = lm;
+          const country = this.countryByIso.get(lm.iso2);
+          if (Number.isFinite(country?.capitalLat) && Number.isFinite(country?.capitalLon)) {
+            beacon.capital ??= new THREE.Vector3();
+            latLonToVec3Into(country.capitalLat, country.capitalLon, GLOBE_RADIUS, beacon.capital);
+          } else {
+            beacon.capital = null;
+          }
           beacon.distDeg = distDeg;
           beacon.group.visible = true;
 
@@ -1659,6 +1666,16 @@ export class WorldSensor {
       // beacon when perspective brings neighbouring sites together.
       if (width && height && this.globe.camera) {
         const point = b.screen.copy(b.group.position).project(this.globe.camera);
+        // Give capital diamonds and their labels priority at harbour scale.
+        if (b.capital) {
+          const capital = this._tmpPos.copy(b.capital).project(this.globe.camera);
+          const dx = (point.x - capital.x) * width / 2;
+          const dy = (point.y - capital.y) * height / 2;
+          if (Math.abs(dx) < 22 && Math.abs(dy) < 22) {
+            b.group.visible = false;
+            continue;
+          }
+        }
         let overlap = false;
         for (let j = 0; j < i; j++) {
           const other = this._beacons[j];

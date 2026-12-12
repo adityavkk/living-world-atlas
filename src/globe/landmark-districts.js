@@ -1,3 +1,4 @@
+import { parisBoulevards, parisParcel } from './landmark-paris-quarters.js';
 import { operaDistrict } from './landmark-harbour-boulevard.js';
 import { pedestrian } from './landmark-pedestrians.js';
 // Group houses into short street frontages. Separate foundations let the
@@ -318,6 +319,7 @@ export const parisStreets = `
   float major = 1.-step(.46,abs(p.x));
   float lateral = min(street.y-.010,quay-.008);
   float road = min(street.x-.010-.004*major,lateral);
+  ${parisBoulevards(avenue, crossStreet)}
   float radial = abs(abs(p.x) + .96*(p.y+.45));
   if(p.y < -.44) road = min(road,radial-.015);
   float edgeAA = max(.0005,fwidth(road));
@@ -371,7 +373,8 @@ function parisBlocks({ put, height, density }) {
       const wall = limestone[Math.floor(lot * limestone.length)];
       const t = (k+0.5)*span - length/2;
       const u = x+dx*t, v = z+dz*t;
-      const [base, grade] = foundation(height, u, v, yaw ? depth : span, yaw ? span : depth);
+      const [base, grade] = foundation(height, u, v,
+        Math.abs(dx)*span+Math.abs(dz)*depth, Math.abs(dz)*span+Math.abs(dx)*depth);
       const top = grade + 0.025 + 0.006 * Math.round(3*seed + 1.9*lot);
       const near = detailRange(density, Math.hypot(u,v), lot);
       const front = yaw + (side < 0 ? Math.PI : 0);
@@ -423,6 +426,7 @@ function parisBlocks({ put, height, density }) {
       }
     }
   }
+  const quarter = { put, height, density, frontage, avenue, crossStreet };
   for (let i = -extent; i < extent; i++) {
     const x = (i + 0.5) * avenue;
     const w = avenue - (Math.abs(x) < 0.5 ? 0.056 : 0.035);
@@ -439,7 +443,8 @@ function parisBlocks({ put, height, density }) {
       if (d < 0.038 || Math.hypot(x,z) > extent*0.245) continue;
       if (Math.hypot(x-.443,z+.914)<.207) continue;
       const plan = plotNoise(i,j);
-      const wing = Math.min(0.03 + 0.011*plan, d*0.31);
+      if (parisParcel(quarter, i, j, plan, w)) continue;
+      const wing = Math.min(0.026 + 0.018*plan, d*0.31);
       if (d < 0.09) {
         frontage(x, z, w, 0.038, 0, plotNoise(i,j));
         continue;

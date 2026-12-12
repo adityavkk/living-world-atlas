@@ -8,12 +8,12 @@ const quay=.019;
 
 // Keep the two sides of the Hudson open to the harbour. The toe of
 // Manhattan projects into the water between the Hudson and East River.
-const shoreline=x=>-.452-.36*abs(x+.066)-.054*smoothstep(x,.24,.44);
+const shoreline=x=>-.452-.36*abs(x-.066)-.054*smoothstep(-x,.24,.44);
 
 export function newYorkHarbor(modelId,level) {
   if(modelId!=='statue_liberty')return null;
   const terrain=(x,z,r,waves)=>{
-    const tip=Math.min(shoreline(x)-z,.377-x,x+.435);
+    const tip=Math.min(shoreline(x)-z,.435-x,x+.377);
     const mainland=Math.max(tip,x-.643-.05*sin(z*7),-x-.64+.04*sin(z*9),-z-1.62);
     const island=1-hypot((x-.015)/.159,(z+.05)/.187);
     const park=lerp(level-.021,.015,smoothstep(island,-.046,.036));
@@ -28,7 +28,7 @@ export function newYorkHarbor(modelId,level) {
   return {
     district:'harbor',terrain,populate,sea:true,datum:level,water:0x276780,
     tint:(color,x,z)=>color.setHex(hypot(x,z)<.28?0x7b9847:0x839377),
-    yaw:.10,tilt:-6,focusY:.166,
+    yaw:-.10,tilt:-6,focusY:.166,
     description:'Fort Wood’s eleven points surround the pedestal on Liberty Island. Ferries cross the harbour toward Battery Park and the spire of One World Trade Center.'
   };
 }
@@ -46,12 +46,26 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
     }
     box(x,z,top,w*.39,d*.5,.006,0x859098);
     if(n%4===1)shaft(x,z,top,.0009,.026,steel);
+    if(h>.087 && n%4===2) {
+      // Stone piers step back into slender Art Deco crowns.
+      for(const side of [-1,1]){
+        box(x+side*w*.18,z,top,.003,d*.35,.014,ivory);
+        box(x+side*w*.26,z,top-.035,.003,d*.61,.042,concrete);
+      }
+      box(x,z,top,.26*w,.33*d,.021,c);
+      put('roof',0x548a82,x,top+.028,z,.19*w,.016,.21*d,.785);
+      shaft(x,z,top+.033,.0008,.016,steel);
+    } else if(h>.094 && n%4===0){
+      // Dark glazing with continuous metal spandrels.
+      for(let floor=1;floor<=5;floor++)
+        box(x,z,quay+h*floor*.102,w+.0008,d+.0008,.0016,steel);
+    }
     if(h>.126 && quality)for(const s of [-1,1]){
       box(x+s*.423*w,z,quay,.0019,d+.0009,h*.631,concrete);
     }
   }
   for(let i=0;i<16;i++){
-    const x=-.399+i*.0498, edge=shoreline(x);
+    const x=.399-i*.0498, edge=shoreline(x);
     box(x,edge-.012,.002,.0503,.044,.0167,0x837e77);
     box(x,edge-.008,.0187,.0503,.033,.002,concrete);
     for(let j=0;j<3;j++)lime(x+.014*(j-1),edge-.023,i+j,1.18);
@@ -59,14 +73,50 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
     if(i%3===0)box(x,edge+.014,.006,.013,.052,.008,0x8a7866);
     for(let j=0;j<(quality?5:3);j++){
       const z=edge-.079-j*.066, n=i+17*j;
-      if(abs(x-.073)<.047 && abs(z+.688)<.072 || abs(x+.231)<.032 && abs(z+.7)<.048)continue;
-      const rise=.032+(.033+j*.031)*(.9+.52*sin(n*7.1));
+      if(abs(x+.073)<.047 && abs(z+.688)<.072 || abs(x-.231)<.032 && abs(z+.7)<.048)continue;
+      // Keep the Battery open. Concentrate the tall commercial shafts
+      // around Wall Street and the Trade Center, behind its tree canopy.
+      if (j===0 && x<-.17 && x>-.32) continue;
+      if (j===0 && abs(x)<.12) {
+        for(let k=0;k<6;k++) lime(x+.014*(k%3-1),z+.014*(k%2),n+k,1.3);
+        continue;
+      }
+      const rise=.032+(.033+j*.031)*(.88+.43*sin(n*7.1));
       tower(x,z,.033+.009*cos(n),.039+.011*sin(n),rise,tones[n%tones.length],n);
+    }
+  }
+  // Brookfield Place, with green copper crowns and the Winter Garden
+  // glass barrel vault facing the Hudson marina.
+  for (const [x,h] of [[-.292,.175],[-.242,.207],[-.192,.152]]) {
+    const z=shoreline(x)-.077;
+    tower(x,z,.042,.042,h,0x947c69,3);
+    const top=quay+h;
+    box(x,z,top,.044,.044,.005,concrete);
+    if(h>.2)put('roof',0x41877d,x,top+.022,z,.032,.036,.032,.785);
+    else shaft(x,z,top+.004,.018,.016,0x437d74);
+  }
+  const basin=shoreline(-.242);
+  for(let i=-5;i<=5;i++){
+    const x=-.242+i*.006;
+    const h=.024+.021*Math.sqrt(1-i*i/30);
+    box(x,basin-.018,.017,.0058,.032,h,0x407080);
+    box(x,basin-.018,.017+h,.006,.034,.002,steel);
+  }
+  // Slip roofs, aprons and orange ferry funnels at Whitehall.
+  for(let i=0;i<3;i++){
+    const x=.108+.03*i,z=shoreline(x);
+    box(x,z,.009,.027,.051,.019,0x8e5d44,0,'block');
+    box(x,z,.028,.029,.053,.003,0x459583);
+    box(x,z+.037,.009,.004,.032,.004,concrete);
+    if(i===1){
+      put('hull',navy,x+.012,.006,z+.043,.015,.005,.041);
+      box(x+.012,z+.043,.01,.011,.03,.009,0xef7d28);
+      box(x+.012,z+.043,.019,.012,.032,.0015,ivory);
     }
   }
   // One World Trade Center. The corner facets turn from a square base
   // to a rotated square crown. Four tapered panes share each side.
-  const u=.073,v=-.688;
+  const u=-.073,v=-.688;
   box(u,v,quay,.066,.066,.046,0x95a6ad,0,'block');
   for(let i=0;i<25;i++){
     const t=(i+.5)/25, span=.062-.024*t;
@@ -79,9 +129,9 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
   shaft(u,v,.371,.0011,.038,steel);
   box(u,v,.408,.0023,.0023,.0025,amber,0,'streetlight');
   // Copper Gothic pinnacle on Wall Street, stepped masonry shoulders.
-  tower(-.231,-.7,.053,.052,.205,0xb3a18d,5);
-  put('roof',0x3e807b,-.231,.248,-.7,.028,.048,.028,.785);
-  shaft(-.231,-.7,.27,.0016,.027,0x769087);
+  tower(.231,-.7,.053,.052,.205,0xb3a18d,5);
+  put('roof',0x3e807b,.231,.248,-.7,.028,.048,.028,.785);
+  shaft(.231,-.7,.27,.0016,.027,0x769087);
   for(const side of [-1,1]){
     // Brooklyn and Jersey City across the two channels.
     for(let row=0;row<=(quality?2:1);row++)for(let i=0;i<22;i++){
@@ -92,13 +142,13 @@ function lowerManhattan({put,box,shaft,lime,lamp,beam},quality) {
   }
   // Suspension span over the East River on the eastern horizon.
   const z=-.58;
-  box(-.563,z,.073,.404,.025,.007,0x878278);
-  for(const x of [-.502,-.634]){
+  box(.563,z,.073,.404,.025,.007,0x878278);
+  for(const x of [.502,.634]){
     for(const s of [-1,1])box(x,z+s*.012,.002,.019,.008,.137,concrete);
     for(const y of [.064,.124,.135])box(x,z,y,.021,.033,.006,concrete);
   }
   for(const s of [-1,1])for(let i=0;i<22;i++){
-    const x=-.7+.012*i, y=k=>.137-.048*abs(sin((k-5.5)*Math.PI/11));
+    const x=.436+.012*i, y=k=>.137-.048*abs(sin((k-5.5)*Math.PI/11));
     const a=z+s*.011;
     beam(x,a,y(i),x+.012,a,y(i+1),.002,navy);
     box(x,a,.079,.0009,.0009,y(i)-.079,navy);

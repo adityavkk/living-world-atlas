@@ -36,7 +36,8 @@ export function approachLayer(uniforms) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(ground,1.);
       }`,
     fragmentShader: `
-      uniform float seconds, night, approach, altitude;
+      uniform float seconds, night, approach, altitude, reveal;
+      uniform sampler2D atlas;
       uniform int cloudSteps;
       varying vec3 ground;
       uniform highp sampler3D grain;
@@ -59,8 +60,8 @@ export function approachLayer(uniforms) {
           float h=(float(i)+.5)/float(cloudSteps);
           vec3 pt=vec3(ground.xz*(.18-.032*h),.313+.055*h)+drift;
           float f=field(pt);
-          float density=smoothstep(.505,.735,f-.51*(h-.49)*(h-.49)+.043*cover-.087*arrival);
-          float opacity=1.-exp(-density*8.3/float(cloudSteps));
+          float density=smoothstep(.518,.747,f-.51*(h-.49)*(h-.49)+.029*cover-.087*arrival);
+          float opacity=1.-exp(-density*7.4/float(cloudSteps));
           float sun=texture(grain,pt+vec3(-.004,-.005,.006)).r;
           float rim=clamp(.56+.9*(f-sun),.0,1.);
           vec3 lit=mix(vec3(.34,.47,.62),vec3(1.,.99,.965),clamp(.91*h+.42*rim,.0,1.));
@@ -73,9 +74,25 @@ export function approachLayer(uniforms) {
         // Clear the destination through an opening in the cloud deck.
         float radius=length(ground.xz+vec2(.09,-.13));
         float gap=(1.-smoothstep(.12,.78,radius))*(1.-smoothstep(1.72,2.025,altitude));
-        float alpha=depth*(.93-.065*cover)*(1.-.81*gap);
+        float alpha=depth*(.88-.07*cover)*(1.-.81*gap);
         float fade=smoothstep(1.48,1.79,altitude)*(1.-smoothstep(2.09,2.35,altitude));
-        gl_FragColor=vec4(color,alpha*fade*min(1.,approach*3.));
+        alpha*=fade*min(1.,approach*3.);
+        if(reveal<1.){
+          // The opening follows the cloud density. Each ray sees either
+          // the map or the district, with an opaque cloud at the boundary.
+          vec2 uv=gl_FragCoord.xy/vec2(textureSize(atlas,0));
+          float edge=.8*length(uv-.5)+.23*(shadow-.5)+.155*(depth-.5);
+          float side=edge-mix(-.35,.915,reveal);
+          float veil=1.-smoothstep(.0,.145,abs(side));
+          vec3 mist=mix(vec3(.73,.83,.94),vec3(.07,.11,.21),night);
+          color=mix(color,mist,veil*(1.-depth));
+          alpha=mix(alpha,1.,veil);
+          if(side>=0.){
+            color=mix(texture2D(atlas,uv).rgb,color,alpha);
+            alpha=1.;
+          }
+        }
+        gl_FragColor=vec4(color,alpha);
         #include <colorspace_fragment>
       }`
   }));

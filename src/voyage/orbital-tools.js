@@ -44,9 +44,7 @@ export const orbitalToolbar = `
 
 // Keep a single set of controls and the same keyboard order as the visual layout.
 export function bindOrbitalToolbar(strip) {
-  const mobile = window.matchMedia('(max-width: 600px)');
   const tools = strip.querySelector('.v-orbital-tools');
-  const actions = strip.querySelector('.v-orbital-actions');
   const toggle = strip.querySelector('.v-layers-toggle');
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -60,15 +58,9 @@ export function bindOrbitalToolbar(strip) {
     if (strip.classList.contains('layers-open')) setOpen(false);
   }
 
-  function layout() {
-    close();
-    if (mobile.matches) strip.prepend(tools);
-    else actions.before(tools);
-  }
-
   strip.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!mobile.matches || !button) return;
+    if (!button) return;
     if (button === toggle) {
       setOpen(!strip.classList.contains('layers-open'));
     } else {
@@ -93,7 +85,6 @@ export function bindOrbitalToolbar(strip) {
     close();
     toggle.focus({ preventScroll: true });
   }, { capture: true, signal });
-  mobile.addEventListener('change', layout, { signal });
-  layout();
+  strip.prepend(tools);
   return { close, dispose: () => listeners.abort() };
 }
