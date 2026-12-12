@@ -359,17 +359,29 @@ async function checkLandmarkExplorer(cdp, touch) {
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await sleep(420);
   } else {
-    for (const delta of [0,4]) {
+    const pointer = async delta => {
       const send = (type,x,buttons) => cdp.send('Input.dispatchMouseEvent',
         {type,x,y:390,button:'left',buttons,clickCount:1});
       await send('mousePressed',690,1);
       if (delta) await send('mouseMoved',690+delta,1);
       await send('mouseReleased',690+delta,0);
-      await sleep(400);
-      if (!await cdp.eval("document.querySelector('.lx-foot').offsetWidth>0"))
-        throw new Error('Desktop click or short drag hid the controls');
-    }
-    console.log('[Desktop controls] click and short drag keep controls visible');
+    };
+    // Let the previous reset or viewport resize finish easing.
+    await sleep(650);
+    const initial = await stats();
+    await pointer(4);
+    await pointer(0);
+    await sleep(450);
+    const dragged = await stats();
+    if (Math.abs(dragged.distance-initial.distance)>.001 || Math.abs(dragged.yaw-initial.yaw)<.0001)
+      throw new Error('Short drag followed by click should only orbit');
+    if (!await cdp.eval("document.querySelector('.lx-foot').offsetWidth>0"))
+      throw new Error('Desktop click or short drag hid the controls');
+    await pointer(0);
+    await pointer(0);
+    await sleep(540);
+    if ((await stats()).distance >= .85*initial.distance) throw new Error('Double click did not zoom');
+    console.log('[Desktop controls] drag then click orbits, double click zooms, controls stay visible');
     await cdp.keyTap('h','KeyH');
   }
   const clear = () => cdp.eval(`document.querySelector('.lx-foot').offsetWidth===0 &&

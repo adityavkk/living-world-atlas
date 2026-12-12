@@ -513,6 +513,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     zoom(Math.exp(THREE.MathUtils.clamp(pixels * (e.ctrlKey ? 0.012 : 0.0019), -0.6, 0.6)), e.clientX, e.clientY);
   }, { passive: false });
 
+  // Once a gesture moves the camera it must never count toward a tap,
+  // including the first half of double-click or double-tap zoom.
+  const tapSlop = 3;
   stage.addEventListener('pointerdown', e => {
     if (!panel.hidden) { hideList(); return; }
     world.impulse.set(0, 0);
@@ -549,7 +552,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     finger.vx = dx * 16 / elapsed;
     finger.vy = dy * 16 / elapsed;
     finger.moved += Math.hypot(dx, dy);
-    if (finger.moved > 6 && lastTap) cancelTap();
+    if (finger.moved > tapSlop && lastTap) cancelTap();
     if (fingers.size === 2) {
       const other = [...fingers.values()].find(p => p !== finger);
       const oldSpan = Math.hypot(finger.x - other.x, finger.y - other.y);
@@ -558,7 +561,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         world.pan(dx / 2, dy / 2);
         zoom(oldSpan / span, (e.clientX + other.x) / 2, (e.clientY + other.y) / 2);
       }
-    } else if (fingers.size === 1 && finger.moved > 3) {
+    } else if (fingers.size === 1 && finger.moved > tapSlop) {
       if (mode === 'pan' || finger.pan || e.shiftKey) world.pan(dx, dy);
       else world.orbit(dx, dy);
     }
@@ -573,7 +576,11 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (finger && finger.moved > 6 && Number.isFinite(finger.moved) && e.timeStamp - finger.last < 65) {
       world.coast(finger.vx, finger.vy, mode === 'pan' || finger.pan || e.shiftKey);
     }
-    if (!finger || finger.moved > 6 || e.button !== 0) return;
+    if (!finger || e.button !== 0) return;
+    if (finger.moved + Math.hypot(e.clientX-finger.x, e.clientY-finger.y) > tapSlop) {
+      cancelTap();
+      return;
+    }
     const { clientX: x, clientY: y, timeStamp: t } = e;
     if (world.orbital) {
       const group = clusters.pick(x, y, e.pointerType === 'touch');
