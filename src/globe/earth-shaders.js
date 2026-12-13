@@ -702,7 +702,9 @@ export const EARTH_FRAG = /* glsl */ `
           // Reserve amber for the windows instead of tinting entire wards.
           if (uHarbour.w>.5) {
             slate=mix(vec3(.011,.023,.046),vec3(.015,.032,.067),district);
-            lamps*=mix(.48,1.,road);
+            // Gradually resolve neighbouring streets beyond the city
+            // chart. Keep distant avenues from flaring at the seam.
+            lamps*=mix(.48,1.,road)*mix(.63,1.,smoothstep(8.,42.,uHarbour.w));
             float region=smoothstep(15.,218.,uHarbour.w);
             slate=mix(slate,moonlitTerrain,region*(1.-.32*district));
             // Beyond individual roofs the lights of whole blocks merge.

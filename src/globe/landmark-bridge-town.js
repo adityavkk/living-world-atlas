@@ -435,6 +435,27 @@ export function bridgeTown(id,street) {
       tree(x0+.052*cos(turn),z0-.052*sin(turn),.019);
       lamp(x0-.052*cos(turn),z0+.052*sin(turn));
     }
+    // Granite stairways cross the retaining wall above the quay.
+    // Leave gaps at the landings and train the vines along the slope.
+    for(let i=0;i<60;i++){
+      const z=.49+.0065*i, a=angle(1,z);
+      const x=bank(1,z), y=height(x+.091,z);
+      const lane=(i+5)%14;
+      if(lane<2){
+        for(let j=0;j<17;j++){
+          const u=x+.063+.0019*j, h=height(u,z);
+          put('terrace',j%2?0xb4a087:0xd6c2a2,u,h-.002,z,.0024,.012,.007/cos(a),a);
+        }
+        continue;
+      }
+      put('terrace',i%3?0x94785a:0xaa886a,x+.077,y-.025,z,.01,.052,.007/cos(a),a);
+      put('terrace',cream,x+.077,y+.0015,z,.012,.003,.0071/cos(a),a);
+      if(lane===2||lane===13){
+        put('trunk',timber,x+.081,y+.007,z,.0014,.019,.0014);
+      } else {
+        put('crown',i%3?0x506734:0x82933e,x+.08,y+.009+sample(i,4)*.003,z,.005,.007,.006);
+      }
+    }
     // A high row of cellars behind the cooperages. Retaining walls,
     // steps and vines make the breaks in grade visible from the river.
     for(let row=0;row<2;row++)for(let i=0;i<30;i++){

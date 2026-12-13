@@ -100,8 +100,8 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
     float lit=smoothstep(.49,.95,tile);
     float glow=.06+.49*noise3(vec3(p*37.,.54));
     float lamps=mix(.069,lit*(.04+glow),detail)*(.10+.72*built+.21*paving);
-    vec3 hue=vec3(.58,.31,.092);
-    ground=vec3(.019,.032,.060)+hue*lamps+brick*vec3(.046,.016,.003);
+    vec3 hue=vec3(.89,.433,.106);
+    ground=vec3(.012,.026,.045)+hue*lamps+brick*vec3(.028,.014,.003);
     ground+=vec3(.054,.025,.005)*paving+vec3(.012,.017,.011)*woods;
     ground=mix(ground,vec3(.004,.016,.048),water);
   } else {

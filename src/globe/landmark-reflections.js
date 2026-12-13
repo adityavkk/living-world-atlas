@@ -16,10 +16,11 @@ export class WaterMirror {
     const y = lake.position.y;
     blend.value = 0;
     if (!level || camera.position.y <= y+.001) return;
-    // Flat water exposes every step along a roof silhouette. Match the
-    // viewport aspect and reserve a larger target for still ponds only.
-    const width = surface.calm ? (level === 1 ? 768 : 1280) : level === 1 ? 256 : 512;
-    const height = surface.calm ? Math.min(1280,Math.round(width/camera.aspect)) : width*5/8;
+    // Preserve square texels when the screen rotates. Bound the long
+    // side so a portrait river gets the same budget as a landscape one.
+    const longSide = surface.calm ? (level === 1 ? 768 : 1280) : level === 1 ? 512 : 896;
+    const width = Math.max(1,Math.round(longSide*Math.min(1,camera.aspect)));
+    const height = Math.max(1,Math.round(longSide*Math.min(1,1/camera.aspect)));
     const mirror = this.camera;
     const target = this.target ??= new WebGLRenderTarget(width, height);
     target.setSize(width,height);
@@ -100,15 +101,18 @@ export function waterShader(shader, surface, time) {
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', `
     vec4 projected=mirrorMatrix*vec4(waterPoint,1.);
     vec2 uvMirror=.5+.5*projected.xy/max(.0001,projected.w);
-    uvMirror+=vec2(.0031*ripple,.007*wave+.0034*capillary)*vis*${surface.calm ? '.16' : '1.'};
+    // Filter the fine waves when a pixel spans several ripples.
+    float wavesResolved = 1.-smoothstep(.09,.57,length(fwidth(q)));
+    uvMirror+=vec2(.0022*ripple,.0046*wave+.0016*capillary*wavesResolved)*vis*${surface.calm ? '.16' : '1.'};
     vec2 mask=smoothstep(vec2(0.),vec2(.039),min(uvMirror,1.-uvMirror));
     float fresnel=mirrorBlend*mask.x*mask.y*${surface.calm ? '(.63+.29*sheen)' : '(.24+.49*sheen)'};
     vec3 image=texture2D(mirrorMap,uvMirror).rgb;
-    ${surface.calm ? `
-    // A slight vertical spread follows the pond ripples at grazing angles.
-    vec2 spread = vec2(0., .00086 + .00038 * wave);
+    // Integrate a small footprint along the reflected wave slope. At
+    // oblique angles the reflection moves several texels per fragment.
+    vec2 spread = ${surface.calm ? 'vec2(0., .00086 + .00038 * wave)' :
+      'vec2(.00052*ripple, clamp(.65*length(fwidth(uvMirror)), .0013, .0048))'};
     image = .5 * image + .25 * (texture2D(mirrorMap,uvMirror-spread).rgb +
-      texture2D(mirrorMap,uvMirror+spread).rgb);` : ''}
+      texture2D(mirrorMap,uvMirror+spread).rgb);
     outgoingLight=mix(outgoingLight,image*vec3(.81,.93,1.),fresnel);
     #include <opaque_fragment>
   `);

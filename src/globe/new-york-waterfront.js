@@ -53,15 +53,38 @@ export function ellisIsland({box,put,shaft,lime,beam}) {
   }
 }
 
-export function brooklynBridge({box,beam}) {
+export function brooklynBridge({box,beam,lamp}) {
   const z=-.548,west=1.073,span=.524;
   const granite=0xb6a08c, length=span/4;
   // The suspended deck continues onto sloping approach viaducts.
   for(const side of [-1,1]) {
     const start=side<0?west:west+span;
-    for(const v of [-.011,0,.011])
-      beam(start,z+v,.076,start+.135*side,z+v,.024,.011,0x776558);
-    for(let i=0;i<4;i++)box(start+side*(.002+.032*i),z,.009,.011,.029,.064-.012*i,granite);
+    const foot=start+side*.135;
+    const stop=foot+side*.126;
+    for(const v of [-.011,0,.011]) {
+      beam(start,z+v,.076,foot,z+v,.023,.011,iron);
+      beam(foot,z+v,.023,stop,z+v,.023,.011,iron);
+    }
+    for(const v of [-.016,.016]) {
+      beam(start,z+v,.082,foot,z+v,.029,.0028,limestone);
+      beam(foot,z+v,.029,stop,z+v,.029,.0028,limestone);
+    }
+    for(let i=0;i<6;i++){
+      const t=i/6, x=start+.135*side*t;
+      box(x,z,.003,.008,.031,.071-.053*t,granite);
+      if(i%2===0)lamp(x,z-.016,.082-.053*t);
+      box(foot+side*(.014+.019*i),z,.029,.01,.001,.0006,limestone);
+    }
+    // A stone abutment meets the paved cross street at the foot of
+    // each ramp. Zebra crossings, kerbs and taxis give it scale.
+    box(foot+side*.081,z,.003,.161,.037,.019,granite);
+    box(stop,z,.016,.033,.095,.013,iron);
+    for(let k=-4;k<=4;k++)box(stop-.023*side,z+k*.003,.029,.009,.0013,.0008,limestone);
+    for(const v of [-.008,.008]){
+      const x=foot+side*(v<0?.02:.076);
+      box(x,z+v,.029,.014,.006,.004,0xe8a627);
+      box(x,z+v,.033,.008,.005,.003,0x546575);
+    }
   }
   box(west+span/2,z,.073,span,.033,.006,0x766b61);
   box(west+span/2,z,.079,span,.004,.002,0xb6946d);

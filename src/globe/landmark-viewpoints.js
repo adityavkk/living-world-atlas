@@ -144,10 +144,10 @@ export function fitViewpoint(pose, aspect, land, id) {
     // Look further down the span on tall screens. Keep both portals
     // clear of the near bank and both wings of the monastery in frame.
     const narrow = Math.max(0, Math.min(1, (.96 - aspect) / .5));
-    const widen = { brooklyn: .54, pilar: .60, lodges: .47, mosque: 1.20, 'agra-fort': 1.08, chaillot: 1.74, etoile: .57 };
+    const widen = { brooklyn: .54, pilar: .60, lodges: .47, mosque: .54, 'agra-fort': 1.08, chaillot: 1.74, etoile: .57 };
     return { ...pose, distance: pose.distance * (1 + narrow * (widen[pose.id] ?? .34)),
       yaw: pose.yaw + (pose.id === 'brooklyn' ? .11 : pose.id === 'chaillot' ? -.31 : 0) * narrow,
-      pitch: pose.pitch + ({chaillot: .21, mosque: .24}[pose.id] ?? 0) * narrow };
+      pitch: pose.pitch + ({chaillot: .21, mosque: .09}[pose.id] ?? 0) * narrow };
   }
   if (id === 'belgrade_fort') return riverFraming(aspect, pose);
   if (id === 'budapest_parliament') {

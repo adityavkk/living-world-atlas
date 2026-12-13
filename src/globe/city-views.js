@@ -32,7 +32,7 @@ const cities = [
     ['mehtab', 'Mehtab Bagh', 'Across the Yamuna, the Moonlight Garden frames the Taj between rows of trees.',
       0,.052,-.727, 3.14,.36,.49],
     ['mosque', 'Mosque of the Taj', 'Three marble domes rise above the red sandstone mosque on the west side of the terrace.',
-      -.189,.054,-.022, 1.48,.58,.162]
+      -.151,.049,-.026, .43,.39,.382]
   ]]
 ];
 

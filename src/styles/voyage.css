@@ -2750,12 +2750,12 @@ body.voyage-mode .tour-card {
 
   .v-heading-readout {
     min-width: 45px;
-    font-size: 0.66rem;
+    font-size: 11px;
   }
 
   .v-wind-chip {
     padding: 2px 5px;
-    font-size: 0.61rem;
+    font-size: 11px;
   }
 
   .v-orbital-btn {
@@ -2841,12 +2841,13 @@ body.voyage-mode .tour-card {
   }
 
   .v-telem-primary {
-    font-size: 0.64rem;
+    font-size: 11px;
     letter-spacing: -0.02em;
   }
 
-  .v-telem-sub {
-    font-size: 0.62rem;
+  .v-telem-sub, .v-arrival-sub, .v-location-line, .v-settings-toggle,
+  [data-action="open-search"], [data-role="craft-summary"] {
+    font-size: 11px;
   }
 
   .v-balloon-alt {

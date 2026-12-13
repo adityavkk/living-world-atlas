@@ -45,11 +45,15 @@ export function shoreDistance(x,z) {
 
 // Place each financial district block between the two mapped banks.
 // Scale the horizontal footprint separately from the landmark heights.
+export function financialLot(x,z) {
+  const north = -.245+(z+.452)*.78;
+  const left = hudson(north), span = eastRiver(north)-left;
+  return {x:(left+span*(x+.405)/.86)*grid,z:north*grid,sx:grid*span/.86,sz:.78*grid};
+}
+
 export function financialDistrict(put) {
   return (kind,color,x,y,z,w,h,d,...angles) => {
-    const north = -.245+(z+.452)*.78;
-    const left = hudson(north), span = eastRiver(north)-left;
-    const east = left + span*(x+.405)/.86;
-    return put(kind,color,east*grid,y,north*grid,w*grid*span/.86,h,d*.78*grid,...angles);
+    const lot=financialLot(x,z);
+    return put(kind,color,lot.x,y,lot.z,w*lot.sx,h,d*lot.sz,...angles);
   };
 }

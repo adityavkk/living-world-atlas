@@ -1,6 +1,6 @@
 import { ellisIsland, brooklynBridge, eastSideWalk } from './new-york-waterfront.js';
 import { boroughStreets } from './harbour-neighbourhoods.js';
-import { financialDistrict, grid, islandScale, jersey, brooklyn, shoreDistance } from './new-york-shores.js';
+import { financialDistrict, financialLot, grid, islandScale, jersey, brooklyn, shoreDistance } from './new-york-shores.js';
 import { Color, MathUtils } from 'three';
 import { streetKit } from './landmark-city-squares.js';
 
@@ -131,6 +131,10 @@ function lowerManhattan({put,box,shaft,lime,lamp},quality) {
         for(let k=0;k<6;k++) lime(x+.014*(k%3-1),z+.014*(k%2),n+k,1.3);
         continue;
       }
+      // Reserve the street and bridge approach in world coordinates,
+      // after bending the block grid around Lower Manhattan.
+      const lot=financialLot(x,z);
+      if(lot.x>.764 && abs(lot.z+.548)<.055)continue;
       const rise=.032+(.033+j*.031)*(.88+.43*sin(n*7.1));
       tower(x,z,.033+.009*cos(n),.039+.011*sin(n),rise,tones[n%tones.length],n);
     }

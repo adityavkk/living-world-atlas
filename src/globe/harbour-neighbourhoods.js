@@ -18,7 +18,14 @@ export function boroughStreets({box, height, lime}, quality) {
     const x=(a+c)/2000,z=(b+d)/2000;
     if(!open(x,z))continue;
     const y=height(x,z);
-    box(x,z,y-.002,hypot(a-c,b-d)/1000+.004,.008,.0026,0x696765,atan2(b-d,c-a));
+    const length=hypot(a-c,b-d)/1000;
+    box(x,z,y-.002,length+.004,.008,.0026,0x696765,atan2(b-d,c-a));
+    // Small pools of light follow the same street segments as the
+    // road, offset towards the kerb. Keep the shipping lanes dark.
+    if(length>.025 && y>.012) {
+      const u=x+(b-d)*.000003/length, v=z+(c-a)*.000003/length;
+      box(u,v,y+.001,.0048,.0048,.0007,0xffbf6e,0,'streetlight');
+    }
   }
   for(const [u,v,l,w,angle] of survey.lots) {
     const x=u/1000,z=v/1000;
