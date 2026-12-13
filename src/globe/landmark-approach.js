@@ -68,9 +68,9 @@ export function approachLayer(uniforms) {
         float shelf=smoothstep(-.32,.012,coast);
         float ridge=texture(grain,vec3(.14*bay,.48)).r;
         vec3 channel=vec3(.006,.042,.103)+vec3(.006,.049,.020)*shelf;
-        vec3 cape=vec3(.087,.157,.09)*(.73+.62*ridge);
+        vec3 cape=vec3(.027,.063,.082)*(.73+.62*ridge);
         float rim=smoothstep(-.011,.005,coast)*(1.-smoothstep(.005,.023,coast));
-        cape+=vec3(.087,.096,.086)*rim*(.27+.73*ridge);
+        cape+=vec3(.033,.049,.068)*rim*(.27+.73*ridge);
         return mix(channel,cape,smoothstep(-.006,.012,coast));
       }
       float moonlitCoast(float height){
@@ -172,8 +172,10 @@ export function approachLayer(uniforms) {
               // At Alma the mapped Seine starts curling east. Meet it
               // upstream of the turn, before it enters at the top edge.
               float alma=smoothstep(.35,.62,quay.x)*(1.-smoothstep(.02,.48,quay.y));
-              float border=1.29*(1.-smoothstep(1.735,1.845-.076*alma,altitude));
-              float edge=smoothstep(.68+border,1.23+border,district);
+              // Feather in place over a broad range of camera heights. The
+              // boundary used to sweep across the screen in a few frames.
+              float border=1.29*(1.-smoothstep(1.66,1.899-.061*alma,altitude));
+              float edge=smoothstep(.59+border,1.38+border,district);
               // Retire all local detail over the same log-scale interval.
               // Moving a narrow radial boundary across the gardens
               // instead makes the tower vanish in just a few frames.

@@ -763,14 +763,17 @@ async function checkAtlasPlaces(cdp) {
   await cdp.eval(`window.__atlasNav = ['.v-topbar','.v-craft-bar'].map(s => document.querySelector(s));
     window.__voyageApp.openOrbitalScan('US'); true`);
   await sleep(1700);
-  for (const [width, height] of [[360, 740], [390, 844], [430, 932]]) {
+  for (const [width, height] of [[360, 740], [320, 670], [390, 844], [430, 932]]) {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
     await sleep(300);
     await sleep(width === 360 ? 2000 : 480);
     const journal = await cdp.eval(`(() => {
       const drawer = document.querySelector('#dossier-root').getBoundingClientRect();
+      const title = document.querySelector('#dossier-root .dossier-title');
+      const titleFits = title.scrollWidth <= title.clientWidth &&
+        title.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(title).lineHeight));
       const place = window.__voyageApp.projectPlace(36.1069, -112.1129);
-      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-craft-picker, .dossier-expand-btn')];
+      const targets = [...document.querySelectorAll('.diorama-explore, .journal-places :is(select, button), .place-tools button, .v-craft-picker, .dossier-expand-btn, .dossier-close-btn')];
       const clipped = targets.filter(el => {
         const r = el.getBoundingClientRect();
         return r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 ||
@@ -785,11 +788,11 @@ async function checkAtlasPlaces(cdp) {
       }
       const sameNodes = ['.v-topbar','.v-craft-bar'].every((s,i) =>
         window.__atlasNav[i] && window.__atlasNav[i] === document.querySelector(s));
-      return { sameNodes, coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
+      return { sameNodes, titleFits, coverage: drawer.height / innerHeight, controls: targets.length, nav: nav.length, clipped,
         inFrame: place.visible && place.x > 22 && place.x < innerWidth-22 && place.y > 72 && place.y < drawer.top-22 };
     })()`);
     console.log('[Phone country journal]', width, journal);
-    if (!journal.sameNodes || journal.coverage > .38 || journal.controls < 8 || journal.nav !== 3 || journal.clipped.length || !journal.inFrame) {
+    if (!journal.sameNodes || !journal.titleFits || journal.coverage > .38 || journal.controls < 8 || journal.nav !== 3 || journal.clipped.length || !journal.inFrame) {
       throw new Error('Country journal obscured the Grand Canyon or its controls');
     }
     await expandCraftPicker(cdp);

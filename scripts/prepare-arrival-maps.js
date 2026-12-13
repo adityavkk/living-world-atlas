@@ -45,11 +45,14 @@ function farmland(ctx, size) {
 }
 
 async function draw(input) {
-  const region = input;
-  const zoom = region.zoom ?? 10;
+  // Store the regional bounds at z10 for the globe. The source tiles
+  // may have finer land cover and a denser street network.
+  const zoom = input.zoom ?? input.sourceZoom ?? 10;
+  const scale = input.sourceZoom ? 2 ** (zoom - 10) : 1;
+  const region = {...input,x:input.x*scale,y:input.y*scale,span:(input.span??5)*scale};
   const cache = '.cache/geo/'+region.name+(zoom === 10 ? '' : '-'+zoom);
   fs.mkdirSync(cache,{recursive:true});
-  const span = region.span ?? 5;
+  const span = region.span;
   const compact = region.detail && region.name !== 'paris';
   const seine = zoom>10 && region.name === 'paris';
   const pixels = region.pixels ?? span*Math.min(300,Math.floor(2048/span));
@@ -149,7 +152,7 @@ async function draw(input) {
         ctx.restore();
       }
     }
-    if (zoom > 10) {
+    if (input.zoom) {
       // Both sides of the Douro use the same surveyed roofs at two
       // resolutions, so paving does not turn into red blocks mid-flight.
       trace('park',{other:'#517542'});
@@ -193,7 +196,7 @@ async function draw(input) {
     }
     ctx.putImageData(image,0,0);
   }
-  if (zoom>10) return canvas;
+  if (input.zoom) return canvas;
   let image=canvas;
   if (region.detail) {
     const levels=[region.detail,region.middle,region.core].filter(Boolean);

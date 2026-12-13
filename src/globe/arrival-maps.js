@@ -10,16 +10,16 @@ export const arrivalMaps = {
     core: {x:8295.56, y:5635.58, span:1.72, zoom:14, pixels:1664, offset:[0,1500]}
   },
   porto_bridge: {
-    name: 'porto', x: 485, y: 381, pixels:960,
+    name: 'porto', x: 485, y: 381, sourceZoom:11, pixels:1536,
     middle: {x:7793, y:6127, span:14, zoom:14, pixels:1792, offset:[0,1536]},
-    detail: {x:7797, y:6131, span:6, zoom:14, pixels:1536, offset:[960,0]}
+    detail: {x:7797, y:6131, span:6, zoom:14, pixels:1536, offset:[1536,0]}
   },
   statue_liberty: {
     name:'new-york', x:299, y:383, pixels:960,
     detail:{x:2407, y:3077, span:8, zoom:13, pixels:1536, offset:[960,0]}
   },
   taj_mahal: { name: 'agra', x: 729, y: 427, span: 9 },
-  ha_long_bay: { name: 'ha-long', x: 814, y: 449 }
+  ha_long_bay: { name: 'ha-long', x: 812, y: 447, span: 9 }
 };
 
 export function arrivalURL({name}) {

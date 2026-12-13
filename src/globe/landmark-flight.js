@@ -75,10 +75,10 @@ export class LandmarkFlight {
     const descent = 1 - smoothstep(d, 1.94, 2.65)
       + 1.08 * (1 - smoothstep(d, 1.83, night ? 2.30 : 2.105));
     const inset = this.imagery?.uniforms?.uArrivalTile?.value.z ?? 0;
-    const span = this.imagery?.uniforms?.uArrivalSpan?.value ?? 5;
+    const agra = this.imagery?.destination === 'taj_mahal';
     // Enter the wider map earlier and give its inner neighbourhood
     // another step of magnification before the illustrated streets emerge.
-    const wide = smoothstep(span, 5, 9);
+    const wide = Number(agra);
     const dive = (.75 + .36*wide) * inset *
       (1 - smoothstep(d, 1.84, night ? 2.23 + .07*wide : 2.04 + .065*wide));
     const regionalRange = d * 1.16 * Math.exp(-1.45 * (descent + dive));
@@ -96,8 +96,7 @@ export class LandmarkFlight {
     camera.quaternion.multiplyQuaternions(basis, local.quaternion);
     // A wide floodplain chart covers the entire river basin. Close on
     // the central reach before looking through the clouds at its banks.
-    const agra = this.imagery?.destination === 'taj_mahal';
-    const closeReach = night ? 0 : (agra ? 1 - smoothstep(distance,2.185,2.35) : wide * inset * (1 - smoothstep(d,2.035,2.26)));
+    const closeReach = agra && !night ? 1 - smoothstep(distance,2.185,2.35) : 0;
     // Match the scale of the raised floodplain eye before the local
     // district is visible. The wide chart otherwise spans several rivers.
     const kmPerUnit = 2.45;
@@ -187,7 +186,7 @@ export class LandmarkFlight {
       if (cloud) cloud.value *= smoothstep(this.range, .22, 1.08);
       // The wide chart spans several meanders outside the illustrated
       // district. Retire those lines before the nearer banks emerge.
-      if (!night && inset && chart.uArrivalSpan?.value > 5) {
+      if (!night && inset && this.imagery.destination === 'taj_mahal') {
         inset.z *= smoothstep(distance, 1.995, 2.152) * (.40 + .60*smoothstep(distance,2.235,2.35));
       }
       if (sun) {

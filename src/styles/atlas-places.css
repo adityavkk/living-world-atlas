@@ -191,6 +191,27 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
     width:max-content;
     z-index:11;
   }
+  /* Group the three phone controls on one continuous backdrop. Keep
+     their original hit targets and the centre craft picker above it. */
+  body.dossier-open:not(.dossier-expanded):not(.living-world-spread):not(.compare-open)
+  #voyage-hud.is-orbital-journal::before {
+    content:"";
+    position:fixed;
+    pointer-events:none;
+    z-index:9;
+    top:max(8px,env(safe-area-inset-top) - 2px);
+    left:max(8px,env(safe-area-inset-left) - 2px);
+    right:max(8px,env(safe-area-inset-right) - 2px);
+    height:48px;
+    border-radius:24px;
+    background:#111d30;
+    box-shadow:0 3px 14px #08101e40;
+  }
+  #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:not(:hover):not([aria-expanded="true"]) {
+    background:#111d30;
+    box-shadow:none;
+    border-color:transparent;
+  }
   #voyage-hud.is-orbital-journal .v-arrival-pill { display:none; }
   #voyage-hud.is-orbital-journal .v-craft-bar {
     background:none;

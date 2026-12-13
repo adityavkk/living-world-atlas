@@ -12,17 +12,22 @@ export function bayTerrain(x,z,datum) {
 // The steep waterline can cross a grid cell twice. Clip its narrow
 // apron to the same analytic shore as the aerial chart and shoals,
 // keeping the real relief and the submerged channels for the camera.
-export function bayShore(shader, datum) {
+export function bayShore(shader, datum, night) {
   shader.uniforms.tideLine={value:datum};
+  shader.uniforms.bayNight=night;
   shader.vertexShader='uniform float tideLine;\n'+shader.vertexShader.replace(
     '#include <begin_vertex>', `#include <begin_vertex>
     transformed.y=max(transformed.y,tideLine+.0008);`);
-  shader.fragmentShader=shoreGLSL+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader=shoreGLSL+'uniform float bayNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     float beachDistance=tonkinShore(terrainXZ);
     if(beachDistance<0.)discard;
     float beachEdge=smoothstep(.003,.026,beachDistance);
     diffuseColor.rgb=mix(vec3(.54,.443,.26),diffuseColor.rgb,beachEdge);
+    // The sunlit sand and grass colours need the same moonlight as
+    // the channel. Leave a narrow silver rim where the surf breaks.
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.185,.274,.465),bayNight);
+    diffuseColor.rgb+=bayNight*vec3(.026,.044,.079)*(1.-beachEdge);
   `);
 }
 

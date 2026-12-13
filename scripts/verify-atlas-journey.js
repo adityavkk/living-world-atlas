@@ -150,7 +150,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     ['porto_bridge',41.14,-8.61,'porto',485,638],
     ['statue_liberty',40.69,-74.04,'new-york',299,636],
     ['taj_mahal',27.18,78.04,'agra',729,588,9],
-    ['ha_long_bay',20.91,107.18,'ha-long',814,570]
+    ['ha_long_bay',20.91,107.18,'ha-long',812,568,9]
   ];
   for (const [i,[id,lat,lon,name,x,y,span=5]] of sites.entries()) {
     layers.destination = id;
@@ -158,6 +158,7 @@ assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathed
     assert.equal(pending[i].url,'assets/textures/'+name+'-arrival.webp');
     assert.deepEqual(layers.uniforms.uArrivalTile.value.toArray(),[x,y,0]);
     assert.equal(layers.uniforms.uArrivalSpan.value,span);
+    assert.equal(layers.uniforms.uArrivalBasin.value,Number(id==='taj_mahal'));
     assert.equal(layers.uniforms.uArrivalWidth.value,arrivalMaps[id].pixels ?? 0);
     if (i === 0) continue;
     const image = texture();
@@ -438,6 +439,7 @@ for (const chart of Object.values(arrivalMaps)) {
   }
   console.log('Porto and Liberty north and scale aligned across 496 harbour camera poses');
   regionalImagery.destination='ha_long_bay';
+  regionalImagery.uniforms.uArrivalSpan={value:arrivalMaps.ha_long_bay.span};
   const crossing=flightProfile(null,false,true,true).pose(2.06,.71,.35,.1,true);
   assert(crossing.showDistrict && crossing.pitch<1.45,'Hạ Long must show the cliffs from above the bay');
 
@@ -449,6 +451,8 @@ for (const chart of Object.values(arrivalMaps)) {
       flight.pose(eye,frame,0,night);
       const km=(flight.camera.position.length()-GLOBE_RADIUS)*6371/GLOBE_RADIUS;
       assert(Math.abs(km/d-BAY_KM_PER_UNIT)<.001,'Hạ Long scale changed under cloud');
+      assert.equal(flight.camera.zoom,1,'Hạ Long inherited the Taj river zoom');
+      assert.equal(flight.camera.projectionMatrix.elements[9],0);
     }
   }
   // The Yamuna is sampled in local world coordinates. The projected
@@ -530,6 +534,7 @@ for (const chart of Object.values(arrivalMaps)) {
       assert.equal(province.material.opacity,.42);
     }
   }
+  regionalImagery.destination = 'taj_mahal';
   regionalImagery.uniforms.uArrivalSpan = { value: 9 };
   const chart = regionalImagery.uniforms.uArrivalTile.value;
   // The regional river must be fading as the ground reach enters,

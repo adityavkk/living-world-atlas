@@ -862,7 +862,7 @@ export function* landscapeSteps(landmark, country, model, quality = 2, flight = 
       float detail = sin(p.y*133.+sin(p.x*54.))*cos(p.x*121.-p.y*56.);
       float grit = fract(sin(dot(floor(p*680.),vec2(13.14,94.23)))*1635.51)-.5;
       diffuseColor.rgb *= .98 + .042*detail + .14*grit*(1.-smoothstep(.0004,.002,length(fwidth(p))));`);
-    if (halong) bayShore(shader,seaLevel);
+    if (halong) bayShore(shader,seaLevel,windows);
   };
   ground.receiveShadow = true;
   group.add(ground);

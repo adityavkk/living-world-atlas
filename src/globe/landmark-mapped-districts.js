@@ -161,6 +161,7 @@ function fabricMaterial(windows,glass,shutters,porto) {
       float lantern=.55+.45*cos(panes.x*4.);
       totalEmissiveRadiance+=occupied*(
         roof*diffuseColor.rgb*vec3(.113,.091,.075)
+        +smoothstep(.84,1.87,cameraPosition.y)*vec3(.169,.078,.015)*(roof*(.25+.43*lantern)+road)
         +road*vec3(.22,.133,.051)*(.54+kerb*lantern)
         +lamp*(.077*lights+.043)*step(0.,panes.y));
       `:''}

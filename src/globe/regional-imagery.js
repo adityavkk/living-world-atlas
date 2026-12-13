@@ -180,6 +180,7 @@ export class RegionalMap {
       uArrivalTile: { value: new Vector3() },
       uArrivalWidth: { value: 0 },
       uArrivalSpan: { value: 5 },
+      uArrivalBasin: { value: 0 },
       uHarbour: { value: new Vector4(0,0,0,0) },
       uHarbourPlane: { value: new Matrix3() },
       ...this.relief.uniforms,
@@ -203,6 +204,7 @@ export class RegionalMap {
       const span = region.span ?? 5;
       this.uniforms.uArrivalWidth.value = region.pixels ?? 0;
       this.uniforms.uArrivalSpan.value = span;
+      this.uniforms.uArrivalBasin.value = Number(region === arrivalMaps.taj_mahal);
       this.uniforms.uArrivalTile.value.set(region.x,1024-region.y-span,0);
       this.cancelInset = this.chart.loader.load(arrivalURL(region), texture => {
         if (this.ticket !== ticket) return texture.dispose();

@@ -53,11 +53,15 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
       float terraces=noise3(vec3(km*19.,.27));
       // Facades and streetlights occupy a larger fraction of each
       // sample as the roofs recede. Keep their integrated light.
-      float bulb=mix(.114,.019+.117*grain*grain,clear)*(.44+1.16*terraces);
+      float bulb=mix(.139,.019+.117*grain*grain,clear)*(.44+1.16*terraces);
       vec3 pine=mix(vec3(.022,.045,.064),vec3(.043,.078,.086),.65*slope+.35*canopy);
       vec3 walls=mix(vec3(.036,.057,.088),pine,trees);
       walls=mix(walls,vec3(.072,.057,.059),roof);
-      walls+=vec3(.93,.61,.32)*(road*(.095+.12*terraces)+bulb*(1.18*roof+.53*road+.05));
+      // Resolve the line of shopfronts along the light-coloured
+      // paving as the rooftops merge into blocks in the distance.
+      float frontage=smoothstep(.39,.62,ink.r)*smoothstep(.015,.145,ink.r-ink.g);
+      float shops=frontage*(.042+.11*terraces)*(1.-trees);
+      walls+=vec3(1.17,.54,.106)*(road*(.135+.185*terraces)+shops+bulb*(1.18*roof+.53*road+.05));
       return mix(walls,vec3(.011,.055,.106),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);

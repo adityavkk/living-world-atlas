@@ -84,7 +84,7 @@ export const EARTH_FRAG = /* glsl */ `
   uniform vec3 uChartCell[4];
   uniform sampler2D uArrival;
   uniform vec3 uArrivalTile;
-  uniform float uArrivalSpan, uArrivalWidth;
+  uniform float uArrivalSpan, uArrivalWidth, uArrivalBasin;
   uniform vec4 uHarbour;
   uniform mat3 uHarbourPlane;
   uniform vec3 uTile[4];
@@ -392,7 +392,7 @@ export const EARTH_FRAG = /* glsl */ `
                  + chartDetail(uChart[2],uChartCell[2],pos,lod)
                  + chartDetail(uChart[3],uChartCell[3],pos,lod);
     }
-    float plain=smoothstep(5.,9.,uArrivalSpan);
+    float plain=uArrivalBasin;
     float basin=plain*step(.001,uArrivalTile.z)*(1.-smoothstep(.76,.975,uArrivalTile.z));
     if(dayBoostClamped>.02 && dot(chart,chart)+mapInset.a>0.) {
       float urban = smoothstep(.06,.97,chart.r);
@@ -405,7 +405,10 @@ export const EARTH_FRAG = /* glsl */ `
         roofs *= .75 + .36*blocks;
       }
       vec3 atlas = mix(dayAlbedo, roofs, .82*urban);
-      atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core);
+      // Regional roads are too broad to enlarge across a local
+      // survey. Withdraw them as soon as the finer map can take over.
+      float localSurvey=max(smoothstep(.0,.35,mapInset.a),.88*abs(uHarbour.z));
+      atlas = mix(atlas, vec3(.77,.61,.385), (.28+.56*urban)*core*(1.-localSurvey));
       atlas = mix(atlas, vec3(.018,.105,.188), .91*(1.-basin)*smoothstep(.09,.85,chart.b));
 
       dayAlbedo = mix(dayAlbedo,atlas,detail*dayBoostClamped*landMask);
@@ -704,7 +707,9 @@ export const EARTH_FRAG = /* glsl */ `
             // At regional height keep the street survey as the source
             // of light, with the amber spectrum of nearby cities. The
             // cool reflected sky still lights the spaces between towns.
-            float distant=smoothstep(115.,410.,uHarbour.w);
+            // Scale is exponential along the ascent. Blend in stops so
+            // the middle of the colour change is as gradual as the ends.
+            float distant=smoothstep(log2(12.),log2(600.),log2(uHarbour.w));
             vec3 amber=vec3(1.49,.855,.087)*dot(lamps,vec3(.68,.45,.11));
             lamps=mix(lamps,amber,distant);
           }

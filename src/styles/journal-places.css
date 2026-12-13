@@ -110,7 +110,7 @@
     grid-area: 1 / 2;
   }
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-title {
-    font-size: clamp(16px, 4.8vw, 20px);
+    font-size: clamp(15px, 4.8vw, 20px);
     text-wrap: balance;
   }
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-header-controls {
@@ -129,6 +129,25 @@
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-expand-btn::before {
     content: 'Journal';
     font: 650 13px var(--font-sans);
+  }
+  @media (max-width: 359px) {
+    .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-hero-banner {
+      padding-inline: 9px 6px;
+      gap: 5px;
+    }
+    .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-flag-crest {
+      width: 29px;
+      height: 20px;
+      flex-basis: 29px;
+    }
+    .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-expand-btn {
+      width: 75px;
+      gap: 1px;
+      padding-inline: 2px;
+    }
+    .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-title {
+      font-size: 15px;
+    }
   }
   .is-satellite-mode .dossier-drawer:not(.is-expanded) .dossier-scroll-body {
     padding: 0 14px;
