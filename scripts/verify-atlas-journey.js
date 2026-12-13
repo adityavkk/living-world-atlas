@@ -13,7 +13,8 @@ import { seine } from '../src/globe/landmark-districts.js';
 import { MAX_VALLEY_SCALE, YAMUNA_REVEAL } from '../src/globe/river-courses.js';
 import { valleyScale, arrivalDistance, departureDistance, floodplainLift, LandmarkFlight } from '../src/globe/landmark-flight.js';
 import { agraPlan } from '../src/globe/agra-plan.js';
-import { arrivalMaps } from '../src/globe/arrival-maps.js';
+import { arrivalMaps, chartSample } from '../src/globe/arrival-maps.js';
+import { harbourDistricts } from '../src/globe/harbour-districts.js';
 import { BAY_KM_PER_UNIT } from '../src/globe/tonkin-coast.js';
 import { GLOBE_RADIUS } from '../src/globe/globe-engine.js';
 import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/regional-imagery.js';
@@ -237,6 +238,15 @@ for (const chart of Object.values(arrivalMaps)) {
     }
     placed.push(level);
   }
+}
+
+// A wider regional map in one port must never shift the neighbour's
+// survey outside the texture. A clamped UV repeats the last column
+// instead of generating a WebGL error.
+for (const id of ['statue_liberty','porto_bridge']) {
+  const {pixels,detail}=arrivalMaps[id];
+  assert.deepEqual(detail.offset,[pixels,0]);
+  assert(harbourDistricts.includes(chartSample(detail,'q')),id+' survey missing from harbour shader');
 }
 
 // Porto needs the same building footprints at both resolutions. A

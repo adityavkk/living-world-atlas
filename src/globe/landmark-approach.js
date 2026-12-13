@@ -175,6 +175,9 @@ export function approachLayer(uniforms) {
               // Feather in place over a broad range of camera heights. The
               // boundary used to sweep across the screen in a few frames.
               float border=1.29*(1.-smoothstep(1.66,1.899-.061*alma,altitude));
+              // Let the outer rooftops dissolve into their lit streets
+              // while the river bends still coincide on both layers.
+              border+=night*(1.-alma)*.41*(1.-smoothstep(1.82,1.94,altitude));
               float edge=smoothstep(.59+border,1.38+border,district);
               // Retire all local detail over the same log-scale interval.
               // Moving a narrow radial boundary across the gardens

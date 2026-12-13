@@ -356,7 +356,11 @@ export const EARTH_FRAG = /* glsl */ `
       // within the inscribed circle, retaining the globe's terrain
       // between settlements as the street grid becomes visible.
       float radius = length(inset-.5);
-      float coverage = 1.-smoothstep(.14,.49,radius);
+      // At the coast, extend the surveyed shore over the coarse ocean
+      // relief. Keep the fade inside every edge of the packed chart.
+      float coastDay=dayBoostClamped*(1.-uArrivalBasin)*(1.-step(.5,uHarbour.w));
+      float coverage = mix(1.-smoothstep(.14,.49,radius),
+        smoothstep(.006,.245,min(edge.x,edge.y))*(1.-smoothstep(.37,.60,radius)),coastDay);
       float ratio = max(footprint.x,footprint.y);
       ivec2 dims = textureSize(uArrival,0);
       bool packedPort = uArrivalWidth > 0.;
@@ -376,7 +380,7 @@ export const EARTH_FRAG = /* glsl */ `
       float footprintAtScale = ratio*5./uArrivalSpan;
       // Cross successive octaves at the same rate as the camera. At
       // midday the land cover is still visible between mapped features.
-      float zoom = mix(1.-smoothstep(-5.35,-1.02,log2(max(.001,footprintAtScale))),
+      float zoom = mix(1.-smoothstep(-5.35,-1.02,log2(max(.001,footprintAtScale))-coastDay),
         1.-smoothstep(.105,.46,footprintAtScale),nightModeMask);
       mapInset = vec4(city,coverage*zoom*uArrivalTile.z);
     }
@@ -704,14 +708,12 @@ export const EARTH_FRAG = /* glsl */ `
             // Beyond individual roofs the lights of whole blocks merge.
             // Retain the mapped settlement pattern through that octave.
             lamps+=vec3(.063,.047,.031)*district*region*(.38+.86*shops);
-            // At regional height keep the street survey as the source
-            // of light, with the amber spectrum of nearby cities. The
-            // cool reflected sky still lights the spaces between towns.
-            // Scale is exponential along the ascent. Blend in stops so
-            // the middle of the colour change is as gradual as the ends.
-            float distant=smoothstep(log2(12.),log2(600.),log2(uHarbour.w));
-            vec3 amber=vec3(1.49,.855,.087)*dot(lamps,vec3(.68,.45,.11));
-            lamps=mix(lamps,amber,distant);
+            // Use the same sodium lamps for mapped streets and orbital
+            // lights. Suppress the blue skylight only on lit surfaces.
+            float flux=dot(lamps,vec3(.68,.45,.11));
+            float litArea=smoothstep(.002,.069,flux);
+            slate*=mix(vec3(1.),vec3(.88,.61,.24),litArea);
+            lamps=vec3(1.48,.718,.091)*flux;
           }
           moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
           cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);

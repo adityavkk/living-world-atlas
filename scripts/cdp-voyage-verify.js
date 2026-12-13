@@ -7,6 +7,7 @@
 // HUD non-overlap, >= 44px touch targets, >= 85% open-world canvas ratio, FPS, and PWA cache.
 
 import http from 'node:http';
+import { checkNewYorkSurvey } from './harbour-streaks.js';
 import fs from 'node:fs';
 import { waitForWs } from '../scripts/chrome-endpoint.js';
 import path from 'node:path';
@@ -696,6 +697,9 @@ async function checkAtlasPlaces(cdp) {
     await sleep(200);
     if (await cdp.eval("document.querySelector('.v-compass-bar').checkVisibility({visibilityProperty:true})")) {
       throw new Error('Phone compass visible under open menu');
+    }
+    if (!await cdp.eval("document.activeElement.matches('.v-settings-toggle')")) {
+      throw Error('Open menu left keyboard focus on a background control');
     }
     const tools = await cdp.eval(`[...document.querySelectorAll('.v-settings-panel button:not([hidden])')].map(button => {
       const r = button.getBoundingClientRect();
@@ -1626,6 +1630,9 @@ async function main() {
     await cdp.keyTap('Escape', 'Escape');
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);
+
+    await checkNewYorkSurvey(cdp);
+    await waitForVoyageReturn(cdp);
 
     // -------------------------------------------------------------------------
     // 4. Service Worker Full Planetary Offline Precache + P1-5 Reload Persistence + P2-6 Offline Unvisited Country

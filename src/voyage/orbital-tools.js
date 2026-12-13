@@ -111,6 +111,7 @@ export function bindVoyageSettings(root) {
       close();
       if (opening) {
         active = button;
+        button.focus({preventScroll:true});
         button.setAttribute('aria-expanded','true');
       }
     }, {signal});

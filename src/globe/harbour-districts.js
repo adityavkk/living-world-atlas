@@ -15,8 +15,10 @@ vec4 innerChart(vec2 position, bool porto, vec2 dims) {
   vec2 q=(position-rect.xy)/rect.z;
   vec2 edge=min(q,1.-q);
   float coverage=smoothstep(.015,.24,min(edge.x,edge.y));
+  // Each chart packs the detail to the right of its own regional map.
+  // The normalized coordinates agree but the pixel offsets differ.
+  if (!porto) return vec4(${chartSample(arrivalMaps.statue_liberty.detail,'q')},coverage);
   vec3 detail=${chartSample(arrivalMaps.porto_bridge.detail,'q')};
-  if (!porto) return vec4(detail,coverage);
   vec3 estuary=${extent({detail:arrivalMaps.porto_bridge.middle})};
   vec2 middle=(position-estuary.xy)/estuary.z;
   vec3 streets=${chartSample(arrivalMaps.porto_bridge.middle,'middle')};

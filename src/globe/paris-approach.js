@@ -92,8 +92,11 @@ vec3 parisLights(vec2 km, vec3 ink, float night) {
     float windows=smoothstep(.47,.84,variation)*smoothstep(.31,.66,neighbourhood);
     vec3 zinc=mix(vec3(.047,.066,.101),vec3(.017,.029,.059),roof);
     vec3 ground=mix(zinc,vec3(.017,.030,.064),rise);
-    vec3 glow=mix(vec3(.77,.39,.15),vec3(.56,.47,.30),neighbourhood);
-    ground+=glow*(road*(.084+.33*lamps*lamps)+(.14+.42*rise)*(.014+.045*shops+.22*windows));
+    vec3 glow=mix(vec3(1.04,.485,.058),vec3(.78,.395,.11),neighbourhood);
+    float litPaving=road*(.084+.33*lamps*lamps);
+    float litWindows=(.14+.42*rise)*(.014+.045*shops+.22*windows);
+    ground*=mix(vec3(1.),vec3(.86,.65,.24),smoothstep(.01,.13,litPaving+litWindows));
+    ground+=glow*(litPaving+litWindows);
     ground=mix(ground,vec3(.009,.023,.036),garden);
     ground+=vec3(1.,.47,.105)*exp(-185.*dot(km,km));
     return mix(ground,mix(vec3(.005,.028,.067),vec3(.004,.015,.042),rise),river);
