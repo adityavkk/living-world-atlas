@@ -94,33 +94,11 @@ body.living-world-spread .v-port-banner {
   z-index: 48;
 }
 
-/* Globe Peek Mode: collapses into ONLY the crisp top-left floating pill so 3D Earth is 100% interactive */
+/* The journal reopens the story map. Keep its toolbar off the globe. */
 .lw-stage.is-globe-peek {
+  visibility: hidden;
+  opacity: 0;
   pointer-events: none;
-  bottom: auto;
-  right: auto;
-  max-width: calc(100vw - 24px);
-}
-
-.lw-stage.is-globe-peek .lw-stage-frame {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  overflow: visible;
-  width: auto;
-  height: auto;
-}
-
-.lw-stage.is-globe-peek .lw-toolbar {
-  position: static;
-  pointer-events: auto;
-  padding: 0;
-  justify-content: flex-start;
-  background: transparent;
-}
-
-.lw-stage.is-globe-peek .lw-toolbar-right {
-  display: none;
 }
 
 /* ==========================================================================
@@ -128,6 +106,7 @@ body.living-world-spread .v-port-banner {
    ========================================================================== */
 
 .lw-stage-frame {
+  container-type: inline-size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -162,7 +141,7 @@ body.living-world-spread .v-port-banner {
 .lw-mode-segment {
   padding: 3px;
   border-radius: 999px;
-  background: rgba(62, 44, 31, 0.92);
+  background: rgba(7, 23, 39, 0.96);
   border: 1.25px solid rgba(223, 179, 98, 0.52);
   box-shadow: 0 8px 22px rgba(46, 31, 19, 0.28), 0 0 0 1px rgba(255, 248, 232, 0.12) inset;
   backdrop-filter: blur(12px);
@@ -206,9 +185,9 @@ body.living-world-spread .v-port-banner {
   min-width: 44px;
   padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid rgba(78, 56, 41, 0.28);
-  background: rgba(251, 246, 234, 0.92);
-  color: var(--lw-ink);
+  border: 1px solid rgba(232, 190, 119, 0.44);
+  background: rgba(7, 23, 39, 0.96);
+  color: #fff8ec;
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 700;
@@ -229,8 +208,18 @@ body.living-world-spread .v-port-banner {
 }
 
 .lw-seal-dot {
-  color: var(--lw-accent);
-  font-size: 0.9rem;
+  color: #ffda85;
+}
+
+.lw-spread-btn[aria-pressed="true"] .lw-expand,
+.lw-spread-btn[aria-pressed="false"] .lw-contract {
+  display: none;
+}
+
+.lw-toolbar .lw-ui-ico {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
 }
 
 .lw-discovery-pill {
@@ -465,6 +454,10 @@ body.living-world-spread .v-port-banner {
   transform: scale(1.12);
 }
 
+/* Keep the label on the far side of the illustration so the leader
+   remains visible between the picture and its exact coastal anchor. */
+.lw-vignette.lw-caption-above { flex-direction: column-reverse; }
+
 .lw-art-svg {
   display: block;
 }
@@ -623,12 +616,12 @@ body.living-world-spread .v-port-banner {
   max-width: 560px;
   max-height: min(300px, 54%);
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   border-radius: 16px;
-  background: rgba(251, 246, 234, 0.97);
-  border: 1.5px solid rgba(78, 56, 41, 0.36);
+  background: #091c30;
+  border: 1.5px solid rgba(235, 192, 121, 0.48);
   box-shadow: 0 18px 44px rgba(34, 22, 12, 0.32), 0 0 0 2px rgba(255, 252, 244, 0.7) inset;
   color: var(--lw-ink);
   opacity: 0;
@@ -754,7 +747,7 @@ body.living-world-spread .v-port-banner {
   font-family: var(--font-serif);
   font-style: italic;
   font-size: 0.78rem;
-  color: var(--lw-ink-soft);
+  color: #bcd1e4;
 }
 
 .lw-card-close {
@@ -767,7 +760,7 @@ body.living-world-spread .v-port-banner {
   border-radius: 50%;
   border: none;
   background: transparent;
-  color: var(--lw-ink);
+  color: #fff6e3;
   font-size: 1.35rem;
   line-height: 1;
   display: inline-flex;
@@ -777,7 +770,7 @@ body.living-world-spread .v-port-banner {
 }
 
 .lw-card-close:active {
-  background: rgba(78, 56, 41, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 .lw-card-title {
@@ -786,14 +779,14 @@ body.living-world-spread .v-port-banner {
   font-size: 1.04rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--lw-ink);
+  color: #fff6e3;
 }
 
 .lw-card-story {
   margin: 0 0 6px;
   font-size: 0.81rem;
   line-height: 1.44;
-  color: #3d2c20;
+  color: #e6eef8;
   -webkit-user-select: text;
 }
 
@@ -801,11 +794,11 @@ body.living-world-spread .v-port-banner {
   margin: 0 0 9px;
   padding: 6px 9px;
   border-radius: 9px;
-  background: rgba(223, 171, 79, 0.16);
+  background: rgba(223, 171, 79, 0.08);
   border-left: 3px solid var(--lw-secondary);
   font-size: 0.75rem;
   line-height: 1.38;
-  color: #543b28;
+  color: #f5dfb4;
   -webkit-user-select: text;
 }
 
@@ -821,9 +814,9 @@ body.living-world-spread .v-port-banner {
   min-width: 44px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid rgba(78, 56, 41, 0.28);
-  background: #f5ebd4;
-  color: var(--lw-ink);
+  border: 1px solid transparent;
+  background: transparent;
+  color: #d5e3f2;
   font-size: 0.76rem;
   font-weight: 700;
   display: inline-flex;
@@ -835,17 +828,23 @@ body.living-world-spread .v-port-banner {
   transition: transform 120ms ease, background 150ms ease;
 }
 
+.lw-card-btn.is-sound {
+  color: #d2f6ff;
+  background: #183c52;
+  border-color: #53899f;
+}
+
 .lw-card-btn.is-accent {
-  background: var(--lw-accent);
-  border-color: var(--lw-accent);
-  color: #fffaf2;
+  background: linear-gradient(#f6d185, #dfac59);
+  border-color: #e4b868;
+  color: #1c140c;
 }
 
 .lw-card-btn.is-next {
   margin-left: auto;
-  background: var(--lw-ink);
-  border-color: var(--lw-ink);
-  color: #fbf6ea;
+  background: transparent;
+  border-color: #d5e3f2;
+  color: #f3ca80;
 }
 
 .lw-card-btn:active {
@@ -853,44 +852,7 @@ body.living-world-spread .v-port-banner {
 }
 
 /* ==========================================================================
-   7. Dossier Integration Button (Clean Storybook Gateway in Dossier)
-   ========================================================================== */
-
-.dossier-living-world-cta {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 14px;
-  margin-bottom: 10px;
-  border-radius: 13px;
-  border: 1px solid rgba(235, 195, 118, 0.55);
-  background: linear-gradient(135deg, rgba(235, 195, 118, 0.22) 0%, rgba(206, 104, 73, 0.18) 100%);
-  color: #f9ebd0;
-  font-family: var(--font-serif);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.015em;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  touch-action: manipulation;
-  transition: transform 140ms ease, background 160ms ease;
-}
-
-.dossier-living-world-cta:active {
-  transform: scale(0.98);
-}
-
-.dossier-living-world-cta-sub {
-  font-family: var(--font-sans);
-  font-size: 0.71rem;
-  font-weight: 600;
-  color: var(--gold-bright);
-  opacity: 0.9;
-}
-
-/* ==========================================================================
-   8. Hover Rules Strictly Gated Inside (hover: hover) and (pointer: fine)
+   7. Hover Rules Strictly Gated Inside (hover: hover) and (pointer: fine)
    ========================================================================== */
 
 @media (hover: hover) and (pointer: fine) {
@@ -900,8 +862,8 @@ body.living-world-spread .v-port-banner {
   }
 
   .lw-tool-pill:hover {
-    background: #fffdf8;
-    border-color: rgba(78, 56, 41, 0.45);
+    background: #193650;
+    border-color: #efc375;
   }
 
   .lw-filter-chip:not(.is-active):hover {
@@ -919,20 +881,17 @@ body.living-world-spread .v-port-banner {
   }
 
   .lw-card-btn:hover {
-    filter: brightness(1.05);
+    filter: brightness(1.08);
+    border-color: #b99a62;
   }
 
   .lw-card-close:hover {
-    background: rgba(78, 56, 41, 0.1);
-  }
-
-  .dossier-living-world-cta:hover {
-    background: linear-gradient(135deg, rgba(235, 195, 118, 0.32) 0%, rgba(206, 104, 73, 0.26) 100%);
+    background: rgba(255, 255, 255, 0.1);
   }
 }
 
 /* ==========================================================================
-   9. Compact Tablet & Portrait Responsive Refinements
+   8. Compact Tablet & Portrait Responsive Refinements
    ========================================================================== */
 
 @media (max-width: 920px) {
@@ -996,9 +955,30 @@ body.living-world-spread .v-port-banner {
   }
 }
 
-@media (max-width: 640px) {
-  .lw-stage:not(.is-full-spread) .lw-btn-label {
-    display: none;
+/* The journal and the story map share a screen at intermediate widths. */
+@container (max-width: 720px) {
+  .lw-toolbar-right .lw-btn-label { display: none; }
+}
+
+@container (max-width: 605px) {
+  .lw-mode-btn .lw-btn-label { display: none; }
+}
+
+@container (max-width: 420px) {
+  .lw-toolbar,
+  .lw-mode-segment,
+  .lw-toolbar-right { gap: 2px; }
+
+  .lw-mode-btn, .lw-tool-pill { padding-inline: 6px; }
+  .lw-mode-segment { padding: 1px; }
+  .lw-toolbar { left: 5px; right: 5px; }
+
+  .lw-discovery-pill [data-role="discovery-count"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -1014,4 +994,103 @@ body.living-world-spread .v-port-banner {
   .lw-vignette-seal {
     transition: none !important;
   }
+}
+
+/* Keep the illustrated pin centred on its coordinate, independent of caption height. */
+.lw-stage.is-phone-map .lw-vignette {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  animation: none;
+}
+
+.lw-stage.is-phone-map .lw-vignette-art {
+  background: #fbf6ea;
+  border: 1px solid rgba(78, 56, 41, 0.44);
+  box-shadow: 0 2px 4px rgba(78, 56, 41, 0.18);
+}
+
+.lw-stage.is-phone-map .is-selected .lw-vignette-art {
+  border-color: var(--lw-ink);
+  box-shadow: 0 0 0 2px #dfab4f;
+}
+
+.lw-stage.is-phone-map .lw-vignette-caption {
+  position: absolute;
+  left: calc(50% + var(--lw-caption-x));
+  transform: translateX(-50%);
+  top: calc(100% + 12px);
+  box-sizing: border-box;
+}
+
+.lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption {
+  top: auto;
+  bottom: calc(100% + 12px);
+}
+
+.lw-stage.is-phone-map .lw-vignette-caption::before {
+  content: "";
+  position: absolute;
+  left: clamp(6px, calc(50% - var(--lw-caption-x)), 100% - 6px);
+  bottom: 100%;
+  height: 13px;
+  border-left: 2px solid #714e37;
+}
+
+.lw-stage.is-phone-map .lw-caption-above .lw-vignette-caption::before {
+  top: 100%;
+  bottom: auto;
+}
+
+/* The selected dish already has its illustration in the field card.
+   Keep the 44px target, with a small seal where the leader meets the
+   map so deltas and narrow coastlines remain visible. */
+.lw-stage.is-phone-map .is-selected[data-category="cuisine"]:has(.lw-vignette-caption) {
+  .lw-vignette-art { width: 12px; height: 12px; padding: 0; filter: none; }
+  .lw-art-svg { display: none; }
+  .lw-vignette-seal { inset: 0; width: auto; height: auto; font-size: 8px; }
+  .lw-vignette-caption::before { height: 27px; }
+}
+
+/* Let the field card serve as the navigation surface on a narrow map. */
+@media (max-width: 570px) {
+  .lw-stage .lw-filter-strip { display: none; }
+  .lw-stage .lw-field-card { left: 8px; right: 8px; bottom: 8px; }
+  .lw-card-inner:has([data-lw-action="card-visit"]) .lw-card-visual { display: none; }
+  .lw-card-inner { position: relative; }
+  .lw-card-body { display: flex; flex-direction: column; width: 100%; }
+  .lw-card-top { padding-right: 34px; gap: 3px 7px; }
+  .lw-card-local { overflow-wrap: anywhere; }
+  .lw-card-close { position: absolute; top: 3px; right: 4px; margin: 0; }
+  .lw-card-title { padding-right: 32px; }
+  .lw-card-inner:not(:has([data-lw-action="card-visit"])) .lw-card-visual {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+  }
+  .lw-card-inner .lw-card-photo-wrap { width: 54px; height: 54px; }
+  .lw-card-inner .lw-card-art-badge { display: none; }
+  .lw-card-inner:not(:has([data-lw-action="card-visit"])) :is(.lw-card-top, .lw-card-title) {
+    margin-left: 64px;
+  }
+  .lw-card-inner:not(:has([data-lw-action="card-visit"])) .lw-card-title { min-height: 30px; }
+  .lw-card-body .lw-card-fact { order: 2; margin: 8px 0 0; }
+  .lw-card-actions {
+    order: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .lw-card-actions:has([data-lw-action="card-visit"]) {
+    margin-top: 2px;
+  }
+  .lw-card-actions:has([data-lw-action="card-inspect-3d"]) {
+    grid-template-columns: 1fr 1.36fr 1fr;
+    gap: 2px;
+  }
+  .lw-card-actions .lw-card-btn { width: 100%; font-size: 12px; white-space: normal; padding-inline: 4px; }
+  .lw-card-actions .lw-card-btn.is-next { margin-left: 0; }
+  .lw-card-actions .lw-card-btn span[aria-hidden] { display: none; }
 }

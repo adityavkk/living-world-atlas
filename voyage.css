@@ -51,7 +51,7 @@ body.voyage-mode a,
 }
 
 body.voyage-mode {
-  --v-glass: rgba(8, 15, 29, 0.72);
+  --v-glass: rgba(8, 15, 29, 0.79);
   --v-glass-mid: rgba(9, 17, 33, 0.84);
   --v-glass-deep: rgba(7, 13, 26, 0.94);
   --v-glass-hover: rgba(18, 31, 56, 0.84);
@@ -538,11 +538,6 @@ body.tour-active .v-orbital-strip {
   box-shadow: 0 0 14px rgba(56, 217, 192, 0.22);
 }
 
-.v-orbital-icon {
-  font-size: 0.92rem;
-  line-height: 1;
-}
-
 .v-orbital-label {
   line-height: 1;
 }
@@ -1003,6 +998,7 @@ body.compare-open .v-port-banner {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: max-content;
   gap: 8px;
   z-index: 30;
   pointer-events: none;
@@ -1230,9 +1226,27 @@ body.voyage-welcome-open .v-arrival-pill {
   box-shadow: 0 2px 12px rgba(229, 184, 105, 0.16);
 }
 
-.v-craft-emoji {
-  font-size: 1rem;
-  line-height: 1;
+.v-line-icon {
+  flex-shrink: 0;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.v-btn-icon, .v-craft-icon, [data-role="arrival-cta-icon"] {
+  display: inline-flex;
+  align-items: center;
+}
+
+.is-satellite-mode .v-compass-top { display: none; }
+.is-satellite-mode .v-compass-bar {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+}
+.is-satellite-mode .v-location-line {
+  font-weight: 600;
+  color: var(--ivory);
 }
 
 .v-craft-sep {
@@ -2258,8 +2272,8 @@ body.is-satellite-mode .v-rudder-wrap {
 }
 
 .v-gaz-sub {
-  font-size: 0.7rem;
-  color: var(--ivory-dim);
+  font-size: max(0.78rem, 12px);
+  color: #c6d5df;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2274,6 +2288,130 @@ body.is-satellite-mode .v-rudder-wrap {
 .v-gaz-btns .v-mini-btn {
   flex: 0 0 auto;
   padding: 0 11px;
+}
+
+/* The same place picker opens over Earth, the journal or a local scene.
+   visualViewport keeps the list above the on-screen keyboard. */
+.v-place-search {
+  position: fixed;
+  container-name: place-picker;
+  container-type: size;
+  inset: auto;
+  top: calc(var(--search-offset, 0px) + max(12px, env(safe-area-inset-top)));
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  width: min(560px, 100vw - 24px);
+  height: min(660px, var(--search-height, 100dvh) - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  max-height: none;
+  max-width: none;
+  box-sizing: border-box;
+  border: 1px solid var(--v-border);
+  border-radius: 20px;
+  background: #0b192a;
+  color: var(--ivory);
+  box-shadow: var(--v-shadow);
+  color-scheme: dark;
+  pointer-events: auto;
+}
+
+body:has(.v-place-search[open]) [data-action="open-search"] { opacity: 0; }
+/* The dock's usual fade and the journal's opacity override must not
+   advertise Enter for an action outside the active dialog. */
+body:has(.v-place-search[open]) .v-bottom-dock { display: none; }
+.v-place-search[open] { display: flex; flex-direction: column; }
+/* A short list should leave the destination visible below the search box. */
+@media (min-height: 500px) {
+  .v-place-search:has(.v-gazetteer-list > :last-child:nth-child(-n+4)) {
+    height: auto;
+    max-height: calc(var(--search-height, 100dvh) - 36px);
+    container-type: inline-size;
+  }
+}
+.v-place-search::backdrop { background: rgba(1, 7, 16, 0.58); }
+.v-place-fields { padding: 14px 14px 8px; border-bottom: 1px solid var(--v-border-subtle); }
+.v-place-entry { display: flex; align-items: center; gap: 10px; }
+.v-place-entry .v-search-input { min-width: 0; }
+.v-place-entry [data-close-search] {
+  flex: 0 0 auto;
+  width: auto;
+  padding-inline: 12px;
+  border-radius: 14px;
+  color: var(--ivory);
+  font-size: 14px;
+  font-weight: 600;
+}
+.v-place-scope { display: flex; margin: 8px 0 6px; gap: 3px; }
+.v-place-scope button {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 1 0 auto;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 600 clamp(12px, 3vw, 14px) var(--font-sans);
+  background: transparent;
+  color: var(--ivory-muted);
+}
+.v-place-scope button[aria-pressed="true"] {
+  border-color: var(--v-border);
+  color: var(--gold-bright);
+  background: rgba(229, 184, 105, 0.12);
+}
+.v-place-fields [role="status"] { color: var(--ivory-muted); font-size: 0.78rem; padding-inline: 3px; }
+.v-place-search .v-gazetteer-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 14px 14px;
+  scroll-padding-block: 8px;
+}
+.v-place-search .v-gaz-divider:first-child { margin-top: 0; border: 0; }
+.v-place-search .v-gaz-row { flex-shrink: 0; }
+.v-place-search .v-gaz-name, .v-gaz-row.is-landmark .v-gaz-name {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.v-gaz-row.is-landmark {
+  min-height: 52px;
+  color: inherit;
+  width: 100%;
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.v-gaz-row.is-landmark .v-gaz-sub { display: block; margin-top: 3px; }
+.v-visit-action { flex: none; font-size: 0.8rem; font-weight: 600; color: var(--gold-bright); }
+.v-place-search :focus-visible, .v-gazetteer-list button:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .v-gaz-row.is-landmark:hover, .v-place-scope button:hover { background: rgba(229, 184, 105, 0.12); }
+}
+@media (max-width: 480px) {
+  .v-place-fields, .v-place-search .v-gazetteer-list { padding-inline: 8px; }
+  .v-gazetteer-list .v-gaz-flag { display: none; }
+  .v-gazetteer-list .v-gaz-btns .v-mini-btn { padding-inline: 7px; }
+}
+@media (max-height: 430px) {
+  .v-place-fields { padding-block: 6px; }
+  .v-place-scope { margin-block: 3px; }
+}
+@container place-picker (max-height: 235px) and (min-width: 490px) {
+  .v-place-fields {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+  }
+  .v-place-entry { min-width: 0; gap: 4px; }
+  .v-place-scope { margin: 0; }
+  .v-place-scope button { font-size: 12px; }
+  .v-place-fields [role="status"] { grid-column: 1 / -1; }
 }
 
 /* Grand Voyages Route Cards */
@@ -2596,11 +2734,6 @@ body.voyage-mode .tour-card {
     min-width: 44px;
   }
 
-  .v-topbar .v-top-right [data-action="open-voyages"] {
-    padding: 0;
-    width: 44px;
-  }
-
   .v-topbar .v-badge-pill {
     padding: 1px 5px;
     font-size: 0.65rem;
@@ -2617,35 +2750,12 @@ body.voyage-mode .tour-card {
 
   .v-heading-readout {
     min-width: 45px;
-    font-size: 0.66rem;
+    font-size: 11px;
   }
 
   .v-wind-chip {
     padding: 2px 5px;
-    font-size: 0.61rem;
-  }
-
-  /* Compact 2-Row Centered Orbital Sensor Strip (Row 1: 5 Lenses; Row 2: 4 Instruments — 0 horizontal clip!) */
-  .v-orbital-strip {
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    width: max-content;
-    max-width: calc(100vw - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right)));
-  }
-
-  .v-orbital-group {
-    flex-wrap: nowrap;
-    gap: 3px;
-  }
-
-  .v-orbital-sep {
-    width: calc(100% - 14px);
-    height: 1px;
-    margin: 0;
-    flex: 0 0 1px;
+    font-size: 11px;
   }
 
   .v-orbital-btn {
@@ -2717,10 +2827,6 @@ body.voyage-mode .tour-card {
     font-size: 0.70rem;
   }
 
-  .v-craft-emoji {
-    font-size: 0.92rem;
-  }
-
   .v-craft-sep {
     margin: 0 3px;
   }
@@ -2735,12 +2841,13 @@ body.voyage-mode .tour-card {
   }
 
   .v-telem-primary {
-    font-size: 0.64rem;
+    font-size: 11px;
     letter-spacing: -0.02em;
   }
 
-  .v-telem-sub {
-    font-size: 0.62rem;
+  .v-telem-sub, .v-arrival-sub, .v-location-line, .v-settings-toggle,
+  [data-action="open-search"], [data-role="craft-summary"] {
+    font-size: 11px;
   }
 
   .v-balloon-alt {
@@ -2812,20 +2919,43 @@ body.voyage-mode .tour-card {
     min-width: 0;
   }
 
-  .v-craft-label {
-    display: none;
+  .v-craft-bar {
+    width: min(385px, 100vw - 24px);
+    border-radius: 23px;
+    gap: 3px;
+  }
+  .v-craft-segment {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+  }
+  .v-craft-btn {
+    flex-direction: column;
+    border-radius: 18px;
+    min-height: 48px;
+    font-size: 11.5px;
+    gap: 3px;
+    line-height: 1.1;
+    padding: 2px 0;
+  }
+  .v-craft-sep { margin-inline: 1px; }
+  .v-telemetry-readout {
+    min-width: 0;
+    flex-basis: clamp(82px, 23vw, 98px);
+    padding: 0 3px;
   }
 
-  body.voyage-rudder-visible:not(.is-satellite-mode) .v-bottom-dock {
-    right: max(10px, env(safe-area-inset-right));
-    max-width: calc(100vw - max(14px, env(safe-area-inset-left)) - 124px - max(10px, env(safe-area-inset-right)));
+  /* Leave the labeled controls usable with the touch helm open. */
+  .v-rudder-wrap {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 138px);
   }
 
   .v-balloon-alt {
     left: auto;
     right: 0;
     top: auto;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 72px);
     transform: none;
   }
 
@@ -2839,7 +2969,7 @@ body.voyage-mode .tour-card {
 }
 
 /* Touch / Coarse-Pointer Devices at ANY Viewport Width (including iPad Pro 1366×1024 Landscape) */
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 600px), (hover: none) {
   .v-kbd {
     display: none;
   }
@@ -2899,4 +3029,446 @@ body.voyage-mode .tour-card {
   .v-rudder-puck.is-springing {
     transition: none !important;
   }
+}
+
+
+/* Keep the same two map controls across viewport sizes. */
+.v-orbital-strip {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  border-radius: 28px;
+}
+
+.v-orbital-tools .v-orbital-btn {
+  gap: 6px;
+  padding-inline: 14px;
+  font-size: 13px;
+}
+
+.v-layers-toggle { display: inline-flex; }
+.v-layers-toggle[aria-expanded="true"] { color: var(--gold-bright); }
+.v-orbital-strip:not(.layers-open) :is(.v-orbital-lenses, .v-orbital-sep, .v-orbital-actions) {
+  display: none;
+}
+
+.v-orbital-strip.layers-open {
+  max-height: calc(100dvh - 145px - env(safe-area-inset-top));
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 20px;
+  background: var(--v-glass-deep);
+}
+
+.v-orbital-strip .v-orbital-group { flex-shrink: 0; }
+.v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) {
+  flex-wrap: wrap;
+  width: min(335px, 100vw - 46px);
+}
+
+.v-orbital-strip :is(.v-orbital-lenses, .v-orbital-actions) .v-orbital-btn {
+  padding-inline: 7px;
+  font-size: 12px;
+}
+
+.v-orbital-strip .v-orbital-sep {
+  width: calc(100% - 14px);
+  height: 1px;
+  margin: 0;
+}
+
+body:has(.v-orbital-strip.layers-open) :is(.v-sighting-toast, .v-voyage-tracker) {
+  visibility: hidden;
+}
+
+@media (max-width: 600px) {
+  body.is-satellite-mode .v-sighting-toast,
+  body.is-satellite-mode .v-voyage-tracker {
+    top: calc(var(--topbar-h-actual, 62px) + max(10px, env(safe-area-inset-top)) + 62px);
+  }
+
+}
+
+/* At phone widths the compass needs a full row to keep heading and wind distinct. */
+@media (max-width: 560px) {
+  .v-topbar { grid-template-columns: 1fr auto; }
+  .v-topbar:has(.v-settings-toggle[aria-expanded="true"]) .v-compass-bar { visibility: hidden; }
+  .v-topbar .v-compass-bar { grid-area: 2 / 1 / 3 / -1; max-width: 355px; }
+  .is-satellite-mode .v-topbar .v-compass-bar { display: none; }
+  body:not(.is-satellite-mode) :is(.v-sighting-toast, .v-voyage-tracker) {
+    top: calc(var(--topbar-h-actual, 112px) + max(10px, env(safe-area-inset-top)));
+  }
+  body.has-active-voyage:not(.is-satellite-mode) .v-sighting-toast {
+    top: calc(var(--topbar-h-actual, 112px) + 62px + max(10px, env(safe-area-inset-top)));
+  }
+}
+
+@media (max-width: 410px) {
+  body:not(.is-satellite-mode) .v-topbar .v-badge-pill { display: none; }
+}
+
+@media (max-width: 360px) {
+  .v-topbar .v-badge-pill { display: none; }
+  .v-craft-btn { font-size: 11px; }
+}
+
+@media (max-width: 350px) {
+  .v-craft-btn { font-size: 10.5px; }
+  .v-telemetry-readout { flex-basis: 68px; }
+}
+
+@media (min-width: 561px) and (max-width: 640px) {
+  .v-compass-viewport { display: none; }
+  .v-compass-top { justify-content: space-between; }
+}
+
+@media (max-width: 600px) {
+  .v-arrival-sub { white-space: normal; text-wrap: balance; }
+}
+
+/* Keep Search and Menu on the same two corners across all map modes. */
+.v-settings-toggle[aria-expanded="false"] + .v-settings-panel { display: none; }
+.v-settings-toggle[aria-expanded="true"] { color: var(--gold-bright); }
+.v-settings-panel {
+  position: absolute;
+  right: 0;
+  top: 50px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  padding: 7px;
+  border: 1px solid var(--v-border);
+  border-radius: 20px;
+  background: #081827;
+  box-shadow: var(--v-shadow-soft);
+  max-height: calc(100dvh - 82px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #857451 transparent;
+}
+.v-settings-panel .v-icon-btn {
+  width: 193px;
+  padding: 0 12px;
+  gap: 11px;
+  justify-content: flex-start;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 13px;
+}
+.v-settings-panel .v-icon-btn:is(:focus-visible,.is-active) {
+  background: #203145;
+  color: var(--gold-bright);
+}
+@media (hover: hover) and (pointer: fine) {
+  .v-settings-panel .v-icon-btn:hover { background: #203145; color: var(--gold-bright); }
+}
+.v-settings-panel [data-action="open-voyages"] { margin-bottom: 9px; }
+.v-settings-panel [data-action="open-voyages"]::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 10px;
+  right: 10px;
+  border-bottom: 1px solid var(--v-border);
+}
+body .v-topbar .v-settings-panel .v-badge-pill { display: inline-flex; margin-left: auto; }
+.v-craft-picker {
+  color: var(--gold-bright);
+  background: rgba(229,184,105,.13);
+  gap: 12px;
+}
+.v-craft-picker span { display: inline-flex; gap: 7px; align-items: center; }
+.v-craft-picker::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(2px) rotate(-45deg);
+}
+.v-craft-picker[aria-expanded="true"]::after { transform: translateY(-2px) rotate(135deg); }
+.v-craft-picker[aria-expanded="true"] span,
+.v-craft-picker[aria-expanded="true"] ~ :is(.v-telemetry-readout,.v-craft-sep),
+.is-orbital-journal .v-craft-picker,
+#voyage-hud:not(.is-orbital-journal) .v-craft-picker[aria-expanded="false"] + .v-craft-segment {
+  display: none;
+}
+.v-craft-picker[aria-expanded="true"] { padding: 0; width: 44px; }
+#voyage-hud:not(.is-orbital-journal) .v-craft-bar:has([aria-expanded="false"]) {
+  width: fit-content;
+}
+@media (max-width: 640px) {
+  .v-craft-picker[aria-expanded="false"] ~ .v-telemetry-readout { flex: none; padding-inline: 6px 12px; }
+  .v-sighting-toast { width: max-content; border-radius: 18px; }
+  .v-sighting-text { flex: 1 1 auto; white-space: normal; text-wrap: balance; }
+  .v-sighting-sub { display: none; }
+}
+
+/* Keep the choice of craft in focus. Restore the instruments on dismissal. */
+@media (max-width: 640px) {
+  #voyage-hud:has(.v-craft-picker[aria-expanded="true"]):not(.is-orbital-journal)
+    :is(.v-compass-bar, .v-arrival-pill) {
+    transition: none;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* The place layer shares the globe's viewport and sits under the flight HUD. */
+.atlas-places-active #label-canvas { visibility: hidden; }
+.atlas-places {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ivory);
+  font-family: var(--font-sans);
+}
+.atlas-places [hidden], [data-atlas-places][hidden] { display: none; }
+.atlas-places .lx-regions button,
+.atlas-places-picker {
+  pointer-events: auto;
+  border: 1px solid var(--v-border);
+  border-radius: 15px;
+  box-shadow: var(--v-shadow-soft);
+  color: var(--ivory);
+}
+.atlas-places .lx-regions button {
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  min-width: 44px;
+}
+.atlas-places button:focus-visible, [data-atlas-places]:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+.atlas-places-picker {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: calc(max(14px, env(safe-area-inset-top)) + 126px);
+  display: flex;
+  flex-direction: column;
+  width: min(310px, 100% - 28px);
+  max-height: calc(100% - 305px);
+  background: var(--v-glass-deep);
+  backdrop-filter: var(--v-blur);
+  -webkit-backdrop-filter: var(--v-blur);
+}
+.atlas-places-picker header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 2px 17px;
+  border-bottom: 1px solid var(--v-border);
+}
+.atlas-places-picker h2 {
+  margin: 0;
+  font: 650 14px/1.3 var(--font-sans);
+  color: var(--gold-bright);
+}
+.atlas-places-picker button {
+  display: block;
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  font: 500 22px/1 var(--font-sans);
+}
+.atlas-places-results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-color: var(--v-border-strong) transparent;
+  scrollbar-width: thin;
+  padding: 5px;
+}
+.atlas-places-results button {
+  text-align: left;
+  font: 600 14px/1.35 var(--font-sans);
+  width: 100%;
+  padding: 10px 12px;
+  scroll-margin: 5px;
+}
+.atlas-places-results small {
+  display: block;
+  font-weight: 500;
+  color: #c5d4db;
+  margin-top: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .atlas-places-picker button:hover,
+  .atlas-places .lx-regions button:hover {
+    background: #154151;
+    color: white;
+  }
+}
+@media (max-width: 860px) {
+  .atlas-places-picker { top: calc(max(10px, env(safe-area-inset-top)) + 176px); max-height: calc(100% - 350px); }
+}
+@media (max-height: 520px) {
+  .atlas-places-picker { top: 26%; max-height: 60%; }
+}
+@media (max-width: 430px) {
+  .is-satellite-mode .v-topbar { display: flex; justify-content: space-between; }
+  .is-satellite-mode .v-topbar .v-compass-bar { display: none; }
+}
+
+/* While browsing a marker group, the vessel's position and its local
+   docking prompt do not describe the highlighted places. */
+body.atlas-places-active .v-arrival-pill,
+body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar {
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .atlas-places-picker { top: calc(max(10px, env(safe-area-inset-top)) + 118px); max-height: calc(100% - 232px); }
+}
+
+/* Places is an independent switch. Layers opens a disclosure. */
+.v-orbital-tools [data-atlas-places]::after {
+  content: '';
+  width: 28px;
+  height: 16px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 8px center, #f5f0e8 5px, transparent 6px), #536477;
+}
+.v-orbital-tools [data-atlas-places][aria-checked="true"]::after {
+  background: radial-gradient(circle at 20px center, #112737 5px, transparent 6px), var(--gold-bright);
+}
+.v-orbital-tools .v-layers-toggle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-left: 4px;
+}
+.v-orbital-tools .v-layers-toggle[aria-expanded="true"] { background: rgba(229,184,105,.15); }
+.v-orbital-tools .v-layers-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+
+/* A journal shares the live map's navigation. Keep the same controls
+   mounted and move the dock above the collapsed sheet on narrow maps. */
+.is-orbital-journal :is(.v-compass-bar,.v-port-banner.is-visible) { display: none; }
+.is-orbital-journal .v-topbar { display: flex; justify-content: space-between; }
+.is-orbital-journal .v-craft-btn:disabled { opacity:.52; cursor:default; }
+@media (min-width: 861px) {
+  .is-orbital-journal .v-topbar { right: calc(var(--drawer-w, 410px) + 32px); }
+}
+@media (min-width: 861px) and (max-width: 1110px) {
+  .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
+}
+@media (max-width: 860px), (orientation: portrait) and (max-width: 1080px) {
+  .is-orbital-journal .v-topbar { right:max(10px,env(safe-area-inset-right)); }
+  body.dossier-open:not(.dossier-expanded):not(.living-world-spread):not(.compare-open)
+  .is-orbital-journal .v-bottom-dock {
+    left:50%;
+    bottom:calc(var(--portrait-peek-h,46dvh) + max(18px,env(safe-area-inset-bottom) + 14px));
+    max-width:calc(100vw - 24px);
+    opacity:1 !important;
+    visibility:visible !important;
+  }
+  .is-orbital-journal .v-craft-bar { pointer-events:auto; }
+}
+@media (min-width:641px) and (max-width:860px) {
+  .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
+}
+@media (max-height: 530px) and (max-width: 860px) {
+  body.dossier-open .is-orbital-journal .v-bottom-dock { display:none; }
+}
+
+/* Leave the map interactive while slow regional tiles arrive. */
+.regional-loading {
+  position: absolute;
+  left: 50%;
+  top: max(106px, 15%);
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 14px;
+  color: #f8f7f1;
+  background: rgb(9 24 40 / 88%);
+  pointer-events: none;
+  font: 550 12px/1.25 var(--font-sans);
+}
+
+/* The phone journal shares the Search and Menu row. Leave the space
+   above the sheet to the map even when switching between countries. */
+@media (max-width:640px) and (min-height:531px) {
+  body.dossier-open:not(.dossier-expanded):not(.living-world-spread):not(.compare-open)
+  .is-orbital-journal .v-bottom-dock {
+    bottom:auto;
+    top:max(10px,env(safe-area-inset-top));
+    width:max-content;
+    z-index:11;
+  }
+  /* Group the three phone controls on one continuous backdrop. Keep
+     their original hit targets and the centre craft picker above it. */
+  body.dossier-open:not(.dossier-expanded):not(.living-world-spread):not(.compare-open)
+  #voyage-hud.is-orbital-journal::before {
+    content:"";
+    position:fixed;
+    pointer-events:none;
+    z-index:9;
+    top:max(8px,env(safe-area-inset-top) - 2px);
+    left:max(8px,env(safe-area-inset-left) - 2px);
+    right:max(8px,env(safe-area-inset-right) - 2px);
+    height:48px;
+    border-radius:24px;
+    background:#111d30;
+    box-shadow:0 3px 14px #08101e40;
+  }
+  #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:not(:active):not([aria-expanded="true"]) {
+    background:#111d30;
+    box-shadow:none;
+    border-color:transparent;
+  }
+  @media (hover: hover) {
+    #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:hover:not([aria-expanded="true"]) {
+      background:var(--v-glass-hover);
+      border-color:var(--v-border-strong);
+    }
+  }
+  #voyage-hud.is-orbital-journal .v-arrival-pill { display:none; }
+  #voyage-hud.is-orbital-journal .v-craft-bar {
+    background:none;
+    border:none;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+    padding:0;
+    width:auto;
+    box-shadow:none;
+  }
+  #voyage-hud.is-orbital-journal .v-craft-picker {
+    display:inline-flex;
+    width:auto;
+    gap:6px;
+    padding-inline:10px;
+    background:#111d30;
+    border:1px solid var(--v-border);
+  }
+  #voyage-hud.is-orbital-journal .v-craft-picker span { display:inline-flex; }
+  .is-orbital-journal .v-craft-picker span svg { display:none; }
+  .is-orbital-journal .v-craft-picker[aria-expanded="false"] + .v-craft-segment { display:none; }
+  .is-orbital-journal .v-craft-picker[aria-expanded="true"] + .v-craft-segment {
+    position:absolute;
+    left:50%;
+    top:calc(100% + 8px);
+    transform:translateX(-50%);
+    width:min(385px,100vw - 24px);
+    padding:4px;
+    border:1px solid var(--v-border);
+    border-radius:23px;
+    background:#101d32;
+    box-shadow:var(--v-shadow);
+  }
+  .is-orbital-journal :is(.v-telemetry-readout,.v-craft-sep) { display:none; }
 }
