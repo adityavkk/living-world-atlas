@@ -139,6 +139,11 @@ class CDPClient {
     await sleep(durationMs);
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
   }
+  // Chromium needs the native key code and text to activate a focused button.
+  async pressEnter() {
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  }
   async keyTap(key, code) {
     await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code });
     await sleep(60);
@@ -394,7 +399,7 @@ async function checkLandmarkExplorer(cdp, touch) {
   console.log('[Nearby keyboard] End, Home, Escape and focus restoration passed');
   await click('search');
   await cdp.keyTap('ArrowDown','ArrowDown');
-  await cdp.keyTap('Enter','Enter');
+  await cdp.pressEnter();
   await sleep(1080);
   const local = await stats();
   if (local.view !== 'chaillot' || local.flight || local.index !== start.index ||
@@ -660,8 +665,7 @@ async function checkJournalPicker(cdp) {
   await sleep(420);
   const next = await getIndex();
   await cdp.eval(`document.querySelector('.journal-places [data-place-step="-1"]').focus()`);
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
-  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await cdp.pressEnter();
   const previous = await getIndex();
   const choose = index => cdp.eval(`(() => {
     const picker = document.querySelector('.journal-places select');
