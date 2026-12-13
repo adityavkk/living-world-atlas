@@ -1,3 +1,4 @@
+import { cityViews } from '../globe/city-views.js';
 import { arrivalMaps } from '../globe/arrival-maps.js';
 import * as THREE from 'three';
 import { visitSites } from './landmark-preview-cache.js';
@@ -173,13 +174,16 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     handle.setAttribute('aria-label', (folded ? 'Show' : 'Collapse') + ' place information');
   }
 
-  function showSite(id, initial = false) {
+  function showSite(id, initial = false, viewId) {
     clearView(false);
-    if (initial) arrive(id, true);
-    else world.flyTo(() => arrive(id, false));
+    if (initial) arrive(id, true, hooks.view);
+    else if (id === world.index && !world.flight && !world.orbital) {
+      world.reset(true);
+      describeSite(sites[id], viewId);
+    } else world.flyTo(() => arrive(id, false, viewId));
   }
 
-  function arrive(id, initial) {
+  function arrive(id, initial, viewId) {
     collapse(shortView);
     toggleTools(false);
     details.hidden = true;
@@ -187,26 +191,38 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     mode = 'orbit';
     world.select(id, initial);
     const site = sites[id];
+    hooks.onSelect?.(site.country, site.i);
+    describeSite(site, viewId);
+  }
+
+  function describeSite(site, viewId) {
+    mode = 'orbit';
     const { landmark, country: place } = site;
-    hooks.onSelect?.(place, site.i);
-    find('.lx-kicker').textContent = place.name + '   /   ' + coordinates(landmark);
-    find('h2').textContent = landmark.name;
+    const view = viewId && cityViews(place.iso2, landmark).find(item => item.id === viewId);
+    if (view) world.frameSight(view);
+    find('.lx-kicker').textContent = view ? view.city + '   /   ' + place.name : place.name + '   /   ' + coordinates(landmark);
+    find('h2').textContent = view?.name ?? landmark.name;
     const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','taj_mahal','odesa_opera','vigan_street','wat_arun','hagia_sophia','qaboos_mosque'].includes(world.model.modelId) || /Beirut Corniche/.test(landmark.name);
     const scaleNote = /^León Cathedral/.test(landmark.name)
       ? 'This view brings together two separate World Heritage sites, León Cathedral and the ruins of León Viejo.'
       : composite ? 'This illustration brings separate sites together in one view.' : '';
-    find('#lx-description').textContent = [landmark.name, place.name, world.model.label,
+    find('#lx-description').textContent = [view?.name, view?.text, landmark.name, place.name, world.model.label,
       landmark.tagline, world.land.description || 'Illustrated ' + world.land.biome + ' landscape.', scaleNote]
       .filter(Boolean).map(text => /[.!?]$/.test(text.trim()) ? text.trim() : text.trim() + '.').join(' ');
     stage.setAttribute('aria-describedby', 'lx-description');
-    stage.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Home G H /'+(world.viewpoint?' V':''));
+    stage.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+ArrowLeft Shift+ArrowRight Home G H /'+(!view && world.viewpoint?' V':''));
     stage.setAttribute('aria-label','3D landmark. Arrows orbit, Shift and arrows pan, plus and minus zoom. Home resets, G returns to ' + destination + ', slash searches. Tap or press H to hide or show controls.'+
-      (world.viewpoint?' V switches between the scenic viewpoint and your previous view.':''));
-    find('.lx-line').textContent = landmark.tagline || '';
+      (!view && world.viewpoint?' V switches between the scenic viewpoint and your previous view.':''));
+    find('.lx-line').textContent = view?.text || landmark.tagline || '';
     find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
     find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
     details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
+    if (view) {
+      const caption = document.createElement('p');
+      caption.textContent = view.text;
+      details.prepend(caption);
+    }
     if (scaleNote && !world.land.mapped) details.append(' ' + scaleNote);
     const hasInset = !!arrivalMaps[world.model.modelId];
     if (world.land.mapped || hasInset) {
@@ -237,10 +253,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (!details.hidden) action('info');
     hooks.openSearch?.({
       host: dialog,
-      nearby: sites[world.index].landmark,
-      onVisitLandmark(iso, index) {
+      nearby: { origin: sites[world.index].landmark, selected: world.sight?.id },
+      onVisitLandmark(iso, index, viewId) {
         const id = sites.findIndex(site => site.country.iso2 === iso && site.i === index);
-        if (id !== -1) showSite(id);
+        if (id !== -1) showSite(id, false, viewId);
         stage.focus({ preventScroll: true });
       },
       onExitForNavigation: close,
@@ -284,8 +300,14 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       case 'in': zoom(0.68); break;
       case 'out': zoom(1 / 0.68); break;
       case 'globe': return leave();
-      case 'viewpoint': world.goToViewpoint(); mode = 'orbit'; break;
-      case 'reset': world.reset(true); mode = 'orbit'; break;
+      case 'viewpoint': if (world.sight) return action('reset'); world.goToViewpoint(); mode = 'orbit'; break;
+      case 'reset': {
+        const restore = !!world.sight;
+        world.reset(true);
+        if (restore) describeSite(site);
+        mode = 'orbit';
+        break;
+      }
       case 'play': world.spin = !world.spin; break;
       case 'orbit': case 'pan': mode = id; world.spin = false; break;
     }
@@ -317,12 +339,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     compass.style.transform = `rotate(${world.yaw}rad)`;
     const arriving = world.flight && world.distance > 1.66;
     const closeUp = !orbital && world.distance < world.home * 0.79;
-    const state = [arriving, orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic].join();
+    const state = [arriving, orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic, world.sight?.id].join();
     if (state === lastState) return;
     lastState = state;
     dialog.classList.toggle('lx-arriving', arriving);
     const scenic = control('viewpoint');
-    scenic.hidden = !world.viewpoint || orbital || world.flight;
+    scenic.hidden = !!world.sight || !world.viewpoint || orbital || world.flight;
     scenic.setAttribute('aria-pressed', String(!!world.beforeScenic));
     scenic.title = world.beforeScenic ? 'Restore previous view (V)' : 'Scenic viewpoint (V)';
     find('.lx-map-credit').hidden = (!world.land.mapped && !arrivalMaps[world.model.modelId]) || orbital;
@@ -512,6 +534,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     close,
     getStats: () => ({
       modelId: world.model.modelId,
+      view: world.sight?.id ?? null,
       country: sites[world.index].country.iso2,
       index: sites[world.index].i,
       returning: !!world.returning,

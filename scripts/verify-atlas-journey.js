@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { placeIndex, findPlaces } from '../src/ui/place-search.js';
 import { boroughStreets } from '../src/globe/harbour-neighbourhoods.js';
 import { newYorkHarbor } from '../src/globe/landmark-new-york.js';
 import { PerspectiveCamera, Quaternion, Vector3, Matrix3 } from 'three';
@@ -21,6 +22,23 @@ import { RegionalImagery, RegionalMap, regionalTiles } from '../src/globe/region
 import { resolveLivingCountryWorld } from '../src/worlds/world-synthesizer.js';
 import { buildStoryMapProjection, rectsOverlap } from '../src/worlds/story-map-geometry.js';
 import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
+
+// A view in the city is a camera location under a journal landmark.
+// It is searchable but must never create another globe pin.
+{
+  const index = placeIndex(new Map(countries.map(c => [c.iso2,c])));
+  assert.equal(index.views.length,8);
+  assert.equal(new Set(index.views.map(row => row.view.id)).size,index.views.length);
+  assert.equal(findPlaces(index, [], '', 'landmarks')[0].total,988);
+  for (const entry of index.views) {
+    const match = findPlaces(index, [], entry.view.name)[0].rows[0];
+    assert.equal(match.view?.id,entry.view.id);
+    assert.equal(match.country.landmarks[match.index],entry.landmark);
+    const {x,y,z,yaw,pitch,distance} = match.view;
+    assert([x,y,z,yaw,pitch,distance].every(Number.isFinite) && distance > 0);
+  }
+  console.log('Eight city sights reachable from globe search and associated with their original pins');
+}
 
 assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');
 assert.equal(landmarkCaption('The Cathedral of the Holy Cross', 20), 'The Cathedral');

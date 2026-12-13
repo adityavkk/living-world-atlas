@@ -1046,7 +1046,7 @@ async function bootVoyageOdyssey() {
 
   // All visits borrow the current voyage. A search result can be explored
   // without steering the vessel, opening a port or awarding a field stamp.
-  function visitLandmark(countryOrIso, index) {
+  function visitLandmark(countryOrIso, index, view) {
     const country = typeof countryOrIso === 'string' ? countryByIso2.get(countryOrIso) : countryOrIso;
     if (visiting || !country?.landmarks?.[index]) return false;
     const source = livingWorldStage?.isOpen() ? livingWorldStage.getMode() : 'globe';
@@ -1072,6 +1072,7 @@ async function bootVoyageOdyssey() {
       syncControlsPausedState();
     };
     const handle = dossierUI.openExplorer(country, index, {
+      view,
       backLabel: source === 'story' ? 'Story map' : source === '3d' ? 'Miniature' :
         journal ? 'Journal' : isSatelliteMode() ? 'Earth' : 'Voyage',
       openSearch: options => hud.openSearch('', logbook.getSummary(), options),

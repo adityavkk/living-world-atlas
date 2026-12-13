@@ -392,6 +392,26 @@ async function checkLandmarkExplorer(cdp, touch) {
     throw new Error('Explorer did not restore keyboard focus after Nearby');
   }
   console.log('[Nearby keyboard] End, Home, Escape and focus restoration passed');
+  await click('search');
+  await cdp.keyTap('ArrowDown','ArrowDown');
+  await cdp.keyTap('Enter','Enter');
+  await sleep(1080);
+  const local = await stats();
+  if (local.view !== 'chaillot' || local.flight || local.index !== start.index ||
+      Math.abs(local.target[2]+.63) > .001 ||
+      !await cdp.eval(`document.activeElement.matches('.lx-stage') &&
+        document.querySelector('.landmark-explorer canvas') === window.__atlasCanvas &&
+        document.querySelector('#lx-name').textContent === 'Palais de Chaillot'`)) {
+    throw Error('Nearby view lost the camera, parent visit or keyboard focus');
+  }
+  await cdp.keyTap('Home','Home');
+  await sleep(1080);
+  const home = await stats();
+  if (home.view || home.flight || home.index !== start.index ||
+      !await cdp.eval("document.querySelector('#lx-name').textContent.includes('Eiffel')")) {
+    throw Error('Home did not return to the Eiffel Tower');
+  }
+  console.log('[City views] Keyboard visit and return inside the same Paris scene passed');
   if (touch) {
     // Drive real touch events through the canvas, including movement small
     // enough to count as jitter but long enough in total to resemble a drag.

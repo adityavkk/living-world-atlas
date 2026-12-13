@@ -193,7 +193,15 @@ export function approachLayer(uniforms) {
                 edge=length(quay*vec2(1.22,.87))+.39*(texture(grain,vec3(quay*1.7,.32)).r-.5);
                 start=.49;
               }
-              float margin=smoothstep(start,harbourRadius,edge)*smoothstep(1.735,1.95,altitude);
+              // Follow the surveyed East River past the end of the
+              // modelled waterfront while the camera is above New York.
+              float outer=harbourRadius;
+              if(porto<.5) {
+                float east=smoothstep(.68,1.31,quay.x)*(1.-smoothstep(-.46,.03,quay.y));
+                start-=.14+.11*east;
+                outer-=.29*east;
+              }
+              float margin=smoothstep(start,outer,edge)*smoothstep(1.735,1.95,altitude);
               float distant=porto>.5 ? smoothstep(1.90,2.20,altitude) : smoothstep(2.115,2.232,altitude);
               high=mix(margin,1.,distant);
             }

@@ -1,3 +1,5 @@
+import { cityViews } from '../globe/city-views.js';
+
 // Use the same IDs in search, maps and the journal. A regional or landmark
 // result must not change identity when a different sort order is applied.
 export function searchKey(value) {
@@ -22,7 +24,10 @@ export function placeIndex(countries) {
       });
     });
   }
-  return { nations, landmarks };
+  const views = landmarks.flatMap(site => cityViews(site.iso, site.landmark).map(view => ({
+    ...site, view, name: searchKey(view.name), fields: [...site.fields, searchKey(view.city)]
+  })));
+  return { nations, landmarks, views };
 }
 
 // Prefer a named place to a broader match on its country or region.
@@ -58,7 +63,8 @@ export function findPlaces(index, regions, value, scope = 'all', visited = new S
   add('countries', index.nations, r => r.iso.toLowerCase() === query ? 0 :
     relevance(r.name, r.fields, query, terms), query ? 32 : 10,
     r => visited.has(r.iso) ? 0 : scanned.has(r.iso) ? 1 : 2);
-  add('landmarks', index.landmarks, r => relevance(r.name, r.fields, query, terms), query ? 36 : 10);
+  const places = query.length >= 3 && index.views ? index.landmarks.concat(index.views) : index.landmarks;
+  add('landmarks', places, r => relevance(r.name, r.fields, query, terms), query ? 36 : 10);
   if (query.length >= 2 || scope === 'regions') {
     add('regions', regions, r => relevance(r.nameNorm, [], query, terms), 24);
   }
@@ -142,7 +148,7 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel, 
       else if (candidate) preview();
       candidate = row;
     }
-    status.textContent = nearby ? count + ' nearby landmarks. Type to search worldwide.' :
+    status.textContent = nearby ? count + ' nearby places. Type to search worldwide.' :
       scope === 'all' && !input.value.trim() ? 'Search by name or choose a category to browse.' :
       count < total ? 'Showing ' + count + ' of ' + total + ' matches' :
       count === 1 ? '1 result' : count + ' results';
@@ -202,7 +208,7 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel, 
 
 // The empty search at ground level is the nearby list. As soon as the
 // traveller types, the same field and keyboard navigation search the atlas.
-function closestPlaces(index, origin) {
+function closestPlaces(index, { origin, selected }) {
   const rad = Math.PI / 180;
   const rows = index.landmarks.filter(row => row.landmark !== origin).map(row => {
     const { lat, lon } = row.landmark;
@@ -210,7 +216,11 @@ function closestPlaces(index, origin) {
       Math.cos(origin.lat * rad) * Math.cos(lat * rad) * Math.sin((lon - origin.lon) * rad / 2) ** 2;
     return { ...row, km: Math.round(12742 * Math.asin(Math.min(1, Math.sqrt(h)))) };
   }).sort((a, b) => a.km - b.km).slice(0, 12);
-  return [{ key: 'landmarks', rows, total: rows.length, nearby: true }];
+  const results = [{ key: 'landmarks', rows, total: rows.length, nearby: true }];
+  const local = index.views.filter(item => item.landmark === origin && item.view.id !== selected);
+  if (selected) local.unshift(index.landmarks.find(item => item.landmark === origin));
+  if (local.length) results.unshift({ key: 'views', rows: local, total: local.length, nearby: true });
+  return results;
 }
 
 export function renderPlaceResults(index, regions, value, scope, visitedSet, scannedSet,
@@ -220,18 +230,19 @@ export function renderPlaceResults(index, regions, value, scope, visitedSet, sca
   const filteredNations = rows('countries').map(row => row.country);
   const matchedRegions = rows('regions');
   const navLabel = isSatellite ? 'Fly' : 'Chart';
-  const landmarkRows = rows('landmarks').map(({ iso, country, landmark, index, km }) => {
-    const context = [landmark.state, country.name, km == null ? '' : km.toLocaleString() + ' km'].filter(Boolean).join(' · ');
+  const placeRow = ({ iso, country, landmark, index, km, view }) => {
+    const context = view ? [view.city, country.name].join(' · ') : [landmark.state, country.name, km == null ? '' : km.toLocaleString() + ' km'].filter(Boolean).join(' · ');
     return `
-      <button type="button" class="v-gaz-row is-landmark" data-visit-iso="${escapeHtml(iso)}" data-visit-index="${index}">
+      <button type="button" class="v-gaz-row is-landmark" data-visit-iso="${escapeHtml(iso)}" data-visit-index="${index}"${view ? ' data-view="' + escapeHtml(view.id) + '"' : ''}>
         <span class="v-stamp-info">
-          <span class="v-gaz-name">${escapeHtml(landmark.name)}</span>
+          <span class="v-gaz-name">${escapeHtml(view?.name ?? landmark.name)}</span>
           <span class="v-gaz-sub">${escapeHtml(context)}</span>
         </span>
-        <span class="v-visit-action">Visit <span aria-hidden="true">↗</span></span>
+        <span class="v-visit-action">${view ? 'View' : 'Visit'} <span aria-hidden="true">↗</span></span>
       </button>
     `;
-  }).join('');
+  };
+  const landmarkRows = rows('landmarks').map(placeRow).join('');
 
   const nationRows = filteredNations
     .map((c) => {
@@ -304,8 +315,8 @@ export function renderPlaceResults(index, regions, value, scope, visitedSet, sca
     `
     : '';
 
-  const labels = { countries: 'Countries', landmarks: groups[0]?.nearby ? 'Nearby' : 'Landmarks', regions: 'Regions' };
-  const markup = { countries: nationRows, landmarks: landmarkRows, regions: regionRows };
+  const labels = { views: 'In this scene', countries: 'Countries', landmarks: groups[0]?.nearby ? 'Nearby' : 'Landmarks', regions: 'Regions' };
+  const markup = { views: rows('views').map(placeRow).join(''), countries: nationRows, landmarks: landmarkRows, regions: regionRows };
   const html = groups.map(({ key, total }) =>
     `<div class="v-gaz-divider" role="heading" aria-level="3">${labels[key]} · ${total}</div>${markup[key]}`
   ).join('') || '<div class="v-empty-vellum">No matching places. Try a different name or spelling.</div>';

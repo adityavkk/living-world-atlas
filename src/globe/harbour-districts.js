@@ -63,7 +63,21 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
       // paving as the rooftops merge into blocks in the distance.
       float frontage=smoothstep(.39,.62,ink.r)*smoothstep(.015,.145,ink.r-ink.g);
       float shops=frontage*(.042+.11*terraces)*(1.-trees);
-      walls+=vec3(1.17,.54,.106)*(road*(.135+.185*terraces)+shops+bulb*(1.18*roof+.53*road+.05));
+      // Resolve individual lamps where a street is a few pixels wide.
+      // Jitter the spacing, keep the points fixed to the surveyed paving
+      // and conserve their average energy beyond the resolution limit.
+      vec2 lane=km*vec2(41.,34.);
+      vec2 tile=floor(lane);
+      vec2 offset=vec2(hash31(vec3(tile,1.4)),hash31(vec3(tile,3.6)));
+      vec2 local=fract(lane)-.5-.54*(offset-.5);
+      float footprint=length(fwidth(lane));
+      float variance=.012+.061*footprint*footprint;
+      float pool=exp(-dot(local,local)/variance)*(.012/variance);
+      float light=mix(.038,pool,1.-smoothstep(.36,1.06,footprint));
+      float lampsOn=light*(.34+1.22*offset.x);
+      float windows=bulb*(.83*roof+.32*road+.03);
+      walls+=vec3(1.17,.54,.106)*(road*(.111+.137*terraces)+.84*shops+windows);
+      walls+=vec3(1.32,.82,.31)*lampsOn*(1.5*road+.95*roof+.59*frontage)*(1.-trees);
       return mix(walls,vec3(.011,.055,.106),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);

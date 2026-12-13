@@ -2154,7 +2154,7 @@ export class DossierUI {
                 <span>${this._escapeHtml(capital)}</span>
               </span>
               <span class="dossier-meta-chip dossier-live-clock" data-role="live-clock">
-                <span class="clock-sky-icon">${clock.isDay ? '☀' : '☾'}</span>
+                <span>Local time</span>
                 <span class="clock-digits">${clock.shortStr}</span>
                 <span class="clock-utc">${clock.utcLabel}</span>
               </span>
@@ -3732,9 +3732,7 @@ export class DossierUI {
       const c = computeLocalTime(offsetHours);
       const clockEl = this.rootEl.querySelector('[data-role="live-clock"]');
       if (clockEl) {
-        const sky = clockEl.querySelector('.clock-sky-icon');
         const dig = clockEl.querySelector('.clock-digits');
-        if (sky) sky.textContent = c.isDay ? '☀' : '☾';
         if (dig) dig.textContent = c.shortStr;
       }
       const statClock = this.rootEl.querySelector('[data-role="stat-local-time"]');

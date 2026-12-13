@@ -528,6 +528,27 @@ export class LandmarkWorld {
     }
   }
 
+  frameSight(view) {
+    const pose = fitViewpoint(view, this.camera.aspect, this.land, this.model.modelId);
+    this.sight = view;
+    this.beforeScenic = null;
+    this.spin = false;
+    this.impulse.set(0, 0);
+    this.target.set(pose.x, pose.y, pose.z);
+    this.framing = pose;
+    this.zoom = pose.distance;
+    if (!this.flight && !this.reduced) this.beginCityMove();
+    if (this.reduced) {
+      this.focus.copy(this.target);
+      this.distance = this.zoom;
+    }
+  }
+
+  beginCityMove() {
+    const span = this.focus.distanceTo(this.target);
+    this.framing.move = { time: 0, duration: .58 + Math.min(.45,span*.41), startLift: this.cityLift || 0, lift: Math.min(.35,span*.34) };
+  }
+
   goToViewpoint() {
     if (!this.viewpoint || this.orbital || this.flight) return;
     // A second press restores the visitor's own framing, including any pan.
@@ -548,6 +569,8 @@ export class LandmarkWorld {
   }
 
   reset(animate = false) {
+    const fromSight = this.sight;
+    this.sight = null;
     this.beforeScenic = null;
     this.framing = false;
     this.zoomNotice = '';
@@ -563,6 +586,7 @@ export class LandmarkWorld {
     else { this.yaw = yaw; this.pitch = elevation; }
     this.target.set(this.focusX, this.focusHeight, this.focusZ);
     this.zoom = this.home;
+    if (fromSight && this.framing) this.beginCityMove();
   }
 
   get orbital() { return this.distance >= 2.35; }
@@ -579,6 +603,10 @@ export class LandmarkWorld {
   // Controls remain live during the descent. A drag immediately takes over
   // at the current scale instead of fighting the last programmed destination.
   stopFlight() {
+    if (this.framing?.move) {
+      this.target.copy(this.focus);
+      this.zoom = this.distance;
+    }
     this.framing = false;
     if (!this.flight) return;
     this.flight = false;
@@ -616,7 +644,8 @@ export class LandmarkWorld {
     const r = Math.hypot(this.target.x, this.target.z);
     // A view across a river can start well outside the usual pan radius.
     // Leave room to drag around that point without snapping back to town.
-    const limit = Math.max(.42, Math.hypot(this.viewpoint.x, this.viewpoint.z) + .08);
+    const anchor = this.sight || this.viewpoint;
+    const limit = Math.max(.42, Math.hypot(anchor.x, anchor.z) + .08);
     if (r > limit) {
       const ratio = (limit + 0.14 * Math.tanh((r - limit) / 0.14)) / r;
       this.target.x *= ratio;
@@ -646,7 +675,7 @@ export class LandmarkWorld {
       else this.pan((this.width / 2 - x) * (1 - factor), (this.height / 2 - y) * (1 - factor));
       this.boundTarget();
     }
-    if (factor > 1) this.target.lerp(new THREE.Vector3(this.focusX, this.focusHeight, this.focusZ), smoothstep(next / this.home, 0.65, 1.4));
+    if (factor > 1 && !this.sight) this.target.lerp(new THREE.Vector3(this.focusX, this.focusHeight, this.focusZ), smoothstep(next / this.home, 0.65, 1.4));
     this.zoom = next;
   }
 
@@ -670,14 +699,26 @@ export class LandmarkWorld {
       this.impulse.multiplyScalar(decay);
     }
     if (!this.reduced) u.seconds.value += dt;
-    const ease = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
+    let ease = this.reduced ? 1 : 1 - Math.exp(-dt * 9);
+    // Keep a short pan inside one district below the globe flight band.
+    // Orbit, drag and zoom interrupt it just like the scenic viewpoint.
+    const move = this.framing?.move;
+    let clearance = (this.cityLift || 0) * (1 - ease);
+    if (move) {
+      const start = smoothstep(move.time,0,move.duration);
+      move.time += dt;
+      const end = smoothstep(move.time,0,move.duration);
+      ease = end === 1 ? 1 : (end-start)/(1-start);
+      clearance = (move.startLift + move.lift * 4 * end) * (1-end);
+    }
+    this.cityLift = clearance;
     if (this.framing) {
       const { yaw, pitch } = this.framing;
       const arc = yaw - this.yaw;
       const delta = Math.atan2(Math.sin(arc), Math.cos(arc));
       this.pitch = lerp(this.pitch, pitch, ease);
       this.yaw += delta * ease;
-      if (Math.abs(delta) + Math.abs(pitch - this.pitch) < .0002) {
+      if (move ? ease === 1 : Math.abs(delta) + Math.abs(pitch - this.pitch) < .0002) {
         this.yaw = yaw;
         this.pitch = pitch;
         this.framing = false;
@@ -730,6 +771,7 @@ export class LandmarkWorld {
     const { x, y, z } = camera.position;
     positionEye(camera.position, camera.position, d, pitch, yaw,
       d < 1.8 ? this.land : null, this.model.modelId, camera.aspect);
+    camera.position.y += clearance;
     camera.lookAt(x, y, z);
     camera.updateMatrixWorld();
     this.sky.position.copy(camera.position);
@@ -792,6 +834,13 @@ export class LandmarkWorld {
     this.land.update(u.seconds.value, this.night, camera.position);
     // At flight height the shaded slopes of Ribeira meet a sunlit
     // orthographic map. Recover diffuse light as the camera rises.
+    if (u.paris.value && this.night) {
+      // The tower has its own emissive ironwork. Let the pool of light
+      // on the lawns recede as the streetlights resolve in the distance.
+      const aerial = smoothstep(camera.position.y,.28,1.52);
+      this.uplight.intensity = .216 - .199*aerial;
+      this.sun.color.set(0x9fbfff).lerp(this.uplight.color, .43*aerial);
+    }
     if (u.porto.value) {
       const overhead=smoothstep(d,.98,1.85);
       this.hemi.intensity=this.night ? 1.28+.53*overhead : 1.10+1.38*overhead;

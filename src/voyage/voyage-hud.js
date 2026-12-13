@@ -2837,7 +2837,7 @@ export class VoyageHUD {
 
   _goToPlace(button, onVisitLandmark = this._callbacks.onVisitLandmark) {
     const d = button.dataset;
-    if (d.visitIso) return onVisitLandmark?.(d.visitIso, Number(d.visitIndex));
+    if (d.visitIso) return onVisitLandmark?.(d.visitIso, Number(d.visitIndex), d.view);
     if (d.chartIso) return this._callbacks.onFastChartToCountry?.(d.chartIso);
     if (d.portIso) return this._callbacks.onOpenPortForCountry?.(d.portIso);
     const lat = Number(d.steerLat);

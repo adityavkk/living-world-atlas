@@ -36,7 +36,7 @@ export async function checkNewYorkSurvey(cdp) {
   const results = await cdp.eval(`new Promise((resolve,reject) => {
     const dialog = document.querySelector('.v-place-search[open]');
     const input = dialog.querySelector('input');
-    input.value = 'Statue of Liberty';
+    input.value = 'Brooklyn Bridge';
     input.dispatchEvent(new Event('input'));
     const samples = [];
     const start = performance.now();
@@ -50,7 +50,7 @@ export async function checkNewYorkSurvey(cdp) {
       const state = window.__voyageApp.getLandmarkExplorerStats();
       if (performance.now() - start > 7500) return reject(Error('Liberty did not arrive'));
       if (state && !state.flight) {
-        if (state.modelId !== 'statue_liberty') return reject(Error('Wrong harbour'));
+        if (state.modelId !== 'statue_liberty' || state.view !== 'brooklyn') return reject(Error('Wrong harbour'));
         return resolve(samples.map(ctx => (${surveyStreaks})(ctx.getImageData(0,0,960,600))));
       }
       if (state && state.distance <= 2.083 && state.distance >= 2.029 && canvases.length) {
@@ -61,7 +61,9 @@ export async function checkNewYorkSurvey(cdp) {
       requestAnimationFrame(check);
     }
     setTimeout(() => {
-      dialog.querySelector('[data-visit-iso="US"]').click();
+      const row = dialog.querySelector('[data-visit-iso="US"][data-view="brooklyn"]');
+      if (!row) return reject(Error('Missing city sight in globe search'));
+      row.click();
       requestAnimationFrame(check);
     }, 400);
   })`);

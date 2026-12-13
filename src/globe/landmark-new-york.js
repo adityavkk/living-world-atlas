@@ -1,3 +1,4 @@
+import { ellisIsland, brooklynBridge, eastSideWalk } from './new-york-waterfront.js';
 import { boroughStreets } from './harbour-neighbourhoods.js';
 import { financialDistrict, grid, islandScale, jersey, brooklyn, shoreDistance } from './new-york-shores.js';
 import { Color, MathUtils } from 'three';
@@ -37,7 +38,10 @@ export function newYorkHarbor(modelId,level) {
     const kit=streetKit({put,height});
     lowerManhattan(streetKit({put:financialDistrict(put),height:()=>quay}),quality);
     boroughStreets(kit,quality);
-    outerBoroughs(kit,quality);
+    outerBoroughs(kit);
+    ellisIsland(kit);
+    brooklynBridge(kit);
+    eastSideWalk(kit);
     harborTraffic(kit,level);
     const islandPut=(kind,c,x,y,z,w,h,d,...angles)=>put(kind,c,x*islandScale,y*islandScale,z*islandScale,
       w*islandScale,h*islandScale,d*islandScale,...angles);
@@ -46,6 +50,7 @@ export function newYorkHarbor(modelId,level) {
   return {
     district:'harbor',terrain,populate,sea:true,datum:level,water:0x276780,
     tint(color,x,z) {
+      if (abs(x-.1)<.084 && abs(z+.275)<.071) return color.setHex(0x75904c);
       if(hypot(x,z)<.135)return color.setHex(0x7b9847);
       if ((x<0 && x>-.57 && z>-.4) || x>.33 && x<.7 && z>-.2 && z<.21)
         return color.setHex(0x648250);
@@ -120,12 +125,31 @@ function lowerManhattan({put,box,shaft,lime,lamp},quality) {
       if(z>shoreline(x)-.4)continue;
       if(n%11===3){lime(x,z,n,1.8);continue;}
       const h=.042+.057*(1+cos(14*x+12*z))+.028*sin(n*1.9);
-      box(x,z,quay-.008,.047,.055,h+.008,tones[n%7],-.13,'block');
-      box(x,z,quay+h,.023,.024,.009,concrete,-.13);
+      const w=.037+.008*cos(n*7), d=.045+.009*sin(n*3.72);
+      if(n%5===0){
+        tower(x,z,w,d,h*.85,tones[n%7],n);
+      } else {
+        const colour=n%3 ? tones[n%7] : 0x547c92;
+        box(x,z,quay-.008,w,d,h+.008,colour,-.13,'block');
+        box(x,z,quay+h,w+.001,d+.001,.0026,0xb5af9f,-.13);
+        box(x,z,quay+h+.002,w*.53,d*.46,.009,concrete,-.13);
+        if(n%3===0)for(let k=1;k<=5;k++)
+          box(x,z,quay+h*k/6,w+.001,d+.001,.0018,0x425c6e,-.13);
+        if(n%4===1)shaft(x,z,quay+h+.01,.005,.009,0x835542);
+      }
     }
     const wharf=-.377+.16*smoothstep(-z,.67,1.65);
-    box(wharf-.022,z,.005,.073,.023,.009,0x74675a,-.13);
-    if(j%2)lamp(wharf-.049,z,.014);
+    // Pier parks alternate with covered slips on the West Side.
+    const length=.052+.026*cos(j*2.27);
+    box(wharf-.018,z,.005,length,.031,.009,concrete,-.13);
+    if(j%3===1) {
+      box(wharf-.018,z,.014,length*.93,.029,.002,0x648344,-.13);
+      for(const dir of [-1,1]) lime(wharf-.018,z+dir*.009,j,.71);
+    } else if(j%3===2) {
+      box(wharf-.02,z,.014,length*.81,.022,.009,0x886850,-.13,'block');
+      box(wharf-.02,z,.023,length*.83,.023,.0015,0xbec4c5,-.13);
+    }
+    if(j%2)lamp(wharf-.014-length*.46,z,.014);
   }
   // Brookfield Place, with green copper crowns and the Winter Garden
   // glass barrel vault facing the Hudson marina.
@@ -176,7 +200,7 @@ function lowerManhattan({put,box,shaft,lime,lamp},quality) {
   shaft(.231,-.7,.27,.0016,.027,0x769087);
 }
 
-function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
+function outerBoroughs({box,shaft,lime,lamp,height}){
   for(const side of [-1,1]){
     // The two shores have different street bearings. Follow the actual
     // quay with piers, then step down to masonry blocks and tree courts.
@@ -197,6 +221,7 @@ function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
         const n=i+36+row*17+side*3;
         const x=side*(shore+.06+.066*row);
         const v=z+.012*sin(row*.8+i*.31);
+        if (side>0 && abs(v+.548)<.046 && x<1.76) continue;
         if (hypot(x,v)>1.68 || height(x,v)<.012 || side<0 && v>-.4 && x>-.57) continue;
         if(sin(n*7.3)>.83 || row>4 && cos(i*3.2+row*2)>.6){
           lime(x,v,n,1.6);
@@ -230,12 +255,6 @@ function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
     const x=.39+.249*(.5+.5*sin(i*17)),z=-.18+.288*(.5+.5*cos(i*12));
     if(height(x,z)>.012)lime(x,z,i,1.4);
   }
-  box(.1,-.275,.013,.053,.027,.018,0xad6552,.32,'block');
-  for(const x of [.079,.121]){
-    const z=x<.1?-.268:-.282;
-    shaft(x,z,.019,.007,.02,ivory);
-    put('roof',0x57958a,x,.042,z,.009,.008,.009);
-  }
   // Low brick barracks around Governors Island’s parade ground.
   for(let i=0;i<5;i++) {
     const x=.508+i*.027,z=.006-i*.031;
@@ -243,21 +262,7 @@ function outerBoroughs({put,box,shaft,lime,lamp,beam,height},quality){
     box(x,z,.017,.046,.021,.015,0x9e5744,-.65,'block');
     box(x,z,.032,.048,.023,.003,0x595a63,-.65);
   }
-  for(let i=0;i<3;i++)box(.074+.024*i,-.244-.006*i,.015,.019,.012,.013,0xa35d45,.29,'block');
-  beam(-.43,-.25,.02,-.096,-.32,.02,.009,concrete);
-  // Bridge to DUMBO above the narrow reach of the East River.
-  const z=-.548, west=.956, span=.61;
-  box(west+span/2,z,.073,span,.025,.007,0x878278);
-  for(const x of [west+span/4,west+span*.75]){
-    for(const s of [-1,1])box(x,z+s*.012,.002,.019,.008,.137,concrete);
-    for(const y of [.064,.124,.135])box(x,z,y,.021,.033,.006,concrete);
-  }
-  for(const s of [-1,1])for(let i=0;i<24;i++){
-    const x=west+span*i/24, y=k=>.137-.048*abs(sin((k-6)*Math.PI/12));
-    const a=z+s*.011;
-    beam(x,a,y(i),x+span/24,a,y(i+1),.002,navy);
-    box(x,a,.079,.0009,.0009,y(i)-.079,navy);
-  }
+
 }
 
 function harborTraffic({put,box,shaft,beam},level){
