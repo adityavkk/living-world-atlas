@@ -3239,6 +3239,7 @@ body .v-topbar .v-settings-panel .v-badge-pill { display: inline-flex; margin-le
 }
 .atlas-places .lx-regions button {
   cursor: pointer;
+  touch-action: none;
   font-family: inherit;
   font-weight: 600;
   min-width: 44px;

@@ -1,6 +1,6 @@
 // World Voyage Odyssey — Build-Hashed 100%-Offline Service Worker
 const CACHE_PREFIX = 'lwa-';
-const CACHE_NAME = 'lwa-cache-25a77557';
+const CACHE_NAME = 'lwa-cache-4463e9cf';
 
 const PRECACHE_URLS = [
   './',
