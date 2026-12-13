@@ -207,10 +207,16 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
     background:#111d30;
     box-shadow:0 3px 14px #08101e40;
   }
-  #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:not(:hover):not([aria-expanded="true"]) {
+  #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:not(:active):not([aria-expanded="true"]) {
     background:#111d30;
     box-shadow:none;
     border-color:transparent;
+  }
+  @media (hover: hover) {
+    #voyage-hud.is-orbital-journal .v-topbar .v-pill-btn:hover:not([aria-expanded="true"]) {
+      background:var(--v-glass-hover);
+      border-color:var(--v-border-strong);
+    }
   }
   #voyage-hud.is-orbital-journal .v-arrival-pill { display:none; }
   #voyage-hud.is-orbital-journal .v-craft-bar {
