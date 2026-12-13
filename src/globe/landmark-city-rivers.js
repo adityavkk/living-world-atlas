@@ -38,7 +38,13 @@ export function citySite(id,iso,variant) {
         const lateral=abs(x-douro(z));
         const slope=smoothstep(lateral-douroHalfWidth(z),.088,.58);
         const spur=.165+.055*sin(z*8+x*4)+.032*cos(16*z-x*6);
-        const valley=(bank??.095)+slope*spur;
+        // The wine lodges sit on short hillside terraces. Keep their
+        // quay level while raising each successive row behind it.
+        const inland=lateral-douroHalfWidth(z);
+        const gaia=x>douro(z) ? smoothstep(z,.37,.55)*(1-smoothstep(z,.84,1.02)) : 0;
+        const terraces=.037*smoothstep(inland,.062,.085)+.041*smoothstep(inland,.134,.159)
+          +.04*smoothstep(inland,.207,.235);
+        const valley=(bank??.095)+slope*spur+gaia*terraces*(1-smoothstep(inland,.27,.55));
         return lerp(valley,.127+.55*y+.36*spur,smoothstep(lateral,.53,1.26));
       }
       if (bank==null) return .025+.57*y;

@@ -435,6 +435,19 @@ export function bridgeTown(id,street) {
       tree(x0+.052*cos(turn),z0-.052*sin(turn),.019);
       lamp(x0-.052*cos(turn),z0+.052*sin(turn));
     }
+    // A high row of cellars behind the cooperages. Retaining walls,
+    // steps and vines make the breaks in grade visible from the river.
+    for(let row=0;row<2;row++)for(let i=0;i<30;i++){
+      const z=.506+i*.012, a=angle(1,z),x=bank(1,z)+.14+.071*row;
+      const y=height(x,z);
+      put('terrace',i%5?0x9c866d:0xad9378,x,y-.012,z,.013,.059,.013/cos(a),a);
+      put('terrace',cream,x,y+.018,z,.014,.002,.013/cos(a),a);
+      if(row===0 && i%6!==0){
+        const u=x+.043, h=height(u,z)+.018+.01*(i%12<6);
+        put('block',i%12<6?0xe9c994:0xf5e5bc,u,h-.032,z,.053,.064,.013/cos(a),a);
+        put('tiles',site.tile[Math.floor(i/6)],u,h+.001,z,.058,.003,.013/cos(a),a);
+      } else tree(x+.018,z,.011+.007*sample(i,row));
+    }
     // Group trees on the shoulders of the valley beyond the quays.
     for(let j=0;j<36;j++){
       const a=j*2.4,r=1.14+.52*sample(j,12);

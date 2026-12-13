@@ -128,10 +128,10 @@ function etoile(put,height) {
   for(let i=0;i<12;i++) {
     const a=i*PI/6, c=cos(a), s=sin(a);
     for(let j=0;j<7;j++) {
-      const r=.103+.022*j, u=x+r*c, v=z+r*s;
-      const y=height(u,v)+.002;
+      const r=.107+.022*j, u=x+r*c, v=z+r*s;
+      const y=height(u,v)+.003;
       put('terrace',0xbeb19d,u,y-.003,v,.024,.006,.033,-a);
-      put('terrace',0x6c6a67,u,y+.0004,v,.024,.0016,.023,-a);
+      put('terrace',0x52555a,u,y+.0004,v,.024,.0016,.023,-a);
       put('terrace',pale,u,y+.0014,v,.009,.0005,.00055,-a);
       if(j===2||j===5) {
         const k=(j===2?1:-1)*.012;
@@ -163,7 +163,10 @@ function etoile(put,height) {
       put('terrace',i%2?0xffe5b7:0xe8c898,x+s*.016*cos(a),base+.039+.016*sin(a),
         z+.0239*t,.003,.003,.0018,0,s*a);
     }
-    put('streetlight',0xffd18b,x+.012*s,base+.006,z+.028*t,.002,.003,.002);
+    // Recess the light into the pedestal instead of standing it in
+    // the pedestrian opening.
+    slab(s*.025,t*.0245,.006,.009,.002,.002,bronze);
+    put('streetlight',0xffd18b,x+.025*s,base+.007,z+.0255*t,.008,.001,.0005);
   }
   slab(0,0,.054,.071,.047,.012,stone);
   slab(0,0,.066,.076,.052,.003,pale);

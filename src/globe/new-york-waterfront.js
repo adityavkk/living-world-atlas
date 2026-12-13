@@ -99,8 +99,13 @@ export function brooklynBridge({box,beam}) {
     for(const sign of [-1,1])for(const side of [-1,1])for(let j=1;j<=6;j++)
       beam(x,z+side*.016,.146,x+sign*.019*j,z+side*.016,.08,.00057,iron);
     beam(x,z,.15,x,z,.169,.0007,iron);
-    box(x+.004,z,.162,.008,.0006,.004,0xa3332e);
-    box(x+.004,z,.164,.008,.0007,.001,limestone);
+    // Alternate the thirteen stripes and wrap the canton around
+    // the hoist so it reads correctly from either side of the river.
+    for(let i=0;i<13;i++)
+      box(x+.0065,z,.161+i*.00053,.013,.00045,.00055,i%2?0xfaf0df:0xba3236);
+    box(x+.00265,z,.1641,.0053,.00065,.0038,0x233c64);
+    for(let j=0;j<3;j++)for(let k=0;k<4;k++)
+      box(x+.0008+k*.0012,z,.1646+j*.0012,.00035,.00073,.00035,0xfffcf1);
   }
   for(const side of [-1,1]){
     const a=z+side*.016;
@@ -117,12 +122,19 @@ export function brooklynBridge({box,beam}) {
 
 // Keep the east-side walk and lamps on the same sampled bank as the
 // harbour floor. A second line of taller trees screens the service road.
-export function eastSideWalk({beam,box,lime,lamp}) {
+export function eastSideWalk({beam,box,lime,lamp,shaft}) {
   const bank=z=>grid*eastRiver(z/grid);
   for(let i=0;i<37;i++){
     const z=-.396-.018*i, x=bank(z), next=bank(z-.018);
-    beam(x-.008,z,.013,next-.008,z-.018,.013,.017,0xa59888);
-    beam(x-.025,z,.019,next-.025,z-.018,.019,.011,0x53535a);
+    // Place each quay section on the waterline, including where the
+    // shoreline turns sharply under the bridge. The old square beams
+    // left daylight under the promenade and road at low camera angles.
+    const turn=Math.atan2(.018,next-x),length=Math.hypot(next-x,.018);
+    const u=(x+next)*.5-.019,v=z-.009;
+    box(u,v,-.012,length+.007,.042,.029,0x665d52,turn);
+    box(u,v,.017,length+.007,.042,.003,0xa39687,turn);
+    beam(x-.025,z,.021,next-.025,z-.018,.021,.005,0x53535a);
+    if(i%3===1)shaft(x-.004,z,-.007,.003,.033,0x564135);
     if(i%2===0)lamp(x-.008,z,.021);
     if(Math.abs(z+.548)<.038)continue;
     lime(x-.037,z,i,1.12);

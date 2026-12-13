@@ -811,8 +811,12 @@ function checkLandscape(landmark, country, model, label) {
     // Follow the same riverbank all the way from the Taj to the Red Fort.
     for(let i=0;i<=32;i++){
       const t=i/32;
-      assert(Math.abs(ground(-.436*t,-.294*t)-.0085)<.0005,label+' fort across water or unsupported');
-      assert(ground(-.436*t,yamuna(-.436*t))<0,label+' missing Yamuna');
+      const x=-1.24*t;
+      assert(ground(x,yamuna(x)+.23)>.003,label+' unsupported riverbank');
+      assert(ground(x,yamuna(x))<0,label+' missing Yamuna');
+      for(const z of [-1.45,-1.33,-1.26]) {
+        assert(ground(-1.43+.38*t,z)>.003,label+' fort across water or unsupported');
+      }
     }
     for (const z of [0.083, 0.22, 0.42]) {
       assert(Math.abs(landscape.heightAt(0, z) - 0.0085) < 0.0005, label + ' buried garden');

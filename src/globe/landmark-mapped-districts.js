@@ -209,11 +209,11 @@ export function mappedDistrict(key,{districtLot,height,sea,seaLevel,quality,put,
     if (porto) {
       const bank=abs(x-douro(z))-douroHalfWidth(z);
       if(bank<(abs(z)<.54?.105:.042) || abs(z)<.025 && abs(x)<.59) return false;
-      if(x>douro(z) && bank<.174 && z>.48 && z<.891) return false;
+      if(x>douro(z) && bank<.245 && z>.48 && z<.891) return false;
       if(x>.156 && x<.43 && abs(z+.217)<.13) return false;
     }
     if (agra) {
-      // Keep the paired gardens, western fort, procession route and stalls.
+      // Keep the paired gardens, western orchards, procession route and stalls.
       if(z<yamuna(x)+.132 || x<-.16 && x>-.7 && z<-.105) return false;
       if(abs(x)<.70 && z<.79 && z> (x<0?-.105:-.255) || abs(x)<.085 && z<.884) return false;
       if(abs(abs(x)-.6)<.103 && abs(z-(x<0?.237:.386))<.09) return false;

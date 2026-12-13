@@ -852,6 +852,14 @@ export class LandmarkWorld {
       this.uplight.intensity = .216 - .199*aerial;
       this.sun.color.set(0x9fbfff).lerp(this.uplight.color, .43*aerial);
     }
+    if (this.night && this.model.modelId === 'statue_liberty') {
+      // At survey height the lamps below illuminate roofs and the
+      // sides of the towers. Return to moonlight down at the water.
+      const lamps = smoothstep(camera.position.y, .38, 2.1);
+      this.sun.color.set(0x9fbfff).lerp(this.uplight.color, .91*lamps);
+      this.hemi.color.set(0x9cb2e5).lerp(this.uplight.color, .73*lamps);
+      this.rim.color.set(0x789cff).lerp(this.uplight.color, .58*lamps);
+    }
     if (u.porto.value) {
       const overhead=smoothstep(d,.98,1.85);
       this.hemi.intensity=this.night ? 1.28+.53*overhead : 1.10+1.38*overhead;

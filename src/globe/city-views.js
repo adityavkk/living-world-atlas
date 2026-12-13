@@ -8,7 +8,7 @@ const cities = [
     ['invalides', 'Les Invalides', 'Follow the tree-lined esplanade to the gilded dome above the courtyards.',
       .7455,.062,.346, -.55,.62,.457],
     ['etoile', 'Arc de Triomphe', 'Avenues radiate from the arch at the centre of Place Charles de Gaulle.',
-      .492,.056,-1.105, 2.77,.58,.342]
+      .492,.056,-1.105, 2.82,.88,.432]
   ]],
   ['US', 'Statue of Liberty', 'New York Harbor', [
     ['ellis', 'Ellis Island', 'Red brick and copper roofs mark the immigration station across the water from Liberty Island.',
@@ -28,11 +28,11 @@ const cities = [
   ]],
   ['IN', 'Taj Mahal', 'Agra', [
     ['agra-fort', 'Agra Fort', 'Red sandstone ramparts and pale pavilions line the Yamuna in this composite view.',
-      -.44,.074,-.23, .31,.41,.49],
+      -1.24,.065,-1.30, .44,.54,.556],
     ['mehtab', 'Mehtab Bagh', 'Across the Yamuna, the Moonlight Garden frames the Taj between rows of trees.',
       0,.052,-.727, 3.14,.36,.49],
     ['mosque', 'Mosque of the Taj', 'Three marble domes rise above the red sandstone mosque on the west side of the terrace.',
-      -.189,.049,-.022, .54,.39,.208]
+      -.189,.054,-.022, 1.48,.58,.162]
   ]]
 ];
 

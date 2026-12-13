@@ -268,6 +268,9 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       }
       details.append(note);
     }
+    // A sight is already a close-up. Keep its tour arrows available at
+    // the arrival scale. The visitor can still fold the card by hand.
+    if (view) collapse(shortView);
     dialog.classList.remove('lx-moving');
   }
 
@@ -370,7 +373,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     const orbital = world.orbital;
     compass.style.transform = `rotate(${world.yaw}rad)`;
     const arriving = world.flight && world.distance > 1.66;
-    const closeUp = !orbital && world.distance < world.home * 0.79;
+    const closeUp = !world.sight && !orbital && world.distance < world.home * 0.79;
     const state = [arriving, orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic, world.sight?.id].join();
     if (state === lastState) return;
     lastState = state;

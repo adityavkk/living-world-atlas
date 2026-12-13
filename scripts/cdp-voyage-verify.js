@@ -7,6 +7,7 @@
 // HUD non-overlap, >= 44px touch targets, >= 85% open-world canvas ratio, FPS, and PWA cache.
 
 import http from 'node:http';
+import { checkCityTours } from './check-city-tours.js';
 import { checkNewYorkSurvey } from './harbour-streaks.js';
 import fs from 'node:fs';
 import { waitForWs } from '../scripts/chrome-endpoint.js';
@@ -1669,6 +1670,7 @@ async function main() {
     await cdp.eval(`window.__voyageApp.setCraft('ship');`);
     await sleep(300);
 
+    await checkCityTours(cdp, waitForVoyageReturn);
     await checkNewYorkSurvey(cdp);
     await waitForVoyageReturn(cdp);
 

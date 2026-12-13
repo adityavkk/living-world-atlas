@@ -1,3 +1,4 @@
+import { fortQuarter } from './agra-riverfront.js';
 import { yamuna, yamunaWidth } from './river-courses.js';
 // The mosque faces east across the west court. Its jawab reflects the
 // silhouette to the east, with a geometric paving pattern of its own.
@@ -440,7 +441,25 @@ export function tajGanj(place,height) {
     }
   }
   // The east bank has a walled orchard below a lane of courtyard houses.
-  // The west side remains open around the fort.
+  // Riverside plots carry the neighbourhood around the west bend.
+  // Follow the bank until the surveyed streets take over upstream.
+  for(let i=0;i<18;i++) {
+    const x=-.269-.023*i, bank=yamuna(x)+.157;
+    for(let j=0; j<12; j++){
+      const z=bank+.041*j;
+      if(z>-.232)break;
+      const y=height(x,z);
+      box(i%6===0?0xc99563:(i+j)%4?0x8c9b45:0x718046,x,z,y-.001,.023,.041,.002);
+      if(i%6===0)continue;
+      if(j%4===3 && i%3===2){
+        box(0xc58751,x,z,y,.021,.024,.016,0,'block');
+        box(0xe7b578,x,z,y+.016,.023,.026,.002);
+      } else {
+        post(umber,x,z,y,.0016,.014);
+        put('crown',i%3?0x517639:0x749044,x,y+.019,z,.011,.014,.013);
+      }
+    }
+  }
   for(let i=0;i<15;i++) {
     const x=.284+.028*i, limit=yamuna(x)+.244;
     if(limit>-.31)continue;
@@ -584,4 +603,5 @@ export function tajGanj(place,height) {
       shadeTree(x+.018*rand(),v,.018+.017*rand(),j===1&&i%5===0);
     }
   }
+  fortQuarter({height, box, post, shadeTree, townhouse, rand});
 }

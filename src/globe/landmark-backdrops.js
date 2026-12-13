@@ -101,9 +101,9 @@ export function agraRamparts(put, height) {
   }
 
   tajGanj(put,height);
-  // Keep the river terrace on the same low floodplain as the Taj, west
-  // of the gardens and in front of the outer bend of the Yamuna.
-  const sx=x=>-.436+.77*(x+.444),sz=z=>-.294+.77*(z+.56);
+  // Give the fort its own reach of the Yamuna, beyond the turn to the
+  // northwest. The ramparts face the old city across a planted forecourt.
+  const sx=x=>-1.24+.77*(x+.444),sz=z=>-1.33+.77*(z+.56);
   agraFort((kind,color,x,y,z,w,h,d,a,b)=>put(kind,color,sx(x),.0085+.77*(y-.0085),sz(z),
     .77*w,.77*h,.77*d,a,b),(x,z)=>.0085+(height(sx(x),sz(z))-.0085)/.77,marble);
 }
@@ -188,6 +188,40 @@ function agraFort(put,height,marble) {
         put('rampart',red,x+.022*Math.sin(a),top+.006,z+.022*Math.cos(a),.009,.008,.006,a);
       }
     }
+  }
+  // From the garden and from the air the river side should show an
+  // enclosed fort, with a second line of bastions and interior courts.
+  const cx=-.444;
+  put('terrace',rose,cx,.003,-.646,.483,.038,.184);
+  put('terrace',0x658848,cx,.023,-.646,.417,.002,.122);
+  put('terrace',russet,cx,.039,-.731,.469,.073,.019);
+  put('terrace',rose,cx,.076,-.731,.469,.004,.022);
+  for(const side of [-1,1]){
+    const x=cx+side*.225;
+    put('terrace',red,x,.038,-.625,.019,.076,.21);
+    put('terrace',rose,x,.077,-.625,.021,.004,.213);
+    for(let i=0;i<3;i++){
+      const z=-.73+i*.075;
+      round(russet,x,.041,z,.023,.085);
+      round(rose,x,.084,z,.024,.005);
+      pavilion(x,z,.086,.012,marble,red);
+    }
+    for(let i=0;i<2;i++){
+      const u=cx+side*(.059+.098*i);
+      put('terrace',marble,u,.037,-.687,.082,.028,.04);
+      put('terrace',rose,u,.052,-.687,.088,.004,.042);
+      for(let j=-1;j<=1;j++)pavilion(u+.026*j,-.687,.055,.008,marble,rose);
+      put('terrace',marble,u,.025,-.623,.079,.002,.046);
+      put('terrace',0x499596,u,.027,-.623,.069,.002,.036);
+    }
+  }
+  for(let k=-14;k<=14;k++)put('terrace',red,cx+.015*k,.081,-.731,.008,.008,.019);
+  for(let k=-12;k<=12;k++){
+    if(Math.abs(k+2)<2)continue;
+    const x=cx+.019*k,z=bank(x)+.095+.003*Math.sin(k);
+    const y=height(x,z);
+    round(0x7e593f,x,y+.009,z,.0016,.02);
+    put('crown',k%3?0x658537:0x4a733a,x,y+.026,z,.009,.021,.01);
   }
   // Recessed sandstone gateway, pale inlaid arch and dark timber doors.
   const gx=-.487,gz=bank(gx)+.038,lintel=.146;
