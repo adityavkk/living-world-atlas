@@ -148,7 +148,7 @@ export function createPlaceSearch(root, initialQuery, { render, choose, cancel, 
       else if (candidate) preview();
       candidate = row;
     }
-    status.textContent = nearby ? count + ' nearby places. Type to search worldwide.' :
+    status.textContent = nearby ? count + ' places to explore. Type to search worldwide.' :
       scope === 'all' && !input.value.trim() ? 'Search by name or choose a category to browse.' :
       count < total ? 'Showing ' + count + ' of ' + total + ' matches' :
       count === 1 ? '1 result' : count + ' results';
@@ -219,7 +219,7 @@ function closestPlaces(index, { origin, selected }) {
   const results = [{ key: 'landmarks', rows, total: rows.length, nearby: true }];
   const local = index.views.filter(item => item.landmark === origin && item.view.id !== selected);
   if (selected) local.unshift(index.landmarks.find(item => item.landmark === origin));
-  if (local.length) results.unshift({ key: 'views', rows: local, total: local.length, nearby: true });
+  if (local.length) results.unshift({ key: 'views', city: local.find(row => row.view)?.view.city, rows: local, total: local.length, nearby: true });
   return results;
 }
 
@@ -315,7 +315,11 @@ export function renderPlaceResults(index, regions, value, scope, visitedSet, sca
     `
     : '';
 
-  const labels = { views: 'In this scene', countries: 'Countries', landmarks: groups[0]?.nearby ? 'Nearby' : 'Landmarks', regions: 'Regions' };
+  const labels = {
+    views: 'Explore ' + escapeHtml(groups[0]?.city || 'this scene'),
+    landmarks: groups[0]?.nearby ? 'Further afield · nearest first' : 'Landmarks',
+    countries: 'Countries', regions: 'Regions'
+  };
   const markup = { views: rows('views').map(placeRow).join(''), countries: nationRows, landmarks: landmarkRows, regions: regionRows };
   const html = groups.map(({ key, total }) =>
     `<div class="v-gaz-divider" role="heading" aria-level="3">${labels[key]} · ${total}</div>${markup[key]}`

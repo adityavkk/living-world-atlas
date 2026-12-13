@@ -123,7 +123,24 @@ function etoile(put,height) {
   const {PI,sin,cos}=Math;
   const {x,z}=etoileCenter, base=height(x,z);
   const stone=0xd8be94,pale=0xffedca,bronze=0x555544;
-  put('turret',0x9e958a,x,base-.006,z,.116,.014,.116);
+  // The star of avenues needs a paved carriageway all the way to
+  // the roundabout, including on slopes beyond the ground shader.
+  for(let i=0;i<12;i++) {
+    const a=i*PI/6, c=cos(a), s=sin(a);
+    for(let j=0;j<7;j++) {
+      const r=.103+.022*j, u=x+r*c, v=z+r*s;
+      const y=height(u,v)+.002;
+      put('terrace',0xbeb19d,u,y-.003,v,.024,.006,.033,-a);
+      put('terrace',0x6c6a67,u,y+.0004,v,.024,.0016,.023,-a);
+      put('terrace',pale,u,y+.0014,v,.009,.0005,.00055,-a);
+      if(j===2||j===5) {
+        const k=(j===2?1:-1)*.012;
+        put('turret',bronze,u-s*k,y+.006,v+c*k,.00056,.012,.00056);
+        put('streetlight',0xffd58f,u-s*k,y+.012,v+c*k,.0017,.0018,.0017);
+      }
+    }
+  }
+  put('turret',0x676965,x,base-.004,z,.116,.015,.116);
   put('turret',stone,x,base+.002,z,.092,.004,.092);
   const slab=(u,v,y,w,d,h,c)=>put('terrace',c,x+u,base+y+h/2,z+v,w,h,d);
   for(const s of [-1,1])for(const t of [-1,1]){
@@ -132,7 +149,7 @@ function etoile(put,height) {
     slab(s*.025,t*.014,.035,.023,.021,.002,pale);
     // Deep voussoirs and projecting reliefs on all four piers.
     for(let j=0;j<13;j++){
-      const t=(j+.5)/13, w=.0145*(1-Math.sqrt(1-t*t));
+      const progress=(j+.5)/13, w=.0145*(1-Math.sqrt(1-progress*progress));
       slab(s*(.0146-w/2),t*.014,.039+.00115*j,w+.00035,.019,.0013,stone);
     }
     for(const i of [-1,1]){
@@ -152,7 +169,22 @@ function etoile(put,height) {
   slab(0,0,.066,.076,.052,.003,pale);
   slab(0,0,.069,.071,.048,.009,stone);
   slab(0,0,.078,.074,.05,.002,pale);
-  slab(0,0,.08,.068,.044,.001,0x8c8170);
+  // Recessed public terrace, stair heads, rail and viewing groups.
+  slab(0,0,.08,.07,.045,.001,0xb3a896);
+  for(const side of [-1,1]){
+    slab(0,side*.023,.08,.073,.002,.003,pale);
+    slab(side*.035,0,.08,.002,.047,.003,pale);
+    slab(0,side*.021,.084,.067,.0005,.0005,bronze);
+    slab(side*.033,0,.084,.0005,.042,.0005,bronze);
+    for(let j=-5;j<=5;j++)slab(j*.0066,side*.021,.081,.0005,.0005,.0035,bronze);
+    for(let j=-2;j<=2;j++)slab(side*.033,j*.007,.081,.0005,.0005,.0035,bronze);
+    slab(side*.02,0,.081,.01,.009,.0026,stone);
+    slab(side*.02,0,.0836,.011,.01,.001,0x837669);
+    for(let j=0;j<9;j++) {
+      const u=.027*sin(33*j+side), v=side*(.016+.002*cos(j*2));
+      slab(u,v,.081,.00086,.00086,.0022,j%3?0x324251:0xa34e3e);
+    }
+  }
   for(const t of [-1,1]){
     slab(0,t*.024,.057,.071,.001,.004,0x9e805b);
     slab(0,t*.024,.062,.073,.002,.002,pale);
@@ -173,7 +205,8 @@ function etoile(put,height) {
       put('trunk',0x604638,u,y+.01,v,.002,.024,.002);
       put('crown',j%3===0?0x62843b:0x416036,u,y+.021,v,.009,.013,.01);
     }
-    const u=x+.102*cos(a),v=z+.102*sin(a);
-    put('terrace',i%3?0x364456:0xcf5242,u,base+.005,v,.005,.004,.011,-a);
+    const u=x+.101*cos(a),v=z+.101*sin(a);
+    put('terrace',i%3?0x364456:0xcf5242,u,base+.009,v,.005,.003,.01,-a);
+    put('terrace',0xadaeaa,u,base+.011,v,.004,.0015,.005,-a);
   }
 }

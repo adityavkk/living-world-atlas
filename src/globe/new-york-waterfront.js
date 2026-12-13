@@ -66,32 +66,48 @@ export function brooklynBridge({box,beam}) {
   box(west+span/2,z,.073,span,.033,.006,0x766b61);
   box(west+span/2,z,.079,span,.004,.002,0xb6946d);
   for(const x of [west+length,west+3*length]) {
-    box(x,z,.001,.033,.058,.013,0x71685d);
-    box(x,z,.014,.027,.051,.052,granite);
-    box(x,z,.064,.032,.053,.006,limestone);
-    for(const side of [-1,0,1]) {
-      box(x,z+side*.022,.069,.022,.006,.068,granite);
-      box(x,z+side*.022,.133,.024,.007,.007,limestone);
-    }
-    // Twin pointed portals through each granite tower.
-    for(const side of [-1,1]) {
-      const centre=z+side*.011;
-      for(const sign of [-1,1])for(let i=0;i<9;i++) {
-        const w=.009*(1-Math.sqrt(1-i/9));
-        box(x,centre+sign*(.009-w/2),.104+i*.002,.022,.001+w,.0021,granite);
+    // Deep water piers, battered masonry and two open lancets. Recess
+    // the arch faces so their silhouettes read from along the deck.
+    box(x,z,.001,.033,.073,.013,0x746659);
+    box(x,z,.014,.026,.065,.052,granite);
+    box(x,z,.064,.03,.069,.005,limestone);
+    for (const v of [-.029,0,.029]) {
+      box(x,z+v,.069,.014,.006,.081,granite);
+      box(x,z+v,.070,.019,.007,.012,0x9e8570);
+      box(x,z+v,.144,.018,.008,.006,limestone);
+      for(const side of [-1,1]) {
+        box(x+side*.007,z+v,.082,.0016,.003,.053,0xcfb799);
+        box(x+side*.007,z+v,.11,.002,.007,.002,limestone);
       }
-      box(x,centre,.122,.022,.019,.014,granite);
     }
-    box(x,z,.136,.025,.054,.0025,limestone);
+    for (const side of [-1,1]) {
+      const centre=z+side*.0145;
+      for(const sign of [-1,1])for(let i=0;i<12;i++) {
+        const t=(i+.5)/12;
+        const w=.0116*(1-Math.sqrt(1-t*t*.75)+.5*t*t);
+        box(x,centre+sign*(.0116-w/2),.111+i*.0019,.014,w+.00045,.0021,granite);
+        for(const face of [-1,1])box(x+.007*face,centre+sign*(.012-w),.111+i*.0019,.002,.0026,.0023,limestone);
+      }
+      box(x,centre,.133,.014,.0235,.012,granite);
+      for(const face of [-1,1]) {
+        box(x+face*.007,centre,.138,.002,.017,.003,0x94765b);
+        box(x+face*.007,centre,.133,.002,.004,.004,limestone);
+      }
+    }
+    box(x,z,.145,.019,.068,.003,limestone);
+    box(x,z,.148,.016,.063,.002,granite);
     for(const sign of [-1,1])for(const side of [-1,1])for(let j=1;j<=6;j++)
-      beam(x,z+side*.016,.132,x+sign*.019*j,z+side*.016,.08,.00068,iron);
+      beam(x,z+side*.016,.146,x+sign*.019*j,z+side*.016,.08,.00057,iron);
+    beam(x,z,.15,x,z,.169,.0007,iron);
+    box(x+.004,z,.162,.008,.0006,.004,0xa3332e);
+    box(x+.004,z,.164,.008,.0007,.001,limestone);
   }
   for(const side of [-1,1]){
     const a=z+side*.016;
     box(west+span/2,a,.076,span,.0015,.006,iron);
     for(let i=0;i<48;i++){
       const x=west+span*i/48;
-      const y=k=>.089+.048*(Math.min(k,Math.abs(k-24),48-k)/12)**2;
+      const y=k=>.089+.061*(Math.min(k,Math.abs(k-24),48-k)/12)**2;
       beam(x,a,y(i),x+span/48,a,y(i+1),.0017,iron);
       box(x,a,.079,.0007,.0007,y(i)-.079,iron);
       if(i%4===2)box(x,a,.082,.0015,.0015,.002,0xffd78c,0,'streetlight');

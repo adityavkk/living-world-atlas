@@ -27,7 +27,7 @@ Open **Menu** for the Logbook, Voyages, lighting, map fog, audio and touch helm.
 
 Pinch a page of search results to enlarge the text. Pinch the scene itself to move the camera closer.
 
-During a visit, **Search** lists the 12 closest landmarks across borders. In Paris, New York Harbor, Porto and Agra, **In this scene** also lists sights you can see from your current landmark. Choose **View** to move the camera there. Use **Return to landmark** or press **Home** to go back. You can also search for a sight like Brooklyn Bridge directly from the globe. Use the arrows beside the name to step through landmarks in the same country.
+During a visit, **Search** lists the 12 closest landmarks across borders. In Paris, New York Harbor, Porto and Agra, three local sights appear first, above the regional suggestions. Choose **View** to move the camera there. Use **Return to landmark** or press **Home** to go back. You can also search for a sight like Brooklyn Bridge directly from the globe. At a local sight, use the arrows to tour the city. At the main landmark they step through the country.
 
 **Layers** holds the satellite map options. During a visit, use the sliders button for camera views, reset, compass and zoom. Press and hold an icon to see its name. Drag or tap the information panel's handle to fold it away.
 

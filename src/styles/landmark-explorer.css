@@ -118,6 +118,7 @@
   visibility: hidden;
   opacity: 0;
 }
+.landmark-explorer.lx-moving .lx-place { visibility: hidden; pointer-events: none; }
 .landmark-explorer.lx-arriving .lx-stage { background: none; }
 @media (prefers-reduced-motion: no-preference) {
   .landmark-explorer :is(.lx-top,.lx-foot,.lx-right,.lx-credit,.lx-map-credit) { transition: opacity .21s ease-out; }

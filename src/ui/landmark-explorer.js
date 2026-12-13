@@ -195,11 +195,26 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     describeSite(site, viewId);
   }
 
+  // Keep the outgoing place out of the live region while the camera
+  // crosses town. Use the actual end of the move, including interruption.
+  let pendingCaption;
   function describeSite(site, viewId) {
     mode = 'orbit';
-    const { landmark, country: place } = site;
-    const view = viewId && cityViews(place.iso2, landmark).find(item => item.id === viewId);
+    const sights = cityViews(site.country.iso2, site.landmark);
+    const view = sights.find(item => item.id === viewId);
     if (view) world.frameSight(view);
+    pendingCaption = { site, view, sights };
+    details.hidden = true;
+    control('info').setAttribute('aria-expanded', 'false');
+    stage.focus({ preventScroll: true });
+    if (world.framing?.move) dialog.classList.add('lx-moving');
+    else finishCaption();
+  }
+
+  function finishCaption() {
+    const { site, view, sights } = pendingCaption;
+    pendingCaption = null;
+    const { landmark, country: place } = site;
     find('.lx-kicker').textContent = view ? view.city + '   /   ' + place.name : place.name + '   /   ' + coordinates(landmark);
     find('h2').textContent = view?.name ?? landmark.name;
     const composite = ['shibuya','taipei_101','thimphu','pristina'].includes(world.land.mapped) || ['burj_khalifa','petronas_towers','bayterek','brandenburg_gate','taj_mahal','odesa_opera','vigan_street','wat_arun','hagia_sophia','qaboos_mosque'].includes(world.model.modelId) || /Beirut Corniche/.test(landmark.name);
@@ -215,7 +230,14 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       (!view && world.viewpoint?' V switches between the scenic viewpoint and your previous view.':''));
     find('.lx-line').textContent = view?.text || landmark.tagline || '';
     find('.lx-map-credit span').textContent = (composite ? 'Composite view · ' : '') + '© OpenStreetMap contributors';
-    find('.lx-pager span').textContent = (site.i + 1) + ' / ' + place.landmarks.length;
+    find('.lx-pager span').textContent = view
+      ? (sights.indexOf(view) + 1) + ' / ' + sights.length
+      : (site.i + 1) + ' / ' + place.landmarks.length;
+    for (const id of ['prev', 'next']) {
+      const label = (id === 'next' ? 'Next ' : 'Previous ') + (view ? 'sight in ' + view.city : 'landmark');
+      control(id).setAttribute('aria-label', label);
+      control(id).title = label;
+    }
     details.scrollTop = 0;
     details.textContent = landmark.detail || landmark.tagline || landmark.name;
     if (view) {
@@ -246,7 +268,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       }
       details.append(note);
     }
-    stage.focus({ preventScroll: true });
+    dialog.classList.remove('lx-moving');
   }
 
   function search() {
@@ -280,7 +302,10 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (['search','globe','info'].includes(id)) clearView(false);
     const site = sites[world.index], count = site.country.landmarks.length;
     world.impulse.set(0, 0);
-    if (['north', 'play', 'pan', 'orbit'].includes(id)) world.framing = false;
+    if (['north', 'play', 'pan', 'orbit'].includes(id)) {
+      if (world.framing?.move) world.stopFlight();
+      world.framing = false;
+    }
     switch (id) {
       case 'tools': return toggleTools(!dialog.classList.contains('lx-tools'));
       case 'search': return search();
@@ -290,6 +315,12 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
         control('info').setAttribute('aria-expanded', String(!details.hidden));
         return;
       case 'prev': case 'next':
+        if (world.sight) {
+          const sights = cityViews(site.country.iso2, site.landmark);
+          const index = sights.findIndex(item => item.id === world.sight.id);
+          const next = (index + (id === 'next' ? 1 : -1) + sights.length) % sights.length;
+          return showSite(world.index, false, sights[next].id);
+        }
         return showSite(world.index - site.i + (site.i + (id === 'next' ? 1 : -1) + count) % count);
       case 'surprise': return showSite((world.index + 1 + Math.floor(Math.random() * (sites.length - 1))) % sites.length);
       case 'light': world.setLight(!world.night); hooks.onLight?.(world.night); break;
@@ -333,6 +364,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
       world.draw(renderer, dt);
     }
     if (closed || world.returning) return;
+    if (pendingCaption && !world.framing?.move) finishCaption();
     limit.hidden = !world.zoomNotice;
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital;

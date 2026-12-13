@@ -67,7 +67,26 @@ function lowerManhattan({put,box,shaft,lime,lamp},quality) {
   // Rising tiers from the old commercial waterfront to the glass towers.
   const tones=[0x899ca5,0x537b94,0x9baeb3,0xc6b79f,0x716f73,0xa9846f,0x6c899b];
   function tower(x,z,w,d,h,c,n) {
-    const setbacks=n%3, top=quay+h;
+    const top=quay+h;
+    // Reflective shafts and limestone ribs alternate with the stepped
+    // masonry. Reserve green copper peaks for the waterfront landmarks.
+    if (h>.085 && n%3===1) {
+      const facade=n%2 ? 0x416f83 : 0x536477;
+      box(x,z,.007,w,d,.033,concrete,0,'block');
+      box(x,z,.04,w*.88,d*.88,top-.04,facade);
+      const floors=Math.ceil(h/.011);
+      for(let j=1;j<floors;j++) {
+        const y=.04+(top-.04)*j/floors;
+        box(x,z,y,w*.89,d*.89,.0011,j%4===0?ivory:0x879eab);
+      }
+      for(const dir of [-1,1]){
+        box(x+dir*w*.406,z,.04,.002,d*.91,top-.037,steel);
+        box(x,z+dir*d*.414,.04,w*.91,.002,top-.037,0x899daa);
+      }
+      box(x,z,top,w*.67,d*.57,.01,0x526875);
+      return;
+    }
+    const setbacks=n%3;
     const rise=h/(4+setbacks);
     box(x,z,.006,w,d,top-.006-setbacks*rise,c,0,'block');
     for(let j=1;j<=setbacks;j++){
@@ -83,7 +102,8 @@ function lowerManhattan({put,box,shaft,lime,lamp},quality) {
         box(x+side*w*.26,z,top-.035,.003,d*.61,.042,concrete);
       }
       box(x,z,top,.26*w,.33*d,.021,c);
-      put('roof',0x548a82,x,top+.028,z,.19*w,.016,.21*d,.785);
+      box(x,z,top+.021,w*.195,d*.24,.006,0xa39788);
+      box(x,z,top+.027,w*.145,d*.19,.007,0x777c80);
       shaft(x,z,top+.033,.0008,.016,steel);
     } else if(h>.094 && n%4===0){
       // Dark glazing with continuous metal spandrels.
@@ -229,6 +249,26 @@ function outerBoroughs({box,shaft,lime,lamp,height}){
           continue;
         }
         const cluster=.5+.5*cos(8*v+side*2+row*.7);
+        if(side>0 && row<2 && v<-.34) {
+          // Brick lofts on the Brooklyn waterfront with a rooftop
+          // cistern, projecting cornices and waterfront park.
+          if(row===0 && i%3!==0) {
+            box(x,v,.008,.064,.064,.013,0x648544,bearing);
+            for(let k=-1;k<=1;k++)lime(x+.018*k,v+.013*k,n+k,1.4);
+            continue;
+          }
+          const h=.029+.033*cluster,y=height(x,v);
+          const colour=[0x9b4e37,0xc28251,0xaa6754,0x955a42][n%4];
+          box(x,v,y-.007,.046,.05,h+.007,colour,bearing,'block');
+          for(let k=1;k<=3;k++)box(x,v,y+h*k/3,.048,.052,.0015,0xd4ba98,bearing);
+          box(x,v,y+h+.001,.044,.048,.001,0x6f6863,bearing);
+          if(n%2===0) {
+            shaft(x,v,y+h,.004,.008,0x423a39);
+            shaft(x,v,y+h+.007,.006,.01,0x88644a);
+            shaft(x,v,y+h+.017,.0064,.0014,steel);
+          }
+          continue;
+        }
         if(row<3 && cluster>.28 && v<-.49){
           const top=.05+.122*cluster*(.68+.31*sin(n*3.7));
           box(x,v,.008,.042,.049,top,steel,bearing,'block');

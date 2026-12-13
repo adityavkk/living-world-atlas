@@ -536,7 +536,21 @@ export function tajGanj(place,height) {
   post(rose,0,axis+.093,.014,.036,.004);
   post(0x42878b,0,axis+.093,.018,.029,.001);
   box(red,0,axis-.124,.015,.048,.024,.033);
-  box(shadow,0,axis-.111,.015,.017,.003,.022);
+  for(const side of sides) {
+    const face=axis-.124+.0124*side;
+    box(shadow,0,face,.015,.017,.001,.019);
+    for(let i=0;i<8;i++) {
+      const w=.017*Math.sqrt(1-((i+.5)/8)**2);
+      box(shadow,0,face,.034+.001*i,w,.001,.0011);
+    }
+    for(const flank of sides){
+      box(marble,.010*flank,face,.015,.001,.002,.028);
+      box(umber,.017*flank,face,.02,.007,.001,.012);
+      box(rose,.017*flank,face,.033,.009,.001,.002);
+    }
+    box(marble,0,face,.043,.022,.002,.001);
+  }
+  for(let j=0;j<5;j++)box(rose,0,axis-.137-j*.004,.013-.002*j,.039+.003*j,.005,.002);
   box(marble,0,axis-.124,.048,.053,.028,.003);
   chhatri(0,axis-.124,.051,.011);
   // Small walled orchards and irrigation channels on the far bank.

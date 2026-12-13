@@ -1,3 +1,4 @@
+import { serraDoPilar } from './serra-do-pilar.js';
 import { douroStreets } from './harbour-neighbourhoods.js';
 import { douro, douroHalfWidth } from './river-courses.js';
 // Frontages follow the same centre line as bridgeGround in city-bridges.
@@ -175,44 +176,6 @@ export function bridgeTown(id,street) {
   // The church and cloister share a terrace high above the Gaia bank.
   // Circular plans and balcony based on Visit Porto's Serra do Pilar entry.
   const pilar=(x,z)=>porto && x>.176 && x<.414 && abs(z+.217)<.113;
-  function serraDoPilar() {
-    const x=.253,z=-.217,deck=.154, granite=0xad9276, sand=0xd7bb95;
-    for(let i=0;i<3;i++) {
-      const u=.192+i*.017,y=deck-.015*(2-i);
-      put('terrace',granite,(u+.388)/2,y-.054,z,.388-u,.108,.175-i*.016);
-      put('terrace',i===2?sand:0x68854a,(u+.388)/2,y,z,.39-u,.002,.177-i*.016);
-      for(let j=-4;j<=4;j++) {
-        put('terrace',cream,u,y+.002,z+.016*j,.004,.005,.014);
-        if((i+j)%3===0)lamp(u+.002,z+.016*j,y);
-      }
-    }
-    const rotunda=(kind,c,u,y,v,w,h,d,a=0)=>
-      put(kind,c,x+.8*(u-x),deck+.75*y,z+.8*(v-z),.8*w,.75*h,.8*d,a);
-    const drum=(r,y,h,c)=>rotunda('turret',c,x,y+h*.5,z,r,h,r);
-    drum(.04,0,.062,sand);
-    drum(.043,.058,.005,cream);
-    drum(.038,.063,.01,granite);
-    rotunda('bazaarDome',0xa8684b,x,.073,z,.038,.027,.038);
-    drum(.006,.098,.011,cream);
-    drum(.003,.109,.008,iron);
-    rotunda('terrace',iron,x,.115,z,.009,.001,.001);
-    for(let i=0;i<24;i++){
-      const a=2*PI*i/24;
-      const u=x+.04*sin(a),v=z+.04*cos(a);
-      rotunda('terrace',i%2?cream:0x524636,u,.036,v,.004,i%2?.048:.019,.003,a);
-      rotunda('terrace',sand,u,.067,v,.002,.01,.002,a);
-      if(i%4===0)rotunda('streetlight',0xffdc88,u,.036,v,.002,.009,.004,a);
-    }
-    put('terrace',cream,.297,deck+.014,z,.038,.028,.036);
-    put('terrace',0x95452b,.297,deck+.029,z,.04,.003,.038);
-    for(let i=0;i<36;i++){
-      const a=PI*i/18;
-      const u=.343+.032*sin(a),v=z+.032*cos(a);
-      put('turret',cream,u,deck+.014,v,.0017,.028,.0017);
-      put('terrace',0xba6137,u,deck+.029,v,.007,.005,.019,a);
-    }
-  }
-
   function streets(side,dir) {
     const front=dir>0;
     const pitch=site.bays;
@@ -254,6 +217,12 @@ export function bridgeTown(id,street) {
       const z=.567+.051*i, a=angle(side,z);
       const x=bank(side,z)+.034, y=height(x,z), top=y+.014+i*.003;
       const turn=a+PI/2, span=.04;
+      const face=(v,h,w,d,c)=>put('terrace',c,x-.021*cos(a)+v*sin(a),h,z+.021*sin(a)+v*cos(a),.002,d,w,a);
+      face(0,top-.003,.042,.002,cream);
+      for(const side of [-1,1]) {
+        face(side*.01,top-.019,.011,.022,timber);
+        face(side*.01,top-.008,.013,.002,0xd3ad68);
+      }
       put('house',i%2?0xe4ceac:0xeedcc3,x,(top+y-.047)/2,z,span,top-y+.047,.042,turn);
       for (const k of [-1,1]) {
         const u=x+k*.01*cos(turn),v=z-k*.01*sin(turn);
@@ -285,7 +254,8 @@ export function bridgeTown(id,street) {
 
   function embankment(side,dir) {
     const start=Math.sqrt(.146**2-(site.half+.008)**2);
-    const count=rich?23:16,step=(.537-start)/count;
+    const cellars=porto && dir>0 && side>0;
+    const count=(rich?23:16)+(cellars?16:0),step=((cellars?.824:.537)-start)/count;
     for(let i=0;i<count;i++) {
       const z=dir*(start+(i+.5)*step),x=bank(side,z);
       const turn=angle(side,z),w=step/cos(turn)+.001;
@@ -294,6 +264,21 @@ export function bridgeTown(id,street) {
       put('terrace',i%2?0xb4a18a:0xae9982,x,(bottom+grade)/2,z,.006,grade-bottom,w,turn);
       put('terrace',0xe9d7b6,x+side*.004,grade-.001,z,.015,.004,w,turn);
       if(i%3===1) lamp(x+side*.003,z,grade+.001);
+      if(porto && dir>0) {
+        const promenade=x-side*.006;
+        put('terrace',0xc5ac90,promenade,grade-.003,z,.019,.007,w,turn);
+        put('terrace',cream,promenade-side*.009,grade+.001,z,.002,.002,w,turn);
+        if(i%3===2)parasol(promenade,z,grade+.001,i);
+        if(i%2===0) {
+          put('terrace',timber,promenade-side*.01,grade-.007,z,.003,.022,.003,turn);
+          put('terrace',iron,promenade-side*.01,grade+.004,z,.004,.002,.004,turn);
+        }
+        for(let k=0;k<3;k++){
+          const u=promenade+.002*sin(7*i+k), v=z+(k-1)*.0038;
+          put('terrace',[0xc34326,iron,cream,0x40878b][(i+k)%4],u,grade+.0033,v,.0014,.005,.0014);
+          put('crown',0xd7ac83,u,grade+.0064,v,.001,.001,.001);
+        }
+      }
       if(i%3===2 && !porto) tree(x+side*.014,z,dir>0 ? .013 : .019);
       if(!porto && i%3===0 && i>0)parasol(x+side*.014,z,height(x+side*.014,z),i);
     }
@@ -312,6 +297,16 @@ export function bridgeTown(id,street) {
       put('block',wall,x,(base+top)/2,z,.021,top-base,.031,a);
       put('terrace',cream,lowX,top-.002,lowZ,.004,.002,.031,a);
       put('terrace',site.tile[i%3],x,top+.004,z,.024,.003,.032,a,side*.41);
+      if(side<0 && dir>0) {
+        for(let j=1;j<=2;j++) {
+          const y=site.quay+j*h*.31;
+          put('terrace',cream,lowX,y,lowZ,.006,.001,.027,a);
+          put('terrace',iron,lowX+.003*cos(a),y+.003,lowZ-.003*sin(a),.0007,.0008,.027,a);
+          for(let k=-3;k<=3;k++)
+            put('terrace',iron,lowX+.003*cos(a)+.004*k*sin(a),y+.0015,lowZ-.003*sin(a)+.004*k*cos(a),.0005,.003,.0005,a);
+        }
+        put('terrace',cream,x+.003,top+.004,z,.003,.012,.004,a);
+      }
       if(i%3!==0) {
         put('terrace',awnings[i%4],lowX,site.quay+.011,lowZ,.009,.002,.019,a,side*.25);
         put('terrace',timber,lowX,site.quay+.004,lowZ,.002,.009,.008,a);
@@ -393,7 +388,17 @@ export function bridgeTown(id,street) {
   }
   if(porto) {
     douroStreets(street);
-    serraDoPilar();
+    // A lane climbs between the cellars and their riverside warehouses.
+    for(let i=0;i<38;i++) {
+      const z=.52+.009*i, x=bank(1,z)+.058, a=angle(1,z), y=height(x,z);
+      put('terrace',0xa0927f,x,y-.003,z,.019,.007,.0096/cos(a),a);
+      put('terrace',cream,x+.009,y+.001,z,.001,.001,.0096/cos(a),a);
+      if(i%6===1)tree(x+.008,z,.014);
+      if(i%6===3)lamp(x+.008,z,y);
+    }
+    boat(.597,1);
+    boat(.699,1);
+    serraDoPilar({ put, lamp, tree, cream, iron, timber });
     // Pick out both deck railings and the iron arch on the night approach.
     for(const side of [-1,1]) {
       for(let i=-6;i<=6;i++){

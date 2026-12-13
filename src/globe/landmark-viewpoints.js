@@ -140,6 +140,14 @@ export function riverFraming(aspect, scenic) {
 }
 
 export function fitViewpoint(pose, aspect, land, id) {
+  if (pose.city) {
+    // Look further down the span on tall screens. Keep both portals
+    // clear of the near bank and both wings of the monastery in frame.
+    const narrow = Math.max(0, Math.min(1, (.96 - aspect) / .5));
+    const widen = { brooklyn: .54, pilar: .54, lodges: .47, mosque: .49 };
+    return { ...pose, distance: pose.distance * (1 + narrow * (widen[pose.id] ?? .34)),
+      yaw: pose.yaw + (pose.id === 'brooklyn' ? .11 * narrow : 0) };
+  }
   if (id === 'belgrade_fort') return riverFraming(aspect, pose);
   if (id === 'budapest_parliament') {
     // Look upstream along the river on narrow screens so that Parliament

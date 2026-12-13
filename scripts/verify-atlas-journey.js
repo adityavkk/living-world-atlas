@@ -27,7 +27,7 @@ import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
 // It is searchable but must never create another globe pin.
 {
   const index = placeIndex(new Map(countries.map(c => [c.iso2,c])));
-  assert.equal(index.views.length,8);
+  assert.equal(index.views.length,12);
   assert.equal(new Set(index.views.map(row => row.view.id)).size,index.views.length);
   assert.equal(findPlaces(index, [], '', 'landmarks')[0].total,988);
   for (const entry of index.views) {
@@ -37,7 +37,7 @@ import { layoutPhoneVignettes } from '../src/worlds/story-map-layout.js';
     const {x,y,z,yaw,pitch,distance} = match.view;
     assert([x,y,z,yaw,pitch,distance].every(Number.isFinite) && distance > 0);
   }
-  console.log('Eight city sights reachable from globe search and associated with their original pins');
+  console.log('Twelve city sights reachable from globe search and associated with their original pins');
 }
 
 assert.equal(landmarkCaption('Eiffel Tower & Banks of the Seine (Paris)', 24), 'Eiffel Tower');

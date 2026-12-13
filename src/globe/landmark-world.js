@@ -178,15 +178,26 @@ export class LandmarkWorld {
   }
 
   resize(width, height) {
+    // Preserve zoom relative to the active sight when rotating a phone.
+    const pose = aspect => fitViewpoint(this.sight, aspect, this.land, this.model.modelId);
+    const before = this.sight && pose(this.camera.aspect);
     this.width = width;
     this.height = height;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.far = 1.74;
     if (this.model) {
-      const ratio = this.zoom / this.home;
+      const ratio = this.zoom / (before?.distance ?? this.home);
       this.fit();
-      if (!this.departure) this.zoom = clamp(this.home * ratio, this.minZoom, this.far);
+      const after = this.sight && pose(this.camera.aspect);
+      if (!this.departure) {
+        this.zoom = clamp((after?.distance ?? this.home) * ratio, this.minZoom, this.far);
+        if (after) {
+          const change = after.yaw - before.yaw;
+          if (this.framing) this.framing.yaw += change;
+          else this.yaw += change;
+        }
+      }
     }
   }
 

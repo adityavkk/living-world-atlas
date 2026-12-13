@@ -409,8 +409,22 @@ async function checkLandmarkExplorer(cdp, touch) {
         document.querySelector('#lx-name').textContent === 'Palais de Chaillot'`)) {
     throw Error('Nearby view lost the camera, parent visit or keyboard focus');
   }
+  await click('next');
+  if (!await cdp.eval(`getComputedStyle(document.querySelector('.lx-place')).visibility === 'hidden' &&
+      document.querySelector('#lx-name').textContent === 'Palais de Chaillot'`)) {
+    throw Error('Destination was announced before the camera got there');
+  }
+  await sleep(1140);
+  const second = await stats();
+  if (second.view !== 'invalides' || second.index !== start.index ||
+      !await cdp.eval(`document.querySelector('.lx-pager span').textContent === '2 / 3' &&
+        document.querySelector('#lx-name').textContent === 'Les Invalides' &&
+        document.querySelector('[data-lx=next]').ariaLabel === 'Next sight in Paris'`)) {
+    throw Error('City navigation lost the sight number, place or parent landmark');
+  }
+  console.log('[City views] Caption deferred and sight number updated on arrival');
   await cdp.keyTap('Home','Home');
-  await sleep(1080);
+  await sleep(1180);
   const home = await stats();
   if (home.view || home.flight || home.index !== start.index ||
       !await cdp.eval("document.querySelector('#lx-name').textContent.includes('Eiffel')")) {
