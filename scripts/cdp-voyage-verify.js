@@ -7,6 +7,7 @@
 // HUD non-overlap, >= 44px touch targets, >= 85% open-world canvas ratio, FPS, and PWA cache.
 
 import http from 'node:http';
+import { checkSceneZoom } from './check-scene-zoom.js';
 import { checkCityTours } from './check-city-tours.js';
 import { checkNewYorkSurvey } from './harbour-streaks.js';
 import fs from 'node:fs';
@@ -1671,6 +1672,7 @@ async function main() {
     await sleep(300);
 
     await checkCityTours(cdp, waitForVoyageReturn);
+    await checkSceneZoom(cdp, waitForVoyageReturn);
     await checkNewYorkSurvey(cdp);
     await waitForVoyageReturn(cdp);
 

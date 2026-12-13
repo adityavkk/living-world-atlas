@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Points, ShaderMaterial, Vector3, Vector4 } from 'three';
 import { GLOBE_RADIUS, latLonToVec3 } from '../globe/globe-engine.js';
+import { scenePicker } from '../voyage/scene-zoom.js';
 import { landmarkCaption } from '../globe/landmark-caption.js';
 import { globeClusters } from './landmark-clusters.js';
 import { regionLabels } from './landmark-region-labels.js';
@@ -97,7 +98,7 @@ function markerLayer(globe, sites) {
   return world;
 }
 
-export function createAtlasPlaces(globe, countries, { onSelect }) {
+export function createAtlasPlaces(globe, countries, { onSelect, onLabelWheel, onLabelTouch }) {
   const sites = countries.flatMap(country => (country.landmarks || []).map((landmark, index) =>
     ({ country, landmark, index })));
   const world = markerLayer(globe, sites);
@@ -236,6 +237,10 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
 
   function pick(x, y, touch) {
     if (layer.hidden) return false;
+    if (touch) {
+      const label = document.elementFromPoint(x,y)?.closest('[data-region]');
+      if (label && layer.contains(label)) return pickLabel(label);
+    }
     const hits = clusters.pick(x, y, touch) || world.hits(x, y, touch);
     if (offer(hits)) return true;
     if (picker.hidden) return false;
@@ -259,12 +264,22 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
     const button = event.target.closest('[data-place]');
     if (button) choose(Number(button.dataset.place));
   });
-  find('.lx-regions').addEventListener('click', event => {
+  const names = find('.lx-regions');
+  function pickLabel(button) {
+    const i = Number(button.dataset.region);
+    return offer(world.hits(world.projections[2*i], world.projections[2*i+1], true));
+  }
+  names.addEventListener('click', event => {
+    const button = event.target.closest('[data-region]');
+    if (button) pickLabel(button);
+  });
+  names.addEventListener('pointerdown', onLabelTouch);
+  names.addEventListener('wheel', event => {
     const button = event.target.closest('[data-region]');
     if (!button) return;
     const i = Number(button.dataset.region);
-    offer(world.hits(world.projections[2*i], world.projections[2*i+1], true));
-  });
+    onLabelWheel(event, world.projections[2*i], world.projections[2*i+1]);
+  }, {passive:false});
   function onKey(event) {
     // The flight controller otherwise interprets Enter as "Scan nation".
     if ((event.key === 'Enter' || event.key === ' ') &&
@@ -290,6 +305,8 @@ export function createAtlasPlaces(globe, countries, { onSelect }) {
 
   return {
     update, pick, setActive,
+    nearest: scenePicker(sites),
+    get browsingList() { return !picker.hidden; },
     get enabled() { return enabled; },
     get active() { return !layer.hidden; },
     dispose() {

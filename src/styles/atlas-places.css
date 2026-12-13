@@ -20,6 +20,7 @@
 }
 .atlas-places .lx-regions button {
   cursor: pointer;
+  touch-action: none;
   font-family: inherit;
   font-weight: 600;
   min-width: 44px;

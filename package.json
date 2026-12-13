@@ -8,7 +8,7 @@
     "prepare-data": "node scripts/prepare-data.js",
     "build": "node scripts/build.js",
     "verify": "npm run verify:landmarks && node scripts/cdp-voyage-verify.js",
-    "verify:landmarks": "node scripts/verify-landmarks.js && node scripts/verify-atlas-journey.js"
+    "verify:landmarks": "node scripts/verify-landmarks.js && node scripts/verify-atlas-journey.js && node scripts/verify-scene-zoom.js && node --test scripts/test-voyage-camera-zoom.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

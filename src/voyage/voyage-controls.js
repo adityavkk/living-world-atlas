@@ -411,6 +411,15 @@ export class VoyageControls {
       return;
     }
 
+    // Keep the same +/- controls on both sides of a satellite descent.
+    // Browser zoom shortcuts with Ctrl or Command pass through above.
+    if (this._satelliteMode && ['+', '=', '-'].includes(e.key)) {
+      this._notifyFirstInteraction('keydown');
+      this.callbacks.onZoom?.(e.key === '-' ? 1.28 : .78);
+      e.preventDefault();
+      return;
+    }
+
     // One-shot action hotkeys (ignore auto-repeat)
     if (e.repeat) return;
 
@@ -720,7 +729,17 @@ export class VoyageControls {
     this._finishCanvasPointer(e, true);
   }
 
+  // Place names sit above the canvas. Start the gesture here too,
+  // then pointer capture keeps both fingers on the same controller.
+  startMapTouch(event) {
+    if (event.pointerType === 'touch') this._handleCanvasPointerDown(event);
+  }
+
   _handleWheel(e) {
+    this.zoomAt(e, e.clientX, e.clientY);
+  }
+
+  zoomAt(e, clientX, clientY) {
     if (this._disposed || this._paused) return;
     this._notifyFirstInteraction('wheel');
     if (e.cancelable) {
@@ -736,7 +755,7 @@ export class VoyageControls {
     const sensitivity = e.ctrlKey ? 0.0045 : 0.0012;
     const clampedLog = clamp(deltaY * sensitivity, -0.26, 0.26);
     const ratio = Math.exp(clampedLog);
-    this.callbacks.onZoom?.(ratio, e.clientX, e.clientY);
+    this.callbacks.onZoom?.(ratio, clientX, clientY);
   }
 
   // --------------------------------------------------------------------------

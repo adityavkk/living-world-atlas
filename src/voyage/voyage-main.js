@@ -19,6 +19,7 @@ import { PassportQuestsController } from '../game/passport-quests.js';
 
 import { VoyageCraftFleet } from './craft-models.js';
 import { VoyagePhysics, DEFAULT_SPAWN } from './voyage-physics.js';
+import { sceneZoomIntent } from './scene-zoom.js';
 import { VoyageCamera } from './voyage-camera.js';
 import { WorldSensor } from './world-sensor.js';
 import {
@@ -810,12 +811,16 @@ async function bootVoyageOdyssey() {
     return hasActiveQuest;
   }
 
+  let holdOrbitUntil = 0;
   function syncOrbitalDriftPaused() {
     if (!isSatelliteMode()) {
       physics.setOrbitalDriftPaused?.(false);
       return;
     }
+    // Once the user is reading a region, don't let idle satellite
+    // drift carry the intended destination away between zoom steps.
     const shouldPause = Boolean(
+      voyageCamera.getOrbitDistance() < 18 || performance.now() < holdOrbitUntil ||
       isOrbitDragging ||
       dossierUI?.isOpen?.() ||
       compareUI?.isOpen?.() ||
@@ -1046,7 +1051,7 @@ async function bootVoyageOdyssey() {
 
   // All visits borrow the current voyage. A search result can be explored
   // without steering the vessel, opening a port or awarding a field stamp.
-  function visitLandmark(countryOrIso, index, view) {
+  function visitLandmark(countryOrIso, index, view, fromZoom = false) {
     const country = typeof countryOrIso === 'string' ? countryByIso2.get(countryOrIso) : countryOrIso;
     if (visiting || !country?.landmarks?.[index]) return false;
     const source = livingWorldStage?.isOpen() ? livingWorldStage.getMode() : 'globe';
@@ -1063,6 +1068,7 @@ async function bootVoyageOdyssey() {
     syncDioramaNightMode(country);
     const finish = () => {
       visiting = false;
+      if (fromZoom) zoomReturnedAt = performance.now();
       livingWorldStage?.suspendForVisit(false);
       if (source !== 'globe' || selectedPlace?.iso2 !== journal?.iso2) selectedPlace = previous;
       if (journal && selectedPlace?.iso2 === journal.iso2 && dossierUI.isOpen()) {
@@ -1072,7 +1078,7 @@ async function bootVoyageOdyssey() {
       syncControlsPausedState();
     };
     const handle = dossierUI.openExplorer(country, index, {
-      view,
+      view, fromZoom,
       backLabel: source === 'story' ? 'Story map' : source === '3d' ? 'Miniature' :
         journal ? 'Journal' : isSatelliteMode() ? 'Earth' : 'Voyage',
       openSearch: options => hud.openSearch('', logbook.getSummary(), options),
@@ -1095,22 +1101,44 @@ async function bootVoyageOdyssey() {
     focusLandmarkOnGlobe(index, country);
   }
 
-  function zoomAtlas(ratio) {
-    if (visiting) return;
-    if (ratio < 1 && isSatelliteMode() && selectedPlace && selectedPlace.iso2 === openPortIso2 &&
-        voyageCamera.getOrbitDistance() <= 11.65 && livingWorldStage?.getMode() === 'globe') {
-      const { iso2, index } = selectedPlace;
-      const lm = countryByIso2.get(iso2)?.landmarks[index];
-      const center = getSafeSatelliteViewCenter();
-      if (lm && haversineKm(center.lat, center.lon, lm.lat, lm.lon) < 160) {
-        return visitLandmark(iso2, index);
-      }
-    }
-    // Continue backing out of a country into the full atlas.
-    if (ratio > 1 && isSatelliteMode() && openPortIso2 && livingWorldStage?.getMode() === 'globe' &&
-        voyageCamera.getOrbitDistance() >= 20) closePortJournal();
-    voyageCamera.applyZoomFactor(ratio);
+  const descend = sceneZoomIntent();
+  let lastZoomHint = -Infinity, zoomReturnedAt = -Infinity;
+  function zoomAtlas(ratio, clientX, clientY) {
+    if (visiting || !Number.isFinite(ratio) || ratio <= 0) return;
+    const satellite = isSatelliteMode();
+    const onGlobe = !livingWorldStage?.isOpen() || livingWorldStage.getMode() === 'globe';
+    if (satellite && !onGlobe) return;
+    if (satellite) holdOrbitUntil = performance.now() + 1300;
+    const distance = voyageCamera.getOrbitDistance();
+    if (ratio > 1 && satellite && openPortIso2 && distance >= 20) closePortJournal();
+
+    voyageCamera.applyZoomFactor(ratio, clientX, clientY);
     hud?.setCameraModeUI?.(voyageCamera.getMode());
+
+    // Only a deliberate zoom through the inner orbit starts a flight.
+    // Camera animation, panning, and an automatic country scan cannot.
+    const overflow = Math.log(voyageCamera.getMinOrbitDistance() / (distance * ratio));
+    const now = performance.now();
+    if (!satellite || ratio >= 1 || overflow <= 0 || places?.browsingList ||
+        compareUI?.isOpen() || hud.isWelcomeVisible() || hud.isDrawerOpen() ||
+        passportQuests?.isModalOpen()) {
+      descend(null);
+      return;
+    }
+    const hasPoint = Number.isFinite(clientX) && Number.isFinite(clientY);
+    // Ignore trackpad rebound as the canvas returns to the voyage.
+    if (hasPoint && now - zoomReturnedAt < 280) return;
+    const label = hasPoint && openPortIso2 && !places.active
+      ? labelEngine?.pickLandmarkLabelAtScreen?.(clientX, clientY) : null;
+    const focus = label?.landmark ?? label ??
+      (hasPoint ? globe.raycastLatLon(clientX, clientY) : getSafeSatelliteViewCenter());
+    const site = places.nearest(focus, selectedPlace);
+    if (descend(site, overflow, now)) {
+      visitLandmark(site.country, site.index, undefined, true);
+    } else if (!site && focus && !openPortIso2 && now - lastZoomHint > 6500) {
+      lastZoomHint = now;
+      hud.showStatusWhisper(places.active ? 'Zoom in on a place to explore it' : 'Turn on Places to find a scene nearby', '⌖');
+    }
   }
 
   function focusLandmarkOnGlobe(landmarkOrIdx, countryOverride = null, { fly = false } = {}) {
@@ -1638,7 +1666,7 @@ async function bootVoyageOdyssey() {
 
       if (prev !== 'satellite' && !opts.silent) {
         voyageAudio.playCraftSwitch?.('satellite');
-        if (innerWidth > 600) hud?.showStatusWhisper?.('Tap a country or choose Places', '');
+        hud?.showStatusWhisper?.('Zoom in on a place to explore it in 3D', '⌖');
       }
       return 'satellite';
     }
@@ -2843,7 +2871,11 @@ async function bootVoyageOdyssey() {
     }
   });
 
-  places = createAtlasPlaces(globe, normalizedCountries, { onSelect: selectAtlasPlace });
+  places = createAtlasPlaces(globe, normalizedCountries, {
+    onSelect: selectAtlasPlace,
+    onLabelWheel: (event, x, y) => controls.zoomAt(event, x, y),
+    onLabelTouch: event => controls.startMapTouch(event)
+  });
   globe.addFrameListener(() => {
     const available = isSatelliteMode() && !visiting && !hud.isWelcomeVisible() &&
       !hud.isDrawerOpen() && !passportQuests?.activeQuest && !passportQuests?.isModalOpen() &&

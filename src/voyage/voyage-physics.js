@@ -2085,9 +2085,9 @@ export class VoyagePhysics {
         state.speedDegPerSec += (targetRev - state.speedDegPerSec) * (1 - Math.exp(-3.2 * dt));
       }
     } else if (this._orbitalPaused) {
-      // User is dragging Earth in Satellite view -> hold cleanly without fighting their hand
-      state.speedDegPerSec *= Math.exp(-8.0 * dt);
-      if (Math.abs(state.speedDegPerSec) < 0.015) state.speedDegPerSec = 0;
+      // An idle orbit must stop on the first gesture frame. Coasting even
+      // a fraction of a degree here shifts the surface under a zoom anchor.
+      state.speedDegPerSec = 0;
     } else {
       // Gentle serene ISS-like orbital sweep forward along headingDeg
       state.speedDegPerSec += (p.orbitDriftDeg - state.speedDegPerSec) * (1 - Math.exp(-2.4 * dt));

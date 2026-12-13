@@ -289,7 +289,18 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     });
   }
 
+  const enteredAt = performance.now();
+  let zoomArrival = !!hooks.fromZoom, reverseTravel = 0;
   function zoom(factor, x, y) {
+    // An outward gesture can reverse an automatic descent even while
+    // still above the district. Discard the tail of the original flick.
+    if (zoomArrival && world.flight && !world.returning && world.distance > world.far) {
+      reverseTravel = Math.max(0, reverseTravel + Math.log(factor));
+      if (reverseTravel > .07) leave();
+      return;
+    }
+    if (hooks.fromZoom && world.reduced && factor < 1 && Number.isFinite(x) &&
+        performance.now() - enteredAt < 220) return;
     world.impulse.set(0, 0);
     world.zoomBy(factor, x, y);
   }
@@ -372,6 +383,7 @@ export function openLandmarkExplorer(globe, countries, country, index, night, on
     if (world.zoomNotice && limit.textContent !== world.zoomNotice) limit.textContent = world.zoomNotice;
     const orbital = world.orbital;
     compass.style.transform = `rotate(${world.yaw}rad)`;
+    if (!world.flight || world.distance <= world.far) zoomArrival = false;
     const arriving = world.flight && world.distance > 1.66;
     const closeUp = !world.sight && !orbital && world.distance < world.home * 0.79;
     const state = [arriving, orbital, world.spin, world.night, mode, closeUp, world.index, world.flight, !!world.beforeScenic, world.sight?.id].join();

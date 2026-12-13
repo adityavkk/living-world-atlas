@@ -4,9 +4,11 @@
 
 ## Explore a landmark in 3D
 
-Choose **Search**, type a landmark name and select **Visit**. You can do this mid-voyage. Your craft stays where you left it, and a visit earns no travel stamp.
+Choose **Satellite** from the craft menu and keep zooming in over a landmark. For example, scroll in over Paris or spread two fingers over it to descend to the Eiffel Tower. With a keyboard, centre the place and press **+**. Zoom out to return to the same globe view.
 
-To browse on the globe, tap your current craft at the bottom, choose **Satellite** and turn on **Places**. Zoom in to see names, or select a numbered group to see its landmarks. Pick one to open the country journal, then choose **Visit**. You can also zoom in on a selected landmark to fly down to it.
+Turn on **Places** if you want names and markers. Select a numbered group to see the landmarks there. Where several scenes share a pin, choose one in the country journal before zooming in.
+
+You can also choose **Search**, type a landmark name and select **Visit** mid-voyage. Your craft stays where you left it, and a visit earns no travel stamp.
 
 The globe and country journal share the same controls. From the journal, choose **Caravel**, **Balloon** or **Seaplane** to travel in that country. Choose **Satellite** to close the journal and keep your view.
 

@@ -6,6 +6,19 @@ import {
   haversineKm,
   compassBearing
 } from '../globe/globe-engine.js';
+import {
+  ORBIT_LAT_CLAMP,
+  wrapLon,
+  wrapDeltaLon,
+  latLonToVec3Into,
+  vec3ToLatLonInto,
+  buildTangentFrame,
+  computeOrbitEffectiveDist,
+  computeOrbitTargetTiltRad,
+  computeOrbitPoseVectors,
+  clientToNdcInto,
+  OrbitZoomSolver
+} from './orbit-zoom-focus.js';
 
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
@@ -17,9 +30,12 @@ const FOLLOW_ZOOM_MIN = 0.75;
 const FOLLOW_ZOOM_MAX = 4.2;
 const FOLLOW_ZOOM_DEFAULT = 1.0;
 
-const ORBIT_DIST_MIN = 11.5;
-const ORBIT_DIST_MAX = 34.0;
-const ORBIT_DIST_DEFAULT = 20.0;
+export const ORBIT_DIST_MIN = 11.5;
+export const ORBIT_DIST_MAX = 34.0;
+export const ORBIT_DIST_DEFAULT = 20.0;
+
+const ZOOM_ANCHOR_REUSE_MS = 260;
+const ZOOM_ANCHOR_REUSE_PX = 2.5;
 
 const ORBIT_PITCH_MIN = -0.32;
 const ORBIT_PITCH_MAX = 0.62;
@@ -62,19 +78,6 @@ function wrapDeg(deg) {
   return m < 0 ? m + 360 : m;
 }
 
-function wrapLon(lon) {
-  let l = ((lon + 180) % 360 + 360) % 360 - 180;
-  if (l === 180) l = -180;
-  return l;
-}
-
-function wrapDeltaLon(lonA, lonB) {
-  let d = lonA - lonB;
-  if (d > 180) d -= 360;
-  else if (d < -180) d += 360;
-  return d;
-}
-
 function wrapRad(rad) {
   let r = (rad + Math.PI) % (Math.PI * 2);
   if (r < 0) r += Math.PI * 2;
@@ -85,45 +88,6 @@ function nowMs() {
   return typeof performance !== 'undefined' && typeof performance.now === 'function'
     ? performance.now()
     : Date.now();
-}
-
-/**
- * Allocation-free spherical-to-Cartesian matching globe-engine.js latLonToVec3 exactly.
- */
-function latLonToVec3Into(lat, lon, radius, out) {
-  const phi = (180 + lon) * DEG2RAD;
-  const theta = (90 - lat) * DEG2RAD;
-  const sinT = Math.sin(theta);
-  return out.set(
-    -radius * sinT * Math.cos(phi),
-    radius * Math.cos(theta),
-    radius * sinT * Math.sin(phi)
-  );
-}
-
-/**
- * Allocation-free Cartesian-to-spherical matching globe-engine.js vec3ToLatLon exactly.
- */
-function vec3ToLatLonInto(v, out) {
-  const r = v.length() || 1;
-  out.lat = Math.asin(clamp(v.y / r, -1, 1)) * RAD2DEG;
-  out.lon = Math.atan2(-v.z, v.x) * RAD2DEG;
-  return out;
-}
-
-/**
- * Build local spherical tangent frame at unit vector `up` (zero allocations).
- */
-function buildTangentFrame(up, outEast, outNorth) {
-  const ex = up.z;
-  const ez = -up.x;
-  const eLen = Math.hypot(ex, ez);
-  if (eLen > 1e-5) {
-    outEast.set(ex / eLen, 0, ez / eLen);
-  } else {
-    outEast.set(0, 0, -1);
-  }
-  outNorth.crossVectors(up, outEast).normalize();
 }
 
 export class VoyageCamera {
@@ -213,6 +177,71 @@ export class VoyageCamera {
     this._orbitViewDir = new THREE.Vector3();
     this._orbitEast = new THREE.Vector3();
     this._orbitNorth = new THREE.Vector3();
+    this._orbitPoseScratch = {
+      dir: this._orbitViewDir,
+      east: this._orbitEast,
+      north: this._orbitNorth,
+      surfacePt: this._orbitSurfacePt
+    };
+
+    // Cursor / pinch-focused orbital zoom state & pre-allocated solver (zero per-frame GC)
+    this._zoomSolver = new OrbitZoomSolver();
+    this._fallbackRect = { left: 0, top: 0, width: 1280, height: 800 };
+    this._zoomNdc = { x: 0, y: 0 };
+    this._zoomPick = {
+      hit: false,
+      lat: 0,
+      lon: 0,
+      ndot: 0,
+      weight: 0,
+      point: new THREE.Vector3()
+    };
+    this._zoomSolve = {
+      converged: false,
+      lat: 0,
+      lon: 0,
+      errNdc: 0,
+      solvedDot: 0,
+      solvedWeight: 0
+    };
+    this._zoomSolveParams = {
+      effDist: ORBIT_DIST_DEFAULT,
+      tiltDist: ORBIT_DIST_DEFAULT,
+      fixedTiltRad: null,
+      hasDetailCountry: false,
+      hasSelectedLm: false,
+      minCameraRadius: MIN_CAMERA_RADIUS,
+      maxIters: 6
+    };
+    this._zoomFallbackPose = {
+      pos: this._camPos,
+      target: this._camTarget,
+      up: this._camUp
+    };
+    this._zoomIsoPos = new THREE.Vector3();
+    this._zoomIsoTarget = new THREE.Vector3();
+    this._zoomIsoUp = new THREE.Vector3();
+    this._zoomResidualPos = new THREE.Vector3();
+    this._zoomResidualTarget = new THREE.Vector3();
+    this._zoomResidualUp = new THREE.Vector3();
+    this._zoomAnchor = {
+      active: false,
+      lat: 0,
+      lon: 0,
+      vec: new THREE.Vector3(),
+      weight: 0,
+      clientX: 0,
+      clientY: 0,
+      ndcX: 0,
+      ndcY: 0,
+      startViewLat: 0,
+      startViewLon: 0,
+      hasDetailCountry: false,
+      hasSelectedLm: false,
+      aspect: 16 / 9,
+      timestampMs: -Infinity
+    };
+
     this._camMeta = {
       camLat: 0,
       camLon: 0,
@@ -231,6 +260,7 @@ export class VoyageCamera {
   setMode(mode) {
     if (mode !== 'follow' && mode !== 'orbit') return this._mode;
     if (this._mode === mode) return this._mode;
+    this._clearZoomAnchor(false);
     this._mode = mode;
 
     if (mode === 'orbit') {
@@ -283,6 +313,9 @@ export class VoyageCamera {
     if (dx === 0 && dy === 0) return;
 
     this._orbitFlyTarget = null;
+    if (this._mode === 'orbit' && this._zoomAnchor.active) {
+      this._clearZoomAnchor(true);
+    }
 
     if (this._mode === 'follow') {
       this._orbitYawRad = wrapRad(this._orbitYawRad - dx * 0.0055);
@@ -306,6 +339,7 @@ export class VoyageCamera {
    * Reset user orbit/pan offset immediately.
    */
   resetOrbitOffset() {
+    this._clearZoomAnchor(false);
     this._orbitFlyTarget = null;
     this._orbitYawRad = 0;
     this._orbitPitchRad = 0;
@@ -320,8 +354,11 @@ export class VoyageCamera {
    */
   flyToLatLon(lat, lon, targetDist = null) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    if (this._zoomAnchor.active) {
+      this._clearZoomAnchor(true);
+    }
     this._orbitFlyTarget = {
-      lat: clamp(lat, -82, 82),
+      lat: clamp(lat, -ORBIT_LAT_CLAMP, ORBIT_LAT_CLAMP),
       lon: wrapLon(lon),
       dist:
         targetDist !== null && Number.isFinite(targetDist)
@@ -377,19 +414,25 @@ export class VoyageCamera {
 
   /**
    * Multiplicative zoom helper (factor < 1 zooms closer, factor > 1 zooms further out).
+   * Optional viewport CSS coordinates `(clientX, clientY)` or `{ clientX, clientY }`
+   * retain the Earth surface point under the cursor or pinch midpoint in orbit mode.
    */
-  zoomBy(factor) {
-    this.applyZoomFactor(factor);
+  zoomBy(factor, focusOrClientX = null, clientY = null) {
+    this.applyZoomFactor(factor, focusOrClientX, clientY);
   }
 
   /**
    * Multiplicative zoom adjustment (ratio < 1 zooms closer, ratio > 1 zooms further out,
    * matching TouchController's Apple Maps logarithmic pinch convention).
    * In Follow mode, zooming past FOLLOW_ZOOM_MAX seamlessly ascends into Orbital Satellite.
+   * In Orbit (Satellite) mode, passing viewport CSS pixel coordinates `(clientX, clientY)` or
+   * `{ clientX, clientY }` retains the globe surface point beneath the wheel/pinch focus,
+   * tapering smoothly near the horizon to avoid jumps. Omitting coordinates keeps zoom centered.
    */
-  applyZoomFactor(ratio) {
+  applyZoomFactor(ratio, focusOrClientX = null, clientY = null) {
     if (!Number.isFinite(ratio) || ratio <= 0) return;
     if (this._mode === 'follow') {
+      this._clearZoomAnchor(false);
       const wasAtMax = this._zoomLevel >= FOLLOW_ZOOM_MAX - 0.05;
       this._zoomLevel = clamp(this._zoomLevel * ratio, FOLLOW_ZOOM_MIN, FOLLOW_ZOOM_MAX);
       if (ratio > 1.01 && wasAtMax && !this._dossierOpen && this._onZoomOutToSatellite) {
@@ -406,11 +449,309 @@ export class VoyageCamera {
           }
         }
       }
-    } else {
+      return;
+    }
+
+    let screenX = null;
+    let screenY = null;
+    if (focusOrClientX && typeof focusOrClientX === 'object') {
+      if (Number.isFinite(focusOrClientX.clientX) && Number.isFinite(focusOrClientX.clientY)) {
+        screenX = focusOrClientX.clientX;
+        screenY = focusOrClientX.clientY;
+      }
+    } else if (Number.isFinite(focusOrClientX) && Number.isFinite(clientY)) {
+      screenX = focusOrClientX;
+      screenY = clientY;
+    }
+
+    const prevDist = this._orbitDist;
+    const nextDist = clamp(prevDist * ratio, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+
+    // Centered zoom path (keyboard / HUD buttons or missing screen coords)
+    if (screenX === null || screenY === null) {
+      if (this._zoomAnchor.active) {
+        this._clearZoomAnchor(true);
+      }
       if (this._orbitFlyTarget) {
         this._orbitFlyTarget.dist = null;
       }
-      this._orbitDist = clamp(this._orbitDist * ratio, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
+      this._orbitDist = nextDist;
+      return;
+    }
+
+    this._applyOrbitFocusedZoom(prevDist, nextDist, screenX, screenY);
+  }
+
+  _clearZoomAnchor(commitVisibleCenter = false) {
+    if (commitVisibleCenter && this._zoomAnchor.active && this._mode === 'orbit') {
+      this._orbitLatOffset = clamp(this._orbitViewLat, -ORBIT_LAT_CLAMP, ORBIT_LAT_CLAMP) - this._lastCraftLat;
+      this._orbitLonOffset = wrapLon(this._orbitViewLon - this._lastCraftLon);
+    }
+    this._zoomAnchor.active = false;
+    this._zoomResidualPos.set(0, 0, 0);
+    this._zoomResidualTarget.set(0, 0, 0);
+    this._zoomResidualUp.set(0, 0, 0);
+  }
+
+  _getViewportRect() {
+    const containerEl = this._globe?.containerEl;
+    if (containerEl && typeof containerEl.getBoundingClientRect === 'function') {
+      const rect = containerEl.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        return rect;
+      }
+    }
+    const width =
+      Number.isFinite(this._globe?._width) && this._globe._width > 0
+        ? this._globe._width
+        : typeof window !== 'undefined' && window.innerWidth > 0
+          ? window.innerWidth
+          : 1280;
+    const height =
+      Number.isFinite(this._globe?._height) && this._globe._height > 0
+        ? this._globe._height
+        : typeof window !== 'undefined' && window.innerHeight > 0
+          ? window.innerHeight
+          : 800;
+    this._fallbackRect.left = 0;
+    this._fallbackRect.top = 0;
+    this._fallbackRect.width = width;
+    this._fallbackRect.height = height;
+    return this._fallbackRect;
+  }
+
+  _getViewportAspect() {
+    if (typeof window !== 'undefined' && window.innerHeight > 0 && window.innerWidth > 0) {
+      return window.innerWidth / window.innerHeight;
+    }
+    const rect = this._getViewportRect();
+    if (rect && rect.height > 0 && rect.width > 0) {
+      return rect.width / rect.height;
+    }
+    const camAspect = this._globe?.camera?.aspect;
+    return Number.isFinite(camAspect) && camAspect > 0 ? camAspect : 16 / 9;
+  }
+
+  _applyOrbitFocusedZoom(prevDist, nextDist, screenX, screenY) {
+    const rect = this._getViewportRect();
+    const ndc = clientToNdcInto(screenX, screenY, rect, this._zoomNdc);
+    if (!ndc) {
+      if (this._zoomAnchor.active) {
+        this._clearZoomAnchor(true);
+      }
+      if (this._orbitFlyTarget) {
+        this._orbitFlyTarget.dist = null;
+      }
+      this._orbitDist = nextDist;
+      return;
+    }
+
+    const now = nowMs();
+    const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
+    const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
+    const aspect = this._getViewportAspect();
+    const sourceCam = this._globe?.camera || null;
+    const anchor = this._zoomAnchor;
+
+    const canReuse =
+      anchor.active &&
+      now - anchor.timestampMs <= ZOOM_ANCHOR_REUSE_MS &&
+      Math.hypot(screenX - anchor.clientX, screenY - anchor.clientY) <= ZOOM_ANCHOR_REUSE_PX &&
+      anchor.hasDetailCountry === hasDetailCountry &&
+      anchor.hasSelectedLm === hasSelectedLm &&
+      Math.abs(anchor.aspect - aspect) < 1e-3;
+
+    const curTargetLat = clamp(this._lastCraftLat + this._orbitLatOffset, -ORBIT_LAT_CLAMP, ORBIT_LAT_CLAMP);
+    const curTargetLon = wrapLon(this._lastCraftLon + this._orbitLonOffset);
+    const curVisibleLat = this._initialized ? clamp(this._orbitViewLat, -ORBIT_LAT_CLAMP, ORBIT_LAT_CLAMP) : curTargetLat;
+    const curVisibleLon = this._initialized ? wrapLon(this._orbitViewLon) : curTargetLon;
+
+    if (canReuse) {
+      anchor.clientX = screenX;
+      anchor.clientY = screenY;
+      anchor.ndcX = ndc.x;
+      anchor.ndcY = ndc.y;
+      anchor.timestampMs = now;
+    } else {
+      const pick = this._zoomSolver.pickAnchorAtNdc(
+        sourceCam,
+        this._initialized ? this._zoomFallbackPose : null,
+        aspect,
+        ndc.x,
+        ndc.y,
+        this._zoomPick
+      );
+      if (!pick.hit || pick.weight <= 0) {
+        if (anchor.active) {
+          this._clearZoomAnchor(true);
+        }
+        if (this._orbitFlyTarget) {
+          this._orbitFlyTarget.dist = null;
+        }
+        this._orbitDist = nextDist;
+        return;
+      }
+      anchor.active = true;
+      anchor.lat = pick.lat;
+      anchor.lon = pick.lon;
+      anchor.vec.copy(pick.point);
+      anchor.weight = pick.weight;
+      anchor.clientX = screenX;
+      anchor.clientY = screenY;
+      anchor.ndcX = ndc.x;
+      anchor.ndcY = ndc.y;
+      anchor.startViewLat = curVisibleLat;
+      anchor.startViewLon = curVisibleLon;
+      anchor.hasDetailCountry = hasDetailCountry;
+      anchor.hasSelectedLm = hasSelectedLm;
+      anchor.aspect = aspect;
+      anchor.timestampMs = now;
+
+      // Capture any residual gap between current damped _camPos/_camTarget/_camUp and the
+      // analytical iso-cursor pose at the current smoothed distance/tilt so starting a zoom
+      // mid-drag or mid-flyTo is strictly C0-continuous (zero snap) while a settled camera
+      // tracks the iso-cursor manifold with sub-pixel accuracy on every frame.
+      if (this._initialized) {
+        const curEffDist = computeOrbitEffectiveDist(
+          this._smoothOrbitDist,
+          hasDetailCountry,
+          hasSelectedLm,
+          aspect,
+          ORBIT_DIST_MIN,
+          ORBIT_DIST_MAX
+        );
+        this._zoomSolver.syncProjection(sourceCam, aspect);
+        const initParams = this._zoomSolveParams;
+        initParams.effDist = curEffDist;
+        initParams.tiltDist = this._smoothOrbitDist;
+        initParams.fixedTiltRad = this._smoothOrbitTiltRad;
+        initParams.hasDetailCountry = hasDetailCountry;
+        initParams.hasSelectedLm = hasSelectedLm;
+        initParams.minCameraRadius = MIN_CAMERA_RADIUS;
+        initParams.maxIters = 6;
+
+        const initSolved = this._zoomSolver.solveViewCenter(
+          anchor.vec,
+          anchor.ndcX,
+          anchor.ndcY,
+          curVisibleLat,
+          curVisibleLon,
+          initParams,
+          this._zoomSolve
+        );
+        const isoLat0 = initSolved.converged ? initSolved.lat : curVisibleLat;
+        const isoLon0 = initSolved.converged ? initSolved.lon : curVisibleLon;
+        anchor.startViewLat = isoLat0;
+        anchor.startViewLon = isoLon0;
+
+        computeOrbitPoseVectors(
+          isoLat0,
+          isoLon0,
+          curEffDist,
+          this._smoothOrbitTiltRad,
+          MIN_CAMERA_RADIUS,
+          this._zoomIsoPos,
+          this._zoomIsoTarget,
+          this._zoomIsoUp,
+          this._orbitPoseScratch
+        );
+        this._zoomResidualPos.subVectors(this._camPos, this._zoomIsoPos);
+        this._zoomResidualTarget.subVectors(this._camTarget, this._zoomIsoTarget);
+        this._zoomResidualUp.subVectors(this._camUp, this._zoomIsoUp);
+      } else {
+        this._zoomResidualPos.set(0, 0, 0);
+        this._zoomResidualTarget.set(0, 0, 0);
+        this._zoomResidualUp.set(0, 0, 0);
+      }
+    }
+
+    // Already clamped at ORBIT_DIST_MIN or ORBIT_DIST_MAX: keep current framing steady (no drift)
+    if (Math.abs(nextDist - prevDist) < 1e-6) {
+      return;
+    }
+
+    const effNextDist = computeOrbitEffectiveDist(
+      nextDist,
+      hasDetailCountry,
+      hasSelectedLm,
+      aspect,
+      ORBIT_DIST_MIN,
+      ORBIT_DIST_MAX
+    );
+
+    this._zoomSolver.syncProjection(sourceCam, aspect);
+    const params = this._zoomSolveParams;
+    params.effDist = effNextDist;
+    params.tiltDist = nextDist;
+    params.fixedTiltRad = null;
+    params.hasDetailCountry = hasDetailCountry;
+    params.hasSelectedLm = hasSelectedLm;
+    params.minCameraRadius = MIN_CAMERA_RADIUS;
+    params.maxIters = 6;
+
+    const solveSeedLat = canReuse ? curTargetLat : anchor.startViewLat;
+    const solveSeedLon = canReuse ? curTargetLon : anchor.startViewLon;
+
+    const solved = this._zoomSolver.solveViewCenter(
+      anchor.vec,
+      anchor.ndcX,
+      anchor.ndcY,
+      solveSeedLat,
+      solveSeedLon,
+      params,
+      this._zoomSolve
+    );
+
+    if (!solved.converged || solved.solvedWeight <= 0) {
+      // E.g. zooming out shrunk the Earth disc inside the cursor's screen position:
+      // gracefully zoom out centered without jumping or chasing the horizon limb.
+      if (nextDist > prevDist) {
+        this._clearZoomAnchor(true);
+      }
+      if (this._orbitFlyTarget) {
+        this._orbitFlyTarget.dist = null;
+      }
+      this._orbitDist = nextDist;
+      return;
+    }
+
+    const effWeight = Math.min(anchor.weight, solved.solvedWeight);
+    let nextViewLat = clamp(
+      anchor.startViewLat + (solved.lat - anchor.startViewLat) * effWeight,
+      -ORBIT_LAT_CLAMP,
+      ORBIT_LAT_CLAMP
+    );
+    let nextViewLon = wrapLon(
+      anchor.startViewLon + wrapDeltaLon(solved.lon, anchor.startViewLon) * effWeight
+    );
+
+    // Safety cap against extreme single-call zoom steps near grazing angles
+    const maxStepDeg = Math.min(45, 55 * Math.abs(Math.log(nextDist / prevDist)) + 6);
+    const stepDeg = this._zoomSolver.angularDistanceDeg(
+      solveSeedLat,
+      solveSeedLon,
+      nextViewLat,
+      nextViewLon
+    );
+    let wasCapped = false;
+    if (stepDeg > maxStepDeg && stepDeg > 1e-4) {
+      const s = maxStepDeg / stepDeg;
+      nextViewLat = clamp(
+        solveSeedLat + (nextViewLat - solveSeedLat) * s,
+        -ORBIT_LAT_CLAMP,
+        ORBIT_LAT_CLAMP
+      );
+      nextViewLon = wrapLon(solveSeedLon + wrapDeltaLon(nextViewLon, solveSeedLon) * s);
+      wasCapped = true;
+    }
+
+    // User cursor/pinch zoom actively steers view center: release any prior country/landmark fly-to
+    this._orbitFlyTarget = null;
+    this._orbitDist = nextDist;
+    this._orbitLatOffset = nextViewLat - this._lastCraftLat;
+    this._orbitLonOffset = wrapLon(nextViewLon - this._lastCraftLon);
+    if (wasCapped) {
+      this._clearZoomAnchor(false);
     }
   }
 
@@ -435,6 +776,7 @@ export class VoyageCamera {
    */
   setOrbitDistance(dist) {
     if (!Number.isFinite(dist)) return this._orbitDist;
+    this._clearZoomAnchor(false);
     this._orbitDist = clamp(dist, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
     return this._orbitDist;
   }
@@ -447,12 +789,48 @@ export class VoyageCamera {
   }
 
   /**
+   * Return the minimum allowed orbital chart distance (ORBIT_DIST_MIN = 11.5).
+   */
+  getMinOrbitDistance() {
+    return ORBIT_DIST_MIN;
+  }
+
+  /**
+   * Return the maximum allowed orbital chart distance (ORBIT_DIST_MAX = 34.0).
+   */
+  getMaxOrbitDistance() {
+    return ORBIT_DIST_MAX;
+  }
+
+  /**
+   * Return orbital chart distance bounds `{ min, max, default }`.
+   */
+  getOrbitDistanceBounds() {
+    return {
+      min: ORBIT_DIST_MIN,
+      max: ORBIT_DIST_MAX,
+      default: ORBIT_DIST_DEFAULT
+    };
+  }
+
+  /**
+   * True when the orbital chart target distance is at (or within `epsilon` of) minimum distance.
+   */
+  isAtMinOrbitDistance(epsilon = 1e-3) {
+    return this._orbitDist <= ORBIT_DIST_MIN + Math.max(0, Number(epsilon) || 0);
+  }
+
+  /**
    * Sync Dossier / Port Journal open state to GlobeEngine's perspective viewport offset
    * so the anchored/landed craft stays framed cleanly in the unobstructed canvas area
    * across Desktop (1440x900), iPad Landscape (1024x768), and iPad Portrait (768x1024).
    */
   setDossierOpen(isOpen, viewportW, viewportH) {
-    this._dossierOpen = Boolean(isOpen);
+    const nextOpen = Boolean(isOpen);
+    if (nextOpen !== this._dossierOpen && this._zoomAnchor.active) {
+      this._clearZoomAnchor(true);
+    }
+    this._dossierOpen = nextOpen;
     if (!this._globe || typeof this._globe.setViewportOffset !== 'function') return;
 
     if (!this._dossierOpen) {
@@ -507,8 +885,20 @@ export class VoyageCamera {
     const altitude = Number.isFinite(craftState.altitude) ? craftState.altitude : 0.025;
     const craftRadius = GLOBE_RADIUS + altitude;
 
+    const prevCraftLat = this._lastCraftLat;
+    const prevCraftLon = this._lastCraftLon;
     this._lastCraftLat = lat;
     this._lastCraftLon = lon;
+
+    // If satellite craft moved (WASD steering / teleport), release any cursor-zoom anchor
+    if (
+      this._initialized &&
+      this._mode === 'orbit' &&
+      this._zoomAnchor.active &&
+      (Math.abs(lat - prevCraftLat) > 1e-4 || Math.abs(wrapDeltaLon(lon, prevCraftLon)) > 1e-4)
+    ) {
+      this._clearZoomAnchor(false);
+    }
 
     // Satellite vantage IS the Orbital Uber-View: keep camera natively synced to 'orbit'
     if (craftState.craft === 'satellite' && this._mode !== 'orbit') {
@@ -598,7 +988,30 @@ export class VoyageCamera {
       this._camPos.copy(this._desiredPos);
       this._camTarget.copy(this._desiredTarget);
       this._camUp.copy(this._desiredUp).normalize();
+      this._zoomResidualPos.set(0, 0, 0);
+      this._zoomResidualTarget.set(0, 0, 0);
+      this._zoomResidualUp.set(0, 0, 0);
       this._initialized = true;
+    } else if (this._mode === 'orbit' && this._zoomAnchor.active) {
+      // During cursor/pinch-focused orbit zoom, _smoothOrbitDist & _smoothOrbitTiltRad
+      // already provide smooth exponential damping along the exact iso-cursor manifold.
+      // Applying a second independent lerp layer would introduce phase lag & target-chord
+      // drift when oblique tilt engages; instead decay only the initial pre-zoom residual.
+      const resDecay = Math.exp(-10.0 * safeDt);
+      this._zoomResidualPos.multiplyScalar(resDecay);
+      this._zoomResidualTarget.multiplyScalar(resDecay);
+      this._zoomResidualUp.multiplyScalar(resDecay);
+      if (this._zoomResidualPos.lengthSq() < 1e-8) this._zoomResidualPos.set(0, 0, 0);
+      if (this._zoomResidualTarget.lengthSq() < 1e-8) this._zoomResidualTarget.set(0, 0, 0);
+      if (this._zoomResidualUp.lengthSq() < 1e-8) this._zoomResidualUp.set(0, 0, 0);
+
+      this._camPos.copy(this._desiredPos).add(this._zoomResidualPos);
+      this._camTarget.copy(this._desiredTarget).add(this._zoomResidualTarget);
+      this._camUp.copy(this._desiredUp).add(this._zoomResidualUp);
+      if (this._camUp.lengthSq() < 1e-6) {
+        this._camUp.copy(this._desiredUp);
+      }
+      this._camUp.normalize();
     } else {
       const posRate = this._mode === 'orbit' ? 6.5 : 8.2;
       const targetRate = this._mode === 'orbit' ? 7.0 : 9.5;
@@ -737,8 +1150,8 @@ export class VoyageCamera {
   }
 
   _computeOrbitDesiredPose(craftLat, craftLon, dt = 0, immediate = false) {
-    const viewLat = clamp(craftLat + this._orbitLatOffset, -82, 82);
-    const viewLon = wrapLon(craftLon + this._orbitLonOffset);
+    let viewLat = clamp(craftLat + this._orbitLatOffset, -ORBIT_LAT_CLAMP, ORBIT_LAT_CLAMP);
+    let viewLon = wrapLon(craftLon + this._orbitLonOffset);
 
     // Subtle portrait breathing boost so the entire curved Earth fits gracefully on iPad Portrait.
     // Keep pre-portrait logical zoom distance (`tiltDist`) separate from portrait-inflated `effDist`
@@ -746,62 +1159,28 @@ export class VoyageCamera {
     const hasSelectedLm = Boolean(this._globe?.selectedLandmark);
     const hasDetailCountry = Boolean(this._globe?._detailIso2 || this._globe?.selectedIso2);
     const tiltDist = this._smoothOrbitDist;
-    let effDist = tiltDist;
-    if (typeof window !== 'undefined' && window.innerHeight > 0) {
-      const aspect = window.innerWidth / window.innerHeight;
-      if (aspect < 0.95) {
-        const portraitFactor = 1 / Math.max(aspect, 0.76);
-        if (hasDetailCountry || hasSelectedLm) {
-          // Scale altitude above Earth's surface (not Earth-center radius) so compact nations
-          // (CH, CZ, SK, MK, AT, etc.) stay richly zoomed on iPad Portrait (~12.7–14.1 instead of
-          // being pushed out to 16.5–18.6) while huge continents stay < 20.4 (keeping detail active)
-          // and far manual zoom blends smoothly to full-globe framing.
-          const alt = Math.max(0.65, tiltDist - GLOBE_RADIUS);
-          const effBoost = Math.min(
-            portraitFactor,
-            1.22 - 0.10 * clamp((tiltDist - 14.0) / 5.2, 0, 1)
-          );
-          const closeEff = GLOBE_RADIUS + alt * effBoost;
-          const farEff = tiltDist * portraitFactor;
-          const farBlend = clamp((tiltDist - 19.2) / 3.5, 0, 1);
-          effDist = clamp(closeEff + (farEff - closeEff) * farBlend, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
-        } else {
-          effDist = clamp(effDist * portraitFactor, ORBIT_DIST_MIN, ORBIT_DIST_MAX);
-        }
-      }
+    const aspect = this._getViewportAspect();
+    const effDist = computeOrbitEffectiveDist(
+      tiltDist,
+      hasDetailCountry,
+      hasSelectedLm,
+      aspect,
+      ORBIT_DIST_MIN,
+      ORBIT_DIST_MAX
+    );
+
+    const anchor = this._zoomAnchor;
+    if (anchor.active && (immediate || dt <= 0)) {
+      anchor.active = false;
     }
 
-    this._orbitViewLat = viewLat;
-    this._orbitViewLon = viewLon;
-    this._orbitEffDist = effDist;
-
-    // C1-continuous oblique 3/4 aerial tilt:
-    // - Free global space orbit (!hasDetailCountry && !hasSelectedLm): strictly 0° at tiltDist >= 21.8,
-    //   ramping smoothly up to 18° on close free zoom.
-    // - Focused/scanned country (hasDetailCountry): extended scan tilt envelope up to tiltDist < 24.0
-    //   with a smooth 16.0° oblique tilt floor below 21.5 (ramping up to 26.5° on tighter scans including
-    //   closer 11.65–13.0 small-nation framing, and fading C1-continuously to 0° over [21.5, 24.0]) so
-    //   EVERY scanned country — microstates, small, medium, and large continents (17.9°) — stays cleanly
-    //   in 16°–26.5° on both Desktop and iPad Portrait!
-    // - Focused 3D landmark (hasSelectedLm): ~35–37° diorama tilt, fading smoothly over [21.5, 24.0].
-    const polarDamp = clamp((84 - Math.abs(viewLat)) / 12, 0, 1);
-    let targetTiltRad = 0;
-    if (hasSelectedLm || hasDetailCountry) {
-      if (tiltDist < 24.0) {
-        const u = clamp((21.5 - tiltDist) / (21.5 - 13.0), 0, 1);
-        const t = u * u * (3 - 2 * u);
-        const maxTiltDeg = hasSelectedLm ? 37.0 : 26.5;
-        const floorTiltDeg = 16.0;
-        const rawTiltDeg = floorTiltDeg + (maxTiltDeg - floorTiltDeg) * t;
-        const f = clamp((tiltDist - 21.5) / (24.0 - 21.5), 0, 1);
-        const farFade = 1 - f * f * (3 - 2 * f);
-        targetTiltRad = rawTiltDeg * farFade * polarDamp * DEG2RAD;
-      }
-    } else if (tiltDist < 21.8) {
-      const u = clamp((21.8 - tiltDist) / (21.8 - 13.0), 0, 1);
-      const t = u * u * (3 - 2 * u);
-      targetTiltRad = t * polarDamp * 18.0 * DEG2RAD;
-    }
+    // C1-continuous oblique 3/4 aerial tilt
+    const targetTiltRad = computeOrbitTargetTiltRad(
+      tiltDist,
+      viewLat,
+      hasDetailCountry,
+      hasSelectedLm
+    );
 
     if (immediate || dt <= 0) {
       this._smoothOrbitTiltRad = targetTiltRad;
@@ -813,26 +1192,70 @@ export class VoyageCamera {
       }
     }
     const tiltRad = this._smoothOrbitTiltRad;
-    this._orbitTiltRad = tiltRad;
 
-    if (tiltRad < 1e-4) {
-      latLonToVec3Into(viewLat, viewLon, effDist, this._desiredPos);
-      this._desiredTarget.set(0, 0, 0);
-      this._desiredUp.copy(this._worldNorthUp);
-      return;
+    // During an active cursor/pinch-focused zoom glide, compute the intermediate iso-cursor
+    // view center for this frame's damped (effDist, tiltRad) so the picked globe point stays
+    // locked beneath the cursor/pinch midpoint across every rendered frame (no double-lag overshoot).
+    if (anchor.active && !this._orbitFlyTarget) {
+      const sourceCam = this._globe?.camera || null;
+      this._zoomSolver.syncProjection(sourceCam, aspect);
+      const params = this._zoomSolveParams;
+      params.effDist = effDist;
+      params.tiltDist = tiltDist;
+      params.fixedTiltRad = tiltRad;
+      params.hasDetailCountry = hasDetailCountry;
+      params.hasSelectedLm = hasSelectedLm;
+      params.minCameraRadius = MIN_CAMERA_RADIUS;
+      params.maxIters = 4;
+
+      const seedLat = this._initialized ? this._orbitViewLat : viewLat;
+      const seedLon = this._initialized ? this._orbitViewLon : viewLon;
+      const solved = this._zoomSolver.solveViewCenter(
+        anchor.vec,
+        anchor.ndcX,
+        anchor.ndcY,
+        seedLat,
+        seedLon,
+        params,
+        this._zoomSolve
+      );
+      if (solved.converged && solved.solvedWeight > 0) {
+        const effWeight = Math.min(anchor.weight, solved.solvedWeight);
+        viewLat = clamp(
+          anchor.startViewLat + (solved.lat - anchor.startViewLat) * effWeight,
+          -ORBIT_LAT_CLAMP,
+          ORBIT_LAT_CLAMP
+        );
+        viewLon = wrapLon(
+          anchor.startViewLon + wrapDeltaLon(solved.lon, anchor.startViewLon) * effWeight
+        );
+      }
+
+      if (
+        Math.abs(this._smoothOrbitDist - this._orbitDist) < 0.004 &&
+        Math.abs(this._smoothOrbitTiltRad - targetTiltRad) < 0.0005 &&
+        nowMs() - anchor.timestampMs > ZOOM_ANCHOR_REUSE_MS
+      ) {
+        anchor.active = false;
+      }
     }
 
-    latLonToVec3Into(viewLat, viewLon, 1, this._orbitViewDir).normalize();
-    buildTangentFrame(this._orbitViewDir, this._orbitEast, this._orbitNorth);
-    this._orbitSurfacePt.copy(this._orbitViewDir).multiplyScalar(GLOBE_RADIUS);
+    this._orbitViewLat = viewLat;
+    this._orbitViewLon = viewLon;
+    this._orbitEffDist = effDist;
+    this._orbitTiltRad = tiltRad;
 
-    const alt = Math.max(0.65, effDist - GLOBE_RADIUS);
-    this._desiredPos
-      .copy(this._orbitSurfacePt)
-      .addScaledVector(this._orbitViewDir, alt * Math.cos(tiltRad))
-      .addScaledVector(this._orbitNorth, -alt * Math.sin(tiltRad));
-    this._desiredTarget.copy(this._orbitSurfacePt);
-    this._desiredUp.copy(this._orbitNorth);
+    computeOrbitPoseVectors(
+      viewLat,
+      viewLon,
+      effDist,
+      tiltRad,
+      MIN_CAMERA_RADIUS,
+      this._desiredPos,
+      this._desiredTarget,
+      this._desiredUp,
+      this._orbitPoseScratch
+    );
   }
 
   _enforceMinRadius(vec, fallbackDir) {
