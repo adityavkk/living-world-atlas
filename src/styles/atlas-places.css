@@ -206,7 +206,7 @@ body.atlas-places-active:has(.atlas-places-picker:not([hidden])) .v-compass-bar 
     width:auto;
     gap:6px;
     padding-inline:10px;
-    background:var(--v-glass);
+    background:#111d30;
     border:1px solid var(--v-border);
   }
   #voyage-hud.is-orbital-journal .v-craft-picker span { display:inline-flex; }

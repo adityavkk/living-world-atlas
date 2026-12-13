@@ -199,15 +199,15 @@ export function approachLayer(uniforms) {
             float coast=tonkinShore(bay);
             // Use one broad land/sea blend. Revealing a narrow strip of
             // terrain early produces a bright fringe around the shoreline.
-            high=smoothstep(1.865+rim,2.153+rim,altitude);
+            high=smoothstep(1.917+rim,2.153+rim,altitude);
             float shallows=smoothstep(-.33,.08,coast);
             vec3 sea=mix(vec3(.013,.084,.149),vec3(.039,.171,.194),shallows);
             vec3 land=mix(vec3(.043,.135,.051),vec3(.204,.302,.107),plume);
             vec3 cape=mix(sea,land,smoothstep(-.012,.032,coast));
             cape=mix(cape,tonkinMoonlight(coast,bay),night);
-            float relief=mix(.58*(1.-smoothstep(1.98,2.098,altitude)),moonlitCoast(altitude),night);
+            float relief=mix(.76*(1.-smoothstep(2.01,2.13,altitude)),moonlitCoast(altitude),night);
             map=mix(map,cape,relief);
-            fog*=.34;
+            fog*=.17;
           }
           // Project the actual floodplain onto the cloud opening. Along
           // the approaching reach expose the terrain first, then the

@@ -701,6 +701,12 @@ export const EARTH_FRAG = /* glsl */ `
             // Beyond individual roofs the lights of whole blocks merge.
             // Retain the mapped settlement pattern through that octave.
             lamps+=vec3(.063,.047,.031)*district*region*(.38+.86*shops);
+            // At regional height keep the street survey as the source
+            // of light, with the amber spectrum of nearby cities. The
+            // cool reflected sky still lights the spaces between towns.
+            float distant=smoothstep(115.,410.,uHarbour.w);
+            vec3 amber=vec3(1.49,.855,.087)*dot(lamps,vec3(.68,.45,.11));
+            lamps=mix(lamps,amber,distant);
           }
           moonlitTerrain=mix(moonlitTerrain,mix(slate,vec3(.004,.015,.044),water),mapInset.a);
           cityLights=mix(cityLights,lamps*(1.-water),mapInset.a);

@@ -790,9 +790,16 @@ export class LandmarkWorld {
     }
     this.site.visible = u.approach.value < 1 || showDistrict;
     this.land.update(u.seconds.value, this.night, camera.position);
+    // At flight height the shaded slopes of Ribeira meet a sunlit
+    // orthographic map. Recover diffuse light as the camera rises.
+    if (u.porto.value) {
+      const overhead=smoothstep(d,.98,1.85);
+      this.hemi.intensity=this.night ? 1.28+.53*overhead : 1.10+1.38*overhead;
+    }
     // Keep the opposite bank legible on descent. Preserve the fog wall
     // beyond the last city blocks, where the terrain meets the sky.
-    const approachClearance = this.model.modelId==='eiffel_tower' ?
+    const approachClearance = u.limestoneBay.value ? .39*smoothstep(d,1.31,1.89)
+      : this.model.modelId==='eiffel_tower' ?
       .396*smoothstep(d,.92,1.46)*(1-.65*smoothstep(d,1.25,1.62)) : 0;
     const riverClearance = u.floodplain.value * .22 * (1-smoothstep(d,1.,1.6)) + .43*plain;
     this.scene.fog.near = riverClearance + lift + Math.min(2.15, Math.max(0.04, d - 0.055 + approachClearance + (this.land.clearAir ? .28 : 0)));

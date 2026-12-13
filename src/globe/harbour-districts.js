@@ -51,16 +51,18 @@ vec3 waterfront(vec2 km, vec3 ink, bool porto, float night) {
       // Paving and roof masks carry the shape of Ribeira into the
       // terrain. Follow that fabric instead of placing a light per cell.
       float terraces=noise3(vec3(km*19.,.27));
-      float bulb=mix(.056,.016+.105*grain*grain,clear)*(.51+.98*terraces);
+      // Facades and streetlights occupy a larger fraction of each
+      // sample as the roofs recede. Keep their integrated light.
+      float bulb=mix(.114,.019+.117*grain*grain,clear)*(.44+1.16*terraces);
       vec3 pine=mix(vec3(.022,.045,.064),vec3(.043,.078,.086),.65*slope+.35*canopy);
-      vec3 walls=mix(vec3(.049,.064,.091),pine,trees);
-      walls=mix(walls,vec3(.071,.049,.048),roof);
-      walls+=vec3(.82,.44,.14)*(road*(.076+.103*terraces)+bulb*(1.18*roof+.53*road+.05));
+      vec3 walls=mix(vec3(.036,.057,.088),pine,trees);
+      walls=mix(walls,vec3(.072,.057,.059),roof);
+      walls+=vec3(.93,.61,.32)*(road*(.095+.12*terraces)+bulb*(1.18*roof+.53*road+.05));
       return mix(walls,vec3(.011,.055,.106),water);
     }
     vec3 walls=mix(vec3(.291,.254,.182),vec3(.116,.196,.066),trees);
     walls=mix(walls,vec3(.381,.154,.081)*(.82+.23*canopy+.13*mix(.5,grain,clear)),roof);
-    walls=mix(walls,ink,.49);
+    walls=mix(walls,ink,.49)*(.88+.12*road);
     walls=mix(walls,vec3(.465,.396,.295),road);
     walls*=.76+.3*slope+.18*canopy;
     return mix(walls,vec3(.025,.119,.158),water);
